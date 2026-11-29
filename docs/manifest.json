@@ -473,16 +473,17 @@
     },
     "docs/capturas-documentacion.md": {
       "title": "Capturas del manual de usuario",
-      "pageHash": "0240da48c964587650d8123b06dd8c4d8169661932869e8c967bc7020748de27",
-      "sourceHash": "9048245c48e6281aae711d68331059349aa7927e2e46ed02aeaef4b5f13bb3c3",
-      "sourceAt": "77b70ff50",
+      "pageHash": "e0f14f20eeea53fd4ab5cd77eafdab6bff3a79cf00ccee64fb186da00ee18f5b",
+      "sourceHash": "41819376dbc8616e3648cf7ab9b167c1862b1be88238aa71b2005d0e6262ac11",
+      "sourceAt": "85ab27635",
       "sources": [
         "apps/web/playwright.capturas.config.ts",
         "apps/web/e2e/capturas/lib.ts",
-        "apps/web/package.json"
+        "apps/web/package.json",
+        "apps/web/scripts/capturar-pantallas.mjs"
       ],
       "owner": "plataforma",
-      "commit": "77b70ff50"
+      "commit": "85ab27635"
     },
     "docs/catalogo-exportacion.md": {
       "title": "Catálogo · Exportar productos a CSV (F-CAT-11)",
@@ -936,14 +937,16 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "815970ac86865d3379981427a5eb72b04d590eb7a91e4583983fd2c5f033d764",
-      "sourceHash": "fa4315a0a20544fe5fb58d014a9a571a0fc85d9d5c6c8695e3d983bd19ab6f8d",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "c20bf1349e3c05b28dc09c5889d1a1b045f936ca5c5a926fc2f577ea673f7592",
+      "sourceHash": "7c37e25e7bd1479f7d2f8c78b6dc1191702e4106c2f2a9c2fa5ee9f95ac2cbbc",
+      "sourceAt": "85ab27635",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
         "scripts/docs-capturas-manual.mjs",
         "scripts/docs-capturas-manual.test.mjs",
+        "scripts/verificar-manual-fuentes.mjs",
+        "scripts/verificar-divergencia-main.mjs",
         "scripts/docs-correspondencia.mjs",
         "scripts/docs-correspondencia.test.mjs",
         "scripts/docs-lineas.mjs",
@@ -959,7 +962,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "85ab27635"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1375,6 +1378,20 @@
       ],
       "owner": "tecnico",
       "commit": "da68ec33a"
+    },
+    "docs/integracion-dokploy-main.md": {
+      "title": "Integración `dokploy` → `main` (gate de Release, MSF-858 y MSF-590)",
+      "pageHash": "0b586d168b8413433f60f0f3c391d08e6bee98d52099278e21c9092f0ca40ba8",
+      "sourceHash": "8adfde5ce260afc8f8ce868cc2565a58eeb585cb82cce78e56783a71d82f7fef",
+      "sourceAt": "85ab27635",
+      "sources": [
+        "scripts/verificar-divergencia-main.mjs",
+        "scripts/verificar-manual-fuentes.mjs",
+        ".github/workflows/docs.yml",
+        ".github/workflows/promover-todo-a-produccion.yml"
+      ],
+      "owner": "plataforma",
+      "commit": "85ab27635"
     },
     "docs/invitar-usuarios.md": {
       "title": "Invitar usuarios (F-USR-01, MSF-211)",
@@ -1907,14 +1924,20 @@
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
-      "pageHash": "2dd911d105f16b0c12fcc9f9b72cb5c3c1e437bc81ee2b12251f75e3ae2a151f",
-      "sourceHash": "84530d4e181c1532f119c560c76edb8051eccfe20ef90910fd3a5ab1025f7d4c",
-      "sourceAt": "48968f59",
+      "pageHash": "d44ffa3ce400fc9a947ab8e4dc72e9937c053216d8a17d67831cab49a42bb5c0",
+      "sourceHash": "127571e11f8215aed101a03959fcdf82e729ec059c204f914b0722b792a5c7e8",
+      "sourceAt": "85ab27635",
       "sources": [
-        "specs"
+        "specs/20261103-100000-catalogo-productividad",
+        "apps/web/src/pages/productos/list.tsx",
+        "apps/web/src/pages/productos/create.tsx",
+        "apps/web/src/components/productos/BarraSeleccion.tsx",
+        "apps/web/src/components/productos/MoverCategoriaDialog.tsx",
+        "apps/web/src/components/productos/CambiarEstadoDialog.tsx",
+        "apps/web/src/components/productos/CambiarEmpresasDialog.tsx"
       ],
       "owner": "producto",
-      "commit": "48968f59"
+      "commit": "85ab27635"
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
@@ -2146,9 +2169,9 @@
     },
     "docs/producto/operacion-copias-y-documentacion.md": {
       "title": "Plataforma · Operación, copias y documentación (MSF-457)",
-      "pageHash": "c0b542f615c868dc6530269685b4c82d87dd17140588eda3eaf7f2f8bf9c65fb",
+      "pageHash": "64c4c13a864d0957477a8af6c505bf2098106968f4d02b7c816e067c48d8e89c",
       "sourceHash": "275986540d6588ff36ad25f85d00a3c3767dad311c92f65ad888a4d1c0822ce6",
-      "sourceAt": "6776fb4d",
+      "sourceAt": "85ab27635",
       "sources": [
         "specs/011-backups-postgres",
         "specs/20261018-120000-operacion-copias-y-documentacion",
@@ -2160,7 +2183,7 @@
         "infra/kestra/flows/alerta-ausencia-respaldos.yml"
       ],
       "owner": "producto",
-      "commit": "6776fb4d"
+      "commit": "85ab27635"
     },
     "docs/producto/opiniones.md": {
       "title": "Opiniones: moderar lo que dicen los clientes",
@@ -2646,15 +2669,15 @@
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
-      "pageHash": "36aa3a501cb17591ce63d3b3981389ef134d6c8dcb5be024a4ae586b99b5c708",
+      "pageHash": "fec35360e45d3102df9069d5a078c25f178e4ea8ec34722c2d3a25481e4298f9",
       "sourceHash": "d4409cd5d25050ff81c9880fe53729e2c25fcecdbff952372298f0ca467e880d",
-      "sourceAt": "77b70ff50",
+      "sourceAt": "85ab27635",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "docs/tecnico/ventas-cierre-caja.md"
       ],
       "owner": "producto",
-      "commit": "77b70ff50"
+      "commit": "85ab27635"
     },
     "docs/producto/ventas-cobros-y-conciliacion.md": {
       "title": "Registrar cobros y controlar los pagos",
