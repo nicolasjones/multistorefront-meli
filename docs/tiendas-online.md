@@ -681,6 +681,8 @@ La carga infinita («Cargar más») no está dibujada en el prototipo (se usa el
 
 ### Rendimiento en celular (T071, SC-010)
 
+> **MSF-1002 (lote 106):** la tienda ya no carga `@supabase/supabase-js` para un visitante sin sesión (`lib/supabaseTienda.ts`): el JavaScript crítico medido en local baja de 709.434 a 499.240 B (231.542 → 178.391 B gzip). El LCP real sigue SIN medirse con esta rama; detalle en [Tienda en celular](./tienda-movil.md#supabase-js-fuera-del-camino-critico-msf-1002-lote-106).
+
 **Medido en el CI el 24/11/2026.** Entorno: runner hosted de GitHub (`ubuntu-latest`, `CI_RUNS_ON_PESADO`) con el stack local de Supabase, el seed de `supabase/seed.sql` y **500 productos** por tienda encima (`scripts/sembrar-tienda-medicion.sql`); front compilado con `VITE_PANEL_HOSTS=localhost,127.0.0.1` y servido con `vite preview`. Perfil: Lighthouse 13.6 en emulación móvil 390×844, CPU ×4 y «4G lento» (`throttlingMethod: devtools`), 3 corridas por ruta, mediana; objetivo **LCP ≤ 3.000 ms**. Config `.lighthouserc.tienda.json`, comando local `pnpm medir:tienda`, job `medir` de `.github/workflows/nightly.yml`.
 
 Medición vigente (con el panel en su propio chunk, run `45476405495`, commit `cc286a22bbcc`):

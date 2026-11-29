@@ -4,9 +4,9 @@ import '@fontsource-variable/sora'
 import '@fontsource-variable/instrument-sans'
 import './index.css'
 import { instalarVencimientoDeSesion } from './lib/arranqueSesion'
-import { instalarDestinoActividad } from './lib/destinoActividad'
 import { iniciarErrores } from './lib/erroresWeb'
 import { esHostDeTienda } from './lib/tienda'
+import { precargarClienteSiHaceFalta } from './lib/supabaseTienda'
 import { TiendaPublicaApp } from './pages/tienda-publica'
 
 // El panel administrativo va en su propio chunk (FR-047 / SC-009): el visitante de la tienda no
@@ -23,8 +23,6 @@ iniciarErrores({
   version: import.meta.env.VITE_APP_VERSION,
 })
 
-// Los eventos empresa.* de la edición de empresas llegan al historial (F-AUD-01).
-instalarDestinoActividad()
 
 // Front público (FR-007): si el `Host` no es uno del panel, la petición es de una
 // tienda online y se resuelve por dominio, sin sesión. Los hosts del panel salen de
@@ -36,6 +34,15 @@ const esTiendaPublica = esHostDeTienda(host)
 // La tienda pública no la hereda: su sesión termina por salida explícita («Salir») o por el tope de 30 días
 // del servidor. El control no se instala en un host de tienda: el visitante no ve cierre ni redirección.
 instalarVencimientoDeSesion(esTiendaPublica)
+
+// MSF-1002: la tienda no baja `@supabase/supabase-js` para un visitante sin sesión (usa `fetch` directo, `lib/supabaseTienda`).
+// Con sesión guardada o un enlace de Auth en la URL, el cliente real se pide ya, en paralelo con el resto.
+if (esTiendaPublica) precargarClienteSiHaceFalta()
+else {
+  // Los eventos empresa.* de la edición de empresas llegan al historial (F-AUD-01). Es del panel: la tienda no los emite,
+  // y el import estático arrastraba supabase-js al camino crítico de la tienda (MSF-1002).
+  void import('./lib/destinoActividad').then((m) => m.instalarDestinoActividad())
+}
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

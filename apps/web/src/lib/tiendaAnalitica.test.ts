@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), maybeSingle: vi.fn() }))
-vi.mock('./supabase', () => {
+vi.mock('./supabaseTienda', () => {
   const q: Record<string, unknown> = {}
   q.schema = () => q
   q.from = () => q

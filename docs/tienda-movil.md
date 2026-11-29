@@ -52,6 +52,27 @@ por ruta, FCP, CLS, TBT, entorno y fuente) está en
 base: el servidor responde en 8 ms y el tiempo se va en descargar y ejecutar JavaScript. Bajar el resto es un
 cambio de front que necesita su propia medición.
 
+### supabase-js fuera del camino crítico (MSF-1002, lote 106)
+
+`lib/supabaseTienda.ts` es ahora el `supabaseClient` de todos los módulos de la tienda (`lib/tienda*.ts`, `imagenProducto`, `useSesionCliente`…).
+Para un visitante SIN sesión guardada resuelve con `fetch` directo a PostgREST/Storage, con la misma forma de respuesta (`{ data, error }`,
+`createSignedUrls`) y las mismas cabeceras (clave pública, `Content-Profile`): las RPC anónimas del catálogo, la ficha y las categorías, la firma de
+imágenes y `getSession()` sin sesión (responde «sin sesión» sin ir a ningún lado). Con una sesión guardada (`sb-*-auth-token`), con un enlace de Auth
+en la URL, o para cualquier otra llamada (`from(...)`, `functions`, `auth.signIn…`, `rpc(...).single()`), `import('./supabase')` carga el cliente
+real y reproduce la llamada tal cual; `main.tsx` lo pide ya, en paralelo, si hay sesión o enlace. Además `main.tsx` ya no importa de forma estática
+`destinoActividad` (solo del panel), `arranqueSesion` importa `authProvider` de forma diferida y el texto `mensajeIngresoBloqueado` vive en
+`lib/mensajesIngreso.ts`: sin esos tres imports estáticos el chunk `supabase` y `authProvider` salen del `index.html`. Guarda: `main.guard.test.ts`.
+
+Medido en local (`vite build`, `index.html` + sus `modulepreload`, mismo comando antes y después, sin red ni CPU simulada):
+**709.434 B (231.542 B gzip) en `dokploy` → 499.240 B (178.391 B gzip)**, -29,6 % de JavaScript crítico (-53 KB gzip). El chunk `supabase` (213 KB) y
+`authProvider` ya no se descargan ni ejecutan en la carga de un visitante anónimo. **Esto NO es una medición de LCP:** Lighthouse móvil sobre el stack
+con seed no se pudo ejecutar en este entorno, así que el objetivo de 3 s sigue sin darse por cumplido y la línea base `LCP_BASE_MS` (14.000 ms) no
+cambia. Se espera una baja del render delay proporcional al JavaScript que ya no se ejecuta (con CPU ×4); falta confirmarla con `pnpm medir:tienda`
+(nightly) antes y después. Sigue pendiente el resto del camino crítico (MUI y el chunk de entrada de 179 KB).
+
+**Decisión tomada (delegada):** `fetch` propio de las RPC anónimas en vez de un cliente PostgREST mínimo con API propia. Alternativa descartada:
+obligaba a reescribir los 63 sitios de llamada y sus pruebas y a duplicar el manejo de sesión; el cliente real sigue siendo el único camino con sesión.
+
 ## Notas de contradicciones para el PR
 
 - El prototipo móvil no dibuja «Precio máximo» en el panel: se incluye igual (D5), el comportamiento manda.

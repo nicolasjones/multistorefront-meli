@@ -1,4 +1,4 @@
-import { supabaseSinSesion, type supabaseClient } from './supabase'
+import { supabaseSinSesion, type supabaseClient } from './supabaseTienda'
 
 // F-TDA-12 (FR-031, supuesto D1): el bucket `productos-imagenes` sigue privado y `anon` solo lee las
 // imágenes de productos visibles de tiendas activas (private.imagen_publica). Como un <img> no manda

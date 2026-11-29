@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('./supabase', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
 
 import { leerPaginaBusqueda } from './tiendaBusqueda'
 import { FILTROS_INICIALES } from './tiendaListado'

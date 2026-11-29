@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import type { LineaPedido } from './listaPedido'
 import { esContactoValido } from '../pages/tienda-publica/contacto/validacion'
 

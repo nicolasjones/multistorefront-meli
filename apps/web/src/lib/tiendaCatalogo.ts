@@ -1,5 +1,5 @@
 import { formatearNumeroImporte } from './formatoImporte'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { acumularConteoCategorias } from './tiendaConteoCategorias'
 import { guardarBorrador, obtenerBorrador } from './tiendaBorrador'
 

@@ -248,6 +248,23 @@ if (existeBase && !soloIdempotencia) {
   }
 }
 
+// --- Versión con forma de fecha real (MSF-589): sólo archivos NUEVOS ---
+// La versión es `AAAAMMDDhhmmss`. Una versión que no es una fecha-hora válida (mes 13, día 48, 13 dígitos) ordena bien por
+// casualidad y delata un error de tipeo; las históricas que ya tienen una versión así (p. ej. 20270348000300) no se tocan.
+const versionEsFechaValida = (v) => {
+  if (!/^\d{14}$/.test(v)) return false;
+  const [a, m, d, h, mi, se] = [v.slice(0, 4), v.slice(4, 6), v.slice(6, 8), v.slice(8, 10), v.slice(10, 12), v.slice(12, 14)].map(Number);
+  const f = new Date(Date.UTC(a, m - 1, d, h, mi, se));
+  return f.getUTCFullYear() === a && f.getUTCMonth() === m - 1 && f.getUTCDate() === d && h < 24 && mi < 60 && se < 60;
+};
+if (!soloIdempotencia) {
+  for (const f of nuevos) {
+    if (versionEsFechaValida(versionDe(f))) continue;
+    const texto = `${f}: la versión ${versionDe(f)} no es una fecha-hora válida AAAAMMDDhhmmss (mes 01-12, día del mes, hora 00-23)`;
+    (ordenEstricto ? problemas : avisos).push(texto);
+  }
+}
+
 for (const a of avisos) console.warn(`aviso: ${a}`);
 if (problemas.length) {
   console.error('Migraciones: revisar antes de mergear');

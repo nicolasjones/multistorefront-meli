@@ -21,4 +21,11 @@ describe('el panel no viaja en el bundle de la tienda (FR-047)', () => {
     expect(main).toMatch(/<Suspense\s+fallback=\{<div\b[^>]*role="status"[^>]*\/>\}\s*>\s*<App\s*\/>\s*<\/Suspense>/)
     expect(main).not.toMatch(/fallback=\{<Estado/)
   })
+
+  // El mismo criterio para supabase-js (213 KB): la tienda no lo baja si el visitante no tiene sesión.
+  it('el arranque no importa de forma estática nada que traiga supabase-js', () => {
+    expect(main).not.toMatch(/^\s*import\b[^\n]*from\s+['"]\.\/lib\/(supabase|destinoActividad)['"]/m)
+    expect(main).not.toMatch(/^\s*import\b[^\n]*from\s+['"]\.\/providers\/authProvider['"]/m)
+    expect(main).toMatch(/import\(\s*['"]\.\/lib\/destinoActividad['"]\s*\)/)
+  })
 })

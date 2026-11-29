@@ -1,4 +1,3 @@
-import { authProvider } from '../providers/authProvider'
 import { seguirActividad } from './vencimientoSesion'
 
 // MSF-740: el vencimiento por inactividad es una regla del PANEL (FR-009 de la épica de acceso): 12 h sin
@@ -13,6 +12,9 @@ export function instalarVencimientoDeSesion(esTiendaPublica: boolean) {
   return seguirActividad(() => {
     if (cerrando) return
     cerrando = true
-    void authProvider.logout?.({}).finally(() => window.location.assign('/login'))
+    // Import diferido: authProvider arrastra supabase-js y la tienda (que no instala este control) no debe bajarlo (MSF-1002).
+    void import('../providers/authProvider')
+      .then(({ authProvider }) => authProvider.logout?.({}))
+      .finally(() => window.location.assign('/login'))
   })
 }

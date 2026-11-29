@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { urlsImagenesProducto } from './imagenProducto'
 import { esIdValido, type ProductoListado } from './tiendaListado'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { limpiarTextoPublico } from './tiendaTextos'
 
 // F-TDA-20 (MSF-263): productos relacionados de la ficha. Cuáles son (misma categoría, hasta 4, sin el

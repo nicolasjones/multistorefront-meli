@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
 
-vi.mock('../../../lib/supabase', () => ({
+vi.mock('../../../lib/supabaseTienda', () => ({
   supabaseClient: { schema: (nombre: string) => ({ rpc: nombre === 'publico' ? mocks.rpc : vi.fn() }) },
 }))
 

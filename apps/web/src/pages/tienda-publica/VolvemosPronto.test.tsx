@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { violacionesAxe } from '../../test/axe'
 
-vi.mock('../../lib/supabase', () => ({
+vi.mock('../../lib/supabaseTienda', () => ({
   supabaseClient: { storage: { from: () => ({ getPublicUrl: (ruta: string) => ({ data: { publicUrl: `https://cdn.test/${ruta}` } }) }) } },
 }))
 

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabaseClient } from '../lib/supabase'
+import { supabaseClient } from '../lib/supabaseTienda'
 import { LARGO_MAXIMO_BUSQUEDA } from '../lib/productosListado'
 
 /** Tope de opciones que se traen del servidor en una consulta de catálogo. */

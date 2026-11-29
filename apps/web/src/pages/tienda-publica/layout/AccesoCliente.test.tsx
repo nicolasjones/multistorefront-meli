@@ -22,7 +22,7 @@ vi.mock('../../../lib/tiendaCapacidades', () => ({
   leerCapacidadesTienda: mocks.leerCapacidadesTienda,
   get LISTA_DE_PEDIDO_DISPONIBLE() { return mocks.listaDisponible },
 }))
-vi.mock('../../../lib/supabase', () => ({ supabaseClient: { auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
+vi.mock('../../../lib/supabaseTienda', () => ({ supabaseClient: { auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
 
 import { IndicadorLista } from '../lista/IndicadorLista'
 import { AccesoCliente } from './AccesoCliente'

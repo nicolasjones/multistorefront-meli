@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import type { CampoContacto, DatosContacto } from '../pages/tienda-publica/contacto/validacion'
 
 // F-TDA-16 (MSF-437): datos de contacto de la tienda y envío del formulario. Qué datos se muestran, la
