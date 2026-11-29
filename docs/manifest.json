@@ -367,9 +367,9 @@
     },
     "docs/architecture.md": {
       "title": "Arquitectura",
-      "pageHash": "ffe1bf628452ffaddb45ef8b6be04310d5687c60499985f24d8ca71cec89b40f",
-      "sourceHash": "4113ba1ca079dc1f81e1a3c2c6fe4c16951b6ca81f6d9f64b6aff2210447c3ff",
-      "sourceAt": "4cdc631a4",
+      "pageHash": "a3cef9709a5687e61a137b3f60f209ab6223436a14a7fec024a381f2f55ca384",
+      "sourceHash": "93386a051282e8f4c5d3d4d843ca052ab3f4ff34ce3f5cdc6ac17e6b81cba1d8",
+      "sourceAt": "e55825f7",
       "sources": [
         "infra/playwright/compose.yaml",
         "infra/playwright/Dockerfile",
@@ -385,7 +385,7 @@
         "package.json"
       ],
       "owner": "tecnico",
-      "commit": "4cdc631a4"
+      "commit": "e55825f7"
     },
     "docs/asistente-catalogo.md": {
       "title": "Asistente con IA sobre el catálogo (F-IA-01)",
@@ -474,16 +474,17 @@
     },
     "docs/capturas-documentacion.md": {
       "title": "Capturas del manual de usuario",
-      "pageHash": "0240da48c964587650d8123b06dd8c4d8169661932869e8c967bc7020748de27",
-      "sourceHash": "9048245c48e6281aae711d68331059349aa7927e2e46ed02aeaef4b5f13bb3c3",
-      "sourceAt": "77b70ff50",
+      "pageHash": "e0f14f20eeea53fd4ab5cd77eafdab6bff3a79cf00ccee64fb186da00ee18f5b",
+      "sourceHash": "41819376dbc8616e3648cf7ab9b167c1862b1be88238aa71b2005d0e6262ac11",
+      "sourceAt": "85ab27635",
       "sources": [
         "apps/web/playwright.capturas.config.ts",
         "apps/web/e2e/capturas/lib.ts",
-        "apps/web/package.json"
+        "apps/web/package.json",
+        "apps/web/scripts/capturar-pantallas.mjs"
       ],
       "owner": "plataforma",
-      "commit": "77b70ff50"
+      "commit": "85ab27635"
     },
     "docs/catalogo-exportacion.md": {
       "title": "Catálogo · Exportar productos a CSV (F-CAT-11)",
@@ -719,9 +720,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "113c2f6f6c2ce32f83594e67f940e275e5469e7b2d43db4ffe2d3d785c632fa3",
-      "sourceHash": "595ba282f111a5b0c1624cb187f4ecd4a2c1e582fa53679ffdcdbe7186d4f1d9",
-      "sourceAt": "5cd771c9d",
+      "pageHash": "21f7419ed48a9686f8f16bba505406f1c9bff481750e1ba1bf3a1c6cf3e70d8e",
+      "sourceHash": "975eb628819b50d6a63d7b02ef45273c347653dc7b03021fa2a1f2fe5aa6a76f",
+      "sourceAt": "47914a40a",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -732,12 +733,10 @@
         "scripts/verificar-inventario-suites.mjs",
         "scripts/migraciones-reversion.mjs",
         "scripts/verificar-validacion.mjs",
-        "scripts/auditar-prs-abiertos.mjs",
-        "supabase/migrations/20270524100000_tienda_identidad_oraculo_cross_tenant.sql",
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "5cd771c9d"
+      "commit": "47914a40a"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -939,14 +938,16 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "b816c47736ba498d12dbaa45ae521225d4619fbbfcef2d677888bd0b52606028",
-      "sourceHash": "b2d3e48d4947b9129f49a799b127576f02f8291f89246a151fb4692353751752",
-      "sourceAt": "eb7c7d16e",
+      "pageHash": "b4b15e7f2b79086011e9196e61ee2285bf7bbf31bccd7c3dd39355265273922b",
+      "sourceHash": "d78f5b8e8bf8e0e01af52f7f06b937f6666edd44d15057c6060a4a85c319b183",
+      "sourceAt": "f046ac5ce",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
         "scripts/docs-capturas-manual.mjs",
         "scripts/docs-capturas-manual.test.mjs",
+        "scripts/verificar-manual-fuentes.mjs",
+        "scripts/verificar-divergencia-main.mjs",
         "scripts/docs-correspondencia.mjs",
         "scripts/docs-correspondencia.test.mjs",
         "scripts/docs-lineas.mjs",
@@ -962,7 +963,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "eb7c7d16e"
+      "commit": "f046ac5ce"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1386,11 +1387,25 @@
       "owner": "tecnico",
       "commit": "fd7e28864"
     },
+    "docs/integracion-dokploy-main.md": {
+      "title": "Integración `dokploy` → `main` (gate de Release, MSF-858 y MSF-590)",
+      "pageHash": "a3f3e2b6e18acf313802769ef55bd1f5f562a0a8d2c838006c110b9bdd05b40e",
+      "sourceHash": "01a9884d77b5602d060060a17e1bf51bf3be58e9eee9317c0b283c36eb91701d",
+      "sourceAt": "f046ac5ce",
+      "sources": [
+        "scripts/verificar-divergencia-main.mjs",
+        "scripts/verificar-manual-fuentes.mjs",
+        ".github/workflows/docs.yml",
+        ".github/workflows/promover-todo-a-produccion.yml"
+      ],
+      "owner": "plataforma",
+      "commit": "f046ac5ce"
+    },
     "docs/invitar-usuarios.md": {
       "title": "Invitar usuarios (F-USR-01, MSF-211)",
-      "pageHash": "f44076af8960bd23ee6e65bd35f7227fc187d296074ba314bfaa8bff41b6c917",
-      "sourceHash": "7c90265686768b0c8adbc85f415b604a7d963501c76464adf94420b5ab628365",
-      "sourceAt": "bef39be3e",
+      "pageHash": "06623f21f12371f9fd42e1aac62e57e37b6300cfb398d38a9c1cb716ff62de5b",
+      "sourceHash": "ba532f4051e69ba8f8cee560823d44ff9b0634e411bc395ad58dde0eae8744f6",
+      "sourceAt": "e55825f7",
       "sources": [
         "specs/20261013-120000-usuarios-y-roles",
         "supabase/functions/invitar-miembro/handler.ts",
@@ -1400,7 +1415,6 @@
         "apps/web/src/pages/usuarios/list.test.tsx",
         "supabase/migrations/20261013150000_invitaciones_endurecer.sql",
         "supabase/migrations/20261013210000_puede_invitar.sql",
-        "supabase/migrations/20270524000000_cuenta_auth_por_correo.sql",
         "supabase/migrations/20261013170001_cambiar_rol_miembro_seis_roles.sql",
         "supabase/migrations/20270202202000_tecnico_invitable_y_por_empresa.sql",
         "supabase/migrations/20261016120000_registro_actividad.sql",
@@ -1409,7 +1423,7 @@
         "supabase/config.toml"
       ],
       "owner": "producto",
-      "commit": "bef39be3e"
+      "commit": "e55825f7"
     },
     "docs/iva-precio-final.md": {
       "title": "IVA por categoría y precio final (F-PRE-12 · MSF-200)",
@@ -1423,21 +1437,6 @@
       ],
       "owner": "tecnico",
       "commit": "5cdce6386"
-    },
-    "docs/limpieza-dev.md": {
-      "title": "Limpieza del estado real del DEV (MSF-894: MSF-589, 658, 671, 772, 803; MSF-915)",
-      "pageHash": "064adbcdcdaf2b9cfa0f22c5c6f99aaf814fc50f3acf286f638edc6c9c127610",
-      "sourceHash": "3ef2af614b9ff352fe00402f02c9f970a98623da697466c65e8ca34647149f07",
-      "sourceAt": "5cd771c9d",
-      "sources": [
-        "supabase/verificacion/limpieza_dev_org_prueba.sql",
-        "supabase/verificacion/limpieza_dev_registro_658.sql",
-        "supabase/verificacion/higiene_base_migraciones.sql",
-        "scripts/verificar-higiene-base.mjs",
-        "scripts/verificar-migraciones.mjs"
-      ],
-      "owner": "plataforma",
-      "commit": "5cd771c9d"
     },
     "docs/listados.md": {
       "title": "Listados: carga infinita e imagen de producto",
@@ -1934,14 +1933,20 @@
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
-      "pageHash": "2dd911d105f16b0c12fcc9f9b72cb5c3c1e437bc81ee2b12251f75e3ae2a151f",
-      "sourceHash": "84530d4e181c1532f119c560c76edb8051eccfe20ef90910fd3a5ab1025f7d4c",
-      "sourceAt": "48968f59",
+      "pageHash": "d44ffa3ce400fc9a947ab8e4dc72e9937c053216d8a17d67831cab49a42bb5c0",
+      "sourceHash": "127571e11f8215aed101a03959fcdf82e729ec059c204f914b0722b792a5c7e8",
+      "sourceAt": "85ab27635",
       "sources": [
-        "specs"
+        "specs/20261103-100000-catalogo-productividad",
+        "apps/web/src/pages/productos/list.tsx",
+        "apps/web/src/pages/productos/create.tsx",
+        "apps/web/src/components/productos/BarraSeleccion.tsx",
+        "apps/web/src/components/productos/MoverCategoriaDialog.tsx",
+        "apps/web/src/components/productos/CambiarEstadoDialog.tsx",
+        "apps/web/src/components/productos/CambiarEmpresasDialog.tsx"
       ],
       "owner": "producto",
-      "commit": "48968f59"
+      "commit": "85ab27635"
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
@@ -2173,9 +2178,9 @@
     },
     "docs/producto/operacion-copias-y-documentacion.md": {
       "title": "Plataforma · Operación, copias y documentación (MSF-457)",
-      "pageHash": "c0b542f615c868dc6530269685b4c82d87dd17140588eda3eaf7f2f8bf9c65fb",
+      "pageHash": "64c4c13a864d0957477a8af6c505bf2098106968f4d02b7c816e067c48d8e89c",
       "sourceHash": "275986540d6588ff36ad25f85d00a3c3767dad311c92f65ad888a4d1c0822ce6",
-      "sourceAt": "6776fb4d",
+      "sourceAt": "85ab27635",
       "sources": [
         "specs/011-backups-postgres",
         "specs/20261018-120000-operacion-copias-y-documentacion",
@@ -2187,7 +2192,7 @@
         "infra/kestra/flows/alerta-ausencia-respaldos.yml"
       ],
       "owner": "producto",
-      "commit": "6776fb4d"
+      "commit": "85ab27635"
     },
     "docs/producto/opiniones.md": {
       "title": "Opiniones: moderar lo que dicen los clientes",
@@ -2673,15 +2678,15 @@
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
-      "pageHash": "36aa3a501cb17591ce63d3b3981389ef134d6c8dcb5be024a4ae586b99b5c708",
+      "pageHash": "fec35360e45d3102df9069d5a078c25f178e4ea8ec34722c2d3a25481e4298f9",
       "sourceHash": "d4409cd5d25050ff81c9880fe53729e2c25fcecdbff952372298f0ca467e880d",
-      "sourceAt": "77b70ff50",
+      "sourceAt": "85ab27635",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "docs/tecnico/ventas-cierre-caja.md"
       ],
       "owner": "producto",
-      "commit": "77b70ff50"
+      "commit": "85ab27635"
     },
     "docs/producto/ventas-cobros-y-conciliacion.md": {
       "title": "Registrar cobros y controlar los pagos",
@@ -2820,20 +2825,6 @@
       ],
       "owner": "producto",
       "commit": "0a889b887"
-    },
-    "docs/promocion-stg.md": {
-      "title": "STG un paso adelante de PRD: cómo validar la promoción (MSF-924)",
-      "pageHash": "34c3bbdf67c985137d22fab089d6d8f42f7c93c9f7d62925c61b214415211bb2",
-      "sourceHash": "6ca76473fdb0ee25e653e0fbaee01a128f9073f45dc6b70fbec1227e061fa8c6",
-      "sourceAt": "5cd771c9d",
-      "sources": [
-        ".github/workflows/sincronizar-staging.yml",
-        "scripts/sincronizar-staging.mjs",
-        "scripts/verificar-staging-exitoso.mjs",
-        ".github/workflows/migraciones-cloud.yml"
-      ],
-      "owner": "plataforma",
-      "commit": "5cd771c9d"
     },
     "docs/promociones-precio.md": {
       "title": "Promociones de precio por empresa (F-PRE-11, MSF-439)",
@@ -5977,9 +5968,9 @@
     },
     "docs/tecnico/usuarios-y-roles.md": {
       "title": "Usuarios y roles (MSF-125)",
-      "pageHash": "9b703ee814ba99666d313c19e0dda93efe855cd74e58c94176c4e0e4cca2b1bb",
-      "sourceHash": "7b8a66a534143f694dd1aecbee035a0ae9c1584cd80c77a95bf96adc31545f4d",
-      "sourceAt": "4cdc631a4",
+      "pageHash": "5d2ab74b36cb05fc9667e91054335e99a1cf73fa3025aef4703448725bdb2500",
+      "sourceHash": "ab657ea170f9db2052fff19f71040842a35ab37ec0bbe0d17480b30cfc1c651a",
+      "sourceAt": "07a6ae4a",
       "sources": [
         "specs/20261013-120000-usuarios-y-roles",
         "supabase/migrations/20261012140100_usuarios_organizacion_estado.sql",
@@ -5998,7 +5989,7 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "4cdc631a4"
+      "commit": "07a6ae4a"
     },
     "docs/tecnico/ventas-avisos-de-faltantes.md": {
       "title": "Ventas · avisos de faltantes (técnico, MSF-161)",

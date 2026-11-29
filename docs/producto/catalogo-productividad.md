@@ -1,7 +1,13 @@
 ---
 owner: producto
 sources:
-  - specs
+  - specs/20261103-100000-catalogo-productividad
+  - apps/web/src/pages/productos/list.tsx
+  - apps/web/src/pages/productos/create.tsx
+  - apps/web/src/components/productos/BarraSeleccion.tsx
+  - apps/web/src/components/productos/MoverCategoriaDialog.tsx
+  - apps/web/src/components/productos/CambiarEstadoDialog.tsx
+  - apps/web/src/components/productos/CambiarEmpresasDialog.tsx
 ---
 
 # Catálogo: cambios masivos y duplicar productos
