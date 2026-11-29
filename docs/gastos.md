@@ -38,8 +38,8 @@ Referencia técnica de F-GAS-01 «Registrar gastos», F-GAS-02 «Consultar gasto
 
 | Función | Qué hace | Errores |
 |---|---|---|
-| `guardar_gasto` | Crea (`p_id` nulo) o edita; exige `edicion` en `rentabilidad`; congela la cotización | `42501`, `P0002`, `22023`, `40001` |
-| `anular_gasto` | Anula con motivo obligatorio; repetirla no falla | `42501`, `P0002`, `22023`, `40001` |
+| `guardar_gasto` | Crea (`p_id` nulo) o edita; exige `edicion` en `rentabilidad`; congela la cotización | `42501`, «no existe» (códigos en [`errores-negocio-postgrest.md`](errores-negocio-postgrest.md)), `22023`, «conflicto de edición» |
+| `anular_gasto` | Anula con motivo obligatorio; repetirla no falla | `42501`, «no existe», `22023`, «conflicto de edición» |
 | `listar_gastos` | Tandas con cursor `(fecha desc, id)` y filtros de empresa, concepto, tipo y anulados | `42501` |
 | `resumen_gastos` | Total en pesos, conteo y desglose por concepto y tipo (excluye anulados) | `42501` |
 | `exportar_gastos` | Filas del listado filtrado (tope 10.000) y evento `gasto.exportado` | `42501` |

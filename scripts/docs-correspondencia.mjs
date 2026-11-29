@@ -126,13 +126,22 @@ export function motivoValido(motivo) {
   return palabras.length >= PALABRAS_MINIMAS;
 }
 
-// Remoción de una funcionalidad (lote 104, MSF-688): borrar un doc cuenta como documentar solo si ese doc, según su `sources:` en la
-// BASE (ya no existe en el árbol), declaraba código que este cambio también borra, y la mayoría del código relevante cambiado son
-// borrados (editar de paso un router o un package.json no invalida la remoción; borrar un doc ajeno sí). Límite: solo `docs/*.md`
-// con `sources:`; borrar una spec o un doc sin `sources:` no cuenta.
-// relevantes: rutas de código relevantes cambiadas; borrados: Set de rutas borradas; fuentesDeBorrados: Map doc -> sources (de la base).
+// Remoción de una funcionalidad (lote 104, MSF-688; afinada en el lote 112): borrar un doc cuenta como documentar solo si
+//  1. ese doc, según su `sources:` en la BASE (ya no existe en el árbol), declaraba código que este cambio también borra. Se aplican las
+//     mismas reglas que a la correspondencia: un doc con más de MAX_FUENTES_POR_DOC fuentes no sirve y las fuentes amplias (`infra/kestra`,
+//     `.github/workflows`, una raíz de un solo segmento) no cuentan (si no, un doc con `sources: [scripts]` «cubriría» cualquier cosa); y
+//  2. entre los archivos de código NO triviales cambiados (mismo filtro que la correspondencia: sin tests, fixtures, `.md`, migraciones…;
+//     borrar tests o notas de relleno no suma), los borrados son al menos tantos como los editados. Un borrado + una edición (50 %) SÍ
+//     pasa (editar de paso un router es normal en una remoción); dos borrados + una edición también. Dos borrados + tres ediciones no.
+// Bordes que quedan (a propósito, los revisa la persona que aprueba el PR): se puede borrar un archivo real chico que el doc declaraba y
+// editar otros tantos sin documentarlos; la correspondencia estricta sigue exigiendo el doc de lo editado si otro doc lo declara.
+// Límite: solo `docs/*.md` con `sources:`; borrar una spec o un doc sin `sources:` no cuenta.
+// relevantes: rutas de código cambiadas; borrados: Set de rutas borradas; fuentesDeBorrados: Map doc -> sources (de la base).
 export function esRemocionDeFuncionalidad(relevantes, borrados, fuentesDeBorrados) {
-  const codigoBorrado = relevantes.filter((r) => borrados.has(r));
-  if (codigoBorrado.length === 0 || codigoBorrado.length * 2 <= relevantes.length) return false;
-  return [...fuentesDeBorrados.values()].some((fuentes) => codigoBorrado.some((c) => fuentes.some((f) => cubre(f, c))));
+  const codigo = relevantes.filter(esArchivoRelevante);
+  const borrado = codigo.filter((r) => borrados.has(r));
+  if (borrado.length === 0 || borrado.length < codigo.length - borrado.length) return false;
+  return [...fuentesDeBorrados.values()]
+    .filter((fuentes) => fuentes.length <= MAX_FUENTES_POR_DOC)
+    .some((fuentes) => borrado.some((c) => fuentes.some((f) => !esFuenteAmplia(f) && cubre(f, c))));
 }
