@@ -192,6 +192,9 @@ jobs:
       # Script de la bandera listas_precios (MSF-977): solo dev; Node puro, sin base.
       - name: test:listas:precios-dev
         run: pnpm test:listas:precios-dev
+      # Guion de verificación del correo de confirmación del newsletter contra un buzón de pruebas (MSF-978): Node puro, con fetch falso.
+      - name: test:newsletter:verificar-smtp
+        run: pnpm test:newsletter:verificar-smtp
       - run: pnpm estilos:check
       - name: test:estilos:sueltos
         run: pnpm test:estilos:sueltos
