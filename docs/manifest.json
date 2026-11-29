@@ -6440,9 +6440,9 @@
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",
-      "pageHash": "d975d9170628f6cac8c4d30e03e528c870686e72f1a8402f54265411e3ca6288",
+      "pageHash": "3f295cc1861a788d431254c021fefc8f79df8925a0f64c3cf5b9e08109923aa6",
       "sourceHash": "3288b6793819388bc8a0192718408094f05af3382c48369887f83a67a9edce96",
-      "sourceAt": "e3ac7a592",
+      "sourceAt": "43ba23f3a",
       "sources": [
         "specs/20261022-084830-tienda-dominio-e-identidad",
         "specs/20261023-120000-tienda-catalogo-y-ficha",
@@ -6454,7 +6454,7 @@
         "apps/web/e2e"
       ],
       "owner": "tecnico",
-      "commit": "e3ac7a592"
+      "commit": "43ba23f3a"
     },
     "docs/usuarios-y-empresas.md": {
       "title": "Usuarios y empresas (F-ROL-07)",
