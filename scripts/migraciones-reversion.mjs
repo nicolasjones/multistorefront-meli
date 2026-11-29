@@ -7,7 +7,7 @@
 //
 // LÍMITES (a propósito, es un gate barato y no un parser de SQL). NO detecta: SQL dinámico con `execute`;
 // `DROP VIEW/POLICY/INDEX/TRIGGER/ROLE/EXTENSION/OWNED`; SQL dinámico armado con `||` o con una variable
-// (solo se revisa el literal pegado a `EXECUTE`/`EXECUTE format(`); `UPDATE` sin `WHERE`; `REVOKE`; tampoco modela `standard_conforming_strings = off` (con ese ajuste `'\\'`
+// (solo se revisa el literal pegado a `EXECUTE`/`EXECUTE (`/`EXECUTE format(`, con cualquier blanco en medio); `UPDATE` sin `WHERE`; `REVOKE`; tampoco modela `standard_conforming_strings = off` (con ese ajuste `'\\'`
 // escapa la comilla en literales comunes y el tokenizador los leería mal); un `$tag$` mal cerrado se lee como texto común; los dollar-quotes anidados más allá de 100 niveles se tratan
 // como código plano (sus `drop` cuentan); `$a$a$ drop table t; $a$` se marca destructivo aunque en PG es un
 // string (falso positivo conservador, hay que declarar la reversión); un cuerpo `$$…$$` que
@@ -19,18 +19,46 @@
 // «Reversión (en migración posterior)», …), por eso no se exige que la línea EMPIECE con «Reversión:».
 // No se valida que haya pasos ni que sean correctos.
 // Lote 104 (MSF-688): también DROP SEQUENCE/TYPE/DOMAIN/DATABASE/MATERIALIZED VIEW, `ALTER TABLE t DROP c` (sin la palabra
-// COLUMN: Postgres la admite y borra la columna igual), `DELETE FROM t WHERE true|1=1` (borrado masivo con un WHERE
-// de adorno) y el SQL dinámico escrito como literal justo después de `EXECUTE` o `EXECUTE format(`. Medido contra las
+// COLUMN: Postgres la admite y borra la columna igual), `DELETE FROM t` con una condición tautológica (`WHERE true`, `1=1`, `(true)`, `true and true`, `x or true`, aun con
+// `returning`) y el SQL dinámico escrito como literal justo después de `EXECUTE` o `EXECUTE format(`. Medido contra las
 // 836 migraciones históricas: ninguna cae en estas reglas nuevas (no hay deuda que inventariar).
 const DESTRUCTIVE = /\bDROP\s+(?:TABLE|COLUMN|SCHEMA|FUNCTION|SEQUENCE|TYPE|DOMAIN|DATABASE|MATERIALIZED\s+VIEW)\b|\bTRUNCATE\b/i;
 const DELETE_SIN_WHERE = /\bDELETE\s+FROM\b[^;]*(?:;|$)/gi;
-const WHERE_DE_ADORNO = /\bWHERE\s+\(*\s*(?:true|1\s*=\s*1)\s*\)*\s*(?:;|$)/i;
 const ALTER_TABLE = /\bALTER\s+TABLE\b[^;]*(?:;|$)/gi;
 // Tras el nombre de la tabla, una acción `DROP x` que no sea CONSTRAINT: la primera (`ALTER TABLE t DROP c`) o una
 // posterior (`..., DROP c`). `ALTER COLUMN c DROP DEFAULT/NOT NULL` no coincide (el DROP no abre la acción).
 const ALTER_TABLE_DROP = /^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?(?:"[^"]*"|[^\s",]+)(?:\s*\.\s*(?:"[^"]*"|[^\s",]+))?\s*(?:\*\s*)?(.*)$/is;
 const ACCION_DROP = /(?:^\s*|,\s*)DROP\s+(?!CONSTRAINT\b)/i;
-const EXECUTE_LITERAL = /\bEXECUTE\s*(?:format\s*\(\s*)?E?$/i;
+// Lo que precede a un literal de SQL dinámico: `EXECUTE 'x'`, `EXECUTE E'x'`, `EXECUTE ('x')`, `EXECUTE format('x'`, `EXECUTE (format((E'x'`.
+// Se evalúa sobre la cola del texto ejecutable con cada tanda de blancos colapsada a UN espacio (ver `colaCompacta`), así
+// que cualquier cantidad de blancos entre `EXECUTE` y el literal no cuenta y el regex es acotado (a lo sumo 40 caracteres).
+const EXECUTE_LITERAL = /\bEXECUTE (?:\( ?)*(?:format ?\( ?(?:\( ?)*)?E?$/i;
+const COLA_MAXIMA = 40;
+function colaCompacta(ejecutable) {
+  const cola = [];
+  let k = ejecutable.length - 1;
+  while (k >= 0 && cola.length < COLA_MAXIMA) {
+    if (/\s/.test(ejecutable[k])) {
+      while (k >= 0 && /\s/.test(ejecutable[k])) k -= 1;
+      cola.push(' ');
+    } else { cola.push(ejecutable[k]); k -= 1; }
+  }
+  return cola.reverse().join('');
+}
+
+// DELETE con una condición tautológica (`WHERE true`, `1=1`, `(true)`, `true and true`, `id=1 or true`, `returning *` después): borra todo
+// igual que sin WHERE. Sin regex con cuantificadores anidados (tiempo lineal): se aplanan paréntesis y blancos, se corta en
+// RETURNING y se parte en ramas por `or`; una rama formada solo por átomos tautológicos unidos con `and` hace tautológica a toda la condición.
+// Aproximación conservadora: `a and (b or true)` se aplana a las ramas `a and b` y `true` y se marca (falso positivo: declará la reversión).
+const ATOMOS_TAUTOLOGICOS = new Set(['true', '1=1', "''=''", 'not false']);
+function condicionTautologica(sentencia) {
+  const w = sentencia.search(/\bWHERE\b/i);
+  if (w === -1) return false;
+  let cond = sentencia.slice(w + 5).replace(/[()\s;]+/g, ' ').trim().toLowerCase().replaceAll(' = ', '=').replaceAll(' =', '=').replaceAll('= ', '=');
+  const r = cond.search(/(?:^| )returning(?: |$)/);
+  if (r !== -1) cond = cond.slice(0, r);
+  return cond.split(' or ').some((rama) => rama.split(' and ').every((atomo) => ATOMOS_TAUTOLOGICOS.has(atomo.trim())));
+}
 const MARKER_LINEA = /\brevers(?:ión|ion)(?![\p{L}\d_])/iu;
 const MARKER_NEGADO = /\b(?:sin|no\s+hay|ningun[oa])\s+(?:camino\s+de\s+)?revers/iu;
 // `-- Reversión: ninguna` / `n/a` / `no aplica` / vacío declaran que NO hay reversión: no cuentan.
@@ -125,7 +153,7 @@ function recorrer(sql, desde, hasta, mapa, salida, profundidad) {
         j += 1;
       }
       // Literal que sigue a `EXECUTE` / `EXECUTE format(`: SQL dinámico, se guarda para revisarlo como código.
-      if (c === "'" && EXECUTE_LITERAL.test(ejecutable.slice(-40).join(''))) dinamicos.push(sql.slice(i + 1, Math.min(j, hasta)));
+      if (c === "'" && EXECUTE_LITERAL.test(colaCompacta(ejecutable))) dinamicos.push(sql.slice(i + 1, Math.min(j, hasta)));
       ejecutable.push(`${c}${c}`);
       i = j + 1;
     } else if (c === '$' && !esCaracterDeIdentificador(i > desde ? sql[i - 1] : undefined)) {
@@ -152,7 +180,7 @@ function recorrer(sql, desde, hasta, mapa, salida, profundidad) {
 
 function textoDestructivo(texto) {
   if (DESTRUCTIVE.test(texto)) return true;
-  if ((texto.match(DELETE_SIN_WHERE) ?? []).some((sentencia) => !/\bWHERE\b/i.test(sentencia) || WHERE_DE_ADORNO.test(sentencia))) return true;
+  if ((texto.match(DELETE_SIN_WHERE) ?? []).some((sentencia) => !/\bWHERE\b/i.test(sentencia) || condicionTautologica(sentencia))) return true;
   return (texto.match(ALTER_TABLE) ?? []).some((sentencia) => ACCION_DROP.test(sentencia.match(ALTER_TABLE_DROP)?.[1] ?? ''));
 }
 

@@ -64,18 +64,48 @@ describe('verificar-documentacion-cambios', () => {
     assert.equal(r.status, 1);
   });
 
-  describe('borrar un doc no es documentar (MSF-688, lote 104)', () => {
+  describe('borrar o renombrar un doc no es documentar (MSF-688, lote 104)', () => {
     const borrar = (...rutas) => (cwd) => { for (const r of rutas) git(cwd, 'rm', '-q', r); };
+    const docDe = (...fuentes) => `---\nowner: x\nsources:\n${fuentes.map((f) => `  - ${f}`).join('\n')}\n---\n# Doc\n`;
+    const estricto = { DOCUMENTACION_CORRESPONDENCIA_ESTRICTA: '1' };
     it('rechaza código con un doc BORRADO como única documentación', async () => {
       const r = await comprobar('doc-borrado', ['scripts/a.mjs'], { base: { 'docs/viejo.md': 'v' }, antes: borrar('docs/viejo.md') });
       assert.equal(r.status, 1, r.stdout + r.stderr);
     });
-    it('acepta la remoción de una funcionalidad: el código relevante y un doc se borran juntos', async () => {
-      const r = await comprobar('remocion', {}, { base: { 'docs/viejo.md': 'v', 'scripts/a.mjs': 'v' }, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
+    it('rechaza código con un doc solo RENOMBRADO (contenido idéntico) como única documentación', async () => {
+      const r = await comprobar('doc-renombrado', ['scripts/a.mjs'], { base: { 'docs/viejo.md': 'contenido largo del doc\n'.repeat(5) }, antes: (cwd) => git(cwd, 'mv', 'docs/viejo.md', 'docs/nuevo.md') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+    it('acepta un doc renombrado Y modificado', async () => {
+      const r = await comprobar('doc-renombrado-editado', ['scripts/a.mjs'], { base: { 'docs/viejo.md': 'contenido largo del doc\n'.repeat(5) }, antes: async (cwd) => { git(cwd, 'mv', 'docs/viejo.md', 'docs/nuevo.md'); await writeFile(path.join(cwd, 'docs/nuevo.md'), 'contenido largo del doc\n'.repeat(5) + 'nuevo\n'); } });
       assert.equal(r.status, 0, r.stdout + r.stderr);
     });
-    it('rechaza borrar un doc y modificar otro código que no se borró', async () => {
-      const r = await comprobar('remocion-parcial', ['scripts/b.mjs'], { base: { 'docs/viejo.md': 'v', 'scripts/a.mjs': 'v' }, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
+    it('en estricto, renombrar el doc que corresponde al código no satisface la correspondencia', async () => {
+      const base = { 'docs/a.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v0' };
+      // Otro doc cambia (pasa la regla heredada): solo la correspondencia puede rechazar el renombre.
+      const r = await comprobar('corr-renombrado', { 'scripts/a.mjs': 'v1', 'docs/otro.md': 'x' }, { base, env: estricto, antes: (cwd) => git(cwd, 'mv', 'docs/a.md', 'docs/b.md') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      assert.match(r.stderr, /Correspondencia código-doc/);
+      const ok = await comprobar('corr-editado', { 'scripts/a.mjs': 'v1', 'docs/a.md': docDe('scripts/a.mjs') + 'x\n' }, { base, env: estricto });
+      assert.equal(ok.status, 0, ok.stdout + ok.stderr);
+    });
+    it('acepta la remoción de una funcionalidad: se borra el código y el doc que lo declaraba en sources', async () => {
+      const r = await comprobar('remocion', {}, { base: { 'docs/viejo.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v' }, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    });
+    it('la remoción tolera editar de paso un archivo relevante si la mayoría del código se borró', async () => {
+      const base = { 'docs/viejo.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v', 'scripts/b.mjs': 'v', 'scripts/router.mjs': 'v' };
+      const r = await comprobar('remocion-con-router', { 'scripts/router.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/a.mjs', 'scripts/b.mjs') });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    });
+    it('rechaza borrar un doc que no está relacionado con el código borrado', async () => {
+      const base = { 'docs/ajeno.md': docDe('scripts/z.mjs'), 'scripts/a.mjs': 'v' };
+      const r = await comprobar('remocion-ajena', {}, { base, antes: borrar('docs/ajeno.md', 'scripts/a.mjs') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+    it('rechaza una remoción donde el código borrado es minoría', async () => {
+      const base = { 'docs/viejo.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v', 'scripts/b.mjs': 'v', 'scripts/c.mjs': 'v' };
+      const r = await comprobar('remocion-minoria', { 'scripts/b.mjs': 'v2', 'scripts/c.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
       assert.equal(r.status, 1, r.stdout + r.stderr);
     });
   });
