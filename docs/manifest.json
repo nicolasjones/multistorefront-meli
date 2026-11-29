@@ -6390,14 +6390,14 @@
     },
     "docs/tienda-movil.md": {
       "title": "Tienda pública · versión móvil (F-TDA-17)",
-      "pageHash": "6a32277420dddb3d0ccd6805b3185d3da05fcd2f6e2b98f8f9024137a61f3fb7",
+      "pageHash": "384d387de2993c05d0a244aebfb6e45328ac2eef7a722249623cedf0f2c491d5",
       "sourceHash": "5615b605476406969fcb37b43d3c1096007dcafd55df16c621c03ff8e31dee94",
-      "sourceAt": "c7881777c",
+      "sourceAt": "e3ac7a592",
       "sources": [
         "specs/20261024-120000-tienda-inicio-busqueda-movil"
       ],
       "owner": "tecnico",
-      "commit": "c7881777c"
+      "commit": "e3ac7a592"
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
@@ -6427,9 +6427,9 @@
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",
-      "pageHash": "30228a93cadd942c7b882fdaf9efcff7351feec477ef391f690d3967a242a6d7",
-      "sourceHash": "76e688f1979804c043d118d3c6e52da9f6820a704ba42e556dd5b13fd0d93d61",
-      "sourceAt": "2cec5c74e",
+      "pageHash": "d08310845dca21e577c8d9364e2ce5d92d93cb4df83c5b748abed8b6c122a647",
+      "sourceHash": "3288b6793819388bc8a0192718408094f05af3382c48369887f83a67a9edce96",
+      "sourceAt": "e3ac7a592",
       "sources": [
         "specs/20261022-084830-tienda-dominio-e-identidad",
         "specs/20261023-120000-tienda-catalogo-y-ficha",
@@ -6441,7 +6441,7 @@
         "apps/web/e2e"
       ],
       "owner": "tecnico",
-      "commit": "2cec5c74e"
+      "commit": "e3ac7a592"
     },
     "docs/usuarios-y-empresas.md": {
       "title": "Usuarios y empresas (F-ROL-07)",
@@ -6739,16 +6739,16 @@
     },
     "docs/verificar-migraciones.md": {
       "title": "Guard de migraciones (`scripts/verificar-migraciones.mjs`)",
-      "pageHash": "501c9984209b128e47e00dd625e05a7ad08bea35e8cb6771ebc5f5ca692f30c0",
-      "sourceHash": "69fc4095ac1a90cbc9f06c45c54e5c58b0015528117ad97de1b6a9c8213df9a2",
-      "sourceAt": "6fd530583",
+      "pageHash": "a7a8f0ef9b425d76e3b304b22b647f039d3ea28135b0e2db0b4b2717dfcfcec4",
+      "sourceHash": "f7aba21a1db7c182d03cc7c5560e91ce0d1ee3527682d64a53a5d61d441bc96e",
+      "sourceAt": "e3ac7a592",
       "sources": [
         "scripts/verificar-migraciones.mjs",
         "scripts/migraciones-reversion.mjs",
         "scripts/inventariar-migraciones-sin-reversion.mjs"
       ],
       "owner": "plataforma",
-      "commit": "6fd530583"
+      "commit": "e3ac7a592"
     }
   }
 }
