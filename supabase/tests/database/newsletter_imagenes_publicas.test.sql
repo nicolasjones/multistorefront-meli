@@ -156,8 +156,8 @@ select is(
   'b1000000-0000-0000-0000-000000000001', 'y su id');
 select is(public.productos_para_imagenes_newsletter('e1000000-0000-0000-0000-000000000001', false, false), '[]'::jsonb, 'sin secciones no hay productos');
 select throws_ok($$select public.productos_para_imagenes_newsletter('e1000000-0000-0000-0000-000000000001', null, false)$$, '22023', 'Falta indicar las secciones del newsletter', 'secciones nulas');
-select throws_ok($$select public.productos_para_imagenes_newsletter('e2000000-0000-0000-0000-000000000001', true, true)$$, 'P0002', 'La tienda no existe', 'tienda de otra organización');
-select throws_ok($$select public.productos_para_imagenes_newsletter(null, true, true)$$, 'P0002', 'La tienda no existe', 'tienda nula');
+select throws_ok($$select public.productos_para_imagenes_newsletter('e2000000-0000-0000-0000-000000000001', true, true)$$, 'PT404', 'La tienda no existe', 'tienda de otra organización');
+select throws_ok($$select public.productos_para_imagenes_newsletter(null, true, true)$$, 'PT404', 'La tienda no existe', 'tienda nula');
 select pg_temp.como('d1000000-0000-0000-0000-000000000002');
 select throws_ok($$select public.productos_para_imagenes_newsletter('e1000000-0000-0000-0000-000000000001', true, true)$$, '42501', 'Solo un Administrador puede gestionar el newsletter', 'quien no es Administrador no lista');
 reset role;
@@ -179,11 +179,11 @@ select throws_ok($$select public.registrar_imagen_newsletter('e1000000-0000-0000
    'https://p.supabase.co/storage/v1/object/public/newsletter-imagenes/11111111-1111-1111-1111-111111111111/e1000000-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000001.webp')$$,
   '22023', 'La imagen ya no es la principal del producto', 'una imagen que no es la principal no se registra');
 select throws_ok($$select public.registrar_imagen_newsletter('e1000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'https://x.test/a.webp')$$,
-  'P0002', 'El producto no existe', 'el producto de otra organización no existe');
+  'PT404', 'El producto no existe', 'el producto de otra organización no existe');
 select throws_ok($$select public.registrar_imagen_newsletter('e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', null, 'https://x.test/a.webp')$$,
   '22023', 'Faltan datos de la imagen', 'falta la imagen');
 select throws_ok($$select public.registrar_imagen_newsletter('e2000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'https://x.test/a.webp')$$,
-  'P0002', 'La tienda no existe', 'la tienda de otra organización no existe');
+  'PT404', 'La tienda no existe', 'la tienda de otra organización no existe');
 
 -- URL: solo https y terminada en la ruta pública exacta (n-1 / n / n+1 en el largo, y caracteres peligrosos).
 select throws_ok($$select public.registrar_imagen_newsletter('e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'https://evil.example.com/foto.webp')$$,

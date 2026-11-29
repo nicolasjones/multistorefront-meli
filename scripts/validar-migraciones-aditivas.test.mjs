@@ -214,6 +214,11 @@ const BYPASS = {
   'DELETE FROM con WHERE ( true )': 'delete from demo where ( true );',
   'DELETE con WHERE true y returning': 'delete from demo where true returning *;',
   'DELETE con WHERE true and true': 'delete from demo where true and true;',
+  'DELETE con not false': 'delete from demo where not false;',
+  'DELETE con igualdad idéntica de columnas': 'delete from demo where id = id;',
+  'DELETE con 2=2': 'delete from demo where 2=2;',
+  'DELETE con literales iguales': "delete from demo where 'a' = 'a';",
+  'DELETE con true::boolean': 'delete from demo where true::boolean;',
   'DELETE con una rama or true': 'delete from demo where id = 1 or true;',
   'ALTER TABLE ONLY': 'alter table only demo drop obsoleta;',
   'ALTER TABLE con nombres entrecomillados': 'alter table "mi esquema"."demo t" drop obsoleta;',
@@ -243,6 +248,8 @@ test('MSF-688: no marca como destructivo lo que sigue siendo seguro', async () =
     "grant execute on function f() to authenticated; comment on table demo is 'drop table demo';",
     "do $$ begin execute 'select 1'; end $$;",
     'delete from demo where id = 1 and true;',
+    'delete from demo where id = 1 and 1 = 1;',
+    'delete from demo where a = b;',
     'delete from demo where id in (select id from otra) returning id;',
   ];
   for (const sql of seguras) await withMigrations({ '001.sql': sql }, async (dir) => assert.equal((await run(dir)).code, 0, sql));

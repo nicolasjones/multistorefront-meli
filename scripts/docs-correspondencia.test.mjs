@@ -66,14 +66,33 @@ describe('archivosSinDocCorrespondiente', () => {
     assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/a.md'], docs, ['scripts/otro.mjs'], ['docs/otro.md']).length, 0);
   });
 
-  it('MSF-688: esRemocionDeFuncionalidad exige un doc borrado relacionado y mayoría de código borrado', () => {
+  it('MSF-688: esRemocionDeFuncionalidad exige un doc borrado relacionado y al menos tantos borrados como ediciones de código real', () => {
     const fuentes = new Map([['docs/viejo.md', ['scripts/a.mjs', 'apps/web/src/x']]]);
-    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], new Set(['scripts/a.mjs']), fuentes), true);
-    assert.equal(esRemocionDeFuncionalidad(['apps/web/src/x/y.ts', 'scripts/r.mjs'], new Set(['apps/web/src/x/y.ts']), fuentes), false, 'justo la mitad no es mayoría');
-    assert.equal(esRemocionDeFuncionalidad(['apps/web/src/x/y.ts', 'apps/web/src/x/z.ts', 'scripts/r.mjs'], new Set(['apps/web/src/x/y.ts', 'apps/web/src/x/z.ts']), fuentes), true);
-    assert.equal(esRemocionDeFuncionalidad(['scripts/b.mjs'], new Set(['scripts/b.mjs']), fuentes), false, 'doc ajeno');
-    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], new Set(), fuentes), false, 'nada borrado');
-    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], new Set(['scripts/a.mjs']), new Map()), false, 'sin doc borrado');
+    const borrados = (...r) => new Set(r);
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], borrados('scripts/a.mjs'), fuentes), true);
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs', 'scripts/r.mjs'], borrados('scripts/a.mjs'), fuentes), true, 'borde: 1 borrado + 1 edición (50 %) pasa');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs', 'scripts/b.mjs', 'scripts/r.mjs'], borrados('scripts/a.mjs', 'scripts/b.mjs'), fuentes), true, '2 borrados + 1 edición pasa');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs', 'scripts/r.mjs', 'scripts/s.mjs'], borrados('scripts/a.mjs'), fuentes), false, '1 borrado + 2 ediciones no');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/b.mjs'], borrados('scripts/b.mjs'), fuentes), false, 'doc ajeno');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], borrados(), fuentes), false, 'nada borrado');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], borrados('scripts/a.mjs'), new Map()), false, 'sin doc borrado');
+  });
+
+  it('MSF-688: los borrados triviales (tests, notas) no cuentan para la remoción', () => {
+    const fuentes = new Map([['docs/viejo.md', ['scripts/a.mjs', 'scripts']]]);
+    // 2 tests borrados + 1 código real editado: antes pasaba (2 de 3 «borrados»).
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.test.mjs', 'scripts/b.test.mjs', 'scripts/real.mjs'], new Set(['scripts/a.test.mjs', 'scripts/b.test.mjs']), new Map([['docs/viejo.md', ['scripts/a.test.mjs']]])), false);
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs', 'scripts/a.test.mjs', 'x/n.md'], new Set(['scripts/a.mjs']), fuentes), true, 'el relleno no impide una remoción real');
+  });
+
+  it('MSF-688: un doc con fuentes amplias o con más de 40 fuentes no justifica una remoción', () => {
+    const borra = new Set(['scripts/a.mjs']);
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], borra, new Map([['docs/amplio.md', ['scripts']]])), false, 'raíz de un solo segmento');
+    assert.equal(esRemocionDeFuncionalidad(['infra/kestra/f.yml'], new Set(['infra/kestra/f.yml']), new Map([['docs/k.md', ['infra/kestra']]])), false, 'fuente amplia infra/kestra');
+    assert.equal(esRemocionDeFuncionalidad(['.github/workflows/x.yml'], new Set(['.github/workflows/x.yml']), new Map([['docs/w.md', ['.github/workflows']]])), false, 'fuente amplia workflows');
+    const muchas = Array.from({ length: 41 }, (_, i) => `scripts/f${i}.mjs`);
+    assert.equal(esRemocionDeFuncionalidad(['scripts/f0.mjs'], new Set(['scripts/f0.mjs']), new Map([['docs/gigante.md', muchas]])), false, '41 fuentes');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/f0.mjs'], new Set(['scripts/f0.mjs']), new Map([['docs/ok.md', muchas.slice(0, 40)]])), true, '40 fuentes sí');
   });
 
   it('con varios docs correspondientes basta con que cambie uno', () => {

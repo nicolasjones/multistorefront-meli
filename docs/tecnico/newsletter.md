@@ -387,7 +387,7 @@ stateDiagram-v2
 - Toda escritura pasa por RPC `security definer` con `search_path = ''`; `revoke … from public, anon` y
   `grant execute … to authenticated` explícitos en cada RPC nueva (salvo las `publico`, que se conceden a
   `anon` y `authenticated`).
-- El acceso a la tienda elegida se comprueba **dentro de la RPC** (`42501`; otra organización, `P0002`).
+- El acceso a la tienda elegida se comprueba **dentro de la RPC** (`42501`; otra organización: «no existe»; código en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)).
   La UI solo oculta: componer, guardar, enviar, cancelar, dar de baja y borrar datos exigen rol
   Administrador con edición en `clientes`.
 - **Invariante de destinatarios (MSF-967):** toda lista o conteo filtra `estado = 'confirmado'`, nunca
@@ -513,7 +513,7 @@ rótulos por tarea.
    newsletter. `correo_masivo_lote.test.sql` sigue verde sin cambios: es la paridad con MSF-155. Ver
    `[MSF-468:T026]`.
 9. **Aislamiento (pgTAP).** Una suscripción de la tienda A no se ve desde la B ni desde otra organización;
-   el administrador de otra organización no envía ni cancela (`P0002`). Ver `[MSF-468:T005]` y
+   el administrador de otra organización no envía ni cancela (rechazo «no existe»; código en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)). Ver `[MSF-468:T005]` y
    `[MSF-468:T029]`.
 10. **Empresa activa (Vitest).** Con la pantalla abierta, cambiar la empresa en la barra superior recarga
     el resumen, los suscriptores y las campañas con la empresa nueva, vuelve a la página 1 y **cierra el
