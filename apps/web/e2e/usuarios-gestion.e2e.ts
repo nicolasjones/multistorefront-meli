@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixture'
 import { clic, rotulo } from './visible'
-import { altaUsuario, borrar, borrarUsuario, CONTRASENA_E2E, crearPerfilComoTitular, rest, serviceKey, url } from './soporte/fixtures'
+import { altaUsuario, borrar, borrarUsuario, claveAnonima, CONTRASENA_E2E, crearPerfilComoTitular, rest, serviceKey, url } from './soporte/fixtures'
 
 // Usuarios: editar el rol, suspender y reactivar (F-ROL, MSF-125 T036; cierra ese «Pendiente» de la tabla de cobertura de
 // docs/e2e-app.md). El Administrador de una organización propia de la corrida gestiona a una persona con rol Consulta: la edita a
@@ -57,7 +57,7 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       await clic(page, page.getByRole('option', { name: 'Operador', exact: true }))
       await clic(page, edicion.getByRole('button', { name: 'Guardar' }))
       await expect(edicion).toBeHidden()
-      await expect(page.getByText('Usuario guardado')).toBeVisible()
+      await expect(page.getByRole('alert').filter({ hasText: 'Usuario guardado' })).toBeVisible()
       await expect(fila).toContainText('Operador')
 
       await rotulo(page, 'Suspende a la persona')
@@ -66,7 +66,7 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       await expect(suspension).toContainText('Sus cambios anteriores se conservan en Actividad.')
       await clic(page, suspension.getByRole('button', { name: 'Suspender' }))
       await expect(suspension).toBeHidden()
-      await expect(page.getByText('Usuario suspendido')).toBeVisible()
+      await expect(page.getByRole('alert').filter({ hasText: 'Usuario suspendido' })).toBeVisible()
       await expect(fila).toContainText('Suspendido')
       await expect(fila.getByRole('button', { name: 'Reactivar' })).toBeVisible()
 
@@ -74,7 +74,7 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       await page.reload()
       await expect(fila).toContainText('Suspendido')
       await clic(page, fila.getByRole('button', { name: 'Reactivar' }))
-      await expect(page.getByText('Usuario reactivado')).toBeVisible()
+      await expect(page.getByRole('alert').filter({ hasText: 'Usuario reactivado' })).toBeVisible()
       await expect(fila).toContainText('Activo')
       await expect(fila.getByRole('button', { name: 'Suspender' })).toBeVisible()
 
@@ -82,8 +82,28 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       await rotulo(page, 'La fila propia no ofrece acciones')
       const propia = page.getByRole('row').filter({ hasText: 'Administrador' }).filter({ hasNotText: nombre })
       await expect(propia).toHaveCount(1)
+      await expect(propia.getByRole('button', { name: 'Editar' })).toHaveCount(0)
       await expect(propia.getByRole('button', { name: 'Suspender' })).toHaveCount(0)
       await expect(propia.getByRole('button', { name: 'Remover' })).toHaveCount(0)
+
+      // El servidor también lo rechaza si alguien lo intenta por fuera de la pantalla: el único administrador no puede removerse
+      // a sí mismo (RPC `remover_miembro` con su propia sesión; la organización conserva su administrador).
+      const sesion = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+        method: 'POST',
+        headers: { apikey: claveAnonima(), 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: correoAdmin, password: CONTRASENA_E2E }),
+      })
+      expect(sesion.ok).toBe(true)
+      const { access_token: token } = (await sesion.json()) as { access_token: string }
+      const rechazo = await fetch(`${url}/rest/v1/rpc/remover_miembro`, {
+        method: 'POST',
+        headers: { apikey: claveAnonima(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_target_user_id: idAdmin }),
+      })
+      expect(rechazo.ok).toBe(false)
+      expect(['22023', '23514']).toContain(((await rechazo.json()) as { code: string }).code)
+      await page.reload()
+      await expect(page.getByRole('row').filter({ hasText: 'Administrador' }).filter({ hasNotText: nombre })).toHaveCount(1)
     } finally {
       if (orgId) {
         await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)

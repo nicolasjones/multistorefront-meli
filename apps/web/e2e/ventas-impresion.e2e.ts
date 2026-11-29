@@ -268,6 +268,8 @@ test.describe('Ventas · impresión de punta a punta (MSF-213, SC-009)', () => {
           timeout: 15_000,
         })
         .toMatchObject({ destinatario: correoCliente, estado: expect.stringMatching(/^(pendiente|enviado)$/) })
+      // Excepción deliberada a «sql() no verifica»: la cola `capacidades_ejecucion` es interna (la escribe el flujo de envío y la lee el
+      // worker), ningún rol de la pantalla la ve ni tiene grant sobre ella; lo que se prueba es el efecto en la cola, no lo que ve un rol.
       const ordenes = await sql<{ clave: string }>("select clave from public.capacidades_ejecucion where organizacion_id = $1 and clave like 'enviar-presupuesto-correo-%'", [org.id])
       expect(ordenes.length).toBeGreaterThan(0)
 

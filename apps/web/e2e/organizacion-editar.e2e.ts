@@ -53,7 +53,7 @@ test.describe('Mi organización · editar datos (F-ORG-03)', () => {
       await escribir(page, campoNombre, nombreNuevo)
       await page.getByLabel('Zona horaria').selectOption('America/Montevideo')
       await clic(page, page.getByRole('button', { name: 'Guardar cambios' }))
-      await expect(page.getByText('Cambios guardados.')).toBeVisible()
+      await expect(page.getByRole('alert').filter({ hasText: 'Cambios guardados.' })).toBeVisible()
 
       await rotulo(page, 'Recarga: los cambios persisten')
       await page.reload()
