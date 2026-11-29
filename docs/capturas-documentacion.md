@@ -4,6 +4,7 @@ sources:
   - apps/web/playwright.capturas.config.ts
   - apps/web/e2e/capturas/lib.ts
   - apps/web/package.json
+  - apps/web/scripts/capturar-pantallas.mjs
 ---
 
 # Capturas del manual de usuario
@@ -41,3 +42,4 @@ La pestaña Comparativo no existe en el prototipo (`design/pantallas/*.dc.html`)
 contra el sistema de diseño. El spec `apps/web/e2e/capturas/40-catalogo-tiendas.capturas.ts` guarda su captura a 320, 768 y
 1440 px en `docs/producto/img/rentabilidad/09-comparativo-<ancho>.png`; el manual no las enlaza, son solo para la revisión.
 `pnpm docs:capturas 40-catalogo-tiendas` las genera con el stack y el dataset demo levantados.
+Para una captura suelta de cualquier ruta a varios anchos: `PANTALLAS_APP_URL=<url> PANTALLAS_ESTADO=<estado.json> PANTALLAS_RUTAS=rentabilidad PANTALLAS_VIEWPORTS=320,768,1440 pnpm pantallas:capturar`.

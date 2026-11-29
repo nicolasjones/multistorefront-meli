@@ -151,8 +151,8 @@ MSF-182. Tienen `grant select` por columna a `authenticated` y **sin** grant de 
 
 Todas las RPC de la épica son `security definer` con `search_path = ''`, `revoke execute … from public, anon`
 y `grant execute … to authenticated`. La organización y el actor salen de la sesión, nunca del llamador.
-Errores: `22023` con el campo afectado en `hint`, `42501` sin permiso, `P0002` inexistente o tienda no
-accesible, `55000` reparación anulada/entregada o cerrada.
+Errores: `22023` con el campo afectado en `hint`, `42501` sin permiso, «no existe» (inexistente o tienda no
+accesible), «estado» (reparación anulada, entregada o cerrada); códigos en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md).
 
 | RPC | Qué hace |
 |---|---|
@@ -223,7 +223,7 @@ dejara de alcanzar, se evalúa un índice trigram en una migración aditiva.
 - `AgregarManoObraDialog.tsx`, `AgregarRepuestoDialog.tsx` y el cuerpo común `AgregarItemDialog.tsx`: campos
   del prototipo, «Subtotal:» en vivo, validación antes de enviar y errores de la base en el campo.
 - `apps/web/src/lib/reparacionItems.ts`: validación, subtotal en vivo, llamadas a las RPC y mapeo de errores
-  `22023`/`42501`/`55000`/`P0002` a mensajes claros.
+  `22023`/`42501` y los rechazos «estado» y «no existe» a mensajes claros.
 
 ### Empresa activa
 

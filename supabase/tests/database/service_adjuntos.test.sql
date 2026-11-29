@@ -1,7 +1,7 @@
 -- F-SVC-20 (MSF-134, épica MSF-124): fotos y adjuntos del equipo (SC-001).
 -- Cubre FR-001, FR-002, FR-004, FR-005, FR-006 y FR-008: tabla sin escritura directa, bucket privado y
 -- políticas de storage.objects, alta/baja, máximo de 20 (el bloqueo `for update` serializa cargas
--- simultáneas; la concurrencia real no cabe en una transacción), tipo/tamaño/ruta, anulada rechazada (55000),
+-- simultáneas; la concurrencia real no cabe en una transacción), tipo/tamaño/ruta, anulada rechazada (PT409),
 -- entregada permitida, aislamiento entre organizaciones y por tienda, `anon` sin ejecución y actividad.
 begin;
 
@@ -233,7 +233,7 @@ select throws_ok(format($$select public.registrar_adjunto_reparacion(%L, %L, 'f2
 select is((public.quitar_adjunto_reparacion((select id from adj where clave = 'a1')))->>'ruta', (select ruta from adj where clave = 'a1'),
   'quitar devuelve la ruta para borrar el objeto');
 select is((select count(*)::int from dominio.reparacion_adjuntos where id = (select id from adj where clave = 'a1')), 0, 'la fila se borró');
-select throws_ok($$select public.quitar_adjunto_reparacion(gen_random_uuid())$$, 'P0002', null, 'quitar un adjunto inexistente es P0002');
+select throws_ok($$select public.quitar_adjunto_reparacion(gen_random_uuid())$$, 'PT404', null, 'quitar un adjunto inexistente es PT404');
 -- storage.objects bloquea el delete directo por SQL salvo opt-in explícito por transacción
 -- (storage.protect_delete), igual que private.eliminar_documento (ver 20261005000001).
 select set_config('storage.allow_delete_query', 'true', true);
@@ -253,9 +253,9 @@ select 'anu', (public.registrar_adjunto_reparacion(r.id, pg_temp.ruta('11111111-
 select public.anular_reparacion((select id from reps where clave = 'anulada'), 'Duplicada');
 select throws_ok(format($$select public.registrar_adjunto_reparacion(%L, %L, 'b.png', 'image/png', 10)$$,
   (select id from reps where clave = 'anulada'), pg_temp.ruta('11111111-1111-1111-1111-111111111111', (select id from reps where clave = 'anulada'), 2)),
-  '55000', null, 'anulada: no se registra');
+  'PT409', null, 'anulada: no se registra');
 select throws_ok(format($$select public.quitar_adjunto_reparacion(%L)$$, (select id from adj where clave = 'anu')),
-  '55000', null, 'anulada: no se quita');
+  'PT409', null, 'anulada: no se quita');
 select is(jsonb_array_length(public.listar_adjuntos_reparacion((select id from reps where clave = 'anulada'))), 1, 'anulada: sigue listándose');
 
 -- Storage directo (devolución del Revisor): sin RPC no se quita un registrado ni se sube a una anulada o de más.
@@ -302,11 +302,11 @@ select lives_ok(format($$select public.registrar_adjunto_reparacion(%L, %L, 'o.p
   'el operador (edicion) registra en su tienda');
 select throws_ok(format($$select public.registrar_adjunto_reparacion(%L, %L, 'o.png', 'image/png', 10)$$,
   (select id from reps where clave = 'otra_tienda'), pg_temp.ruta('11111111-1111-1111-1111-111111111111', (select id from reps where clave = 'otra_tienda'), 2)),
-  'P0002', null, 'tienda inaccesible: se trata como inexistente');
+  'PT404', null, 'tienda inaccesible: se trata como inexistente');
 select throws_ok(format($$select public.listar_adjuntos_reparacion(%L)$$, (select id from reps where clave = 'otra_tienda')),
   'PT404', null, 'tienda inaccesible: no se lista');
 select throws_ok(format($$select public.quitar_adjunto_reparacion(%L)$$, (select id from adj where clave = 'tiendaB')),
-  'P0002', null, 'tienda inaccesible: no se quita');
+  'PT404', null, 'tienda inaccesible: no se quita');
 select is((select count(*)::int from dominio.reparacion_adjuntos where reparacion_id = (select id from reps where clave = 'otra_tienda')), 0,
   'tienda inaccesible: la tabla no devuelve filas');
 select is((select count(*)::int from storage.objects where bucket_id = 'reparacion-adjuntos' and name like '%' || (select id::text from reps where clave = 'otra_tienda') || '%'), 0,
@@ -345,7 +345,7 @@ select pg_temp.como('e2000000-0000-0000-0000-000000000001');
 select throws_ok(format($$select public.listar_adjuntos_reparacion(%L)$$, (select id from reps where clave = 'r2')),
   'PT404', null, 'otra organización no lista');
 select throws_ok(format($$select public.quitar_adjunto_reparacion(%L)$$, (select id from adj where clave = 'anu')),
-  'P0002', null, 'otra organización no quita');
+  'PT404', null, 'otra organización no quita');
 select is((select count(*)::int from dominio.reparacion_adjuntos), 0, 'otra organización no ve filas');
 select is((select count(*)::int from storage.objects where bucket_id = 'reparacion-adjuntos'), 0, 'otra organización no ve objetos (ni conociendo la ruta)');
 

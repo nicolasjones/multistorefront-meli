@@ -329,7 +329,7 @@ select throws_ok(
   'PT404', null, 'la otra organización no consulta productos ajenos');
 select throws_ok(
   $$select public.agregar_item_reparacion((select id from reps where clave = 'r1'), 'repuesto', '', 'b2000000-0000-0000-0000-000000000001', 1, 10)$$,
-  'P0002', null, 'la otra organización no agrega ítems a una reparación ajena');
+  'PT404', null, 'la otra organización no agrega ítems a una reparación ajena');
 select is(
   (select count(*) from dominio.movimientos_stock where origen = 'service')::int,
   0, 'la otra organización no lee los movimientos de Service de la primera');
