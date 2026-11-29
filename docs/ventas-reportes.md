@@ -6,7 +6,7 @@ sources:
   - infra/superset/dashboards/ventas-periodo-canal
   - infra/superset/dashboards/ventas-reportes
   - supabase/migrations/20270512000500_ventas_por_lista_precios.sql
-  - supabase/migrations/20270523000000_margen_por_lista_precios.sql
+  - supabase/migrations/20270530000000_margen_por_lista_precios.sql
   - apps/web/src/pages/ventas-reportes/VentasPorLista.tsx
 ---
 
@@ -114,7 +114,7 @@ al precio central (con el porcentaje que tenía la lista al vender); las líneas
 activa y al período.
 
 **Margen por lista (MSF-975, lote 110).** Con la sección Rentabilidad en lectura o edición, la tabla suma tres columnas: Margen, Margen % y
-Sin costo. Salen de `public.margen_por_lista_precios(desde, hasta, empresa)` (`20270523000000_margen_por_lista_precios.sql`), que exige
+Sin costo. Salen de `public.margen_por_lista_precios(desde, hasta, empresa)` (`20270530000000_margen_por_lista_precios.sql`), que exige
 Ventas y Rentabilidad (el costo es secreto de esa sección). El margen es bruto: ventas sin IVA menos el `costo_unitario` que cada factura
 guardó al confirmarse (la nota de crédito de devolución de productos copia el costo de su factura; las demás notas de crédito no lo copian y sus líneas figuran en «Sin costo»), por lo que no cambia cuando cambia el costo del producto. Solo
 cuenta las líneas con costo guardado; las demás se informan aparte en «Sin costo» (cantidad y ventas) y no entran al margen. No resta los

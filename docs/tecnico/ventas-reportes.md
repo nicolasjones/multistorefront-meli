@@ -14,7 +14,7 @@ sources:
   - supabase/migrations/20261013130002_roles_basicos_permisos.sql
   - supabase/migrations/20270202201000_costos_adicionales_canal.sql
   - supabase/migrations/20270202201007_analitica_rentabilidad_ventas_real.sql
-  - supabase/migrations/20270523000000_margen_por_lista_precios.sql
+  - supabase/migrations/20270530000000_margen_por_lista_precios.sql
 ---
 
 # Ventas · reportes (técnico, MSF-338, MSF-192)

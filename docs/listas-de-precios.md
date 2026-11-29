@@ -16,7 +16,7 @@ sources:
   - supabase/migrations/20270512000300_listas_precios_por_tipo_cliente.sql
   - supabase/migrations/20270512000400_listas_de_clientes_para_exportar.sql
   - supabase/migrations/20270512000500_ventas_por_lista_precios.sql
-  - supabase/migrations/20270523000000_margen_por_lista_precios.sql
+  - supabase/migrations/20270530000000_margen_por_lista_precios.sql
   - scripts/listas-precios-dev.mjs
   - apps/web/src/components/clientes/DialogoAsignarListaMasiva.tsx
   - apps/web/src/components/listasPrecios/ListasPorTipoCliente.tsx
@@ -55,7 +55,7 @@ pnpm listas:precios:dev encender --entorno dev   # enciende (rige al instante en
 pnpm listas:precios:dev apagar   --entorno dev   # reversión inmediata, sin tocar datos
 ```
 
-Antes de encender: migraciones `20270348000100`, `20270348000300`, `20270512000200` a `20270512000500` y `20270523000000` aplicadas en dev y bundle desplegado (el merge no alcanza). Después: recorrer en dev lista, cliente, comprobante, confirmar, nota de crédito, tienda, asignación masiva, por tipo de cliente y la pestaña de ventas y margen por lista (el mismo recorrido automático está en el E2E de abajo).
+Antes de encender: migraciones `20270348000100`, `20270348000300`, `20270512000200` a `20270512000500` y `20270530000000` aplicadas en dev y bundle desplegado (el merge no alcanza). Después: recorrer en dev lista, cliente, comprobante, confirmar, nota de crédito, tienda, asignación masiva, por tipo de cliente y la pestaña de ventas y margen por lista (el mismo recorrido automático está en el E2E de abajo).
 
 - **Apagada**: «Guardar lista» y «Asignar» responden `55000`; archivar, restaurar y quitar la lista siguen permitidos; el motor ignora las listas y el precio es idéntico, bit a bit, al de antes (pgTAP de paridad `precio_lista_cliente.test.sql`).
 - **Procedimiento de encendido**, por entorno y en el orden dev → stg → prd, cada uno verificado antes del siguiente:
@@ -110,7 +110,7 @@ Cuatro de los seguimientos de la Fase 5 se entregaron sin tocar la precedencia d
 - **Analítica de ventas por lista (MSF-975)** · `20270512000500_ventas_por_lista_precios.sql`. RPC `ventas_por_lista_precios(desde, hasta,
   empresa)`: por lista, comprobantes, unidades, ventas netas sin IVA y ajuste otorgado estimado (facturas suman, notas de crédito restan;
   una fila «Sin lista» para comparar). Pantalla: pestaña «Ventas por lista de precios» de Reportes de ventas, sin tablero de Superset.
-  **Margen por lista (lote 110)** · `20270523000000_margen_por_lista_precios.sql`: RPC aparte `margen_por_lista_precios(desde, hasta,
+  **Margen por lista (lote 110)** · `20270530000000_margen_por_lista_precios.sql`: RPC aparte `margen_por_lista_precios(desde, hasta,
   empresa)` con Ventas y Rentabilidad; margen bruto con el `costo_unitario` guardado en cada línea al confirmar (no cambia con el costo
   vigente); las líneas sin costo se informan aparte. *Decisión tomada (delegada)*: función aparte con permiso propio en vez de sumar
   columnas a `ventas_por_lista_precios` (obligaba a ocultarlas por rol dentro de la misma función y a cambiar su tipo de retorno). El
@@ -128,6 +128,6 @@ Cuatro de los seguimientos de la Fase 5 se entregaron sin tocar la precedencia d
 | MSF-969 | **Resuelto** (migración `20270507110000_lista_pedido_precio_de_la_lista_del_cliente.sql`): la lista de pedido de la tienda («Enviar consulta») y el `precio_referencia` que guarda cada consulta usan la lista del cliente con sesión, igual que «Tu precio» (gana el más bajo contra la promoción; sin el descuento de la ficha). Las consultas ya enviadas no se recalculan. |
 | MSF-973 | **Resuelto** (Fase 6, `20270512000200`): asignación masiva por selección o filtro. |
 | MSF-974 | **Resuelto en la exportación** (Fase 6, `20270512000400`); la importación no lee la columna a propósito. |
-| MSF-975 | **Resuelto** (Fase 6, `20270512000500` y, con el margen, `20270523000000`): ventas, ajuste y margen por lista. |
+| MSF-975 | **Resuelto** (Fase 6, `20270512000500` y, con el margen, `20270530000000`): ventas, ajuste y margen por lista. |
 | MSF-976 | **Resuelto por tipo de cliente** (Fase 6, `20270512000300`); por tienda queda fuera (ver arriba). |
 | MSF-977 | Script de encendido solo en dev (`scripts/listas-precios-dev.mjs`, con test) y recorrido automático (E2E, incluye ventas y margen por lista) **entregados**; falta que Nicolás lo corra en dev. Staging y producción apagados. |
