@@ -240,6 +240,21 @@ for (const [nombre, sql] of Object.entries(BYPASS)) {
   });
 }
 
+// Lote 114: fija el comportamiento de la heurística de DELETE tautológicos (falsos negativos declarados y bordes del átomo).
+test('MSF-688: límites declarados de la condición tautológica de DELETE', async () => {
+  const { esDestructiva } = await import('./migraciones-reversion.mjs');
+  const del = (cond) => esDestructiva(`delete from demo where ${cond};`);
+  // Falsos negativos DECLARADOS (documentados en control-ci.md): si alguno se cubre, actualizá la lista y este test.
+  for (const cond of ['1=1.0', 'not not true', 'true is true', 'a<=a', 'a==a', '1<2', 'id is not null', '1=1 and id is not null']) {
+    assert.equal(del(cond), false, `límite declarado: ${cond}`);
+  }
+  // Conservador: los casts se quitan antes de comparar.
+  assert.equal(del('1::int=1::text'), true);
+  // Bordes del átomo `lado=lado`: lados distintos, lado vacío y más de un `=` no son tautología.
+  for (const cond of ['a=b', 'a=', '=a', '=', 'a=a=a', 'id=1']) assert.equal(del(cond), false, cond);
+  assert.equal(del('a=a'), true);
+});
+
 test('MSF-688: no marca como destructivo lo que sigue siendo seguro', async () => {
   const seguras = [
     'alter table demo alter column c drop default; alter table demo alter column c drop not null;',
