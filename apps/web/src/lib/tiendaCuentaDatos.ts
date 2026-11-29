@@ -1,5 +1,5 @@
 import { formatearImporte } from './formatoImporte'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { esIdValido } from './tiendaListado'
 import { limpiarTextoPublico } from './tiendaTextos'
 

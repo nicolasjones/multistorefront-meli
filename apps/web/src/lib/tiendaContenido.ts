@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { ErrorBorrador, guardarBorrador, obtenerBorrador } from './tiendaBorrador'
 
 // F-TDA-03 (MSF-294): contenido y textos comerciales de la tienda. La base es la fuente de verdad

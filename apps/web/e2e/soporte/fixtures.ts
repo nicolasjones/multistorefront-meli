@@ -134,6 +134,29 @@ export async function altaUsuario(correo: string, password: string | null = CONT
   return ((await r.json()) as { id: string }).id
 }
 
+/**
+ * Crea el perfil (`public.perfiles_usuario`) de una persona con SU sesión: `service_role` no tiene permisos sobre esa tabla y la política
+ * `perfiles_usuario_insert_titular` solo deja insertar al titular. Sin perfil el listado de Usuarios dice «Perfil sin completar».
+ */
+export async function crearPerfilComoTitular(correo: string, perfil: Record<string, unknown>, password: string = CONTRASENA_E2E) {
+  const apikey = claveAnonima()
+  const sesion = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+    signal: AbortSignal.timeout(TOPE_FETCH_MS),
+    method: 'POST',
+    headers: { apikey, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: correo, password }),
+  })
+  if (!sesion.ok) throw new Error(`login de ${correo}: ${sesion.status} ${await sesion.text()}`)
+  const { access_token: token } = (await sesion.json()) as { access_token: string }
+  const r = await fetch(`${url}/rest/v1/perfiles_usuario`, {
+    signal: AbortSignal.timeout(TOPE_FETCH_MS),
+    method: 'POST',
+    headers: { apikey, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(perfil),
+  })
+  if (!r.ok) throw new Error(`perfiles_usuario de ${correo}: ${r.status} ${await r.text()}`)
+}
+
 /** Baja de una persona por la API admin de Auth. Si falla avisa con `console.warn` y sigue: es limpieza. */
 export async function borrarUsuario(id: string) {
   const r = await fetch(`${url}/auth/v1/admin/users/${id}`, { signal: AbortSignal.timeout(TOPE_FETCH_MS), method: 'DELETE', headers: cabeceras() })

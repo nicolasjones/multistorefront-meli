@@ -6,11 +6,13 @@
 import { cuerpoCsv, encabezadoCsv } from './csv.js';
 import { TopeExcedido, type ArchivoZip, type EscritorZip } from './zip.js';
 
+import { VIGENCIA_ZIP_MS } from './vencimiento.js';
+
 export const SALIDA_OK = 0;
 export const SALIDA_NO_REINTENTABLE = 78;
 export const TAMANO_LOTE = 2000;
 /** Plazo para descargar el ZIP: 7 días (MSF-817). */
-export const VIGENCIA_ZIP_MS = 7 * 24 * 60 * 60 * 1000;
+export { VIGENCIA_ZIP_MS };
 
 export interface Conjunto {
   esquema: string;

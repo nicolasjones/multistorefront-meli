@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { esIdValido } from './tiendaListado'
 
 // F-TDA-14 (MSF-433): registro de la consulta por WhatsApp desde la ficha (FR-024). Va por `registrar_consulta_whatsapp`

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { violacionesAxe } from '../../../../test/axe'
 import { HOST, destacados, mocks, responder, tienda } from './apoyo'
 
-vi.mock('../../../../lib/supabase', async () => {
+vi.mock('../../../../lib/supabaseTienda', async () => {
   const { mocks: m } = await import('./apoyo')
   return { supabaseClient: { schema: () => ({ rpc: m.rpc }) } }
 })

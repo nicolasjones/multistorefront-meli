@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('./supabase', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
 
 import { limpiarCacheSeo, recortar, seoDeTienda, TTL_CACHE_SEO_MS } from './tiendaSeo'
 

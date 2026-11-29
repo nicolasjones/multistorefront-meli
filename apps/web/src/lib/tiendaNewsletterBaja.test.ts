@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ invoke: vi.fn() }))
-vi.mock('./supabase', () => ({ supabaseClient: { functions: { invoke: mocks.invoke } } }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: { functions: { invoke: mocks.invoke } } }))
 
 import { darDeBajaNewsletter } from './tiendaNewsletter'
 

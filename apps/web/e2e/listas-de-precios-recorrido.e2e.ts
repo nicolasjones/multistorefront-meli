@@ -133,8 +133,9 @@ test.describe('Listas de precios · recorrido completo', () => {
     return c.lineas
   }
 
-  async function presupuestar(persona: Persona, clave: string): Promise<Presupuesto> {
-    return rpc<Presupuesto>(persona.token, 'crear_presupuesto_tienda', { host, items: [{ producto_id: producto, cantidad: 1 }], nota: null, clave_envio: clave }, 'publico')
+  // `clave_envio` es un uuid (la idempotencia del pedido): cada llamada usa el suyo.
+  async function presupuestar(persona: Persona): Promise<Presupuesto> {
+    return rpc<Presupuesto>(persona.token, 'crear_presupuesto_tienda', { host, items: [{ producto_id: producto, cantidad: 1 }], nota: null, clave_envio: randomUUID() }, 'publico')
   }
 
   test.beforeAll(async () => {
@@ -158,6 +159,8 @@ test.describe('Listas de precios · recorrido completo', () => {
     const [categoria] = await rest<{ id: string }>('categorias', { organizacion_id: org, nombre: `Con IVA ${sufijo}` }, 'dominio')
     const [prod] = await rest<{ id: string }>('productos', { organizacion_id: org, nombre: `Joystick lista ${sufijo}`, sku: `LP-${sufijo}`, precio_lista: 1000, moneda: 'ARS', categoria_id: categoria.id }, 'dominio')
     producto = prod.id
+    // Costo del producto (en pesos): la factura lo congela en la línea al confirmar y de ahí sale el margen por lista (MSF-975).
+    await rest('producto_costos', { producto_id: producto, organizacion_id: org, costo: 500 }, 'dominio')
     await rest('producto_empresa', { producto_id: producto, empresa_id: empresa, organizacion_id: org }, 'dominio')
     await rest('existencias?on_conflict=producto_id', [{ producto_id: producto, organizacion_id: org, cantidad: 50, reservado: 0 }], 'dominio', UPSERT_FUSIONAR)
     await rest('existencias_deposito', [{ producto_id: producto, deposito_id: deposito, organizacion_id: org, cantidad: 50, reservado: 0 }], 'dominio')
@@ -235,9 +238,27 @@ test.describe('Listas de precios · recorrido completo', () => {
     await rpc(admin.token, 'guardar_lista_precios', { p_id: listaId, p_nombre: nombreLista(), p_descripcion: null, p_ajuste_pct: -20, p_actualizado: tras.updated_at })
   })
 
+  test('las ventas y el margen por lista usan el snapshot de la venta (facturas suman, notas de crédito restan)', async () => {
+    const hoy = new Date().toISOString().slice(0, 10)
+    type FilaVentas = { lista_id: string | null; comprobantes: number; unidades: number; ventas_netas: number; ajuste_otorgado: number }
+    type FilaMargen = { lista_id: string | null; ventas_con_costo: number; costo: number; margen: number; margen_pct: number | null; lineas_sin_costo: number }
+    const ventas = await rpc<FilaVentas[]>(admin.token, 'ventas_por_lista_precios', { p_desde: hoy, p_hasta: hoy, p_empresa_id: empresa })
+    const margen = await rpc<FilaMargen[]>(admin.token, 'margen_por_lista_precios', { p_desde: hoy, p_hasta: hoy, p_empresa_id: empresa })
+    // Factura de 3 u a 800 menos la nota de 1 u a 800: 2 unidades, 1.600 de venta; costo 2 x 500 = 1.000 y margen 600 (37,5 %).
+    const v = ventas.find((f) => f.lista_id === listaId)
+    expect(Number(v?.unidades)).toBe(2)
+    expect(Number(v?.ventas_netas)).toBe(1600)
+    const m = margen.find((f) => f.lista_id === listaId)
+    expect(Number(m?.ventas_con_costo)).toBe(1600)
+    expect(Number(m?.costo)).toBe(1000)
+    expect(Number(m?.margen)).toBe(600)
+    expect(Number(m?.margen_pct)).toBe(37.5)
+    expect(Number(m?.lineas_sin_costo)).toBe(0)
+  })
+
   test('la tienda presupuesta al precio de la lista del cliente autenticado y el cliente sin lista paga el público', async () => {
-    const publico = await presupuestar(sinLista, `lp-sin-${sufijo}`)
-    const conPrecioLista = await presupuestar(conLista, `lp-con-${sufijo}`)
+    const publico = await presupuestar(sinLista)
+    const conPrecioLista = await presupuestar(conLista)
     expect(publico.estado).toBe('ok')
     expect(conPrecioLista.estado).toBe('ok')
     // Mismo producto, misma tienda: la lista del −20 % baja el total en un 20 % (IVA incluido en ambos).
@@ -250,8 +271,8 @@ test.describe('Listas de precios · recorrido completo', () => {
     const { linea } = await facturar(conLista, false)
     expect(Number(linea.precio_unitario)).toBe(1000)
     expect(linea.lista_nombre).toBeNull()
-    const apagada = await presupuestar(conLista, `lp-apagada-${sufijo}`)
-    const publico = await presupuestar(sinLista, `lp-sin2-${sufijo}`)
+    const apagada = await presupuestar(conLista)
+    const publico = await presupuestar(sinLista)
     expect(Number(apagada.total_con_iva)).toBe(Number(publico.total_con_iva))
   })
 })

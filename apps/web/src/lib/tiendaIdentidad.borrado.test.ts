@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   remove: vi.fn(),
 }))
 
-vi.mock('./supabase', () => ({
+vi.mock('./supabaseTienda', () => ({
   supabaseClient: { rpc: mocks.rpc, storage: { from: () => ({ remove: mocks.remove }) } },
 }))
 

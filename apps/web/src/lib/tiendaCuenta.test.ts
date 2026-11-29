@@ -10,7 +10,7 @@ const mocks = vi.hoisted(() => ({
   invoke: vi.fn(),
 }))
 
-vi.mock('./supabase', () => ({
+vi.mock('./supabaseTienda', () => ({
   supabaseClient: {
     auth: { signInWithPassword: mocks.signInWithPassword, signOut: mocks.signOut, getSession: mocks.getSession },
     schema: mocks.schema,
@@ -19,7 +19,7 @@ vi.mock('./supabase', () => ({
   },
 }))
 
-import { mensajeIngresoBloqueado } from '../providers/authProvider'
+import { mensajeIngresoBloqueado } from './mensajesIngreso'
 import { ingresarCliente, MENSAJE_INGRESO_FALLA, MENSAJE_INGRESO_GENERICO, sesionActivaEnTienda, solicitarRecuperacionCliente } from './tiendaCuenta'
 
 const HOST = 'mundojc.localhost'

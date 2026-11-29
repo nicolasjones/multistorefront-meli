@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // MSF-468 (Newsletter de la tienda, Fase 2): suscripción y confirmación desde la tienda pública. Qué se acepta, el límite por visitante, la
 // doble confirmación y los vencimientos los decide la base (migraciones 20270342000000…0200); acá solo se llama y se traduce a estados de

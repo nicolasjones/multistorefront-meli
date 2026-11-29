@@ -1,6 +1,7 @@
 import type { AuthProvider } from '@refinedev/core'
 import { getMantenerSesion, setIngresoEnCurso, setMantenerSesion, supabaseClient } from '../lib/supabase'
 import { limpiarRastroDeSesion, registrarActividad, sesionVencidaPorInactividad } from '../lib/vencimientoSesion'
+import { mensajeIngresoBloqueado } from '../lib/mensajesIngreso'
 import { destinoInternoSeguro } from '../lib/destinoIngreso'
 import { fijarOrganizacionErrores } from '../lib/erroresWeb'
 
@@ -11,8 +12,7 @@ import { fijarOrganizacionErrores } from '../lib/erroresWeb'
 export const mensajeIngresoGenerico = 'Revisá el correo y la contraseña e intentá de nuevo.'
 export const mensajeIngresoTecnico =
   'No pudimos verificar tu ingreso por un problema del servicio. Intentá de nuevo en unos minutos.'
-export const mensajeIngresoBloqueado =
-  'Demasiados intentos. Esperá unos minutos antes de volver a intentar.'
+export { mensajeIngresoBloqueado }
 
 const errorIngreso = (message: string) => ({
   success: false as const,

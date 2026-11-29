@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import {
   PAGINA_VACIA,
   mapearPagina,

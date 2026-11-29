@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react'
 import { useFuenteTienda } from './fuenteTienda'
 import { urlsImagenesProducto } from './imagenProducto'
 import type { InicioTienda } from './tiendaInicioTipos'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { limpiarTextoPublico } from './tiendaTextos'
 
 // F-TDA-10 (MSF-399): destacados de la home con el precio final de la empresa. La visibilidad efectiva,

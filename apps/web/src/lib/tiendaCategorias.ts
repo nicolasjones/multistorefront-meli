@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { limpiarTextoPublico } from './tiendaTextos'
 
 // F-TDA-11 (MSF-386): categorías visibles de la tienda pública. La visibilidad (la categoría y su

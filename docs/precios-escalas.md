@@ -51,3 +51,5 @@ La **escala cargada** (x5, x10, x50) de un cliente mayorista que compra esa cant
 ## Cupo por cuenta (MSF-1001)
 
 `publico.precios_cliente_por_dominio` toma un cupo de 240 llamadas por minuto y cuenta; superado responde `{estado: limite}` y la tienda cae al precio público. Detalle en [Revisión de seguridad de la tienda](seguridad-tienda-compra-y-cuentas.md).
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

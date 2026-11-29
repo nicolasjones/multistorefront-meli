@@ -1,6 +1,6 @@
-import { mensajeIngresoBloqueado } from '../providers/authProvider'
+import { mensajeIngresoBloqueado } from './mensajesIngreso'
 import { olvidarEnlace } from './enlaceAuth'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-CLI-06 (MSF-428): ingreso, sesión y salida de la cuenta web del cliente en una tienda (FR-020, FR-021).
 // La cuenta web NO es miembro del panel: solo «entra» si `publico.acceso_cliente_por_dominio` dice `activa`.

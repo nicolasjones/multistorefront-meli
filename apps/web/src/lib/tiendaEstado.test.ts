@@ -2,7 +2,7 @@ import { renderHook, waitFor, act } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('./supabase', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
 
 import { resolverEstadoTienda, useEstadoTienda } from './tiendaEstado'
 

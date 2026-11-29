@@ -6,7 +6,9 @@ vi.mock('../lib/tiendaCuenta', async (original) => ({
   ...(await original<typeof import('../lib/tiendaCuenta')>()),
   sesionActivaEnTienda: mocks.sesionActivaEnTienda,
 }))
-vi.mock('../lib/supabase', () => ({ supabaseClient: { auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
+vi.mock('../lib/supabaseTienda', () => ({
+  suscribirCambiosDeAuth: (callback: (evento: string) => void) => mocks.onAuthStateChange(callback).data.subscription.unsubscribe,
+}))
 
 import { useSesionCliente, useSesionClienteDetallada } from './useSesionCliente'
 

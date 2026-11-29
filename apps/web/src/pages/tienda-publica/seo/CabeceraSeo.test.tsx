@@ -3,7 +3,8 @@ import { StrictMode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('../../../lib/supabase', () => ({
+vi.mock('../../../lib/urlStorage', () => ({ urlPublicaDeStorage: (_bucket: string, ruta: string) => `https://cdn.test/${ruta}` }))
+vi.mock('../../../lib/supabaseTienda', () => ({
   supabaseClient: {
     schema: () => ({ rpc: mocks.rpc }),
     storage: { from: () => ({ getPublicUrl: (ruta: string) => ({ data: { publicUrl: `https://cdn.test/${ruta}` } }) }) },

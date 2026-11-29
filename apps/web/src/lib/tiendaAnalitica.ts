@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-24 (MSF-315): identificadores de medición de la tienda (Google Analytics 4 y Meta Pixel), lado del panel.
 // La base es la fuente de verdad de los formatos (dominio.tienda_analitica); acá se espejan para avisar bajo el

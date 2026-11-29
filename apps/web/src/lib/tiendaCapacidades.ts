@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-CLI-20 (MSF-452, FR-014, D-27): lo que la tienda pública puede mostrar de la épica «compra y cuentas». La bandera
 // `tienda_pedidos` vive en `public.banderas_plataforma`, que `anon` no puede leer: el front solo conoce un booleano por

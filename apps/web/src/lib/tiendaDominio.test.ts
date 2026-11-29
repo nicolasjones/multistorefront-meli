@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), invoke: vi.fn() }))
-vi.mock('./supabase', () => ({ supabaseClient: { rpc: mocks.rpc, functions: { invoke: mocks.invoke } } }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: { rpc: mocks.rpc, functions: { invoke: mocks.invoke } } }))
 
 import {
   ErrorConfigurarDominio, ErrorVerificarDominio, configurarDominio, leerDominioTienda, normalizarDominio, textoUltimaVerificacion, validarDominios, verificarDominio,

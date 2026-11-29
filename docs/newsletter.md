@@ -1,6 +1,8 @@
 ---
 owner: tecnico
 sources:
+  - scripts/verificar-newsletter-smtp.mjs
+  - apps/web/e2e/tienda-newsletter-envio.e2e.ts
   - specs/20270328-100000-newsletter-de-la-tienda
   - supabase/migrations/20270342000000_newsletter_suscripcion.sql
   - supabase/migrations/20270342000100_newsletter_publico.sql
@@ -148,8 +150,8 @@ como «Probá de nuevo en unos minutos». Es el único agregado al contrato de l
 ## Pendientes que requieren a Nicolás o a un entorno real
 
 1. **Publicar el flow `correo-masivo` actualizado en Kestra** (`node infra/kestra/desplegar-flow.mjs --source infra/kestra/flows/correo-masivo.yml --namespace producto.clientes --flow-id correo-masivo --kestra-url …`) y, **antes de encender la bandera**, el flow `newsletter-confirmaciones` (ya mergeado en la Fase 2). Sin el flow nuevo, un newsletter se enviaría con la plantilla de clientes.
-2. **E2E del recorrido** (`apps/web/e2e/tienda-newsletter.e2e.ts`, job `e2e-tienda`): cubre suscribirse desde el pie, el registro `pendiente` con su consentimiento, un enlace desconocido, la confirmación, el enlace vencido, la baja por el enlace y la nueva suscripción posterior. El token del correo lo genera el flow de Kestra y la base solo guarda su SHA-256, así que el test guarda el hash de un token propio por la REST con la service-role (solo desde Node) en lugar de leer un correo. El stack del CI no corre funciones Edge: el test intercepta el pedido a `baja-correo-masivo` y reproduce lo que hace la función (SHA-256 y RPC `dar_de_baja_correo_masivo`), por lo que la Edge Function desplegada no queda probada. Quedan fuera: componer, previsualizar y enviar desde el panel, y todo lo que dependa de Kestra o del SMTP.
-3. **SMTP real**: nada de esta entrega envía correo real en CI. Hay que probar en dev, con la bandera encendida y una tienda de prueba, una suscripción, la confirmación, una prueba y un envío a un suscriptor propio (T034) y mirar cómo llega (entregabilidad, enlace de baja).
+2. **E2E del recorrido** (`apps/web/e2e/tienda-newsletter.e2e.ts`, job `e2e-tienda`): cubre suscribirse desde el pie, el registro `pendiente` con su consentimiento, un enlace desconocido, la confirmación, el enlace vencido, la baja por el enlace y la nueva suscripción posterior. El token del correo lo genera el flow de Kestra y la base solo guarda su SHA-256, así que el test guarda el hash de un token propio por la REST con la service-role (solo desde Node) en lugar de leer un correo. El stack del CI no corre funciones Edge: el test intercepta el pedido a `baja-correo-masivo` y reproduce lo que hace la función (SHA-256 y RPC `dar_de_baja_correo_masivo`), por lo que la Edge Function desplegada no queda probada. Además, `apps/web/e2e/tienda-newsletter-envio.e2e.ts` (MSF-978, mismo job) cubre el lado del panel sin SMTP: interruptor de la tienda, borrador, vista previa con el enlace de baja, envío a los confirmados (idempotente con la misma clave), envío cerrado que no se edita ni se reenvía y cancelación. Quedan fuera todo lo que dependa de Kestra o del SMTP real.
+3. **SMTP real**: nada de esta entrega envía correo real en CI. Para ese paso hay un guion y una guía («Verificación contra SMTP real», abajo). Hay que probar en dev, con la bandera encendida y una tienda de prueba, una suscripción, la confirmación, una prueba y un envío a un suscriptor propio (T034) y mirar cómo llega (entregabilidad, enlace de baja).
 4. **`List-Unsubscribe` / `List-Unsubscribe-Post` (D3, MSF-962)**: **verificado: `MailSend` de Kestra NO admite encabezados propios** (ver «Seguimientos de seguridad y entregabilidad»). Sin ellos la baja depende del enlace del cuerpo; los clientes de correo grandes lo piden para remitentes de volumen. Queda decidir el camino (propuesta abajo) con un SMTP real.
 5. **Imágenes en el correo** (MSF-979): resuelto en el repo (bucket público dedicado con copias optimizadas, abajo). Falta verificar en dev, con una tienda y productos con foto, que el correo llega con las imágenes (se mira con el SMTP real del punto 3) y aplicar la limpieza cuando haga falta.
 6. **Cupo compartido** entre clientes y newsletter (D14): decidir si se separan. La **alerta del tope global de confirmaciones** (MSF-971) y el **cupo propio por IP hasheada y por red** de la suscripción ya existen (abajo).
@@ -212,9 +214,30 @@ Revisión del lote de deuda técnica MSF-515 (2026-11-17). Qué se comprobó en 
 
 ### Verificación real de punta a punta (MSF-978, T034): qué hay y qué falta
 
-- **Hecho en el repo** (ver `docs/e2e-app.md`): el E2E de la persona suscriptora (`apps/web/e2e/tienda-newsletter.e2e.ts`: suscribirse, confirmar, enlace vencido, baja, nueva suscripción) y el de accesibilidad (`tienda-newsletter-a11y.e2e.ts`, 320/768/1440 px); además pgTAP y Vitest de cada pieza, incluidos los de este lote.
-- **Falta (no se puede hacer desde el repo; requiere un entorno real y a Nicolás o a Operaciones)**: (1) publicar los flows `correo-masivo` y `newsletter-confirmaciones` en Kestra de dev; (2) encender la bandera `newsletter` y el interruptor de una tienda de prueba; (3) con el SMTP real de Kestra: suscribirse con un correo propio, confirmar con el enlace recibido, pedir una prueba desde el panel, enviar una campaña a un suscriptor propio con productos con foto y darse de baja desde el correo; (4) mirar la entregabilidad (carpeta de destino, encabezados, que las imágenes se vean, que el enlace de baja funcione, ver MSF-962 sobre `List-Unsubscribe`); (5) desplegar la función `baja-correo-masivo` de este lote con la migración y probar 40 pedidos seguidos desde una IP (el 61 de la hora debe dar `429` con `Retry-After`); (6) un E2E de componer, previsualizar y enviar desde el panel, que necesita una organización con administrador, tienda, productos con imagen y la bandera: no se escribió porque no se puede ejecutar aquí y un E2E sin correr no es evidencia.
+- **Hecho en el repo** (ver `docs/e2e-app.md`): el E2E de la persona suscriptora (`apps/web/e2e/tienda-newsletter.e2e.ts`: suscribirse, confirmar, enlace vencido, baja, nueva suscripción), el del panel sin SMTP (`tienda-newsletter-envio.e2e.ts`, T032 completo: interruptor, borrador, vista previa, envío idempotente, cancelación; sin corrida local con el stack: lo ejecuta el CI) y el guion de verificación contra un buzón (`scripts/verificar-newsletter-smtp.mjs`, con test); además el de accesibilidad (`tienda-newsletter-a11y.e2e.ts`, 320/768/1440 px); además pgTAP y Vitest de cada pieza, incluidos los de este lote.
+- **Falta (no se puede hacer desde el repo; requiere un entorno real y a Nicolás o a Operaciones)**: (1) publicar los flows `correo-masivo` y `newsletter-confirmaciones` en Kestra de dev; (2) encender la bandera `newsletter` y el interruptor de una tienda de prueba; (3) con el SMTP real de Kestra: suscribirse con un correo propio, confirmar con el enlace recibido, pedir una prueba desde el panel, enviar una campaña a un suscriptor propio con productos con foto y darse de baja desde el correo; (4) mirar la entregabilidad (carpeta de destino, encabezados, que las imágenes se vean, que el enlace de baja funcione, ver MSF-962 sobre `List-Unsubscribe`); (5) desplegar la función `baja-correo-masivo` de este lote con la migración y probar 40 pedidos seguidos desde una IP (el 61 de la hora debe dar `429` con `Retry-After`); (6) lo que el E2E del panel no puede ver: que el flow `correo-masivo` tome la campaña y la entregue, y las imágenes de producto en el correo.
 - **Resultado del ticket: PARCIAL.** El E2E de la persona suscriptora y el de accesibilidad ya existían y siguen vigentes; lo que pedía el ticket y no se pudo cerrar es todo lo de arriba que depende de Kestra, SMTP y la función desplegada.
+
+### Verificación contra SMTP real (MSF-978, T034): guía y guion
+
+Lo que el CI no puede hacer (no tiene Kestra ni SMTP) lo comprueba el guion `scripts/verificar-newsletter-smtp.mjs` contra un entorno con los
+flows publicados. Es manual y opt-in; no corre en `pnpm test` (su test usa un `fetch` falso).
+
+1. **Preparar el entorno de pruebas** (Nicolás u Operaciones): publicar los flows `newsletter-confirmaciones` y `correo-masivo` en Kestra, verificar `kestra.templating.recursive-rendering = false`, apuntar `KESTRA_SMTP_*` a un **buzón de pruebas** (Mailpit o un Inbucket/Mailpit con la API de Mailpit; el `supabase start` local ya trae uno) y encender la bandera `newsletter` en dev y el interruptor de una tienda de prueba desde Contactos → Newsletter.
+2. **Correr el guion** (ver los códigos de salida en su cabecera):
+
+   ```bash
+   SUPABASE_URL=http://127.0.0.1:54321 SUPABASE_ANON_KEY=… TIENDA_HOST=<dominio de la tienda de prueba> \
+   MAILPIT_URL=http://127.0.0.1:54324 pnpm newsletter:verificar-smtp
+   ```
+
+   Se suscribe con un correo único de la corrida, espera el correo del flow (hasta 180 s) y comprueba asunto, remitente con el nombre de la tienda y
+   un único enlace `https://<dominio>/newsletter/confirmar/<token>`; después confirma y repite la confirmación. `0` = verificado por la máquina;
+   `1` = falló una comprobación; `2` = falta una variable; `3` = sin buzón de pruebas (solo `CORREO_PRUEBA`): se mira la casilla a mano.
+3. **Contra un SMTP real** (entregabilidad): correr con `CORREO_PRUEBA=<casilla propia>` y sin `MAILPIT_URL` (sale `3`), abrir el correo recibido y
+   confirmar a mano: carpeta de destino (no spam), remitente, enlace de confirmación y que el de baja funcione. Después, desde el panel: «Enviar prueba»,
+   y un envío a un suscriptor propio con productos con foto; se mira que las imágenes se vean y que el enlace de baja del pie dé de baja.
+4. **Lo que el guion no cubre**: la función `baja-correo-masivo` desplegada (probar el rate limit) y `List-Unsubscribe` (MSF-962).
 
 ## Reversión
 
@@ -232,3 +255,5 @@ Fases 3 a 5 (migraciones `20270420…`, nunca en el mismo PR): `drop function` d
 `resumen_newsletter`, la definición de `20270420000000`; `alter table … drop column` de las columnas nuevas de las tres tablas del correo masivo (solo
 tras borrar o migrar las filas `tipo = 'newsletter'`); `drop table dominio.newsletters`; restaurar `conjuntos_exportacion_total()` de `20270418000401` (sin la fila de `newsletters`); la migración `…0600` se revierte con `drop constraint newsletter_suscriptores_correo_llaves_ck` y el validador de `20270342000100`.
 Desactivar sin revertir: apagar la bandera `newsletter` (el flow deja de enviar y lo pendiente queda intacto).
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-05 (MSF-198): dominio de la tienda, verificación DNS y certificado. Los valores de la tabla de
 // registros y el estado salen del servidor (`obtener_dominio_tienda`); acá no se calcula ni se escribe a

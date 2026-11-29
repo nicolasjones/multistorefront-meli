@@ -434,3 +434,5 @@ reversión se ejecuta en el mismo PR que crea el objeto.
 - **Fuera de alcance de la épica**: administrar el estado (activo/suspendido) desde pantalla (MSF-125 · F-USR-02) y
   el alta de organizaciones nuevas (MSF-162 · F-ORG-02). La cuenta web del cliente es otra épica (MSF-237): ver
   [Cuenta web del cliente (técnico)](cuenta-web-cliente.md).
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

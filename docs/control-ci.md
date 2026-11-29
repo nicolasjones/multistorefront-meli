@@ -357,6 +357,10 @@ para pasar dev a estricto: `docs/deployment.md`, «Pasar dev a modo estricto». 
 
 ### Pendientes del lote 36 que necesitan acción de Nicolás (no son código del repo)
 
+> **Actualización lote 99.** MSF-648, MSF-649, MSF-703, MSF-704 y MSF-680 tienen ahora código, guards y runbooks en el repo; lo que sigue requiriendo
+> acción de Nicolás (servidor y ajustes de GitHub), con comandos exactos, está en `docs/endurecimiento-infra.md` («ACCIONES DE NICOLÁS»). Los puntos de abajo
+> se conservan como historia: la propuesta de runners (efímeros, sin socket, store aislado) ya se implementó.
+
 Propuestas exactas; ninguna se aplicó.
 
 - **MSF-755 · cola de merge del ruleset `dokploy-integracion-protegida`.** Activar la regla «Merge queue» del ruleset
@@ -448,6 +452,18 @@ Vault) y reescribe datos que leen otras funciones de cupo (`20270324120000`, `20
 y un PR en conflicto de un lote en vuelo (p. ej. mientras otro lote mergea primero) no es un defecto. Alternativa descartada: un job que cierre
 solo los PR inactivos; borraría trabajo en curso sin criterio sobre la épica. `schedule` solo corre desde `main`; mientras el workflow
 no llegue allí, `node scripts/auditar-prs-abiertos.mjs` (con `gh`) da la misma lista.
+
+### `e2e-visible-sesion` compila el worker de comprobantes (lote 103)
+
+`ventas-impresion` corre el worker real (`workers/comprobantes-pdf/dist/index.js`). El job de sesión de `validate.yml` no lo compilaba y el spec fallaba con `MODULE_NOT_FOUND` (el E2E nocturno sí lo compilaba). Ahora el job corre `pnpm --filter ./workers/comprobantes-pdf build` tras el `build`. Además `ventas-impresion` toma el puerto de Postgres de `SUPABASE_DB_PORT` cuando no hay `E2E_PGPORT` (antes iba al 54322 y daba `ECONNREFUSED`). Las corridas manuales de sesión sobre la misma rama se cancelan entre sí (`concurrency` por `github.ref`): se lanzan una por vez.
+
+### Un push al head de un PR en conflicto no dispara el CI (MSF-761, punto 3)
+
+Los workflows con trigger `pull_request` corren sobre la referencia de merge (`refs/pull/N/merge`) que GitHub calcula contra la base.
+Si el PR tiene conflicto con la base, esa referencia no se genera y el push al head no dispara ningún workflow `pull_request`: no hay
+filtro de rutas ni error en el workflow que lo explique (comportamiento documentado de GitHub Actions). Pasó con el PR #648 (head
+`8691c02e`: sin corrida; la última era del SHA anterior). Cómo reconocerlo: `gh pr view N --json mergeable,mergeStateStatus` da
+`CONFLICTING`/`DIRTY`. Arreglo: integrar `origin/dokploy` en la rama (procedimiento de MSF-902) y empujar; el CI vuelve solo.
 
 ## Integración protegida de `dokploy`
 

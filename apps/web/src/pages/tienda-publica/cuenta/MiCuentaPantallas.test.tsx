@@ -5,7 +5,7 @@ import { ANCHOS_TIENDA, fijarAncho } from '../../../test/ancho'
 import { violacionesAxe } from '../../../test/axe'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), schema: vi.fn(), firmar: vi.fn() }))
-vi.mock('../../../lib/supabase', () => ({ supabaseClient: { schema: mocks.schema } }))
+vi.mock('../../../lib/supabaseTienda', () => ({ supabaseClient: { schema: mocks.schema } }))
 vi.mock('../../../lib/imagenProducto', () => ({ urlsImagenesProducto: mocks.firmar }))
 
 import { leerLista, reiniciarListaPedido } from '../../../lib/listaPedido'

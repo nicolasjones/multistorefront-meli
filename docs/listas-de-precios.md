@@ -16,6 +16,8 @@ sources:
   - supabase/migrations/20270512000300_listas_precios_por_tipo_cliente.sql
   - supabase/migrations/20270512000400_listas_de_clientes_para_exportar.sql
   - supabase/migrations/20270512000500_ventas_por_lista_precios.sql
+  - supabase/migrations/20270530000000_margen_por_lista_precios.sql
+  - scripts/listas-precios-dev.mjs
   - apps/web/src/components/clientes/DialogoAsignarListaMasiva.tsx
   - apps/web/src/components/listasPrecios/ListasPorTipoCliente.tsx
   - apps/web/src/pages/ventas-reportes/VentasPorLista.tsx
@@ -43,7 +45,17 @@ La Fase 5 **no agrega migraciones ni cambia el motor de precios**. Los seguimien
 
 ## Bandera `listas_precios` y cómo se enciende
 
-La bandera vive en `public.banderas_plataforma` y **nace apagada en todo entorno**. **Encenderla es una decisión de Nicolás**: este cierre no la enciende en ningún entorno (tampoco en dev) y no hay script que la encienda.
+La bandera vive en `public.banderas_plataforma` y **nace apagada en todo entorno** (ninguna migración la enciende: lo vigila `scripts/banderas-sembradas.test.mjs`).
+
+**Decisión tomada (delegada, MSF-977): se enciende en dev, y solo en dev, con `scripts/listas-precios-dev.mjs`**; staging y producción siguen apagados hasta que Nicolás decida (orden dev, stg, prd, con el procedimiento de abajo). Alternativa descartada: una migración que la encienda (la guardia de banderas la prohíbe y arrastraría a producción). El script se niega a operar fuera de dev (exige `--entorno dev`, demuestra por positivo que la base es la de dev y no deja que el entorno cambie el destino); **lo corre Nicolás** (ni el implementador ni el CI tocan dev):
+
+```bash
+pnpm listas:precios:dev estado   --entorno dev   # consulta, no cambia nada
+pnpm listas:precios:dev encender --entorno dev   # enciende (rige al instante en todas las organizaciones de dev)
+pnpm listas:precios:dev apagar   --entorno dev   # reversión inmediata, sin tocar datos
+```
+
+Antes de encender: migraciones `20270348000100`, `20270348000300`, `20270512000200` a `20270512000500` y `20270530000000` aplicadas en dev y bundle desplegado (el merge no alcanza). Después: recorrer en dev lista, cliente, comprobante, confirmar, nota de crédito, tienda, asignación masiva, por tipo de cliente y la pestaña de ventas y margen por lista (el mismo recorrido automático está en el E2E de abajo).
 
 - **Apagada**: «Guardar lista» y «Asignar» responden `55000`; archivar, restaurar y quitar la lista siguen permitidos; el motor ignora las listas y el precio es idéntico, bit a bit, al de antes (pgTAP de paridad `precio_lista_cliente.test.sql`).
 - **Procedimiento de encendido**, por entorno y en el orden dev → stg → prd, cada uno verificado antes del siguiente:
@@ -98,9 +110,13 @@ Cuatro de los seguimientos de la Fase 5 se entregaron sin tocar la precedencia d
 - **Analítica de ventas por lista (MSF-975)** · `20270512000500_ventas_por_lista_precios.sql`. RPC `ventas_por_lista_precios(desde, hasta,
   empresa)`: por lista, comprobantes, unidades, ventas netas sin IVA y ajuste otorgado estimado (facturas suman, notas de crédito restan;
   una fila «Sin lista» para comparar). Pantalla: pestaña «Ventas por lista de precios» de Reportes de ventas, sin tablero de Superset.
-  **El margen por lista queda fuera**: la línea no guarda el costo ni la cotización de cuando se vendió.
+  **Margen por lista (lote 110)** · `20270530000000_margen_por_lista_precios.sql`: RPC aparte `margen_por_lista_precios(desde, hasta,
+  empresa)` con Ventas y Rentabilidad; margen bruto con el `costo_unitario` guardado en cada línea al confirmar (no cambia con el costo
+  vigente); las líneas sin costo se informan aparte. *Decisión tomada (delegada)*: función aparte con permiso propio en vez de sumar
+  columnas a `ventas_por_lista_precios` (obligaba a ocultarlas por rol dentro de la misma función y a cambiar su tipo de retorno). El
+  lote 93 había dejado el margen fuera por creer que la línea no guardaba el costo: sí lo guarda desde F-REN-09.
 - **Exportación total**: la tabla nueva entra a `private.conjuntos_exportacion_total()` (`20270512000600_exportacion_total_lote93.sql`).
-- **Encendido de la bandera (MSF-977)**: es decisión de Nicolás y no se tocó. El procedimiento completo (orden dev, stg, prd, chequeo
+- **Encendido de la bandera (MSF-977)**: en dev con `scripts/listas-precios-dev.mjs` (lo corre Nicolás; ver «Bandera `listas_precios` y cómo se enciende»); staging y producción siguen apagados. El procedimiento completo (orden dev, stg, prd, chequeo
   previo, aviso al equipo de ventas y verificación del recorrido) es el de la sección «Bandera `listas_precios` y cómo se enciende» de esta
   guía y de `docs/deployment.md`; con estas funciones, el recorrido a verificar en dev suma: asignar una lista a un tipo de cliente,
   asignarla en masa y ver la pestaña de ventas por lista. Antes de prd falta decidir MSF-969.
@@ -112,6 +128,6 @@ Cuatro de los seguimientos de la Fase 5 se entregaron sin tocar la precedencia d
 | MSF-969 | **Resuelto** (migración `20270507110000_lista_pedido_precio_de_la_lista_del_cliente.sql`): la lista de pedido de la tienda («Enviar consulta») y el `precio_referencia` que guarda cada consulta usan la lista del cliente con sesión, igual que «Tu precio» (gana el más bajo contra la promoción; sin el descuento de la ficha). Las consultas ya enviadas no se recalculan. |
 | MSF-973 | **Resuelto** (Fase 6, `20270512000200`): asignación masiva por selección o filtro. |
 | MSF-974 | **Resuelto en la exportación** (Fase 6, `20270512000400`); la importación no lee la columna a propósito. |
-| MSF-975 | **Resuelto sin margen** (Fase 6, `20270512000500`): ventas y ajuste por lista; el margen exige un snapshot de costo en la línea. |
+| MSF-975 | **Resuelto** (Fase 6, `20270512000500` y, con el margen, `20270530000000`): ventas, ajuste y margen por lista. |
 | MSF-976 | **Resuelto por tipo de cliente** (Fase 6, `20270512000300`); por tienda queda fuera (ver arriba). |
-| MSF-977 | Encendido de la bandera en dev y verificación del recorrido (decisión de Nicolás): procedimiento documentado, **sin encender**. |
+| MSF-977 | Script de encendido solo en dev (`scripts/listas-precios-dev.mjs`, con test) y recorrido automático (E2E, incluye ventas y margen por lista) **entregados**; falta que Nicolás lo corra en dev. Staging y producción apagados. |

@@ -76,3 +76,5 @@ La tabla tiene FK compuestas `(cuenta_cliente_id, organizacion_id, empresa_id)` 
 
 - **Encender la bandera fuera de dev** (staging o producción) requiere una decisión nueva de Nicolás (D11): el script `scripts/tienda-opiniones-dev.mjs` **se niega** a operar fuera de dev a propósito.
 - **Las respuestas del comercio** a las opiniones (el ticket las pedía y la decisión del 2026-11-15 solo cubre moderar) siguen **fuera de alcance**: son una columna nueva y una RPC nueva, no un ajuste de seguridad.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

@@ -97,7 +97,7 @@ Cómo borrar a mano (no hay una pantalla para borrar consultas): una persona con
 por la FK) o, para todo un visitante, borra las consultas con ese contacto. Si se borra un **cliente**, sus pedidos **no se borran**: `cliente_id` queda en `null` (`on delete set null`) pero el nombre y el contacto
 de la consulta siguen; hay que borrarlos aparte. La baja de la organización se lleva todo en cascada.
 
-**Seguimiento trazado**: el plazo (24 meses) y la anonimización de consultas e ítems de pedido ya están («Retención»); queda la supresión a pedido del titular y los presupuestos de la tienda y sus notas (**MSF-944**). El manual de usuario está en `docs/producto/` (`consultas.md`, `tiendas-online.md`, `ventas-comprobantes.md`, `actividad.md`).
+**Seguimiento trazado**: el plazo (24 meses) y la anonimización de consultas ya están («Retención») y la supresión a pedido del titular también («Supresión a pedido del titular»); queda el vaciado por plazo de la nota de los presupuestos de la tienda (**MSF-944**, historia 3). El manual de usuario está en `docs/producto/` (`consultas.md`, `tiendas-online.md`, `ventas-comprobantes.md`, `actividad.md`).
 
 ## Interés por WhatsApp (F-CON-02, MSF-226)
 
@@ -242,7 +242,7 @@ se **anonimizan** sus datos personales; no se borra la consulta.
   `sistema.consultas_anonimizadas` de `public.tipos_evento_actividad` y retirar el flow (`infra/kestra/flows-retirados.txt`).
 
 Los **pedidos de la tienda** (que suman los ítems y, con cuenta, el vínculo al cliente) están en esta misma tabla y siguen el mismo plazo; ver «[Retención de los pedidos](#retencion-de-los-pedidos-d-20)».
-Los presupuestos de la tienda y la supresión a pedido del titular siguen fuera de esta entrega (seguimiento MSF-944).
+La **supresión a pedido del titular** está en la sección siguiente. El vaciado por plazo de la nota de los presupuestos de la tienda sigue fuera de esta entrega (seguimiento MSF-944, historia 3).
 
 ## Reversión
 
@@ -290,6 +290,8 @@ La bandeja de consultas carga por tandas de 25 desde `consultas_bandeja` al lleg
 
 ## Privilegios de `publico.crear_consulta_publica` y `publico.registrar_interes_whatsapp` (MSF-653, MSF-657)
 
+Desde el lote 99 la migración `20270529000000` reafirma ese ACL con una función reaplicable (`private.reafirmar_acl_rpc_internas_de_publico`); ver `docs/higiene-base-datos.md`.
+
 El código de las migraciones ya revoca `publico.crear_consulta_publica` a `public`, `anon` y `authenticated` (`20261212120800`) y ninguna migración posterior la vuelve a otorgar; el pgTAP `consultas.test.sql` fija que `anon` y `authenticated` no la ejecutan y que `service_role` sí. Que el DEV la muestre ejecutable por `anon` es **deriva del entorno** (la migración figura aplicada pero el ACL real no coincide, síntoma de «aplicada-manual» de MSF-647): se corrige reaplicando el `revoke` en el DEV y verificando el ACL de las funciones de `publico` después de cada despliegue; no hay nada que cambiar en el código. `publico.registrar_interes_whatsapp` recibe el mismo tratamiento desde `20270507150100`.
 
 Único llamador real de `publico.registrar_interes_whatsapp` fuera de las pruebas: el sembrado del dataset demo (`scripts/demo-dataset/modulos/07-tiendas.mjs`, paso 7), que desde MSF-657 la invoca con la service-role key en vez de la anon key.
@@ -297,3 +299,43 @@ El código de las migraciones ya revoca `publico.crear_consulta_publica` a `publ
 ## «Interés por WhatsApp» y «Productos más consultados» (lote 38)
 
 Leen las **consultas de origen WhatsApp** (`dominio.consultas`, cada toque en «Consultar por WhatsApp» entra a la bandeja con su producto), no una tabla aparte. `public.interes_whatsapp_por_producto` (RLS: sección `consultas` y empresa accesible), `analitica.consultas_producto_mas_consultado` (Superset) y `public.consultas_reportes_conteo` agregan por empresa y producto solo `origen = 'whatsapp'` con producto. `dominio.intereses_whatsapp` queda en la base solo para el sembrado demo (que escribe también las consultas) hasta retirarla en otro lote; la aplicación ya no la lee.
+
+## Supresión a pedido del titular
+
+**Decisión tomada (delegada, lote 105, MSF-944 historia 2):** la supresión es un **procedimiento del equipo técnico**, no una pantalla ni una RPC de la
+API: el pedido llega al negocio, el negocio verifica a la persona y el equipo técnico lo ejecuta. **Anonimiza, no borra** la fila, con la misma marca
+«[anonimizado]» y el mismo criterio que la retención de 24 meses. *Alternativas descartadas*: borrar las consultas (pierde los agregados de los reportes y
+es más agresivo que la retención ya vigente) y una pantalla del panel (superficie nueva, prototipo y permisos para una operación de baja frecuencia que
+el negocio no pidió como función del panel; si se pide, es una historia nueva que reutiliza la función).
+
+- **La función**: `private.suprimir_titular_tienda(p_organizacion uuid, p_contacto text, p_simular boolean default false)` (migración `20270527000000`): `security definer`, `search_path = ''`,
+  sin acceso para `public`, `anon` ni `authenticated` (`execute` solo para `service_role`, `kestra_orquestacion` y `workers_orquestacion`). Devuelve un `jsonb` con las cantidades
+  (`consultas`, `items`, `presupuestos`, `avisos_borrados`, `avisos_limpiados`, `clientes_alcanzados`, `simulacion`). Una organización nula, un contacto vacío o un contacto que no es un
+  correo (con «@») ni un teléfono de al menos 8 dígitos responden `22023` y no tocan nada.
+- **Procedimiento (el borrado es irreversible)**: 1) correr **primero la simulación**, `select private.suprimir_titular_tienda('<organizacion>', 'persona@correo.com', true);`, que no modifica nada; 2) verificar
+  las cantidades y que `clientes_alcanzados` sea 1 (si es mayor, hay fichas que comparten correo o teléfono: confirmar que son de la misma persona o ejecutar con otro contacto); 3) ejecutar sin
+  el tercer parámetro; 4) anotar en el ticket del pedido quién lo ejecutó y cuándo (el evento de Actividad no tiene actor: sale como «Sistema»).
+- **A quién alcanza**: el contacto pasado (correo, sin distinguir mayúsculas ni espacios; o teléfono, por dígitos o por su número internacional) más los datos de su
+  ficha de cliente y de su cuenta web **en esa organización**: así se suprime también la consulta que la persona escribió por otro medio. Nunca toca otra organización.
+- **Qué hace**: las consultas del titular quedan con `nombre` y `contacto` «[anonimizado]», `mensaje` «[anonimizado]» (formulario) o vacío (WhatsApp y pedido), sin
+  nota interna y sin los vínculos `cliente_id` y `contacto_id`; se **borran los ítems** de sus pedidos; se **vacía la nota** de sus presupuestos de la tienda
+  (el comprobante de venta no se toca: un comprobante se anula, no se borra); en la cola de avisos de esa organización se **borran los avisos pendientes o fallidos**
+  con su contacto y los demás **pierden** las claves `Nombre`, `Contacto`, `Mensaje`, `Pedido` y `Cliente`.
+- **Registro**: un evento de Actividad `tienda.titular_suprimido` con **cantidades** («Suprimió los datos personales de N consulta(s), M presupuesto(s) y K aviso(s) de la tienda a
+  pedido del titular»), nunca datos de la persona; solo si se suprimió algo (consultas, presupuestos o avisos) y no es una simulación. Es **idempotente**: repetirla devuelve `consultas = 0` (y 0 en el resto de las cantidades) y no deja otro evento.
+- **Por qué los ítems se borran aquí y se conservan en la retención**: la retención de 24 meses anonimiza y **conserva** los ítems (producto y cantidad) para que los reportes de
+  «productos pedidos» no cambien; en la supresión a pedido del titular los ítems **se borran** porque son la copia de lo que esa persona pidió, y el pedido de una persona
+  identificable, aunque sin su nombre, sigue siendo suyo. El costo es que los agregados de productos pedidos bajan por esos ítems.
+- **Qué NO suprime** (límites conocidos, para que nadie entienda «supresión total»):
+  - **La ficha del cliente y la cuenta web no se suprimen** con esta función (se usan solo para encontrar los contactos de la persona); se procesan aparte (por ejemplo `anonimizar_contacto` y la baja de la cuenta).
+  - **El correo de la persona en otros módulos**: suscripciones de newsletter (`dominio.newsletter_suscriptores`), destinatarios de campañas de correo (`dominio.campana_correo_destinatarios`), contactos
+    (`dominio.contactos`) y el cliente (`dominio.clientes`) quedan fuera de alcance.
+  - **Avisos en estado `enviando`** (reclamados por el envío) no se borran: solo pierden las claves personales; conviene ejecutar cuando no hay envíos en vuelo. Los avisos que no traen `Contacto` no se reconocen.
+- **Cómo se reconoce a la persona (y sus riesgos)**: el correo se compara sin distinguir mayúsculas ni espacios y **sin normalizar** puntos ni alias (`ana.perez@gmail.com` y `anaperez@gmail.com`, o `+etiqueta`, son
+  contactos distintos: hay que pasar cada variante); un correo con error de tipeo en la consulta no coincide. El teléfono se compara por dígitos o por su número internacional, y solo contra valores
+  guardados formados por dígitos y signos de teléfono (un texto como «Llamar 5491155550001» no coincide). **Fichas que comparten teléfono o correo** se tratan como la misma persona y se les suprimen
+  también sus datos: por eso existe la simulación (`clientes_alcanzados`). La cola de avisos se reconoce por el contacto del aviso (no hay una columna que la ate a la consulta). Lo ya suprimido no se recupera.
+- **Pruebas**: pgTAP `suprimir_titular_tienda.test.sql` (privilegios, entradas inválidas y mínimo del teléfono, simulación, correo y teléfono, ficha que amplía el alcance, ítems, nota del presupuesto con el
+  comprobante intacto, cola de avisos, aislamiento por organización y por titular en consultas, presupuestos y avisos, evento sin datos personales e idempotencia).
+- **Reversión** (migración posterior): `drop function private.suprimir_titular_tienda(uuid, text, boolean)`, `drop function private.coincide_contacto(text, text)` y borrar la fila
+  `tienda.titular_suprimido` de `public.tipos_evento_actividad`.

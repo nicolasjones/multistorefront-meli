@@ -467,3 +467,35 @@ test('reversión: una migración histórica sin marcador que la rama no tocó no
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// MSF-589: criterio de versiones. Toda migración NUEVA > la máxima de dokploy (arriba) y con forma de fecha-hora real.
+test('versión nueva con fecha imposible (día 48) es error en un PR hacia dokploy', () => {
+  conRepo(['20270115100200'], ['20270348000300'], (dir) => {
+    const r = correr(dir, [], { GITHUB_BASE_REF: 'dokploy' });
+    assert.equal(r.status, 1);
+    assert.match(r.stderr, /no es una fecha-hora válida/);
+  });
+});
+
+test('versión nueva con fecha imposible fuera de un PR es solo aviso', () => {
+  conRepo(['20270115100200'], ['20270348000300'], (dir) => {
+    const r = correr(dir);
+    assert.equal(r.status, 0, r.stderr);
+    assert.match(r.stderr, /no es una fecha-hora válida/);
+  });
+});
+
+test('una versión histórica con fecha imposible que la rama no tocó no se reprocha', () => {
+  conRepo(['20270348000300'], ['20270516000000'], (dir) => {
+    const r = correr(dir, ['--estricto']);
+    assert.equal(r.status, 0, r.stderr);
+    assert.doesNotMatch(r.stderr, /fecha-hora/);
+  });
+});
+
+test('una versión futura (posterior a hoy) pero mayor que la máxima de dokploy es válida: el criterio no es la fecha del calendario', () => {
+  conRepo(['20270515030000'], ['20991231235959'], (dir) => {
+    const r = correr(dir, ['--estricto']);
+    assert.equal(r.status, 0, r.stderr);
+  });
+});

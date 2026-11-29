@@ -4,7 +4,7 @@ import { violacionesAxe } from '../../../test/axe'
 
 const mocks = vi.hoisted(() => ({ rpcPublico: vi.fn() }))
 
-vi.mock('../../../lib/supabase', () => ({
+vi.mock('../../../lib/supabaseTienda', () => ({
   supabaseClient: { schema: (nombre: string) => ({ rpc: nombre === 'publico' ? mocks.rpcPublico : vi.fn() }) },
 }))
 
