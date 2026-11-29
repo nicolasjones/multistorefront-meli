@@ -135,11 +135,11 @@ select throws_ok(format($$select public.regenerar_enlace_consulta(%L)$$, (select
   '42501', null, 'un rol de consulta no regenera el enlace');
 select pg_temp.como('e1000000-0000-0000-0000-000000000002');
 select throws_ok(format($$select public.regenerar_enlace_consulta(%L)$$, (select id from rg where clave = 'tienda_b')),
-  'P0002', null, 'una tienda inaccesible no regenera y responde como una reparación inexistente');
-select throws_ok($$select public.regenerar_enlace_consulta(gen_random_uuid())$$, 'P0002', null, 'una reparación inexistente es P0002');
+  'PT404', null, 'una tienda inaccesible no regenera y responde como una reparación inexistente');
+select throws_ok($$select public.regenerar_enlace_consulta(gen_random_uuid())$$, 'PT404', null, 'una reparación inexistente es PT404');
 select pg_temp.como('e2000000-0000-0000-0000-000000000001');
 select throws_ok(format($$select public.regenerar_enlace_consulta(%L)$$, (select id from rg where clave = 'a')),
-  'P0002', null, 'una reparación de otra organización es P0002');
+  'PT404', null, 'una reparación de otra organización es PT404');
 reset role;
 select is((select token from dominio.reparacion_enlaces_consulta where reparacion_id = (select id from rg where clave = 'a')),
   (select token from rg where clave = 'a'), 'los intentos rechazados no cambiaron el token');

@@ -93,7 +93,7 @@ select throws_ok($$select public.guardar_newsletter(null, null, 'e1000000-0000-0
 select throws_ok(format($$select public.guardar_newsletter(null, null, 'e1000000-0000-0000-0000-000000000001', 'N', %L, 'B', true, true)$$, E'Asunto\ncon salto'), '22023', null, 'el asunto no admite saltos de línea');
 select throws_ok(format($$select public.guardar_newsletter(null, null, 'e1000000-0000-0000-0000-000000000001', 'N', 'A', %L, true, true)$$, repeat('x', 10001)), '22023', null, 'el mensaje admite hasta 10000');
 select throws_ok($$select public.guardar_newsletter(null, null, 'e1000000-0000-0000-0000-000000000001', 'N', 'A', 'B', null, true)$$, '22023', null, 'las secciones son obligatorias');
-select throws_ok($$select public.guardar_newsletter(null, null, 'e2000000-0000-0000-0000-000000000001', 'N', 'A', 'B', true, true)$$, 'P0002', null, 'CA-NL-8: la tienda de otra organización no existe');
+select throws_ok($$select public.guardar_newsletter(null, null, 'e2000000-0000-0000-0000-000000000001', 'N', 'A', 'B', true, true)$$, 'PT404', null, 'CA-NL-8: la tienda de otra organización no existe');
 select throws_ok(format($$select public.guardar_newsletter(%L, 2, 'e1000000-0000-0000-0000-000000000001', 'N', 'A', 'B', true, true)$$, gen_random_uuid()), 'PT404', null, 'un borrador inexistente = PT404');
 select is((select count(*)::int from public.registro_actividad where tipo = 'newsletter.guardar'), 2, 'RF-NL-24: cada guardado registra un evento');
 select is((select count(*)::int from public.registro_actividad where tipo like 'newsletter.%' and (detalle ilike '%Novedades%' or detalle ilike '%script%')), 0, 'los eventos no llevan asunto ni texto');
@@ -143,7 +143,7 @@ select is((select j -> 'bloques' -> 'promociones' -> 0 ->> 'precio_promocional' 
 select is((select j -> 'bloques' -> 'promociones' -> 0 ->> 'precio' from vp where clave = 'promos')::numeric, 1000::numeric, 'precio normal tachado');
 select isnt((select j -> 'bloques' -> 'promociones' -> 0 ->> 'hasta' from vp where clave = 'promos'), null, 'incluye hasta cuándo rige');
 select is((select (public.vista_previa_newsletter('e1000000-0000-0000-0000-000000000002', 'Hola', true, true) ->> 'confirmados')::int), 1, 'la otra tienda cuenta los suyos');
-select throws_ok($$select public.vista_previa_newsletter('e2000000-0000-0000-0000-000000000001', 'Hola', true, true)$$, 'P0002', null, 'CA-NL-8: no previsualiza una tienda ajena');
+select throws_ok($$select public.vista_previa_newsletter('e2000000-0000-0000-0000-000000000001', 'Hola', true, true)$$, 'PT404', null, 'CA-NL-8: no previsualiza una tienda ajena');
 
 -- HTML del correo: el mismo que recibirán los suscriptores (un solo renderizado).
 insert into vp select 'xss', public.vista_previa_newsletter('e1000000-0000-0000-0000-000000000001', 'Hola <script>alert(1)</script> & "x"', true, true);
@@ -170,7 +170,7 @@ select public.solicitar_prueba_newsletter('e1000000-0000-0000-0000-000000000001'
 select public.solicitar_prueba_newsletter('e1000000-0000-0000-0000-000000000001', 'P4', 'Hola', false, false);
 select public.solicitar_prueba_newsletter('e1000000-0000-0000-0000-000000000001', 'P5', 'Hola', false, false);
 select throws_ok($$select public.solicitar_prueba_newsletter('e1000000-0000-0000-0000-000000000001', 'P6', 'Hola', false, false)$$, '22023', null, 'D18: el sexto pedido de la hora se rechaza');
-select throws_ok($$select public.solicitar_prueba_newsletter('e2000000-0000-0000-0000-000000000001', 'X', 'Hola', false, false)$$, 'P0002', null, 'CA-NL-8: prueba de una tienda ajena');
+select throws_ok($$select public.solicitar_prueba_newsletter('e2000000-0000-0000-0000-000000000001', 'X', 'Hola', false, false)$$, 'PT404', null, 'CA-NL-8: prueba de una tienda ajena');
 reset role;
 select is((select count(*)::int from public.registro_actividad where tipo = 'newsletter.prueba' and detalle ilike '%@%'), 0, 'el evento de prueba no lleva correo');
 
