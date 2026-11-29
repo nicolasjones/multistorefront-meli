@@ -1010,9 +1010,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "4d43cd5ce152babcb0e2c2faf7de3f838fb281240234aeccf1d40093a746db84",
-      "sourceHash": "402574d8759eddba4e1b6068c1d3053273845f600f16076e5e89c7a1d54e2180",
-      "sourceAt": "0854decf7",
+      "pageHash": "a1f380de5959a30367eaeb32be43971c8f18c8bfe68fef32546ab104c97d00fd",
+      "sourceHash": "829c859a0968201ca0799172ef075402d453424a31bf0203169176a3ac94143a",
+      "sourceAt": "5cef0741f",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1028,7 +1028,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "0854decf7"
+      "commit": "5cef0741f"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -6760,9 +6760,9 @@
     },
     "docs/ventas-reportes.md": {
       "title": "Ventas · Reportes (épica MSF-338)",
-      "pageHash": "ca9b23582f40d254459948e4452bc7141a10ec33537c26afd440c939626d5005",
-      "sourceHash": "c269a991e94594228a90c3ec87b329588ecd20fc0b9cb0be23376267650554f2",
-      "sourceAt": "504d65dde",
+      "pageHash": "fe903bb2f353c8894a68bf7cb62ddffe4d7bacf56684563cc4074e78b4a88238",
+      "sourceHash": "c2877642193db175ba3d2a2ce6230f046d23f610480f4af3053466606dcabaf3",
+      "sourceAt": "5cef0741f",
       "sources": [
         "specs/20270104-100000-ventas-reportes-basicos",
         "infra/superset/dashboards/consultas-reportes",
@@ -6773,7 +6773,7 @@
         "apps/web/src/pages/ventas-reportes/VentasPorLista.tsx"
       ],
       "owner": "datos",
-      "commit": "504d65dde"
+      "commit": "5cef0741f"
     },
     "docs/ventas-rma-devoluciones.md": {
       "title": "Ventas · Devoluciones (RMA)",
