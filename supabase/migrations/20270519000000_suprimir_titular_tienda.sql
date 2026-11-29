@@ -19,11 +19,18 @@
 --   · Presupuestos de la tienda del titular: `nota` nula; el comprobante de venta NO se toca (un comprobante se anula, no se borra).
 --   · Cola de avisos de la organización: los `pendiente`/`fallido` con su contacto se borran; los demás pierden las claves
 --     `Nombre`, `Contacto`, `Mensaje`, `Pedido` y `Cliente`.
---   · Actividad: un evento `tienda.titular_suprimido` con CANTIDADES, nunca datos de la persona; solo si se suprimió algo.
---   · Idempotente. Solo roles de servicio (`service_role`, `kestra_orquestacion`, `workers_orquestacion`); `p_contacto` vacío → 22023.
+--   · Actividad: un evento `tienda.titular_suprimido` con CANTIDADES (consultas, presupuestos y avisos), nunca datos de la persona; solo si se
+--     suprimió algo (consultas, presupuestos o avisos) y no es una simulación. El actor es nulo («Sistema»): el equipo anota en el ticket quién y cuándo.
+--   · `p_simular = true` NO modifica nada y devuelve lo que se suprimiría (incluye `clientes_alcanzados`: si es mayor que 1, hay fichas que comparten
+--     contacto y hay que verificar que son de la misma persona antes de ejecutar de verdad).
+--   · Devuelve un jsonb con las cantidades: consultas, items, presupuestos, avisos_borrados, avisos_limpiados, clientes_alcanzados y simulacion.
+--   · Idempotente. Solo roles de servicio (`service_role`, `kestra_orquestacion`, `workers_orquestacion`). 22023 si falta la organización o el contacto, o si
+--     el contacto no es un correo (con «@») ni un teléfono de al menos 8 dígitos.
+--   · Un valor guardado sin «@» solo coincide como teléfono si está formado por dígitos y signos de teléfono (`+ - ( ) .` y espacios): «Hola 15» no
+--     coincide con «15». Los avisos en estado `enviando` (reclamados por Kestra) no se borran: solo pierden las claves personales; conviene ejecutar sin envíos en vuelo.
 --
 -- Migración aditiva (sin tablas ni columnas). Reversión (lo ya suprimido no se recupera):
---   drop function private.suprimir_titular_tienda(uuid, text); drop function private.coincide_contacto(text, text);
+--   drop function private.suprimir_titular_tienda(uuid, text, boolean); drop function private.coincide_contacto(text, text);
 --   delete from public.tipos_evento_actividad where tipo = 'tienda.titular_suprimido';
 
 insert into public.tipos_evento_actividad (tipo, sensible, descripcion)
@@ -41,11 +48,11 @@ as $$
     when position('@' in btrim(p_contacto)) > 0 then
       lower(btrim(coalesce(p_valor, ''))) = lower(btrim(p_contacto))
     else
-      (position('@' in coalesce(p_valor, '')) = 0
-       and nullif(regexp_replace(coalesce(p_valor, ''), '\D', '', 'g'), '')
-           = nullif(regexp_replace(btrim(p_contacto), '\D', '', 'g'), ''))
-      or (private.telefono_whatsapp(p_valor, null) is not null
-          and private.telefono_whatsapp(p_valor, null) = private.telefono_whatsapp(btrim(p_contacto), null))
+      coalesce(p_valor, '') ~ '^[0-9+()., [:space:]-]+$'
+      and (nullif(regexp_replace(p_valor, '\D', '', 'g'), '')
+           = nullif(regexp_replace(btrim(p_contacto), '\D', '', 'g'), '')
+        or (private.telefono_whatsapp(p_valor, null) is not null
+            and private.telefono_whatsapp(p_valor, null) = private.telefono_whatsapp(btrim(p_contacto), null)))
   end, false);
 $$;
 
@@ -54,8 +61,8 @@ comment on function private.coincide_contacto(text, text) is
 
 revoke all on function private.coincide_contacto(text, text) from public, anon, authenticated;
 
-create or replace function private.suprimir_titular_tienda(p_organizacion uuid, p_contacto text)
-returns integer
+create or replace function private.suprimir_titular_tienda(p_organizacion uuid, p_contacto text, p_simular boolean default false)
+returns jsonb
 language plpgsql
 volatile
 security definer
@@ -68,12 +75,19 @@ declare
   v_consultas uuid[] := '{}'::uuid[];
   v_presupuestos integer := 0;
   v_total integer := 0;
+  v_items integer := 0;
+  v_av_borrados integer := 0;
+  v_av_limpiados integer := 0;
+  v_simular boolean := coalesce(p_simular, false);
 begin
   if p_organizacion is null then
     raise exception 'Falta la organización' using errcode = '22023';
   end if;
   if v_contacto = '' then
     raise exception 'Falta el contacto del titular' using errcode = '22023';
+  end if;
+  if position('@' in v_contacto) = 0 and pg_catalog.length(pg_catalog.regexp_replace(v_contacto, '\D', '', 'g')) < 8 then
+    raise exception 'El contacto debe ser un correo o un teléfono de al menos 8 dígitos' using errcode = '22023';
   end if;
 
   -- El titular puede tener cuenta web o ficha de cliente (de ahí salen sus consultas y presupuestos) o ninguna.
@@ -122,63 +136,78 @@ begin
        or (c.cliente_id is not null and c.cliente_id = any(v_clientes))
      );
 
-  update dominio.consultas c
-     set nombre = '[anonimizado]',
-         contacto = '[anonimizado]',
-         mensaje = case when c.origen = 'formulario' then '[anonimizado]' else null end,
-         nota_interna = null,
-         cliente_id = null,
-         contacto_id = null
-   where c.id = any(v_consultas);
-  get diagnostics v_total = row_count;
-
-  delete from dominio.consulta_items i where i.consulta_id = any(v_consultas);
-
-  -- Cola de avisos: SIEMPRE filtrada por organización (la misma persona puede ser cliente de dos organizaciones).
-  delete from public.avisos_pendientes a
-   where a.organizacion_id = p_organizacion
-     and a.estado in ('pendiente', 'fallido')
+  v_total := pg_catalog.cardinality(v_consultas);
+  select count(*)::integer into v_items from dominio.consulta_items i where i.consulta_id = any(v_consultas);
+  select count(*)::integer into v_av_borrados from public.avisos_pendientes a
+   where a.organizacion_id = p_organizacion and a.estado in ('pendiente', 'fallido')
      and exists (select 1 from unnest(v_contactos) v(contacto) where private.coincide_contacto(a.datos ->> 'Contacto', v.contacto));
-
-  update public.avisos_pendientes a
-     set datos = a.datos - 'Nombre' - 'Contacto' - 'Mensaje' - 'Pedido' - 'Cliente'
-   where a.organizacion_id = p_organizacion
+  select count(*)::integer into v_av_limpiados from public.avisos_pendientes a
+   where a.organizacion_id = p_organizacion and a.estado not in ('pendiente', 'fallido')
      and exists (select 1 from unnest(v_contactos) v(contacto) where private.coincide_contacto(a.datos ->> 'Contacto', v.contacto));
+  select count(*)::integer into v_presupuestos from dominio.presupuestos_tienda p
+   where p.organizacion_id = p_organizacion and p.nota is not null and p.cliente_id = any(v_clientes);
 
-  -- La nota del presupuesto es dato personal; el comprobante de venta no se toca.
-  update dominio.presupuestos_tienda p
-     set nota = null
-   where p.organizacion_id = p_organizacion
-     and p.nota is not null
-     and p.cliente_id = any(v_clientes);
-  get diagnostics v_presupuestos = row_count;
+  if not v_simular then
+    update dominio.consultas c
+       set nombre = '[anonimizado]',
+           contacto = '[anonimizado]',
+           mensaje = case when c.origen = 'formulario' then '[anonimizado]' else null end,
+           nota_interna = null,
+           cliente_id = null,
+           contacto_id = null
+     where c.id = any(v_consultas);
 
-  if v_total > 0 or v_presupuestos > 0 then
-    perform private.insertar_actividad(
-      p_organizacion, null, 'tienda.titular_suprimido',
-      format('Suprimió los datos personales de %s consulta(s) y %s presupuesto(s) de la tienda a pedido del titular', v_total, v_presupuestos)
-    );
+    delete from dominio.consulta_items i where i.consulta_id = any(v_consultas);
+
+    -- Cola de avisos: SIEMPRE filtrada por organización (la misma persona puede ser cliente de dos organizaciones).
+    delete from public.avisos_pendientes a
+     where a.organizacion_id = p_organizacion
+       and a.estado in ('pendiente', 'fallido')
+       and exists (select 1 from unnest(v_contactos) v(contacto) where private.coincide_contacto(a.datos ->> 'Contacto', v.contacto));
+
+    update public.avisos_pendientes a
+       set datos = a.datos - 'Nombre' - 'Contacto' - 'Mensaje' - 'Pedido' - 'Cliente'
+     where a.organizacion_id = p_organizacion
+       and exists (select 1 from unnest(v_contactos) v(contacto) where private.coincide_contacto(a.datos ->> 'Contacto', v.contacto));
+
+    -- La nota del presupuesto es dato personal; el comprobante de venta no se toca.
+    update dominio.presupuestos_tienda p
+       set nota = null
+     where p.organizacion_id = p_organizacion
+       and p.nota is not null
+       and p.cliente_id = any(v_clientes);
+
+    if v_total > 0 or v_presupuestos > 0 or v_av_borrados > 0 or v_av_limpiados > 0 then
+      perform private.insertar_actividad(
+        p_organizacion, null, 'tienda.titular_suprimido',
+        format('Suprimió los datos personales de %s consulta(s), %s presupuesto(s) y %s aviso(s) de la tienda a pedido del titular',
+               v_total, v_presupuestos, v_av_borrados + v_av_limpiados)
+      );
+    end if;
   end if;
 
-  return v_total;
+  return pg_catalog.jsonb_build_object(
+    'consultas', v_total, 'items', v_items, 'presupuestos', v_presupuestos,
+    'avisos_borrados', v_av_borrados, 'avisos_limpiados', v_av_limpiados,
+    'clientes_alcanzados', pg_catalog.cardinality(v_clientes), 'simulacion', v_simular);
 end;
 $$;
 
-comment on function private.suprimir_titular_tienda(uuid, text) is
-  'MSF-944: suprime a pedido del titular los datos personales de una organización (consultas, ítems de pedido, notas de presupuestos de la tienda y copias de avisos): anonimiza las consultas, borra sus ítems, vacía las notas y deja un evento tienda.titular_suprimido con cantidades. No toca el comprobante de venta ni otra organización. Solo roles de servicio; devuelve la cantidad de consultas suprimidas.';
+comment on function private.suprimir_titular_tienda(uuid, text, boolean) is
+  'MSF-944: suprime a pedido del titular los datos personales de una organización (consultas, ítems de pedido, notas de presupuestos de la tienda y copias de avisos): anonimiza las consultas, borra sus ítems, vacía las notas y deja un evento tienda.titular_suprimido con cantidades. No toca el comprobante de venta ni otra organización. Con p_simular = true no modifica nada. Solo roles de servicio; devuelve un jsonb con las cantidades.';
 
-revoke all on function private.suprimir_titular_tienda(uuid, text) from public, anon, authenticated;
-grant execute on function private.suprimir_titular_tienda(uuid, text) to service_role;
+revoke all on function private.suprimir_titular_tienda(uuid, text, boolean) from public, anon, authenticated;
+grant execute on function private.suprimir_titular_tienda(uuid, text, boolean) to service_role;
 
 do $$
 begin
   if exists (select 1 from pg_catalog.pg_roles where rolname = 'kestra_orquestacion') then
     grant usage on schema private to kestra_orquestacion;
-    grant execute on function private.suprimir_titular_tienda(uuid, text) to kestra_orquestacion;
+    grant execute on function private.suprimir_titular_tienda(uuid, text, boolean) to kestra_orquestacion;
   end if;
   if exists (select 1 from pg_catalog.pg_roles where rolname = 'workers_orquestacion') then
     grant usage on schema private to workers_orquestacion;
-    grant execute on function private.suprimir_titular_tienda(uuid, text) to workers_orquestacion;
+    grant execute on function private.suprimir_titular_tienda(uuid, text, boolean) to workers_orquestacion;
   end if;
 end;
 $$;
