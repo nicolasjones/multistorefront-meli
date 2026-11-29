@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'infra', 'vps', 'firewall-docker-user.sh');
 
-async function entorno({ ufwActivo = false, sshd = 'port 22', ss = '', ipv6 = 'IPV6=yes', sleepFalso = false, confirmaEnSleep = false, ordenMalo = false } = {}) {
+async function entorno({ ufwActivo = false, sshd = 'port 22', ss = '', ipv6 = 'IPV6=yes', sleepFalso = false, confirmaEnSleep = false, ordenMalo = false, ipLocal = '100.64.0.1' } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'fw-'));
   const bin = path.join(dir, 'bin');
   await mkdir(bin);
@@ -60,6 +60,10 @@ if (cmd === 'status') {
 } else if (cmd === 'prepend') {
   ${ordenMalo ? 'reglas.push(a.slice(1))' : 'reglas.unshift(a.slice(1))'}; guardar();
   fs.appendFileSync(${JSON.stringify(path.join(ufwDir, 'user.rules'))}, a.join(' ') + '\\n');
+} else if (cmd === '--force' && a[1] === 'delete') {
+  const objetivo = a.slice(2).join(' ');
+  const i = reglas.findIndex((r) => r.join(' ') === objetivo);
+  if (i >= 0) { reglas.splice(i, 1); guardar(); } else console.log('Could not delete non-existent rule');
 } else if (cmd === 'allow' || cmd === 'deny') {
   reglas.push(a); guardar();
   fs.appendFileSync(${JSON.stringify(path.join(ufwDir, 'user.rules'))}, a.join(' ') + '\\n');
@@ -71,7 +75,7 @@ if (cmd === 'status') {
   // id, ip y sshd son de solo lectura: no se registran (el registro mide lo que el script CAMBIA).
   const silencioso = async (nombre, cuerpo) => { await writeFile(path.join(bin, nombre), `#!/bin/sh\n${cuerpo}\n`); await chmod(path.join(bin, nombre), 0o755); };
   await silencioso('id', 'echo 0');
-  await silencioso('ip', 'echo "default via 10.0.0.1 dev ens3 proto dhcp"');
+  await silencioso('ip', `case "$*" in *addr*) [ "$6" = "${ipLocal}" ] && echo "2: tailscale0    inet ${ipLocal}/32 scope global tailscale0";; *) echo "default via 10.0.0.1 dev ens3 proto dhcp";; esac; exit 0`);
   await silencioso('sshd', sshd === null ? 'exit 1' : `echo "${sshd}"`);
   await silencioso('ss', ss === null ? 'exit 1' : `cat <<'FIN'\n${ss}\nFIN`);
   if (sleepFalso) {
@@ -395,7 +399,7 @@ test('MEDIA-A (C+S): --ip-db-deploy es OBLIGATORIO y acota el RETURN al destino 
   }
   assert.deepEqual(await llamadas(e), []);
   // Válidas (frontera: 223.x es unicast; 1.0.0.1).
-  for (const buena of ['100.64.0.1', '203.0.113.7', '223.255.255.254', '1.0.0.1', '010.1.1.1']) assert.equal(correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', buena], { sinIp: true }).status, 0, buena);
+  for (const buena of ['100.64.0.1', '203.0.113.7', '223.255.255.254', '1.0.0.1', '10.1.1.1']) assert.equal(correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', buena], { sinIp: true }).status, 0, buena);
   const plan = correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', '203.0.113.7']).stdout;
   for (const p of ['7635', '7636']) assert.ok(plan.includes(`-i br-jobs-deploy -s 172.29.251.0/24 -p tcp -m conntrack --ctorigdst 203.0.113.7 --ctorigdstport ${p} -j RETURN`));
   assert.ok(!plan.includes('--ctorigdst 100.64.0.1'), 'solo la IP indicada');
@@ -494,4 +498,64 @@ test('B-5: el encabezado de uso lista los puertos por defecto reales y advierte 
   assert.match(texto, /es un `eval` escrito por el OPERADOR/);
   assert.match(texto, /ip -o -6 route show default/);
   assert.match(texto, /NO retira reglas `ufw allow\/deny` viejas/);
+});
+
+test('B-1 (ronda 4): una IP con ceros a la izquierda se RECHAZA (iptables podría leerla como octal)', async () => {
+  const e = await entorno();
+  for (const mala of ['010.1.1.1', '0177.0.0.1', '1.2.3.04', '100.064.0.1', '1.02.3.4', '00.1.1.1']) {
+    const r = correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', mala], { sinIp: true });
+    assert.equal(r.status, 2, `«${mala}»`);
+    assert.match(r.stderr, /ceros a la izquierda/);
+  }
+  assert.equal(correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', '100.64.0.10'], { sinIp: true }).status, 0);
+  assert.deepEqual(await llamadas(e), []);
+});
+
+test('B-2 (ronda 4): --ip-db-deploy no puede ser metadatos (169.254/16) ni caer en una red de jobs', async () => {
+  const e = await entorno();
+  for (const mala of ['169.254.169.254', '169.254.0.1', '172.29.250.5', '172.29.251.77']) {
+    const r = correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', mala], { sinIp: true });
+    assert.equal(r.status, 2, mala);
+    assert.match(r.stderr, /metadatos o una red de jobs/);
+  }
+  // Con subredes de jobs propias: la regla sigue a las subredes configuradas.
+  const propia = correr(e, ['--interfaz-externa', 'eth0', '--subred-jobs-pr', '10.99.0.0/16', '--ip-db-deploy', '10.99.4.4'], { sinIp: true });
+  assert.equal(propia.status, 2);
+  assert.equal(correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', '172.29.249.5'], { sinIp: true }).status, 0);
+  assert.deepEqual(await llamadas(e), []);
+});
+
+test('B-2 (ronda 4): con --aplicar la IP tiene que ser LOCAL del host; si no, error 2 sin tocar nada', async () => {
+  const e = await entorno({ ipLocal: '100.64.0.1' });
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--ip-db-deploy', '203.0.113.7']);
+  assert.equal(r.status, 2);
+  assert.match(r.stderr, /no es una IP local/);
+  const cambios = (await llamadas(e)).filter((l) => /^(ufw|iptables-restore|iptables-save)/.test(l));
+  assert.deepEqual(cambios, []);
+  // El plan (sin --aplicar) no consulta las IPs locales: se puede revisar desde otra máquina.
+  assert.equal(correr(e, ['--interfaz-externa', 'eth0', '--ip-db-deploy', '203.0.113.7']).status, 0);
+});
+
+test('B-3 (ronda 4): re-ejecutar con puertos nuevos es idempotente: borra las reglas de jobs y el orden sigue correcto', async () => {
+  const e = await entorno();
+  const args = ['--aplicar', '--interfaz-externa', 'eth0', '--rollback-segundos', '30'];
+  assert.equal(correr(e, [...args, '--puertos-host-deploy', '22']).status, 0);
+  // Segunda ejecución con un puerto más: sin el borrado previo el allow nuevo quedaría POR ENCIMA del deny de PR y la verificación revertiría.
+  const r = correr(e, [...args, '--puertos-host-deploy', '22,2222']);
+  assert.equal(r.status, 0, r.stderr);
+  const lineas = await llamadas(e);
+  assert.ok(lineas.some((l) => l === 'ufw --force delete deny in on br-jobs-pr'));
+  assert.ok(lineas.some((l) => l === 'ufw --force delete allow in on br-jobs-deploy to any port 2222 proto tcp'));
+  const reglas = JSON.parse(await readFile(e.estado, 'utf8')).map((x) => x.join(' '));
+  assert.equal(reglas[0], 'deny in on br-jobs-pr');
+  assert.equal(reglas.filter((x) => x === 'deny in on br-jobs-pr').length, 1, 'sin duplicados');
+  assert.equal(reglas.filter((x) => x === 'deny in on br-jobs-deploy').length, 1);
+  assert.ok(reglas.indexOf('allow in on br-jobs-deploy to any port 2222 proto tcp') < reglas.indexOf('deny in on br-jobs-deploy'));
+});
+
+test('B-4 (ronda 4): la verificación de orden declara que solo mira IPv4; el comentario ya no dice `ufw insert`', async () => {
+  const texto = await readFile(script, 'utf8');
+  assert.match(texto, /LÍMITE DECLARADO: solo mira las reglas IPv4/);
+  assert.match(texto, /va PRIMERO \(ufw prepend\)/);
+  assert.ok(!/\(ufw insert\)/.test(texto));
 });

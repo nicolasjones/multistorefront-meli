@@ -88,3 +88,10 @@ test('ronda 3: ip del Postgres obligatoria, prepend con ufw vacío, contadores p
   const numeros = [...seccion.matchAll(/^(\d+)\. \*\*/gm)].map((m) => Number(m[1]));
   assert.deepEqual(numeros, numeros.map((_, i) => i + 1));
 });
+
+test('ronda 4: ceros a la izquierda, IP local, idempotencia, IPv4 declarada y chequeo bloqueante al inicio de la acción 9', () => {
+  for (const frase of ['sin ceros a la izquierda', '169.254.0.0/16', 'IP LOCAL del host', 'ufw --force delete', 'solo mira las reglas IPv4']) assert.ok(doc.includes(frase), `falta en la doc: ${frase}`);
+  const inicio = doc.indexOf('9. **Runners (MSF-703/704)**');
+  assert.ok(inicio > 0);
+  assert.match(doc.slice(inicio, inicio + 400), /\[ \] \*\*BLOQUEANTE antes de instalar/);
+});

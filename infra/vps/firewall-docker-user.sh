@@ -5,7 +5,7 @@
 # Tres capas, porque `ufw` no filtra los puertos que publica Docker:
 #   1. ufw (cadena INPUT, tráfico del host): default deny incoming; permite los puertos públicos, la interfaz de Tailscale y, EXPLÍCITAMENTE, a las
 #      subredes de los SERVICIOS de Docker (Kestra, Superset...) hacia lo que usan por host.docker.internal (Postgres, Storage, SMTP...).
-#      Las redes de los JOBS de CI (código de PRs) se EXCLUYEN: `deny in on <puente de jobs>` va PRIMERO (ufw insert) y se filtra por la INTERFAZ de entrada,
+#      Las redes de los JOBS de CI (código de PRs) se EXCLUYEN: `deny in on <puente de jobs>` va PRIMERO (ufw prepend) y se filtra por la INTERFAZ de entrada,
 #      no solo por IP (un job es root-equivalente en su red y puede falsificar el origen): ningún job alcanza los puertos del host (revisión C+S del #1238).
 #      Solo la red de jobs de DEPLOY recibe los puertos que migra/usa (--puertos-db-deploy, --puertos-host-deploy). El orden de las reglas importa y se
 #      arma con `ufw prepend` en orden inverso (con ufw sin reglas `ufw insert N` NO sirve: verificado con ufw real) y se VERIFICA al terminar
@@ -36,6 +36,7 @@
 #   - Un job NO alcanza servicios del propio VPS por su IP pública ni por su dominio (el paquete llega al host por INPUT y se descarta): lo que necesite
 #     del host tiene que declararse (--puertos-db-deploy, --puertos-host-deploy). El destino SSH del deploy: propio host -> --puertos-host-deploy 22;
 #     nodo de Tailscale -> --destinos-tailnet-deploy <ip>:22; otra máquina con IP pública no necesita regla.
+#   - Re-ejecutar es idempotente para las reglas de jobs (se borran y se vuelven a anteponer); las de OTROS puertos o subredes de una ejecución anterior NO se retiran.
 #   - Al cambiar --subredes-docker o --subred-jobs-*, el script NO retira reglas `ufw allow/deny` viejas: revisá `ufw status numbered` y borralas a mano.
 #   - La interfaz externa se autodetecta con la ruta por defecto IPv4 e IPv6; con varias salidas pasalas con --interfaz-externa eth0,eth1.
 # Persistencia tras un reinicio: docs/endurecimiento-infra.md, «Firewall del VPS».
@@ -145,13 +146,29 @@ puente_valido "$bridge_jobs_deploy" || error "--bridge-jobs-deploy: nombre de in
 # La IP del Postgres publicado: OBLIGATORIA. Sin ella la excepción de base de datos valdría para CUALQUIER destino con ese puerto (otro nodo de la tailnet o de la red
 # privada). Una sola IPv4 de unicast: sin rangos (/), sin 0.0.0.0, sin loopback ni multicast/reservadas.
 ip_valida() {
-  local ip="$1" o
+  local ip="$1" o primero
   [[ "$ip" =~ ^([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})\.([0-9]{1,3})$ ]] || return 1
-  for o in "${BASH_REMATCH[@]:1}"; do [ "$((10#$o))" -le 255 ] || return 1; done
-  [ "$((10#${BASH_REMATCH[1]}))" -ne 0 ] && [ "$((10#${BASH_REMATCH[1]}))" -ne 127 ] && [ "$((10#${BASH_REMATCH[1]}))" -lt 224 ]
+  local -a octetos=("${BASH_REMATCH[@]:1}")  # el `[[ =~ ]]` de abajo pisa BASH_REMATCH
+  primero="${octetos[0]}"
+  # Sin ceros a la izquierda: libxtables puede leer `010` como OCTAL (8), y lo validado tiene que ser lo que se carga.
+  for o in "${octetos[@]}"; do [[ "$o" =~ ^(0|[1-9][0-9]*)$ ]] || return 1; [ "$o" -le 255 ] || return 1; done
+  [ "$primero" -ne 0 ] && [ "$primero" -ne 127 ] && [ "$primero" -lt 224 ]
+}
+# IPv4 -> entero y pertenencia a una subred a.b.c.d/n (para rechazar metadatos y las propias redes de jobs como destino de la base).
+ip_a_entero() { local IFS=.; local -a o; read -r -a o <<< "$1"; echo $(( (10#${o[0]} << 24) | (10#${o[1]} << 16) | (10#${o[2]} << 8) | 10#${o[3]} )); }
+ip_en_subred() {
+  local ip="$1" red="${2%/*}" bits="${2#*/}" mascara
+  case "$bits" in ''|*[!0-9]*) return 1 ;; esac
+  [ "$bits" -le 32 ] || return 1
+  if [ "$bits" -eq 0 ]; then mascara=0; else mascara=$(( (0xFFFFFFFF << (32 - bits)) & 0xFFFFFFFF )); fi
+  [[ "$red" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || return 1
+  [ $(( $(ip_a_entero "$ip") & mascara )) -eq $(( $(ip_a_entero "$red") & mascara )) ]
 }
 [ -n "$ip_db_deploy" ] || error "falta --ip-db-deploy <ip>: la IP del Postgres publicado (sin ella la excepción de base valdría para cualquier destino)"
-ip_valida "$ip_db_deploy" || error "--ip-db-deploy debe ser UNA IPv4 de unicast (sin rangos, sin 0.0.0.0, sin loopback ni multicast)"
+ip_valida "$ip_db_deploy" || error "--ip-db-deploy debe ser UNA IPv4 de unicast, sin ceros a la izquierda (sin rangos, sin 0.0.0.0, sin loopback ni multicast)"
+for reservada in 169.254.0.0/16 "$subred_jobs_pr" "$subred_jobs_deploy"; do
+  if ip_en_subred "$ip_db_deploy" "$reservada"; then error "--ip-db-deploy no puede estar en $reservada (metadatos o una red de jobs de CI)"; fi
+done
 lista_destinos=()
 if [ -n "$destinos_tailnet_deploy" ]; then
   IFS=',' read -r -a lista_destinos <<< "$destinos_tailnet_deploy"
@@ -239,6 +256,7 @@ ufw_reglas_jobs() {
 
 # Verificación de ORDEN al terminar (`ufw status numbered`, solo las reglas IPv4): el deny de PR tiene que estar ARRIBA de todo allow, y ningún allow del puente de deploy
 # puede quedar debajo del deny de ese mismo puente (quedaría inerte). Devuelve 0 si el orden es correcto.
+# LÍMITE DECLARADO: solo mira las reglas IPv4; las `(v6)` se ignoran. `prepend` ordena igual en v4 y v6 y las redes de jobs no tienen IPv6 (DOCKER-USER v6 descarta todo lo de los puentes).
 verificar_orden_ufw() {
   "$UFW" status numbered 2>/dev/null | awk -v pr="$bridge_jobs_pr" -v dep="$bridge_jobs_deploy" '
     /^\[ *[0-9]+\]/ && $0 !~ /\(v6\)/ {
@@ -263,6 +281,7 @@ plan() {
   local -a jobs=()
   mapfile -t jobs < <(ufw_reglas_jobs)
   local k
+  echo "# (en --aplicar, antes se borran con \`ufw --force delete\` las reglas de jobs que ya existan: re-ejecutar es idempotente)"
   for ((k=${#jobs[@]}-1; k>=0; k--)); do echo "ufw prepend ${jobs[$k]}"; done
   for p in "${lista_publicos[@]}"; do echo "ufw allow $p/tcp"; done
   echo "ufw allow in on $tailscale"
@@ -280,6 +299,12 @@ ejecutar_ufw() {
   local -a jobs=() partes=()
   local k
   mapfile -t jobs < <(ufw_reglas_jobs)
+  # Idempotente: se borran antes las reglas de jobs que ya existan (una re-ejecución con puertos nuevos dejaría el allow nuevo POR ENCIMA del deny de PR). Un `delete` de una regla que
+  # no existe no falla. Las reglas viejas con OTROS puertos no se retiran (ver ADVERTENCIAS). Hay una ventana de milisegundos sin el deny de PR en INPUT; DOCKER-USER sigue activo.
+  for ((k=0; k<${#jobs[@]}; k++)); do
+    read -r -a partes <<< "${jobs[$k]}"
+    "$UFW" --force delete "${partes[@]}" >/dev/null 2>&1 || true
+  done
   for ((k=${#jobs[@]}-1; k>=0; k--)); do
     read -r -a partes <<< "${jobs[$k]}"
     "$UFW" prepend "${partes[@]}"
@@ -298,6 +323,8 @@ if [ "$aplicar" = 0 ]; then
 fi
 
 [ "$(id -u)" = 0 ] || error "--aplicar necesita root"
+# --ip-db-deploy tiene que ser una IP LOCAL del host (la de Tailscale o la pública donde Docker publica el Postgres): si no, la excepción nunca coincidiría o apuntaría a otra máquina.
+ip -4 -o addr show to "$ip_db_deploy" 2>/dev/null | grep -qE "inet ${ip_db_deploy//./\\.}/" || error "--ip-db-deploy $ip_db_deploy no es una IP local de este host (mirá \`ip -4 -o addr\`)"
 mkdir -p "$DIR_RESPALDO"
 chmod 700 "$DIR_RESPALDO"
 marca="$(date +%Y%m%d-%H%M%S)"
