@@ -9,6 +9,7 @@
 --   docker exec -i supabase_db_multistorefront-meli-supabase-dev psql -U postgres -v ON_ERROR_STOP=1 < supabase/verificacion/limpieza_dev_registro_658.sql
 --   docker exec -i supabase_db_multistorefront-meli-supabase-dev psql -U postgres -v ON_ERROR_STOP=1 -v confirmar=1 < supabase/verificacion/limpieza_dev_registro_658.sql
 --
+-- Si ya está alineada, termina sin error («nada que hacer»): se puede repetir.
 -- Reversión: update supabase_migrations.schema_migrations set name = 'productos_de_proveedor_costo' where version = '20261019120000';
 \set ON_ERROR_STOP on
 \if :{?confirmar}
@@ -23,10 +24,12 @@ declare v_nombre text;
 begin
   select name into v_nombre from supabase_migrations.schema_migrations where version = '20261019120000';
   if v_nombre is null then
-    raise exception 'La versión 20261019120000 no está registrada: no hay nada que alinear.';
+    raise notice 'La versión 20261019120000 no está registrada: no hay nada que alinear.';
+    return;
   end if;
   if v_nombre = 'productos_codigo_barras' then
-    raise exception 'La versión 20261019120000 ya figura como productos_codigo_barras: nada que hacer.';
+    raise notice 'La versión 20261019120000 ya figura como productos_codigo_barras: nada que hacer.';
+    return;
   end if;
   if v_nombre <> 'productos_de_proveedor_costo' then
     raise exception 'La versión 20261019120000 figura como «%», no como productos_de_proveedor_costo: revisar a mano antes de tocar.', v_nombre;

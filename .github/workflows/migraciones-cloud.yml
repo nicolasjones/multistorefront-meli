@@ -61,6 +61,10 @@ jobs:
     # MSF-926: tope explícito (el default de GitHub son 360 min: un job colgado ocuparía el runner self-hosted horas).
     timeout-minutes: 20
     environment: migraciones-cloud-staging
+    # Mismo grupo que `sincronizar-staging.yml`: dos corridas contra la base de STG no se pisan (MSF-924).
+    concurrency:
+      group: migraciones-staging
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4

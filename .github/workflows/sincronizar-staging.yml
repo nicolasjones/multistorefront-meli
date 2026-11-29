@@ -24,8 +24,9 @@ on:
 permissions:
   contents: read
 
+# Mismo grupo que el job `staging` de «Migraciones cloud»: dos corridas contra la base de STG no se pisan.
 concurrency:
-  group: sincronizar-staging
+  group: migraciones-staging
   cancel-in-progress: false
 
 jobs:
@@ -53,10 +54,17 @@ jobs:
           tar -xzf "$RUNNER_TEMP/supabase.tar.gz" -C "$RUNNER_TEMP/bin" supabase
           echo "$RUNNER_TEMP/bin" >> "$GITHUB_PATH"
           "$RUNNER_TEMP/bin/supabase" --version
-      - name: Sincronizar STG (${{ inputs.modo }})
+      - name: Plan en STG (no escribe)
+        if: ${{ inputs.modo == 'plan' }}
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          STG_DB_HOST_ESPERADO: ${{ vars.STG_DB_HOST_ESPERADO }}
+        run: node scripts/sincronizar-staging.mjs --modo plan
+      - name: Aplicar en STG
+        if: ${{ inputs.modo == 'aplicar' }}
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
           SUPERSET_ANALITICA_DB_PASSWORD: ${{ secrets.SUPERSET_ANALITICA_DB_PASSWORD }}
-          MODO: ${{ inputs.modo }}
+          STG_DB_HOST_ESPERADO: ${{ vars.STG_DB_HOST_ESPERADO }}
           CONFIRMO: ${{ inputs.confirmo }}
-        run: node scripts/sincronizar-staging.mjs --modo "$MODO" --confirmo "$CONFIRMO"
+        run: node scripts/sincronizar-staging.mjs --modo aplicar --confirmo "$CONFIRMO"

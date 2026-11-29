@@ -19,7 +19,11 @@ for (const archivo of archivos) {
 
 test('el borrado de la organización de prueba solo alcanza organizaciones «Org T…» vacías', () => {
   const sql = readFileSync(new URL(`../${archivos[0]}`, import.meta.url), 'utf8');
-  assert.match(sql, /nombre like 'Org T%'/);
+  assert.match(sql, /\^Org T\[0-9\]\+\$/, 'formato estricto de las organizaciones de prueba');
+  assert.doesNotMatch(sql, /like 'Org T%'/, 'sin prefijo laxo');
+  assert.match(sql, /nombre_esperado/, 'marca explícita con el nombre exacto');
+  assert.match(sql, /pg_constraint/, 'cuenta las filas de TODAS las tablas con clave foránea a organizaciones');
+  assert.match(sql, /tablas_permitidas/);
   assert.match(sql, /usuarios_organizacion/);
   assert.match(sql, /dominio\.empresas/);
   assert.doesNotMatch(sql, /drop table|truncate/i);

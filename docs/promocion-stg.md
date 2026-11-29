@@ -34,9 +34,21 @@ STG en otra copia de DEV.
 
 ## Procedimiento (todo lo ejecuta una persona)
 
-Requisito previo, una sola vez: el Environment `migraciones-cloud-staging` debe aceptar la rama `dokploy` además de `main`
-(política de ramas del Environment; ver `docs/endurecimiento-infra.md`, acción 5, si ya está mergeada) y tener `SUPABASE_DB_URL`
-y `SUPERSET_ANALITICA_DB_PASSWORD` cargados.
+Requisitos previos, una sola vez (el workflow falla cerrado si falta alguno):
+
+```bash
+R=nicolasjones/multistorefront-meli
+# a) El Environment acepta SOLO las ramas dokploy y main (verificarlo; el resultado esperado es exactamente ["dokploy","main"]):
+! gh api repos/$R/environments/migraciones-cloud-staging/deployment-branch-policies --jq '[.branch_policies[].name] | sort'
+#    Si falta alguna, crearla (422 si ya existía): gh api -X POST repos/$R/environments/migraciones-cloud-staging/deployment-branch-policies -f name=dokploy -f type=branch
+# b) El host:puerto REAL de la base de STG (el que ya usa SUPABASE_DB_URL de ese Environment). El script se niega a correr si la URL apunta a otro host,
+#    de modo que un secret mal cargado (p. ej. el de PRD) no se aplica por error:
+! gh variable set STG_DB_HOST_ESPERADO --env migraciones-cloud-staging --body "<host>:<puerto>"
+# c) SUPABASE_DB_URL y SUPERSET_ANALITICA_DB_PASSWORD cargados en ese Environment (este último solo se pasa en modo aplicar).
+```
+
+Además, el job `staging` de «Migraciones cloud» y este workflow comparten el grupo de concurrencia `migraciones-staging`: nunca corren a la vez
+contra la base de STG.
 
 ```bash
 R=nicolasjones/multistorefront-meli

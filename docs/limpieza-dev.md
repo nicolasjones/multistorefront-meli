@@ -34,7 +34,15 @@ agente ni el CI: son pasos de servidor (VPS2) que corre una persona con `! coman
 - **«aplicada-manual» (13) se verifica por objeto, no por registro**: si el objeto existe se deja la fila; si falta, el cron reaplica la
   migración con su nombre real (todas son idempotentes).
 - **La organización de prueba se borra**, porque es un artefacto de un script mal apuntado (`clientes_explain.sql` y
-  `clientes_plan_indices.test.sql` corridos contra el DEV compartido) con 0 usuarios y 0 empresas; el SQL aborta si deja de ser cierto.
+  `clientes_plan_indices.test.sql` corridos contra el DEV compartido) con 0 usuarios y 0 empresas. Como todas las claves foráneas a
+  `organizaciones` son `on delete cascade`, el SQL es estricto a propósito (la revisión QA del PR #1246 demostró que un filtro laxo borraba
+  una organización real con comprobantes y pedidos): el nombre tiene que ser EXACTAMENTE `nombre_esperado` y tener el formato `^Org T[0-9]+$`;
+  sin usuarios ni empresas; y **ninguna tabla con clave foránea a `organizaciones` puede tener filas de esa organización** salvo las de
+  `tablas_permitidas` (por omisión `dominio.clientes`, `permisos_rol` y `permisos_rol_accion`). El simulacro imprime los conteos por tabla.
+  Si nombra una tabla que no esperabas, **no la agregues sin mirar**: es un dato de negocio o un dato auto-sembrado que hay que entender. Para otra
+  organización `Org T0NN` hay que pasar también `-v org_id=<uuid> -v nombre_esperado='Org T0NN'`.
+  Probado contra Postgres descartable con datos adversariales: org real «Org Tecnologia SRL» (rechazada por formato y, aun con el nombre
+  exacto, por sus comprobantes y pedidos), org `Org T021` con comprobantes (rechazada), nombre esperado equivocado (rechazada), y el caso feliz.
 
 ## Paso a paso (VPS2: `root@212.90.120.53`, contenedor de la base DEV `supabase_db_multistorefront-meli-supabase-dev`)
 
@@ -70,6 +78,9 @@ SSH="ssh root@212.90.120.53"
 
 # 5. Repetir el diagnóstico del paso 1: sin organizaciones de prueba y sin huérfanas «sin equivalente».
 ```
+
+Los dos SQL son **repetibles**: si ya no hay nada que hacer (la organización no existe, la fila ya tiene el nombre del repo) terminan sin error
+con un `NOTICE`. Un error real (nombre inesperado, objeto ausente, datos de negocio) sí aborta y no cambia nada.
 
 Esperado tras los pasos: sin `Org T…` vacías, la fila `20261019120000` llamada `productos_codigo_barras`, y las 13 «aplicada-manual»
 con su objeto verificado. Qué diferencia de conteo queda (migraciones registradas contra archivos) es esperable: son las «renumeradas».
