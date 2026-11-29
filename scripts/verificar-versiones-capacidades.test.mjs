@@ -83,12 +83,35 @@ test('detecta imports estáticos, dinámicos y de efectos laterales no cubiertos
   ]);
 });
 
+// Una ruta del catálogo es relativa a la raíz del repo: sin `..` (con `/` o `\\`), sin barra inicial, sin esquema (`file:`, `http:`) y sin
+// codificación porcentual (`%2e%2e/x` se decodificaría a `../x`). `new URL(ruta, RAIZ)` nunca debe resolver fuera del repo.
+function fueraDeLaRaiz(ruta) {
+  let decodificada;
+  try {
+    decodificada = decodeURIComponent(ruta);
+  } catch {
+    return true;
+  }
+  return decodificada !== ruta
+    || decodificada.split(/[\\/]/).includes('..')
+    || /^[\\/]/.test(decodificada)
+    || /^[a-z][a-z0-9+.-]*:/i.test(decodificada);
+}
+
+test('el chequeo de rutas rechaza las formas que salen de la raíz y acepta las del repo', () => {
+  for (const mala of ['../x', 'a/../x', '..\\x', 'a\\..\\x', '%2e%2e/x', 'a/%2E%2E/x', '/etc/passwd', '\\x', 'file:///x', 'http://x', '%zz']) {
+    assert.equal(fueraDeLaRaiz(mala), true, mala);
+  }
+  for (const buena of ['supabase/migrations/20270201000000_x.sql', 'scripts/verificar-versiones-capacidades.mjs', 'a/..b/c', 'dir/archivo.v1.ts']) {
+    assert.equal(fueraDeLaRaiz(buena), false, buena);
+  }
+});
+
 // Un path mal escrito (p. ej. una migración con otra versión) no falla ningún guard y la capacidad deja de copiar ese archivo.
 test('todo path del catálogo real existe en el repo (archivo o directorio)', () => {
   const catalogo = JSON.parse(leerDelRepo('template-capabilities.json'));
   // Las rutas son relativas a la raíz del repo: sin `..`, sin barra inicial y sin esquema (`file:`, `http:`), para que
   // `new URL(ruta, RAIZ)` nunca resuelva fuera del repo.
-  const fueraDeLaRaiz = (ruta) => ruta.split('/').includes('..') || ruta.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(ruta);
   const invalidas = catalogo.capabilities.flatMap((capacidad) =>
     capacidad.paths.filter(fueraDeLaRaiz).map((ruta) => `${capacidad.id}: ${ruta}`));
   assert.deepEqual(invalidas, []);
