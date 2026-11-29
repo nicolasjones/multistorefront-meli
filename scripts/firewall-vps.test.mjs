@@ -1,6 +1,6 @@
 // Pruebas de infra/vps/firewall-docker-user.sh (MSF-648) con binarios falsos en el PATH: nada toca el firewall real.
 import assert from 'node:assert/strict';
-import { spawnSync } from 'node:child_process';
+import { spawn, spawnSync } from 'node:child_process';
 import { chmod, mkdir, mkdtemp, readFile, readdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -24,7 +24,14 @@ async function entorno({ ufwActivo = false, sshd = 'port 22', ss = '', ipv6 = 'I
     await writeFile(path.join(bin, nombre), `#!/bin/sh\necho "${nombre} $*" >> "${registro}"\n${cuerpo}\n`);
     await chmod(path.join(bin, nombre), 0o755);
   };
-  await falso('iptables');
+  // iptables falso con estado SOLO para los DROP de INPUT (-I/-C/-D): sirve para comprobar que no quedan copias colgadas; el resto solo se registra.
+  const drops = path.join(dir, 'input-drops.txt');
+  await writeFile(drops, '');
+  await falso('iptables', `if [ "$1" = "-I" ] && [ "$2" = "INPUT" ]; then [ -n "$IPT_FALLA_SEGUNDO_I" ] && [ "$(wc -l < "${drops}")" -ge 1 ] && exit 1; echo "$5" >> "${drops}"
+elif [ "$1" = "-C" ] && [ "$2" = "INPUT" ]; then grep -qx "$4" "${drops}" || exit 1
+elif [ "$1" = "-D" ] && [ "$2" = "INPUT" ]; then n=$(grep -nx "$4" "${drops}" | head -1 | cut -d: -f1); [ -n "$n" ] || exit 1; sed -i "$n"d "${drops}"
+fi
+exit 0`);
   await falso('ip6tables', 'exit 0');
   await falso('iptables-save', 'echo "*filter"; echo ":DOCKER-USER - [0:0]"; echo "-A DOCKER-USER -j RETURN"; echo "COMMIT"');
   // iptables-restore y ip6tables-restore registran lo que reciben por stdin (la cadena se reemplaza de forma atómica por ahí).
@@ -84,16 +91,17 @@ if (cmd === 'status') {
     await writeFile(path.join(bin, 'sleep'), `#!/bin/sh\nfor i in $(seq 1 100); do grep -q 'ip6tables-restore' "${registro}" 2>/dev/null && break; /bin/sleep 0.1; done\n/bin/sleep 1\n${confirmaEnSleep ? `touch "${confirmacion}"` : ''}\nexit 0\n`);
     await chmod(path.join(bin, 'sleep'), 0o755);
   }
-  return { dir, bin, registro, ufwDir, defecto, confirmacion, estado, respaldo: path.join(dir, 'respaldo') };
+  return { drops, dir, bin, registro, ufwDir, defecto, confirmacion, estado, respaldo: path.join(dir, 'respaldo') };
 }
 
 const IP_DB = '100.64.0.1';
 // Todas las invocaciones llevan --ip-db-deploy (es obligatorio) salvo que el test lo pase o pida omitirlo.
-function correr(e, args, { sinIp = false } = {}) {
+function correr(e, args, opciones = {}) {
+  const { sinIp = false } = opciones;
   const conIp = sinIp || args.includes('--ip-db-deploy') ? args : [...args, '--ip-db-deploy', IP_DB];
   return spawnSync('bash', [script, ...conIp], {
     encoding: 'utf8',
-    env: { PATH: `${e.bin}:${process.env.PATH}`, ARCHIVO_CONFIRMACION: e.confirmacion, DIR_RESPALDO: e.respaldo, UFW_DIR: e.ufwDir, UFW_DEFAULT: e.defecto, HOME: e.dir },
+    env: { ...(opciones.env || {}), PATH: `${e.bin}:${process.env.PATH}`, ARCHIVO_CONFIRMACION: e.confirmacion, DIR_RESPALDO: e.respaldo, UFW_DIR: e.ufwDir, UFW_DEFAULT: e.defecto, HOME: e.dir },
   });
 }
 
@@ -639,4 +647,53 @@ test('C+S BAJO-4 (ronda 5): el código declara que el chequeo de IP local acepta
   assert.match(texto, /también acepta secundarias o la de un puente de Docker/);
   assert.ok(!/ip -4 -o addr show to "\$ip_db_deploy" 2>\/dev\/null \| grep/.test(texto));
   assert.ok(!/milisegundos/.test(texto));
+});
+
+const dropsActuales = async (e) => (await readFile(e.drops, 'utf8')).split('\n').filter(Boolean);
+
+test('QA M-1 (ronda 6): DROP colgados de una ejecución muerta (kill -9) con duplicados: la reaplicación los borra TODOS y termina sin ninguno', async () => {
+  const e = await entorno();
+  await writeFile(e.drops, 'br-jobs-deploy\nbr-jobs-pr\nbr-jobs-deploy\nbr-jobs-pr\nbr-jobs-deploy\n');
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback', '--puertos-host-deploy', '22']);
+  assert.equal(r.status, 0, r.stderr);
+  assert.deepEqual(await dropsActuales(e), []);
+});
+
+test('QA M-1 (ronda 6): el script muerto por SIGTERM a mitad de ufw revierte y deja 0 DROP; la reaplicación posterior también termina con 0', async () => {
+  const e = await entorno();
+  // ufw falso lento en `prepend` para poder matar al script a mitad.
+  const ufw = await readFile(path.join(e.bin, 'ufw'), 'utf8');
+  await writeFile(path.join(e.bin, 'ufw'), ufw.replace("const cmd = a[0];", "const cmd = a[0]; if (cmd === 'prepend') Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 1500);"));
+  const hijo = spawn('bash', [script, '--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback', '--ip-db-deploy', IP_DB, '--puertos-host-deploy', '22'], { env: { PATH: `${e.bin}:${process.env.PATH}`, ARCHIVO_CONFIRMACION: e.confirmacion, DIR_RESPALDO: e.respaldo, UFW_DIR: e.ufwDir, UFW_DEFAULT: e.defecto, HOME: e.dir }, stdio: 'ignore' });
+  await espera(800);
+  assert.equal((await dropsActuales(e)).length, 2, 'durante la aplicación hay un DROP por puente');
+  hijo.kill('SIGTERM');
+  await new Promise((resolve) => hijo.on('exit', resolve));
+  await espera(2500);
+  assert.deepEqual(await dropsActuales(e), [], 'el trap quitó los DROP');
+  assert.ok((await llamadas(e)).some((x) => x === 'ufw --force disable'), 'y revirtió ufw');
+  await writeFile(path.join(e.bin, 'ufw'), ufw);
+  assert.equal(correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback', '--puertos-host-deploy', '22']).status, 0);
+  assert.deepEqual(await dropsActuales(e), []);
+});
+
+test('C+S BAJO-2 (ronda 6): si falla el SEGUNDO -I de INPUT se revierte, sale 1 y no queda ningún DROP', async () => {
+  const e = await entorno();
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback'], { env: { IPT_FALLA_SEGUNDO_I: '1' } });
+  assert.equal(r.status, 1, r.stderr);
+  assert.match(r.stderr, /FALLÓ el DROP temporal/);
+  assert.deepEqual(await dropsActuales(e), []);
+  assert.ok(!(await llamadas(e)).some((x) => x.startsWith('ufw --force delete')), 'ufw no se tocó');
+});
+
+test('C+S BAJO-3/4 (ronda 6): LC_ALL=C forzado y los temporizadores de rollback viejos se cancelan al aplicar', async () => {
+  const texto = await readFile(script, 'utf8');
+  assert.match(texto, /^export LC_ALL=C$/m);
+  const e = await entorno();
+  await mkdir(e.respaldo, { recursive: true });
+  await writeFile(path.join(e.respaldo, 'rollback-20250101-000000.sh'), '#!/bin/sh\n');
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback']);
+  assert.equal(r.status, 0, r.stderr);
+  const archivos = await readdir(e.respaldo);
+  assert.ok(archivos.includes('rollback-20250101-000000.cancelado'));
 });

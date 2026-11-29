@@ -100,3 +100,7 @@ test('ronda 5: la reaplicación protege INPUT con un DROP temporal y la doc ya n
   for (const frase of ['iptables -I INPUT 1 -i <puente> -j DROP', 'dura segundos', 'TODAS las copias', 'también una secundaria o la de un puente de Docker', 'se revierte al instante']) assert.ok(doc.includes(frase), `falta en la doc: ${frase}`);
   assert.ok(!/ventana de milisegundos/.test(doc));
 });
+
+test('ronda 6: trap, kill -9, borrado de todas las copias del DROP, temporizadores viejos y LC_ALL=C documentados', () => {
+  for (const frase of ['Un `trap` (EXIT, INT, TERM, HUP', 'kill -9', 'borra TODAS las copias previas', 'se cancelan los temporizadores de rollback de ejecuciones anteriores', 'LC_ALL=C']) assert.ok(doc.includes(frase), `falta en la doc: ${frase}`);
+});

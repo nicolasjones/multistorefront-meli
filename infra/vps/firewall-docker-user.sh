@@ -51,6 +51,8 @@
 # Variables de prueba: IPTABLES, IP6TABLES, IPTABLES_SAVE, IP6TABLES_SAVE, IPTABLES_RESTORE, IP6TABLES_RESTORE, UFW, SSHD, SS, UFW_DIR, UFW_DEFAULT,
 # ARCHIVO_CONFIRMACION, DIR_RESPALDO, CHEQUEO_TIMEOUT.
 set -euo pipefail
+# Las salidas de ufw se parsean (`status numbered`, `delete`): con LANG en español los textos cambiarían.
+export LC_ALL=C
 
 IPTABLES="${IPTABLES:-iptables}"
 IP6TABLES="${IP6TABLES:-ip6tables}"
@@ -318,7 +320,18 @@ puertos_allow_deploy_existentes() {
 # Mientras ufw borra y repone las reglas de jobs (segundos: cada `delete` recarga el ruleset) el `deny in on <puente>` no está arriba, y la subred de jobs de PR cae dentro de
 # --subredes-docker (172.16.0.0/12) cuyo `allow` abre puertos del host. Por eso, ANTES de tocar ufw, se descarta en INPUT todo lo que entra por los puentes de jobs
 # (`iptables -I INPUT 1 -i <puente> -j DROP`), y recién se quita tras verificar el orden (o en el rollback). Efecto: durante la reaplicación los jobs de deploy tampoco llegan al host.
-proteger_input_jobs() { local b; for b in "$bridge_jobs_pr" "$bridge_jobs_deploy"; do "$IPTABLES" -I INPUT 1 -i "$b" -j DROP; done; }
+# Quita TODAS las copias de los DROP temporales (un script muerto con kill -9 los deja colgados; una reaplicación posterior no puede acumular copias). Tope de 20 por puente.
+quitar_drops_temporales() {
+  local b i
+  for b in "$bridge_jobs_pr" "$bridge_jobs_deploy"; do
+    for i in $(seq 1 20); do "$IPTABLES" -C INPUT -i "$b" -j DROP 2>/dev/null || break; "$IPTABLES" -D INPUT -i "$b" -j DROP 2>/dev/null || break; done
+  done
+}
+proteger_input_jobs() {
+  local b
+  quitar_drops_temporales   # primero las copias colgadas de una ejecución anterior
+  for b in "$bridge_jobs_pr" "$bridge_jobs_deploy"; do "$IPTABLES" -I INPUT 1 -i "$b" -j DROP || return 1; done
+}
 
 ejecutar_ufw() {
   "$UFW" default deny incoming
@@ -363,6 +376,8 @@ salida_ip="$(ip -4 -o addr show to "$ip_db_deploy" 2>/dev/null || true)"
 grep -qE "inet ${ip_db_deploy//./\\.}/" <<< "$salida_ip" || error "--ip-db-deploy $ip_db_deploy no es una IP local de este host (mirá \`ip -4 -o addr\`)"
 mkdir -p "$DIR_RESPALDO"
 chmod 700 "$DIR_RESPALDO"
+# Un temporizador de rollback de una ejecución anterior que siga dormido revertiría (y quitaría el DROP temporal) en medio de ESTA aplicación: se cancelan.
+for viejo in "$DIR_RESPALDO"/rollback-*.sh; do [ -e "$viejo" ] && touch "${viejo%.sh}.cancelado"; done
 marca="$(date +%Y%m%d-%H%M%S)"
 respaldo_ipt="$DIR_RESPALDO/iptables-$marca.rules"
 respaldo_ip6="$DIR_RESPALDO/ip6tables-$marca.rules"
@@ -391,13 +406,14 @@ script_rollback="$DIR_RESPALDO/rollback-$marca.sh"
   fi
   echo "if [ -d '$respaldo_ufw' ] && [ -d '$UFW_DIR' ]; then cp -a '$respaldo_ufw/.' '$UFW_DIR/'; fi"
   if [ "$ufw_estaba_activo" = 1 ]; then echo "'$UFW' --force reload"; else echo "'$UFW' --force disable"; fi
-  echo "for b in '$bridge_jobs_pr' '$bridge_jobs_deploy'; do '$IPTABLES' -D INPUT -i \"\$b\" -j DROP 2>/dev/null || true; done   # quita el DROP temporal de la reaplicación"
+  echo "for b in '$bridge_jobs_pr' '$bridge_jobs_deploy'; do for i in \$(seq 1 20); do '$IPTABLES' -C INPUT -i \"\$b\" -j DROP 2>/dev/null || break; '$IPTABLES' -D INPUT -i \"\$b\" -j DROP 2>/dev/null || break; done; done   # quita TODAS las copias del DROP temporal"
   echo "echo 'Rollback del firewall ejecutado.' >&2"
 } > "$script_rollback"
 chmod 700 "$script_rollback"
 
 # Un rollback inmediato (chequeo fallido) cancela el temporizador: si no, un temporizador viejo podría revertir una aplicación posterior.
-revertir_ahora() { touch "$cancelado"; bash "$script_rollback"; }
+revertido=0
+revertir_ahora() { revertido=1; touch "$cancelado"; bash "$script_rollback"; }
 
 if [ "$sin_rollback" = 0 ]; then
   # DESACOPLADO de la sesión: setsid + nohup (sobrevive a un SIGHUP) y sin heredar stdout/stderr (el ssh no queda bloqueado).
@@ -406,7 +422,19 @@ if [ "$sin_rollback" = 0 ]; then
 fi
 
 # DROP temporal en INPUT por los puentes de jobs durante toda la reaplicación de ufw; si algo falla (también con --sin-rollback) se revierte al instante.
-proteger_input_jobs
+# El trap cubre la muerte del script a mitad (SIGHUP/INT/TERM/EXIT: corte de SSH, kill): revierte y quita los DROP salvo que ya haya terminado bien. Con kill -9 no corre ningún trap:
+# la próxima ejecución borra las copias colgadas antes de insertar las suyas.
+terminado_ok=0
+al_salir() { if [ "$terminado_ok" = 0 ] && [ "$revertido" = 0 ]; then quitar_drops_temporales; bash "$script_rollback" || true; fi; }
+trap al_salir EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
+trap 'exit 129' HUP
+if ! proteger_input_jobs; then
+  echo "FALLÓ el DROP temporal de INPUT: se revierte" >&2
+  revertir_ahora
+  exit 1
+fi
 set +e
 ( set -e; ejecutar_ufw )
 rc_ufw=$?
@@ -421,8 +449,9 @@ if ! verificar_orden_ufw; then
   revertir_ahora
   exit 1
 fi
-# Orden verificado: el `deny in on <puente>` de ufw ya protege INPUT; se quita el DROP temporal.
-for b in "$bridge_jobs_pr" "$bridge_jobs_deploy"; do "$IPTABLES" -D INPUT -i "$b" -j DROP 2>/dev/null || true; done
+# Orden verificado: el `deny in on <puente>` de ufw ya protege INPUT; se quitan TODAS las copias del DROP temporal.
+quitar_drops_temporales
+terminado_ok=1
 reglas_docker_user 4 | "$IPTABLES_RESTORE" --noflush
 if [ "$tiene_ip6" = 1 ]; then
   reglas_docker_user 6 | "$IP6TABLES_RESTORE" --noflush || echo "AVISO: no pude aplicar DOCKER-USER en IPv6." >&2
