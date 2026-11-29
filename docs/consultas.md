@@ -320,7 +320,7 @@ el negocio no pidió como función del panel; si se pide, es una historia nueva 
   (el comprobante de venta no se toca: un comprobante se anula, no se borra); en la cola de avisos de esa organización se **borran los avisos pendientes o fallidos**
   con su contacto y los demás **pierden** las claves `Nombre`, `Contacto`, `Mensaje`, `Pedido` y `Cliente`.
 - **Registro**: un evento de Actividad `tienda.titular_suprimido` con **cantidades** («Suprimió los datos personales de N consulta(s), M presupuesto(s) y K aviso(s) de la tienda a
-  pedido del titular»), nunca datos de la persona; solo si se suprimió algo (consultas, presupuestos o avisos) y no es una simulación. Es **idempotente**: repetirla devuelve 0 y no deja otro evento.
+  pedido del titular»), nunca datos de la persona; solo si se suprimió algo (consultas, presupuestos o avisos) y no es una simulación. Es **idempotente**: repetirla devuelve `consultas = 0` (y 0 en el resto de las cantidades) y no deja otro evento.
 - **Por qué los ítems se borran aquí y se conservan en la retención**: la retención de 24 meses anonimiza y **conserva** los ítems (producto y cantidad) para que los reportes de
   «productos pedidos» no cambien; en la supresión a pedido del titular los ítems **se borran** porque son la copia de lo que esa persona pidió, y el pedido de una persona
   identificable, aunque sin su nombre, sigue siendo suyo. El costo es que los agregados de productos pedidos bajan por esos ítems.
