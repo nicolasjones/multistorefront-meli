@@ -938,9 +938,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "c20bf1349e3c05b28dc09c5889d1a1b045f936ca5c5a926fc2f577ea673f7592",
-      "sourceHash": "7c37e25e7bd1479f7d2f8c78b6dc1191702e4106c2f2a9c2fa5ee9f95ac2cbbc",
-      "sourceAt": "85ab27635",
+      "pageHash": "b4b15e7f2b79086011e9196e61ee2285bf7bbf31bccd7c3dd39355265273922b",
+      "sourceHash": "d78f5b8e8bf8e0e01af52f7f06b937f6666edd44d15057c6060a4a85c319b183",
+      "sourceAt": "f046ac5ce",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -963,7 +963,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "85ab27635"
+      "commit": "f046ac5ce"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1389,9 +1389,9 @@
     },
     "docs/integracion-dokploy-main.md": {
       "title": "Integración `dokploy` → `main` (gate de Release, MSF-858 y MSF-590)",
-      "pageHash": "0b586d168b8413433f60f0f3c391d08e6bee98d52099278e21c9092f0ca40ba8",
-      "sourceHash": "8adfde5ce260afc8f8ce868cc2565a58eeb585cb82cce78e56783a71d82f7fef",
-      "sourceAt": "85ab27635",
+      "pageHash": "a3f3e2b6e18acf313802769ef55bd1f5f562a0a8d2c838006c110b9bdd05b40e",
+      "sourceHash": "01a9884d77b5602d060060a17e1bf51bf3be58e9eee9317c0b283c36eb91701d",
+      "sourceAt": "f046ac5ce",
       "sources": [
         "scripts/verificar-divergencia-main.mjs",
         "scripts/verificar-manual-fuentes.mjs",
@@ -1399,7 +1399,7 @@
         ".github/workflows/promover-todo-a-produccion.yml"
       ],
       "owner": "plataforma",
-      "commit": "85ab27635"
+      "commit": "f046ac5ce"
     },
     "docs/invitar-usuarios.md": {
       "title": "Invitar usuarios (F-USR-01, MSF-211)",
