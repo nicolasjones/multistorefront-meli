@@ -8,6 +8,7 @@ import { iniciarErrores } from './lib/erroresWeb'
 import { esHostDeTienda } from './lib/tienda'
 import { precargarClienteSiHaceFalta } from './lib/supabaseTienda'
 import { TiendaPublicaApp } from './pages/tienda-publica'
+import { precargarRutaActual } from './pages/tienda-publica/EnrutadorTienda'
 
 // El panel administrativo va en su propio chunk (FR-047 / SC-009): el visitante de la tienda no
 // descarga Refine ni las pantallas del panel. Antes el import era estático y el chunk de entrada
@@ -43,6 +44,9 @@ else {
   // y el import estático arrastraba supabase-js al camino crítico de la tienda (MSF-1002).
   void import('./lib/destinoActividad').then((m) => m.instalarDestinoActividad())
 }
+
+// Tienda pública (MSF-1002): se empieza a descargar el chunk de la pantalla pedida sin esperar a que se resuelva la tienda.
+if (esTiendaPublica) precargarRutaActual(window.location.pathname)
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
