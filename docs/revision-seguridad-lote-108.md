@@ -14,7 +14,7 @@ sources:
   - infra/superset/asegurar_cuenta_admin.py
   - infra/superset/crear_cuenta_servicio_guest_token.py
   - infra/superset/asegurar_cuentas.test.py
-  - infra/superset/verificar-csv-exportado.mjs
+  - infra/superset/verificar-csv-superset.mjs
   - infra/superset/compose.yaml
   - apps/web/src/components/ReporteEmbebido.tsx
   - .github/workflows/deploy-infraestructura-vps.yml
@@ -43,7 +43,7 @@ Sin hallazgos bloqueantes abiertos en el código. Quedan pasos que solo puede ej
 | MSF-648 / MSF-650 puertos e Inbucket públicos | Cubierto por #1238 (firewall `DOCKER-USER`, guard de puertos) | `docs/endurecimiento-infra.md` (en #1238) |
 | MSF-678 guest token estático | Ya renovaba el token; **este lote** arregla el intervalo colgado | `ReporteEmbebido.tsx`, prueba «no deja un intervalo de re-chequeo colgado» |
 | MSF-713 importador y rotación de credenciales de Superset | El importador ya fallaba sin variables; **este lote** cierra el resto (ver abajo) | `asegurar_cuentas.test.py`, `deploy-infraestructura-vps.yml` |
-| MSF-761 verificación del CSV de Superset | **Este lote** reemplaza el paso manual por un chequeo de código y diagnostica el CI | `verificar-csv-exportado.mjs`, más abajo |
+| MSF-761 verificación del CSV de Superset | El verificador de código ya está en dokploy (`verificar-csv-superset.mjs`, commit cdeee3d2f); **este lote** solo agrega el diagnóstico del CI | más abajo |
 
 ## Cambios de este lote
 
@@ -70,7 +70,7 @@ La renovación del guest token ya existía. Faltaba que, si el componente se des
 
 ### CSV de Superset (MSF-761)
 
-`pnpm superset:verificar-csv <archivo.csv> [--control "=1+1"]` comprueba los bytes `EF BB BF` y que una celda de control con `=`, `+`, `-` o `@` salga con `'` delante; falla si la celda de control no aparece (no se afirma nada sin ella). La persona solo descarga el CSV de un tablero embebido de un Superset real que muestre un cliente llamado `=1+1`: ver `docs/operar-superset.md`. El chequeo automático se probó con CSV sintéticos, no contra `apache/superset:6.1.0`.
+El verificador de código (`node infra/superset/verificar-csv-superset.mjs <archivo.csv> --celda "=1+1"`: BOM `EF BB BF` y escape de fórmulas) y el hook del BOM probado por condición ya estaban en dokploy; este lote no los duplica (se había escrito uno equivalente y se descartó al integrar). Lo que sigue pendiente es solo descargar un CSV de un Superset real (`docs/operar-superset.md`).
 
 **Diagnóstico del CI del PR #648 (punto 3 de MSF-761):** GitHub no dispara los workflows de `pull_request` mientras el PR tiene conflicto de fusión con su base, porque el evento corre sobre el commit de fusión provisional y, si no existe, no hay nada que construir. El commit `8691c02e` fue empujado con el PR en conflicto con `dokploy`, de ahí que no tenga corrida; no es un defecto de los workflows (sus disparadores no filtran rutas). Qué hacer: integrar la base en la rama del PR y empujar de nuevo. No es reproducible desde el repo; es el comportamiento documentado de GitHub.
 
@@ -80,7 +80,7 @@ Nada de lo siguiente se ejecutó desde el repo; requiere a una persona con acces
 
 1. Mergear #1238 y seguir su runbook (aplicar la migración de ACL en el DEV, firewall, rotación de secretos, variables de `VPS_DEPLOY_ENV`).
 2. Tras desplegar este lote, rotar `SUPERSET_ADMIN_PASSWORD` y `SUPERSET_GUEST_TOKEN_PASSWORD` **junto con** el valor de la Edge Function y correr `superset-init` (el compose ya alinea las contraseñas).
-3. Descargar un CSV desde un Superset real y correr `pnpm superset:verificar-csv` (MSF-761, punto 1 y 2).
+3. Descargar un CSV desde un Superset real y correr `node infra/superset/verificar-csv-superset.mjs <archivo.csv> --celda "=1+1"` (MSF-761, punto 1 y 2).
 4. En el DEV, comprobar que la migración `20270522000000` quedó aplicada de verdad (la deriva «aplicada-manual» de MSF-653 ya ocurrió una vez): `select count(*) from pg_proc p join pg_depend d on d.objid = p.oid and d.deptype = 'e' where has_function_privilege('anon', p.oid, 'execute') and d.refobjid = (select oid from pg_extension where extname = 'vector')` debe dar 0.
 
 ## Revisión de superficies
