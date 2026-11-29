@@ -1058,9 +1058,9 @@
     },
     "docs/empresas.md": {
       "title": "Empresas: datos generales y estado de la tienda",
-      "pageHash": "95d9bf6a3f30d33be82e40535a70fe6603a46d6e242daac1cbceb53b38833113",
-      "sourceHash": "5d2dd5086fcd0f776060eea51fa278e87af031d8265136e8b1db4bdc3ac53e52",
-      "sourceAt": "0c49705a0",
+      "pageHash": "f39b7208feebe6508cb3e202a8e6190a69522c2cd80ccc9c9bd213bf44b45cab",
+      "sourceHash": "c9dcda012858ad918dda90f1953f623c0a76ebfc85dffbc77b4e0c86223bd6d8",
+      "sourceAt": "898c5f339",
       "sources": [
         "specs/20261012-140000-empresas",
         "specs/20261015-100000-alta-de-empresas",
@@ -1083,7 +1083,7 @@
         "apps/web/e2e/avisos-acceso.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "0c49705a0"
+      "commit": "898c5f339"
     },
     "docs/entregar-sistema.md": {
       "title": "Entregar el sistema: checklist",
