@@ -2,6 +2,8 @@
 owner: plataforma
 sources:
   - supabase/migrations/20270507190000_indices_en_claves_foraneas_public.sql
+  - supabase/migrations/20270528000100_menores_lote101_colacion_p_todas_y_uso_indices.sql
+  - infra/kestra/flows/registrar-uso-indices.yml
   - supabase/migrations/20270507190100_indices_en_claves_foraneas_dominio.sql
   - supabase/migrations/20270507190200_cotizaciones_clave_primaria_surrogada.sql
   - supabase/migrations/20270507190300_politicas_denegar_todo_tablas_sin_politica.sql
@@ -289,9 +291,11 @@ Todo lo de abajo se midió en una base local con el esquema de dokploy; lo que s
   Remedio operativo, no de migración: `reindex index concurrently` de los GIN y `vacuum` (ver el plan de arriba, punto 5).
 - **Telemetría que sobrevive al recreate:** `private.registrar_uso_indices()` acumula `idx_scan` de `public` y `dominio` en
   `private.uso_indices_acumulado` (si el contador bajó por un reset suma el valor actual completo, no un delta negativo).
-  Correrla antes de cada recreate del stack y a diario (cron/Kestra); después de un ciclo de uso real:
+  La corre a diario el flow de Kestra `registrar-uso-indices` (03:40, rol `kestra_orquestacion`; lote 111; activa recién cuando el flow se despliega) y conviene correrla a mano antes de
+  cada recreate del stack; después de un ciclo de uso real:
   `select * from private.uso_indices_acumulado where escaneos_acumulados = 0 order by esquema, tabla, indice;` da los candidatos
-  a retiro (excluir únicos, PK y FK de cascada). **Qué falta medir en DEV**: ese ciclo, y recién entonces decidir.
+  a retiro (excluir únicos, PK y FK de cascada). `private.indices_redundantes()` compara también la colación de cada columna (lote 111,
+  `20270528000100`): un índice con otra colación no se declara redundante. **Qué falta medir en DEV**: ese ciclo, y recién entonces decidir.
 
 ### MSF-921: inventario de tablas de `public` con `organizacion_id` sin gemela en `dominio` (63: 47 tablas y 16 vistas; quedan 45 tablas tras el traslado)
 
