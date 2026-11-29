@@ -68,8 +68,8 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select is(public.guardar_newsletter_configuracion('e1000000-0000-0000-0000-000000000001', true), '{"empresa_id":"e1000000-0000-0000-0000-000000000001","activo":true}'::jsonb, 'RF-NL-10: enciende la tienda');
 select is((select activo from dominio.newsletter_configuracion where empresa_id = 'e1000000-0000-0000-0000-000000000001'), true, 'queda guardado');
 select is(public.guardar_newsletter_configuracion('e1000000-0000-0000-0000-000000000001', false) ->> 'activo', 'false', 'lo apaga');
-select throws_ok($$select public.guardar_newsletter_configuracion('e2000000-0000-0000-0000-000000000001', true)$$, 'P0002', null, 'CA-NL-8: otra organización = P0002');
-select throws_ok($$select public.guardar_newsletter_configuracion(null, true)$$, 'P0002', null, 'sin tienda = P0002');
+select throws_ok($$select public.guardar_newsletter_configuracion('e2000000-0000-0000-0000-000000000001', true)$$, 'PT404', null, 'CA-NL-8: otra organización = PT404');
+select throws_ok($$select public.guardar_newsletter_configuracion(null, true)$$, 'PT404', null, 'sin tienda = PT404');
 select throws_ok($$select public.guardar_newsletter_configuracion('e1000000-0000-0000-0000-000000000001', null)$$, '22023', null, 'sin valor = 22023');
 select is((select count(*)::int from public.registro_actividad where tipo = 'newsletter.configurar'), 2, 'RF-NL-24: cada cambio del interruptor registra un evento');
 

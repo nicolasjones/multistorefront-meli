@@ -81,7 +81,7 @@ suma de ambas y se calcula al leer (`reparacion_json`), no se almacena por separ
 Todas llevan `revoke execute … from public, anon` y `grant execute … to authenticated`. La
 organización sale de la sesión, nunca del llamador. Los errores de validación usan `22023` con el
 campo afectado en `hint`; sin permiso `42501`; reparación o ítem de otra organización / tienda
-inaccesible `P0002`; reparación entregada o anulada `55000`.
+inaccesible: no existe; reparación entregada o anulada: el estado no admite la acción (el código de cada rechazo está en [`errores-negocio-postgrest.md`](./errores-negocio-postgrest.md)).
 
 | RPC | Qué hace |
 |-----|----------|
@@ -98,7 +98,7 @@ de MSF-182; las claves anteriores del contrato no cambian.
 - Sin `edicion` en `service_tecnico` no se agrega ni se quita (`42501`). Con `lectura` se leen los
   ítems de las tiendas accesibles.
 - Una reparación **anulada**, **entregada** (`entrega_real`) o con un estado que **cierra** rechaza
-  altas y bajas con `55000` (FR-024).
+  altas y bajas rechazadas (FR-024).
 - Un repuesto del catálogo que no es «a pedido» descuenta del depósito elegido (MSF-217, F-SVC-10); la mano de obra y
   el repuesto libre no mueven stock.
 

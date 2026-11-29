@@ -86,7 +86,7 @@ select throws_ok($$select public.enviar_newsletter('ffffffff-0000-0000-0000-0000
 select throws_ok($$select public.guardar_newsletter('ffffffff-0000-0000-0000-000000000000', 1, 'e1000000-0000-0000-0000-000000000001', 'N', 'A', 'B', false, false)$$,
   'PT404', 'El newsletter no existe', 'guardar_newsletter: un borrador inexistente responde 404');
 select throws_ok($$select public.guardar_newsletter(null, null, 'ffffffff-0000-0000-0000-000000000000', 'N', 'A', 'B', false, false)$$,
-  'P0002', 'La tienda no existe', 'guardar_newsletter: una tienda inexistente sigue con P0002 (la lanza un auxiliar de private)');
+  'PT404', 'La tienda no existe', 'guardar_newsletter: una tienda inexistente responde 404 (la lanza un auxiliar de private, migrado en la decimosexta ola)');
 select throws_ok($$select public.dar_de_baja_suscriptor_newsletter('ffffffff-0000-0000-0000-000000000000')$$,
   'PT404', 'El suscriptor no existe', 'dar_de_baja_suscriptor_newsletter: un suscriptor inexistente responde 404');
 select throws_ok($$select public.borrar_datos_suscriptor_newsletter('ffffffff-0000-0000-0000-000000000000')$$,
@@ -175,10 +175,10 @@ select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select throws_ok($$select public.anular_reparacion((select id from reps where clave = 'abierta'), 'x')$$,
   'PT404', 'La reparación no existe', 'anular_reparacion: otra organización no ve la reparación (404)');
 
--- Lo que no cambia: los auxiliares de private siguen con su código (ítems de una reparación).
+-- Los auxiliares de private que antes seguían con su código (ítems de una reparación) los migró la decimosexta ola.
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select throws_ok($$select public.quitar_item_reparacion(gen_random_uuid())$$,
-  'P0002', 'El ítem no existe', 'quitar_item_reparacion: no se toca en esta ola (sigue con P0002)');
+  'PT404', 'El ítem no existe', 'quitar_item_reparacion: lo migró la decimosexta ola (404)');
 
 select * from finish();
 rollback;

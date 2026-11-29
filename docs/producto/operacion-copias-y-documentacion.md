@@ -1,5 +1,6 @@
 ---
 owner: producto
+sin_pantalla: operación de copias en Kestra y documentación; la épica no tiene pantallas (F-OPS-01 y F-OPS-05)
 sources:
   - specs/011-backups-postgres
   - specs/20261018-120000-operacion-copias-y-documentacion

@@ -192,9 +192,14 @@ archivo` sin pasos de código.
 - **Migraciones aditivas (MSF-688).** `validar-migraciones-aditivas.mjs` también detecta `DROP SCHEMA`, `DROP FUNCTION` y
   `DELETE FROM` sin `WHERE`; un tokenizador mínimo respeta literales `'…'`, `E'…\'…'`, dollar-quoting `$tag$…$tag$` (su cuerpo se analiza como SQL) y comentarios de bloque anidados (`select '--'; drop table x;` ya no pasa) y el marcador
   debe ser un comentario que nombre la «reversión» sin negarla (`-- sin reversión` no vale; `reversible` tampoco; `-- Reversión: ninguna` / `n/a` / `no aplica` / vacío sin pasos en la línea siguiente tampoco). El filtro es conservador: `-- Reversión: no hay reversión automática` se rechaza aunque declare un camino manual; reescribirlo (p. ej. `-- Reversión: restaurar desde el backup`). No se exige que
-  empiece con «Reversión:» porque las 750 migraciones históricas usan formatos distintos. Corre también en `application` sobre las
-  750 (~1,5 s). **Límites** (no cubre): SQL dinámico con `execute`; `DROP TYPE/VIEW/POLICY/INDEX/TRIGGER/ROLE/EXTENSION/OWNED`;
-  `ALTER TABLE t DROP c` sin `COLUMN`; `UPDATE` sin `WHERE`; `REVOKE`; no valida que la reversión tenga pasos. `DROP
+  empiece con «Reversión:» porque las 836 migraciones históricas (al lote 104) usan formatos distintos. Corre también en `application` sobre las
+  836 (~1,5 s). **Lote 104:** además marca `DROP SEQUENCE/TYPE/DOMAIN/DATABASE/MATERIALIZED VIEW`, `ALTER TABLE t DROP c` sin la palabra `COLUMN`
+  (también `, DROP c` tras otra acción), `DELETE FROM t` con condición tautológica (`WHERE true`, `not false`, igualdades de lados idénticos como `1=1`, `2=2`, `id=id`, `true::boolean`, `( true )`, `true and true`, `x or true`, aun con `returning`; aproximación conservadora que
+  aplana paréntesis: `a and (b or true)` también se marca) y el SQL dinámico escrito como literal pegado a `EXECUTE`, `EXECUTE (` o
+  `EXECUTE format(` con cualquier blanco en medio, con o sin prefijo `E` (su texto se revisa como código). Todo en tiempo lineal (test con entradas de 150 mil caracteres). **No detecta** (falsos negativos, a propósito): `id is not null`, comparaciones como `1<2`, funciones o subconsultas siempre verdaderas y ramas mixtas como `1=1 and id is not null`. Cada caso pasaba en falso antes y ahora falla sin reversión: lo prueba
+  `validar-migraciones-aditivas.test.mjs`; contra las 836 migraciones históricas no marca ninguna (sin deuda que inventariar).
+  **Límites** (no cubre): SQL dinámico armado con `||` o con una variable (solo se mira el literal pegado a `EXECUTE`);
+  `DROP VIEW/POLICY/INDEX/TRIGGER/ROLE/EXTENSION/OWNED`; `UPDATE` sin `WHERE`; `REVOKE`; no valida que la reversión tenga pasos. `DROP
   CONSTRAINT/DEFAULT/NOT NULL` sigue sin marcarse (falso positivo conocido). Tampoco modela `standard_conforming_strings = off`. Los tags
   de dollar-quote admiten letras Unicode (`$é$`) y el análisis es casi lineal: el índice de tags se calcula una vez sobre el texto completo (con ~1 MB hostil, de tags únicos, repetidos o anidados, tarda 0,1 a 0,4 s); los dollar-quotes anidados más allá de 100 niveles se tratan como código plano (sus `drop` cuentan); `$a$a$ drop table t; $a$` se marca destructivo aunque en PG es un string (falso positivo conservador); las líneas de comentario se normalizan (espacios colapsados) antes de las regex del marcador para evitar ReDoS. `-- Reversion: none` /
   `n.a.` / `na` / `nothing` también se rechazan.
@@ -262,6 +267,13 @@ así un fallo transitorio no queda fijado. La organización activa no se cachea:
     `DELETE FROM` sin `WHERE`; el marcador de reversión exige la palabra «Reversión» completa (no «reversible»), sin negar y con
     contenido. `DROP CONSTRAINT` no se marca a propósito (falso positivo comprobado: redefinir un check es seguro). Límites en
     `scripts/migraciones-reversion.mjs`.
+  - Lote 104: **borrar o solo renombrar un doc ya no cuenta como documentar** (detalle y bordes de la remoción de funcionalidad, el renombre R99 y las fuentes amplias en `docs/documentacion-cambios.md`) (`git rm`/`git mv docs/x.md` bastaba para pasar `docs:check` y para satisfacer la
+    correspondencia). Cuentan los docs con contenido nuevo (un renombre con edición sí). Excepción, la remoción de una funcionalidad:
+    el doc borrado declaraba en su `sources:` (leído de la base) código que el cambio también borra, (con las reglas de fuentes de la correspondencia: sin fuentes amplias ni docs de más de 40), y entre el código no trivial
+    cambiado hay al menos tantos borrados como editados (lote 112; editar de paso un router no la invalida; borrar un doc ajeno o tests de relleno sí). Límite: solo `docs/*.md` con
+    `sources:`. Lo prueban `verificar-documentacion-cambios.test.mjs` y `docs-correspondencia.test.mjs`.
+  - Por qué la correspondencia estricta corre solo en `pull_request` y no en `merge_group`: ahí no hay `GITHUB_BASE_REF` y la base de reserva
+    (merge-base con `main`) juzgaría toda la rama, no el cambio del PR; además cada PR ya la pasó antes de encolarse.
   - `accessControlProvider`/`superadmin.ts` (llamadas de red por ítem de menú): atendido en «Acceso por ítem de menú (MSF-688, lote 58)».
   - **De Nicolás, no resolubles desde el repo** (ajustes de GitHub; recomendaciones, no se pudo consultar el ruleset): que el ruleset de `dokploy` siga exigiendo `validacion` (que ya
     agrega `chequeos`, donde corre el estricto); no permitir saltar el ruleset con «bypass» a los administradores si se quiere que el
