@@ -11,7 +11,7 @@ sources:
   - scripts/migraciones-reversion.mjs
   - scripts/verificar-validacion.mjs
   - scripts/auditar-prs-abiertos.mjs
-  - supabase/migrations/20270524100000_tienda_identidad_oraculo_cross_tenant.sql
+  - supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql
   - .github/workflows/validate.yml
 ---
 
@@ -434,11 +434,11 @@ qué agrega este lote. Lo que se ejecuta en servidores no lo corrió el lote: qu
 | MSF-924 (STG congelada) | **Workflow y decisión en el repo; ejecución de Nicolás** | `docs/promocion-stg.md`, `sincronizar-staging.yml` y `scripts/sincronizar-staging.mjs` (modo `plan` sin escritura) |
 | MSF-898 (691 y 773) | **PARCIAL**: 691 TOTAL, 773 PARCIAL | 691: los cinco PR contra `main` están cerrados desde el 1/11 y los de historia (#549, #520) mergeados; el segundo run duplicado ya no se reproduce (`concurrency` con `cancel-in-progress`). 773: el aviso de truncado del filtro de empresas está en `dokploy` (`HistorialIngresos.tsx`), pero **no hay evidencia de que se haya ejecutado** el E2E `ingresos-mercaderia-catalogo.e2e.ts`; lo trabaja el lote 103 (PR #1240) y no se duplica acá |
 | MSF-902 (PR en conflicto) | **TOTAL** con la salvedad de #1003 | de 49 abiertos / 37 `DIRTY` quedan 3 (29/11). Guard: `auditar-prs-abiertos.yml` lista a diario los PR en conflicto, sin commits hace 7 días (se mide el último commit, no los comentarios) o contra `main` sin ser la promoción de este repositorio (aviso; pagina y no cierra nada). #1003 (MSF-560): la medición y el `lazy` ya están en `dokploy` por #1176, pero llevaba además una migración de seguridad que no estaba: ver «Decisión sobre #1003» |
-| MSF-560 / #1003 (revisión del PR) | **Portado el hallazgo 1** | `20270524100000_tienda_identidad_oraculo_cross_tenant.sql` + pgTAP `tienda_identidad_oraculo_cross_tenant.test.sql` |
+| MSF-560 / #1003 (revisión del PR) | **Portado el hallazgo 1** | `20270531100000_tienda_identidad_oraculo_cross_tenant.sql` + pgTAP `tienda_identidad_oraculo_cross_tenant.test.sql` |
 
 **Decisión sobre #1003 (delegada).** El PR #1003 llevaba la migración `20270507200101_tienda_identidad_referencia_y_visitante_hmac.sql`, que corrige dos hallazgos
 de la revisión de seguridad de la tienda pública y que **no** estaba en `dokploy`. Se portó el **hallazgo 1** (oráculo cross-tenant: cualquier `authenticated` podía
-preguntar a `private.ruta_identidad_referenciada` por una ruta de OTRA organización y saber si la usaba su identidad) como `20270524100000_tienda_identidad_oraculo_cross_tenant.sql`:
+preguntar a `private.ruta_identidad_referenciada` por una ruta de OTRA organización y saber si la usaba su identidad) como `20270531100000_tienda_identidad_oraculo_cross_tenant.sql`:
 para quien llega por la API solo responde por su propia organización; `service_role` y el mantenimiento sin JWT ven la respuesta real. El pgTAP demuestra el cierre
 (y falla si se quita la guarda). **No se portó el hallazgo 2** (prefijo `hmac:` en `dominio.tienda_envios.visitante`): protege un escenario operativo (borrar y recrear el secreto de
 Vault) y reescribe datos que leen otras funciones de cupo (`20270324120000`, `20270347000300`, `20270513000000`); queda como seguimiento aparte y la rama
