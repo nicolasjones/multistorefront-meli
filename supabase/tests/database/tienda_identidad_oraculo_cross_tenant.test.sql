@@ -50,8 +50,10 @@ select is(private.ruta_identidad_referenciada('22222222-2222-2222-2222-222222222
 select is(private.ruta_identidad_referenciada('11111111-1111-1111-1111-111111111111/99999999-9999-9999-9999-999999999999/x.png'), false,
   'authenticated: empresa que no existe = false');
 
--- service_role ve la respuesta real.
-select pg_temp.como('d1000000-0000-0000-0000-000000000001', 'service_role');
+-- service_role ve la respuesta real. La función no tiene `execute` para service_role (solo authenticated), así que se simula el claim
+-- `role = service_role` desde el rol dueño: es lo que `auth.role()` lee dentro de la función.
+reset role;
+select set_config('request.jwt.claims', json_build_object('role', 'service_role')::text, true);
 select is(private.ruta_identidad_referenciada('22222222-2222-2222-2222-222222222222/e2000000-0000-0000-0000-000000000001/logo-dos.png'), true,
   'service_role: ve la referencia real de otra organización');
 
