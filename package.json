@@ -154,6 +154,7 @@
     "test:superset:embebido": "node scripts/verificar-superset-embebido.mjs",
     "test:superset:aislamiento-tokens": "node scripts/verificar-aislamiento-tokens-superset.mjs",
     "test:superset:config": "python3 infra/superset/superset_config.test.py",
+    "superset:verificar-csv-imagen": "docker run --rm -e SUPERSET_SECRET_KEY=prueba -e SUPERSET_DB_PASSWORD=prueba -e SUPERSET_GUEST_TOKEN_JWT_SECRET=prueba -v \"$PWD/infra/superset/superset_config.py:/app/pythonpath/superset_config.py:ro\" -v \"$PWD/infra/superset/verificar_csv_imagen.py:/tmp/verificar_csv_imagen.py:ro\" apache/superset:6.1.0 /app/.venv/bin/python /tmp/verificar_csv_imagen.py",
     "test:runner:selfheal": "node --test infra/runner/restaurar-bin.test.mjs",
     "superset:importar-dashboards": "node infra/superset/importar-dashboards.mjs",
     "test:superset:importar-dashboards": "node --test infra/superset/empaquetar-dashboards.test.mjs infra/superset/importar-dashboards.test.mjs infra/superset/analitica-avanzada.test.mjs",
