@@ -28,9 +28,13 @@ type ClientePg = { connect(): Promise<void>; query(sql: string, valores?: unknow
 const cargarClientePg = () =>
   (createRequire(resolve(process.cwd(), '../../workers/comprobantes-pdf/package.json'))('pg') as { Client: new (config: Record<string, unknown>) => ClientePg }).Client
 
+// El job de sesión del CI publica el Postgres efímero en `SUPABASE_DB_PORT` (puente) y no define `E2E_PGPORT`: el 54322 por defecto
+// es el del stack local de `pnpm dev:supabase`.
+const puertoPg = () => process.env.E2E_PGPORT ?? process.env.SUPABASE_DB_PORT ?? '54322'
+
 const datosPg = () => ({
   host: process.env.E2E_PGHOST ?? '127.0.0.1',
-  port: Number(process.env.E2E_PGPORT ?? '54322'),
+  port: Number(puertoPg()),
   database: process.env.E2E_PGDATABASE ?? 'postgres',
   user: process.env.E2E_PGUSER ?? 'postgres',
   password: process.env.E2E_PGPASSWORD ?? 'postgres',
@@ -97,7 +101,7 @@ function correrWorker(documentoId: string, ejecucionId: string, rol: RolWorker):
         SUPABASE_URL: url,
         SUPABASE_SERVICE_ROLE_KEY: serviceKey,
         PGHOST: process.env.E2E_PGHOST ?? '127.0.0.1',
-        PGPORT: process.env.E2E_PGPORT ?? '54322',
+        PGPORT: puertoPg(),
         PGDATABASE: process.env.E2E_PGDATABASE ?? 'postgres',
         PGUSER: rol.usuario,
         PGPASSWORD: rol.clave,
