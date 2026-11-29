@@ -20,7 +20,7 @@ sources:
   - scripts/verificar-higiene-base.mjs
   - scripts/analizar-definer-search-path.mjs
   - scripts/reconciliar-base.mjs
-  - supabase/migrations/20270526000000_reafirmar_acl_rpc_internas_de_publico.sql
+  - supabase/migrations/20270529000000_reafirmar_acl_rpc_internas_de_publico.sql
 ---
 
 # Higiene y endurecimiento de la base de datos (lote 33)
@@ -310,7 +310,7 @@ de negocio que queda son 3 tablas, no 11.
 
 ## Lote 99: ACL reafirmado y reconciliación de solo lectura (MSF-653 / 658 / 671 / 915)
 
-La migración `20270526000000` crea `private.reafirmar_acl_rpc_internas_de_publico()` (repite el `revoke` a `public`, `anon` y `authenticated` y el `grant` a `service_role` de
+La migración `20270529000000` crea `private.reafirmar_acl_rpc_internas_de_publico()` (repite el `revoke` a `public`, `anon` y `authenticated` y el `grant` a `service_role` de
 `publico.crear_consulta_publica` y `publico.registrar_interes_whatsapp`) y la invoca, para corregir la deriva del DEV; la prueba pgTAP `lote99_reafirmar_acl_publico.test.sql` llama a esa misma función.
 `scripts/reconciliar-base.mjs` es el diagnóstico de solo lectura (versiones renumeradas vs sin equivalente, nombres distintos, `aplicada-manual`, organizaciones de prueba vacías, índices ausentes y ACL de
 `publico`); con `--aplicar --confirmo <destino>` repara solo ese ACL. Uso, runbook y límites: `docs/endurecimiento-infra.md`.
