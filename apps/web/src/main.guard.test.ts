@@ -27,5 +27,8 @@ describe('el panel no viaja en el bundle de la tienda (FR-047)', () => {
     expect(main).not.toMatch(/^\s*import\b[^\n]*from\s+['"]\.\/lib\/(supabase|destinoActividad)['"]/m)
     expect(main).not.toMatch(/^\s*import\b[^\n]*from\s+['"]\.\/providers\/authProvider['"]/m)
     expect(main).toMatch(/import\(\s*['"]\.\/lib\/destinoActividad['"]\s*\)/)
+    // El import diferido no puede dejar un rechazo sin manejar ni perder los eventos emitidos antes de que llegue el chunk.
+    expect(main).toMatch(/import\(\s*['"]\.\/lib\/destinoActividad['"]\s*\)[\s\S]*?\.catch\(/)
+    expect(main).toMatch(/esperarDestinoActividad\(\)/)
   })
 })

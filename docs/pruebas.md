@@ -208,3 +208,9 @@ cubre el camino feliz de las imágenes principales. Límite: solo aplica `eq`, `
 ### Versiones de migración y la fecha del calendario (MSF-589)
 
 Las versiones de `supabase/migrations/` **no son la fecha del día**: la regla es «siempre mayor que la máxima de `origin/dokploy`» (`verificar-migraciones.mjs --estricto`, regla 3). Al 2026-11-18 hay 524 de 771 migraciones con versión posterior a hoy (la última es `20270507200100`, de la ventana de lotes) porque cada lote reserva una ventana por delante de la anterior. El riesgo que describía el hallazgo (una migración con fecha real, anterior a la máxima, que `supabase migration up` / `db push` trate como «insertada antes de la última» y exija `--include-all`) **ya lo previene el guard**: una versión menor o igual a la máxima falla el job `chequeos`. No se renumeran las migraciones ya aplicadas en DEV (cambiaría su registro: ver «VERSIÓN INMUTABLE» en el encabezado del script). Criterio vigente: usar la ventana libre que indique el lote o, si no la hay, una versión mayor que la máxima, aunque sea futura.
+
+## Camino crítico de la tienda sin supabase-js (MSF-1002)
+
+`pnpm tienda:camino-critico:check [carpeta-del-build]` (`scripts/verificar-camino-critico-tienda.mjs`, prueba `pnpm test:tienda:camino-critico`) lee el
+`index.html` del build y falla si el script de entrada, un `modulepreload` o un import estático de esos chunks trae el chunk `supabase` o
+`authProvider`. Corre en el job `application` después de `pnpm build`. Detalle y cifras: [Tienda en celular](./tienda-movil.md).

@@ -30,11 +30,16 @@ const alCargar: Array<(c: SupabaseClient) => void> = []
 
 /** Carga (una sola vez) el cliente real. Quien llama decide cuándo; el registrador lo hace solo si hace falta. */
 export function cargarClienteSupabase(): Promise<SupabaseClient> {
+  return cargarModulo().then((m) => m.supabaseClient)
+}
+
+function cargarModulo(): Promise<typeof import('./supabase')> {
   if (!modulo) {
-    modulo = import('./supabase')
-    void modulo.then((m) => { for (const cb of alCargar.splice(0)) cb(m.supabaseClient) }, () => { modulo = null })
+    const carga = import('./supabase')
+    modulo = carga
+    void carga.then((m) => { for (const cb of alCargar.splice(0)) cb(m.supabaseClient) }, () => { if (modulo === carga) modulo = null })
   }
-  return modulo.then((m) => m.supabaseClient)
+  return modulo
 }
 
 function almacen(tipo: 'sessionStorage' | 'localStorage'): Storage | null {
@@ -69,6 +74,13 @@ export function hayQueAtenderSesion(): boolean {
 /** Arranque (main.tsx): si ya se sabe que hará falta el cliente real, empieza a bajarlo en paralelo con el resto. */
 export function precargarClienteSiHaceFalta(): void {
   if (hayQueAtenderSesion()) void cargarClienteSupabase().catch(() => undefined)
+  // Otra pestaña inicia o cierra sesión: el visitante anónimo no tiene cliente real escuchando, así que el evento `storage`
+  // de la clave de Auth lo carga (supabase-js lee la sesión nueva y avisa a quienes se suscribieron con `suscribirCambiosDeAuth`).
+  if (typeof window !== 'undefined') {
+    window.addEventListener('storage', (e) => {
+      if (!modulo && e.key && e.key.startsWith('sb-') && e.key.endsWith('-auth-token')) void cargarClienteSupabase().catch(() => undefined)
+    })
+  }
 }
 
 /** Suscripción a los cambios de sesión sin cargar el cliente: queda pendiente hasta que alguien lo cargue. */
@@ -97,43 +109,57 @@ function cabeceras(esquema?: string): Record<string, string> {
   return h
 }
 
+// Misma forma de error que postgrest-js/storage-js: el cuerpo JSON del servidor tal cual (message, details, hint, code); si el
+// cuerpo no es JSON, `{ message: <texto> }`. Una caída de red o una respuesta 200 que no es JSON se informan como
+// `{ message: 'Nombre: mensaje', details: <stack>, hint: '', code: '' }`, igual que el cliente real.
 async function errorDeRespuesta(r: Response): Promise<ErrorPostgrest> {
+  const texto = await r.text()
   try {
-    const j = (await r.json()) as Partial<ErrorPostgrest>
-    return { message: j.message ?? r.statusText, details: j.details ?? '', hint: j.hint ?? '', code: j.code ?? '' }
+    const j = JSON.parse(texto)
+    if (j && typeof j === 'object' && !Array.isArray(j)) return j as ErrorPostgrest
   } catch {
-    return { message: r.statusText || `HTTP ${r.status}`, details: '', hint: '', code: '' }
+    // no es JSON: cae al texto
   }
+  return { message: texto || r.statusText || `HTTP ${r.status}` } as ErrorPostgrest
 }
+
+function errorDeFetch(e: unknown): ErrorPostgrest {
+  const err = e as { name?: string; message?: string; stack?: string; code?: string }
+  return { message: `${err?.name ?? 'FetchError'}: ${err?.message ?? String(e)}`, details: `${err?.stack ?? ''}`, hint: '', code: `${err?.code ?? ''}` }
+}
+
+// El nombre de la RPC y el bucket van a la URL: solo identificadores simples; cualquier otra cosa va por el cliente real.
+const NOMBRE_SEGURO = /^[A-Za-z_][A-Za-z0-9_-]*$/
 
 /** Forma `{ data, error, status }` de postgrest-js para una RPC anónima (POST). Exportado para las pruebas. */
 export async function rpcAnonima(nombre: string, args: unknown, esquema?: string): Promise<Respuesta> {
   try {
-    const r = await fetch(`${URL_SUPABASE}/rest/v1/rpc/${nombre}`, { method: 'POST', headers: cabeceras(esquema), body: JSON.stringify(args ?? {}) })
+    const r = await fetch(`${URL_SUPABASE}/rest/v1/rpc/${encodeURIComponent(nombre)}`, { method: 'POST', headers: cabeceras(esquema), body: JSON.stringify(args ?? {}) })
     if (!r.ok) return { data: null, error: await errorDeRespuesta(r), status: r.status }
     const texto = await r.text()
     return { data: texto ? JSON.parse(texto) : null, error: null, status: r.status }
   } catch (e) {
-    const message = e instanceof Error ? e.message : String(e)
-    return { data: null, error: { message, details: '', hint: '', code: '' }, status: 0 }
+    return { data: null, error: errorDeFetch(e), status: 0 }
   }
 }
 
 /** Equivalente de `storage.from(bucket).createSignedUrls(rutas, segundos)` con la clave pública y sin sesión. */
 export async function firmarImagenesAnonimo(bucket: string, rutas: string[], segundos: number): Promise<{ data: Array<{ path: string | null; signedUrl: string | null; error: string | null }> | null; error: { message: string } | null }> {
   try {
-    const r = await fetch(`${URL_SUPABASE}/storage/v1/object/sign/${bucket}`, { method: 'POST', headers: cabeceras(), body: JSON.stringify({ expiresIn: segundos, paths: rutas }) })
+    const r = await fetch(`${URL_SUPABASE}/storage/v1/object/sign/${encodeURIComponent(bucket)}`, { method: 'POST', headers: cabeceras(), body: JSON.stringify({ expiresIn: segundos, paths: rutas }) })
     if (!r.ok) return { data: null, error: { message: (await errorDeRespuesta(r)).message } }
     const filas = (await r.json()) as Array<{ error: string | null; path: string | null; signedURL: string | null }>
     return { data: filas.map((f) => ({ ...f, signedUrl: f.signedURL ? encodeURI(`${URL_SUPABASE}/storage/v1${f.signedURL}`) : null })), error: null }
   } catch (e) {
-    return { data: null, error: { message: e instanceof Error ? e.message : String(e) } }
+    return { data: null, error: { message: errorDeFetch(e).message } }
   }
 }
 
 // Atajos sin cliente: devuelven la respuesta o `undefined` si hay que usar el cliente real.
 function atajo(pasos: Paso[]): Promise<unknown> | undefined {
-  if (hayQueAtenderSesion()) return undefined
+  // Si el cliente real ya se pidió, él es quien sabe si hay sesión: con el almacenamiento bloqueado o lleno, supabase-js la
+  // deja solo en memoria y mirar las claves guardadas diría «anónimo» tras un ingreso.
+  if (modulo || hayQueAtenderSesion()) return undefined
   const p = pasos
   // auth.getSession() sin sesión guardada: no hay nada que leer.
   if (p.length === 2 && p[0].prop === 'auth' && p[1].prop === 'getSession' && p[1].args) {
@@ -142,17 +168,18 @@ function atajo(pasos: Paso[]): Promise<unknown> | undefined {
   // rpc(nombre, args) anónima, con o sin `schema(x)` delante y sin opciones ni encadenados.
   const rpc = p[p.length - 1]
   const antes = p.slice(0, -1)
-  if (rpc?.prop === 'rpc' && rpc.args && rpc.args.length <= 2 && typeof rpc.args[0] === 'string' && antes.every((x) => x.prop === 'schema') && antes.length <= 1) {
+  if (rpc?.prop === 'rpc' && rpc.args && rpc.args.length <= 2 && typeof rpc.args[0] === 'string' && NOMBRE_SEGURO.test(rpc.args[0]) && antes.every((x) => x.prop === 'schema') && antes.length <= 1) {
     const esquema = antes[0]?.args?.[0]
     return rpcAnonima(rpc.args[0], rpc.args[1], typeof esquema === 'string' ? esquema : undefined)
   }
   return undefined
 }
 
-async function reproducir(pasos: Paso[]): Promise<unknown> {
-  const rapido = atajo(pasos)
+async function reproducir(pasos: Paso[], sinSesion = false): Promise<unknown> {
+  const rapido = sinSesion ? undefined : atajo(pasos)
   if (rapido) return rapido
-  let actual: unknown = await cargarClienteSupabase()
+  const real = await cargarModulo()
+  let actual: unknown = sinSesion ? real.supabaseSinSesion : real.supabaseClient
   let padre: unknown = null
   for (const paso of pasos) {
     padre = actual
@@ -162,14 +189,14 @@ async function reproducir(pasos: Paso[]): Promise<unknown> {
   return actual
 }
 
-function registrador(pasos: Paso[]): unknown {
+function registrador(pasos: Paso[], sinSesion = false): unknown {
   const destino = function () {} as unknown as Record<string, unknown>
   const proxy: unknown = new Proxy(destino, {
     get(_t, prop) {
       if (typeof prop === 'symbol') return undefined
       if (prop === 'then') {
         // Un `await` sobre la cadena registrada: se ejecuta una sola vez y se comparte el resultado.
-        const resultado = reproducir(pasos)
+        const resultado = reproducir(pasos, sinSesion)
         return (ok: (v: unknown) => unknown, ko: (e: unknown) => unknown) => resultado.then(ok, ko)
       }
       pasos.push({ prop })
@@ -198,11 +225,13 @@ export const supabaseSinSesion = new Proxy({} as SupabaseClient, {
     if (typeof prop === 'symbol' || prop === 'then') return undefined
     if (prop === 'storage') {
       return {
-        from: (bucket: string) => ({
-          createSignedUrls: (rutas: string[], segundos: number) => firmarImagenesAnonimo(bucket, rutas, segundos),
+        from: (bucket: string) => new Proxy({ createSignedUrls: (rutas: string[], segundos: number) => firmarImagenesAnonimo(bucket, rutas, segundos) } as Record<string, unknown>, {
+          // Cualquier otro método del bucket (upload, remove…) va por el cliente real sin sesión.
+          get: (objetivo, metodo) => (typeof metodo === 'symbol' || metodo in objetivo ? objetivo[metodo as string] : registrador([{ prop: 'storage' }, { prop: 'from', args: [bucket] }, { prop: metodo }], true)),
         }),
       }
     }
-    return registrador([{ prop: '__sinSesion' }])
+    // Todo lo demás (auth, from, rpc…): el cliente real sin sesión, cargado en el primer uso.
+    return registrador([{ prop }], true)
   },
 })

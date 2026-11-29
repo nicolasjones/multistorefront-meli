@@ -89,14 +89,16 @@ imágenes y `getSession()` sin sesión (responde «sin sesión» sin ir a ningú
 en la URL, o para cualquier otra llamada (`from(...)`, `functions`, `auth.signIn…`, `rpc(...).single()`), `import('./supabase')` carga el cliente
 real y reproduce la llamada tal cual; `main.tsx` lo pide ya, en paralelo, si hay sesión o enlace. Además `main.tsx` ya no importa de forma estática
 `destinoActividad` (solo del panel), `arranqueSesion` importa `authProvider` de forma diferida y el texto `mensajeIngresoBloqueado` vive en
-`lib/mensajesIngreso.ts`: sin esos tres imports estáticos el chunk `supabase` y `authProvider` salen del `index.html`. Guarda: `main.guard.test.ts`.
+`lib/mensajesIngreso.ts`: sin esos tres imports estáticos el chunk `supabase` y `authProvider` salen del `index.html`. Guardas: `main.guard.test.ts` y, sobre el build real, `pnpm tienda:camino-critico:check` (`scripts/verificar-camino-critico-tienda.mjs`, cableado al job `application` de CI): falla si el `index.html` o un chunk crítico vuelve a traer el chunk `supabase` o `authProvider`.
 
 Medido en local (`vite build`, `index.html` + sus `modulepreload`, mismo comando antes y después, sin red ni CPU simulada):
-**711.231 B (232.599 B gzip) en `dokploy` con el lote 101 → 499.631 B (178.538 B gzip)**, -29,8 % de JavaScript crítico (-54 KB gzip). El chunk `supabase` (213 KB) y
+**709.826 B (232.152 B gzip) en `dokploy` (f6c6f959f, con el lote 101) → 500.757 B (179.303 B gzip)**, -29,5 % de JavaScript crítico (-53 KB gzip). Reproducible: `pnpm --filter @platform/web exec vite build --outDir /tmp/dist` y `node scripts/verificar-camino-critico-tienda.mjs /tmp/dist` (imprime chunks, bytes y gzip del `index.html` + `modulepreload`) sobre cada rama. El chunk `supabase` (213 KB) y
 `authProvider` ya no se descargan ni ejecutan en la carga de un visitante anónimo. **Esto NO es una medición de LCP:** Lighthouse móvil sobre el stack
 con seed no se pudo ejecutar en este entorno, así que el objetivo de 3 s sigue sin darse por cumplido y la línea base `LCP_BASE_MS` (14.000 ms) no
 cambia. Se espera una baja del render delay proporcional al JavaScript que ya no se ejecuta (con CPU ×4); falta confirmarla con `pnpm medir:tienda`
 (nightly) antes y después. Sigue pendiente el resto del camino crítico (MUI y el chunk de entrada de 179 KB).
+
+Detalles de comportamiento (revisión del PR): (1) una vez cargado el cliente real, el atajo anónimo deja de aplicarse, porque con el almacenamiento bloqueado o lleno supabase-js guarda la sesión solo en memoria y las claves guardadas no la reflejan; (2) los errores del `fetch` directo tienen la forma de postgrest-js (el cuerpo JSON del servidor tal cual, `{ message }` si no es JSON, `«Nombre: mensaje»` con `details`/`hint`/`code` para una caída de red o una respuesta 200 que no es JSON); (3) el nombre de la RPC y el bucket se codifican en la URL y un nombre que no sea un identificador simple va por el cliente real; (4) el evento `storage` de la clave de Auth (otra pestaña inicia o cierra sesión) carga el cliente real para que el visitante reciba el aviso; (5) los eventos `empresa.*` emitidos antes de que llegue el chunk de `destinoActividad` se encolan (tope 50) y salen al instalarlo, y el `import()` tiene `catch`; (6) si falla el `import()` de `authProvider` al vencer la inactividad del panel, se borran los tokens locales y se vuelve a `/login`.
 
 **Decisión tomada (delegada):** `fetch` propio de las RPC anónimas en vez de un cliente PostgREST mínimo con API propia. Alternativa descartada:
 obligaba a reescribir los 63 sitios de llamada y sus pruebas y a duplicar el manejo de sesión; el cliente real sigue siendo el único camino con sesión.

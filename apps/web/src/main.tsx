@@ -6,6 +6,7 @@ import './index.css'
 import { instalarVencimientoDeSesion } from './lib/arranqueSesion'
 import { iniciarErrores } from './lib/erroresWeb'
 import { esHostDeTienda } from './lib/tienda'
+import { esperarDestinoActividad } from './lib/eventosActividad'
 import { precargarClienteSiHaceFalta } from './lib/supabaseTienda'
 import { TiendaPublicaApp } from './pages/tienda-publica'
 import { precargarRutaActual } from './pages/tienda-publica/EnrutadorTienda'
@@ -42,7 +43,11 @@ if (esTiendaPublica) precargarClienteSiHaceFalta()
 else {
   // Los eventos empresa.* de la edición de empresas llegan al historial (F-AUD-01). Es del panel: la tienda no los emite,
   // y el import estático arrastraba supabase-js al camino crítico de la tienda (MSF-1002).
-  void import('./lib/destinoActividad').then((m) => m.instalarDestinoActividad())
+  // Los eventos emitidos antes de que llegue el chunk se encolan (`esperarDestinoActividad`) y salen al instalarlo.
+  esperarDestinoActividad()
+  void import('./lib/destinoActividad')
+    .then((m) => m.instalarDestinoActividad())
+    .catch((error) => console.error('No se pudo cargar el destino del registro de actividad', error instanceof Error ? error.message : error))
 }
 
 // Tienda pública (MSF-1002): se empieza a descargar el chunk de la pantalla pedida sin esperar a que se resuelva la tienda.

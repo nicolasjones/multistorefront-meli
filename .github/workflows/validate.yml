@@ -282,6 +282,10 @@ jobs:
       - name: bundle con opiniones (MSF-467, T030)
         if: needs.changes.outputs.code == 'true' || needs.changes.outputs.web == 'true'
         run: pnpm tienda:opiniones:bundle:check
+      # MSF-1002: el index.html de la tienda no puede volver a traer supabase-js (213 KB) en el camino crítico.
+      - name: camino crítico de la tienda sin supabase-js (MSF-1002)
+        if: needs.changes.outputs.code == 'true' || needs.changes.outputs.web == 'true'
+        run: pnpm tienda:camino-critico:check
       - name: test:ia
         if: needs.changes.outputs.code == 'true'
         run: pnpm test:ia

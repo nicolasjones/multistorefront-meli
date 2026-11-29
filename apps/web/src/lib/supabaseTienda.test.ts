@@ -1,13 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Sin sesión guardada el módulo habla con PostgREST por `fetch`; con sesión o enlace de Auth carga el cliente real.
-const real = vi.hoisted(() => ({ rpc: vi.fn(), getSession: vi.fn(), schemaRpc: vi.fn(), onAuthStateChange: vi.fn() }))
+const real = vi.hoisted(() => ({ rpc: vi.fn(), getSession: vi.fn(), schemaRpc: vi.fn(), onAuthStateChange: vi.fn(), sinSesionFrom: vi.fn(), sinSesionRpc: vi.fn() }))
 vi.mock('./supabase', () => ({
   supabaseClient: {
     rpc: real.rpc,
     schema: () => ({ rpc: real.schemaRpc }),
     auth: { getSession: real.getSession, onAuthStateChange: real.onAuthStateChange },
   },
+  supabaseSinSesion: { from: real.sinSesionFrom, rpc: real.sinSesionRpc },
 }))
 
 const respuesta = (cuerpo: unknown, estado = 200) => new Response(cuerpo === null ? null : JSON.stringify(cuerpo), { status: estado })
@@ -51,7 +52,7 @@ describe('supabaseTienda · visitante sin sesión', () => {
   it('una caída de red no lanza: devuelve el error como supabase-js', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
     const { supabaseClient } = await cargar()
-    expect(await supabaseClient.rpc('x')).toMatchObject({ data: null, error: { message: 'Failed to fetch' } })
+    expect(await supabaseClient.rpc('x')).toMatchObject({ data: null, error: { message: 'TypeError: Failed to fetch' } })
   })
 
   it('una respuesta vacía (204) es data null', async () => {
@@ -127,5 +128,132 @@ describe('supabaseTienda · con sesión o enlace de Auth', () => {
     baja()
     await m.cargarClienteSupabase()
     expect(real.onAuthStateChange).not.toHaveBeenCalled()
+  })
+})
+
+describe('supabaseTienda · forma de los errores (igual que postgrest-js)', () => {
+  it.each([['PT404', 404], ['PT409', 409], ['PT412', 412]])('el %s del servidor llega con su code, message, details y hint tal cual', async (code, estado) => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(respuesta({ code, message: `m-${code}`, details: null, hint: null }, estado)))
+    const { supabaseClient } = await cargar()
+    const r = await supabaseClient.schema('publico').rpc('x', {})
+    expect(r).toMatchObject({ data: null, error: { code, message: `m-${code}`, details: null, hint: null }, status: estado })
+  })
+
+  it('un cuerpo que no es JSON en un error es { message: <texto> }', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('Bad Gateway', { status: 502 })))
+    const { supabaseClient } = await cargar()
+    const r = (await supabaseClient.rpc('x') as unknown) as { error: Record<string, unknown> }
+    expect(r.error).toEqual({ message: 'Bad Gateway' })
+  })
+
+  it('una respuesta 200 que no es JSON es un error de fetch con «Nombre: mensaje», details y hint vacío', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 200 })))
+    const { supabaseClient } = await cargar()
+    const r = (await supabaseClient.rpc('x') as unknown) as { data: unknown; error: { message: string; details: string; hint: string; code: string } }
+    expect(r.data).toBeNull()
+    expect(r.error.message).toMatch(/^SyntaxError: /)
+    expect(r.error.hint).toBe('')
+    expect(typeof r.error.details).toBe('string')
+  })
+
+  it('una caída de red informa «TypeError: Failed to fetch»', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    const { supabaseClient } = await cargar()
+    expect(await supabaseClient.rpc('x')).toMatchObject({ error: { message: 'TypeError: Failed to fetch', hint: '', code: '' } })
+  })
+})
+
+describe('supabaseTienda · qué cadenas van por fetch y cuáles por el cliente real', () => {
+  const hayFetch = () => {
+    const f = vi.fn().mockResolvedValue(respuesta('ok'))
+    vi.stubGlobal('fetch', f)
+    return f
+  }
+
+  it('rpc con tres argumentos (opciones head/get/count) usa el cliente real', async () => {
+    const f = hayFetch()
+    real.rpc.mockResolvedValue({ data: 1, error: null })
+    const { supabaseClient } = await cargar()
+    await supabaseClient.rpc('x', {}, { get: true })
+    expect(f).not.toHaveBeenCalled()
+    expect(real.rpc).toHaveBeenCalledWith('x', {}, { get: true })
+  })
+
+  it('dos schema() seguidos o un paso que no es schema() antes de rpc usan el cliente real', async () => {
+    const f = hayFetch()
+    real.schemaRpc.mockResolvedValue({ data: 1, error: null })
+    const { supabaseClient } = await cargar()
+    // un paso que no es `schema` antes de `rpc`: `auth.rpc` no existe en el real, pero el atajo no debe responder igual
+    await Promise.resolve((supabaseClient as unknown as { schema: (s: string) => { schema: (s: string) => { rpc: (n: string) => unknown } } }).schema('a').schema('b').rpc('x')).catch(() => undefined)
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('un paso que no es schema() antes de rpc (auth.rpc) no se contesta por fetch', async () => {
+    const f = hayFetch()
+    const { supabaseClient } = await cargar()
+    // el cliente real simulado no tiene `auth.rpc`: lanza al reproducir; lo que importa es que no hubo fetch anónimo
+    await Promise.resolve((supabaseClient as unknown as { auth: { rpc: (n: string) => unknown } }).auth.rpc('x')).catch(() => undefined)
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('un nombre de RPC que no es un identificador simple va por el cliente real y nunca a la URL', async () => {
+    const f = hayFetch()
+    real.rpc.mockResolvedValue({ data: 1, error: null })
+    const { supabaseClient } = await cargar()
+    await supabaseClient.rpc('../auth/v1/admin', {})
+    expect(f).not.toHaveBeenCalled()
+  })
+
+  it('el nombre de la RPC y el bucket se codifican en la URL', async () => {
+    const f = hayFetch()
+    const { rpcAnonima, firmarImagenesAnonimo } = await cargar()
+    await rpcAnonima('a b/c', {})
+    expect(f.mock.calls[0][0]).toMatch(/\/rpc\/a%20b%2Fc$/)
+    f.mockResolvedValue(respuesta([]))
+    await firmarImagenesAnonimo('b/c d', [], 60)
+    expect(f.mock.calls[1][0]).toMatch(/\/sign\/b%2Fc%20d$/)
+  })
+})
+
+describe('supabaseTienda · sesión que vive solo en memoria', () => {
+  it('con el almacenamiento bloqueado, una vez cargado el cliente real getSession y las RPC van por él (no por fetch anónimo)', async () => {
+    const f = vi.fn()
+    vi.stubGlobal('fetch', f)
+    real.getSession.mockResolvedValue({ data: { session: { access_token: 't' } }, error: null })
+    real.schemaRpc.mockResolvedValue({ data: 'con-token', error: null })
+    const m = await cargar()
+    // antes del ingreso: anónimo, sin cliente real
+    expect(await m.supabaseClient.auth.getSession()).toEqual({ data: { session: null }, error: null })
+    // el ingreso carga el cliente real (supabase-js dejó la sesión solo en memoria: no hay clave guardada)
+    real.onAuthStateChange.mockReturnValue({ data: { subscription: { unsubscribe: vi.fn() } } })
+    await m.cargarClienteSupabase()
+    expect(window.localStorage.length + window.sessionStorage.length).toBe(0)
+    expect(await m.supabaseClient.auth.getSession()).toEqual({ data: { session: { access_token: 't' } }, error: null })
+    expect(await m.supabaseClient.schema('publico').rpc('mis_compras', {})).toEqual({ data: 'con-token', error: null })
+    expect(f).not.toHaveBeenCalled()
+  })
+})
+
+describe('supabaseTienda · supabaseSinSesion', () => {
+  it('lo que no es storage.createSignedUrls (from, rpc, storage.upload) usa el cliente real sin sesión en vez de lanzar', async () => {
+    real.sinSesionFrom.mockResolvedValue({ data: 'fila', error: null })
+    const { supabaseSinSesion } = await cargar()
+    expect(await supabaseSinSesion.from('t')).toEqual({ data: 'fila', error: null })
+    expect(real.sinSesionFrom).toHaveBeenCalledWith('t')
+  })
+})
+
+describe('supabaseTienda · otra pestaña inicia sesión', () => {
+  it('el evento storage de la clave de Auth carga el cliente real y avisa a los suscritos', async () => {
+    const m = await cargar()
+    const aviso = vi.fn()
+    real.onAuthStateChange.mockImplementation((cb: (e: string) => void) => { cb('SIGNED_IN'); return { data: { subscription: { unsubscribe: vi.fn() } } } })
+    m.suscribirCambiosDeAuth(aviso)
+    m.precargarClienteSiHaceFalta()
+    window.dispatchEvent(new StorageEvent('storage', { key: 'otra-clave' }))
+    await Promise.resolve()
+    expect(aviso).not.toHaveBeenCalled()
+    window.dispatchEvent(new StorageEvent('storage', { key: 'sb-abc-auth-token' }))
+    await vi.waitFor(() => expect(aviso).toHaveBeenCalledWith('SIGNED_IN'))
   })
 })

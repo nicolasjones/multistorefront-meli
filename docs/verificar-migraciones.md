@@ -50,7 +50,7 @@ el job `chequeos` antes de que `supabase migration up` la trate como «insertada
 **Forma de la versión (MSF-589, lote 106).** Además de ser mayor que la máxima de `origin/dokploy`, la versión de toda migración
 NUEVA tiene que ser una fecha-hora real `AAAAMMDDhhmmss` (14 dígitos, mes 01-12, día del mes, hora 00-23): una versión como
 `20270348000300` ordena bien por casualidad pero delata un error de tipeo. Es error en el PR a `dokploy`/`main` o con `--estricto`, y
-aviso fuera de eso. Las migraciones históricas con una versión así (hay al menos una) no se tocan ni se reprochan: el guard solo mira las
+aviso fuera de eso. Las migraciones históricas con una versión así (hay 103) no se tocan ni se reprochan: el guard solo mira las
 que la rama agrega. **Decisión tomada (delegada):** no se agrega un tope «no posterior a hoy» (descartado: hoy casi todas las
 migraciones tienen versión futura porque cada lote reserva una ventana por delante, y un tope las rechazaría a todas).
 

@@ -76,6 +76,21 @@ describe('instalarVencimientoDeSesion', () => {
     expect(mocks.logout).toHaveBeenCalledTimes(1)
   })
 
+  it('en el panel, si el cierre de sesión falla, borra los tokens locales y vuelve a /login sin rechazos sin manejar', async () => {
+    localStorage.setItem('sb-abc-auth-token', '{}')
+    sessionStorage.setItem('sb-abc-auth-token', '{}')
+    localStorage.setItem(CLAVE_ULTIMA_ACTIVIDAD, String(Date.now() - INACTIVIDAD_MAXIMA_MS - 1000))
+    mocks.logout.mockRejectedValue(new Error('chunk no disponible'))
+
+    const detener = instalarVencimientoDeSesion(false)
+    window.dispatchEvent(new Event('pointerdown'))
+    await vi.waitFor(() => expect(mocks.assign).toHaveBeenCalledWith('/login'))
+    detener?.()
+
+    expect(localStorage.getItem('sb-abc-auth-token')).toBeNull()
+    expect(sessionStorage.getItem('sb-abc-auth-token')).toBeNull()
+  })
+
   it('en el panel la actividad reciente renueva la marca y no cierra la sesión', () => {
     const detener = instalarVencimientoDeSesion(false)
     window.dispatchEvent(new Event('keydown'))
