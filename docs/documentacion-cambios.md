@@ -238,6 +238,8 @@ revisión visual lado a lado con el sistema de diseño en STG. MSF-644 se trata 
 
 Pendientes por el lote 94 (2026-11-26, MSF-595 y MSF-611): `docs/producto/img/consultas/` (filtro y selector de estados configurados, aclaración de «Nuevas») y las capturas del listado de productos (chip «Stock bajo», sin «Sin vincular a ML»).
 
+Lote 105 (2026-11-29, MSF-944 historia 2, decisiones delegadas de MSF-616, MSF-619, MSF-611 y MSF-720): nueva sección «Supresión a pedido del titular» en `docs/consultas.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`), decisiones delegadas en `docs/decisiones-2026-11-17.md` y `docs/sistema-de-diseno.md`; el prototipo `Productos` ya no dibuja el chip «Sin vincular a ML». Sin capturas nuevas (no hay pantalla nueva).
+
 ## Ramas `main` y `dokploy`: estado y reconciliación de la documentación (MSF-590)
 
 **Estado (medido el 2026-11-17 con `git rev-list --left-right --count origin/main...origin/dokploy`).** `main` tiene 16

@@ -132,14 +132,13 @@ class Component extends DCLogic {
     const s = this.state; const set = (o) => this.setState(o); const snack = (t) => this.snack(t);
     const base = { snackOn: !!s.snack, snack: s.snack || "", closeDialog: () => set({ dialog: null }) };
     
-    const F = [["all","Todos"],["nostock","Sin stock"],["low","Stock bajo"],["inactive","Inactivos"],["ml","Sin vincular a ML"]];
+    const F = [["all","Todos"],["nostock","Sin stock"],["low","Stock bajo"],["inactive","Inactivos"]];
     const q = s.q.toLowerCase();
     let rows = ROWS.filter(r => !s.del.includes(r.sku) && TOK(s.ti, (r.sj ? ["SJ"] : []).concat(r.mjc ? ["MJC"] : [])) && (!q || r.name.toLowerCase().includes(q) || r.sku.toLowerCase().includes(q)));
     if (s.cat) rows = rows.filter(r => { const c = s.cmap[r.sku] || CATMAP[r.sku] || r.cat; return c === s.cat || c.startsWith(s.cat + " > "); });
     if (s.f === "nostock") rows = rows.filter(r => r.stock === 0);
     if (s.f === "low") rows = rows.filter(r => r.stockLabel === "Stock bajo");
     if (s.f === "inactive") rows = rows.filter(r => !r.active);
-    if (s.f === "ml") rows = rows.filter(r => !r.ml);
     rows = rows.map(r => ({ ...r, cat: s.cmap[r.sku] || CATMAP[r.sku] || r.cat, dest: !!s.dest[r.sku], sel: s.sel.includes(r.sku) ? "on" : "", toggle: () => set({ sel: s.sel.includes(r.sku) ? s.sel.filter(x => x !== r.sku) : s.sel.concat(r.sku) }), noImg: !r.hasImg, sjCls: r.sj ? "p" : "o", mjcCls: r.mjc ? "p" : "o", mlCls: r.ml ? "p" : "o", actCls: r.active ? "ok" : "n", actLabel: r.active ? "Activo" : "Inactivo" }));
     const catOpts = [["", 0, "Todas las categorías"]].concat(CATP.map(c => [c[0], c[1], c[0].split(" > ").pop()])).map(o => ({ label: o[2], st: "padding-left:" + (10 + o[1] * 18) + "px;" + (s.cat === o[0] ? "font-weight:700;background:#F3F6FE;" : ""), pick: () => set({ cat: o[0], catOpen: false }) }));
     const nSel = s.sel.length; const allSel = rows.length > 0 && rows.every(r => r.sel === "on");
