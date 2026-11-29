@@ -672,9 +672,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "4e6476b4cae6da2acb02258ee724f3d71ff256ebd7905360c1a221ca2115c326",
+      "pageHash": "b7df5b90084b2af4b1b43926a2add694a918936ec1acaff304a2f70daee63dda",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
-      "sourceAt": "4310218ae",
+      "sourceAt": "fc58d6a85",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -685,7 +685,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "4310218ae"
+      "commit": "fc58d6a85"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -720,9 +720,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "176154ad4d3bf056e432ac02f3df77126b448e189c28a9e10e67fc88e53c33c9",
-      "sourceHash": "54dbe209a215e7b3dbbf1391cc917af5a5552bbc1617d4d73b6f8f2096b1e4cc",
-      "sourceAt": "47914a40a",
+      "pageHash": "b0bbeaa71314ec0c77bdbc3a4726d3d48a494d8129d38f4fc9468ab886c5c794",
+      "sourceHash": "f0014873c50aa7377b5de9610e6329a702b18559a04fa962b790e7dd28b39284",
+      "sourceAt": "2a4d5969e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -736,7 +736,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "47914a40a"
+      "commit": "2a4d5969e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -938,9 +938,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "0f9025dab7a54638cd8d942321047d441368fed93d2ae721efe86e514e7a8d38",
-      "sourceHash": "b2d3e48d4947b9129f49a799b127576f02f8291f89246a151fb4692353751752",
-      "sourceAt": "ecffa4fef",
+      "pageHash": "8c9d8429775e4c80b22b278bbf622bd7f3d6b8cb5930dec3272ad7061da028c4",
+      "sourceHash": "e1ca570a1c0bea6322293973f05f85f350a8c1c14e772b54c7fed3df5c7fe287",
+      "sourceAt": "2a4d5969e",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -963,7 +963,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "ecffa4fef"
+      "commit": "2a4d5969e"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
