@@ -720,9 +720,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "21f7419ed48a9686f8f16bba505406f1c9bff481750e1ba1bf3a1c6cf3e70d8e",
-      "sourceHash": "975eb628819b50d6a63d7b02ef45273c347653dc7b03021fa2a1f2fe5aa6a76f",
-      "sourceAt": "47914a40a",
+      "pageHash": "176154ad4d3bf056e432ac02f3df77126b448e189c28a9e10e67fc88e53c33c9",
+      "sourceHash": "54dbe209a215e7b3dbbf1391cc917af5a5552bbc1617d4d73b6f8f2096b1e4cc",
+      "sourceAt": "eb7c7d16e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -736,7 +736,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "47914a40a"
+      "commit": "eb7c7d16e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -938,8 +938,8 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "b4b15e7f2b79086011e9196e61ee2285bf7bbf31bccd7c3dd39355265273922b",
-      "sourceHash": "d78f5b8e8bf8e0e01af52f7f06b937f6666edd44d15057c6060a4a85c319b183",
+      "pageHash": "87317a770b9a87885783e4aa03c835f25af771c94fba13bc418b305aef3f79a4",
+      "sourceHash": "940175502332fd80c4bdeeb20d745c9a91a2362e5f56dac20c600cbcd0c9db5f",
       "sourceAt": "f046ac5ce",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
@@ -1632,9 +1632,9 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "29739b51bb5badc18acf167062f8514691f8aadecbcd62e6e86f143cda81f544",
-      "sourceHash": "69ae400a11a4f288efde5b5837b612c5fe625efee89362c63942407c96cf1c0a",
-      "sourceAt": "a39d0adea",
+      "pageHash": "d8cb4e04bb9f0d87587e01285a80dcaa7cc7a0322a5b2f133b68a6432b5f20e5",
+      "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
+      "sourceAt": "1a7246061",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
@@ -1648,7 +1648,7 @@
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "a39d0adea"
+      "commit": "1a7246061"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -3079,9 +3079,9 @@
     },
     "docs/revision-seguridad-lote-108.md": {
       "title": "Revisión de seguridad integral del lote 108 (MSF-865, MSF-866, MSF-872, MSF-653, MSF-649, MSF-705)",
-      "pageHash": "4b72144ca7003ed381b37b76d767785d5d7b4aca108ecfc4fd9d00a2a2611801",
-      "sourceHash": "32adc0e1fc2158c4ce1d1f53d231d9db4863eb32aae650a7d36c1ac3ce5b6567",
-      "sourceAt": "00b0ed540",
+      "pageHash": "fa9c4fbcb1e6d0294efc785a79db24063ba08d35ef61e5a7858f73163518a478",
+      "sourceHash": "b4b51e6375fb9ae672b24bc6b6e08ec931c878f7eb9ea2e798f986e3c3cd7ff7",
+      "sourceAt": "1a7246061",
       "sources": [
         "supabase/migrations/20270507150000_activar_version_documento_valida_organizacion.sql",
         "supabase/migrations/20270507150100_registrar_interes_whatsapp_solo_interna.sql",
@@ -3091,6 +3091,7 @@
         "supabase/migrations/20270507600000_acl_por_defecto_authenticated_sin_truncate_references_trigger.sql",
         "supabase/migrations/20270522000000_extension_vector_sin_execute_anon.sql",
         "supabase/tests/database/lote108_vector_sin_execute_anon.test.sql",
+        "supabase/verificacion/lab_vector_supabase_admin.sh",
         "supabase/tests/database/lote42_superficie_global_seguridad.test.sql",
         "supabase/tests/database/seguridad_global_higiene_base.test.sql",
         "infra/superset/asegurar_cuenta_admin.py",
@@ -3102,7 +3103,7 @@
         ".github/workflows/deploy-infraestructura-vps.yml"
       ],
       "owner": "tecnico",
-      "commit": "00b0ed540"
+      "commit": "1a7246061"
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
