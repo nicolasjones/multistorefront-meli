@@ -36,7 +36,7 @@ Sin hallazgos bloqueantes abiertos en el código. Quedan pasos que solo puede ej
 | MSF-653 `crear_consulta_publica` ejecutable por anon en DEV | Cubierto por #1238 (migración `20270517000000`, función reaplicable y pgTAP). Este lote **no** repite la migración | `lote42_superficie_global_seguridad.test.sql` ya falla si anon ejecuta una RPC fuera de la lista cerrada |
 | MSF-657 `registrar_interes_whatsapp` abierta a anon | Ya resuelto: solo interna | `20270507150100_registrar_interes_whatsapp_solo_interna.sql` |
 | MSF-669 pruebas globales (superficie de anon, `search_path`, `rollback`) | Ya resuelto | `seguridad_global_higiene_base.test.sql` (superficie, `search_path` de los SECURITY DEFINER) y `precios_cotizacion_conversion.test.sql` ya cierra con `rollback` |
-| MSF-670 TRUNCATE/TRIGGER/REFERENCES y pgvector en `public` | Los privilegios de tablas ya estaban resueltos; **este lote** cierra la parte de pgvector | `20270304100000` (anon sin nada), `20270507600000` (default ACL de `authenticated`), `20270522000000` + `lote108_vector_sin_execute_anon.test.sql` (118 rutinas de `vector`, medidas antes de la migración) |
+| MSF-670 TRUNCATE/TRIGGER/REFERENCES y pgvector en `public` | Los privilegios de tablas ya estaban resueltos; **este lote** deja la parte de pgvector lista, pero **PARCIAL**: solo la puede aplicar `supabase_admin` (ver abajo) | `20270304100000` (anon sin nada), `20270507600000` (default ACL de `authenticated`), `20270522000000` + `lote108_vector_sin_execute_anon.test.sql` (118 rutinas de `vector`, medidas antes de la migración) |
 | MSF-737 RLS de comprobantes/RMA por nivel de Ventas en cada empresa | Ya resuelto | `20270507270000_ventas_lectura_por_empresa_una_vez.sql`, `lote42_rls_ventas_nivel_por_empresa.test.sql` |
 | MSF-649 JWT y contraseña por defecto | Cubierto por #1238 (generador de secretos, detector de valores por defecto en el preflight, runbook de rotación). Rotar en DEV/STG/PRD es del servidor | `docs/endurecimiento-infra.md` (en #1238) |
 | MSF-705 Kestra/Superset/Nango con credenciales por defecto | Cubierto por #1238 (`${VAR:?}` en el overlay estricto y guard `verificar-compose-credenciales`). El overlay de Superset ya existía | `infra/superset/compose.estricto.yaml` |
@@ -49,7 +49,9 @@ Sin hallazgos bloqueantes abiertos en el código. Quedan pasos que solo puede ej
 
 ### Superficie de `vector` en `public` (MSF-670)
 
-`anon` ejecutaba 118 rutinas de la extensión `vector` como `/rpc/...` por el EXECUTE de PUBLIC. La migración `20270522000000` revoca EXECUTE a PUBLIC y `anon` sobre cada rutina que pertenece a la extensión y lo concede a `authenticated` y `service_role`; se aplicó dos veces sobre una base con la extensión y el recuento de rutinas ejecutables por anon pasó de 118 a 0. Es reaplicable y omite con un aviso una rutina de la que el rol no sea dueño.
+`anon` ejecutaba 118 rutinas de la extensión `vector` como `/rpc/...` por el EXECUTE de PUBLIC. La migración `20270522000000` revoca EXECUTE a PUBLIC y `anon` sobre cada rutina que pertenece a la extensión y lo concede a `authenticated` y `service_role`; se aplicó dos veces sobre una base con la extensión y el recuento de rutinas ejecutables por anon pasó de 118 a 0. Es reaplicable.
+
+**Límite descubierto en el CI:** en la imagen de Supabase las 118 rutinas pertenecen a `supabase_admin` y `postgres` (el rol que migra) no es miembro de ese rol; un `REVOKE` sin ser dueño no falla, solo avisa y no cambia nada. Por eso la migración detecta a qué rutinas no llega y emite un `WARNING` en vez de fingir, y el pgTAP salta (con la razón) las dos pruebas de revocación cuando el rol que corre no alcanza al dueño; las exige completas donde sí alcanza (superusuario o `supabase_admin`). Aplicarlo de verdad es un paso de servidor: ver «Pasos que no se ejecutaron».
 
 **Decisión tomada (delegada):** no mover `vector` al esquema `extensions`. Alternativa descartada: hay columnas e índices HNSW de `vector` en tablas de la app y funciones con `search_path = ''` que escriben `public.vector` y `OPERATOR(public.<=>)`; mover el esquema obliga a reescribirlas y un error rompe la búsqueda documental. El efecto de seguridad (anon sin la superficie) es el mismo. Reabrir solo con una ventana de migración.
 
@@ -81,13 +83,13 @@ Nada de lo siguiente se ejecutó desde el repo; requiere a una persona con acces
 1. Mergear #1238 y seguir su runbook (aplicar la migración de ACL en el DEV, firewall, rotación de secretos, variables de `VPS_DEPLOY_ENV`).
 2. Tras desplegar este lote, rotar `SUPERSET_ADMIN_PASSWORD` y `SUPERSET_GUEST_TOKEN_PASSWORD` **junto con** el valor de la Edge Function y correr `superset-init` (el compose ya alinea las contraseñas).
 3. Descargar un CSV desde un Superset real y correr `node infra/superset/verificar-csv-superset.mjs <archivo.csv> --celda "=1+1"` (MSF-761, punto 1 y 2).
-4. En el DEV, comprobar que la migración `20270522000000` quedó aplicada de verdad (la deriva «aplicada-manual» de MSF-653 ya ocurrió una vez): `select count(*) from pg_proc p join pg_depend d on d.objid = p.oid and d.deptype = 'e' where has_function_privilege('anon', p.oid, 'execute') and d.refobjid = (select oid from pg_extension where extname = 'vector')` debe dar 0.
+4. **MSF-670 (pgvector)**: correr el mismo archivo de la migración con el rol dueño, en cada entorno (DEV, STG, PRD): `docker exec -i <contenedor-db> psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -1 < supabase/migrations/20270522000000_extension_vector_sin_execute_anon.sql` (idempotente). Después comprobar (la deriva «aplicada-manual» de MSF-653 ya ocurrió una vez): `select count(*) from pg_proc p join pg_depend d on d.objid = p.oid and d.deptype = 'e' where has_function_privilege('anon', p.oid, 'execute') and d.refobjid = (select oid from pg_extension where extname = 'vector')` debe dar 0.
 
 ## Revisión de superficies
 
 | Superficie | Control | Verificación |
 |---|---|---|
-| Rutinas de `vector` en `public` | Sin EXECUTE para PUBLIC ni `anon`; `authenticated` y `service_role` conservan | `lote108_vector_sin_execute_anon.test.sql` |
+| Rutinas de `vector` en `public` | Sin EXECUTE para PUBLIC ni `anon` donde se aplique con el rol dueño; en el pgTAP del CI se salta si el rol no alcanza al dueño; `authenticated` y `service_role` conservan | `lote108_vector_sin_execute_anon.test.sql` |
 | Cuenta administradora y de servicio de Superset | Contraseña alineada con el entorno en cada init; falla cerrada si no se puede crear | `asegurar_cuentas.test.py` |
 | Deploy de infraestructura | Sin `SUPERSET_URL` el deploy falla; no omite en verde | `deploy-infraestructura-vps.yml` |
 | Guest token del tablero | Renovación pidiendo un token nuevo a `emitir-acceso-reporte` (que revalida el acceso); sin intervalo huérfano | `ReporteEmbebido.test.tsx` |

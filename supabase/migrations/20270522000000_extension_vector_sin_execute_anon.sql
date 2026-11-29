@@ -13,6 +13,11 @@
 -- Qué hace: para cada rutina que pertenece a la extensión `vector` (dependencia de tipo `e`), revoca EXECUTE a PUBLIC y `anon` y lo
 -- concede a `authenticated` y `service_role`. Si el rol que migra no es el dueño de alguna rutina (extensión creada por otro rol),
 -- esa rutina se omite con un aviso en vez de cortar la migración. Si `vector` no está instalada, no hace nada.
+-- LÍMITE (descubierto en el CI): en la imagen de Supabase las rutinas de `vector` pertenecen a `supabase_admin` y `postgres` no es miembro de
+-- ese rol, así que desde la migración el `revoke` no se puede hacer (un REVOKE sin ser dueño solo emite un aviso). La migración lo detecta
+-- y avisa con un WARNING en vez de fingir que lo hizo. Para aplicarlo de verdad hay que correr ESTE MISMO archivo con el rol dueño:
+--   docker exec -i <contenedor-db> psql -U supabase_admin -d postgres -v ON_ERROR_STOP=1 -1 < supabase/migrations/20270522000000_extension_vector_sin_execute_anon.sql
+-- (idempotente; ver docs/revision-seguridad-lote-108.md).
 -- Reaplicable: revocar lo ya revocado no cambia nada. Sin tablas ni datos.
 -- Cubierto por el pgTAP `lote108_vector_sin_execute_anon.test.sql`.
 --
