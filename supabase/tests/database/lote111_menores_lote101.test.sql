@@ -2,7 +2,7 @@
 -- del vencimiento periódico de ZIP (B2).
 begin;
 
-select plan(31);
+select plan(32);
 
 -- B4: el `siguiente` de la exportación total serializa la clave primaria como JSON y el worker la lee con JSON.parse: una PK bigint o
 -- numeric perdería precisión. Hoy ninguna tabla de la lista blanca la tiene; esta aserción obliga a decidirlo antes de sumar una.
@@ -29,7 +29,9 @@ insert into organizaciones (id, nombre) values
   ('b1000000-0000-4000-8000-000000000001', 'Org A'),
   ('b2000000-0000-4000-8000-000000000002', 'Org B'),
   ('b3000000-0000-4000-8000-000000000003', 'Org C futura'),
-  ('b4000000-0000-4000-8000-000000000004', 'Org D');
+  ('b4000000-0000-4000-8000-000000000004', 'Org D'),
+  ('b5000000-0000-4000-8000-000000000005', 'Org E'),
+  ('b6000000-0000-4000-8000-000000000006', 'Org F');
 
 -- A: 40 pendientes vencidos; B: 2; C: solo reintentos a futuro (no deben estorbar ni entrar); D: 1 ya reclamado (no pendiente).
 insert into public.cola_eventos (organizacion_id, tipo, clave_idempotencia, carga, created_at, proximo_intento_en)
@@ -85,23 +87,29 @@ select is((select count(*)::int from private.organizaciones_servidor_vencimiento
 insert into sistemas_externos (id, descripcion) values ('historial-ventas', 'Historial de ventas') on conflict (id) do nothing;
 insert into public.conexiones (organizacion_id, sistema_externo, credencial_vault_id)
 select o, 'historial-ventas', gen_random_uuid()
-  from unnest(array['b1000000-0000-4000-8000-000000000001', 'b2000000-0000-4000-8000-000000000002', 'b3000000-0000-4000-8000-000000000003', 'b4000000-0000-4000-8000-000000000004']::uuid[]) o;
+  from unnest(array['b1000000-0000-4000-8000-000000000001', 'b2000000-0000-4000-8000-000000000002', 'b3000000-0000-4000-8000-000000000003', 'b4000000-0000-4000-8000-000000000004', 'b5000000-0000-4000-8000-000000000005', 'b6000000-0000-4000-8000-000000000006']::uuid[]) o;
+-- 6 organizaciones en 5 servidores: srv-1 (b1 y b2: duplicado), srv-2 (b3), srv-3 (b4), srv-4 (b5), srv-5 (b6).
 insert into public.procesos_masivos (organizacion_id, tipo, funcionalidad, nombre, creado_en) values
-  ('b1000000-0000-4000-8000-000000000001', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '4 day'),
-  ('b2000000-0000-4000-8000-000000000002', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '3 day'),
+  ('b1000000-0000-4000-8000-000000000001', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '12 hour'),
+  ('b2000000-0000-4000-8000-000000000002', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '14 hour'),
+  ('b4000000-0000-4000-8000-000000000004', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '1 day'),
   ('b3000000-0000-4000-8000-000000000003', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '2 day'),
-  ('b4000000-0000-4000-8000-000000000004', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '1 day');
+  ('b5000000-0000-4000-8000-000000000005', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '5 day'),
+  ('b6000000-0000-4000-8000-000000000006', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '6 day');
 select is((select count(*)::int from private.organizaciones_servidor_vencimiento_exportacion()), 0,
   'con conexión pero sin servidor aprovisionado no se elige (datos_despacho_conexion fallaría)');
 insert into public.servidores_organizacion (organizacion_id, host, usuario_ssh, credencial_ssh_vault_id, rol_db, credencial_db_vault_id) values
   ('b1000000-0000-4000-8000-000000000001', 'srv-1.test', 'ssh', gen_random_uuid(), 'worker_zz1', gen_random_uuid()),
   ('b2000000-0000-4000-8000-000000000002', 'srv-1.test', 'ssh', gen_random_uuid(), 'worker_zz2', gen_random_uuid()),
   ('b3000000-0000-4000-8000-000000000003', 'srv-2.test', 'ssh', gen_random_uuid(), 'worker_zz3', gen_random_uuid()),
-  ('b4000000-0000-4000-8000-000000000004', 'srv-3.test', 'ssh', gen_random_uuid(), 'worker_zz4', gen_random_uuid());
+  ('b4000000-0000-4000-8000-000000000004', 'srv-3.test', 'ssh', gen_random_uuid(), 'worker_zz4', gen_random_uuid()),
+  ('b5000000-0000-4000-8000-000000000005', 'srv-4.test', 'ssh', gen_random_uuid(), 'worker_zz5', gen_random_uuid()),
+  ('b6000000-0000-4000-8000-000000000006', 'srv-5.test', 'ssh', gen_random_uuid(), 'worker_zz6', gen_random_uuid());
 select results_eq(
   $q$ select o from private.organizaciones_servidor_vencimiento_exportacion() o $q$,
-  $q$ values ('b4000000-0000-4000-8000-000000000004'::uuid), ('b3000000-0000-4000-8000-000000000003'), ('b2000000-0000-4000-8000-000000000002') $q$,
-  'hasta 3 organizaciones de servidores distintos, la más reciente de cada servidor (b1 comparte servidor con b2 y no entra)');
+  $q$ values ('b1000000-0000-4000-8000-000000000001'::uuid), ('b4000000-0000-4000-8000-000000000004'), ('b3000000-0000-4000-8000-000000000003') $q$,
+  'con 5 servidores devuelve exactamente 3, la solicitud más reciente de cada servidor (b2 duplica el servidor de b1 y no entra aunque sea más nueva que b3)');
+select is((select count(*)::int from private.organizaciones_servidor_vencimiento_exportacion()), 3, 'el tope es 3 aunque haya 5 servidores');
 select ok(
   has_function_privilege('kestra_orquestacion', 'private.organizaciones_servidor_vencimiento_exportacion()', 'execute')
   and not has_function_privilege('authenticated', 'private.organizaciones_servidor_vencimiento_exportacion()', 'execute')

@@ -167,7 +167,7 @@
     "test:kestra:reintentos:e2e": "node infra/kestra/validar-reintentos-e2e.mjs",
     "test:kestra:conexion-trabada:e2e": "node infra/kestra/validar-conexion-trabada-e2e.mjs",
     "test:kestra:despachador-programado": "node --test infra/kestra/validar-despachador-programado.test.mjs",
-    "test:orden-despliegue": "node --test scripts/orden-despliegue-lote101.test.mjs",
+    "test:orden-despliegue": "node --test scripts/orden-despliegue-lote101.test.mjs scripts/reclamo-concurrente-guarda.test.mjs",
     "test:kestra:exportar-organizacion": "node --test infra/kestra/flows/exportar-organizacion.test.mjs",
     "test:kestra:comprobantes": "node --test infra/kestra/flows/comprobantes-documentos.test.mjs infra/kestra/flows/comprobantes-correo.test.mjs",
     "test:kestra:reparaciones-aviso": "node --test infra/kestra/flows/reparaciones-aviso-correo.test.mjs",

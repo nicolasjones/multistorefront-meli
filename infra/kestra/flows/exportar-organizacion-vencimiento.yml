@@ -31,8 +31,9 @@ tasks:
     type: io.kestra.plugin.core.flow.ForEach
     values: "{{ outputs.elegir_servidores.rows }}"
     concurrencyLimit: 1
-    # La purga es idempotente y el bucket es único: basta que UN servidor responda. Un servidor caído deja la tarea en WARNING
-    # (visible en Kestra) y se sigue con el siguiente; si no hay ningún servidor la lista está vacía y no hay nada que purgar.
+    # La purga es idempotente y el bucket es único: basta que UN servidor responda. NO se corta al primer éxito: la purga corre en los
+    # (hasta 3) servidores cada día (solo costo, sin efecto doble; así un servidor caído se nota cada día en vez de esconderse tras otro). Un servidor caído deja la tarea en WARNING
+    # y se sigue con el siguiente; si ninguno purga, o hay una falla de seguridad, las tareas finales fallan el flow. Sin servidores: nada que purgar.
     allowFailure: true
     tasks:
       - id: procesar
@@ -55,26 +56,22 @@ tasks:
             username: "{{ outputs.resolver_conexion[parent.taskrun.value].row.usuario_ssh }}"
             authMethod: PUBLIC_KEY
             privateKey: "{{ secret('ORQUESTACION_SSH_PRIVATE_KEY') }}"
-            # Peor caso por servidor: 2 intentos x 10 min. El vigilante (8 min) detiene el contenedor ANTES de que SSH corte la
-            # sesión, así un cuelgue de Storage no deja un contenedor vivo con nombre ocupado. Además cada llamada del worker a
-            # Storage tiene timeout propio de 60 s.
+            # Peor caso por servidor: 10 min. El vigilante (8 min) detiene el contenedor ANTES de que SSH corte la sesión, así un
+            # cuelgue de Storage no deja un contenedor vivo con nombre ocupado. Además cada llamada del worker a Storage tiene timeout
+            # propio de 60 s. Sin `retry`: el script termina SIEMPRE en 0 y publica `resultado` (OK, FALLO o SEGURIDAD); el reintento es
+            # el siguiente servidor de la lista y la corrida del día siguiente. Una falla de conexión SSH sí falla la tarea (sin `resultado`).
             timeout: PT10M
-            retry:
-              type: exponential
-              maxAttempts: 2
-              interval: PT30S
-              maxInterval: PT2M
             commands:
               - |
+                emitir() { printf '::{"outputs":{"resultado":"%s"}}::\n' "$1"; }
                 IMAGEN_WORKER="{{ envs.exportar_organizacion_imagen }}"
-                printf '%s' "$IMAGEN_WORKER" | grep -Eq '^local/|@sha256:[0-9a-f]{64}$|:[0-9a-f]{40}$' || { echo "La imagen del worker debe ir por digest (@sha256:...) o por tag de commit, no por un tag mutable: $IMAGEN_WORKER" >&2; exit 64; }
-              - docker image inspect {{ envs.exportar_organizacion_imagen }} >/dev/null 2>&1 || docker pull {{ envs.exportar_organizacion_imagen }}
-              - |
+                printf '%s' "$IMAGEN_WORKER" | grep -Eq '^local/|@sha256:[0-9a-f]{64}$|:[0-9a-f]{40}$' || { echo "La imagen del worker debe ir por digest (@sha256:...) o por tag de commit, no por un tag mutable: $IMAGEN_WORKER" >&2; emitir SEGURIDAD; exit 0; }
+                docker image inspect {{ envs.exportar_organizacion_imagen }} >/dev/null 2>&1 || docker pull {{ envs.exportar_organizacion_imagen }} || { echo 'No se pudo obtener la imagen del worker' >&2; emitir FALLO; exit 0; }
                 set -a
                 . /opt/automation-platform/worker.env
                 set +a
                 WORKER_NETWORK_ESPERADA="worker-egress-historial-ventas"
-                [ "$WORKER_NETWORK" = "$WORKER_NETWORK_ESPERADA" ] || { echo 'Red de egress no autorizada' >&2; exit 64; }
+                [ "$WORKER_NETWORK" = "$WORKER_NETWORK_ESPERADA" ] || { echo 'Red de egress no autorizada' >&2; emitir SEGURIDAD; exit 0; }
                 CONTENEDOR="exportar-org-vencimiento"
                 # La purga es idempotente: un contenedor previo con este nombre es un intento colgado (el timeout de SSH no mata lo
                 # remoto). Se elimina en vez de fallar por nombre duplicado en cada reintento y cada corrida diaria.
@@ -99,7 +96,20 @@ tasks:
                   {{ envs.exportar_organizacion_imagen }} || WORKER_RC=$?
                 pkill -P "$VIGILANTE" 2>/dev/null || true
                 kill "$VIGILANTE" 2>/dev/null || true
-                exit "$WORKER_RC"
+                if [ "$WORKER_RC" -eq 0 ]; then emitir OK; else echo "El worker de vencimiento terminó con código $WORKER_RC" >&2; emitir FALLO; fi
+                exit 0
+  # El ForEach tolera la falla de un servidor (`allowFailure`), pero el flow NO puede terminar en WARNING sin haber purgado nada:
+  # esos ZIP llevan datos personales. Estas dos tareas hacen FALLAR el flow (y por tanto avisar a soporte por `errors:`) si
+  # (a) ningún servidor terminó con `resultado: OK`, o (b) algún servidor informó SEGURIDAD (imagen mutable o red de egress no
+  # autorizada), aunque otro haya tenido éxito: una falla de seguridad no se tapa con un éxito vecino.
+  - id: fallar_si_ninguno_purgo
+    type: io.kestra.plugin.core.execution.Fail
+    condition: "{{ (outputs.elegir_servidores.size ?? 0) > 0 and ((outputs.purgar_ssh ?? {}) | jq('[.[] | select(.vars.resultado == \"OK\")] | length') | first ?? 0) == 0 }}"
+    errorMessage: "Ningún servidor pudo purgar los ZIP de exportación vencidos"
+  - id: fallar_si_egress_no_autorizado
+    type: io.kestra.plugin.core.execution.Fail
+    condition: "{{ ((outputs.purgar_ssh ?? {}) | jq('[.[] | select(.vars.resultado == \"SEGURIDAD\")] | length') | first ?? 0) > 0 }}"
+    errorMessage: "Un servidor informó imagen mutable o red de egress no autorizada en la purga de ZIP vencidos"
 # MSF-709: un fallo del flow avisa al soporte.
 errors:
   - id: avisar_fallo

@@ -54,5 +54,32 @@ test('el vencimiento no puede quedar bloqueado por un cuelgue: vigilante, limpie
   assert.match(c, /pkill -P "\$VIGILANTE"/);
   assert.match(c, /type: io\.kestra\.plugin\.core\.flow\.ForEach/, 'prueba más de un servidor');
   assert.match(c, /allowFailure: true/);
-  assert.match(c, /exit "\$WORKER_RC"/);
+  assert.doesNotMatch(c, /exit "\$WORKER_RC"/, 'el script publica resultado y termina en 0: lo decide el flow');
+});
+
+test('si ningún servidor purga, o uno informa seguridad, el flow FALLA y avisa a soporte (N1)', async () => {
+  const c = await leer('exportar-organizacion-vencimiento.yml');
+  const ssh = /id: purgar_ssh[\s\S]*?(?=\n  - id: fallar_si_ninguno_purgo)/.exec(c)?.[0] ?? '';
+  assert.ok(ssh, 'falta la tarea purgar_ssh');
+  // El script publica un resultado por cada camino y la seguridad no queda como exit 64 silencioso.
+  for (const r of ['OK', 'FALLO', 'SEGURIDAD']) assert.match(ssh, new RegExp(`emitir ${r}`), `falta emitir ${r}`);
+  assert.match(ssh, /Red de egress no autorizada' >&2; emitir SEGURIDAD; exit 0/);
+  assert.match(ssh, /imagen del worker debe ir por digest[^\n]*emitir SEGURIDAD; exit 0/);
+  assert.doesNotMatch(ssh, /exit 64/);
+  const ninguno = /id: fallar_si_ninguno_purgo[\s\S]*?(?=\n  - id: fallar_si_egress|\nerrors:)/.exec(c)?.[0] ?? '';
+  assert.match(ninguno, /type: io\.kestra\.plugin\.core\.execution\.Fail/);
+  assert.match(ninguno, /resultado == \\"OK\\"/);
+  assert.match(ninguno, /\) == 0/, 'falla cuando la cantidad de OK es 0');
+  const seguridad = /id: fallar_si_egress_no_autorizado[\s\S]*?(?=\nerrors:)/.exec(c)?.[0] ?? '';
+  assert.match(seguridad, /type: io\.kestra\.plugin\.core\.execution\.Fail/);
+  assert.match(seguridad, /resultado == \\"SEGURIDAD\\"/);
+  assert.match(seguridad, /\) > 0/, 'falla si CUALQUIER servidor informó seguridad');
+  // Las tareas finales corren después del ForEach (nivel raíz) y `errors:` existe para avisar.
+  assert.ok(c.indexOf('id: por_servidor') < c.indexOf('id: fallar_si_ninguno_purgo'));
+  assert.match(c, /\nerrors:\n  - id: avisar_fallo/);
+});
+
+test('el comentario del flow explica que la purga corre en todos los servidores cada día (N3)', async () => {
+  const c = await readFile('infra/kestra/flows/exportar-organizacion-vencimiento.yml', 'utf8');
+  assert.match(c, /NO se corta al primer éxito/);
 });
