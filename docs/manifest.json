@@ -721,8 +721,8 @@
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
       "pageHash": "8daa998e3b717da7a2b8fd1fff3e5da43673c03fc0f7f4eb790920e35d94c362",
-      "sourceHash": "4403b1154606c067ce6373c0fce62ee0beb21a179b752c42b777a7f137a8232f",
-      "sourceAt": "2a4d5969e",
+      "sourceHash": "aeb1697443ca72903a1b0f885e8de5d081859a6b36fd257f98abfa51c85ee55f",
+      "sourceAt": "eb7c7d16e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -736,7 +736,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "2a4d5969e"
+      "commit": "eb7c7d16e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -904,7 +904,7 @@
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
       "pageHash": "1a926a5096e25a420b48b45c4ac07b589ed533f181b9b2dfae01d4c754de701b",
-      "sourceHash": "8ba3a89abea87efd102d47e7fa20d835833c702105a5c60dc93d0349c8483670",
+      "sourceHash": "30502468861d09fbbbb36a3d8c5c202c1a3fd0928ddce16b2dd25cfbcb8cbe62",
       "sourceAt": "504d65dde",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
@@ -1560,8 +1560,8 @@
     "docs/newsletter.md": {
       "title": "Tiendas online · Newsletter de la tienda (MSF-468)",
       "pageHash": "3e706368e1547593a29a09188307414ec1402b5f98d431f6e5cebee71cb0829c",
-      "sourceHash": "0d47c1a73d89c7ae02ad35adcf16c37137c76fcbd0f98ca8126fb54062b5680e",
-      "sourceAt": "0854decf7",
+      "sourceHash": "c05ae945e0ba0c61e3dfcfbf9f9f85c114a09e73415a61a8ca2c7e83c0b2721d",
+      "sourceAt": "6ee5f9b73",
       "sources": [
         "scripts/verificar-newsletter-smtp.mjs",
         "apps/web/e2e/tienda-newsletter-envio.e2e.ts",
@@ -1593,7 +1593,7 @@
         "apps/web/src/pages/tienda-publica/rutas/newsletter.confirmar.tsx"
       ],
       "owner": "tecnico",
-      "commit": "0854decf7"
+      "commit": "6ee5f9b73"
     },
     "docs/notificaciones-en-panel.md": {
       "title": "Centro de notificaciones en el panel (MSF-378 · F-NOT-02)",
@@ -1637,21 +1637,23 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "c67761737a7ab35e539c6e52feee2a58c60c7f97dd079624a1c3343e90eda2e8",
-      "sourceHash": "3dfefdccd47ff08aa30f3e47c0e90ec4a259604ff52efc48f636e60274c9034e",
-      "sourceAt": "cdeee3d2f",
+      "pageHash": "d8cb4e04bb9f0d87587e01285a80dcaa7cc7a0322a5b2f133b68a6432b5f20e5",
+      "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
+      "sourceAt": "1a7246061",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
         "infra/superset/superset_config.py",
         "infra/superset/configurar_embebido.py",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
         "infra/superset/importar-dashboards.mjs",
         "infra/superset/datasets-tablero.mjs",
         "infra/superset/verificar-csv-superset.mjs",
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "cdeee3d2f"
+      "commit": "1a7246061"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -3079,6 +3081,34 @@
       ],
       "owner": "tecnico",
       "commit": "da68ec33"
+    },
+    "docs/revision-seguridad-lote-108.md": {
+      "title": "Revisión de seguridad integral del lote 108 (MSF-865, MSF-866, MSF-872, MSF-653, MSF-649, MSF-705)",
+      "pageHash": "fa9c4fbcb1e6d0294efc785a79db24063ba08d35ef61e5a7858f73163518a478",
+      "sourceHash": "b4b51e6375fb9ae672b24bc6b6e08ec931c878f7eb9ea2e798f986e3c3cd7ff7",
+      "sourceAt": "1a7246061",
+      "sources": [
+        "supabase/migrations/20270507150000_activar_version_documento_valida_organizacion.sql",
+        "supabase/migrations/20270507150100_registrar_interes_whatsapp_solo_interna.sql",
+        "supabase/migrations/20270507000300_rls_empresas_rma_comprobantes.sql",
+        "supabase/migrations/20270507270000_ventas_lectura_por_empresa_una_vez.sql",
+        "supabase/migrations/20270304100000_endurecer_privilegios_anon_y_plataforma_ia.sql",
+        "supabase/migrations/20270507600000_acl_por_defecto_authenticated_sin_truncate_references_trigger.sql",
+        "supabase/migrations/20270522000000_extension_vector_sin_execute_anon.sql",
+        "supabase/tests/database/lote108_vector_sin_execute_anon.test.sql",
+        "supabase/verificacion/lab_vector_supabase_admin.sh",
+        "supabase/tests/database/lote42_superficie_global_seguridad.test.sql",
+        "supabase/tests/database/seguridad_global_higiene_base.test.sql",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
+        "infra/superset/asegurar_cuentas.test.py",
+        "infra/superset/verificar-csv-superset.mjs",
+        "infra/superset/compose.yaml",
+        "apps/web/src/components/ReporteEmbebido.tsx",
+        ".github/workflows/deploy-infraestructura-vps.yml"
+      ],
+      "owner": "tecnico",
+      "commit": "1a7246061"
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
@@ -4737,7 +4767,7 @@
       "title": "Newsletter de la tienda (MSF-468)",
       "pageHash": "c580dccc6c860411faba3b0add8cd42a777805205332f8d124247e7622636b40",
       "sourceHash": "074878062e04ebc4a3746cec39b02d63eb7e8c74ef61e9434e0a7d22af875577",
-      "sourceAt": "1dea27c88",
+      "sourceAt": "056192c57",
       "sources": [
         "specs/20270328-100000-newsletter-de-la-tienda",
         "supabase/migrations/20270342000000_newsletter_suscripcion.sql",
@@ -4763,7 +4793,7 @@
         "design/pantallas/Newsletter.inventory.json"
       ],
       "owner": "tecnico",
-      "commit": "1dea27c88"
+      "commit": "056192c57"
     },
     "docs/tecnico/notificaciones-ayuda-y-exportacion-total.md": {
       "title": "Notificaciones, ayuda y exportación total (MSF-224)",

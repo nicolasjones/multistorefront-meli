@@ -11,5 +11,5 @@ RUN . /app/.venv/bin/activate && uv pip install --no-cache psycopg2-binary
 # ahí en vez de fallar, y Superset arranca con IsADirectoryError. El build
 # sí viaja correctamente al daemon remoto (se transmite como contexto), así
 # que hornear estos archivos en la imagen evita el problema de raíz.
-COPY --chown=superset:superset superset_config.py crear_cuenta_servicio_guest_token.py configurar_embebido.py /app/pythonpath/
+COPY --chown=superset:superset superset_config.py asegurar_cuenta_admin.py crear_cuenta_servicio_guest_token.py configurar_embebido.py /app/pythonpath/
 USER superset
