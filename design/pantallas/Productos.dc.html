@@ -106,7 +106,7 @@ h1,h2,h3,p{margin:0;}
   <td class="r num mu">{{it.cost}}</td>
   <td><span class="chip {{it.mTone}}">{{it.mPct}}</span></td>
   <td><span class="row" style="align-items:center;gap:8px;"><b class="num">{{it.stock}}</b><span class="chip {{it.stockTone}}">{{it.stockLabel}}</span></span></td>
-  <td><span class="row" style="gap:4px;"><span class="chip {{it.sjCls}}">SJ</span><span class="chip {{it.mjcCls}}">MJC</span><span class="chip {{it.mlCls}}">ML</span></span></td>
+  <td><span class="row" style="gap:4px;"><span class="chip {{it.sjCls}}">SJ</span><span class="chip {{it.mjcCls}}">MJC</span></span></td>
   <td><span class="chip {{it.actCls}}">{{it.actLabel}}</span></td>
   <td class="r"><a class="ib" href="ProductoEditar.dc.html" aria-label="Editar"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75zM5.92 19H5v-.92l9.06-9.06.92.92zM20.71 5.63l-2.34-2.34c-.2-.2-.45-.29-.71-.29s-.51.1-.7.29l-1.83 1.83 3.75 3.75 1.83-1.83c.39-.39.39-1.02 0-1.41"></path></svg></a></td>
 </tr>
@@ -139,7 +139,7 @@ class Component extends DCLogic {
     if (s.f === "nostock") rows = rows.filter(r => r.stock === 0);
     if (s.f === "low") rows = rows.filter(r => r.stockLabel === "Stock bajo");
     if (s.f === "inactive") rows = rows.filter(r => !r.active);
-    rows = rows.map(r => ({ ...r, cat: s.cmap[r.sku] || CATMAP[r.sku] || r.cat, dest: !!s.dest[r.sku], sel: s.sel.includes(r.sku) ? "on" : "", toggle: () => set({ sel: s.sel.includes(r.sku) ? s.sel.filter(x => x !== r.sku) : s.sel.concat(r.sku) }), noImg: !r.hasImg, sjCls: r.sj ? "p" : "o", mjcCls: r.mjc ? "p" : "o", mlCls: r.ml ? "p" : "o", actCls: r.active ? "ok" : "n", actLabel: r.active ? "Activo" : "Inactivo" }));
+    rows = rows.map(r => ({ ...r, cat: s.cmap[r.sku] || CATMAP[r.sku] || r.cat, dest: !!s.dest[r.sku], sel: s.sel.includes(r.sku) ? "on" : "", toggle: () => set({ sel: s.sel.includes(r.sku) ? s.sel.filter(x => x !== r.sku) : s.sel.concat(r.sku) }), noImg: !r.hasImg, sjCls: r.sj ? "p" : "o", mjcCls: r.mjc ? "p" : "o", actCls: r.active ? "ok" : "n", actLabel: r.active ? "Activo" : "Inactivo" }));
     const catOpts = [["", 0, "Todas las categorías"]].concat(CATP.map(c => [c[0], c[1], c[0].split(" > ").pop()])).map(o => ({ label: o[2], st: "padding-left:" + (10 + o[1] * 18) + "px;" + (s.cat === o[0] ? "font-weight:700;background:#F3F6FE;" : ""), pick: () => set({ cat: o[0], catOpen: false }) }));
     const nSel = s.sel.length; const allSel = rows.length > 0 && rows.every(r => r.sel === "on");
     const COLS = ["SKU", "Nombre", "Categoría", "Precio", "Costo", "Stock", "Visible en", "Estado", "Código de barras", "Proveedor"];
