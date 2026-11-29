@@ -5,7 +5,7 @@ import { ANCHOS_TIENDA, fijarAncho } from '../../../test/ancho'
 import { violacionesAxe } from '../../../test/axe'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), schema: vi.fn(), sesionActivaEnTienda: vi.fn(), onAuthStateChange: vi.fn() }))
-vi.mock('../../../lib/supabaseTienda', () => ({ supabaseClient: { schema: mocks.schema, auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
+vi.mock('../../../lib/supabaseTienda', () => ({ suscribirCambiosDeAuth: (callback: (evento: string) => void) => mocks.onAuthStateChange(callback)?.data?.subscription?.unsubscribe ?? (() => undefined), supabaseClient: { schema: mocks.schema, auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
 vi.mock('../../../lib/tiendaCuenta', async (original) => ({ ...(await original<typeof import('../../../lib/tiendaCuenta')>()), sesionActivaEnTienda: mocks.sesionActivaEnTienda }))
 
 import { reiniciarCapacidadOpiniones } from '../../../lib/tiendaOpiniones'

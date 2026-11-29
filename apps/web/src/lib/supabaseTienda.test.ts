@@ -87,11 +87,6 @@ describe('supabaseTienda · visitante sin sesión', () => {
     expect(fetchMock.mock.calls[0][0]).toMatch(/\/storage\/v1\/object\/sign\/productos-imagenes$/)
     expect(JSON.parse(fetchMock.mock.calls[0][1].body)).toEqual({ expiresIn: 3600, paths: ['a/b.jpg', 'c'] })
   })
-
-  it('urlPublicaDeStorage arma la URL pública de un archivo', async () => {
-    const { urlPublicaDeStorage } = await cargar()
-    expect(urlPublicaDeStorage('tienda-identidad', 'e1/logo 1.png')).toMatch(/\/storage\/v1\/object\/public\/tienda-identidad\/e1\/logo%201\.png$/)
-  })
 })
 
 describe('supabaseTienda · con sesión o enlace de Auth', () => {

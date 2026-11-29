@@ -131,11 +131,6 @@ export async function firmarImagenesAnonimo(bucket: string, rutas: string[], seg
   }
 }
 
-/** URL pública de un archivo de un bucket público (lo mismo que `getPublicUrl`, síncrono y sin cliente). */
-export function urlPublicaDeStorage(bucket: string, ruta: string): string {
-  return `${URL_SUPABASE}/storage/v1/object/public/${bucket}/${ruta.split('/').map(encodeURIComponent).join('/')}`
-}
-
 // Atajos sin cliente: devuelven la respuesta o `undefined` si hay que usar el cliente real.
 function atajo(pasos: Paso[]): Promise<unknown> | undefined {
   if (hayQueAtenderSesion()) return undefined

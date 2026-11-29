@@ -6,6 +6,7 @@ import { violacionesAxe } from '../../../test/axe'
 const mocks = vi.hoisted(() => ({ leerPagina: vi.fn(), rpc: vi.fn() }))
 
 // Datos SEO de la tienda (los lee la cabecera compartida de MSF-149).
+vi.mock('../../../lib/urlStorage', () => ({ urlPublicaDeStorage: (_bucket: string, ruta: string) => `https://cdn.test/${ruta}` }))
 vi.mock('../../../lib/supabaseTienda', () => ({
   supabaseClient: {
     schema: () => ({ rpc: mocks.rpc }),

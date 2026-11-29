@@ -1,4 +1,5 @@
-import { supabaseClient, urlPublicaDeStorage } from './supabaseTienda'
+import { supabaseClient } from './supabaseTienda'
+import { urlPublicaDeStorage } from './urlStorage'
 import { optimizarImagen } from './optimizarImagen'
 import { guardarBorrador, obtenerBorrador, rutasSinReferencia } from './tiendaBorrador'
 import { ESTILOS_HEROE, ESTILO_HEROE_POR_DEFECTO, type EstiloHeroe } from '../tema/temaTienda'

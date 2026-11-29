@@ -14,8 +14,9 @@ vi.mock('../../lib/tiendaFicha', async (importOriginal) => ({
 vi.mock('../../lib/imagenProducto', () => ({ urlsImagenesProducto: mocks.firmar }))
 // El cliente de Supabase shared: la ficha lee el contacto de la tienda para el botón de WhatsApp
 // (F-TDA-14). Se intercepta para no salir a la red desde el test.
+vi.mock('../../lib/urlStorage', () => ({ urlPublicaDeStorage: (_bucket: string, ruta: string) => `https://cdn.test/${ruta}` }))
 vi.mock('../../lib/supabaseTienda', () => ({
-  supabaseClient: {
+  suscribirCambiosDeAuth: (callback: (evento: string) => void) => mocks.onAuthStateChange(callback)?.data?.subscription?.unsubscribe ?? (() => undefined), supabaseClient: {
     schema: () => ({ rpc: mocks.rpc }),
     auth: { getSession: mocks.getSession, onAuthStateChange: mocks.onAuthStateChange },
     storage: { from: () => ({ getPublicUrl: (ruta: string) => ({ data: { publicUrl: `https://cdn.test/${ruta}` } }) }) },
