@@ -188,7 +188,7 @@ describe('ReporteEmbebido', () => {
     })
     vi.mocked(embedDashboard).mockResolvedValue({ getScrollSize } as never)
     const setIntervalEspia = vi.spyOn(globalThis, 'setInterval')
-    
+
     const { unmount } = render(<ReporteEmbebido reporteId="reporte-1" />)
     desmontar = unmount
     await waitFor(() => expect(getScrollSize).toHaveBeenCalledTimes(1))

@@ -9,7 +9,7 @@
 -- Donde el rol que corre sí alcanza al dueño (base descartable con superusuario, o un entorno con `supabase_admin`), se exigen por completo.
 begin;
 
-select plan(5);
+select plan(9);
 
 
 create temp table rutinas_vector on commit drop as
@@ -54,6 +54,26 @@ select is(
   (select count(*) from rutinas_vector where not has_function_privilege('service_role', oid, 'execute'))::int, 0,
   'service_role conserva EXECUTE sobre las rutinas de vector'
 );
+
+-- Después de revocar, la búsqueda documental sigue funcionando: una SECURITY DEFINER del dueño que usa el tipo, el operador y la función de
+-- distancia de vector (como private.buscar_fragmentos) y un insert con cast `::vector(3)` hechos por authenticated y service_role.
+-- Estas pruebas corren SIEMPRE (también donde las anteriores se saltan): sin la migración o con ella, nada de vector se rompe.
+create function private.t108_distancia() returns float8
+language sql security definer set search_path = ''
+as $f$ select ((('[1,2,3]'::public.vector(3)) operator(public.<=>) ('[1,2,4]'::public.vector(3)))::float8 + public.cosine_distance('[1,2,3]'::public.vector(3), '[1,2,4]'::public.vector(3))::float8) $f$;
+grant usage on schema private to authenticated, service_role;
+grant execute on function private.t108_distancia() to authenticated, service_role;
+create table public.t108_v (e public.vector(3));
+grant insert, select on public.t108_v to authenticated, service_role;
+
+set local role authenticated;
+select lives_ok($$select private.t108_distancia()$$, 'authenticated ejecuta una SECURITY DEFINER que usa operadores y funciones de vector');
+select lives_ok($$insert into public.t108_v values ('[1,2,3]'::public.vector(3))$$, 'authenticated inserta con cast ::vector(3)');
+reset role;
+set local role service_role;
+select lives_ok($$select private.t108_distancia()$$, 'service_role ejecuta una SECURITY DEFINER que usa operadores y funciones de vector');
+select lives_ok($$insert into public.t108_v values ('[1,2,3]'::public.vector(3))$$, 'service_role inserta con cast ::vector(3)');
+reset role;
 
 select * from finish();
 rollback;
