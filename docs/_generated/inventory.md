@@ -2,11 +2,11 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **278**
-- Tablas en migraciones: **217**
-- Variables de entorno: **114**
+- Rutas del panel: **279**
+- Tablas en migraciones: **219**
+- Variables de entorno: **112**
 - Specs: **160**
-- Páginas de documentación: **350**
+- Páginas de documentación: **349**
 
 ## Rutas del panel
 
@@ -103,6 +103,7 @@
 - `/inicio`
 - `/inicio/AccesosDirectos`
 - `/inicio/AlertasInicio`
+- `/inicio/ModoOscuroInicio`
 - `/inicio/TarjetaConsultas`
 - `/inicio/TarjetaDolar`
 - `/inicio/TarjetaEmpresas`
@@ -442,9 +443,11 @@
 - `private.clientes_exportaciones_ventana`
 - `private.correo_proveedor_envios`
 - `private.cupo_publico_ip`
+- `private.exportacion_total_columnas`
 - `private.exportaciones_actividad`
 - `private.ia_cupo_uso`
 - `private.newsletter_imagenes`
+- `private.uso_indices_acumulado`
 - `programacion_ejecucion`
 - `public.alertas_monitoreo`
 - `public.api_claves`
@@ -519,7 +522,7 @@
 - `EVIDENCIA_VISUAL`
 - `EXPORTAR_COMPROBANTES_IMAGEN`
 - `EXPORTAR_ORGANIZACION_IMAGEN`
-- `GH_RUNNER_PAT_FILE`
+- `GH_RUNNER_PAT`
 - `GLITCHTIP_DB_PASSWORD`
 - `GLITCHTIP_PORT`
 - `GLITCHTIP_SECRET_KEY`
@@ -581,13 +584,11 @@
 - `RESPALDOS_STORAGE_SECRET_ACCESS_KEY`
 - `RESPALDOS_VERIFICAR_TABLAS`
 - `RUNNER_CPU_LIMIT`
-- `RUNNER_JOBS_SUBNET_DEPLOY`
-- `RUNNER_JOBS_SUBNET_PR`
 - `RUNNER_MEMORY_LIMIT`
 - `RUNNER_PIDS_LIMIT`
 - `RUNNER_PNPM_NETWORK_CONCURRENCY`
+- `RUNNER_PNPM_STORE_VOLUME`
 - `RUNNER_REPLICAS`
-- `RUNNER_RUNTIME`
 - `SECRET_ORQUESTACION_SSH_PRIVATE_KEY`
 - `SOPORTE_CORREO`
 - `SUPABASE_ANALYTICS_PORT`
