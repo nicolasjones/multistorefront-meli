@@ -74,7 +74,7 @@ test("fuentes con .. o absolutas se rechazan aunque existan", () => {
 });
 test("normalizarFuente colapsa ./ y // y rechaza lo que sale de la raíz", () => {
   assert.equal(normalizarFuente("./apps/web/src//a.tsx"), "apps/web/src/a.tsx");
-  assert.equal(normalizarFuente("apps/web/src/x/../a.tsx"), "apps/web/src/a.tsx");
+  assert.equal(normalizarFuente("apps/web/src/x/../a.tsx"), null);
   assert.equal(normalizarFuente("apps/web/src/"), "apps/web/src");
   for (const s of ["..", "a/../../b", "", "  ", "/x"]) assert.equal(normalizarFuente(s), null, s);
 });

@@ -81,6 +81,7 @@ export function limpiarValor(v) {
 export function normalizarFuente(s) {
   const limpia = String(s ?? "").trim();
   if (!limpia || limpia.startsWith("/") || limpia.includes("\\") || /^[A-Za-z]:/.test(limpia)) return null;
+  if (limpia.split("/").includes("..")) return null; // ni siquiera si vuelve a quedar dentro del repo
   const n = path.posix.normalize(limpia).replace(/\/+$/, "");
   if (n === ".." || n.startsWith("../") || n === "") return null;
   return n;
