@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabaseClient } from '../../../lib/supabase'
+import { supabaseClient } from '../../../lib/supabaseTienda'
 import { normalizarNumero } from '../../../lib/whatsapp'
 
 // F-TDA-14 (MSF-433): contacto de la tienda para el botón «Consultar por WhatsApp» (FR-020, FR-021).

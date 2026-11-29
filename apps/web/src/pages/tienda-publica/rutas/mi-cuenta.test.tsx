@@ -14,7 +14,7 @@ const mocks = vi.hoisted(() => ({
   onAuthStateChange: vi.fn(),
 }))
 
-vi.mock('../../../lib/supabase', () => ({ supabaseClient: { schema: mocks.schema, auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
+vi.mock('../../../lib/supabaseTienda', () => ({ suscribirCambiosDeAuth: (callback: (evento: string) => void) => mocks.onAuthStateChange(callback)?.data?.subscription?.unsubscribe ?? (() => undefined), supabaseClient: { schema: mocks.schema, auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
 vi.mock('../../../lib/imagenProducto', () => ({ urlsImagenesProducto: mocks.firmar }))
 vi.mock('../../../lib/tiendaCapacidades', async (original) => ({ ...(await original<typeof import('../../../lib/tiendaCapacidades')>()), leerCapacidadesTienda: mocks.leerCapacidadesTienda }))
 vi.mock('../../../lib/tiendaCuenta', async (original) => ({

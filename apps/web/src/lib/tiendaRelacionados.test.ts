@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 
 const mocks = vi.hoisted(() => ({ rpcPublico: vi.fn(), firmar: vi.fn() }))
 
-vi.mock('./supabase', () => ({
+vi.mock('./supabaseTienda', () => ({
   supabaseClient: { schema: (nombre: string) => ({ rpc: nombre === 'publico' ? mocks.rpcPublico : vi.fn() }) },
 }))
 vi.mock('./imagenProducto', () => ({ urlsImagenesProducto: mocks.firmar }))

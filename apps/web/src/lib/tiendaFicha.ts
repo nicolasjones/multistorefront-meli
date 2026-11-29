@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { esIdValido } from './tiendaListado'
 import { limpiarDescripcionPublica, limpiarTextoPublico } from './tiendaTextos'
 

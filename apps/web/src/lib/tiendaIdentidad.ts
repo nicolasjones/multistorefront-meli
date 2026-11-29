@@ -1,4 +1,5 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
+import { urlPublicaDeStorage } from './urlStorage'
 import { optimizarImagen } from './optimizarImagen'
 import { guardarBorrador, obtenerBorrador, rutasSinReferencia } from './tiendaBorrador'
 import { ESTILOS_HEROE, ESTILO_HEROE_POR_DEFECTO, type EstiloHeroe } from '../tema/temaTienda'
@@ -221,7 +222,7 @@ export function rutaArchivo(organizacionId: string, empresaId: string, clave: Cl
 
 export function urlPublica(ruta: string | null): string | null {
   if (!ruta) return null
-  return supabaseClient.storage.from(BUCKET_IDENTIDAD).getPublicUrl(ruta).data.publicUrl
+  return urlPublicaDeStorage(BUCKET_IDENTIDAD, ruta)
 }
 
 // ---------------------------------------------------------------------------

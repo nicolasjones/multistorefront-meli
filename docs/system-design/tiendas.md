@@ -66,3 +66,5 @@ con outbox, credenciales OAuth gestionadas en Nango, y el mismo stock único
 para evitar sobreventa.
 
 > **Arranque de la tienda pública (MSF-1002):** `main.tsx` llama a `precargarRutaActual` antes de renderizar: pide el chunk de la ruta actual en paralelo con `resolverTienda`, así el camino crítico deja de ser JS de entrada → tienda → chunk de la ruta → datos. Ver `docs/tienda-movil.md`, «LCP».
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

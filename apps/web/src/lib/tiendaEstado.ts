@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-19 (MSF-247): estado «pausada» de la tienda por dominio, para «Volvemos pronto» con la marca
 // de la tienda (D1). Solo se consulta cuando `tienda_por_dominio` no devolvió tienda.

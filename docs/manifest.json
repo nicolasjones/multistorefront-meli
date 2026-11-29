@@ -11,9 +11,9 @@
     },
     "docs/acceso-ingreso.md": {
       "title": "Acceso: ingreso, recuperación y sesión (MSF-119)",
-      "pageHash": "e30e88e59366de0ae30b2e7716243b5830597a3cf4337dd7c706227d6be737c7",
-      "sourceHash": "8123a2ba2ac30cce1726d151de840f84149c94712cd967942a8f1e7e1d50b8b5",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "db4e58e606563e15f5fccb0c16e3cac2768f01b40111f51d7da412daae45d70b",
+      "sourceHash": "59d3f6740458a153c9c88d4749016d82f25e2dbd0ab42a1e659c553b35ff2e0d",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "apps/web/src/pages/login.tsx",
@@ -31,7 +31,7 @@
         "scripts/e2e-acceso.e2e.mjs"
       ],
       "owner": "producto",
-      "commit": "f0b452fd9"
+      "commit": "650059a1b"
     },
     "docs/acceso-soporte.md": {
       "title": "Acceso de soporte auditado (F-OPS-04)",
@@ -722,8 +722,8 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "9f283bdc9f44f691244d0aad46d0dfc63c0570175c61672834b0184144e5b8a7",
-      "sourceHash": "5643519e59673040673c9ade5350df2c7c82fd439c0e231418cf90a236dedd52",
+      "pageHash": "208dade3eb946cd55c362ee16b698d4c22ef37c1e719095c1fd97999a7db3066",
+      "sourceHash": "3deb63038ad30c5297431f527f518a196be734427b66ba31eb7748e7c34998a0",
       "sourceAt": "016a4e02c",
       "sources": [
         "infra/runner",
@@ -1012,9 +1012,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "4f174949dc7c0fcfac3ead922dddfcdf5279af8e17fe355b8ddf40c3a49c3b9e",
-      "sourceHash": "2cbf3191db2d87c6a5843e1203b709ac9758ef6058c094b09ec08e84e37fa5b7",
-      "sourceAt": "6f3f4dc53",
+      "pageHash": "e71302358b7d7bdadad530db8488913d465e78082e53c216e839448d50f91787",
+      "sourceHash": "06bfec2dc99ff98c898376562fde0b15b85b52cf7f81d009d6f0c60f8b727784",
+      "sourceAt": "f0b452fd9",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1030,7 +1030,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "6f3f4dc53"
+      "commit": "f0b452fd9"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1060,9 +1060,9 @@
     },
     "docs/empresas.md": {
       "title": "Empresas: datos generales y estado de la tienda",
-      "pageHash": "95d9bf6a3f30d33be82e40535a70fe6603a46d6e242daac1cbceb53b38833113",
-      "sourceHash": "5d2dd5086fcd0f776060eea51fa278e87af031d8265136e8b1db4bdc3ac53e52",
-      "sourceAt": "0c49705a0",
+      "pageHash": "f39b7208feebe6508cb3e202a8e6190a69522c2cd80ccc9c9bd213bf44b45cab",
+      "sourceHash": "c9dcda012858ad918dda90f1953f623c0a76ebfc85dffbc77b4e0c86223bd6d8",
+      "sourceAt": "0752f25a3",
       "sources": [
         "specs/20261012-140000-empresas",
         "specs/20261015-100000-alta-de-empresas",
@@ -1085,7 +1085,7 @@
         "apps/web/e2e/avisos-acceso.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "0c49705a0"
+      "commit": "0752f25a3"
     },
     "docs/endurecimiento-infra.md": {
       "title": "Endurecimiento de la infraestructura (lote 99)",
@@ -1615,8 +1615,8 @@
     },
     "docs/newsletter.md": {
       "title": "Tiendas online · Newsletter de la tienda (MSF-468)",
-      "pageHash": "779d4a4cb60ef1152f4ea60695106cd77662f357c61f0768dfde3b6ca9498f9e",
-      "sourceHash": "a7888ba38fd2e38e1ed9269e42c115ebef5d54c8db77f38e27261ced01d56122",
+      "pageHash": "b4a4de44a7b488a36e0b084ad280aa78997247b2a354597f0a49776350dd7056",
+      "sourceHash": "9612a29a7a1b10a591caa47372963a5eb2cb00548e446a8edb919f5e2252a191",
       "sourceAt": "6ee5f9b73",
       "sources": [
         "specs/20270328-100000-newsletter-de-la-tienda",
@@ -1691,13 +1691,14 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "d8cb4e04bb9f0d87587e01285a80dcaa7cc7a0322a5b2f133b68a6432b5f20e5",
+      "pageHash": "d24ef02b49326d2ca5452f90346b42b0016ea698d3340021147996dd9f379eab",
       "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
       "sourceAt": "1a7246061",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
         "infra/superset/superset_config.py",
+        "infra/superset/verificar_csv_imagen.py",
         "infra/superset/configurar_embebido.py",
         "infra/superset/asegurar_cuenta_admin.py",
         "infra/superset/crear_cuenta_servicio_guest_token.py",
@@ -1802,15 +1803,15 @@
     },
     "docs/precios-escalas.md": {
       "title": "Escalas de precio por cantidad y tipo de cliente (F-PRE-15 · MSF-220)",
-      "pageHash": "938a5f0ee8c01921f2481dec8918b76753abeec7500d6360578e9efe8308bf0a",
-      "sourceHash": "678031056b81c4a002f6951ec6d9191a20628ddc712ab36f3aae58083cdd2c3d",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "e70d089a2fa8f5c1c8d537e0f22b171a7a5d5b35c9c9101abc3aea5a23b1339d",
+      "sourceHash": "0aaf32f37f4cb65734daff91c2553962884e95e8808cda53ef91f03782e7e14d",
+      "sourceAt": "650059a1b",
       "sources": [
         "apps/web/src/lib/escalas.ts",
         "apps/web/src/lib/tiendaPreciosCliente.ts"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "650059a1b"
     },
     "docs/precios-masivos.md": {
       "title": "Actualización masiva de costos y precios (F-PRE-10 · MSF-436)",
@@ -2102,9 +2103,9 @@
     },
     "docs/producto/cuenta-web-cliente.md": {
       "title": "La cuenta web de un cliente",
-      "pageHash": "f7e64f0fd36f8d4c8af32fa672ea37ea5491b6a068c24c15bb6340049e13eae1",
-      "sourceHash": "cdf9a7b4fa91628c3d7fcc2d74263832660ecb9727bc0717ce2fd49f82e6f429",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "dc25ea77d42351ed1b992693121fc3e29959b459f2872e0c02ada558ad910378",
+      "sourceHash": "57aa21fc8928d720710036d1299a872cfc12d8c7f7e8396f487cdf188ed56b0e",
+      "sourceAt": "650059a1b",
       "sources": [
         "supabase/functions/invitar-cliente",
         "supabase/functions/recuperar-clave-cliente",
@@ -2120,7 +2121,7 @@
         "apps/web/src/pages/tienda-publica/rutas/recuperar-contrasena.tsx"
       ],
       "owner": "producto",
-      "commit": "f0b452fd9"
+      "commit": "650059a1b"
     },
     "docs/producto/gastos.md": {
       "title": "Gastos de cada tienda",
@@ -2604,9 +2605,9 @@
     },
     "docs/producto/tienda-contenido-y-analitica.md": {
       "title": "Páginas propias, medición de visitas y botón Compartir",
-      "pageHash": "9ca200cfef80b9ff1f78e363e674175ac85cadb5eff845bbfae6f7bc33dc9e40",
-      "sourceHash": "da9d91272f3dda3e70de7472bc96a0871c33b7c4404c56509fe0e07464f3f7b5",
-      "sourceAt": "0c49705a0",
+      "pageHash": "43181ab6b4ad62baac33bc08c31232f1a65479d12b91622839520f03f6334f38",
+      "sourceHash": "fb81fa6726aa8f5909841575b8f8a32e397108616d4f7e02d756c715a1df939d",
+      "sourceAt": "650059a1b",
       "sources": [
         "apps/web/src/lib/analiticaTienda.ts",
         "apps/web/src/lib/tiendaAnalitica.ts",
@@ -2622,13 +2623,13 @@
         "apps/web/src/pages/tienda-publica/ficha/BotonCompartir.tsx"
       ],
       "owner": "producto",
-      "commit": "0c49705a0"
+      "commit": "650059a1b"
     },
     "docs/producto/tienda-dominio-e-identidad.md": {
       "title": "Identidad, textos y dirección de la tienda",
-      "pageHash": "dbfe2da846aa72a5d549dd99c62ad7ad4ed78f062694381d2706ea61175c8e79",
-      "sourceHash": "6f2cba61316b7bbd58f483fae5fc61c1d7cde1b59047bc2b26b70ef84405e7ef",
-      "sourceAt": "b208a8779",
+      "pageHash": "e409ae7f33f3a87b08df7937788bf029a00f7f1de272c4a5281c90e4b5996039",
+      "sourceHash": "02401d0565101207cb3ced359f7bf5727dddb3e3621374c70a4defa87ae6c978",
+      "sourceAt": "650059a1b",
       "sources": [
         "apps/web/src/main.tsx",
         "apps/web/src/lib/tienda.ts",
@@ -2644,13 +2645,13 @@
         "apps/web/src/pages/tienda-publica/PaginaTienda.tsx"
       ],
       "owner": "producto",
-      "commit": "b208a8779"
+      "commit": "650059a1b"
     },
     "docs/producto/tienda-dominio-y-publicacion.md": {
       "title": "Dominio, publicación y versiones de la tienda",
-      "pageHash": "e7234a78182362b6453dc1b8a820ae43059b750d958e7f395b6018a47b98f936",
-      "sourceHash": "41599e5b9978c5c0ff25af1e2aa8c931a4c66407cecd07a807bc247f33cf2121",
-      "sourceAt": "0c49705a0",
+      "pageHash": "a307986cd24ade20136b65a48f8bb3fab5adbecd07429e4f300b3ca100db451b",
+      "sourceHash": "4613959c5132ca28e79517dad213216c8dab1f0078feb7c1a7d6067c5784fbf8",
+      "sourceAt": "650059a1b",
       "sources": [
         "supabase/functions/verificar-dominio-tienda/index.ts",
         "supabase/functions/verificar-dominio-tienda/handler.ts",
@@ -2666,7 +2667,7 @@
         "apps/web/src/lib/fuenteTienda.tsx"
       ],
       "owner": "producto",
-      "commit": "0c49705a0"
+      "commit": "650059a1b"
     },
     "docs/producto/tienda-seo-legal-y-estados.md": {
       "title": "Páginas de estado, productos relacionados, Google y datos legales de la tienda",
@@ -2692,9 +2693,9 @@
     },
     "docs/producto/tiendas-online.md": {
       "title": "Las tiendas online de tu negocio",
-      "pageHash": "16abef50db3429d5238892f240e63dc366420e982f764c1a0eeb5f368ee5268d",
-      "sourceHash": "bb05a158103cc2e3cb6849e65818985f4efc9f3ea2f9d5afbc1df5f659aa9cd6",
-      "sourceAt": "0c49705a0",
+      "pageHash": "d54eedf5596582efff308e5c9053fc19b365c1230021d0d754f8f684ead03e9f",
+      "sourceHash": "dc2d998217ab92865c7d1443ae43a94ced14cad9a4b1d69c8a55066676670148",
+      "sourceAt": "650059a1b",
       "sources": [
         "apps/web/src/pages/empresas/tienda",
         "apps/web/src/pages/tienda-publica/index.tsx",
@@ -2702,7 +2703,7 @@
         "apps/web/src/lib/tiendaCatalogo.ts"
       ],
       "owner": "producto",
-      "commit": "0c49705a0"
+      "commit": "650059a1b"
     },
     "docs/producto/usuarios-y-roles.md": {
       "title": "Usuarios y roles: quién puede qué",
@@ -2953,9 +2954,9 @@
     },
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
-      "pageHash": "dbf1edf1b1f18920cada9a3002172336e077c45e248a119e0359f79b125beef1",
-      "sourceHash": "dce2c9e5503212735bda5c9475c34192f01414f6151b5971c27dfdda456a7020",
-      "sourceAt": "6f3f4dc53",
+      "pageHash": "d132dd8bf0f9cdf9d0fcff06e44b017e7f02d08eb702f97c0b0858e357626eb6",
+      "sourceHash": "eb5a192a79dc60874a1b123553d20afc46bbff2527fbc5a306b6f30e713872e8",
+      "sourceAt": "144afdf55",
       "sources": [
         "scripts/tests-afectados.mjs",
         "scripts/tests-afectados.test.mjs",
@@ -2970,7 +2971,7 @@
         ".github/workflows/quality.yml"
       ],
       "owner": "plataforma",
-      "commit": "6f3f4dc53"
+      "commit": "144afdf55"
     },
     "docs/registrar-funcionalidad-desde-migracion.md": {
       "title": "Registrar una funcionalidad desde una migración",
@@ -3210,9 +3211,9 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "ddab19cb16362a85fa1921ff1601c675c0bc44c0fb9333f77c071de4538c1abb",
-      "sourceHash": "ec7a4cd4be0c8937c252d0f1722bcd1faac4c2781562833a063f4210b71bf116",
-      "sourceAt": "46f833ec2",
+      "pageHash": "3b43f0bc641d37577192b222dc29e588c12a4271d513c0699f32666783e37b0c",
+      "sourceHash": "2d900f5aff5b15dad148086c14294333be4240f36b8b4d7d307ce1f6a3407edd",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -3229,7 +3230,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "46f833ec2"
+      "commit": "650059a1b"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
@@ -3864,9 +3865,9 @@
     },
     "docs/system-design/tiendas.md": {
       "title": "Tiendas y vitrinas",
-      "pageHash": "a1ee415174e336720331ffe3727c5b024a36d3ef7d8834ec863d9295bc877a2c",
-      "sourceHash": "8634a7312e502ba3e814c26284eb0a5b27af46e694713eb836fd94ab93124bbd",
-      "sourceAt": "b208a8779",
+      "pageHash": "75d7a360eeacde6205bfb5784a70f8c3b46e73d1ad43c07c2b18abf48d8c3be8",
+      "sourceHash": "50a98bdc86f7233d3375755eb763b7d65e81faa7167d4e3bc0d32df28c6bc784",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261022-084830-tienda-dominio-e-identidad",
         "specs/20270125-100000-tienda-dominio-y-publicacion",
@@ -3876,7 +3877,7 @@
         "apps/web/nginx.conf"
       ],
       "owner": "tecnico",
-      "commit": "b208a8779"
+      "commit": "650059a1b"
     },
     "docs/system-design/ventas.md": {
       "title": "Ventas y despacho",
@@ -3905,9 +3906,9 @@
     },
     "docs/tecnico/acceso.md": {
       "title": "Acceso y organización: modelo, contratos y operación (MSF-119)",
-      "pageHash": "a7d0e942939cf670041eca2db985ec600f23a4ca83188379445b3db9dfccb1ce",
-      "sourceHash": "ace7a14a75d949edfbb0967930f39f5f50a7ac093b18e0e5a18f0e259317ebec",
-      "sourceAt": "2b7b9b4db",
+      "pageHash": "7490e560e2e1cc5392bbf288a1ec9166e92a6a099d28507bdca7f4d7f1af63f9",
+      "sourceHash": "f0ade1303f0db79b4fe2b27fbcfd8ce64dc3fcf594aca4945fa4f4f6c439ce90",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "supabase/migrations/20261012140100_usuarios_organizacion_estado.sql",
@@ -3942,7 +3943,7 @@
         "scripts/verificar-hook-bloqueo.e2e.mjs"
       ],
       "owner": "tecnico",
-      "commit": "2b7b9b4db"
+      "commit": "650059a1b"
     },
     "docs/tecnico/administracion-organizacion.md": {
       "title": "Administración de usuarios y organización: técnico (MSF-132)",
@@ -4102,9 +4103,9 @@
     },
     "docs/tecnico/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456), construcción interna",
-      "pageHash": "57b179e52e8856c60cd1011de29c30ad121d22d80747d9c0d48f6f8d55ee8463",
-      "sourceHash": "83b8cc13e56cff01de17275dd199b347c55bfde59eaaa80cc57be5c4df0175b8",
-      "sourceAt": "2cec5c74e",
+      "pageHash": "c68d5a47e22a0f01fdf432200e3c0c66d7cbafd16714b9042b49031260910df4",
+      "sourceHash": "1b185cfc19dd9c4ea9eb16f1b5f12d40d0a179abf25368899aebf4b19e12a858",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "supabase/migrations/20261017120100_catalogo_productos_y_costos.sql",
@@ -4124,7 +4125,7 @@
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "tecnico",
-      "commit": "2cec5c74e"
+      "commit": "650059a1b"
     },
     "docs/tecnico/catalogo-compatibilidad-y-planillas.md": {
       "title": "Catálogo: compatibilidad y planillas — filtro, importación y exportación (MSF-202)",
@@ -4406,8 +4407,8 @@
     },
     "docs/tecnico/cuenta-web-cliente.md": {
       "title": "Cuenta web del cliente (MSF-237)",
-      "pageHash": "4e14937d9a7f67073ec9f6add998008257dca60a0ee8ec166091cf90f885d7bb",
-      "sourceHash": "6441669b209bebb59392ce8a695a10e48e5cc9077bda57dce3b60734efba94d5",
+      "pageHash": "ff7ea8006980023e4973fa4cdab218b21d02c376c9375616a3022747fa7a0467",
+      "sourceHash": "c48fb74bf93a949e1bb9959c1b86b5036f40d42d4e4576a08062719deb3cad52",
       "sourceAt": "056192c57",
       "sources": [
         "specs/20261024-051500-cuenta-web-del-cliente",
@@ -5737,9 +5738,9 @@
     },
     "docs/tecnico/tienda-catalogo-y-ficha.md": {
       "title": "Tienda pública: catálogo y ficha (MSF-167)",
-      "pageHash": "c9a88a61c376e90a52c507172d88eee8c46dfdd69027b9742c09eb53e325c571",
-      "sourceHash": "fb850a9325b39919559acd4a8765bc0d4539c23ecb4339a5e731bf844945b1b1",
-      "sourceAt": "b208a8779",
+      "pageHash": "ddf7ef2ba8fa55abdb8b744578d7321a1e741dff3a1826e36fe1e469f0945379",
+      "sourceHash": "449fbd67ee2d1bcb493ab14792b10421cb60311d74dd7e975c1f130ddc468e11",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261023-120000-tienda-catalogo-y-ficha",
         "supabase/migrations/20261023150000_tienda_categorias_publicas.sql",
@@ -5768,13 +5769,13 @@
         "apps/web/e2e/tienda-catalogo.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "b208a8779"
+      "commit": "650059a1b"
     },
     "docs/tecnico/tienda-contenido-y-analitica.md": {
       "title": "Tienda pública: contenido, analítica y compartir (MSF-164)",
-      "pageHash": "6aa2a2249a2136bbdc29277dab7083c792fa00c033bce2f9f09491fbeb1df679",
-      "sourceHash": "697417a9e90f60fa71a6f4c67c974db4ec8fb235640b9ab434102c749d0bcbd5",
-      "sourceAt": "7d0de6cd",
+      "pageHash": "d652e339c668f1af724504ee9fe4cc0a5b79728e5d57d057ac2919cc3ff5bb44",
+      "sourceHash": "782ee5e78fd01fc9d7311b0422a353c0c5450f2b5667d514da0ec0d82d5ac389",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20270210-100000-tienda-contenido-y-analitica",
         "supabase/migrations/20270212200001_tienda_paginas.sql",
@@ -5801,13 +5802,13 @@
         "apps/web/e2e/tienda-paginas.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "7d0de6cd"
+      "commit": "650059a1b"
     },
     "docs/tecnico/tienda-demo-vs-prototipo.md": {
       "title": "Tienda pública: corrección de la demo frente al prototipo (MSF-825)",
-      "pageHash": "06044a7b6c2e6d32974d470881df3361acd598e44f9c14b1baa159185b493f06",
-      "sourceHash": "2513c7077396550633d0b38bb996357395880acdec0535d635f04c9afab0aad7",
-      "sourceAt": "7d0de6cd",
+      "pageHash": "44ae96a8a79e9145c5d8b23d29feee9b2e7fe504399ba805393a28a52ab9836f",
+      "sourceHash": "cf728dc2c9f81e441db584a04197511dab7f97558778738cb0c54d7c4e7c4e0b",
+      "sourceAt": "650059a1b",
       "sources": [
         "supabase/migrations/20261023100300_tienda_catalogo_visible.sql",
         "supabase/migrations/20270228300400_tienda_publica_rendimiento_y_categorias.sql",
@@ -5827,13 +5828,13 @@
         "apps/web/src/pages/tienda-publica/secciones/CategoriasInicio.tsx"
       ],
       "owner": "tecnico",
-      "commit": "7d0de6cd"
+      "commit": "650059a1b"
     },
     "docs/tecnico/tienda-diseno-del-prototipo.md": {
       "title": "Tienda pública: diseño del prototipo (MSF-841)",
-      "pageHash": "8d8f4bb4ed0e7a8be9ed7e951fcc0c3bface6f29cb16f28711b8e95022ba0297",
-      "sourceHash": "d0bb8e5547e416f0be455d9209032668bd40aeb10809be6bd7e72cb931fd34fc",
-      "sourceAt": "47f03f09a",
+      "pageHash": "e4f2f0943f267e331bcbb4fc88b87a321cacacbff9ae29d4ddcce490b32d6502",
+      "sourceHash": "d9f78078b2ee354917b98ebb2b1c92f8f208562f3bffefa5f80dcb774ef23d03",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261112-200000-tiendas-diseno-del-prototipo",
         "apps/web/src/pages/tienda-publica/layout/IdentidadTiendaContexto.tsx",
@@ -5861,13 +5862,13 @@
         "supabase/migrations/20270303400000_tienda_categorias_imagen.sql"
       ],
       "owner": "tecnico",
-      "commit": "47f03f09a"
+      "commit": "650059a1b"
     },
     "docs/tecnico/tienda-dominio-e-identidad.md": {
       "title": "Tienda online: dominio, identidad y catálogo visible (MSF-147)",
-      "pageHash": "c18cf4928ef65eaa44b2d87d9f8ea88bc2e837bb46c36f60e6ed4b62fcf9c7f7",
-      "sourceHash": "62b39924206b497e89156782ac70317ef2ee5fc392906dfdaf5d4f53db905b8b",
-      "sourceAt": "b208a8779",
+      "pageHash": "7360fa77c81387c6fae4403415784f1cf622295b0db7a805626f4eb0fe24ba86",
+      "sourceHash": "deda2e147e52c39e24ef1ed643e07aea7e616f9237c8e04d8158bae8ddb80b41",
+      "sourceAt": "650059a1b",
       "sources": [
         "apps/web/src/main.tsx",
         "apps/web/src/lib/tienda.ts",
@@ -5898,13 +5899,13 @@
         "supabase/migrations/20270303400000_tienda_categorias_imagen.sql"
       ],
       "owner": "tecnico",
-      "commit": "b208a8779"
+      "commit": "650059a1b"
     },
     "docs/tecnico/tienda-dominio-y-publicacion.md": {
       "title": "Tienda online: dominio, publicación y versiones (MSF-133)",
-      "pageHash": "3bca50ff09038d58480960391d88abe53b0e86131c7cb2d1d9b9f64d46fd71f5",
-      "sourceHash": "2dbb9edf3a5825493c28bebdf32cf0da89e3c6642f1ef4e2543d993510ceed0f",
-      "sourceAt": "7d0de6cd",
+      "pageHash": "91ce5b4707ec530f8711eb467432c300105c88c62bc6a67acc00863c567f5d0f",
+      "sourceHash": "79d14cdb7e0117a093bcca252d9314d8ec5e2b2f7b49cdf77b9eb906e37aeed4",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20270125-100000-tienda-dominio-y-publicacion",
         "supabase/functions/verificar-dominio-tienda/index.ts",
@@ -5937,13 +5938,13 @@
         "supabase/migrations/20270205110200_tienda_versiones.sql"
       ],
       "owner": "tecnico",
-      "commit": "7d0de6cd"
+      "commit": "650059a1b"
     },
     "docs/tecnico/tienda-inicio-busqueda-movil.md": {
       "title": "Tienda pública: inicio, búsqueda y versión móvil (MSF-191)",
-      "pageHash": "5fc307ef9e302a95830bb2f8b161f0e368228e786a17c2210e9d1d1d79c22d21",
-      "sourceHash": "85a286e67a7ff7308cdaec88b5b37a70c4dfd7ff690ae671ce906ea8badada5f",
-      "sourceAt": "b208a8779",
+      "pageHash": "93fbeabe0b205366c2a6656a39834c15ddf2a07cd9101bdc3472854b3d96a0b2",
+      "sourceHash": "e2dbe03387fda3cb92a450f34df7d630a302bb5295bf830a1388d3af42349786",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261024-120000-tienda-inicio-busqueda-movil",
         "apps/web/src/lib/tiendaInicio.ts",
@@ -5975,7 +5976,7 @@
         "supabase/migrations/20261203110300_tienda_busqueda_visitante_saltos.sql"
       ],
       "owner": "tecnico",
-      "commit": "b208a8779"
+      "commit": "650059a1b"
     },
     "docs/tecnico/tienda-seo-legal-y-estados.md": {
       "title": "Tienda online: estados, relacionados, SEO y legal (MSF-149)",
@@ -6030,9 +6031,9 @@
     },
     "docs/tecnico/tienda-whatsapp-y-contacto.md": {
       "title": "Tienda pública: WhatsApp y contacto (MSF-212)",
-      "pageHash": "ce084def274f6f38c041c308953dfe465c9f6ca3bc89e4e5d5176bdc6c211b7c",
-      "sourceHash": "437f4d75acca91fdcf724d1cb53817e4b252f9ac340fc30c5870bdf129e01c8c",
-      "sourceAt": "7d0de6cd",
+      "pageHash": "afb77177249f879ef39ee60dc610b74a217d73e6c21dbff569956c2d9e02ad1e",
+      "sourceHash": "07bbd91ede46cce38379a3c8ed0da28a9e3a63d495f85aa82bcfc223ec137247",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261202-100000-tienda-whatsapp-y-contacto",
         "supabase/migrations/20261212120700_tienda_contacto.sql",
@@ -6058,7 +6059,7 @@
         "supabase/migrations/20270323100200_tienda_envios_visitante_hmac.sql"
       ],
       "owner": "tecnico",
-      "commit": "7d0de6cd"
+      "commit": "650059a1b"
     },
     "docs/tecnico/usuarios-y-roles.md": {
       "title": "Usuarios y roles (MSF-125)",
@@ -6446,9 +6447,9 @@
     },
     "docs/tienda-busqueda.md": {
       "title": "Búsqueda de productos de la tienda online (F-TDA-15)",
-      "pageHash": "af1f149092ddc00c28af3890290bae2018b0f0abe7cd292b2f5e24519efc7440",
-      "sourceHash": "09e916f17e1132196c6b79fba48190c02edbe1ba80fd6b45646b3e8b2f05e4e6",
-      "sourceAt": "b208a8779",
+      "pageHash": "df897b7e23be6331a5736e025c2cd74337b2139f43523c17ecb70d6c6cee7212",
+      "sourceHash": "5a3c829c5541f30947e88b3e0848f350f2a844ed6799576d40f2a5e1b2a5d2d6",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261024-120000-tienda-inicio-busqueda-movil",
         "supabase/migrations/20261203110000_tienda_busqueda_base.sql",
@@ -6469,7 +6470,7 @@
         "supabase/migrations/20270323100200_tienda_envios_visitante_hmac.sql"
       ],
       "owner": "tecnico",
-      "commit": "b208a8779"
+      "commit": "650059a1b"
     },
     "docs/tienda-compra-y-cuentas.md": {
       "title": "Tienda online · Compra y cuentas (MSF-176)",
@@ -6484,9 +6485,9 @@
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",
-      "pageHash": "83fa44a00dacafdd30442e816dc8f14cab01871ebcc112137535cf799b321709",
-      "sourceHash": "5ab6b5983855e27bdbf13b7c8b259847026921683ee2db3aa4ed4b02127fbdce",
-      "sourceAt": "7d0de6cd",
+      "pageHash": "16eff8566e5c2bfaa9de8a056f27f9a2a309ed4d60ad056f3c5272b889def246",
+      "sourceHash": "8e2a2be77d321129b7de76bf0fd57bf7ad4733c1b90eb15c13cb352f05aea8e7",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20261202-100000-tienda-whatsapp-y-contacto",
         "scripts/verificar-migraciones.mjs",
@@ -6512,13 +6513,13 @@
         "supabase/migrations/20261212120600_lectura_anulacion_notas.sql"
       ],
       "owner": "tecnico",
-      "commit": "7d0de6cd"
+      "commit": "650059a1b"
     },
     "docs/tienda-movil.md": {
       "title": "Tienda pública · versión móvil (F-TDA-17)",
-      "pageHash": "86050d6ed7cb5e89f321339ed782e887bb2973d99ba90df773580cc15c0512e6",
+      "pageHash": "ff9c1eccb5d9583e8816d86c74aa9d0385f678cd26d8e15d5632df6c937b5b4d",
       "sourceHash": "6e736355572684b0ce8bf8c03e6a581ca5d302945d234baeeac3c578e5891768",
-      "sourceAt": "b208a8779",
+      "sourceAt": "144afdf55",
       "sources": [
         "specs/20261024-120000-tienda-inicio-busqueda-movil",
         "apps/web/src/pages/tienda-publica/EnrutadorTienda.tsx",
@@ -6527,13 +6528,13 @@
         "scripts/medir-tienda-lighthouse.mjs"
       ],
       "owner": "tecnico",
-      "commit": "b208a8779"
+      "commit": "144afdf55"
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "55af5b27001aa84947573d419cbdeddd4e7094cdb68acd51cc6f4e3df2b032eb",
-      "sourceHash": "f407f9ec59c664330f5c3709c792d5a45ebd10dead78005e3902ebbd6b9deed8",
-      "sourceAt": "46f833ec2",
+      "pageHash": "7f719438059df6972deb12b877a1dafe018937dffb31d8695c1ade2cc9dd2299",
+      "sourceHash": "5592948fc1fa47f22af16b3de790426f0118dd13d7e548d2b69cdcf9865d32b1",
+      "sourceAt": "650059a1b",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -6553,13 +6554,13 @@
         "scripts/verificar-bundle-tienda-opiniones.mjs"
       ],
       "owner": "tecnico",
-      "commit": "46f833ec2"
+      "commit": "650059a1b"
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",
-      "pageHash": "30228a93cadd942c7b882fdaf9efcff7351feec477ef391f690d3967a242a6d7",
-      "sourceHash": "76e688f1979804c043d118d3c6e52da9f6820a704ba42e556dd5b13fd0d93d61",
-      "sourceAt": "2cec5c74e",
+      "pageHash": "fd51efca206ae5956526ad206ef222fc56b1555e594b03f43d48d8ef1e48af33",
+      "sourceHash": "823cc9a514465cc2b41abe3fb916ade15b4038785f7f582eeaf80e5a2867eda7",
+      "sourceAt": "144afdf55",
       "sources": [
         "specs/20261022-084830-tienda-dominio-e-identidad",
         "specs/20261023-120000-tienda-catalogo-y-ficha",
@@ -6571,7 +6572,7 @@
         "apps/web/e2e"
       ],
       "owner": "tecnico",
-      "commit": "2cec5c74e"
+      "commit": "144afdf55"
     },
     "docs/usuarios-y-empresas.md": {
       "title": "Usuarios y empresas (F-ROL-07)",
@@ -6869,16 +6870,16 @@
     },
     "docs/verificar-migraciones.md": {
       "title": "Guard de migraciones (`scripts/verificar-migraciones.mjs`)",
-      "pageHash": "501c9984209b128e47e00dd625e05a7ad08bea35e8cb6771ebc5f5ca692f30c0",
-      "sourceHash": "69fc4095ac1a90cbc9f06c45c54e5c58b0015528117ad97de1b6a9c8213df9a2",
-      "sourceAt": "6fd530583",
+      "pageHash": "47224d54fd2b36278dcfcbacebe88546935e17700138d110640a8621c3940c95",
+      "sourceHash": "d8e8231fe9d8a3ba0e68bf30091be199733c59dad3ee841bbe71dc11dd87c924",
+      "sourceAt": "144afdf55",
       "sources": [
         "scripts/verificar-migraciones.mjs",
         "scripts/migraciones-reversion.mjs",
         "scripts/inventariar-migraciones-sin-reversion.mjs"
       ],
       "owner": "plataforma",
-      "commit": "6fd530583"
+      "commit": "144afdf55"
     }
   }
 }

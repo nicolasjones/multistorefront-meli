@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-01 (MSF-241): resolución de la tienda online por dominio.
 

@@ -16,7 +16,7 @@ vi.mock('../../lib/tiendaFicha', async (importOriginal) => ({
 }))
 vi.mock('../../lib/imagenProducto', () => ({ urlsImagenesProducto: mocks.firmar }))
 // El cliente de Supabase shared: la ficha lee el contacto de la tienda y el registro de la consulta.
-vi.mock('../../lib/supabase', () => ({
+vi.mock('../../lib/supabaseTienda', () => ({
   supabaseClient: { schema: () => ({ rpc: mocks.rpc }) },
 }))
 

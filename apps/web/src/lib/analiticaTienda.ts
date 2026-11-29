@@ -1,5 +1,5 @@
 import { consentimientoActual, EVENTO_CONSENTIMIENTO } from './consentimientoCookies'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-24 (MSF-315, FR-012, FR-014…FR-016): medición de la tienda pública. Consulta los IDs de la tienda por su
 // `Host` y, SOLO si hay consentimiento, carga los scripts oficiales de Google y de Meta. Los IDs se pasan siempre

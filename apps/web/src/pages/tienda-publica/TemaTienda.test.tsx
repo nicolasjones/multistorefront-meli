@@ -4,7 +4,7 @@ import { IDENTIDAD_BASE, type IdentidadTienda } from '../../lib/tiendaIdentidad'
 
 const mocks = vi.hoisted(() => ({ resolver: vi.fn() }))
 
-vi.mock('../../lib/supabase', () => ({ supabaseClient: {} }))
+vi.mock('../../lib/supabaseTienda', () => ({ supabaseClient: {} }))
 vi.mock('../../lib/tiendaIdentidad', async (original) => ({
   ...(await original<typeof import('../../lib/tiendaIdentidad')>()),
   resolverIdentidadPublica: mocks.resolver,

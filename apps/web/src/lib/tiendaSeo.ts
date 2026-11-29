@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-21 (MSF-279): datos para buscadores de la tienda pública. Qué dominio es el canónico, el nombre, la
 // descripción por defecto y el logo los decide la base (migración 20270212100004_tienda_seo.sql); acá solo se

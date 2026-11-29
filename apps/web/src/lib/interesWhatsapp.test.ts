@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./supabase', () => ({ supabaseClient: { from: vi.fn() } }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: { from: vi.fn() } }))
 
 import { formatearUltimoInteres, MENSAJE_ERROR_INTERES, mensajeDeErrorInteres } from './interesWhatsapp'
 

@@ -1,6 +1,6 @@
 import { createContext, useContext } from 'react'
 import { urlsImagenesProducto } from './imagenProducto'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { aContenido, type ContenidoTienda } from './tiendaContenido'
 import { identidadDesdeFila, type FilaIdentidad, type IdentidadTienda } from './tiendaIdentidad'
 import type { VistaPreviaTienda } from './tiendaBorrador'

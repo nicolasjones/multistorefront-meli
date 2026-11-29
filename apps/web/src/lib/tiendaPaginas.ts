@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-23 (MSF-306): páginas de contenido de la tienda (texto plano). La base es la fuente de verdad de
 // los límites (dominio.tienda_paginas); acá se espejan solo para avisar por campo antes de pedirle algo

@@ -16,7 +16,7 @@ vi.mock('../../../lib/tiendaCuenta', async (original) => ({
   salirCliente: mocks.salirCliente,
   sesionActivaEnTienda: mocks.sesionActivaEnTienda,
 }))
-vi.mock('../../../lib/supabase', () => ({ supabaseClient: { auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
+vi.mock('../../../lib/supabaseTienda', () => ({ suscribirCambiosDeAuth: (callback: (evento: string) => void) => mocks.onAuthStateChange(callback)?.data?.subscription?.unsubscribe ?? (() => undefined), supabaseClient: { auth: { onAuthStateChange: mocks.onAuthStateChange } } }))
 
 import { AccesoCliente } from '../layout/AccesoCliente'
 import RutaIngresar from './ingresar'
