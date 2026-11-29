@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const script = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'infra', 'vps', 'firewall-docker-user.sh');
 
-async function entorno({ ufwActivo = false, sshd = 'port 22', ss = '', ipv6 = 'IPV6=yes', sleepFalso = false, confirmaEnSleep = false, ordenMalo = false, ipLocal = '100.64.0.1' } = {}) {
+async function entorno({ ufwActivo = false, sshd = 'port 22', ss = '', ipv6 = 'IPV6=yes', sleepFalso = false, confirmaEnSleep = false, ordenMalo = false, prependFalla = false, ipLocal = '100.64.0.1' } = {}) {
   const dir = await mkdtemp(path.join(tmpdir(), 'fw-'));
   const bin = path.join(dir, 'bin');
   await mkdir(bin);
@@ -58,12 +58,13 @@ if (cmd === 'status') {
     reglas.forEach((r, n) => console.log('[' + String(reglas.length + n + 1).padStart(2) + '] ' + descripcion(r).replace('  ', ' (v6)  ').replace(/Anywhere$/, 'Anywhere (v6)')));
   } else console.log('Status: ${ufwActivo ? 'active' : 'inactive'}');
 } else if (cmd === 'prepend') {
+  ${prependFalla ? "if (a.join(' ') === 'prepend deny in on br-jobs-pr') process.exit(1);" : ''}
   ${ordenMalo ? 'reglas.push(a.slice(1))' : 'reglas.unshift(a.slice(1))'}; guardar();
   fs.appendFileSync(${JSON.stringify(path.join(ufwDir, 'user.rules'))}, a.join(' ') + '\\n');
 } else if (cmd === '--force' && a[1] === 'delete') {
   const objetivo = a.slice(2).join(' ');
   const i = reglas.findIndex((r) => r.join(' ') === objetivo);
-  if (i >= 0) { reglas.splice(i, 1); guardar(); } else console.log('Could not delete non-existent rule');
+  if (i >= 0) { reglas.splice(i, 1); guardar(); console.log('Rule deleted'); } else console.log('Could not delete non-existent rule');
 } else if (cmd === 'allow' || cmd === 'deny') {
   reglas.push(a); guardar();
   fs.appendFileSync(${JSON.stringify(path.join(ufwDir, 'user.rules'))}, a.join(' ') + '\\n');
@@ -558,4 +559,84 @@ test('B-4 (ronda 4): la verificación de orden declara que solo mira IPv4; el co
   assert.match(texto, /LÍMITE DECLARADO: solo mira las reglas IPv4/);
   assert.match(texto, /va PRIMERO \(ufw prepend\)/);
   assert.ok(!/\(ufw insert\)/.test(texto));
+});
+
+const indiceDe = (lineas, f) => lineas.findIndex(f);
+const ultimoDe = (lineas, f) => { for (let i = lineas.length - 1; i >= 0; i--) if (f(lineas[i])) return i; return -1; };
+
+test('C+S MEDIO (ronda 5): INPUT queda protegido por los puentes de jobs ANTES de borrar reglas de ufw y hasta verificar el orden', async () => {
+  const e = await entorno();
+  const args = ['--aplicar', '--interfaz-externa', 'eth0', '--rollback-segundos', '30', '--puertos-host-deploy', '22'];
+  assert.equal(correr(e, args).status, 0);
+  assert.equal(correr(e, args).status, 0); // la 2.ª ya borra reglas existentes
+  const l = await llamadas(e);
+  const drops = l.map((x, i) => [x, i]).filter(([x]) => x === 'iptables -I INPUT 1 -i br-jobs-pr -j DROP' || x === 'iptables -I INPUT 1 -i br-jobs-deploy -j DROP');
+  assert.equal(drops.length, 4, 'dos puentes por ejecución');
+  const primerDelete = indiceDe(l, (x) => x.startsWith('ufw --force delete'));
+  assert.ok(primerDelete > drops[0][1] && drops[0][1] < primerDelete && drops[1][1] < primerDelete, 'el DROP va antes del primer delete');
+  // Se quita DESPUÉS del último prepend y de la última verificación `ufw status numbered`.
+  const quitaPr = ultimoDe(l, (x) => x === 'iptables -D INPUT -i br-jobs-pr -j DROP');
+  assert.ok(quitaPr > ultimoDe(l, (x) => x.startsWith('ufw prepend')));
+  assert.ok(quitaPr > ultimoDe(l, (x) => x === 'ufw status numbered'));
+  assert.ok(ultimoDe(l, (x) => x === 'iptables -D INPUT -i br-jobs-deploy -j DROP') > 0);
+});
+
+test('C+S BAJO-5 (ronda 5): duplicados previos de reglas de jobs se borran todos y queda una sola copia en orden', async () => {
+  const e = await entorno();
+  await writeFile(e.estado, JSON.stringify([
+    ['deny', 'in', 'on', 'br-jobs-pr'], ['deny', 'in', 'on', 'br-jobs-pr'],
+    ['allow', 'in', 'on', 'br-jobs-deploy', 'to', 'any', 'port', '22', 'proto', 'tcp'], ['allow', 'in', 'on', 'br-jobs-deploy', 'to', 'any', 'port', '22', 'proto', 'tcp'],
+    ['deny', 'in', 'on', 'br-jobs-deploy'], ['deny', 'in', 'on', 'br-jobs-deploy'], ['allow', '22/tcp'],
+  ]));
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--rollback-segundos', '30', '--puertos-host-deploy', '22']);
+  assert.equal(r.status, 0, r.stderr);
+  const reglas = JSON.parse(await readFile(e.estado, 'utf8')).map((x) => x.join(' '));
+  for (const regla of ['deny in on br-jobs-pr', 'deny in on br-jobs-deploy', 'allow in on br-jobs-deploy to any port 22 proto tcp']) assert.equal(reglas.filter((x) => x === regla).length, 1, regla);
+  assert.equal(reglas[0], 'deny in on br-jobs-pr');
+});
+
+test('QA BAJO-1 (ronda 5): al quitar un puerto de --puertos-host-deploy se borra el allow sobrante y la reaplicación NO aborta', async () => {
+  const e = await entorno();
+  const args = ['--aplicar', '--interfaz-externa', 'eth0', '--rollback-segundos', '30'];
+  assert.equal(correr(e, [...args, '--puertos-host-deploy', '22,2222']).status, 0);
+  const r = correr(e, [...args, '--puertos-host-deploy', '22']);
+  assert.equal(r.status, 0, r.stderr);
+  const reglas = JSON.parse(await readFile(e.estado, 'utf8')).map((x) => x.join(' '));
+  assert.ok(!reglas.some((x) => x.includes('port 2222')), 'el allow viejo se retiró');
+  assert.ok(reglas.some((x) => x === 'allow in on br-jobs-deploy to any port 22 proto tcp'));
+});
+
+test('C+S BAJO-2 / QA BAJO-2 (ronda 5): si falla un prepend, revierte al instante y quita el DROP, también con --sin-rollback', async () => {
+  for (const extra of [[], ['--sin-rollback']]) {
+    const e = await entorno({ prependFalla: true });
+    const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', ...(extra.length ? extra : ['--rollback-segundos', '30'])]);
+    assert.equal(r.status, 1, r.stderr);
+    assert.match(r.stderr, /FALLÓ la aplicación de las reglas de ufw/);
+    const l = await llamadas(e);
+    assert.ok(l.includes('iptables -D INPUT -i br-jobs-pr -j DROP'), 'el DROP temporal se quita en el rollback');
+    assert.ok(l.some((x) => x === 'ufw --force disable'), 'ufw vuelve al estado previo');
+  }
+});
+
+test('C+S BAJO-2 (ronda 5): si el orden queda mal, el rollback también quita el DROP temporal de INPUT', async () => {
+  const e = await entorno({ ordenMalo: true });
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--rollback-segundos', '30', '--puertos-host-deploy', '22']);
+  assert.equal(r.status, 1);
+  assert.ok((await llamadas(e)).includes('iptables -D INPUT -i br-jobs-deploy -j DROP'));
+});
+
+test('C+S BAJO-3 (ronda 5): subredes y bits con ceros a la izquierda u octetos fuera de rango se rechazan', async () => {
+  const e = await entorno();
+  for (const [opcion, valor] of [['--subred-jobs-pr', '172.29.250.0/024'], ['--subred-jobs-pr', '172.029.250.0/24'], ['--subred-jobs-deploy', '172.29.300.0/24'], ['--subred-jobs-deploy', '172.29.251.0/33'], ['--subredes-docker', '172.16.0.0/08']]) {
+    const r = correr(e, ['--interfaz-externa', 'eth0', opcion, valor]);
+    assert.equal(r.status, 2, `${opcion} ${valor}`);
+  }
+  assert.equal(correr(e, ['--interfaz-externa', 'eth0']).status, 0);
+});
+
+test('C+S BAJO-4 (ronda 5): el código declara que el chequeo de IP local acepta cualquier IP local; sin `ip | grep` bajo pipefail', async () => {
+  const texto = await readFile(script, 'utf8');
+  assert.match(texto, /también acepta secundarias o la de un puente de Docker/);
+  assert.ok(!/ip -4 -o addr show to "\$ip_db_deploy" 2>\/dev\/null \| grep/.test(texto));
+  assert.ok(!/milisegundos/.test(texto));
 });

@@ -95,3 +95,8 @@ test('ronda 4: ceros a la izquierda, IP local, idempotencia, IPv4 declarada y ch
   assert.ok(inicio > 0);
   assert.match(doc.slice(inicio, inicio + 400), /\[ \] \*\*BLOQUEANTE antes de instalar/);
 });
+
+test('ronda 5: la reaplicación protege INPUT con un DROP temporal y la doc ya no dice milisegundos', () => {
+  for (const frase of ['iptables -I INPUT 1 -i <puente> -j DROP', 'dura segundos', 'TODAS las copias', 'también una secundaria o la de un puente de Docker', 'se revierte al instante']) assert.ok(doc.includes(frase), `falta en la doc: ${frase}`);
+  assert.ok(!/ventana de milisegundos/.test(doc));
+});

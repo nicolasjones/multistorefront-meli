@@ -132,7 +132,14 @@ fi
 for p in "${lista_publicos[@]}" "${lista_docker[@]}" "${lista_db_deploy[@]}" "${lista_host_deploy[@]}"; do
   [ "$p" -ge 1 ] && [ "$p" -le 65535 ] || error "puerto fuera de rango: $p"
 done
-subred_valida() { case "$1" in ''|*[!0-9./]*|/*|*/|*//*) return 1 ;; esac; case "$1" in */*) ;; *) return 1 ;; esac; }
+# Cuatro octetos decimales 0-255 sin ceros a la izquierda (iptables los leería como octal).
+octetos_validos() {
+  local o; local -a v
+  [[ "$1" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || return 1
+  IFS=. read -r -a v <<< "$1"
+  for o in "${v[@]}"; do [[ "$o" =~ ^(0|[1-9][0-9]*)$ ]] && [ "$o" -le 255 ] || return 1; done
+}
+subred_valida() { case "$1" in ''|*[!0-9./]*|/*|*/|*//*) return 1 ;; esac; case "$1" in */*) ;; *) return 1 ;; esac; octetos_validos "${1%/*}" && [[ "${1#*/}" =~ ^(0|[1-9][0-9]*)$ ]] && [ "${1#*/}" -le 32 ]; }
 IFS=',' read -r -a lista_subredes <<< "$subredes_docker"
 for s in "${lista_subredes[@]}"; do subred_valida "$s" || error "--subredes-docker: subred inválida"; done
 subred_valida "$subred_jobs_pr" || error "--subred-jobs-pr: subred inválida"
@@ -158,10 +165,10 @@ ip_valida() {
 ip_a_entero() { local IFS=.; local -a o; read -r -a o <<< "$1"; echo $(( (10#${o[0]} << 24) | (10#${o[1]} << 16) | (10#${o[2]} << 8) | 10#${o[3]} )); }
 ip_en_subred() {
   local ip="$1" red="${2%/*}" bits="${2#*/}" mascara
-  case "$bits" in ''|*[!0-9]*) return 1 ;; esac
+  [[ "$bits" =~ ^(0|[1-9][0-9]*)$ ]] || return 1
   [ "$bits" -le 32 ] || return 1
   if [ "$bits" -eq 0 ]; then mascara=0; else mascara=$(( (0xFFFFFFFF << (32 - bits)) & 0xFFFFFFFF )); fi
-  [[ "$red" =~ ^[0-9]+(\.[0-9]+){3}$ ]] || return 1
+  octetos_validos "$red" || return 1
   [ $(( $(ip_a_entero "$ip") & mascara )) -eq $(( $(ip_a_entero "$red") & mascara )) ]
 }
 [ -n "$ip_db_deploy" ] || error "falta --ip-db-deploy <ip>: la IP del Postgres publicado (sin ella la excepción de base valdría para cualquier destino)"
@@ -293,17 +300,44 @@ plan() {
   echo "# DOCKER-USER (IPv6), si ip6tables existe: ip6tables-restore --noflush (los puentes de jobs solo descartan: no tienen IPv6)"
 }
 
+# Borra TODAS las copias de una regla de ufw (hay duplicados de ejecuciones viejas): `delete` de una inexistente imprime «Could not delete non-existent rule» y no falla.
+borrar_regla_ufw() {
+  local salida i
+  for i in $(seq 1 20); do
+    salida="$("$UFW" --force delete "$@" 2>&1 || true)"
+    case "$salida" in *non-existent*|*"Could not delete"*) return 0 ;; esac
+  done
+}
+
+# Puertos de los `allow in on <puente deploy>` IPv4 que ya existen en ufw.
+puertos_allow_deploy_existentes() {
+  "$UFW" status numbered 2>/dev/null | awk -v dep="$bridge_jobs_deploy" '
+    /^\[ *[0-9]+\]/ && $0 !~ /\(v6\)/ && $0 ~ ("on " dep " ") && /ALLOW IN/ { l = $0; sub(/^\[ *[0-9]+\] */, "", l); split(l, a, " "); sub(/\/.*/, "", a[1]); print a[1] }'
+}
+
+# Mientras ufw borra y repone las reglas de jobs (segundos: cada `delete` recarga el ruleset) el `deny in on <puente>` no está arriba, y la subred de jobs de PR cae dentro de
+# --subredes-docker (172.16.0.0/12) cuyo `allow` abre puertos del host. Por eso, ANTES de tocar ufw, se descarta en INPUT todo lo que entra por los puentes de jobs
+# (`iptables -I INPUT 1 -i <puente> -j DROP`), y recién se quita tras verificar el orden (o en el rollback). Efecto: durante la reaplicación los jobs de deploy tampoco llegan al host.
+proteger_input_jobs() { local b; for b in "$bridge_jobs_pr" "$bridge_jobs_deploy"; do "$IPTABLES" -I INPUT 1 -i "$b" -j DROP; done; }
+
 ejecutar_ufw() {
   "$UFW" default deny incoming
   "$UFW" default allow outgoing
   local -a jobs=() partes=()
-  local k
+  local k p esperado
   mapfile -t jobs < <(ufw_reglas_jobs)
-  # Idempotente: se borran antes las reglas de jobs que ya existan (una re-ejecución con puertos nuevos dejaría el allow nuevo POR ENCIMA del deny de PR). Un `delete` de una regla que
-  # no existe no falla. Las reglas viejas con OTROS puertos no se retiran (ver ADVERTENCIAS). Hay una ventana de milisegundos sin el deny de PR en INPUT; DOCKER-USER sigue activo.
+  # Idempotente: se borran antes las reglas de jobs que ya existan, con TODOS sus duplicados (una re-ejecución con puertos nuevos dejaría el allow nuevo POR ENCIMA del deny de PR),
+  # y los `allow` del puente de deploy cuyo puerto ya no se pide (si no, quedarían debajo del deny de deploy y la verificación abortaría). Las reglas de OTROS puentes o subredes de una
+  # ejecución anterior no se retiran (ver ADVERTENCIAS). La ventana sin el deny de PR dura segundos: INPUT está protegido por `proteger_input_jobs`.
+  while read -r p; do
+    [ -n "$p" ] || continue
+    esperado=0
+    for k in "${lista_db_deploy[@]}" "${lista_host_deploy[@]}"; do [ "$k" = "$p" ] && esperado=1; done
+    [ "$esperado" = 1 ] || borrar_regla_ufw allow in on "$bridge_jobs_deploy" to any port "$p" proto tcp
+  done < <(puertos_allow_deploy_existentes)
   for ((k=0; k<${#jobs[@]}; k++)); do
     read -r -a partes <<< "${jobs[$k]}"
-    "$UFW" --force delete "${partes[@]}" >/dev/null 2>&1 || true
+    borrar_regla_ufw "${partes[@]}"
   done
   for ((k=${#jobs[@]}-1; k>=0; k--)); do
     read -r -a partes <<< "${jobs[$k]}"
@@ -324,7 +358,9 @@ fi
 
 [ "$(id -u)" = 0 ] || error "--aplicar necesita root"
 # --ip-db-deploy tiene que ser una IP LOCAL del host (la de Tailscale o la pública donde Docker publica el Postgres): si no, la excepción nunca coincidiría o apuntaría a otra máquina.
-ip -4 -o addr show to "$ip_db_deploy" 2>/dev/null | grep -qE "inet ${ip_db_deploy//./\\.}/" || error "--ip-db-deploy $ip_db_deploy no es una IP local de este host (mirá \`ip -4 -o addr\`)"
+salida_ip="$(ip -4 -o addr show to "$ip_db_deploy" 2>/dev/null || true)"
+# Solo comprueba que la IP sea LOCAL (también acepta secundarias o la de un puente de Docker): no sabe dónde publica Docker el Postgres; eso lo confirma el chequeo 1 del runbook.
+grep -qE "inet ${ip_db_deploy//./\\.}/" <<< "$salida_ip" || error "--ip-db-deploy $ip_db_deploy no es una IP local de este host (mirá \`ip -4 -o addr\`)"
 mkdir -p "$DIR_RESPALDO"
 chmod 700 "$DIR_RESPALDO"
 marca="$(date +%Y%m%d-%H%M%S)"
@@ -355,6 +391,7 @@ script_rollback="$DIR_RESPALDO/rollback-$marca.sh"
   fi
   echo "if [ -d '$respaldo_ufw' ] && [ -d '$UFW_DIR' ]; then cp -a '$respaldo_ufw/.' '$UFW_DIR/'; fi"
   if [ "$ufw_estaba_activo" = 1 ]; then echo "'$UFW' --force reload"; else echo "'$UFW' --force disable"; fi
+  echo "for b in '$bridge_jobs_pr' '$bridge_jobs_deploy'; do '$IPTABLES' -D INPUT -i \"\$b\" -j DROP 2>/dev/null || true; done   # quita el DROP temporal de la reaplicación"
   echo "echo 'Rollback del firewall ejecutado.' >&2"
 } > "$script_rollback"
 chmod 700 "$script_rollback"
@@ -368,12 +405,24 @@ if [ "$sin_rollback" = 0 ]; then
   echo "Rollback programado en ${rollback}s (pid $!). Respaldo: $respaldo_ipt, $respaldo_ip6 y $respaldo_ufw"
 fi
 
-ejecutar_ufw
+# DROP temporal en INPUT por los puentes de jobs durante toda la reaplicación de ufw; si algo falla (también con --sin-rollback) se revierte al instante.
+proteger_input_jobs
+set +e
+( set -e; ejecutar_ufw )
+rc_ufw=$?
+set -e
+if [ "$rc_ufw" -ne 0 ]; then
+  echo "FALLÓ la aplicación de las reglas de ufw (código $rc_ufw): se revierte" >&2
+  revertir_ahora
+  exit 1
+fi
 if ! verificar_orden_ufw; then
   echo "FALLÓ la verificación del orden de las reglas de ufw: se revierte" >&2
   revertir_ahora
   exit 1
 fi
+# Orden verificado: el `deny in on <puente>` de ufw ya protege INPUT; se quita el DROP temporal.
+for b in "$bridge_jobs_pr" "$bridge_jobs_deploy"; do "$IPTABLES" -D INPUT -i "$b" -j DROP 2>/dev/null || true; done
 reglas_docker_user 4 | "$IPTABLES_RESTORE" --noflush
 if [ "$tiene_ip6" = 1 ]; then
   reglas_docker_user 6 | "$IP6TABLES_RESTORE" --noflush || echo "AVISO: no pude aplicar DOCKER-USER en IPv6." >&2
