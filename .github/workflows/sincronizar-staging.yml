@@ -33,7 +33,8 @@ jobs:
   sincronizar:
     # Solo la rama de integración o `main`: el Environment de STG no debe recibir secretos desde una rama arbitraria.
     if: github.ref_name == 'dokploy' || github.ref_name == 'main'
-    runs-on: [self-hosted, platform-local]
+    # Pool de DEPLOY (alcanza la base de STG; el pool de PR no): igual que el job `staging` de «Migraciones cloud» (MSF-703/704).
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON_DEPLOY || '["self-hosted","platform-local"]') }}
     timeout-minutes: 20
     environment: migraciones-cloud-staging
     steps:
