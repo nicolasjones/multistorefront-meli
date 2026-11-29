@@ -330,9 +330,9 @@
     },
     "docs/api-publica.md": {
       "title": "API pública y avisos hacia otros sistemas (F-API-01)",
-      "pageHash": "c10129cb236228ecb0e14ad3759cda68d618ff79de179336b6711e2abdf01fa9",
-      "sourceHash": "337c853a09e0d60ac5c570dfcb803500c5a9b43b812e39f5638d9fb71d480de9",
-      "sourceAt": "1f591bd7a",
+      "pageHash": "4d3707038df6ea8b10e1fb5dd359b9dc814de4cd0324b78e65b2e386de3922d7",
+      "sourceHash": "d2078519e34242c792a26b2db1b7971b467740ef231b7d9a34d7e2af46f1934c",
+      "sourceAt": "a6473f40d",
       "sources": [
         "specs/20270203-100000-api-e-asistente-con-ia",
         "scripts/openapi-a-markdown.mjs",
@@ -343,10 +343,11 @@
         "supabase/migrations/20270224110205_api_eventos_precio_venta.sql",
         "supabase/migrations/20270224110206_exportacion_total_excluye_api.sql",
         "supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql",
-        "supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql"
+        "supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql",
+        "supabase/verificacion/reclamo_concurrente.sh"
       ],
       "owner": "tecnico",
-      "commit": "1f591bd7a"
+      "commit": "a6473f40d"
     },
     "docs/api/inicio-rapido.md": {
       "title": "Empezar con la API",
@@ -721,9 +722,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "21f7419ed48a9686f8f16bba505406f1c9bff481750e1ba1bf3a1c6cf3e70d8e",
-      "sourceHash": "975eb628819b50d6a63d7b02ef45273c347653dc7b03021fa2a1f2fe5aa6a76f",
-      "sourceAt": "47914a40a",
+      "pageHash": "b0bbeaa71314ec0c77bdbc3a4726d3d48a494d8129d38f4fc9468ab886c5c794",
+      "sourceHash": "f0014873c50aa7377b5de9610e6329a702b18559a04fa962b790e7dd28b39284",
+      "sourceAt": "2a4d5969e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -737,7 +738,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "47914a40a"
+      "commit": "2a4d5969e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -939,9 +940,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "b4b15e7f2b79086011e9196e61ee2285bf7bbf31bccd7c3dd39355265273922b",
-      "sourceHash": "d78f5b8e8bf8e0e01af52f7f06b937f6666edd44d15057c6060a4a85c319b183",
-      "sourceAt": "f046ac5ce",
+      "pageHash": "935ca15df36435eb3a68b41abd87f1e754f555da99773cc8395e2f56cecb26da",
+      "sourceHash": "e1ca570a1c0bea6322293973f05f85f350a8c1c14e772b54c7fed3df5c7fe287",
+      "sourceAt": "2a4d5969e",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -964,7 +965,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "f046ac5ce"
+      "commit": "2a4d5969e"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1165,9 +1166,9 @@
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "456263671d69c93aaf5ecd61888f0eb8fc285ca0681dec6406bbd647236f6058",
-      "sourceHash": "63ab0e880eaa00bc63655b7d2fb506be865c7a5622458ade3fd62e9bcc964fdc",
-      "sourceAt": "1f591bd7a",
+      "pageHash": "749e2c3142687ce43780de5a35568b4795e75334be57fca8c9d48e4d4b5b3bcd",
+      "sourceHash": "48aa5376e21eccde5c91f6ae5416dd6d4ae446b3af2b0337d300d63619aaeb53",
+      "sourceAt": "a6473f40d",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
@@ -1186,7 +1187,7 @@
         "supabase/tests/database/lote111_menores_lote101.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "1f591bd7a"
+      "commit": "a6473f40d"
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
@@ -1298,9 +1299,9 @@
     },
     "docs/higiene-base-datos.md": {
       "title": "Higiene y endurecimiento de la base de datos (lote 33)",
-      "pageHash": "07143ed3525394ede0fa2a3613363af49299a4faf2d4235a7f1c9573f2bcc9d1",
+      "pageHash": "229f9852de247e177dbcc8ed2d0198f7793a12d52387344dacdf2fe58a83a9f9",
       "sourceHash": "af0297daadfbf15a5c13d26a5a828c92c3589241ae9349bafead2ec910573229",
-      "sourceAt": "1f591bd7a",
+      "sourceAt": "a6473f40d",
       "sources": [
         "supabase/migrations/20270507190000_indices_en_claves_foraneas_public.sql",
         "supabase/migrations/20270525000100_menores_lote101_colacion_p_todas_y_uso_indices.sql",
@@ -1324,7 +1325,7 @@
         "scripts/analizar-definer-search-path.mjs"
       ],
       "owner": "plataforma",
-      "commit": "1f591bd7a"
+      "commit": "a6473f40d"
     },
     "docs/historial-ventas.md": {
       "title": "Historial de ventas importado (F-VTA-37 / MSF-293)",
@@ -1507,9 +1508,9 @@
     },
     "docs/lote-101-estado-por-ticket.md": {
       "title": "Lote 101: qué quedó hecho y qué no, por ticket",
-      "pageHash": "56b8381ad370b4d3e6add861ac47dbc7e7a42efc3e0fd94d04a2c7856dacb6be",
+      "pageHash": "701794766e68001df78770533f72a28995bd33b0101a69187cdd33af108efbca",
       "sourceHash": "f33e51a9fd2cea5e0e4dab11df9089ae59945074c5d1bd2af49a3c0ce616b08c",
-      "sourceAt": "1f591bd7a",
+      "sourceAt": "a6473f40d",
       "sources": [
         "supabase/migrations/20270516000000_indices_redundantes_y_uso_acumulado.sql",
         "supabase/migrations/20270516000100_exportacion_total_lista_blanca_y_keyset.sql",
@@ -1517,7 +1518,7 @@
         "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql"
       ],
       "owner": "tecnico",
-      "commit": "1f591bd7a"
+      "commit": "a6473f40d"
     },
     "docs/migracion-datos.md": {
       "title": "Migración inicial de datos",
