@@ -1,0 +1,16 @@
+# Pantallas de apps/web/src/pages sin página en docs/producto (manual de usuario). MSF-643 / MSF-877.
+# Una línea por entrada de primer nivel: `nombre  # motivo`. Quitá la línea cuando exista la página.
+# Decisión tomada (delegada, 2026-11-29): se listan para que la guarda sea de no retroceso desde hoy;
+# alternativa descartada: exigir ya una página por cada pantalla (no se inventa contenido de manual sin
+# haber operado la pantalla). Falta decidir con producto cuáles de estas merecen página.
+analitica  # sin página de manual a la fecha; la analítica se explica en tableros-analiticos (fuente por spec)
+conexiones  # pantalla de administración técnica; sin página de manual a la fecha
+conexiones-oauth  # pantalla de administración técnica; sin página de manual a la fecha
+ejecuciones  # pantalla técnica de ejecuciones de flujos; sin página de manual a la fecha
+features  # banderas de funcionalidad (uso interno); sin página de manual a la fecha
+ia  # pantallas de IA; la guía de usuario del asistente vive en asistente.md con fuente por componentes
+integraciones-oauth  # pantalla de administración técnica; sin página de manual a la fecha
+no-encontrada  # página 404, sin contenido que documentar
+organizaciones  # administración de organizaciones de la plataforma; sin página de manual a la fecha
+seguimiento  # seguimiento público de reparaciones; sin página de manual a la fecha
+servidores  # pantalla técnica; sin página de manual a la fecha
