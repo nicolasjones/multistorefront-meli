@@ -5,7 +5,7 @@ sources:
   - infra/kestra/compose.yaml
   - infra/kestra/flows/exportar-organizacion.yml
   - infra/kestra/flows/exportar-organizacion-vencimiento.yml
-  - supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql
+  - supabase/migrations/20270528000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql
   - workers/exportar-organizacion
   - supabase/migrations/20270217300006_exportacion_total_solo_admin_propio.sql
   - supabase/migrations/20270217300007_exportacion_total_conjuntos_nuevos.sql

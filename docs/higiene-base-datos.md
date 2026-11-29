@@ -2,7 +2,7 @@
 owner: plataforma
 sources:
   - supabase/migrations/20270507190000_indices_en_claves_foraneas_public.sql
-  - supabase/migrations/20270525000100_menores_lote101_colacion_p_todas_y_uso_indices.sql
+  - supabase/migrations/20270528000100_menores_lote101_colacion_p_todas_y_uso_indices.sql
   - infra/kestra/flows/registrar-uso-indices.yml
   - supabase/migrations/20270507190100_indices_en_claves_foraneas_dominio.sql
   - supabase/migrations/20270507190200_cotizaciones_clave_primaria_surrogada.sql
@@ -293,7 +293,7 @@ Todo lo de abajo se midió en una base local con el esquema de dokploy; lo que s
   cada recreate del stack; después de un ciclo de uso real:
   `select * from private.uso_indices_acumulado where escaneos_acumulados = 0 order by esquema, tabla, indice;` da los candidatos
   a retiro (excluir únicos, PK y FK de cascada). `private.indices_redundantes()` compara también la colación de cada columna (lote 111,
-  `20270525000100`): un índice con otra colación no se declara redundante. **Qué falta medir en DEV**: ese ciclo, y recién entonces decidir.
+  `20270528000100`): un índice con otra colación no se declara redundante. **Qué falta medir en DEV**: ese ciclo, y recién entonces decidir.
 
 ### MSF-921: inventario de tablas de `public` con `organizacion_id` sin gemela en `dominio` (63: 47 tablas y 16 vistas; quedan 45 tablas tras el traslado)
 

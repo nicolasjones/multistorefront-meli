@@ -10,7 +10,7 @@ sources:
   - supabase/migrations/20270224110205_api_eventos_precio_venta.sql
   - supabase/migrations/20270224110206_exportacion_total_excluye_api.sql
   - supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql
-  - supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql
+  - supabase/migrations/20270528000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql
   - supabase/verificacion/reclamo_concurrente.sh
 ---
 
@@ -152,7 +152,7 @@ entregas por corrida (por defecto 20: unas 20 entregas por minuto, global; una r
 (MSF-840, `20270516000300`)**: el lote se arma por rondas, una fila de cada organización por vez (primero la más antigua de cada una,
 luego la segunda…), tanto para los eventos (`private.reclamar_eventos_interno`) como para las entregas (`private.api_reclamar_entregas`);
 una importación de 5.000 precios de una organización ya no hace esperar horas a las demás: con un lote de 20 y dos organizaciones con
-pendientes, cada una recibe 10. Dentro de una organización se conserva el orden por antigüedad. **Costo del reclamo (lote 111, `20270525000000`)**: ya no recorre todo
+pendientes, cada una recibe 10. Dentro de una organización se conserva el orden por antigüedad. **Costo del reclamo (lote 111, `20270528000000`)**: ya no recorre todo
 el backlog. Visita solo las organizaciones con pendientes (salto por índice) y de cada una toma como mucho `3 × lote` filas con índices
 parciales (`cola_eventos_pendientes_por_org_idx`, `api_entregas_pendientes_por_org_idx`), así que cuesta O(organizaciones con pendientes × lote),
 no O(pendientes). Medido sobre 200.000 pendientes (195.000 de una organización y 5.000 repartidos entre otras cuatro, lote de 20, Postgres 15):
