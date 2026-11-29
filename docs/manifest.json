@@ -672,7 +672,7 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "b7df5b90084b2af4b1b43926a2add694a918936ec1acaff304a2f70daee63dda",
+      "pageHash": "ef99ee26c28ce1b1d7b4ac4051978e0a401489a86f126baae913d1341fd2181b",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
       "sourceAt": "fc58d6a85",
       "sources": [
@@ -722,7 +722,7 @@
       "title": "Control de concurrencia del CI",
       "pageHash": "8daa998e3b717da7a2b8fd1fff3e5da43673c03fc0f7f4eb790920e35d94c362",
       "sourceHash": "aeb1697443ca72903a1b0f885e8de5d081859a6b36fd257f98abfa51c85ee55f",
-      "sourceAt": "2a4d5969e",
+      "sourceAt": "eb7c7d16e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -736,7 +736,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "2a4d5969e"
+      "commit": "eb7c7d16e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1632,21 +1632,23 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "c67761737a7ab35e539c6e52feee2a58c60c7f97dd079624a1c3343e90eda2e8",
-      "sourceHash": "3dfefdccd47ff08aa30f3e47c0e90ec4a259604ff52efc48f636e60274c9034e",
-      "sourceAt": "cdeee3d2f",
+      "pageHash": "d8cb4e04bb9f0d87587e01285a80dcaa7cc7a0322a5b2f133b68a6432b5f20e5",
+      "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
+      "sourceAt": "1a7246061",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
         "infra/superset/superset_config.py",
         "infra/superset/configurar_embebido.py",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
         "infra/superset/importar-dashboards.mjs",
         "infra/superset/datasets-tablero.mjs",
         "infra/superset/verificar-csv-superset.mjs",
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "cdeee3d2f"
+      "commit": "1a7246061"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -3075,6 +3077,34 @@
       "owner": "tecnico",
       "commit": "da68ec33"
     },
+    "docs/revision-seguridad-lote-108.md": {
+      "title": "Revisión de seguridad integral del lote 108 (MSF-865, MSF-866, MSF-872, MSF-653, MSF-649, MSF-705)",
+      "pageHash": "fa9c4fbcb1e6d0294efc785a79db24063ba08d35ef61e5a7858f73163518a478",
+      "sourceHash": "b4b51e6375fb9ae672b24bc6b6e08ec931c878f7eb9ea2e798f986e3c3cd7ff7",
+      "sourceAt": "1a7246061",
+      "sources": [
+        "supabase/migrations/20270507150000_activar_version_documento_valida_organizacion.sql",
+        "supabase/migrations/20270507150100_registrar_interes_whatsapp_solo_interna.sql",
+        "supabase/migrations/20270507000300_rls_empresas_rma_comprobantes.sql",
+        "supabase/migrations/20270507270000_ventas_lectura_por_empresa_una_vez.sql",
+        "supabase/migrations/20270304100000_endurecer_privilegios_anon_y_plataforma_ia.sql",
+        "supabase/migrations/20270507600000_acl_por_defecto_authenticated_sin_truncate_references_trigger.sql",
+        "supabase/migrations/20270522000000_extension_vector_sin_execute_anon.sql",
+        "supabase/tests/database/lote108_vector_sin_execute_anon.test.sql",
+        "supabase/verificacion/lab_vector_supabase_admin.sh",
+        "supabase/tests/database/lote42_superficie_global_seguridad.test.sql",
+        "supabase/tests/database/seguridad_global_higiene_base.test.sql",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
+        "infra/superset/asegurar_cuentas.test.py",
+        "infra/superset/verificar-csv-superset.mjs",
+        "infra/superset/compose.yaml",
+        "apps/web/src/components/ReporteEmbebido.tsx",
+        ".github/workflows/deploy-infraestructura-vps.yml"
+      ],
+      "owner": "tecnico",
+      "commit": "1a7246061"
+    },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
       "pageHash": "19824b584bec1b5d7cbb7c8f575538905d9be75ba9b7fc7a80d6a899df3a5a2a",
@@ -4222,7 +4252,7 @@
       "title": "Consultas: modelo, RPC y aviso",
       "pageHash": "21386b06c94d7c844ae184aa38a9751e642f2cf0abb7f308377e18bed3eaa4d3",
       "sourceHash": "70a7bb3d0d3469b6a89a67e594f24f86fa99f63af493360befa53cee2e25a2d3",
-      "sourceAt": "ecffa4fef",
+      "sourceAt": "056192c57",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -4245,7 +4275,7 @@
         "apps/web/src/lib/consultas.ts"
       ],
       "owner": "tecnico",
-      "commit": "ecffa4fef"
+      "commit": "056192c57"
     },
     "docs/tecnico/contactos.md": {
       "title": "Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)",

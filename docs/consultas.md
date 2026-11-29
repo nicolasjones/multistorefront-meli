@@ -306,7 +306,7 @@ API: el pedido llega al negocio, el negocio verifica a la persona y el equipo t�
 es más agresivo que la retención ya vigente) y una pantalla del panel (superficie nueva, prototipo y permisos para una operación de baja frecuencia que
 el negocio no pidió como función del panel; si se pide, es una historia nueva que reutiliza la función).
 
-- **La función**: `private.suprimir_titular_tienda(p_organizacion uuid, p_contacto text, p_simular boolean default false)` (migración `20270519000000`): `security definer`, `search_path = ''`,
+- **La función**: `private.suprimir_titular_tienda(p_organizacion uuid, p_contacto text, p_simular boolean default false)` (migración `20270526000000`): `security definer`, `search_path = ''`,
   sin acceso para `public`, `anon` ni `authenticated` (`execute` solo para `service_role`, `kestra_orquestacion` y `workers_orquestacion`). Devuelve un `jsonb` con las cantidades
   (`consultas`, `items`, `presupuestos`, `avisos_borrados`, `avisos_limpiados`, `clientes_alcanzados`, `simulacion`). Una organización nula, un contacto vacío o un contacto que no es un
   correo (con «@») ni un teléfono de al menos 8 dígitos responden `22023` y no tocan nada.
