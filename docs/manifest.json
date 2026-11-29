@@ -722,9 +722,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "b0bbeaa71314ec0c77bdbc3a4726d3d48a494d8129d38f4fc9468ab886c5c794",
-      "sourceHash": "f0014873c50aa7377b5de9610e6329a702b18559a04fa962b790e7dd28b39284",
-      "sourceAt": "2a4d5969e",
+      "pageHash": "8daa998e3b717da7a2b8fd1fff3e5da43673c03fc0f7f4eb790920e35d94c362",
+      "sourceHash": "aeb1697443ca72903a1b0f885e8de5d081859a6b36fd257f98abfa51c85ee55f",
+      "sourceAt": "016a4e02c",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -738,7 +738,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "2a4d5969e"
+      "commit": "016a4e02c"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1166,9 +1166,9 @@
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "749e2c3142687ce43780de5a35568b4795e75334be57fca8c9d48e4d4b5b3bcd",
-      "sourceHash": "48aa5376e21eccde5c91f6ae5416dd6d4ae446b3af2b0337d300d63619aaeb53",
-      "sourceAt": "a6473f40d",
+      "pageHash": "f14147ad7728c6181ad471f4ecd821a685d764fcfa37d840a412ff11a86bad34",
+      "sourceHash": "ada1ca1a0cd2e3da473c0f1bb443be0fcccfba6ca445079a61416e37235d2bd4",
+      "sourceAt": "aa362309b",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
@@ -1187,7 +1187,7 @@
         "supabase/tests/database/lote111_menores_lote101.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "a6473f40d"
+      "commit": "aa362309b"
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
