@@ -153,7 +153,7 @@
     "test:workers:audit": "node scripts/validar-auditoria-workers.mjs",
     "test:superset:embebido": "node scripts/verificar-superset-embebido.mjs",
     "test:superset:aislamiento-tokens": "node scripts/verificar-aislamiento-tokens-superset.mjs",
-    "test:superset:config": "python3 infra/superset/superset_config.test.py",
+    "test:superset:config": "python3 infra/superset/superset_config.test.py && python3 infra/superset/asegurar_cuentas.test.py",
     "test:runner:selfheal": "node --test infra/runner/restaurar-bin.test.mjs",
     "superset:importar-dashboards": "node infra/superset/importar-dashboards.mjs",
     "test:superset:importar-dashboards": "node --test infra/superset/empaquetar-dashboards.test.mjs infra/superset/importar-dashboards.test.mjs infra/superset/analitica-avanzada.test.mjs infra/superset/verificar-csv-superset.test.mjs",

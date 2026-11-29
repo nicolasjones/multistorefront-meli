@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "fdf511f58ceeef0062a5c1f7c1c3f92448dd87742cfbf7ff38ca82ab228832ae",
-      "sourceHash": "9fa2136cb8cf19e95f06790dac8bf93eee87e1b7f137365c6162abf1a13cb69d",
-      "sourceAt": "10f3ad9f7",
+      "pageHash": "d86cfbe2a1b90e6f77d535072cd32c7e967e282587c81956ae7471b8f83dca0e",
+      "sourceHash": "393f21d52ec5c69749a067b09992b653e5fb91fd9a118b9ed9344b3e5fdfe9e5",
+      "sourceAt": "eee7d75b6",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "10f3ad9f7"
+      "commit": "eee7d75b6"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -330,9 +330,9 @@
     },
     "docs/api-publica.md": {
       "title": "API pública y avisos hacia otros sistemas (F-API-01)",
-      "pageHash": "4d3707038df6ea8b10e1fb5dd359b9dc814de4cd0324b78e65b2e386de3922d7",
-      "sourceHash": "d2078519e34242c792a26b2db1b7971b467740ef231b7d9a34d7e2af46f1934c",
-      "sourceAt": "a6473f40d",
+      "pageHash": "e0ea2535eea8e691632ffd7ff8a58c6b84c269ed00e3e09bf0c51637de57705d",
+      "sourceHash": "c27f6326735ed73f2dd882d6af225b23a2f506f646c42984dc576b43f3035fef",
+      "sourceAt": "3dde9202c",
       "sources": [
         "specs/20270203-100000-api-e-asistente-con-ia",
         "scripts/openapi-a-markdown.mjs",
@@ -342,12 +342,10 @@
         "supabase/migrations/20270224110204_api_suscripciones_entregas.sql",
         "supabase/migrations/20270224110205_api_eventos_precio_venta.sql",
         "supabase/migrations/20270224110206_exportacion_total_excluye_api.sql",
-        "supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql",
-        "supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql",
-        "supabase/verificacion/reclamo_concurrente.sh"
+        "supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql"
       ],
       "owner": "tecnico",
-      "commit": "a6473f40d"
+      "commit": "3dde9202c"
     },
     "docs/api/inicio-rapido.md": {
       "title": "Empezar con la API",
@@ -674,9 +672,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "1e51dfec948755efc916854e67abf78cd1a46f57a88546f01986679eebd440c6",
+      "pageHash": "c500dc95777f9b24a232134573ad2301a0427702dcb123eb853de00834b101a9",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
-      "sourceAt": "f0b452fd9",
+      "sourceAt": "fc58d6a85",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -687,7 +685,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "fc58d6a85"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -724,7 +722,7 @@
       "title": "Control de concurrencia del CI",
       "pageHash": "8daa998e3b717da7a2b8fd1fff3e5da43673c03fc0f7f4eb790920e35d94c362",
       "sourceHash": "aeb1697443ca72903a1b0f885e8de5d081859a6b36fd257f98abfa51c85ee55f",
-      "sourceAt": "016a4e02c",
+      "sourceAt": "eb7c7d16e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -738,7 +736,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "016a4e02c"
+      "commit": "eb7c7d16e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -896,12 +894,12 @@
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
-      "pageHash": "677aabd6f692c169c9fc2725640e056c7b426f59c1428c5aff4bf12d1b6e9aab",
+      "pageHash": "3b647be48f03cd34ec0207565e678b7cac72b1f6837d57fd67efaee0ab550eca",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "f0b452fd9"
+      "commit": "ecffa4fef"
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
@@ -940,8 +938,8 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "935ca15df36435eb3a68b41abd87f1e754f555da99773cc8395e2f56cecb26da",
-      "sourceHash": "e1ca570a1c0bea6322293973f05f85f350a8c1c14e772b54c7fed3df5c7fe287",
+      "pageHash": "8c9d8429775e4c80b22b278bbf622bd7f3d6b8cb5930dec3272ad7061da028c4",
+      "sourceHash": "c007404345da815b713ff7f2597080babd7a18a8afb908528c28664bf24e7ed6",
       "sourceAt": "2a4d5969e",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
@@ -1166,15 +1164,13 @@
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "f14147ad7728c6181ad471f4ecd821a685d764fcfa37d840a412ff11a86bad34",
-      "sourceHash": "ada1ca1a0cd2e3da473c0f1bb443be0fcccfba6ca445079a61416e37235d2bd4",
-      "sourceAt": "aa362309b",
+      "pageHash": "3742115a257ad6c5880ea87823599b7b7999e50dac75e1ced90bed7abc0fdbc8",
+      "sourceHash": "af8e12a4665a2aa60a33f1d46f9bed3398cb3e58a536227431eeab8f044316be",
+      "sourceAt": "b50cda2d5",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
         "infra/kestra/flows/exportar-organizacion.yml",
-        "infra/kestra/flows/exportar-organizacion-vencimiento.yml",
-        "supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql",
         "workers/exportar-organizacion",
         "supabase/migrations/20270217300006_exportacion_total_solo_admin_propio.sql",
         "supabase/migrations/20270217300007_exportacion_total_conjuntos_nuevos.sql",
@@ -1182,12 +1178,10 @@
         "supabase/migrations/20270219170000_exportacion_total_reparaciones_service.sql",
         "supabase/migrations/20270507180700_exportacion_total_identificadores_externos.sql",
         "supabase/migrations/20270516000100_exportacion_total_lista_blanca_y_keyset.sql",
-        "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql",
-        "scripts/orden-despliegue-lote101.test.mjs",
-        "supabase/tests/database/lote111_menores_lote101.test.sql"
+        "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql"
       ],
       "owner": "tecnico",
-      "commit": "aa362309b"
+      "commit": "b50cda2d5"
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
@@ -1299,13 +1293,11 @@
     },
     "docs/higiene-base-datos.md": {
       "title": "Higiene y endurecimiento de la base de datos (lote 33)",
-      "pageHash": "229f9852de247e177dbcc8ed2d0198f7793a12d52387344dacdf2fe58a83a9f9",
-      "sourceHash": "af0297daadfbf15a5c13d26a5a828c92c3589241ae9349bafead2ec910573229",
-      "sourceAt": "a6473f40d",
+      "pageHash": "554cee481dc4460276a97a4486a99f573f46f5c29ff4c3860ecdd03e44816947",
+      "sourceHash": "eb285a2350aeb6c323b4918f14130771ac8efcfce6cf131482cef53fdcf0fb74",
+      "sourceAt": "b2231e0ee",
       "sources": [
         "supabase/migrations/20270507190000_indices_en_claves_foraneas_public.sql",
-        "supabase/migrations/20270525000100_menores_lote101_colacion_p_todas_y_uso_indices.sql",
-        "infra/kestra/flows/registrar-uso-indices.yml",
         "supabase/migrations/20270507190100_indices_en_claves_foraneas_dominio.sql",
         "supabase/migrations/20270507190200_cotizaciones_clave_primaria_surrogada.sql",
         "supabase/migrations/20270507190300_politicas_denegar_todo_tablas_sin_politica.sql",
@@ -1325,7 +1317,7 @@
         "scripts/analizar-definer-search-path.mjs"
       ],
       "owner": "plataforma",
-      "commit": "a6473f40d"
+      "commit": "b2231e0ee"
     },
     "docs/historial-ventas.md": {
       "title": "Historial de ventas importado (F-VTA-37 / MSF-293)",
@@ -1506,20 +1498,6 @@
       "owner": "tecnico",
       "commit": "f9747ff05"
     },
-    "docs/lote-101-estado-por-ticket.md": {
-      "title": "Lote 101: qué quedó hecho y qué no, por ticket",
-      "pageHash": "701794766e68001df78770533f72a28995bd33b0101a69187cdd33af108efbca",
-      "sourceHash": "f33e51a9fd2cea5e0e4dab11df9089ae59945074c5d1bd2af49a3c0ce616b08c",
-      "sourceAt": "a6473f40d",
-      "sources": [
-        "supabase/migrations/20270516000000_indices_redundantes_y_uso_acumulado.sql",
-        "supabase/migrations/20270516000100_exportacion_total_lista_blanca_y_keyset.sql",
-        "supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql",
-        "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql"
-      ],
-      "owner": "tecnico",
-      "commit": "a6473f40d"
-    },
     "docs/migracion-datos.md": {
       "title": "Migración inicial de datos",
       "pageHash": "3b58cfdec21f0fe337f47ff433c318b16ff2ecd965a3d06141172044f0b0b24e",
@@ -1654,21 +1632,23 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "c67761737a7ab35e539c6e52feee2a58c60c7f97dd079624a1c3343e90eda2e8",
-      "sourceHash": "3dfefdccd47ff08aa30f3e47c0e90ec4a259604ff52efc48f636e60274c9034e",
-      "sourceAt": "cdeee3d2f",
+      "pageHash": "d8cb4e04bb9f0d87587e01285a80dcaa7cc7a0322a5b2f133b68a6432b5f20e5",
+      "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
+      "sourceAt": "1a7246061",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
         "infra/superset/superset_config.py",
         "infra/superset/configurar_embebido.py",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
         "infra/superset/importar-dashboards.mjs",
         "infra/superset/datasets-tablero.mjs",
         "infra/superset/verificar-csv-superset.mjs",
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "cdeee3d2f"
+      "commit": "1a7246061"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -1825,15 +1805,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "ebc1a0f55d1a317aa41cd9671806aec73e0ea86e7309f3ffc38306f835884586",
-      "sourceHash": "4908f1f9936e16519ce69f07f7385acf8f9c3ca0468fcc419d319562d2ff47a1",
-      "sourceAt": "7c49050f",
+      "pageHash": "d0e9312422ac1bd9d0e1e2f401015b6fa6bcbc28c3ea30c0099d14cf0a486c97",
+      "sourceHash": "a67a6b56c17f3aeffb3f6916b5dff052cfde675faaab0bfc66d94ead970048be",
+      "sourceAt": "eee7d75b6",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "7c49050f"
+      "commit": "eee7d75b6"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2023,14 +2003,14 @@
     },
     "docs/producto/consultas.md": {
       "title": "Consultas de las tiendas online",
-      "pageHash": "bc7c98ceaa5b6aa9dd149a11cd097c3cbb4cba846eb559a094dffd78e189cca6",
+      "pageHash": "b8947eccd8b91892ba720c2ed715f2e0938ebdda5dc8184eb65ee057508e41e1",
       "sourceHash": "ffbfa03bbbb4acece3f649f9d02cc1a7f8959883b72ada38985347eb404b2840",
-      "sourceAt": "f0b452fd9",
+      "sourceAt": "ecffa4fef",
       "sources": [
         "apps/web/src/pages/consultas"
       ],
       "owner": "producto",
-      "commit": "f0b452fd9"
+      "commit": "ecffa4fef"
     },
     "docs/producto/contactos.md": {
       "title": "Contactos: la libreta de personas",
@@ -3097,6 +3077,34 @@
       "owner": "tecnico",
       "commit": "da68ec33"
     },
+    "docs/revision-seguridad-lote-108.md": {
+      "title": "Revisión de seguridad integral del lote 108 (MSF-865, MSF-866, MSF-872, MSF-653, MSF-649, MSF-705)",
+      "pageHash": "fa9c4fbcb1e6d0294efc785a79db24063ba08d35ef61e5a7858f73163518a478",
+      "sourceHash": "b4b51e6375fb9ae672b24bc6b6e08ec931c878f7eb9ea2e798f986e3c3cd7ff7",
+      "sourceAt": "1a7246061",
+      "sources": [
+        "supabase/migrations/20270507150000_activar_version_documento_valida_organizacion.sql",
+        "supabase/migrations/20270507150100_registrar_interes_whatsapp_solo_interna.sql",
+        "supabase/migrations/20270507000300_rls_empresas_rma_comprobantes.sql",
+        "supabase/migrations/20270507270000_ventas_lectura_por_empresa_una_vez.sql",
+        "supabase/migrations/20270304100000_endurecer_privilegios_anon_y_plataforma_ia.sql",
+        "supabase/migrations/20270507600000_acl_por_defecto_authenticated_sin_truncate_references_trigger.sql",
+        "supabase/migrations/20270522000000_extension_vector_sin_execute_anon.sql",
+        "supabase/tests/database/lote108_vector_sin_execute_anon.test.sql",
+        "supabase/verificacion/lab_vector_supabase_admin.sh",
+        "supabase/tests/database/lote42_superficie_global_seguridad.test.sql",
+        "supabase/tests/database/seguridad_global_higiene_base.test.sql",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
+        "infra/superset/asegurar_cuentas.test.py",
+        "infra/superset/verificar-csv-superset.mjs",
+        "infra/superset/compose.yaml",
+        "apps/web/src/components/ReporteEmbebido.tsx",
+        ".github/workflows/deploy-infraestructura-vps.yml"
+      ],
+      "owner": "tecnico",
+      "commit": "1a7246061"
+    },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
       "pageHash": "19824b584bec1b5d7cbb7c8f575538905d9be75ba9b7fc7a80d6a899df3a5a2a",
@@ -3426,9 +3434,9 @@
     },
     "docs/sistema-de-diseno.md": {
       "title": "Sistema de diseño — catálogo de componentes base (MSF-117)",
-      "pageHash": "4bf20a27f74ded0c907d01cc180f4afefa8841c2b77708bad0661ac22fa54f77",
-      "sourceHash": "973e9435e0b8b92e15161b72ed44dd3c6b7ef48c4b3c39bc30fe57873cdc795a",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "74700eae3003cf71fd582220281b670d911e9275857f6912ed44677f9dcefcb2",
+      "sourceHash": "296ff6247ed7fba10ea885be52dedcb80204d500623df54ec0678c1bf405d154",
+      "sourceAt": "ecffa4fef",
       "sources": [
         "specs/20261012-130000-sistema-de-diseno",
         "specs/20261017-150000-paridad-visual-prototipo",
@@ -3445,7 +3453,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "ecffa4fef"
     },
     "docs/skills.md": {
       "title": "Cómo usar las skills del proyecto",
@@ -4242,7 +4250,7 @@
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
-      "pageHash": "c296e5a795ca7bf1c62fc8608acf73f0532f43a2e3bbc9ad855395bc4467e734",
+      "pageHash": "21386b06c94d7c844ae184aa38a9751e642f2cf0abb7f308377e18bed3eaa4d3",
       "sourceHash": "70a7bb3d0d3469b6a89a67e594f24f86fa99f63af493360befa53cee2e25a2d3",
       "sourceAt": "056192c57",
       "sources": [
@@ -6406,14 +6414,14 @@
     },
     "docs/tienda-compra-y-cuentas.md": {
       "title": "Tienda online · Compra y cuentas (MSF-176)",
-      "pageHash": "8df8167ffdb02db0ccab67aaa9e4422d3c9143cd7953a42dfc1cbb0334853f75",
+      "pageHash": "6a24c1af5971733cf9a5983f631b878d5775d2606968fcd81d9896e736112241",
       "sourceHash": "497829d80fd844a3c82f4dfc93548eddd07708793c201e469d772981f99d175a",
-      "sourceAt": "3bad2b542",
+      "sourceAt": "ecffa4fef",
       "sources": [
         "specs/20270306-100000-tienda-compra-y-cuentas"
       ],
       "owner": "producto",
-      "commit": "3bad2b542"
+      "commit": "ecffa4fef"
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",

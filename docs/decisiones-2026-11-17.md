@@ -51,6 +51,13 @@ comentario «Decisión tomada» en su ticket.
 - **Fundamento:** el comprobante ya trabaja al centavo; igualar evita diferencias entre lo publicado y lo facturado.
   Lo emitido no se toca.
 
+- **Decisión tomada (delegada, 2026-11-29, lote 105): la comisión NO entra en el margen del listado ni del formulario.** El margen que se
+  muestra es `(Precio − Costo) / Precio`, tal como dice su nota: el formulario y el listado no conocen el canal, y la comisión depende de la
+  tienda y del canal de la venta. El margen neto de comisión pertenece a la analítica por canal (`analitica.margen_producto_canal`, hoy con comisión 0 hasta
+  que exista la comisión por canal). El checkout de la tienda online **no existe todavía** (no hay carrito ni total de checkout que alinear); cuando exista,
+  tomará el precio final ya al centavo y la comisión será un costo del vendedor, no se suma al total del comprador. *Alternativa descartada*: restar una
+  comisión «típica» en el margen del listado (mostraría un número que no corresponde a ningún canal real).
+
 ### MSF-668 · Facturar un presupuesto y retención de consultas
 
 - **Estado:** Decidida, pendiente de implementar (dos historias aparte, cada una con su spec).
@@ -100,16 +107,34 @@ comentario «Decisión tomada» en su ticket.
 
 ### MSF-993 · Interés por WhatsApp
 
-- **Estado:** Decidida, pendiente de implementar (lote de interfaz y SQL de consultas). Ya aplicado: que
-  `registrar_interes_whatsapp` sea solo para `service_role` (migración
-  `20270507150100_registrar_interes_whatsapp_solo_interna.sql:14-15`). Falta lo demás.
+- **Estado:** el diálogo «Interés por WhatsApp» y «Productos más consultados» ya leen las consultas de origen WhatsApp (lote 38, migración
+  `20270507210200`) y el botón está en Consultas. Ya aplicado también que `registrar_interes_whatsapp` sea solo para `service_role` (migración
+  `20270507150100_registrar_interes_whatsapp_solo_interna.sql:14-15`). Sigue pendiente retirar la tabla `dominio.intereses_whatsapp`.
 - **Decisión:** el diálogo «Interés por WhatsApp» y «Productos más consultados» leen las consultas de origen WhatsApp
   (la bandeja), sin tabla aparte, y se retira la tabla `intereses_whatsapp` (hasta entonces solo para el sembrado demo).
-  Pendiente de implementar: leer las consultas de origen WhatsApp en la interfaz y retirar esa tabla.
+  Pendiente: retirar esa tabla (necesita migración y ajustar el sembrado demo).
 - **Fundamento:** evita una segunda tabla alimentada por una RPC pública (más superficie de abuso) y reutiliza la cuota
   y el anti-spam de `registrar_consulta_whatsapp`.
 
 ## Pantallas y textos
+
+### MSF-616 · Contador de Consultas del menú
+
+- **Decisión tomada (delegada, 2026-11-29, lote 105):** el punto/contador de «Consultas» del menú **sigue a la empresa activa de la barra superior**, como
+  todos los contadores del menú (el menú no conoce los filtros de cada pantalla), y la bandeja aclara con una nota cuando el filtro de tienda de la
+  pantalla difiere de la barra superior («Nuevas» cuenta la tienda del filtro). *Alternativa descartada*: que el contador siga el filtro de la pantalla
+  (acopla el menú global al estado de una pantalla y deja de coincidir con los demás contadores). Los otros dos puntos del ticket ya estaban resueltos: «Interés por WhatsApp» tiene su botón
+  en Consultas y la reparación de solo lectura dice «Sin mano de obra cargada».
+
+### MSF-619 · Menú Ventas por rol y fila «Crear» de Empresas
+
+- **Decisión tomada (delegada, 2026-11-29, lote 105): se mantiene la fila final «Nueva empresa / Crear» del listado de Empresas.** La pide el requisito
+  FR-006 de `specs/20261015-100000-alta-de-empresas` y la dibuja el prototipo `Stores` (`design/pantallas/Stores.dc.html`, que no cambia). Solo la ve quien puede
+  escribir. *Alternativa descartada*: retirarla por «duplicada» con el botón de arriba (contradice el requisito y el prototipo).
+- **Decisión tomada (delegada, 2026-11-29, lote 105): el menú Ventas sigue la sección `ventas` (una sola fuente), no se arma un menú por rol.** Los roles con
+  lectura de `ventas` (Mostrador, Consulta, Depósito) ven las mismas pantallas porque todas son legibles para ellos; las que no pueden usar para escribir
+  (Configuración de ventas, Cuentas de cobro, Transportes) se muestran en solo lectura y la base rechaza la escritura (RLS). Ocultarlas por rol duplicaría la
+  matriz de permisos en el menú y es reversible más adelante. *Alternativa descartada*: un menú distinto por rol.
 
 ### MSF-609 · Detalle de factura: acciones según el estado
 
