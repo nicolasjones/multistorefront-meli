@@ -330,9 +330,9 @@
     },
     "docs/api-publica.md": {
       "title": "API pública y avisos hacia otros sistemas (F-API-01)",
-      "pageHash": "e0ea2535eea8e691632ffd7ff8a58c6b84c269ed00e3e09bf0c51637de57705d",
-      "sourceHash": "c27f6326735ed73f2dd882d6af225b23a2f506f646c42984dc576b43f3035fef",
-      "sourceAt": "3dde9202c",
+      "pageHash": "c10129cb236228ecb0e14ad3759cda68d618ff79de179336b6711e2abdf01fa9",
+      "sourceHash": "337c853a09e0d60ac5c570dfcb803500c5a9b43b812e39f5638d9fb71d480de9",
+      "sourceAt": "1f591bd7a",
       "sources": [
         "specs/20270203-100000-api-e-asistente-con-ia",
         "scripts/openapi-a-markdown.mjs",
@@ -342,10 +342,11 @@
         "supabase/migrations/20270224110204_api_suscripciones_entregas.sql",
         "supabase/migrations/20270224110205_api_eventos_precio_venta.sql",
         "supabase/migrations/20270224110206_exportacion_total_excluye_api.sql",
-        "supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql"
+        "supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql",
+        "supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql"
       ],
       "owner": "tecnico",
-      "commit": "3dde9202c"
+      "commit": "1f591bd7a"
     },
     "docs/api/inicio-rapido.md": {
       "title": "Empezar con la API",
@@ -1156,13 +1157,15 @@
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "3742115a257ad6c5880ea87823599b7b7999e50dac75e1ced90bed7abc0fdbc8",
-      "sourceHash": "af8e12a4665a2aa60a33f1d46f9bed3398cb3e58a536227431eeab8f044316be",
-      "sourceAt": "b50cda2d5",
+      "pageHash": "456263671d69c93aaf5ecd61888f0eb8fc285ca0681dec6406bbd647236f6058",
+      "sourceHash": "63ab0e880eaa00bc63655b7d2fb506be865c7a5622458ade3fd62e9bcc964fdc",
+      "sourceAt": "1f591bd7a",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
         "infra/kestra/flows/exportar-organizacion.yml",
+        "infra/kestra/flows/exportar-organizacion-vencimiento.yml",
+        "supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql",
         "workers/exportar-organizacion",
         "supabase/migrations/20270217300006_exportacion_total_solo_admin_propio.sql",
         "supabase/migrations/20270217300007_exportacion_total_conjuntos_nuevos.sql",
@@ -1170,10 +1173,12 @@
         "supabase/migrations/20270219170000_exportacion_total_reparaciones_service.sql",
         "supabase/migrations/20270507180700_exportacion_total_identificadores_externos.sql",
         "supabase/migrations/20270516000100_exportacion_total_lista_blanca_y_keyset.sql",
-        "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql"
+        "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql",
+        "scripts/orden-despliegue-lote101.test.mjs",
+        "supabase/tests/database/lote111_menores_lote101.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "b50cda2d5"
+      "commit": "1f591bd7a"
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
@@ -1285,11 +1290,13 @@
     },
     "docs/higiene-base-datos.md": {
       "title": "Higiene y endurecimiento de la base de datos (lote 33)",
-      "pageHash": "554cee481dc4460276a97a4486a99f573f46f5c29ff4c3860ecdd03e44816947",
-      "sourceHash": "eb285a2350aeb6c323b4918f14130771ac8efcfce6cf131482cef53fdcf0fb74",
-      "sourceAt": "b2231e0ee",
+      "pageHash": "07143ed3525394ede0fa2a3613363af49299a4faf2d4235a7f1c9573f2bcc9d1",
+      "sourceHash": "af0297daadfbf15a5c13d26a5a828c92c3589241ae9349bafead2ec910573229",
+      "sourceAt": "1f591bd7a",
       "sources": [
         "supabase/migrations/20270507190000_indices_en_claves_foraneas_public.sql",
+        "supabase/migrations/20270525000100_menores_lote101_colacion_p_todas_y_uso_indices.sql",
+        "infra/kestra/flows/registrar-uso-indices.yml",
         "supabase/migrations/20270507190100_indices_en_claves_foraneas_dominio.sql",
         "supabase/migrations/20270507190200_cotizaciones_clave_primaria_surrogada.sql",
         "supabase/migrations/20270507190300_politicas_denegar_todo_tablas_sin_politica.sql",
@@ -1309,7 +1316,7 @@
         "scripts/analizar-definer-search-path.mjs"
       ],
       "owner": "plataforma",
-      "commit": "b2231e0ee"
+      "commit": "1f591bd7a"
     },
     "docs/historial-ventas.md": {
       "title": "Historial de ventas importado (F-VTA-37 / MSF-293)",
@@ -1475,6 +1482,20 @@
       ],
       "owner": "tecnico",
       "commit": "f9747ff05"
+    },
+    "docs/lote-101-estado-por-ticket.md": {
+      "title": "Lote 101: qué quedó hecho y qué no, por ticket",
+      "pageHash": "56b8381ad370b4d3e6add861ac47dbc7e7a42efc3e0fd94d04a2c7856dacb6be",
+      "sourceHash": "f33e51a9fd2cea5e0e4dab11df9089ae59945074c5d1bd2af49a3c0ce616b08c",
+      "sourceAt": "1f591bd7a",
+      "sources": [
+        "supabase/migrations/20270516000000_indices_redundantes_y_uso_acumulado.sql",
+        "supabase/migrations/20270516000100_exportacion_total_lista_blanca_y_keyset.sql",
+        "supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql",
+        "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql"
+      ],
+      "owner": "tecnico",
+      "commit": "1f591bd7a"
     },
     "docs/migracion-datos.md": {
       "title": "Migración inicial de datos",
