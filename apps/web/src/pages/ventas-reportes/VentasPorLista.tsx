@@ -36,7 +36,8 @@ const columnas: ColumnaAdaptable<FilaConMargen>[] = [
 
 type FilaConMargen = FilaVentasPorLista & { margen: FilaMargenPorLista | null }
 
-const sinMargen = (f: FilaConMargen) => f.margen === null
+// Sin margen que mostrar: no hay fila de margen o ninguna línea de la lista tiene costo guardado (un «0,00» sería engañoso).
+const sinMargen = (f: FilaConMargen) => f.margen === null || (f.margen.ventasConCosto === 0 && f.margen.costo === 0)
 
 // Columnas de margen, solo con la sección Rentabilidad (el costo es secreto de esa sección).
 const columnasMargen: ColumnaAdaptable<FilaConMargen>[] = [
@@ -51,7 +52,7 @@ const columnasMargen: ColumnaAdaptable<FilaConMargen>[] = [
     clave: 'sinCosto',
     encabezado: 'Sin costo',
     align: 'right',
-    render: (f) => (sinMargen(f) || f.margen!.lineasSinCosto === 0 ? '—' : `${f.margen!.lineasSinCosto} (${formatearImporte(f.margen!.ventasSinCosto)})`),
+    render: (f) => (f.margen === null || f.margen.lineasSinCosto === 0 ? '—' : `${f.margen!.lineasSinCosto} (${formatearImporte(f.margen!.ventasSinCosto)})`),
   },
 ]
 

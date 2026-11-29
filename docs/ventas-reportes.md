@@ -116,7 +116,7 @@ activa y al período.
 **Margen por lista (MSF-975, lote 110).** Con la sección Rentabilidad en lectura o edición, la tabla suma tres columnas: Margen, Margen % y
 Sin costo. Salen de `public.margen_por_lista_precios(desde, hasta, empresa)` (`20270523000000_margen_por_lista_precios.sql`), que exige
 Ventas y Rentabilidad (el costo es secreto de esa sección). El margen es bruto: ventas sin IVA menos el `costo_unitario` que cada factura
-guardó al confirmarse (la nota de crédito copia el costo de su factura), por lo que no cambia cuando cambia el costo del producto. Solo
+guardó al confirmarse (la nota de crédito de devolución de productos copia el costo de su factura; las demás notas de crédito no lo copian y sus líneas figuran en «Sin costo»), por lo que no cambia cuando cambia el costo del producto. Solo
 cuenta las líneas con costo guardado; las demás se informan aparte en «Sin costo» (cantidad y ventas) y no entran al margen. No resta los
 costos adicionales de la tienda (esos son los vigentes al consultar, no un snapshot). Si el margen falla, las ventas se muestran igual y se
 avisa. Detalle en [Listas de precios](listas-de-precios.md).

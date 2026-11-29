@@ -35,6 +35,20 @@ const SONDEO_MS = 3000
 const TOPE_FETCH_MS = 15_000
 
 export class ErrorUso extends Error {}
+// Fallo de red o de conexión con la API o el buzón: se informa con un mensaje claro y código de salida 1 (nunca un stack).
+export class ErrorRed extends Error {}
+
+// Solo http(s): `file:`, `javascript:` u otro esquema no es una URL de servicio.
+export function validarUrlHttp(nombre, valor) {
+  let u
+  try {
+    u = new URL(valor)
+  } catch {
+    throw new ErrorUso(`${nombre} no es una URL válida.`)
+  }
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new ErrorUso(`${nombre} debe empezar con http:// o https://.`)
+  return valor.replace(/\/$/, '')
+}
 
 // Correo único de la corrida: el buzón puede tener mensajes de corridas anteriores y solo vale el de ESTA.
 export function correoDeCorrida(base, marca) {
@@ -77,13 +91,19 @@ export function evaluarMensaje(mensaje, { host, correo }) {
 }
 
 async function rpcPublico(base, anonKey, funcion, cuerpo, doFetch) {
-  const r = await doFetch(`${base}/rest/v1/rpc/${funcion}`, {
-    method: 'POST',
-    signal: AbortSignal.timeout(TOPE_FETCH_MS),
-    headers: { apikey: anonKey, authorization: `Bearer ${anonKey}`, 'content-type': 'application/json', 'content-profile': 'publico', 'accept-profile': 'publico' },
-    body: JSON.stringify(cuerpo),
-  })
-  const texto = await r.text()
+  let r
+  let texto
+  try {
+    r = await doFetch(`${base}/rest/v1/rpc/${funcion}`, {
+      method: 'POST',
+      signal: AbortSignal.timeout(TOPE_FETCH_MS),
+      headers: { apikey: anonKey, authorization: `Bearer ${anonKey}`, 'content-type': 'application/json', 'content-profile': 'publico', 'accept-profile': 'publico' },
+      body: JSON.stringify(cuerpo),
+    })
+    texto = await r.text()
+  } catch (e) {
+    throw new ErrorRed(`no se pudo conectar con la API (${funcion}): ${e instanceof Error ? e.message : String(e)}`)
+  }
   let datos = null
   try { datos = JSON.parse(texto) } catch { /* cuerpo no JSON */ }
   return { ok: r.ok, estado: r.status, datos }
@@ -95,12 +115,25 @@ async function buscarMensaje(mailpit, correo, doFetch) {
   const { messages = [] } = await lista.json()
   const primero = messages.find((m) => (m.To ?? []).some((t) => String(t.Address).toLowerCase() === correo.toLowerCase()))
   if (!primero) return null
-  const detalle = await doFetch(`${mailpit}/api/v1/message/${primero.ID}`, { signal: AbortSignal.timeout(TOPE_FETCH_MS) })
+  const detalle = await doFetch(`${mailpit}/api/v1/message/${encodeURIComponent(String(primero.ID))}`, { signal: AbortSignal.timeout(TOPE_FETCH_MS) })
   return detalle.ok ? detalle.json() : null
 }
 
 // `deps` permite probar sin red ni reloj real: { fetch, dormir, ahora, out }.
 export async function principal(env = process.env, deps = {}) {
+  const out = deps.out ?? ((m) => console.log(m))
+  try {
+    return await verificar(env, deps)
+  } catch (e) {
+    if (e instanceof ErrorRed) {
+      out(`FALLO: ${e.message}. Revisá SUPABASE_URL y que el entorno esté levantado.`)
+      return 1
+    }
+    throw e
+  }
+}
+
+async function verificar(env, deps) {
   const doFetch = deps.fetch ?? fetch
   const dormir = deps.dormir ?? ((ms) => new Promise((r) => setTimeout(r, ms)))
   const ahora = deps.ahora ?? (() => Date.now())
@@ -109,10 +142,10 @@ export async function principal(env = process.env, deps = {}) {
     if (!env[nombre]) throw new ErrorUso(`Falta la variable ${nombre}.`)
     return env[nombre]
   }
-  const base = requerida('SUPABASE_URL').replace(/\/$/, '')
+  const base = validarUrlHttp('SUPABASE_URL', requerida('SUPABASE_URL'))
   const anonKey = requerida('SUPABASE_ANON_KEY')
   const host = requerida('TIENDA_HOST').trim().toLowerCase()
-  const mailpit = env.MAILPIT_URL?.replace(/\/$/, '')
+  const mailpit = env.MAILPIT_URL ? validarUrlHttp('MAILPIT_URL', env.MAILPIT_URL) : undefined
   if (!mailpit && !env.CORREO_PRUEBA?.trim()) throw new ErrorUso('Falta CORREO_PRUEBA: sin MAILPIT_URL el guion necesita saber a qué casilla debe llegar el correo.')
   const espera = leerEspera(env.ESPERA_SEGUNDOS)
   const marca = deps.marca ?? randomBytes(4).toString('hex')

@@ -336,6 +336,12 @@ jobs:
       - name: e2e omitidos (los specs requeridos de este job no se pueden omitir)
         if: needs.changes.outputs.web == 'true' && needs.changes.outputs.e2e == 'true'
         run: pnpm e2e:omitidos:check apps/web/resultado-e2e.json --max=0 --requeridos=acceso-publico.e2e.ts,recorrido-publico.e2e.ts
+      # Los E2E con sesión (p. ej. listas-de-precios-recorrido) no corren en el CI por PR y uno llegó a quedar roto sin que nadie lo notara.
+      # Este paso, barato y sin stack ni navegador, falla si algún spec deja de cargar (import roto, error de sintaxis o de tipos en tiempo de carga).
+      # No prueba el comportamiento: eso lo hace la corrida manual con `e2e_sesion=true` (docs/e2e-app.md). `--reporter=line` evita pisar el JSON del job.
+      - name: e2e (todos los specs cargan)
+        if: needs.changes.outputs.web == 'true' && needs.changes.outputs.e2e == 'true'
+        run: pnpm --filter @platform/web exec playwright test --list --reporter=line
       # Manifiesto de cobertura E2E por historia (spec 022): viaja en el
       # artefacto y lo importa el panel SDLC, que sirve los videos.
       - name: cobertura:e2e

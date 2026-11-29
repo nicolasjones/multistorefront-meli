@@ -2,7 +2,7 @@
 // (RPC públicas y API de Mailpit): no manda correo ni toca un servidor real.
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { ErrorUso, ESPERA_MAXIMA_S, ESPERA_POR_OMISION_S, correoDeCorrida, evaluarMensaje, extraerEnlacesConfirmacion, leerEspera, principal } from './verificar-newsletter-smtp.mjs'
+import { ErrorRed, ErrorUso, validarUrlHttp, ESPERA_MAXIMA_S, ESPERA_POR_OMISION_S, correoDeCorrida, evaluarMensaje, extraerEnlacesConfirmacion, leerEspera, principal } from './verificar-newsletter-smtp.mjs'
 
 const HOST = 'tienda.example.com'
 const TOKEN = 'a'.repeat(64)
@@ -137,4 +137,35 @@ test('sin buzón de pruebas termina en 3 (la entrega se confirma a mano) y no co
   assert.equal(codigo, 3)
   assert.match(salida.join('\n'), /a mano/)
   assert.equal(s.llamadas.filter((l) => l.includes('/api/v1/')).length, 0)
+})
+
+test('SUPABASE_URL y MAILPIT_URL solo aceptan http(s)', async () => {
+  assert.equal(validarUrlHttp('X', 'https://a.example.com/'), 'https://a.example.com')
+  assert.throws(() => validarUrlHttp('X', 'file:///etc/passwd'), /http/)
+  assert.throws(() => validarUrlHttp('X', 'no es url'), ErrorUso)
+  await assert.rejects(() => correr({ ...ENV, MAILPIT_URL: 'javascript:alert(1)' }, falso()), (e) => e instanceof ErrorUso && /MAILPIT_URL/.test(e.message))
+  await assert.rejects(() => correr({ ...ENV, SUPABASE_URL: 'ftp://x' }, falso()), /SUPABASE_URL/)
+})
+
+test('una excepción de red no termina con un stack: mensaje claro y código 1', async () => {
+  const caido = { fetchFalso: async () => { throw new TypeError('fetch failed') }, llamadas: [] }
+  const { codigo, salida } = await correr(ENV, caido)
+  assert.equal(codigo, 1)
+  assert.match(salida.join('\n'), /no se pudo conectar con la API \(suscribirse_newsletter\): fetch failed/)
+  assert.ok(ErrorRed)
+})
+
+test('el ID del mensaje del buzón se codifica en la ruta', async () => {
+  const s = falso({ mensaje: (correo) => mensajeOk(correo) })
+  const original = s.fetchFalso
+  s.fetchFalso = async (url, o) => {
+    if (url.includes('/api/v1/search')) {
+      const correo = decodeURIComponent(url.split('query=')[1]).replace('to:', '')
+      s.llamadas.push(url)
+      return { ok: true, status: 200, json: async () => ({ messages: [{ ID: '../x?y', To: [{ Address: correo }] }] }), text: async () => '' }
+    }
+    return original(url, o)
+  }
+  await correr(ENV, s)
+  assert.ok(s.llamadas.some((l) => l.endsWith('/api/v1/message/..%2Fx%3Fy')))
 })

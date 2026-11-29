@@ -59,6 +59,22 @@ describe('VentasPorLista', () => {
     expect(screen.getByText(/El margen es bruto/)).toBeInTheDocument()
   })
 
+  it('una lista con todas sus líneas sin costo muestra guiones en Margen y Margen %, no cero', async () => {
+    mocks.useNivelSeccion.mockReturnValue({ nivel: 'lectura', isLoading: false })
+    mocks.rpc.mockImplementation(async (nombre: string) => ({
+      data: nombre === 'margen_por_lista_precios'
+        ? [{ lista_id: 'l', ventas_con_costo: '0.00', costo: '0.00', margen: '0.00', margen_pct: null, lineas_sin_costo: 2, ventas_sin_costo: '800.00' }, MARGENES[1]]
+        : FILAS,
+      error: null,
+    }))
+    render(<VentasPorLista rango={RANGO} empresaId={null} cargandoEmpresa={false} />)
+    const tabla = await screen.findByRole('table', { name: 'Ventas por lista de precios' })
+    const fila = within(within(tabla).getAllByRole('row')[1])
+    expect(fila.queryByText('$ 0')).not.toBeInTheDocument()
+    expect(fila.getAllByText('—').length).toBeGreaterThanOrEqual(2)
+    expect(fila.getByText('2 ($ 800)')).toBeInTheDocument()
+  })
+
   it('si falla el margen las ventas se muestran igual y se avisa', async () => {
     mocks.useNivelSeccion.mockReturnValue({ nivel: 'edicion', isLoading: false })
     mocks.rpc.mockImplementation(async (nombre: string) =>

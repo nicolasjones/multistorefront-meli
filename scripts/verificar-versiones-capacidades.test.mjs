@@ -83,6 +83,7 @@ test('detecta imports estáticos, dinámicos y de efectos laterales no cubiertos
   ]);
 });
 
+// Rechaza TODA ruta con `%` (no solo las que decodifican a `..`): es más estricto de lo necesario, a propósito; ninguna ruta real del catálogo lleva `%`.
 // Una ruta del catálogo es relativa a la raíz del repo: sin `..` (con `/` o `\\`), sin barra inicial, sin esquema (`file:`, `http:`) y sin
 // codificación porcentual (`%2e%2e/x` se decodificaría a `../x`). `new URL(ruta, RAIZ)` nunca debe resolver fuera del repo.
 function fueraDeLaRaiz(ruta) {

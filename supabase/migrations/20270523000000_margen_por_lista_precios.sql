@@ -1,11 +1,12 @@
 -- MSF-975 (cierre, lote 110): margen por lista de precios.
 -- El lote 93 dejó el margen fuera por creer que la línea de venta no guardaba el costo. Sí lo guarda: `costo_unitario` (pesos por unidad)
--- y `cotizacion` se fijan al confirmar la factura (20270202201005/6) y la nota de crédito copia el costo de la factura. Con ese snapshot el
+-- y `cotizacion` se fijan al confirmar la factura (20270202201005/6) y la nota de crédito de devolución de productos copia el costo de su factura (las demás notas de crédito no lo copian: sus líneas van a «sin costo»). Con ese snapshot el
 -- margen por lista no cambia con el tiempo (no depende del costo vigente).
 --
 -- Decisión tomada (delegada): función APARTE de `ventas_por_lista_precios` (que no cambia de firma ni de permisos), porque el costo es
 -- secreto de la sección `rentabilidad`: exige Ventas Y Rentabilidad en lectura o edición (`42501` si falta una). Alternativa descartada:
 -- sumar columnas de margen a la función existente (obligaba a ocultarlas por rol dentro de la misma función y a cambiar su tipo de retorno).
+-- Margen % es nulo cuando las ventas con costo no son positivas (lista con todas sus líneas sin costo, o neto cero).
 -- Cálculo: sobre las líneas CON costo guardado (igual que `analitica.rentabilidad_ventas_real`: no se inventa costo), margen bruto =
 -- ventas netas sin IVA - cantidad x costo_unitario; no resta costos adicionales de la tienda (esos son los vigentes al consultar, no un
 -- snapshot). Las líneas sin costo (ventas anteriores a F-REN-09, producto sin costo) se informan aparte (`lineas_sin_costo`, `ventas_sin_costo`)
@@ -49,9 +50,15 @@ begin
   if p_desde > p_hasta then
     raise exception 'Hasta no puede ser anterior a Desde.' using errcode = '22023';
   end if;
-  if p_hasta > (p_desde + interval '5 years')::date then
-    raise exception 'El rango máximo es de 5 años.' using errcode = '22023';
-  end if;
+  -- `date + interval` pasa por timestamp: con fechas en el límite del tipo `date` desborda (22008). Se valida sin desbordar: un desborde
+  -- significa que la fecha no es representable y se rechaza igual con 22023.
+  begin
+    if p_hasta > (p_desde + interval '5 years')::date then
+      raise exception 'El rango máximo es de 5 años.' using errcode = '22023';
+    end if;
+  exception when datetime_field_overflow then
+    raise exception 'Las fechas están fuera del rango admitido.' using errcode = '22023';
+  end;
 
   return query
   with lineas as (
