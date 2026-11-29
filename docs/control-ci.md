@@ -403,6 +403,10 @@ Propuestas exactas; ninguna se aplicó.
   conflicto toca archivos que `dokploy` ya cambió a fondo, dejar un comentario con el diff de conflictos y pedir decisión de Nicolás:
   rebasar, rehacer o cerrar. No cerrar PRs automáticamente: cada cierre es una decisión de Nicolás.
 
+### `e2e-visible-sesion` compila el worker de comprobantes (lote 103)
+
+`ventas-impresion` corre el worker real (`workers/comprobantes-pdf/dist/index.js`). El job de sesión de `validate.yml` no lo compilaba y el spec fallaba con `MODULE_NOT_FOUND` (el E2E nocturno sí lo compilaba). Ahora el job corre `pnpm --filter ./workers/comprobantes-pdf build` tras el `build`. Además `ventas-impresion` toma el puerto de Postgres de `SUPABASE_DB_PORT` cuando no hay `E2E_PGPORT` (antes iba al 54322 y daba `ECONNREFUSED`). Las corridas manuales de sesión sobre la misma rama se cancelan entre sí (`concurrency` por `github.ref`): se lanzan una por vez.
+
 ### Un push al head de un PR en conflicto no dispara el CI (MSF-761, punto 3)
 
 Los workflows con trigger `pull_request` corren sobre la referencia de merge (`refs/pull/N/merge`) que GitHub calcula contra la base.
