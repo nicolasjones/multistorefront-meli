@@ -6,12 +6,16 @@ begin;
 
 select plan(5);
 
+
 create temp table rutinas_vector on commit drop as
 select p.oid as oid
   from pg_depend d
   join pg_extension e on e.oid = d.refobjid and d.refclassid = 'pg_extension'::regclass and e.extname = 'vector'
   join pg_proc p on d.classid = 'pg_proc'::regclass and d.objid = p.oid
  where d.deptype = 'e';
+
+
+select diag('dueños de las rutinas de vector: ' || coalesce((select string_agg(distinct pg_get_userbyid(p.proowner)::text, ', ') from rutinas_vector r join pg_proc p on p.oid = r.oid), 'ninguno') || '; rol actual: ' || current_user);
 
 select ok(
   not exists (select 1 from pg_extension where extname = 'vector') or (select count(*) from rutinas_vector) > 20,

@@ -22,20 +22,30 @@
 do $$
 declare
   v_rutina record;
+  v_omitidas int := 0;
 begin
   for v_rutina in
-    select p.oid::regprocedure::text as firma, p.prokind
+    select p.oid::regprocedure::text as firma, pg_get_userbyid(p.proowner) as duenio
       from pg_depend d
       join pg_extension e on e.oid = d.refobjid and d.refclassid = 'pg_extension'::regclass and e.extname = 'vector'
       join pg_proc p on d.classid = 'pg_proc'::regclass and d.objid = p.oid
      where d.deptype = 'e'
   loop
-    begin
-      execute format('revoke execute on routine %s from public, anon', v_rutina.firma);
-      execute format('grant execute on routine %s to authenticated, service_role', v_rutina.firma);
-    exception when insufficient_privilege then
-      raise warning 'MSF-670: no soy dueño de %, se omite (revocar a mano con el rol dueño de la extensión vector)', v_rutina.firma;
-    end;
+    -- Revocar sin ser dueño NO falla: solo emite un aviso y no cambia nada. Se comprueba antes, y si el dueño es un rol del que
+    -- quien migra es miembro se actúa con su identidad.
+    if v_rutina.duenio::text <> current_user and not pg_has_role(current_user, v_rutina.duenio::text, 'usage') then
+      v_omitidas := v_omitidas + 1;
+      continue;
+    end if;
+    if v_rutina.duenio::text <> current_user then
+      execute format('set local role %I', v_rutina.duenio);
+    end if;
+    execute format('revoke execute on routine %s from public, anon', v_rutina.firma);
+    execute format('grant execute on routine %s to authenticated, service_role', v_rutina.firma);
+    reset role;
   end loop;
+  if v_omitidas > 0 then
+    raise warning 'MSF-670: % rutina(s) de la extensión vector no pertenecen a un rol del que se sea miembro: revocar a mano con el rol dueño (ver docs/revision-seguridad-lote-108.md)', v_omitidas;
+  end if;
 end;
 $$;
