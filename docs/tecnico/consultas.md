@@ -149,7 +149,7 @@ Contrato completo: `specs/20261023-120000-consultas-bandeja-y-aviso/contracts/co
 | `public.contar_consultas_nuevas(p_empresa_id uuid default null)` | Contador de nuevas para el menú; respeta RLS. |
 | `public.responsables_consultas(p_empresa_id uuid)` | Personas asignables a consultas de una empresa. |
 | `public.consultas_bandeja` (vista `security_invoker`) | Filas de la bandeja con empresa, producto, responsable y nota; la paginación, la búsqueda y los filtros los arma el cliente sobre PostgREST. |
-| `public.guardar_correo_avisos_consultas(p_empresa_id, p_correo, p_updated_at default null)` | Exige `empresas = edicion`; valida formato; `null` vuelve a usar `dominio.empresas.correo`; bloqueo optimista (`40001`); evento de actividad. |
+| `public.guardar_correo_avisos_consultas(p_empresa_id, p_correo, p_updated_at default null)` | Exige `empresas = edicion`; valida formato; `null` vuelve a usar `dominio.empresas.correo`; bloqueo optimista («conflicto de edición»); evento de actividad. |
 
 Errores que traduce la UI: `40001` conflicto de edición, `42501` sin permiso, `22023` dato inválido. Fuente:
 `apps/web/src/lib/consultas.ts` y las migraciones `20261205100200`, `20261205100300` y
