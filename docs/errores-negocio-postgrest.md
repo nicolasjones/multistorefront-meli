@@ -398,7 +398,7 @@ comprobantes, copia de presupuestos, costos adicionales y reportes) ya salieron 
 
 Efecto en el cliente: los mapeos de avisos, enlace de seguimiento, ítems y adjuntos aceptan el código viejo y el nuevo (`P0002` o `PT404`,
 `esCodigoDeEstado`); test `lib/errores4xxServiceNewsletterYEntregas.test.ts` y pgTAP
-`lote79_service_avisos_enlaces_newsletter_y_entregas_4xx.test.sql` (más los pgTAP de Service, newsletter y entregas que afirmaban el código
+`lote102_service_avisos_enlaces_newsletter_y_entregas_4xx.test.sql` (más los pgTAP de Service, newsletter y entregas que afirmaban el código
 viejo, ya actualizados).
 
 ## Funciones nuevas del lote 93: nacen con `PT404`, `PT409` y `PT412`

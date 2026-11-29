@@ -186,7 +186,7 @@ select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select i
   'la consulta (lectura) no puede avisar por WhatsApp');
 select pg_temp.como('e1000000-0000-0000-0000-000000000002');
 select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'anulada')), 'PT409', null,
-  'una reparación anulada no se avisa (55000)');
+  'una reparación anulada no se avisa (PT409)');
 select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'otra_tienda')), 'PT404', null,
   'una reparación de una tienda no accesible no existe para el operador');
 select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'dos')), 'PT404', null,

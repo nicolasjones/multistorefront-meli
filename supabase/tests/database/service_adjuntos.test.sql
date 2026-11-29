@@ -1,7 +1,7 @@
 -- F-SVC-20 (MSF-134, épica MSF-124): fotos y adjuntos del equipo (SC-001).
 -- Cubre FR-001, FR-002, FR-004, FR-005, FR-006 y FR-008: tabla sin escritura directa, bucket privado y
 -- políticas de storage.objects, alta/baja, máximo de 20 (el bloqueo `for update` serializa cargas
--- simultáneas; la concurrencia real no cabe en una transacción), tipo/tamaño/ruta, anulada rechazada (55000),
+-- simultáneas; la concurrencia real no cabe en una transacción), tipo/tamaño/ruta, anulada rechazada (PT409),
 -- entregada permitida, aislamiento entre organizaciones y por tienda, `anon` sin ejecución y actividad.
 begin;
 

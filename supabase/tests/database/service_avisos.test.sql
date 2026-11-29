@@ -1,6 +1,6 @@
 -- F-SVC-14 (MSF-424, épica MSF-232): aviso por correo al cliente por el estado de su reparación (SC-004).
 -- Cubre FR-020 (tabla en `dominio`, RLS, sin escritura directa ni `delete`, `anon`), FR-021 (aviso y orden de
--- despacho atómicos, idempotencia, `sin_correo`, anulada `55000`, permisos, tienda y organización ajenas, sin
+-- despacho atómicos, idempotencia, `sin_correo`, anulada `PT409`, permisos, tienda y organización ajenas, sin
 -- conexión), FR-022 (funciones del flow solo para `kestra_orquestacion`, cierre `enviado`/`fallido` idempotente,
 -- motivo con forma de secreto), FR-026 (`avisos_de_reparacion`, sin correo del usuario, pendientes vencidos),
 -- FR-027 (un aviso nuevo con el correo ACTUAL) y FR-029 (actividades `reparacion.aviso_*`).
@@ -156,7 +156,7 @@ select throws_ok(format($$select * from public.avisos_de_reparacion(%L)$$, (sele
 
 select pg_temp.como('e1000000-0000-0000-0000-000000000002');
 select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'anulada')), 'PT409', null,
-  'una reparación anulada no se avisa (55000)');
+  'una reparación anulada no se avisa (PT409)');
 select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'otra_tienda')), 'PT404', null,
   'una reparación de una tienda no accesible no existe para el operador');
 select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'dos')), 'PT404', null,

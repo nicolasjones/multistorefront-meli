@@ -1,5 +1,5 @@
 -- F-SVC-11 (MSF-402, épica MSF-217): devolución de repuestos al quitar un ítem (SC-004).
--- Cubre: devolución al depósito original (FR-020), idempotencia (FR-021: segundo intento P0002 e índice único de
+-- Cubre: devolución al depósito original (FR-020), idempotencia (FR-021: segundo intento PT404 e índice único de
 -- `referencia`), pendientes / libres / mano de obra sin movimiento (FR-024), devolución a un depósito hoy inactivo
 -- (FR-026), gate por rol, `anon` y aislamiento entre organizaciones.
 begin;

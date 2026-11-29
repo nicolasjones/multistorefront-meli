@@ -1,6 +1,6 @@
 -- F-SVC-06 (MSF-362, épica MSF-199): ítems y costos de la reparación (SC-004).
 -- Cubre: totales tras agregar/quitar, bloqueo de fila (`for update`) contra cargas simultáneas, cantidad y
--- precio inválidos, entregada/anulada rechazadas (55000), producto ajeno/inactivo, ganancia enmascarada
+-- precio inválidos, entregada/anulada rechazadas (PT409), producto ajeno/inactivo, ganancia enmascarada
 -- sin `ver_costos`, aislamiento entre organizaciones, `anon` sin ejecución, ningún movimiento de stock y
 -- actividad `reparacion.item_*`. La concurrencia real no cabe en una transacción: se prueba el bloqueo de
 -- fila en el código de la compuerta común.
