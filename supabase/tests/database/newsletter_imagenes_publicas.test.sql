@@ -467,6 +467,17 @@ select is(private.url_imagen_newsletter('e1000000-0000-0000-0000-000000000001', 
 insert into private.newsletter_imagenes (empresa_id, producto_id, organizacion_id, imagen_id, ruta, url) values
   ('e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'b1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111/e1000000-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000004.webp', 'https://p.supabase.co/x.webp');
 select is(private.url_imagen_newsletter('e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000004'), null, 'sin el archivo en el bucket la URL no se usa');
+-- (Storage prohíbe borrar filas de storage.objects por SQL: los objetos de prueba quedan hasta el rollback.)
+-- El archivo con esa misma ruta existe, pero en OTRO bucket: no cuenta (la comprobación filtra por `bucket_id`). Residuo de cobertura de #1237 (lote 110).
+insert into storage.objects (bucket_id, name) values
+  ('productos-imagenes', '11111111-1111-1111-1111-111111111111/e1000000-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000004.webp');
+select is(private.url_imagen_newsletter('e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000004'), null,
+  'un archivo con la misma ruta en otro bucket no habilita la URL (filtra por bucket_id)');
+-- Control positivo: con el archivo en el bucket correcto la misma fila SÍ da URL (la prueba anterior no es nula por otro motivo).
+insert into storage.objects (bucket_id, name) values
+  ('newsletter-imagenes', '11111111-1111-1111-1111-111111111111/e1000000-0000-0000-0000-000000000001/a1000000-0000-0000-0000-000000000004.webp');
+select isnt(private.url_imagen_newsletter('e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000004'), null,
+  'con el archivo en el bucket newsletter-imagenes la misma copia sí da URL');
 delete from private.newsletter_imagenes where producto_id = 'a1000000-0000-0000-0000-000000000004';
 
 -- ===== Limpieza =====
