@@ -120,15 +120,15 @@
     },
     "docs/adoptar-capacidades-template.md": {
       "title": "Adoptar capacidades del template",
-      "pageHash": "3fe041949e2c7c1e1ddf629e658ab4ed0f3133c84edeb793170b484c53385393",
-      "sourceHash": "566bab9ef7d30900ed6cee06c5fb0cd68d2d2c7ba27f5cac3614f4bdfe174614",
-      "sourceAt": "319b0b77a",
+      "pageHash": "ba1e00ddad8c7d522802a32b2232114fd5e7c9f8a918aede0ca4314a66de6c64",
+      "sourceHash": "96d683b77faa9ed49802379b0a7f114dcfe4f81fb47816204ddde96b3e6fb2ea",
+      "sourceAt": "409d99701",
       "sources": [
         "template-capabilities.json",
         "scripts/verificar-versiones-capacidades.mjs"
       ],
       "owner": "plataforma",
-      "commit": "319b0b77a"
+      "commit": "409d99701"
     },
     "docs/adoptar-ci-base-aislada.md": {
       "title": "Adoptar la base de datos del CI aislada",
@@ -905,9 +905,9 @@
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "3ff31c852176a8bbad91a18fddf617212ab50fde188517eb2fac2642aaa21d5d",
-      "sourceHash": "d7a117f312ca3c48cc7cc6377d0f45087d1b2d03c681352991d1be501678a393",
-      "sourceAt": "b372826bc",
+      "pageHash": "004319bf5ecc29e76d4b0960c7649a6233db54d1a6dff2333cab7be03a4060c1",
+      "sourceHash": "f8578bfe074a646b12ab42871e79147b9424207a49dc863c315b111b9faa95dd",
+      "sourceAt": "504d65dde",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -924,7 +924,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "b372826bc"
+      "commit": "504d65dde"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -1012,9 +1012,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "e71302358b7d7bdadad530db8488913d465e78082e53c216e839448d50f91787",
-      "sourceHash": "06bfec2dc99ff98c898376562fde0b15b85b52cf7f81d009d6f0c60f8b727784",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "0b4cd20a5e2d3439d2ed1433e2c8ce80e544ec86087dda96dd2ae10cb45a2e0c",
+      "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
+      "sourceAt": "5cef0741f",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1030,7 +1030,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "5cef0741f"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1133,9 +1133,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "14c4ee6638c0c850f554a3bc71d8748f93d3e54a8bd228e0ec3f2b54602c7ae5",
-      "sourceHash": "4647144e32793629eb03a7217ee43c94af96c5c617e92fda3831fc0618115dfd",
-      "sourceAt": "1dea27c88",
+      "pageHash": "1805367ca1ed598de69e2d2320c1742511dca2ce9f5f186694fd311c2b192d5e",
+      "sourceHash": "41786cbf566f732f8187f61250d9b331bf47ecfc70f08d56c2161630909edf32",
+      "sourceAt": "0b7ccaa49",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1168,6 +1168,7 @@
         "supabase/migrations/20270512000200_listas_precios_asignacion_masiva.sql",
         "supabase/migrations/20270512000300_listas_precios_por_tipo_cliente.sql",
         "supabase/migrations/20270512000500_ventas_por_lista_precios.sql",
+        "supabase/migrations/20270530000000_margen_por_lista_precios.sql",
         "apps/web/src/lib/condicionesCompra.ts",
         "apps/web/src/lib/productosProveedores.ts",
         "apps/web/src/lib/ventasPorLista.ts",
@@ -1197,7 +1198,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "1dea27c88"
+      "commit": "0b7ccaa49"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -1513,9 +1514,9 @@
     },
     "docs/listas-de-precios.md": {
       "title": "Listas de precios por cliente (F-PRE-14 y F-CLI-21)",
-      "pageHash": "773312cc3782b10fc57818cc135e397f3c9fd940120c9986de4962b1240074be",
-      "sourceHash": "0b19d4ba805a36ca9d0b143341a87e1461677929ee018a4459fdc29e4a91479b",
-      "sourceAt": "f9747ff05",
+      "pageHash": "8453b07bde0d7693cde4558acf013c66412990f75f9410dec651fc4a31bc6e9f",
+      "sourceHash": "bd7fc4f3a230a95986eb21242eb4d7dfe3c8f15ede58ff90cf8ba9fd52c48062",
+      "sourceAt": "0b7ccaa49",
       "sources": [
         "specs/20270327-100000-listas-de-precios-por-cliente",
         "supabase/migrations/20270340000000_listas_precios.sql",
@@ -1532,6 +1533,8 @@
         "supabase/migrations/20270512000300_listas_precios_por_tipo_cliente.sql",
         "supabase/migrations/20270512000400_listas_de_clientes_para_exportar.sql",
         "supabase/migrations/20270512000500_ventas_por_lista_precios.sql",
+        "supabase/migrations/20270530000000_margen_por_lista_precios.sql",
+        "scripts/listas-precios-dev.mjs",
         "apps/web/src/components/clientes/DialogoAsignarListaMasiva.tsx",
         "apps/web/src/components/listasPrecios/ListasPorTipoCliente.tsx",
         "apps/web/src/pages/ventas-reportes/VentasPorLista.tsx",
@@ -1541,7 +1544,7 @@
         "apps/web/e2e/listas-de-precios-recorrido.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "f9747ff05"
+      "commit": "0b7ccaa49"
     },
     "docs/lote-101-estado-por-ticket.md": {
       "title": "Lote 101: qué quedó hecho y qué no, por ticket",
@@ -1615,10 +1618,12 @@
     },
     "docs/newsletter.md": {
       "title": "Tiendas online · Newsletter de la tienda (MSF-468)",
-      "pageHash": "b4a4de44a7b488a36e0b084ad280aa78997247b2a354597f0a49776350dd7056",
-      "sourceHash": "9612a29a7a1b10a591caa47372963a5eb2cb00548e446a8edb919f5e2252a191",
+      "pageHash": "561804f452739ceee333d1edc8fde37035e5d36e2e862fed59720a292f7415f5",
+      "sourceHash": "fa34bc086ba87f98d9002664196699d2ab00f6bc756c779e88856b86a204e336",
       "sourceAt": "6ee5f9b73",
       "sources": [
+        "scripts/verificar-newsletter-smtp.mjs",
+        "apps/web/e2e/tienda-newsletter-envio.e2e.ts",
         "specs/20270328-100000-newsletter-de-la-tienda",
         "supabase/migrations/20270342000000_newsletter_suscripcion.sql",
         "supabase/migrations/20270342000100_newsletter_publico.sql",
@@ -4820,8 +4825,8 @@
     },
     "docs/tecnico/newsletter.md": {
       "title": "Newsletter de la tienda (MSF-468)",
-      "pageHash": "24328d66e2b09c852113048c3b8989662414dfb8517520a1ff6aa7fc9c842820",
-      "sourceHash": "20bab16a6fb62eb992d6a4ce9f81caf46ac3307b9bb792bb643638e00bb1daa3",
+      "pageHash": "c580dccc6c860411faba3b0add8cd42a777805205332f8d124247e7622636b40",
+      "sourceHash": "074878062e04ebc4a3746cec39b02d63eb7e8c74ef61e9434e0a7d22af875577",
       "sourceAt": "056192c57",
       "sources": [
         "specs/20270328-100000-newsletter-de-la-tienda",
@@ -6394,9 +6399,9 @@
     },
     "docs/tecnico/ventas-reportes.md": {
       "title": "Ventas · reportes (técnico, MSF-338, MSF-192)",
-      "pageHash": "2004130a2c5aaa07b73ba836796cb9f64a866bfd64a65a27f4df7681990f7299",
-      "sourceHash": "99d787223c286217e36de4c833f9e6ee463714e257594a2f8d8018f77e7173e7",
-      "sourceAt": "5ac918aa0",
+      "pageHash": "433f7b23a20329a7f4a3dc5e567e4fb2b752502b3abade309570ed18e741e1eb",
+      "sourceHash": "f3820b260a7183a6eae9dab108aed4aeae0074a397c44c091e7b5e9b232fde98",
+      "sourceAt": "0b7ccaa49",
       "sources": [
         "specs/20270104-100000-ventas-reportes-basicos",
         "specs/20270201-100000-rentabilidad-real-y-reportes-de-ventas",
@@ -6410,10 +6415,11 @@
         "supabase/migrations/20270202201004_analitica_ventas_periodo_canal.sql",
         "supabase/migrations/20261013130002_roles_basicos_permisos.sql",
         "supabase/migrations/20270202201000_costos_adicionales_canal.sql",
-        "supabase/migrations/20270202201007_analitica_rentabilidad_ventas_real.sql"
+        "supabase/migrations/20270202201007_analitica_rentabilidad_ventas_real.sql",
+        "supabase/migrations/20270530000000_margen_por_lista_precios.sql"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa0"
+      "commit": "0b7ccaa49"
     },
     "docs/tecnico/ventas-rma-devoluciones.md": {
       "title": "Ventas · devoluciones (RMA), técnico (MSF-178)",
@@ -6814,19 +6820,20 @@
     },
     "docs/ventas-reportes.md": {
       "title": "Ventas · Reportes (épica MSF-338)",
-      "pageHash": "f45686cfd5f1aec2bab6cc0c040c25964b62e9f4380005f3022c5180835d5c72",
-      "sourceHash": "0f6795121290f674239b068043977e23384378c768aec70a123e6c26729f1825",
-      "sourceAt": "f9747ff05",
+      "pageHash": "b884b0d435fdd25aa0b858fd61f6d98e56364efc64a55156c596e21e7a0bea03",
+      "sourceHash": "0ff43a858e1eff51beb4a1a9d2cc172d2a3c3503165d01b3c836c0c088c43acb",
+      "sourceAt": "0b7ccaa49",
       "sources": [
         "specs/20270104-100000-ventas-reportes-basicos",
         "infra/superset/dashboards/consultas-reportes",
         "infra/superset/dashboards/ventas-periodo-canal",
         "infra/superset/dashboards/ventas-reportes",
         "supabase/migrations/20270512000500_ventas_por_lista_precios.sql",
+        "supabase/migrations/20270530000000_margen_por_lista_precios.sql",
         "apps/web/src/pages/ventas-reportes/VentasPorLista.tsx"
       ],
       "owner": "datos",
-      "commit": "f9747ff05"
+      "commit": "0b7ccaa49"
     },
     "docs/ventas-rma-devoluciones.md": {
       "title": "Ventas · Devoluciones (RMA)",
