@@ -366,9 +366,9 @@
     },
     "docs/architecture.md": {
       "title": "Arquitectura",
-      "pageHash": "a3cef9709a5687e61a137b3f60f209ab6223436a14a7fec024a381f2f55ca384",
-      "sourceHash": "93386a051282e8f4c5d3d4d843ca052ab3f4ff34ce3f5cdc6ac17e6b81cba1d8",
-      "sourceAt": "e55825f7",
+      "pageHash": "ffe1bf628452ffaddb45ef8b6be04310d5687c60499985f24d8ca71cec89b40f",
+      "sourceHash": "4113ba1ca079dc1f81e1a3c2c6fe4c16951b6ca81f6d9f64b6aff2210447c3ff",
+      "sourceAt": "4cdc631a4",
       "sources": [
         "infra/playwright/compose.yaml",
         "infra/playwright/Dockerfile",
@@ -384,7 +384,7 @@
         "package.json"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "4cdc631a4"
     },
     "docs/asistente-catalogo.md": {
       "title": "Asistente con IA sobre el catálogo (F-IA-01)",
@@ -5967,9 +5967,9 @@
     },
     "docs/tecnico/usuarios-y-roles.md": {
       "title": "Usuarios y roles (MSF-125)",
-      "pageHash": "5d2ab74b36cb05fc9667e91054335e99a1cf73fa3025aef4703448725bdb2500",
-      "sourceHash": "ab657ea170f9db2052fff19f71040842a35ab37ec0bbe0d17480b30cfc1c651a",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "9b703ee814ba99666d313c19e0dda93efe855cd74e58c94176c4e0e4cca2b1bb",
+      "sourceHash": "7b8a66a534143f694dd1aecbee035a0ae9c1584cd80c77a95bf96adc31545f4d",
+      "sourceAt": "4cdc631a4",
       "sources": [
         "specs/20261013-120000-usuarios-y-roles",
         "supabase/migrations/20261012140100_usuarios_organizacion_estado.sql",
@@ -5988,7 +5988,7 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "07a6ae4a"
+      "commit": "4cdc631a4"
     },
     "docs/tecnico/ventas-avisos-de-faltantes.md": {
       "title": "Ventas · avisos de faltantes (técnico, MSF-161)",
