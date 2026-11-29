@@ -10,6 +10,7 @@ sources:
   - scripts/verificar-inventario-suites.mjs
   - scripts/migraciones-reversion.mjs
   - scripts/verificar-validacion.mjs
+  - scripts/auditar-prs-abiertos.mjs
   - .github/workflows/validate.yml
 ---
 
@@ -402,6 +403,28 @@ Propuestas exactas; ninguna se aplicó.
   migraciones con el skill `desarrollo-manual`), empujar y esperar el CI. (3) Si la rama lleva más de 14 días sin actividad y el
   conflicto toca archivos que `dokploy` ya cambió a fondo, dejar un comentario con el diff de conflictos y pedir decisión de Nicolás:
   rebasar, rehacer o cerrar. No cerrar PRs automáticamente: cada cierre es una decisión de Nicolás.
+
+## Lote 109: estado de CI, deploy y DEV por ticket (MSF-680/706/712/868/869/870/893/894/898/902/924)
+
+Qué estaba ya resuelto en `dokploy` (verificado con evidencia al 2026-11-29), qué cubre el PR #1238 (lote 99, runners e infraestructura) y
+qué agrega este lote. Lo que se ejecuta en servidores no lo corrió el lote: queda como runbook con `! comando`.
+
+| Ticket | Estado | Evidencia / dónde |
+|---|---|---|
+| MSF-868 (676 dependency-cruiser, 679 tests que no corrían, 685 `Validate` en push) | **TOTAL, ya en `dokploy`** | `scripts/calidad.mjs` llama al binario local `depcruise` y falla si no cruza módulos; `test:ci:scripts` y `test:ci:suites-baratas` corren las suites edge/kestra/superset/tooling y `verificar-inventario-suites.mjs` falla si un test no corre o no está excluido con motivo; `Validate` en push a `dokploy` se resolvió por decisión (corrida diaria, `validate-diario.yml`) |
+| MSF-869 (674 gate de staging, 675 draft a Ready, 688 gates eludibles) | **TOTAL, ya en `dokploy`** | `verificar-staging-exitoso.mjs` acepta el último staging exitoso ancestro si no cambió ninguna ruta del workflow; `validate.yml` declara `ready_for_review`; `migraciones-reversion.mjs` detecta `DROP SCHEMA/FUNCTION`, `DELETE` sin `WHERE` y exige pasos de reversión; `verificar-documentacion-cambios.mjs` agrega la correspondencia código-doc; `accessControlProvider` cachea usuario y superadmin (`lib/superadmin.ts`) |
+| MSF-893 (680, 708, 711, 732) | **680: PR #1238 · 708 y 711: ya en `dokploy` · 732: TOTAL con este lote** | 708: `verificar-restauracion.yml` corre `pg_restore` sin `|| true`, acepta solo una lista de errores esperados de un Postgres pelado y exige que cada tabla con datos del índice exista y las de `RESPALDOS_VERIFICAR_TABLAS` tengan filas; 711: `compose.vps.yaml` exige `CORREO_MASIVO_URL_BAJA` y el flow valida https y no localhost; 732: rollback del usuario invitado, purga por ítem, 503 en `emitir-acceso-reporte`, avisos sin CORS abierto y handlers ya estaban; este lote agrega `cuenta_auth_por_correo` (ver `docs/invitar-usuarios.md`) y marca el Compose de `mcp-server` como solo desarrollo |
+| MSF-706 (host SSH) | **Código ya en `dokploy`**; falta cargar el secret | clave fijada y `StrictHostKeyChecking=yes` sin `ssh-keyscan` (`preparar-known-hosts-vps.mjs`); `infra/vps/obtener-clave-host.sh` y la carga de `VPS_SSH_KNOWN_HOSTS` están en #1238 |
+| MSF-712 (tags mutables, credenciales de Docker, binarios) | **PR #1238** | digest, `DOCKER_CONFIG` temporal y `docker logout`, SHA256 de binarios |
+| MSF-870 (703, 704, 736 runners) | **PR #1238** | supervisor con un contenedor por job, pool de deploy aparte, Environments por rama |
+| MSF-894 / 658 / 671 / 915 (estado del DEV) | **Runbook y SQL guardados; ejecución de Nicolás** | `docs/limpieza-dev.md`; diagnóstico `verificar-higiene-base.mjs --versiones` y `reconciliar-base.mjs` (#1238); `supabase/verificacion/limpieza_dev_*.sql` (simulacro por omisión, probados contra un Postgres 16 descartable) |
+| MSF-924 (STG congelada) | **Workflow y decisión en el repo; ejecución de Nicolás** | `docs/promocion-stg.md`, `sincronizar-staging.yml` y `scripts/sincronizar-staging.mjs` (modo `plan` sin escritura) |
+| MSF-898 / MSF-902 (PR abandonados) | **TOTAL** | los cinco PR contra `main` están cerrados desde el 1/11 y los de historia mergeados; el #1003 (en conflicto) se cerró como reemplazado por #1176 (de él solo se trajo el `lazy` del panel); al 29/11 quedan abiertos #1238 y #1240, de lotes en vuelo. Guard: `auditar-prs-abiertos.yml` lista a diario los PR en conflicto, sin movimiento hace 7 días o contra `main` sin ser la promoción (aviso; no cierra nada) |
+
+**Decisión tomada (delegada) para MSF-898/902:** el guard avisa y no cierra PR ni falla el CI: cerrar un PR es una decisión de una persona
+y un PR en conflicto de un lote en vuelo (p. ej. mientras otro lote mergea primero) no es un defecto. Alternativa descartada: un job que cierre
+solo los PR inactivos; borraría trabajo en curso sin criterio sobre la épica. `schedule` solo corre desde `main`; mientras el workflow
+no llegue allí, `node scripts/auditar-prs-abiertos.mjs` (con `gh`) da la misma lista.
 
 ## Integración protegida de `dokploy`
 

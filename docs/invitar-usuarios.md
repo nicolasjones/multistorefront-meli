@@ -9,6 +9,7 @@ sources:
   - apps/web/src/pages/usuarios/list.test.tsx
   - supabase/migrations/20261013150000_invitaciones_endurecer.sql
   - supabase/migrations/20261013210000_puede_invitar.sql
+  - supabase/migrations/20270524000000_cuenta_auth_por_correo.sql
   - supabase/migrations/20261013170001_cambiar_rol_miembro_seis_roles.sql
   - supabase/migrations/20270202202000_tecnico_invitable_y_por_empresa.sql
   - supabase/migrations/20261016120000_registro_actividad.sql
@@ -42,7 +43,9 @@ Todas verifican el rol en la base (no solo en la interfaz): un no-Administrador 
 
 ## Edge Function `invitar-miembro`
 
-Antes de resolver la cuenta de Auth (service-role), la función llama al RPC `puede_invitar()` (migración `20261013210000`, sin tablas nuevas; reversión: `drop function public.puede_invitar()`): devuelve la organización del llamador solo si gestiona membresías, si no 403. Así un no-administrador no dispara el barrido de `listUsers` ni distingue un correo con cuenta de uno libre (FR-009), y la comprobación de cuenta vinculada se acota a esa organización.
+Antes de resolver la cuenta de Auth (service-role), la función llama al RPC `puede_invitar()` (migración `20261013210000`, sin tablas nuevas; reversión: `drop function public.puede_invitar()`): devuelve la organización del llamador solo si gestiona membresías, si no 403. Así un no-administrador no dispara la búsqueda de la cuenta ni distingue un correo con cuenta de uno libre (FR-009), y la comprobación de cuenta vinculada se acota a esa organización.
+
+**Resolución de la cuenta (MSF-732).** La cuenta de Auth del correo se busca con `public.cuenta_auth_por_correo(p_correo)` (migración `20270524000000`, solo `service_role`, `security definer` con `search_path` vacío; reversión: `drop function public.cuenta_auth_por_correo(text)`): una consulta indexada por correo en minúsculas. Antes se recorría `listUsers` de 1000 en 1000 en cada invitación y, como cada cuenta web de cliente es un usuario de Auth, la latencia crecía con los clientes. Supuesto: GoTrue guarda el correo en minúsculas (lo hace al crear la cuenta); una cuenta importada con mayúsculas por SQL no se encontraría. Un error de la consulta responde 502 antes de registrar nada.
 
 `POST { accion: 'invitar', email, rol }` (también reenvía) o `{ accion: 'cancelar', invitacion_id }`. Para un correo cuya cuenta creó ESTA invitación (aunque ya haya abierto el enlace sin definir contraseña) o que nunca confirmó el correo, reemplaza la cuenta para emitir un enlace nuevo: reenviar nunca agrega sin que la persona acepte. `cancelar_invitacion` devuelve para borrar esa misma cuenta (creada por la invitación, sin membresía ni otra invitación pendiente), haya ingresado o no. La cuenta «creada por la invitación» se reconoce por `auth.users.invited_at` (lo fija Auth solo en `inviteUserByEmail`): `vincular_invitacion` la exige para enviar o reenviar el enlace y `cancelar_invitacion` solo devuelve para borrar cuentas con `invited_at`, así una persona registrada por su cuenta nunca se borra. Un correo con una cuenta preexistente (no creada por esta invitación) que ya ingresó, confirmó el correo y no tiene organización se agrega directo (`miembro_agregado`); esa decisión (FR-009 no la exige ni la prohíbe) queda para confirmar con el CTO. Riesgo conocido: la diferencia entre 201 (`miembro_agregado`) y 409 permite inferir si un correo tiene una cuenta que ya ingresó.
 

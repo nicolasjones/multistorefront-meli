@@ -1,3 +1,7 @@
+# SOLO DESARROLLO (MSF-732). Este Compose monta el repo (`../..:/workspace`), corre `pnpm install` y el servidor en modo `dev`
+# (recarga en caliente) y recibe la service-role key en el entorno: es cómodo para trabajar en local y NO es una forma de
+# despliegue. Escucha solo en 127.0.0.1. Un despliegue real necesita una imagen sin bind mount ni modo watch y con la clave
+# entregada como secreto del orquestador; no existe todavía (ver packages/mcp-server/CONTRATO.md, «Robustez del servidor»).
 name: multistorefront-meli-mcp-server-dev
 
 services:
