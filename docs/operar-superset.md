@@ -5,6 +5,8 @@ sources:
   - infra/superset/compose.estricto.yaml
   - infra/superset/superset_config.py
   - infra/superset/configurar_embebido.py
+  - infra/superset/asegurar_cuenta_admin.py
+  - infra/superset/crear_cuenta_servicio_guest_token.py
   - infra/superset/importar-dashboards.mjs
   - infra/superset/datasets-tablero.mjs
   - infra/superset/verificar-csv-superset.mjs
@@ -406,3 +408,14 @@ Verificado en código (MSF-949, `infra/superset/analitica-avanzada.test.mjs`): c
 ## Importador: la cookie de sesión también va al habilitar el embebido
 
 `resolverEmbebidos` (`infra/superset/importar-dashboards.mjs`) pedía el token CSRF pero no reenviaba la cookie de sesión que llega con él, así que Superset respondía 400 («The CSRF token is missing») al habilitar el embebido de un dashboard nuevo y los reportes quedaban sin su UUID de embebido; `importarPaquete` ya lo hacía bien. Ahora ambas llamadas reenvían la cookie. Si un reporte quedó con el slug en lugar del UUID (verificalo con `select nombre, superset_dashboard_uuid from public.reportes`), basta con volver a correr el importador.
+
+## Rotar las credenciales de Superset (MSF-713)
+
+`superset-init` alinea en cada arranque la contraseña de la cuenta administradora (`asegurar_cuenta_admin.py`) y de la cuenta de servicio de
+guest tokens (`crear_cuenta_servicio_guest_token.py`) con `SUPERSET_ADMIN_PASSWORD` y `SUPERSET_GUEST_TOKEN_PASSWORD` del `.env` del entorno.
+Antes no pisaba una cuenta existente y la rotación del secret no tenía efecto. Para rotar: cambiar el valor en el secret del entorno **y**, para
+la cuenta de servicio, en el valor `SUPERSET_GUEST_TOKEN_PASSWORD` de la Edge Function `emitir-acceso-reporte` en el mismo momento (si solo se
+cambia uno de los dos, el login falla con 503 y todos los tableros caen); luego correr `superset-init`. Si el init no puede crear la cuenta
+administradora, falla en vez de continuar. El deploy de staging y producción falla si falta `SUPERSET_URL` (antes staging omitía la importación en verde).
+
+Los dos scripts de cuentas fallan cerrado: cualquier excepción corta el `superset-init` con código 1 (`superset shell` sale con 0 ante una excepción no capturada, así que van dentro de un `try`), solo se imprime el tipo de una excepción ajena, y tras crear o alinear la cuenta se inicia sesión con la contraseña del entorno (si no entra, el init falla). Contraseña vacía: corta. Contraseña de ejemplo (`change-me*`, `*-local`, `postgres`): sirve para crear la cuenta en un Superset local, pero no pisa la de una cuenta existente. Si `SUPERSET_ADMIN_USERNAME` o `SUPERSET_GUEST_TOKEN_USERNAME` coincide con una cuenta ajena (las del script se reconocen por su nombre «Local Admin» y «Guest Token Service»), el init falla y no se toca. Verificado con un Superset simulado (`asegurar_cuentas.test.py`); la salida de código con `superset shell` real la comprobó QA sobre `apache/superset:6.1.0`.

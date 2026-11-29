@@ -126,8 +126,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${SUPERSET_URL:-}" ]; then
-            echo "::warning::SUPERSET_URL no configurado en el Environment; se omite la importación de dashboards."
-            exit 0
+            echo "::error::SUPERSET_URL no configurado en el Environment de staging; el deploy no puede dejar los dashboards sin importar (MSF-713)."
+            exit 1
           fi
           pnpm superset:importar-dashboards -- --directorio infra/superset/dashboards/rentabilidad --entorno staging
           pnpm superset:importar-dashboards -- --directorio infra/superset/dashboards/service --entorno staging
@@ -146,8 +146,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${SUPERSET_URL:-}" ]; then
-            echo "::warning::SUPERSET_URL no configurado en el Environment; se omite superset-init posterior a la importación."
-            exit 0
+            echo "::error::SUPERSET_URL no configurado en el Environment; superset-init posterior a la importación no puede omitirse (MSF-713)."
+            exit 1
           fi
           docker compose --project-name platform-staging-superset --project-directory infra/superset --env-file .env.staging -f infra/superset/compose.yaml -f infra/superset/compose.vps.yaml run --rm superset-init
       - name: Limpiar credenciales transitorias
@@ -236,8 +236,8 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "${SUPERSET_URL:-}" ]; then
-            echo "::warning::SUPERSET_URL no configurado en el Environment; se omite superset-init posterior a la importación."
-            exit 0
+            echo "::error::SUPERSET_URL no configurado en el Environment; superset-init posterior a la importación no puede omitirse (MSF-713)."
+            exit 1
           fi
           docker compose --project-name platform-production-superset --project-directory infra/superset --env-file .env.production -f infra/superset/compose.yaml -f infra/superset/compose.vps.yaml run --rm superset-init
       - name: Limpiar credenciales transitorias
