@@ -223,9 +223,9 @@
     },
     "docs/adoptar-runners-locales.md": {
       "title": "Adoptar los runners locales optimizados",
-      "pageHash": "ef8896d02156733a8f113103b02fdf30cfb473222197c347097d812e618b721d",
-      "sourceHash": "256a55964e2d8435c1e2ecd1e9f2d8ca65395be2931cacba26026be3b004d02c",
-      "sourceAt": "6776fb4d3",
+      "pageHash": "b028d6e25c951c26f32a47544844f5e845fb5c58f5eb628a42aa96bf1adc0da6",
+      "sourceHash": "57b536aff0337b3a69d93e7e2f454503ccd18d0a3d2074c333e41c1108a4ef76",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         "specs/20260925-221701-optimizar-runners-locales",
         "infra/runner/compose.yaml",
@@ -233,7 +233,7 @@
         "template-capabilities.json"
       ],
       "owner": "plataforma",
-      "commit": "6776fb4d3"
+      "commit": "6f3f4dc53"
     },
     "docs/adoptar-tooling-typescript.md": {
       "title": "Adoptar tooling Node/TypeScript en un producto derivado",
@@ -459,9 +459,9 @@
     },
     "docs/calidad.md": {
       "title": "Calidad determinista (F1)",
-      "pageHash": "595dfbba1b71d8fd8b8aaf1e3838e059b040fbfeb994600c5639e77368f613a2",
-      "sourceHash": "4732b7b5ecdebeb0ff4766f7c323ff70c47fcd6c1f68a2d551de07c6a39bb0ef",
-      "sourceAt": "ac3be4155",
+      "pageHash": "bbf26fae10e9b73cb6bd9dddc6d8541f8b8b8a62cee08958fa9e9bce51cba299",
+      "sourceHash": "20488afafcfe6ef4c09737fa0fbb55726d95e754531dbf3ad103336410e8e9d7",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         "scripts/calidad.mjs",
         ".github/workflows/quality.yml",
@@ -472,7 +472,7 @@
         "apps/web/vite.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "ac3be4155"
+      "commit": "6f3f4dc53"
     },
     "docs/capturas-documentacion.md": {
       "title": "Capturas del manual de usuario",
@@ -555,15 +555,15 @@
     },
     "docs/ci-self-hosted-storage.md": {
       "title": "CI self-hosted y almacenamiento",
-      "pageHash": "f1a8341e13669ad967a03159f356995b8cc68a570c4f703bfe9227c4a1f75331",
-      "sourceHash": "3017fb74a7ca603b3b445e5ad4cd78627cda318b3691bd7739a0e8f77581c0d9",
-      "sourceAt": "6776fb4d",
+      "pageHash": "2605761e84caa72799cedd1a48eb569f2246dc979aaee2786e46bb442077a00f",
+      "sourceHash": "a5d7443d8e382db5e17946c9e343e7f10549fca9d5605316e3ed4bcada77d936",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         ".github/workflows/validate.yml",
         "infra/runner/compose.yaml"
       ],
       "owner": "tecnico",
-      "commit": "6776fb4d"
+      "commit": "6f3f4dc53"
     },
     "docs/clientes.md": {
       "title": "Clientes (MSF-180)",
@@ -674,9 +674,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "c500dc95777f9b24a232134573ad2301a0427702dcb123eb853de00834b101a9",
+      "pageHash": "4fcc2fe7791253df60ce2aa6ded6619107e4b3fde8dc12194ecf2640a518dda6",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
-      "sourceAt": "fc58d6a85",
+      "sourceAt": "1685c6259",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -687,7 +687,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "fc58d6a85"
+      "commit": "1685c6259"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -722,9 +722,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "8daa998e3b717da7a2b8fd1fff3e5da43673c03fc0f7f4eb790920e35d94c362",
-      "sourceHash": "aeb1697443ca72903a1b0f885e8de5d081859a6b36fd257f98abfa51c85ee55f",
-      "sourceAt": "eb7c7d16e",
+      "pageHash": "9f283bdc9f44f691244d0aad46d0dfc63c0570175c61672834b0184144e5b8a7",
+      "sourceHash": "5643519e59673040673c9ade5350df2c7c82fd439c0e231418cf90a236dedd52",
+      "sourceAt": "016a4e02c",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -738,7 +738,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "eb7c7d16e"
+      "commit": "016a4e02c"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -837,9 +837,9 @@
     },
     "docs/crear-producto-derivado.md": {
       "title": "Crear un producto derivado",
-      "pageHash": "3f2e9a53d68f812bc34b6850350bbb03e99f59ae4f02aa856d11baf89f47d831",
-      "sourceHash": "194635b81fd1571dc6c91dbcf87fb0670acc149e33949a93467133095c33b1bd",
-      "sourceAt": "e55825f7",
+      "pageHash": "e7205357fc95ccbbfe1ec7f61af75fa02934359886aa7a947d11d4be8d578247",
+      "sourceHash": "996dc0fdd8006d6b14c666e8f35c2aff5f0b5be4481a89221374d5e1a139eddd",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         "package.json",
         "supabase/config.toml",
@@ -857,7 +857,7 @@
         "docs/adoptar-capacidades-template.md"
       ],
       "owner": "plataforma",
-      "commit": "e55825f7"
+      "commit": "6f3f4dc53"
     },
     "docs/cuentas-cobro.md": {
       "title": "Cuentas de cobro (F-VTA-03 · MSF-240)",
@@ -905,9 +905,9 @@
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "372aefa083eb1ed08e649b6557b42bbe927d4aba85dc34904e3a2dc2f2f664c0",
-      "sourceHash": "9745e88e96e88911abe3807b21e85a79046bcbcb5d843834ba165e000496b8fc",
-      "sourceAt": "07661f192",
+      "pageHash": "3ff31c852176a8bbad91a18fddf617212ab50fde188517eb2fac2642aaa21d5d",
+      "sourceHash": "d7a117f312ca3c48cc7cc6377d0f45087d1b2d03c681352991d1be501678a393",
+      "sourceAt": "b372826bc",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -924,7 +924,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "07661f192"
+      "commit": "b372826bc"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -940,8 +940,8 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "8c9d8429775e4c80b22b278bbf622bd7f3d6b8cb5930dec3272ad7061da028c4",
-      "sourceHash": "c007404345da815b713ff7f2597080babd7a18a8afb908528c28664bf24e7ed6",
+      "pageHash": "4dcf2e2f56cb3f489542c4d0475e80f098ad1342fc726b6cd5c713ae7822261a",
+      "sourceHash": "491ed12e067cfd245c10b7eaf80e9e32afabab8b3d441592816b4b4ccd2799d1",
       "sourceAt": "2a4d5969e",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
@@ -1012,9 +1012,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "233737711d6bdfe6db356a258508a285042e8ff6e77ba0ef63bcff3c8f0d804d",
-      "sourceHash": "1895dae6ab3f81e97ef023917b00af3800a5ddd357bd87874e4d9f604c439f72",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "4f174949dc7c0fcfac3ead922dddfcdf5279af8e17fe355b8ddf40c3a49c3b9e",
+      "sourceHash": "2cbf3191db2d87c6a5843e1203b709ac9758ef6058c094b09ec08e84e37fa5b7",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1030,7 +1030,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "6f3f4dc53"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1086,6 +1086,41 @@
       ],
       "owner": "producto",
       "commit": "0c49705a0"
+    },
+    "docs/endurecimiento-infra.md": {
+      "title": "Endurecimiento de la infraestructura (lote 99)",
+      "pageHash": "69877d4a7b7a2babc1a99db00b4b7182df82faae2fdc315262223ffe8ac4346f",
+      "sourceHash": "cf7324c0afe44aba2bd7f59afb18a6d349139ccb89970fef55a9ee9c1ed7ac3e",
+      "sourceAt": "1685c6259",
+      "sources": [
+        "infra/vps/firewall-docker-user.sh",
+        "infra/vps/obtener-clave-host.sh",
+        "infra/runner/Dockerfile",
+        "infra/runner/compose.yaml",
+        "infra/runner/compose.deploy.yaml",
+        "infra/runner/entrypoint.mjs",
+        "infra/runner/supervisor.mjs",
+        "infra/runner/config-runner.mjs",
+        "infra/runner/verificar-compose.mjs",
+        "infra/kestra/compose.estricto.yaml",
+        "scripts/verificar-compose-puertos.mjs",
+        "scripts/verificar-compose-credenciales.mjs",
+        "scripts/verificar-puertos-externos.mjs",
+        "scripts/secretos-por-defecto.mjs",
+        "scripts/generar-secretos-entorno.mjs",
+        "scripts/verificar-secretos-por-defecto.mjs",
+        "scripts/instalar-binario-verificado.sh",
+        "scripts/comprobar-conexion-db.mjs",
+        "scripts/abrir-issue-alerta.mjs",
+        "scripts/reconciliar-base.mjs",
+        "scripts/verificar-workflows.mjs",
+        "supabase/migrations/20270529000000_reafirmar_acl_rpc_internas_de_publico.sql",
+        "supabase/tests/database/lote99_reafirmar_acl_publico.test.sql",
+        ".github/workflows/release-please.yml",
+        ".github/workflows/worker-images.yml"
+      ],
+      "owner": "plataforma",
+      "commit": "1685c6259"
     },
     "docs/entregar-sistema.md": {
       "title": "Entregar el sistema: checklist",
@@ -1299,9 +1334,9 @@
     },
     "docs/higiene-base-datos.md": {
       "title": "Higiene y endurecimiento de la base de datos (lote 33)",
-      "pageHash": "453e6e2add4eceb609df7c1a2aff4a087165bb954b0ed662922a44c485146a63",
-      "sourceHash": "25c2dd52ddae528b2b55e35c47f62b7840ef4da9da0da45c90d9ad2d375d85fa",
-      "sourceAt": "a6473f40d",
+      "pageHash": "1ab682132e9fc066a20cfe1578f967c885e071bcf0454ff3de7f7ff32d9faff5",
+      "sourceHash": "dbdff3e686ffac06cf8bf3baf1ffbbce00d8d3665733c5ef0926f6c192e9087a",
+      "sourceAt": "1685c6259",
       "sources": [
         "supabase/migrations/20270507190000_indices_en_claves_foraneas_public.sql",
         "supabase/migrations/20270528000100_menores_lote101_colacion_p_todas_y_uso_indices.sql",
@@ -1322,10 +1357,12 @@
         "supabase/verificacion/higiene_base.sql",
         "supabase/verificacion/higiene_base_migraciones.sql",
         "scripts/verificar-higiene-base.mjs",
-        "scripts/analizar-definer-search-path.mjs"
+        "scripts/analizar-definer-search-path.mjs",
+        "scripts/reconciliar-base.mjs",
+        "supabase/migrations/20270529000000_reafirmar_acl_rpc_internas_de_publico.sql"
       ],
       "owner": "plataforma",
-      "commit": "a6473f40d"
+      "commit": "1685c6259"
     },
     "docs/historial-ventas.md": {
       "title": "Historial de ventas importado (F-VTA-37 / MSF-293)",
@@ -2843,9 +2880,9 @@
     },
     "docs/profundidad.md": {
       "title": "F5 — Profundidad (no bloqueante)",
-      "pageHash": "fe6d8875e4ccba64714285f1f56edfda4346a5af69ce63cd3f4e613b711b694c",
-      "sourceHash": "c82498bb0f4c9d8d7b45d53a1f2a434d8e15824561ce4658676ad9ee60b203e5",
-      "sourceAt": "0a889b887",
+      "pageHash": "b98b25d16b743a0ff7c2b995a82c5169d5580254cb1b5a5179f6a6ca5ac1d353",
+      "sourceHash": "ef3132c49bdea45cc24daa052ed31446f9fdacc59815888d2540942f858637e5",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         ".github/workflows/nightly.yml",
         ".lighthouserc.json",
@@ -2853,7 +2890,7 @@
         "scripts/medir-tienda-lighthouse.mjs"
       ],
       "owner": "producto",
-      "commit": "0a889b887"
+      "commit": "6f3f4dc53"
     },
     "docs/promociones-precio.md": {
       "title": "Promociones de precio por empresa (F-PRE-11, MSF-439)",
@@ -2916,9 +2953,9 @@
     },
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
-      "pageHash": "a319e8071303fd294c5b83f5522c55dbb6779cb593df586d96f816914cfb2d15",
-      "sourceHash": "88377d8b4e1e00a63234bcc9864eeca6a0fbed209fbb6bd734fb29ae412cc971",
-      "sourceAt": "b50cda2d5",
+      "pageHash": "dbf1edf1b1f18920cada9a3002172336e077c45e248a119e0359f79b125beef1",
+      "sourceHash": "dce2c9e5503212735bda5c9475c34192f01414f6151b5971c27dfdda456a7020",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         "scripts/tests-afectados.mjs",
         "scripts/tests-afectados.test.mjs",
@@ -2933,7 +2970,7 @@
         ".github/workflows/quality.yml"
       ],
       "owner": "plataforma",
-      "commit": "b50cda2d5"
+      "commit": "6f3f4dc53"
     },
     "docs/registrar-funcionalidad-desde-migracion.md": {
       "title": "Registrar una funcionalidad desde una migración",
@@ -2951,9 +2988,9 @@
     },
     "docs/release.md": {
       "title": "Release automático (F4)",
-      "pageHash": "c98c3264d882be1e01e83beb77913849ac88bea9e640094d3f4ade6efb579a54",
-      "sourceHash": "35d970b840b83e157c4755b67dc15e4296b08902644c6fb479ce58c9c19fdf7d",
-      "sourceAt": "6776fb4d",
+      "pageHash": "3ac7eeeb55a9c8d93e0ee721d03d0231c014c7a18da65c2715ae1a7540f29582",
+      "sourceHash": "9d422002adafab94f79e800bb910a4978a6241a023c5350e7a5dcfb0477a27b3",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         "release-please-config.json",
         ".release-please-manifest.json",
@@ -2962,7 +2999,7 @@
         ".specify/bugs/msf-784/fix.md"
       ],
       "owner": "tecnico",
-      "commit": "6776fb4d"
+      "commit": "6f3f4dc53"
     },
     "docs/rentabilidad.md": {
       "title": "Rentabilidad (margen por producto y canal)",
@@ -4894,9 +4931,9 @@
     },
     "docs/tecnico/operacion.md": {
       "title": "Operación",
-      "pageHash": "e53aba9e60a30820699257da3a842fe79222195cec54f0855343f08c453c34c2",
-      "sourceHash": "78ea51cb55039d8f053cf38fa32e47a9b955a413e139fc4d9efebada93f7560e",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "0ef3b67e2afaea544cb75cad6e2d5e5c8e557f9175dff2975d8a710d0465c2ae",
+      "sourceHash": "c8ff17cd88db7dc91f18d508b9c04a00ab6ddd06dea92a64f5c404f749968e7c",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         ".github/workflows/validate.yml",
         ".github/workflows/quality.yml",
@@ -4910,7 +4947,7 @@
         "scripts/auditar-duplicados-tracker.mjs"
       ],
       "owner": "operacion",
-      "commit": "f0b452fd9"
+      "commit": "6f3f4dc53"
     },
     "docs/tecnico/organizaciones-nuevas.md": {
       "title": "Organizaciones nuevas: alta, contrato y pruebas (MSF-162)",
@@ -5253,9 +5290,9 @@
     },
     "docs/tecnico/runbooks/ci-trabado.md": {
       "title": "CI trabado",
-      "pageHash": "905b306de65e431b9347d9d9c522ffeb5e85a1780d1ce678b4490a19324bb1bd",
-      "sourceHash": "b382e92f9db6f49c4f4b5e9a6ff8eaa29b2a60547714cd5cf70eea19b12f0039",
-      "sourceAt": "6776fb4d3",
+      "pageHash": "5acd976ef5e8713cba7e776a65e4e3f6073a558d23b0c0fa7c3114f01d6820df",
+      "sourceHash": "22d4a3c01b87544fd3d428b23b500d0ec2a104a1ba516bcacbc26f22a21294c9",
+      "sourceAt": "6f3f4dc53",
       "sources": [
         ".github/workflows/validate.yml",
         ".github/workflows/ci-janitor.yml",
@@ -5265,7 +5302,7 @@
         "infra/runner/compose.yaml"
       ],
       "owner": "operacion",
-      "commit": "6776fb4d3"
+      "commit": "6f3f4dc53"
     },
     "docs/tecnico/runbooks/cola-eventos.md": {
       "title": "Cola de eventos trabada",
