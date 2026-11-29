@@ -1,4 +1,5 @@
 import { supabaseClient } from './supabase'
+import { esCodigoDeEstado } from './mensajeErrorBase'
 
 // Aviso por correo al cliente por el estado de su reparación (F-SVC-14, MSF-424, FR-021, FR-023, FR-026) y aviso por
 // WhatsApp que manda el servidor al proveedor de mensajería (MSF-952, S-1 de MSF-118). La autoridad es la base:
@@ -60,7 +61,7 @@ export function mensajeDeAvisar(error: unknown): string {
   }
   if (e?.code === '42501') return MENSAJE_SIN_PERMISO_AVISAR
   if (e?.code === 'P0001' && e.hint === 'sin_conexion') return MENSAJE_AVISOS_SIN_CONEXION
-  if (e?.code === '55000') return 'La reparación está anulada: no se puede avisar al cliente.'
+  if (esCodigoDeEstado(e?.code)) return 'La reparación está anulada: no se puede avisar al cliente.'
   return MENSAJE_ERROR_AVISAR
 }
 
@@ -72,13 +73,13 @@ export function mensajeDeAvisarWhatsapp(error: unknown): string {
   }
   if (e?.code === '42501') return MENSAJE_SIN_PERMISO_AVISAR
   if (e?.code === 'P0001' && e.hint === 'sin_conexion') return MENSAJE_AVISOS_SIN_CONEXION
-  if (e?.code === '55000') return 'La reparación está anulada: no se puede avisar al cliente.'
+  if (esCodigoDeEstado(e?.code)) return 'La reparación está anulada: no se puede avisar al cliente.'
   return MENSAJE_ERROR_AVISAR_WHATSAPP
 }
 
 export function mensajeDeCargarAvisos(error: unknown): string {
   const e = error as ErrorDeBase
-  if (e?.code === 'P0002') return 'Esa reparación no existe o no pertenece a tu organización.'
+  if (e?.code === 'P0002' || e?.code === 'PT404') return 'Esa reparación no existe o no pertenece a tu organización.'
   if (e?.code === '42501') return 'Tu rol no puede ver los avisos de esta reparación.'
   return MENSAJE_ERROR_CARGAR_AVISOS
 }

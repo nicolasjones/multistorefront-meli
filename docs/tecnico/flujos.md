@@ -48,7 +48,7 @@ flowchart TD
   L -- "Sí" --> M["Imprimir remito (sin costos internos)"]
 ```
 
-La compuerta de ítems rechaza reparaciones anuladas, entregadas o con estado que cierra (`55000`); el remito
+La compuerta de ítems rechaza reparaciones anuladas, entregadas o con estado que cierra (rechazo por estado; código en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)); el remito
 solo está disponible para reparaciones entregadas y no anuladas. Detalle:
 [Service técnico: listado, ítems e impresión](service-listado-items-impresion.md).
 

@@ -32,7 +32,7 @@ depósito original cuando se quita el ítem o se anula la reparación.
 ## Idempotencia
 
 `private.devolver_stock_item_reparacion` lee el ítem con `for update` y solo actúa si está `descontado`; el segundo intento
-de quitar encuentra el ítem inexistente (`P0002`) y el índice único parcial de `referencia` en `movimientos_stock` impide
+de quitar encuentra el ítem inexistente (rechazo «no existe»; código en [`errores-negocio-postgrest.md`](./errores-negocio-postgrest.md)) y el índice único parcial de `referencia` en `movimientos_stock` impide
 cualquier doble entrada. Orden de bloqueo: reparación → ítem → existencias (igual que al agregar).
 
 ## Seguridad

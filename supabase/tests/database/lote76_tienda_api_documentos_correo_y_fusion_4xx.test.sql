@@ -91,7 +91,7 @@ select throws_ok($$select * from public.vista_previa_fusion_clientes('99999999-9
 -- Lo que NO cambia
 -- ============================================================================
 select throws_ok($$select public.reintentar_entrega_api('99999999-9999-9999-9999-999999999999')$$,
-  'P0002', 'La entrega no existe o no está agotada', 'reintentar_entrega_api: sigue con P0002 (mezcla «no existe» y «no está agotada»)');
+  'PT404', 'La entrega no existe', 'reintentar_entrega_api: una entrega inexistente responde 404 (la decimosexta ola separó «no existe» de «no está agotada»)');
 reset role;
 select ok(obj_description('public.obtener_importacion_productos(uuid)'::regprocedure, 'pg_proc') like '%PT404 si no existe.',
   'obtener_importacion_productos: el comentario nombra PT404');
