@@ -1093,9 +1093,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "380bc647a6dc15efd13446597e1927e9bdc8cbfea42b05eb26c4dc5605caf622",
+      "pageHash": "14c4ee6638c0c850f554a3bc71d8748f93d3e54a8bd228e0ec3f2b54602c7ae5",
       "sourceHash": "4647144e32793629eb03a7217ee43c94af96c5c617e92fda3831fc0618115dfd",
-      "sourceAt": "148c92907",
+      "sourceAt": "1dea27c88",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1157,7 +1157,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "148c92907"
+      "commit": "1dea27c88"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -3282,9 +3282,9 @@
     },
     "docs/service-repuestos-devolucion.md": {
       "title": "Devolución de repuestos al quitar o anular (F-SVC-11)",
-      "pageHash": "c0a2c7144d1b7b4769c2114f4e23f4d2c4be71784b46acd4d02b5e473eec7780",
-      "sourceHash": "1621a02cb4b296dc5ffb7f7936b501a9bb9b9a4d477f509afb6e73710177b67a",
-      "sourceAt": "da68ec33",
+      "pageHash": "ece124f06440bec6090482d7db924a1ac4e6816136fff1b8a102d847fdcfcff2",
+      "sourceHash": "8f7f8cdd79bfc84b1fac289d6af16a1b192011dc5d3887c102e1e7f7611da38b",
+      "sourceAt": "1dea27c88",
       "sources": [
         "specs/20261028-100000-service-repuestos-y-stock",
         "apps/web/src/lib/reparaciones.ts",
@@ -3293,7 +3293,7 @@
         "supabase/tests/database/service_repuestos_devolucion.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "da68ec33"
+      "commit": "1dea27c88"
     },
     "docs/service-repuestos-pendiente.md": {
       "title": "Repuesto pendiente de stock (F-SVC-12)",
@@ -3328,14 +3328,14 @@
     },
     "docs/service-seguimiento.md": {
       "title": "Service técnico · Consulta de estado por el cliente con enlace (F-SVC-22)",
-      "pageHash": "dbe511f8ac8a8068026ed2cdf7b695789f318231dba5f7eeb3d9be19c8569a9d",
-      "sourceHash": "d84541bdd3bceeecaf12ebc3a32fa4f1b97f8895b272894683a53aac847f274a",
-      "sourceAt": "e0b096d9",
+      "pageHash": "2905deb380729899b818b649ae61cd65a2d088a0f78a2305f34f2e772f458ece",
+      "sourceHash": "60cb02b8adb41ac8fcd0c60cfefa567aeb28d1e7f646eaff72b4d1522eee3852",
+      "sourceAt": "1dea27c88",
       "sources": [
         "specs/20261028-100000-service-seguimiento-y-reportes"
       ],
       "owner": "tecnico",
-      "commit": "e0b096d9"
+      "commit": "1dea27c88"
     },
     "docs/service-tecnico.md": {
       "title": "Service técnico",
@@ -4411,14 +4411,14 @@
     },
     "docs/tecnico/flujos.md": {
       "title": "Flujos",
-      "pageHash": "e8720a648a6094a9e846dee7f4161e67370e9829211f2f140fbf34fdbda4eb72",
-      "sourceHash": "36ac952aa80476253b8f489bdcc5e902827185d5d7b44c8246f7db3f2b647c96",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "e687005dc64966aa046f39e2ad080af0004f182c1e7a30d20612c637b9943026",
+      "sourceHash": "1252865fc58aff2c1f10fd118ca7e9113b3ffc60a8d5e38ea247f167c14d4cee",
+      "sourceAt": "1dea27c88",
       "sources": [
         "specs"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "1dea27c88"
     },
     "docs/tecnico/gates-vitalidad.md": {
       "title": "Gates del tracker: la fecha de vencimiento",
@@ -4707,9 +4707,9 @@
     },
     "docs/tecnico/newsletter.md": {
       "title": "Newsletter de la tienda (MSF-468)",
-      "pageHash": "e2f41583cbb92dcd14a71349cc7a2a73b48a674855943b8b35e5e071c046f3e9",
-      "sourceHash": "2c4e78b2f9adbebae6c53e334cd13ae859b838c86380819cd1b1f2a24ec181d6",
-      "sourceAt": "7f5cf1650",
+      "pageHash": "eddd9aa43d4bed192fcfa6cf8365eb10ccba6168d306cb475639884fc9736b37",
+      "sourceHash": "20bab16a6fb62eb992d6a4ce9f81caf46ac3307b9bb792bb643638e00bb1daa3",
+      "sourceAt": "1dea27c88",
       "sources": [
         "specs/20270328-100000-newsletter-de-la-tienda",
         "supabase/migrations/20270342000000_newsletter_suscripcion.sql",
@@ -4735,7 +4735,7 @@
         "design/pantallas/Newsletter.inventory.json"
       ],
       "owner": "tecnico",
-      "commit": "7f5cf1650"
+      "commit": "1dea27c88"
     },
     "docs/tecnico/notificaciones-ayuda-y-exportacion-total.md": {
       "title": "Notificaciones, ayuda y exportación total (MSF-224)",
@@ -5370,9 +5370,9 @@
     },
     "docs/tecnico/service-listado-items-impresion.md": {
       "title": "Service técnico: listado, ítems e impresión (MSF-199)",
-      "pageHash": "0abae92ddf7a00329089f8626d2e0ba3c84160513a440a62f295e865cc522d4f",
-      "sourceHash": "7259335a574436319f5859d69c20275a29e71ee9c71f1b29f0503ac2805986d5",
-      "sourceAt": "408da936",
+      "pageHash": "08d7807bc9e76c9b2718fab323621235c1761e8b358e944574b55737038a5c5b",
+      "sourceHash": "bc95e76d2c45221f645f57df366b68409f317d23022fd27cc23260dd895dab87",
+      "sourceAt": "1dea27c88",
       "sources": [
         "apps/web/e2e/service-recorrido.e2e.ts",
         "apps/web/src/App.tsx",
@@ -5409,7 +5409,7 @@
         "supabase/tests/database/service_listado_volumen.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "408da936"
+      "commit": "1dea27c88"
     },
     "docs/tecnico/service-repuestos-y-stock.md": {
       "title": "Service técnico: repuestos y stock (MSF-217)",
