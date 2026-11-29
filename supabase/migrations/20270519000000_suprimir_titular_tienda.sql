@@ -10,7 +10,7 @@
 --
 -- `private.coincide_contacto(valor, contacto)`: el contacto del titular (correo o teléfono) coincide con un valor guardado.
 --   Correo: sin distinguir mayúsculas ni espacios. Teléfono: por dígitos o por su número internacional.
--- `private.suprimir_titular_tienda(p_organizacion, p_contacto)`: devuelve la cantidad de consultas suprimidas.
+-- `private.suprimir_titular_tienda(p_organizacion, p_contacto, p_simular default false)`: devuelve un jsonb con las cantidades (ver más abajo); con p_simular = true no modifica nada.
 --   · Identifica al titular por el contacto pasado y por su ficha de cliente / cuenta web de ESA organización (así suprime también la
 --     consulta que escribió por otro medio). Nunca toca otra organización.
 --   · Consultas: `nombre` y `contacto` pasan a «[anonimizado]»; `mensaje` a «[anonimizado]» en las de formulario y a nulo en las de

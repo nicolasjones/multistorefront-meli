@@ -5,7 +5,7 @@
 -- personales, idempotencia y que otro titular no se toca.
 begin;
 
-select plan(45);
+select plan(48);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -81,6 +81,11 @@ insert into dominio.presupuestos_tienda (id, organizacion_id, empresa_id, cuenta
   ('90000000-0000-0000-0000-000000000003', '22222222-2222-2222-2222-222222222222', 'a2000000-0000-0000-0000-00000000000c', 'ca000000-0000-0000-0000-000000000003',
    'c6000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000003', gen_random_uuid(), 'Nota de Ana en Dos');
 
+-- Un aviso pendiente de una persona sin consultas: la supresión solo toca avisos y igual deja evento.
+insert into public.avisos_pendientes (id, organizacion_id, user_id, tipo_aviso, grupo_id, datos, estado) values
+  ('a0000000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000001', 'consulta_nueva', gen_random_uuid(),
+   '{"Nombre":"Zoe","Contacto":"zoe@example.com","Mensaje":"Hola"}', 'pendiente');
+
 -- Privilegios y forma
 select is(has_function_privilege('anon', 'private.suprimir_titular_tienda(uuid, text, boolean)', 'execute'), false, 'anon no ejecuta la supresión');
 select is(has_function_privilege('authenticated', 'private.suprimir_titular_tienda(uuid, text, boolean)', 'execute'), false, 'authenticated no ejecuta la supresión');
@@ -147,7 +152,14 @@ select is((select detalle from public.registro_actividad where tipo = 'tienda.ti
   'Suprimió los datos personales de 3 consulta(s), 1 presupuesto(s) y 3 aviso(s) de la tienda a pedido del titular', 'el evento cuenta lo suprimido');
 select is((select count(*)::int from public.registro_actividad where tipo = 'tienda.titular_suprimido' and detalle ~* '@|ana|5555'), 0, 'el evento no trae datos de la persona');
 select is((private.suprimir_titular_tienda('11111111-1111-1111-1111-111111111111', 'ana@example.com') ->> 'consultas')::int, 0, 'repetir la supresión no toca nada');
-select is((select count(*)::int from public.registro_actividad where tipo = 'tienda.titular_suprimido'), 1, 'y no deja otro evento');
+select is((select count(*)::int from public.registro_actividad where tipo = 'tienda.titular_suprimido' and detalle like '%3 consulta%'), 1, 'y no deja otro evento');
+
+-- Solo avisos: sin consultas ni presupuestos, el evento se registra igual con las cantidades
+select is(private.suprimir_titular_tienda('11111111-1111-1111-1111-111111111111', 'zoe@example.com'),
+  '{"items": 0, "consultas": 0, "simulacion": false, "presupuestos": 0, "avisos_borrados": 1, "avisos_limpiados": 0, "clientes_alcanzados": 0}'::jsonb,
+  'una supresión que solo toca avisos devuelve las cantidades');
+select is((select count(*)::int from public.avisos_pendientes where id = 'a0000000-0000-0000-0000-000000000007'), 0, 'el aviso pendiente de la persona sin consultas se borra');
+select is((select count(*)::int from public.registro_actividad where tipo = 'tienda.titular_suprimido' and detalle = 'Suprimió los datos personales de 0 consulta(s), 0 presupuesto(s) y 1 aviso(s) de la tienda a pedido del titular'), 1, 'si solo se tocaron avisos el evento se registra igual');
 
 select * from finish();
 rollback;
