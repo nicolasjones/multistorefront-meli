@@ -44,7 +44,7 @@ El panel usa **PostgREST** (tablas/vistas) y **RPC** de Postgres a través de Su
 | `public.registrar_entrega_reparacion(p_id, p_estado_id, p_entrega_real, p_entregado_por)` | Entrega y cambio a estado que cierra, en una transacción |
 | `public.anular_reparacion(p_id, p_motivo)` | Anulación irreversible con motivo |
 | `public.historial_reparacion(p_id)` | Historial de la reparación (usuario sin email) |
-| `public.crear_reparacion(...)` / `actualizar_reparacion(...)` / `obtener_reparacion(id)` | Alta con número por empresa, edición con bloqueo optimista (`40001`), lectura con costos enmascarados sin `ver_costos` |
+| `public.crear_reparacion(...)` / `actualizar_reparacion(...)` / `obtener_reparacion(id)` | Alta con número por empresa, edición con bloqueo optimista («conflicto de edición»), lectura con costos enmascarados sin `ver_costos` |
 | `public.listar_reparaciones(empresa, periodo, serie, tecnico, pagina, tamano)` | Listado paginado con filtros por período (entrega prevista), serie y técnico; sin costos internos (MSF-199) |
 | `public.agregar_item_reparacion(...)` / `public.quitar_item_reparacion(item)` | Alta y baja de mano de obra o repuestos con recálculo de totales en la misma transacción (MSF-199) |
 | `public.tecnicos_de_service()` | Técnicos elegibles (usuarios con `edicion` en Service técnico) |
@@ -201,7 +201,7 @@ Contrato completo, modelo, flow de correo y reversión: [Service técnico: cobro
 
 | RPC | Devuelve / hace | Seguridad |
 |---|---|---|
-| `public.generar_comprobante_reparacion(p_reparacion uuid)` | `{ comprobante_id, creado }`: crea la **factura en `borrador`** de la reparación (tienda y cliente de la reparación, `origen_tipo = 'reparacion'`, una línea por ítem marcada `sin_stock`) o devuelve el comprobante vigente | `security definer`; exige `service_tecnico` en `edicion` **y** `ventas` en `edicion` en la tienda; `42501`, `P0002`, `55000` anulada, `22023` sin ítems / tienda desactivada / cliente archivado |
+| `public.generar_comprobante_reparacion(p_reparacion uuid)` | `{ comprobante_id, creado }`: crea la **factura en `borrador`** de la reparación (tienda y cliente de la reparación, `origen_tipo = 'reparacion'`, una línea por ítem marcada `sin_stock`) o devuelve el comprobante vigente | `security definer`; exige `service_tecnico` en `edicion` **y** `ventas` en `edicion` en la tienda; `42501`, «no existe», «estado que no admite la acción» (anulada), `22023` sin ítems / tienda desactivada / cliente archivado |
 | `public.comprobante_de_reparacion(p_reparacion uuid)` | `{ id, numero, tipo, estado, total, empresa_id, empresa }` del comprobante vigente o `null` | `security definer`; exige `service_tecnico` en `lectura`/`edicion` y tienda accesible; `42501`; «no existe» con el código de [errores de negocio](../errores-negocio-postgrest.md) |
 | `public.avisar_cliente_reparacion(p_reparacion uuid, p_estado_id uuid default null)` | `{ resultado: 'encolado' \| 'sin_correo', aviso_id }`: en una transacción crea el aviso `pendiente` del estado pedido (por defecto el actual) con el correo actual del cliente y deja la orden `enviar-aviso-reparacion-<aviso>` en la outbox | `security definer`; exige `service_tecnico` en `edicion` y tienda accesible; `42501`, «no existe», «anulada» (códigos en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)), `22023` estado inexistente, `P0001` (hint `sin_conexion`) |
 | `public.avisos_de_reparacion(p_reparacion uuid)` | Historial (más reciente primero): estado avisado, destinatario, resultado, motivo, fechas y **nombre visible** de quien lo pidió (nunca su correo) | `security definer`; exige `service_tecnico` en `lectura`/`edicion` y tienda accesible; `42501`, «no existe» |
@@ -348,7 +348,7 @@ contacto text, mensaje text default null, producto_id uuid default null) returns
 `anon` y `authenticated`; resuelve la empresa **solo por el host** y devuelve `P0002` genérico para dominio
 desconocido o empresa desactivada (antes de validar datos) y `22023` para datos inválidos. Las RPC del
 panel son `security definer` con `search_path = ''`, `revoke … from public, anon` y `grant execute … to
-authenticated`: `actualizar_consulta` (bloqueo optimista `40001`, permiso `42501`), `contar_consultas_nuevas`,
+authenticated`: `actualizar_consulta` (bloqueo optimista «conflicto de edición», permiso `42501`), `contar_consultas_nuevas`,
 `responsables_consultas` y `guardar_correo_avisos_consultas`. La vista `public.consultas_bandeja` es
 `security_invoker`. Las RPC del aviso (`avisos_consulta_pendientes`, `tomar_aviso_consulta`,
 `cerrar_aviso_consulta`) son solo de `service_role`. Contrato y operación: [Consultas](consultas.md).
@@ -602,11 +602,11 @@ sesión y el permiso se resuelve **en la empresa del RMA**.
 
 | RPC | Devuelve / hace | Errores |
 |---|---|---|
-| `registrar_rma(p_comprobante_id uuid, p_lineas jsonb, p_forma_rma text, p_motivo text, p_observaciones text default null)` | Alta de un RMA sobre una **factura confirmada** no anulada; `p_lineas` = `[{linea_id, cantidad}]`; la cantidad no excede lo vendido ni lo ya devuelto; numera `RMA-####` y registra `rma.registrada`. | `42501` sin Ventas en edición · `P0002` comprobante inexistente · `22023` dato o línea inválida · `55000` borrador/anulada · `P0001` tope |
+| `registrar_rma(p_comprobante_id uuid, p_lineas jsonb, p_forma_rma text, p_motivo text, p_observaciones text default null)` | Alta de un RMA sobre una **factura confirmada** no anulada; `p_lineas` = `[{linea_id, cantidad}]`; la cantidad no excede lo vendido ni lo ya devuelto; numera `RMA-####` y registra `rma.registrada`. | `42501` sin Ventas en edición · «no existe» comprobante · `22023` dato o línea inválida · «estado que no admite la acción» borrador/anulada · `P0001` tope |
 | `listar_rma(p_busqueda text default null, p_forma_rma text default null, p_estado text default null, p_empresa_id uuid default null, p_pagina integer default 1, p_tamano integer default 10)` | Listado paginado con número, tienda, comprobante, cliente, producto, cantidad, forma, motivo, operador, estado, `actualizado_en`, vínculo a la nota/reingreso y `filas`. | `42501` sin sesión con organización · `22023` forma o estado de filtro desconocido |
-| `cambiar_estado_rma(p_id uuid, p_estado text, p_actualizado_en timestamptz)` | Avance lineal `abierto → en_gestion → cerrado`; idempotente, bloqueo optimista y evento `rma.estado_cambiado`. | `42501` sin Ventas en edición · `P0002` inexistente · `22023` estado o transición inválida · `40001` conflicto |
-| `vincular_nota_credito_rma(p_rma_id uuid, p_tipo text, p_lineas jsonb default null, p_concepto text default null)` | Emite y vincula la nota con `emitir_nota_credito` (importe o productos), cierra el RMA y deja `rma.nota_credito_vinculada`; idempotente y excluyente con el reingreso. | `42501` sin `emitir_nota_credito` · `P0002` inexistente · `22023` tipo o dato inválido · `55000` ya resuelto con stock · `P0001` tope de la nota |
-| `reingresar_stock_rma(p_rma_id uuid, p_deposito_id uuid default null)` | Una entrada por ítem al depósito de origen (o al indicado) con `registrar_movimiento_stock`, motivo «Devolución» y nota `RMA-####`; cierra el RMA y deja `rma.stock_reingresado`; idempotente y excluyente con la nota. | `42501` sin Ventas o Stock en edición · `P0002` inexistente · `22023` depósito/motivo inválido · `55000` ya resuelto con nota |
+| `cambiar_estado_rma(p_id uuid, p_estado text, p_actualizado_en timestamptz)` | Avance lineal `abierto → en_gestion → cerrado`; idempotente, bloqueo optimista y evento `rma.estado_cambiado`. | `42501` sin Ventas en edición · «no existe» · `22023` estado o transición inválida · «conflicto de edición» |
+| `vincular_nota_credito_rma(p_rma_id uuid, p_tipo text, p_lineas jsonb default null, p_concepto text default null)` | Emite y vincula la nota con `emitir_nota_credito` (importe o productos), cierra el RMA y deja `rma.nota_credito_vinculada`; idempotente y excluyente con el reingreso. | `42501` sin `emitir_nota_credito` · «no existe» · `22023` tipo o dato inválido · «estado que no admite la acción» ya resuelto con stock · `P0001` tope de la nota |
+| `reingresar_stock_rma(p_rma_id uuid, p_deposito_id uuid default null)` | Una entrada por ítem al depósito de origen (o al indicado) con `registrar_movimiento_stock`, motivo «Devolución» y nota `RMA-####`; cierra el RMA y deja `rma.stock_reingresado`; idempotente y excluyente con la nota. | `42501` sin Ventas o Stock en edición · «no existe» · `22023` depósito/motivo inválido · «estado que no admite la acción» ya resuelto con nota |
 
 Ayuda interna sin grant a `authenticated`: `private.listar_rma_sesion(text, text, text, uuid, integer,
 integer)`. Contrato completo: [Ventas · devoluciones (RMA), técnico](ventas-rma-devoluciones.md#rpc).
@@ -671,8 +671,8 @@ authenticated`; la RLS es la autoridad.
 | `public.listar_preferencias_aviso()` | `(tipo, nombre, activo)[]` de las secciones con nivel ≥ `lectura`; sin fila = encendido | — |
 | `public.guardar_preferencia_aviso(p_tipo text, p_activo boolean)` | Upsert de la preferencia del usuario actual; devuelve `(tipo, activo)` | `22023` tipo desconocido o nulo; `42501` sección sin acceso |
 | `public.crear_estado_consulta(p_nombre text)` | Alta al final del orden; `(id, nombre, activo, orden)` | `42501`, `23514` vacío, `23505` repetido |
-| `public.renombrar_estado_consulta(p_id uuid, p_nombre text)` | `(id, nombre)` | `42501`, `23514`, `23505`, `P0002` |
-| `public.cambiar_estado_estado_consulta(p_id uuid, p_activo boolean)` | `(id, activo)`; no borra | `42501`, `P0002` |
+| `public.renombrar_estado_consulta(p_id uuid, p_nombre text)` | `(id, nombre)` | `42501`, `23514`, `23505`, «no existe» |
+| `public.cambiar_estado_estado_consulta(p_id uuid, p_activo boolean)` | `(id, activo)`; no borra | `42501`, «no existe» |
 
 `private.emitir_aviso`, `private.reclamar_avisos_listos`, `private.marcar_aviso_enviado` y
 `private.registrar_fallo_aviso` **no** se conceden a la app; solo el rol `kestra_orquestacion` ejecuta las
@@ -727,8 +727,8 @@ sesión.
 |---|---|---|
 | `cargar_cotizacion(p_valor numeric)` | valor, anterior, variación y vencimiento de la pendiente | `security invoker`; exige `edicion`; `23514` valor inválido, `22003` fuera de rango |
 | `estado_cotizacion()` | vigente, productos activos en USD y pendiente no vencida | `security invoker`; exige `lectura` |
-| `previsualizar_cotizacion()` | variación, `recalcula`, precios por empresa y muestra hoy/nuevo | `security definer` acotado; exige `edicion`; `P0002` sin pendiente |
-| `confirmar_cotizacion()` | id, si recalculó y cuántos precios | `security definer`; una transacción; `P0002` sin pendiente vigente |
+| `previsualizar_cotizacion()` | variación, `recalcula`, precios por empresa y muestra hoy/nuevo | `security definer` acotado; exige `edicion`; «no existe» sin pendiente |
+| `confirmar_cotizacion()` | id, si recalculó y cuántos precios | `security definer`; una transacción; «no existe» sin pendiente vigente |
 | `descartar_cotizacion()` | vacío | `security definer`; idempotente |
 | `listar_cotizaciones(p_limite integer, p_cursor text)` | filas paginadas y cursor siguiente | `security invoker`; `cotizacion_dolar` ≥ `lectura`; `22023` cursor inválido |
 | `cotizacion_del_dia()` | si hay carga confirmada hoy en Buenos Aires | `security invoker`; `cotizacion_dolar` ≥ `lectura` |
@@ -967,12 +967,12 @@ guía de prueba: [Newsletter de la tienda](newsletter.md).
 | `public.guardar_newsletter_configuracion(p_empresa uuid, p_activo boolean)` | `jsonb` `{ empresa_id, activo }`; Administrador | `42501` sin Administrador · `55000` bandera apagada |
 | `public.dar_de_baja_suscriptor_newsletter(p_suscriptor uuid)` | `jsonb` `{ ok }`; idempotente; omite lo pendiente; funciona con la bandera apagada | `42501` sin Administrador |
 | `public.borrar_datos_suscriptor_newsletter(p_suscriptor uuid)` | `jsonb` `{ ok }`; borra la fila y deja `[eliminado]` en los correos copiados | `42501` sin Administrador |
-| `public.guardar_newsletter(p_id uuid, p_version integer, p_empresa uuid, p_nombre text, p_asunto text, p_mensaje text, p_destacados boolean, p_promociones boolean)` | `jsonb` `{ id, version }`; bloqueo optimista | `40001` el borrador cambió · `55000` ya se envió · `42501` |
-| `public.descartar_newsletter(p_id uuid)` | `jsonb` `{ ok }`; solo borradores | `42501`, `P0002` |
-| `public.detalle_newsletter(p_id uuid)` | Borrador o envío con la foto enviada y los totales | `42501`, `P0002` |
+| `public.guardar_newsletter(p_id uuid, p_version integer, p_empresa uuid, p_nombre text, p_asunto text, p_mensaje text, p_destacados boolean, p_promociones boolean)` | `jsonb` `{ id, version }`; bloqueo optimista | «conflicto de edición» el borrador cambió · «estado que no admite la acción» ya se envió · `42501` |
+| `public.descartar_newsletter(p_id uuid)` | `jsonb` `{ ok }`; solo borradores | `42501`, «no existe» |
+| `public.detalle_newsletter(p_id uuid)` | Borrador o envío con la foto enviada y los totales | `42501`, «no existe» |
 | `public.vista_previa_newsletter(p_empresa uuid, p_mensaje text, p_destacados boolean, p_promociones boolean)` | `jsonb` `{ cuerpo_html, confirmados, generado_en }`; el HTML ya viene escapado | `42501` |
 | `public.solicitar_prueba_newsletter(p_empresa uuid, p_asunto text, p_mensaje text, p_destacados boolean, p_promociones boolean)` | `jsonb` `{ ok }`; tope de 5 por hora; no cuenta contra el cupo diario | `42501` |
-| `public.enviar_newsletter(p_id uuid, p_version integer, p_clave uuid)` | `jsonb` `{ campana_id, destinatarios }`; idempotente por clave | `22023` sin confirmados (hint `sin_destinatarios`) o tienda apagada · `40001` versión vieja · `42501` |
+| `public.enviar_newsletter(p_id uuid, p_version integer, p_clave uuid)` | `jsonb` `{ campana_id, destinatarios }`; idempotente por clave | `22023` sin confirmados (hint `sin_destinatarios`) o tienda apagada · «conflicto de edición» versión vieja · `42501` |
 | `public.cancelar_envio_newsletter(p_id uuid)` | `jsonb` `{ cancelados }`; lo pendiente queda `omitido` | `42501` |
 | `public.dar_de_baja_correo_masivo(p_token_hash text)` | `boolean`; ahora resuelve también suscriptores (quedan en `baja` conservando el correo) | Solo `service_role` |
 
