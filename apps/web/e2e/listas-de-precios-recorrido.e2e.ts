@@ -133,8 +133,9 @@ test.describe('Listas de precios · recorrido completo', () => {
     return c.lineas
   }
 
-  async function presupuestar(persona: Persona, clave: string): Promise<Presupuesto> {
-    return rpc<Presupuesto>(persona.token, 'crear_presupuesto_tienda', { host, items: [{ producto_id: producto, cantidad: 1 }], nota: null, clave_envio: clave }, 'publico')
+  // `clave_envio` es un uuid (la idempotencia del pedido): cada llamada usa el suyo.
+  async function presupuestar(persona: Persona): Promise<Presupuesto> {
+    return rpc<Presupuesto>(persona.token, 'crear_presupuesto_tienda', { host, items: [{ producto_id: producto, cantidad: 1 }], nota: null, clave_envio: randomUUID() }, 'publico')
   }
 
   test.beforeAll(async () => {
@@ -256,8 +257,8 @@ test.describe('Listas de precios · recorrido completo', () => {
   })
 
   test('la tienda presupuesta al precio de la lista del cliente autenticado y el cliente sin lista paga el público', async () => {
-    const publico = await presupuestar(sinLista, `lp-sin-${sufijo}`)
-    const conPrecioLista = await presupuestar(conLista, `lp-con-${sufijo}`)
+    const publico = await presupuestar(sinLista)
+    const conPrecioLista = await presupuestar(conLista)
     expect(publico.estado).toBe('ok')
     expect(conPrecioLista.estado).toBe('ok')
     // Mismo producto, misma tienda: la lista del −20 % baja el total en un 20 % (IVA incluido en ambos).
@@ -270,8 +271,8 @@ test.describe('Listas de precios · recorrido completo', () => {
     const { linea } = await facturar(conLista, false)
     expect(Number(linea.precio_unitario)).toBe(1000)
     expect(linea.lista_nombre).toBeNull()
-    const apagada = await presupuestar(conLista, `lp-apagada-${sufijo}`)
-    const publico = await presupuestar(sinLista, `lp-sin2-${sufijo}`)
+    const apagada = await presupuestar(conLista)
+    const publico = await presupuestar(sinLista)
     expect(Number(apagada.total_con_iva)).toBe(Number(publico.total_con_iva))
   })
 })
