@@ -188,7 +188,7 @@ select is(
   0.30::numeric, 'quitar un ítem recalcula el total de repuestos');
 select throws_ok(
   $$select public.quitar_item_reparacion((select id from items where clave = 'rep2'))$$,
-  'P0002', null, 'quitar un ítem ya quitado es P0002');
+  'PT404', null, 'quitar un ítem ya quitado es PT404');
 
 -- ============================================================================
 -- Validaciones
@@ -241,7 +241,7 @@ select throws_ok(
   '22023', null, 'un producto inexistente se rechaza');
 select throws_ok(
   $$select public.agregar_item_reparacion(gen_random_uuid(), 'mano_obra', 'X', null, 1, 10)$$,
-  'P0002', null, 'una reparación inexistente se rechaza');
+  'PT404', null, 'una reparación inexistente se rechaza');
 select is(
   (select count(*) from dominio.reparacion_items where reparacion_id = (select id from reps where clave = 'r2'))::int,
   0, 'ningún intento inválido dejó un ítem');
@@ -283,7 +283,7 @@ select lives_ok(
   'el operador (edición) agrega ítems');
 select throws_ok(
   $$select public.agregar_item_reparacion((select id from reps where clave = 'otra_tienda'), 'mano_obra', 'X', null, 1, 10)$$,
-  'P0002', null, 'el operador no carga ítems en una tienda a la que no accede (como inexistente)');
+  'PT404', null, 'el operador no carga ítems en una tienda a la que no accede (como inexistente)');
 
 select pg_temp.como('e1000000-0000-0000-0000-000000000003');
 select throws_ok(
@@ -340,16 +340,16 @@ select public.anular_reparacion((select id from reps where clave = 'anulada'), '
 
 select throws_ok(
   $$select public.agregar_item_reparacion((select id from reps where clave = 'entregada'), 'mano_obra', 'X', null, 1, 10)$$,
-  '55000', null, 'una reparación entregada no admite ítems nuevos');
+  'PT409', null, 'una reparación entregada no admite ítems nuevos');
 select throws_ok(
   $$select public.quitar_item_reparacion((select id from items where clave = 'ent1'))$$,
-  '55000', null, 'una reparación entregada no permite quitar ítems');
+  'PT409', null, 'una reparación entregada no permite quitar ítems');
 select throws_ok(
   $$select public.agregar_item_reparacion((select id from reps where clave = 'anulada'), 'mano_obra', 'X', null, 1, 10)$$,
-  '55000', null, 'una reparación anulada no admite ítems nuevos');
+  'PT409', null, 'una reparación anulada no admite ítems nuevos');
 select throws_ok(
   $$select public.quitar_item_reparacion((select id from items where clave = 'anu1'))$$,
-  '55000', null, 'una reparación anulada no permite quitar ítems');
+  'PT409', null, 'una reparación anulada no permite quitar ítems');
 select is(
   (select total_mano_obra from dominio.reparaciones where id = (select id from reps where clave = 'entregada')),
   100::numeric, 'los rechazos no mueven los totales');
@@ -385,10 +385,10 @@ select is(
   0, 'la otra organización no ve ítems ajenos');
 select throws_ok(
   $$select public.agregar_item_reparacion((select id from reps where clave = 'r1'), 'mano_obra', 'X', null, 1, 10)$$,
-  'P0002', null, 'la otra organización no carga ítems en una reparación ajena');
+  'PT404', null, 'la otra organización no carga ítems en una reparación ajena');
 select throws_ok(
   $$select public.quitar_item_reparacion((select id from items where clave = 'mo1'))$$,
-  'P0002', null, 'la otra organización no quita ítems ajenos');
+  'PT404', null, 'la otra organización no quita ítems ajenos');
 
 -- ============================================================================
 -- anon

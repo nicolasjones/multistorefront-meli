@@ -14,7 +14,7 @@ export function mensajeDeErrorEnlace(error: unknown, porDefecto: string): string
   const e = error as ErrorDeBase
   if (e?.code === '42501') return 'No tenés permiso para generar el enlace: puede que tu rol no tenga edición en Service técnico o que no tengas acceso a la tienda. Recargá la página.'
   if (e?.message?.startsWith('DEMASIADAS_REGENERACIONES')) return 'Regeneraste el enlace demasiadas veces en la última hora. Probá de nuevo en unos minutos.'
-  if (e?.code === 'P0002') return 'Esa reparación ya no existe o no tenés acceso a su tienda. Volvé al listado.'
+  if (e?.code === 'P0002' || e?.code === 'PT404') return 'Esa reparación ya no existe o no tenés acceso a su tienda. Volvé al listado.'
   return porDefecto
 }
 

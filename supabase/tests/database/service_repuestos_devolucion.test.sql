@@ -129,7 +129,7 @@ select is(
 -- ============================================================================
 
 select throws_ok($$select public.quitar_item_reparacion((select id from items where clave = 'principal'))$$,
-  'P0002', null, 'el segundo intento sobre el mismo ítem es P0002');
+  'PT404', null, 'el segundo intento sobre el mismo ítem es PT404');
 select is((select cantidad from dominio.existencias where producto_id = 'b1000000-0000-0000-0000-000000000001'), 7,
   'el segundo intento no devuelve de nuevo');
 reset role;
@@ -180,7 +180,7 @@ select throws_ok($$select public.quitar_item_reparacion((select id from items wh
   '42501', null, 'depósito (ninguno) no quita ítems');
 select pg_temp.como('e2000000-0000-0000-0000-000000000001');
 select throws_ok($$select public.quitar_item_reparacion((select id from items where clave = 'r2'))$$,
-  'P0002', null, 'otra organización no ve el ítem');
+  'PT404', null, 'otra organización no ve el ítem');
 reset role;
 set local role anon;
 select throws_ok($$select public.quitar_item_reparacion(gen_random_uuid())$$,

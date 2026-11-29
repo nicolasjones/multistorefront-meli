@@ -155,11 +155,11 @@ select throws_ok(format($$select * from public.avisos_de_reparacion(%L)$$, (sele
   'el depósito (sin Service) no ve los avisos');
 
 select pg_temp.como('e1000000-0000-0000-0000-000000000002');
-select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'anulada')), '55000', null,
+select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'anulada')), 'PT409', null,
   'una reparación anulada no se avisa (55000)');
-select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'otra_tienda')), 'P0002', null,
+select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'otra_tienda')), 'PT404', null,
   'una reparación de una tienda no accesible no existe para el operador');
-select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'dos')), 'P0002', null,
+select throws_ok(format($$select public.avisar_cliente_reparacion(%L)$$, (select id from reps where clave = 'dos')), 'PT404', null,
   'una reparación de otra organización no existe');
 select throws_ok(format($$select public.avisar_cliente_reparacion(%L, %L)$$, (select id from reps where clave = 'r1'), (select estado_dos from datos)), '22023', null,
   'un estado de otra organización no existe');
@@ -237,10 +237,10 @@ select is(
   (select count(*)::int from public.avisos_de_reparacion((select id from reps where clave = 'r1')) h
     where h.solicitado_por_nombre like '%@%'),
   0, 'el historial nunca muestra el correo del usuario');
-select throws_ok(format($$select * from public.avisos_de_reparacion(%L)$$, (select id from reps where clave = 'otra_tienda')), 'P0002', null,
+select throws_ok(format($$select * from public.avisos_de_reparacion(%L)$$, (select id from reps where clave = 'otra_tienda')), 'PT404', null,
   'la consulta no ve avisos de una tienda a la que no accede');
 select pg_temp.como('e2000000-0000-0000-0000-000000000001');
-select throws_ok(format($$select * from public.avisos_de_reparacion(%L)$$, (select id from reps where clave = 'r1')), 'P0002', null,
+select throws_ok(format($$select * from public.avisos_de_reparacion(%L)$$, (select id from reps where clave = 'r1')), 'PT404', null,
   'otra organización no ve el historial');
 
 -- ============================================================================
