@@ -10,6 +10,7 @@ sources:
   - supabase/migrations/20270224110205_api_eventos_precio_venta.sql
   - supabase/migrations/20270224110206_exportacion_total_excluye_api.sql
   - supabase/migrations/20270516000300_pipeline_avisos_equidad_por_organizacion.sql
+  - supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql
 ---
 
 # API pública y avisos hacia otros sistemas (F-API-01)
@@ -150,7 +151,14 @@ entregas por corrida (por defecto 20: unas 20 entregas por minuto, global; una r
 (MSF-840, `20270516000300`)**: el lote se arma por rondas, una fila de cada organización por vez (primero la más antigua de cada una,
 luego la segunda…), tanto para los eventos (`private.reclamar_eventos_interno`) como para las entregas (`private.api_reclamar_entregas`);
 una importación de 5.000 precios de una organización ya no hace esperar horas a las demás: con un lote de 20 y dos organizaciones con
-pendientes, cada una recibe 10. Dentro de una organización se conserva el orden por antigüedad. **Sigue pendiente** (medir con volumen
+pendientes, cada una recibe 10. Dentro de una organización se conserva el orden por antigüedad. **Costo del reclamo (lote 111, `20270525000000`)**: ya no recorre todo
+el backlog. Visita solo las organizaciones con pendientes (salto por índice) y de cada una toma como mucho `3 × lote` filas con índices
+parciales (`cola_eventos_pendientes_por_org_idx`, `api_entregas_pendientes_por_org_idx`), así que cuesta O(organizaciones con pendientes × lote),
+no O(pendientes). Medido sobre 200.000 pendientes (195.000 de una organización y 5.000 repartidos entre otras cuatro, lote de 20, Postgres 15):
+eventos ~160-220 ms → ~4 ms; entregas ~180-255 ms → ~2 ms. El lock `for update skip locked` se toma al final y en orden justo,
+con un sobremuestreo de 3×: dos reclamadores simultáneos no se pisan (probado con dos sesiones: 10 y 10 filas distintas). Límite conocido:
+una organización con miles de reintentos programados a futuro y ninguno vencido cuesta una lectura de índice proporcional a esos
+reintentos, no al backlog total. **Sigue pendiente** (medir con volumen
 real antes de decidir): prioridad por tipo de evento y equidad por destino dentro de una organización (un destino lento ocupa una de
 las 2 ranuras del flow). Una entrega `agotada` **no se reintenta sola**: el Administrador la devuelve a la cola con **Reintentar** en
 Administración → API → Entregas recientes (`public.reintentar_entrega_api`: solo una entrega agotada de su organización,

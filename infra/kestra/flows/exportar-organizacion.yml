@@ -54,15 +54,14 @@ tasks:
             username: "{{ outputs.resolver_conexion[parent.taskrun.value].row.usuario_ssh }}"
             authMethod: PUBLIC_KEY
             privateKey: "{{ secret('ORQUESTACION_SSH_PRIVATE_KEY') }}"
-            # MSF-817: el lease de la orden es de 3600 s (`reclamar_despachos_capacidad(..., 3600)`) y la solicitud reutiliza un proceso
-            # abierto por 3600 s. Peor caso de esta tarea: 2 intentos x 25 min + espera <= 52 min < 3600 s (antes 3 x 30 min = 90 min:
-            # un segundo reclamo podía lanzar otro worker sobre la misma exportación).
-            timeout: PT25M
-            retry:
-              type: exponential
-              maxAttempts: 2
-              interval: PT30S
-              maxInterval: PT2M
+            # MSF-817 + lote 111 (B3): el lease de la orden es de 3600 s (`reclamar_despachos_capacidad(..., 3600)`) y la solicitud
+            # reutiliza un proceso abierto por 3600 s. UN solo intento de hasta 55 min (vigilante a los 54): una exportación larga ya
+            # no falla dos veces a los 24 min (antes 2 x 25 min con vigilante a 24). Peor caso de la tarea: 55 min + reclamo y
+            # resolución de ~1 min < 3600 s, así un segundo reclamo no puede lanzar otro worker sobre la misma exportación.
+            # Una falla técnica NO se reintenta acá: `liberar_despacho` devuelve la orden a pendiente (60 s) y se reclama de
+            # nuevo hasta 3 veces (el candado por nombre de contenedor evita dos workers a la vez). Una exportación de más de
+            # 54 min no cabe en el lease: se corta, se libera y al 3.er reclamo queda agotada (ver docs/exportacion-total.md).
+            timeout: PT55M
             commands:
               # MSF-712: con `docker image inspect || docker pull` un tag mutable (`:latest`) nunca se actualiza en el servidor si la imagen ya está.
               # Se exige una referencia inmutable (digest `@sha256:` o tag del commit de 40 hex); `local/*` son imágenes construidas en la misma máquina (desarrollo).
@@ -89,9 +88,9 @@ tasks:
                 fi
                 WORKER_STDERR=$(mktemp)
                 WORKER_RC=0
-                # Vigilante: si el worker se pasa de 24 min se detiene el contenedor (`--rm` lo borra), en vez de quedar vivo cuando
-                # SSH corta la sesión a los 25 min. Se cancela apenas el worker termina.
-                ( sleep 1440 && docker stop -t 30 "$CONTENEDOR" >/dev/null 2>&1 ) &
+                # Vigilante: si el worker se pasa de 54 min se detiene el contenedor (`--rm` lo borra), en vez de quedar vivo cuando
+                # SSH corta la sesión a los 55 min. Se cancela apenas el worker termina.
+                ( sleep 3240 && docker stop -t 30 "$CONTENEDOR" >/dev/null 2>&1 ) &
                 VIGILANTE=$!
                 docker run --rm \
                   --name "$CONTENEDOR" \
@@ -112,6 +111,8 @@ tasks:
                   -e EJECUCION_ID="{{ fromJson(parent.taskrun.value).ejecucion_id }}" \
                   -e KESTRA_EJECUCION_ID="{{ execution.id }}" \
                   {{ envs.exportar_organizacion_imagen }} 2>"$WORKER_STDERR" || WORKER_RC=$?
+                # Se mata primero el `sleep` hijo del vigilante (si no, quedaría huérfano hasta 54 min) y después el propio subshell.
+                pkill -P "$VIGILANTE" 2>/dev/null || true
                 kill "$VIGILANTE" 2>/dev/null || true
                 # Fallas no reintentables (workers/CONTRATO.md): 78 con un
                 # motivo contractual. Kestra no condiciona retry por código:

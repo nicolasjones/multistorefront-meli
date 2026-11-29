@@ -4,6 +4,8 @@ sources:
   - specs/20270215-100000-notificaciones-ayuda-y-exportacion-total
   - infra/kestra/compose.yaml
   - infra/kestra/flows/exportar-organizacion.yml
+  - infra/kestra/flows/exportar-organizacion-vencimiento.yml
+  - supabase/migrations/20270525000000_reclamo_equitativo_escalable_y_servidor_vencimiento.sql
   - workers/exportar-organizacion
   - supabase/migrations/20270217300006_exportacion_total_solo_admin_propio.sql
   - supabase/migrations/20270217300007_exportacion_total_conjuntos_nuevos.sql
@@ -12,6 +14,8 @@ sources:
   - supabase/migrations/20270507180700_exportacion_total_identificadores_externos.sql
   - supabase/migrations/20270516000100_exportacion_total_lista_blanca_y_keyset.sql
   - supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql
+  - scripts/orden-despliegue-lote101.test.mjs
+  - supabase/tests/database/lote111_menores_lote101.test.sql
 ---
 
 # Exportar todos los datos (F-OPS-06, MSF-396)
@@ -69,10 +73,43 @@ Las migraciones son aditivas (`…200003_exportacion_total_conjuntos.sql`, `…2
 - **Lista blanca por columna** y **paginación por keyset**: arriba. Las columnas `numeric` y `bigint` salen como texto exacto.
 - **CSV**: un texto que es solo un número con signo (`-5.25`, `+5491155551234`) ya no lleva el apóstrofo de la neutralización de
   fórmulas (no es una fórmula y se corrompía al reimportar); `+54 9 11…` con espacios, `-2+3`, `=…` y `@…` siguen neutralizados.
-- **Flow de Kestra**: 2 intentos de 25 minutos (peor caso ~52 min) frente al lease de 3600 s de la orden (antes 3 × 30 min = 90 min
-  podían superar el lease y lanzar un segundo worker). El contenedor remoto se llama `exportar-org-<ejecucion>`; si ya hay uno
-  vivo el flow responde `YA_EN_CURSO` (no reintentable) en vez de lanzar otro, y un vigilante (`docker stop`) detiene el contenedor si el worker se pasa
-  de 24 minutos (el corte de SSH no lo mataba).
-- **ZIP**: los ZIP con más de 7 días se borran al terminar cualquier exportación (limitación en la guía técnica: no hay tarea programada).
+- **Flow de Kestra** (ajustado en el lote 111, B3): **un solo intento de hasta 55 minutos** (el vigilante detiene el contenedor a los 54)
+  frente al lease de 3600 s de la orden. Antes eran 2 intentos de 25 minutos con el vigilante a los 24: una organización cuya
+  exportación tardara más de 24 minutos fallaba dos veces. Ahora una falla técnica no se reintenta dentro de la tarea: el flow
+  devuelve la orden a pendiente (`liberar_despacho`, 60 s) y se reclama de nuevo hasta 3 veces. **Límite explícito**: una
+  exportación que necesite más de 54 minutos no cabe en el lease; se corta, se libera y al 3.er reclamo queda agotada (señal para
+  partir la exportación o subir el lease; hoy ninguna organización se acerca). El contenedor remoto se llama
+  `exportar-org-<ejecucion>`; si ya hay uno vivo el flow responde `YA_EN_CURSO` (no reintentable) en vez de lanzar otro. El vigilante mata
+  también su propio `sleep` (`pkill -P`) para no dejarlo huérfano. La prueba `infra/kestra/flows/exportar-organizacion.test.mjs` exige
+  que vigilante < timeout de SSH < lease.
+- **ZIP**: los ZIP con más de 7 días se borran de dos maneras. (1) Al terminar cualquier exportación (mejor esfuerzo). (2) **Cada día**,
+  el flow `exportar-organizacion-vencimiento` (04:15) lanza el mismo worker con `MODO=vencimiento` (sin Postgres, solo Storage) en el
+  servidor de la última organización que exportó (`private.organizacion_servidor_vencimiento_exportacion()`; el bucket es único). Así
+  «ningún ZIP supera 7 días» no depende de que alguien exporte. El listado del bucket **pagina** con `offset` y orden por nombre (antes
+  tomaba solo los primeros 1000 de la raíz y de cada carpeta). Un objeto sin fecha válida no se borra. La lógica vive en
+  `workers/exportar-organizacion/src/vencimiento.ts` y se prueba con un Storage simulado (`test/vencimiento.test.ts`: borde de 7 días,
+  recientes, otros formatos, paginación, errores); invertir `creado < limite` o quitar la paginación hace fallar la prueba (mutaciones
+  comprobadas a mano).
+- **CSV, regla de número con signo**: la regex `^[+-][0-9]+(\.[0-9]+)?$` tiene pruebas para `-1.2.3`, `+.5`, `-5.`, `-5e3`, `-5,5`, `--5` y
+  saltos de línea (siguen con apóstrofo): relajarla a `[0-9.]+` o quitar el ancla final hace fallar la prueba.
+- **Clave primaria del keyset**: `siguiente` serializa la PK como JSON y el worker la lee con `JSON.parse`; una PK `bigint` o `numeric`
+  perdería precisión. `supabase/tests/database/lote111_menores_lote101.test.sql` exige que ninguna PK de la lista blanca lo sea (hoy:
+  `uuid`, `text`, `integer`) y que todo conjunto tenga PK: quien sume una tabla con otro tipo de clave debe decidirlo antes.
 - **Cancelación tras subir el ZIP**: ya estaba cubierta (`cancelado()` después de `subir`, con borrado del archivo).
 - **Pendiente**: aislamiento con un worker real de otra organización (el CI no puede iniciar sesión como `worker_<org>`).
+
+## Orden de despliegue de la promoción (lote 101, B5)
+
+Dos cambios del lote 101 son **rompientes por diseño** y obligan a desplegar **panel, worker y base juntos** (en DEV, STG y PRD):
+
+| Cambio | Migración | Quién queda incompatible si se despliega solo uno |
+|---|---|---|
+| `filas_exportacion_total(..., p_despues jsonb, p_limite int)` pagina por keyset en lugar de `offset` | `20270516000100` | Un worker viejo (offset) contra la base nueva: la firma ya no coincide y la exportación falla con error técnico. Un worker nuevo contra la base vieja: función inexistente. |
+| `marcar_notificaciones_leidas(p_ids, p_todas)`: «todas» exige `p_todas = true` | `20270516000200` | Un panel viejo que envía solo `{ p_ids: null }` recibe `PARAMETRO_REQUERIDO` (antes marcaba todas). Un panel nuevo contra la base vieja envía `p_todas`, parámetro que la función vieja no tiene. |
+
+Orden recomendado en cada ambiente: (1) aplicar las migraciones (el cron `migrar-supabase-vps.sh` o `aplicar_pendientes`), (2) publicar la
+imagen del worker `exportar-organizacion` con el tag de commit (el flow exige digest o tag de 40 hex), (3) desplegar el panel. La ventana
+en la que conviven versiones distintas debe ser corta: en ese lapso «Marcar todas como leídas» y una exportación recién pedida pueden
+fallar de forma **visible** (no silenciosa) y se reintentan solas o con un clic. La prueba `scripts/orden-despliegue-lote101.test.mjs`
+(`pnpm test:orden-despliegue`) comprueba en el repo que las llamadas del worker y del panel coinciden con las firmas de las migraciones;
+corre en CI y falla si alguien cambia un lado sin el otro.

@@ -4,6 +4,7 @@ import { createReadStream, statSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import pg from 'pg';
 import { crearEscritorZip } from './zip.js';
+import { borrarRutas, listarTodo, purgarVencidos, type ConfigStorage } from './vencimiento.js';
 import type { Conjunto, DatosExportacion, PaginaFilas, Puertos } from './exportar.js';
 
 const BUCKET = 'exportaciones-organizacion';
@@ -31,6 +32,7 @@ export function crearPuertos(env: Record<string, string | undefined>): { puertos
   });
   const baseUrl = (env.SUPABASE_URL ?? '').replace(/\/+$/, '');
   const clave = env.SUPABASE_SERVICE_ROLE_KEY ?? '';
+  const storage: ConfigStorage = { baseUrl, clave, bucket: BUCKET };
   const ejecucionLog = env.EJECUCION_ID ?? env.KESTRA_EJECUCION_ID ?? 'desconocida';
 
   const puertos: Puertos = {
@@ -107,50 +109,12 @@ export function crearPuertos(env: Record<string, string | undefined>): { puertos
       if (!borrado.ok) throw new Error(`BORRADO_FALLIDO:${borrado.status}`);
     },
     async limpiarAnteriores(carpeta, conservar) {
-      const cabeceras = { apikey: clave, Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' };
-      const lista = await fetch(`${baseUrl}/storage/v1/object/list/${BUCKET}`, {
-        method: 'POST',
-        headers: cabeceras,
-        body: JSON.stringify({ prefix: carpeta.replace(/\/$/, ''), limit: 1000 }),
-      });
-      if (!lista.ok) throw new Error(`LISTADO_FALLIDO:${lista.status}`);
-      const objetos = (await lista.json()) as { name: string }[];
+      const objetos = await listarTodo(storage, carpeta.replace(/\/$/, ''));
       const viejos = objetos.map((o) => `${carpeta}${o.name}`).filter((ruta) => ruta !== conservar && ruta.endsWith('.zip'));
-      if (viejos.length === 0) return;
-      const borrado = await fetch(`${baseUrl}/storage/v1/object/${BUCKET}`, {
-        method: 'DELETE',
-        headers: cabeceras,
-        body: JSON.stringify({ prefixes: viejos }),
-      });
-      if (!borrado.ok) throw new Error(`BORRADO_FALLIDO:${borrado.status}`);
+      await borrarRutas(storage, viejos);
     },
     async limpiarVencidos(maxEdadMs) {
-      const cabeceras = { apikey: clave, Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' };
-      const listar = async (prefix: string): Promise<{ name: string; id: string | null; created_at?: string }[]> => {
-        const r = await fetch(`${baseUrl}/storage/v1/object/list/${BUCKET}`, {
-          method: 'POST',
-          headers: cabeceras,
-          body: JSON.stringify({ prefix, limit: 1000 }),
-        });
-        if (!r.ok) throw new Error(`LISTADO_FALLIDO:${r.status}`);
-        return (await r.json()) as { name: string; id: string | null; created_at?: string }[];
-      };
-      const limite = Date.now() - maxEdadMs;
-      // La raíz del bucket trae una «carpeta» (id nulo) por organización.
-      const vencidos: string[] = [];
-      for (const carpeta of (await listar('')).filter((o) => o.id === null)) {
-        for (const o of await listar(carpeta.name)) {
-          const creado = o.created_at ? Date.parse(o.created_at) : Number.NaN;
-          if (o.name.endsWith('.zip') && Number.isFinite(creado) && creado < limite) vencidos.push(`${carpeta.name}/${o.name}`);
-        }
-      }
-      if (vencidos.length === 0) return;
-      const borrado = await fetch(`${baseUrl}/storage/v1/object/${BUCKET}`, {
-        method: 'DELETE',
-        headers: cabeceras,
-        body: JSON.stringify({ prefixes: vencidos }),
-      });
-      if (!borrado.ok) throw new Error(`BORRADO_FALLIDO:${borrado.status}`);
+      await purgarVencidos(storage, maxEdadMs);
     },
     async cerrarEjecucion(id, estado, motivo, detalle) {
       await pool.query('select public.cerrar_ejecucion_worker($1::uuid, $2::text, $3::text, $4::jsonb)', [id, estado, motivo, JSON.stringify(detalle)]);
