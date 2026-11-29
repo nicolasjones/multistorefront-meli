@@ -18,18 +18,20 @@ export const PREFIJOS_NO_CODIGO = ["docs/", ".github/workflows/", "mkdocs.yml", 
 export const esNoCodigo = (archivo) => PREFIJOS_NO_CODIGO.some((p) => (p.endsWith("/") ? archivo.startsWith(p) : archivo === p));
 
 /**
- * Archivos en conflicto según la salida de `git merge-tree --write-tree --name-only`:
- * línea 1 = OID del árbol, luego un archivo por línea hasta la primera línea en blanco
- * (después vienen los mensajes informativos).
+ * Archivos en conflicto según `git merge-tree --write-tree --name-only -z`: el OID del árbol, un NUL y los
+ * archivos separados por NUL (sin comillas aunque tengan caracteres no ASCII); después de un doble NUL vienen
+ * los mensajes informativos. También acepta la salida sin `-z` (separada por saltos de línea, sin comillas).
  * @param {string} salida
  * @returns {string[]}
  */
 export function conflictosDeMergeTree(salida) {
-  const lineas = String(salida ?? "").split(/\r?\n/);
+  const texto = String(salida ?? "");
+  const separador = texto.includes("\0") ? "\0" : "\n";
+  const partes = texto.split(separador);
   const archivos = [];
-  for (let i = 1; i < lineas.length; i++) {
-    if (lineas[i] === "") break;
-    archivos.push(lineas[i]);
+  for (let i = 1; i < partes.length; i++) {
+    if (partes[i] === "") break;
+    archivos.push(partes[i]);
   }
   return [...new Set(archivos)].sort();
 }
@@ -64,21 +66,25 @@ export function evaluar(cuenta, conflictos, cambiadosEnMain) {
   };
 }
 
+/** Una referencia no puede empezar con `-` (se leería como opción de git). */
+export const refValida = (ref) => typeof ref === "string" && ref.length > 0 && !ref.startsWith("-") && !/[\0\n\r]/.test(ref);
+
 function git(args) {
   return spawnSync("git", args, { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
 }
 
 function medir(refMain, refDokploy) {
+  for (const ref of [refMain, refDokploy]) if (!refValida(ref)) return { error: `referencia inválida «${ref}» (no puede empezar con «-»)` };
   for (const ref of [refMain, refDokploy]) {
-    if (git(["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]).status !== 0) return { error: `no existe la referencia ${ref} (git fetch origin)` };
+    if (git(["rev-parse", "--verify", "--quiet", "--end-of-options", `${ref}^{commit}`]).status !== 0) return { error: `no existe la referencia ${ref} (git fetch origin)` };
   }
-  const cuenta = contarDivergencia(git(["rev-list", "--left-right", "--count", `${refMain}...${refDokploy}`]).stdout);
+  const cuenta = contarDivergencia(git(["rev-list", "--left-right", "--count", "--end-of-options", `${refMain}...${refDokploy}`]).stdout);
   if (!cuenta) return { error: "no se pudo contar la divergencia" };
   // merge-tree sale 1 cuando hay conflictos: es el caso normal, no un error.
-  const mt = git(["merge-tree", "--write-tree", "--name-only", refDokploy, refMain]);
+  const mt = git(["merge-tree", "--write-tree", "--name-only", "-z", refDokploy, refMain]);
   if (mt.status !== 0 && mt.status !== 1) return { error: `git merge-tree falló (${mt.status}): ${(mt.stderr || "").trim()}` };
-  const base = git(["merge-base", refMain, refDokploy]).stdout.trim();
-  const cambiados = base ? git(["diff", "--name-only", base, refMain]).stdout.split("\n").filter(Boolean) : [];
+  const base = git(["merge-base", "--end-of-options", refMain, refDokploy]).stdout.trim();
+  const cambiados = base ? git(["diff", "--name-only", "-z", base, refMain]).stdout.split("\0").filter(Boolean) : [];
   return { base, resultado: evaluar(cuenta, conflictosDeMergeTree(mt.stdout), cambiados) };
 }
 

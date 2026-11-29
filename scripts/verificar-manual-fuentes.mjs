@@ -50,18 +50,41 @@ export function leerFrontMatter(txt) {
       enSources = true;
       const resto = t.slice(8).trim();
       if (resto.startsWith("[") && resto.endsWith("]")) {
-        fm.sources.push(...resto.slice(1, -1).split(",").map((s) => s.trim()).filter(Boolean));
+        fm.sources.push(...resto.slice(1, -1).split(",").map(limpiarValor).filter(Boolean));
         enSources = false;
       }
       continue;
     }
-    if (enSources && t.startsWith("- ")) { const s = t.slice(2).trim(); if (s) fm.sources.push(s); continue; }
+    if (enSources && t.startsWith("- ")) { const s = limpiarValor(t.slice(2)); if (s) fm.sources.push(s); continue; }
     if (t && !t.startsWith("#") && !l.startsWith(" ")) enSources = false;
   }
   return fm;
 }
 
-const sinBarra = (s) => s.replace(/^\.\//, "").replace(/\/+$/, "");
+/** Quita comentario final (` # nota`) y comillas simples o dobles de un valor de lista. */
+export function limpiarValor(v) {
+  let s = String(v ?? "").trim();
+  const q = s[0];
+  if (q === '"' || q === "'") {
+    const fin = s.indexOf(q, 1);
+    return fin > 0 ? s.slice(1, fin).trim() : s.slice(1).trim();
+  }
+  const i = s.indexOf(" #");
+  if (i >= 0) s = s.slice(0, i);
+  return s.trim();
+}
+
+/**
+ * Ruta normalizada relativa a la raíz del repo, o null si sale de ella (`..`), es absoluta o está vacía.
+ * @param {string} s
+ */
+export function normalizarFuente(s) {
+  const limpia = String(s ?? "").trim();
+  if (!limpia || limpia.startsWith("/") || limpia.includes("\\") || /^[A-Za-z]:/.test(limpia)) return null;
+  const n = path.posix.normalize(limpia).replace(/\/+$/, "");
+  if (n === ".." || n.startsWith("../") || n === "") return null;
+  return n;
+}
 
 /**
  * Páginas del manual que incumplen las reglas 1 a 3.
@@ -78,11 +101,15 @@ export function erroresPaginas(paginas, existe) {
     if (!fm.tiene) { errores.push(`${pagina}: sin front matter (owner y sources)`); continue; }
     if (!fm.owner) errores.push(`${pagina}: falta owner`);
     if (!fm.sources.length) { errores.push(`${pagina}: sources vacío: el drift la trataría como estática (MSF-643)`); continue; }
-    for (const s of fm.sources.map(sinBarra)) {
+    const normalizadas = [];
+    for (const original of fm.sources) {
+      const s = normalizarFuente(original);
+      if (s === null) { errores.push(`${pagina}: la fuente «${original}» es absoluta o sale de la raíz del repo (..)`); continue; }
+      normalizadas.push(s);
       if (RAICES_AMPLIAS.has(s)) errores.push(`${pagina}: la fuente «${s}» es una raíz demasiado amplia; usá la spec o la carpeta concreta`);
       else if (!existe(s)) errores.push(`${pagina}: la fuente «${s}» no existe en el repo`);
     }
-    const hayPantalla = fm.sources.some((s) => sinBarra(s).startsWith("apps/web/src/"));
+    const hayPantalla = normalizadas.some((s) => s.startsWith("apps/web/src/"));
     if (!hayPantalla && !fm.sinPantalla) errores.push(`${pagina}: ninguna fuente apunta a apps/web/src (la pantalla); si no hay pantalla en esta rama declará «sin_pantalla: <motivo>»`);
     if (hayPantalla && fm.sinPantalla) errores.push(`${pagina}: declara sin_pantalla pero tiene una fuente en apps/web/src; quitá una de las dos`);
   }
@@ -97,7 +124,7 @@ export function erroresPaginas(paginas, existe) {
  * @returns {string[]}
  */
 export function pantallasSinManual(entradas, fuentes, exentas = new Set()) {
-  const limpias = fuentes.map(sinBarra);
+  const limpias = fuentes.map(normalizarFuente).filter((s) => s !== null);
   return entradas
     .filter((e) => !exentas.has(e))
     .filter((e) => {
@@ -147,7 +174,7 @@ function main() {
     for (const e of errores) console.error(`- ${e}`);
     process.exit(1);
   }
-  console.log(`Manual de usuario ↔ pantallas: ${paginas.length} páginas vinculadas, ${entradas.length - exentas.size} pantallas cubiertas, ${exentas.size} exentas.`);
+  console.log(`Manual de usuario ↔ pantallas: ${paginas.filter((p) => !ESTATICAS.has(path.posix.basename(p.pagina))).length} páginas vinculadas (más ${ESTATICAS.size} estáticas), ${entradas.length - exentas.size} pantallas cubiertas, ${exentas.size} exentas.`);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) main();

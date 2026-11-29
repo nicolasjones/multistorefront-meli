@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { conflictosDeMergeTree, contarDivergencia, esNoCodigo, evaluar } from "./verificar-divergencia-main.mjs";
+import { refValida, conflictosDeMergeTree, contarDivergencia, esNoCodigo, evaluar } from "./verificar-divergencia-main.mjs";
 
 test("conflictosDeMergeTree toma los archivos hasta la línea en blanco y ordena sin duplicar", () => {
   const salida = "abc123\ndocs/b.md\ndocs/a.md\ndocs/b.md\n\nAuto-merging docs/a.md\nCONFLICT (content): x\n";
@@ -32,4 +32,13 @@ test("evaluar: un conflicto de código o un cambio de código en main no es mane
   const b = evaluar({ soloMain: 1, soloDokploy: 1 }, [], ["package.json"]);
   assert.equal(b.manejable, false);
   assert.match(b.problemas[0], /main cambió 1 archivo/);
+});
+test("conflictosDeMergeTree con -z: NUL, nombres no ASCII sin comillas y corte en el doble NUL", () => {
+  const salida = "abc\0docs/ñandú.md\0docs/a b.md\0\0Auto-merging x\0CONFLICT y\0";
+  assert.deepEqual(conflictosDeMergeTree(salida), ["docs/a b.md", "docs/ñandú.md"]);
+  assert.equal(esNoCodigo("docs/ñandú.md"), true);
+});
+test("refValida rechaza opciones y caracteres de control", () => {
+  for (const r of ["--output=x", "-x", "", "a\nb", "a\0b", undefined]) assert.equal(refValida(r), false, String(r));
+  for (const r of ["origin/main", "refs/heads/x", "abc123"]) assert.equal(refValida(r), true, r);
 });

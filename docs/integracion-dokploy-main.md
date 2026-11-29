@@ -25,7 +25,7 @@ node scripts/verificar-divergencia-main.mjs --json   # para pegar en el PR
 
 Usa `git rev-list` y `git merge-tree --write-tree` (no modifica ramas ni el árbol de trabajo). Salida 0: `main` solo difiere en documentación y workflows. Salida 1: hay conflicto en código o `main` cambió código que `dokploy` no tiene (parar y revisar a mano). Salida 2: faltan las referencias (hacer `git fetch origin`).
 
-**Medición de referencia (2026-11-29, `origin/main` contra `origin/dokploy`):** `main` tiene 16 commits propios (no los 444 que decía el texto original de MSF-858: #929 ya integró `main` en `dokploy`); `dokploy` tiene 4843 que `main` no tiene; ancestro común `54ea7b1b`. Conflictos al integrar: **20 archivos, ninguno de código**: `.github/workflows/e2e-nocturno.yml` (add/add), `docs/_generated/inventory.{json,md}`, `docs/manifest.json`, `mkdocs.yml`, 6 páginas planas de `docs/` y 9 de `docs/producto/` y `docs/tecnico/`. Esta cifra envejece con cada merge a `dokploy`: volver a medir antes de abrir el PR.
+**Medición de referencia (2026-11-29, `origin/main` contra `origin/dokploy`):** `main` tiene 16 commits propios (no los 444 que decía el texto original de MSF-858: #929 ya integró `main` en `dokploy`); `dokploy` tiene 4859 que (cifras de la fecha de medición, 2026-11-29; `dokploy` avanza con cada merge) `main` no tiene; ancestro común `54ea7b1b`. Conflictos al integrar: **20 archivos, ninguno de código**: `.github/workflows/e2e-nocturno.yml` (add/add), `docs/_generated/inventory.{json,md}`, `docs/manifest.json`, `mkdocs.yml`, 6 páginas planas de `docs/` y 9 de `docs/producto/` y `docs/tecnico/`. Esta cifra envejece con cada merge a `dokploy`: volver a medir antes de abrir el PR.
 
 ## Plan de integración (en una rama desde `dokploy`, sin tocar `main`)
 

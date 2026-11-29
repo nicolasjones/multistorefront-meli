@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { leerFrontMatter, erroresPaginas, pantallasSinManual, leerExentas, RAICES_AMPLIAS } from "./verificar-manual-fuentes.mjs";
+import { limpiarValor, normalizarFuente, leerFrontMatter, erroresPaginas, pantallasSinManual, leerExentas, RAICES_AMPLIAS } from "./verificar-manual-fuentes.mjs";
 
 const pag = (texto, pagina = "docs/producto/x.md") => ({ pagina, texto });
 const todoExiste = () => true;
@@ -60,4 +60,30 @@ test("leerExentas exige motivo", () => {
   assert.deepEqual([...exentas], ["a", "b"]);
   assert.equal(errores.length, 1);
   assert.match(errores[0], /«b» sin motivo/);
+});
+test("mutante apps/ vs apps/web/src/: una fuente en apps/web/otra no es pantalla", () => {
+  const e = erroresPaginas([pag(fm("owner: p\nsources:\n  - apps/web/otra/x.tsx\n  - apps/api/src/y.ts"))], todoExiste);
+  assert.match(e.join(), /ninguna fuente apunta a apps\/web\/src/);
+  assert.match(erroresPaginas([pag(fm("owner: p\nsources:\n  - apps/web/src2/x.tsx"))], todoExiste).join(), /ninguna fuente apunta/);
+});
+test("fuentes con .. o absolutas se rechazan aunque existan", () => {
+  for (const s of ["apps/web/src/../../../package.json", "../fuera.md", "/etc/passwd", "apps\\web\\src\\a.tsx", "C:/x"]) {
+    const e = erroresPaginas([pag(fm(`owner: p\nsources:\n  - "${s}"\n  - apps/web/src/a.tsx`))], todoExiste);
+    assert.match(e.join(), /sale de la raíz|absoluta/, s);
+  }
+});
+test("normalizarFuente colapsa ./ y // y rechaza lo que sale de la raíz", () => {
+  assert.equal(normalizarFuente("./apps/web/src//a.tsx"), "apps/web/src/a.tsx");
+  assert.equal(normalizarFuente("apps/web/src/x/../a.tsx"), "apps/web/src/a.tsx");
+  assert.equal(normalizarFuente("apps/web/src/"), "apps/web/src");
+  for (const s of ["..", "a/../../b", "", "  ", "/x"]) assert.equal(normalizarFuente(s), null, s);
+});
+test("limpiarValor y leerFrontMatter: comillas y comentarios finales", () => {
+  assert.equal(limpiarValor('"a/b.tsx"'), "a/b.tsx");
+  assert.equal(limpiarValor("'a/b.tsx' # nota"), "a/b.tsx");
+  assert.equal(limpiarValor("a/b.tsx # nota"), "a/b.tsx");
+  assert.equal(limpiarValor("a/b#c.tsx"), "a/b#c.tsx");
+  const r = leerFrontMatter(fm('owner: p\nsources:\n  - "apps/web/src/a.tsx"\n  - specs/x # la spec\n'));
+  assert.deepEqual(r.sources, ["apps/web/src/a.tsx", "specs/x"]);
+  assert.deepEqual(leerFrontMatter(fm('owner: p\nsources: ["a", \'b\']')).sources, ["a", "b"]);
 });
