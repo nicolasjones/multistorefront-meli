@@ -92,7 +92,7 @@ real y reproduce la llamada tal cual; `main.tsx` lo pide ya, en paralelo, si hay
 `lib/mensajesIngreso.ts`: sin esos tres imports estáticos el chunk `supabase` y `authProvider` salen del `index.html`. Guarda: `main.guard.test.ts`.
 
 Medido en local (`vite build`, `index.html` + sus `modulepreload`, mismo comando antes y después, sin red ni CPU simulada):
-**709.434 B (231.542 B gzip) en `dokploy` → 499.240 B (178.391 B gzip)**, -29,6 % de JavaScript crítico (-53 KB gzip). El chunk `supabase` (213 KB) y
+**711.231 B (232.599 B gzip) en `dokploy` con el lote 101 → 499.631 B (178.538 B gzip)**, -29,8 % de JavaScript crítico (-54 KB gzip). El chunk `supabase` (213 KB) y
 `authProvider` ya no se descargan ni ejecutan en la carga de un visitante anónimo. **Esto NO es una medición de LCP:** Lighthouse móvil sobre el stack
 con seed no se pudo ejecutar en este entorno, así que el objetivo de 3 s sigue sin darse por cumplido y la línea base `LCP_BASE_MS` (14.000 ms) no
 cambia. Se espera una baja del render delay proporcional al JavaScript que ya no se ejecuta (con CPU ×4); falta confirmarla con `pnpm medir:tienda`
