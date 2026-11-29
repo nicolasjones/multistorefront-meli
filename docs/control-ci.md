@@ -403,6 +403,14 @@ Propuestas exactas; ninguna se aplicó.
   conflicto toca archivos que `dokploy` ya cambió a fondo, dejar un comentario con el diff de conflictos y pedir decisión de Nicolás:
   rebasar, rehacer o cerrar. No cerrar PRs automáticamente: cada cierre es una decisión de Nicolás.
 
+### Un push al head de un PR en conflicto no dispara el CI (MSF-761, punto 3)
+
+Los workflows con trigger `pull_request` corren sobre la referencia de merge (`refs/pull/N/merge`) que GitHub calcula contra la base.
+Si el PR tiene conflicto con la base, esa referencia no se genera y el push al head no dispara ningún workflow `pull_request`: no hay
+filtro de rutas ni error en el workflow que lo explique (comportamiento documentado de GitHub Actions). Pasó con el PR #648 (head
+`8691c02e`: sin corrida; la última era del SHA anterior). Cómo reconocerlo: `gh pr view N --json mergeable,mergeStateStatus` da
+`CONFLICTING`/`DIRTY`. Arreglo: integrar `origin/dokploy` en la rama (procedimiento de MSF-902) y empujar; el CI vuelve solo.
+
 ## Integración protegida de `dokploy`
 
 `dokploy` tiene un **ruleset activo** (`dokploy-integracion-protegida`, id `25358575`) con:

@@ -4,6 +4,7 @@ sources:
   - infra/superset/compose.yaml
   - infra/superset/compose.estricto.yaml
   - infra/superset/superset_config.py
+  - infra/superset/verificar_csv_imagen.py
   - infra/superset/configurar_embebido.py
   - infra/superset/importar-dashboards.mjs
   - infra/superset/datasets-tablero.mjs
@@ -361,16 +362,19 @@ y `FLASK_APP_MUTATOR` (vuelve al formato por defecto de Superset).
 Inyección de fórmulas (CWE-1236): el exportador de Superset (`df_to_escaped_csv`,
 `superset.utils.csv.escape_value`) antepone `'` a los textos que empiezan con `=`,
 `+`, `-` o `@`, así que un nombre de cliente o producto no se ejecuta en Excel. No
-se agrega código propio. **Pendiente de verificación manual** (ninguna prueba
-automática la cubre, no hay Superset en CI): sobre `apache/superset:6.1.0`, cargar
-un cliente `=1+1` y verificar que el CSV lo trae como `'=1+1` (paso 4); lo mismo
-para los bytes `EF BB BF` iniciales (paso 3).
+se agrega código propio. **Verificado sobre la imagen real `apache/superset:6.1.0`** (MSF-761, lote 103) con
+`pnpm superset:verificar-csv-imagen` (necesita Docker y baja la imagen, ~1,5 GB; no corre en el CI): el script
+`infra/superset/verificar_csv_imagen.py` ejecuta el exportador real (`df_to_escaped_csv`, el mismo que usan la descarga de gráficos en
+`query_context_processor.py` y SQL Lab) con el `CSV_EXPORT` del repo y pasa el resultado por el `after_request` de
+`superset_config.py`. Salida real: bytes iniciales `ef bb bf`, `'=1+1;1,5`, `'+SUM(A1);2,25`, `'-2+3;3,0`, `'@cmd;4,0`,
+`Ñandú Pérez;5,0` (tildes y ñ intactas, `;` y coma decimal). Lo que **no** cubre: el clic de «Download» en un tablero embebido contra un
+Superset completo con su base (pasos 3 y 4 del procedimiento de abajo) y la apertura en Excel.
 
 Regresión de formato: al ser global, Ventas y Rentabilidad también salen con `;` y
 `,`. Ningún código del repo (workers, Kestra, web) consume esos CSV; la prueba
 `test_ningun_consumidor_del_repo_parsea_csv_de_superset` falla si aparece uno.
 
-Pruebas: `pnpm test:superset:config` (formato, BOM sobre una respuesta Flask y permiso `can_csv`) y el Vitest de
+Pruebas: `pnpm test:superset:config` (formato, BOM sobre una respuesta Flask y permiso `can_csv`), `pnpm superset:verificar-csv-imagen` (sobre la imagen real, a mano) y el Vitest de
 `ReporteEmbebido` (sin acceso no se monta el tablero).
 
 Procedimiento manual de verificación (tras `pnpm dev:superset`):
