@@ -28,7 +28,7 @@ const esArchivoRelevante = (ruta) => RUTAS_CODIGO.test(ruta) && !TRIVIAL.test(ru
 const quitarBarrasFinales = (v) => { let fin = v.length; while (fin > 0 && v[fin - 1] === '/') fin -= 1; return v.slice(0, fin); };
 const limpiarItem = (v) => quitarBarrasFinales(sinComentario(v).trim().replace(/^["']|["']$/g, ''));
 
-function fuentesDeDoc(texto) {
+export function fuentesDeDoc(texto) {
   const m = texto.replace(/\r\n?/g, '\n').match(/^---\n([\s\S]*?)\n---/);
   if (!m) return [];
   const fuentes = [];
@@ -79,12 +79,15 @@ export const leerMapaDocs = (raiz) => {
   return docs;
 };
 
-const cubre = (fuente, ruta) => ruta === fuente || ruta.startsWith(`${fuente}/`);
+export const cubre = (fuente, ruta) => ruta === fuente || ruta.startsWith(`${fuente}/`);
 
 // Devuelve los archivos relevantes cambiados que figuran en algún `sources:` y cuyos docs
 // correspondientes no se tocaron: [{ archivo, docs: [...] }]. Sin doc asignado -> no aparece.
-export function archivosSinDocCorrespondiente(cambiados, docs) {
-  const tocados = new Set(cambiados);
+// `borrados` e `inertes` (lote 104, MSF-688): archivos del diff que se eliminaron y archivos renombrados SIN cambiar su contenido.
+// Ni un doc borrado ni uno solo renombrado cuentan como tocados (si no, `git rm`/`git mv` del doc elude el control).
+export function archivosSinDocCorrespondiente(cambiados, docs, borrados = [], inertes = []) {
+  const noCuentan = new Set([...borrados, ...inertes]);
+  const tocados = new Set(cambiados.filter((c) => !noCuentan.has(c)));
   const utiles = docs.filter((d) => d.sources.length <= MAX_FUENTES_POR_DOC);
   const sinDoc = [];
   for (const archivo of cambiados.filter(esArchivoRelevante)) {
@@ -121,4 +124,15 @@ export function motivoValido(motivo) {
   if (new Set(letras).size < 2) return false;
   const palabras = motivo.split(/\s+/).filter((p) => [...p].filter(esLetra).length >= 2);
   return palabras.length >= PALABRAS_MINIMAS;
+}
+
+// Remoción de una funcionalidad (lote 104, MSF-688): borrar un doc cuenta como documentar solo si ese doc, según su `sources:` en la
+// BASE (ya no existe en el árbol), declaraba código que este cambio también borra, y la mayoría del código relevante cambiado son
+// borrados (editar de paso un router o un package.json no invalida la remoción; borrar un doc ajeno sí). Límite: solo `docs/*.md`
+// con `sources:`; borrar una spec o un doc sin `sources:` no cuenta.
+// relevantes: rutas de código relevantes cambiadas; borrados: Set de rutas borradas; fuentesDeBorrados: Map doc -> sources (de la base).
+export function esRemocionDeFuncionalidad(relevantes, borrados, fuentesDeBorrados) {
+  const codigoBorrado = relevantes.filter((r) => borrados.has(r));
+  if (codigoBorrado.length === 0 || codigoBorrado.length * 2 <= relevantes.length) return false;
+  return [...fuentesDeBorrados.values()].some((fuentes) => codigoBorrado.some((c) => fuentes.some((f) => cubre(f, c))));
 }

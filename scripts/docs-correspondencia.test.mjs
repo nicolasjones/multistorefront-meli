@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import assert from 'node:assert/strict';
 import { after, before, describe, it } from 'node:test';
-import { anotacion, archivosSinDocCorrespondiente, escaparDato, escaparPropiedad, leerMapaDocs, lineaLista, motivoValido, motivosSinDoc } from './docs-correspondencia.mjs';
+import { anotacion, archivosSinDocCorrespondiente, escaparDato, esRemocionDeFuncionalidad, escaparPropiedad, leerMapaDocs, lineaLista, motivoValido, motivosSinDoc } from './docs-correspondencia.mjs';
 
 let dir;
 before(async () => { dir = await mkdtemp(path.join(tmpdir(), 'docs-corr-')); });
@@ -57,6 +57,23 @@ describe('archivosSinDocCorrespondiente', () => {
     assert.deepEqual(archivosSinDocCorrespondiente(['scripts/a.mjs'], docs), [{ archivo: 'scripts/a.mjs', docs: ['docs/a.md'] }]);
     sinAviso(['scripts/a.mjs', 'docs/a.md'], docs);
     assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/otro.md'], docs).length, 1);
+  });
+
+  it('MSF-688: un doc borrado o solo renombrado no cuenta como tocado', () => {
+    const docs = [doc('docs/a.md', ['scripts/a.mjs'])];
+    assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/a.md'], docs, ['docs/a.md']).length, 1);
+    assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/a.md'], docs, [], ['docs/a.md']).length, 1);
+    assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/a.md'], docs, ['scripts/otro.mjs'], ['docs/otro.md']).length, 0);
+  });
+
+  it('MSF-688: esRemocionDeFuncionalidad exige un doc borrado relacionado y mayoría de código borrado', () => {
+    const fuentes = new Map([['docs/viejo.md', ['scripts/a.mjs', 'apps/web/src/x']]]);
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], new Set(['scripts/a.mjs']), fuentes), true);
+    assert.equal(esRemocionDeFuncionalidad(['apps/web/src/x/y.ts', 'scripts/r.mjs'], new Set(['apps/web/src/x/y.ts']), fuentes), false, 'justo la mitad no es mayoría');
+    assert.equal(esRemocionDeFuncionalidad(['apps/web/src/x/y.ts', 'apps/web/src/x/z.ts', 'scripts/r.mjs'], new Set(['apps/web/src/x/y.ts', 'apps/web/src/x/z.ts']), fuentes), true);
+    assert.equal(esRemocionDeFuncionalidad(['scripts/b.mjs'], new Set(['scripts/b.mjs']), fuentes), false, 'doc ajeno');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], new Set(), fuentes), false, 'nada borrado');
+    assert.equal(esRemocionDeFuncionalidad(['scripts/a.mjs'], new Set(['scripts/a.mjs']), new Map()), false, 'sin doc borrado');
   });
 
   it('con varios docs correspondientes basta con que cambie uno', () => {
