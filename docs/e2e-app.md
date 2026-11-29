@@ -948,7 +948,7 @@ El nocturno usa la misma receta de stack que `e2e-tienda` (ranura del CI de `scr
   tocar, sin ampliar grants; ninguna migración da grants de esas tablas a `service_role`; MSF-860 no los agregó). Quedaba un resto con el mismo
   defecto: `ventas-impresion` sembraba `conexiones` por la REST (42501) y leía `capacidades_ejecucion` por la REST; ahora ambos van por
   `sql()`. Un barrido de `e2e/` con `rest/borrar/leer` sobre `conexiones`, `capacidades_ejecucion`, `sistemas_externos`,
-  `procesos_masivos`, `avisos_pendientes`, `clientes_empresas`, `cuentas_cliente` y `perfiles_usuario` no encontró otros usos. MSF-665: dos
+  `procesos_masivos`, `avisos_pendientes`, `clientes_empresas`, `cuentas_cliente` y `perfiles_usuario` no encontró otros usos. MSF-966 consta como TOTAL por barrido estático, sin corrida de sesión: los specs corregidos no se ejecutaron contra un stack real todavía. MSF-665: dos
   specs nuevos, `usuarios-gestion` y `organizacion-editar` (filas «Pendiente» de la tabla de cobertura); siguen sin spec la matriz de
   permisos, Empresas, ingreso con sesión y Catálogo crear/editar/desactivar. MSF-773: el aviso de truncado y el E2E ya existían (lote 96);
   lo que falta es la corrida con evidencia, que no se pudo hacer en esta máquina (sin stack de Supabase): se corre con el E2E nocturno o

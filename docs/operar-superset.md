@@ -364,14 +364,12 @@ Inyección de fórmulas (CWE-1236): el exportador de Superset (`df_to_escaped_cs
 `superset.utils.csv.escape_value`) antepone `'` a los textos que empiezan con `=`,
 `+`, `-` o `@`, así que un nombre de cliente o producto no se ejecuta en Excel. No
 se agrega código propio. **Verificado sobre la imagen real `apache/superset:6.1.0`** (MSF-761, lote 103) con
-`pnpm superset:verificar-csv-imagen` (necesita Docker y baja la imagen, ~1,5 GB; no corre en el CI): el script
+`pnpm superset:verificar-csv-imagen` (necesita Docker y baja la imagen, ~1,5 GB; no corre en el CI; corre sin red y con el sistema de archivos de solo lectura, con la imagen fijada por digest `sha256:16b50bbe…`, el de `apache/superset:6.1.0` al 2026-11-29: el `Dockerfile` usa solo el tag, así que al subir la versión hay que actualizar también el digest de `package.json`): el script
 `infra/superset/verificar_csv_imagen.py` ejecuta el exportador real (`df_to_escaped_csv`, el mismo que usan la descarga de gráficos en
 `query_context_processor.py` y SQL Lab) con el `CSV_EXPORT` del repo y pasa el resultado por el `after_request` de
 `superset_config.py`. Salida real: bytes iniciales `ef bb bf`, `'=1+1;1,5`, `'+SUM(A1);2,25`, `'-2+3;3,0`, `'@cmd;4,0`,
 `Ñandú Pérez;5,0` (tildes y ñ intactas, `;` y coma decimal). Lo que **no** cubre: el clic de «Download» en un tablero embebido contra un
-Superset completo con su base (pasos 3 y 4 del procedimiento de abajo) y la apertura en Excel.
-
-se agrega código propio. Para el clic de «Download» contra un Superset completo (MSF-761): cargar un cliente `=1+1`, bajar el CSV y correr
+Superset completo con su base (pasos 3 y 4 del procedimiento de abajo) y la apertura en Excel. Para ese clic de «Download» (MSF-761): cargar un cliente `=1+1`, bajar el CSV y correr
 `node infra/superset/verificar-csv-superset.mjs <archivo.csv>`, que comprueba los bytes `EF BB BF` iniciales (y que no estén
 duplicados) y que la celda salió como `'=1+1` (pasos 3 y 4). La lógica del verificador tiene pruebas
 (`verificar-csv-superset.test.mjs`) y el hook del BOM se prueba por condición (mimetype, passthrough, estado, frontera del BOM).
