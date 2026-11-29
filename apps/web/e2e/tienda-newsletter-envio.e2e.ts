@@ -135,13 +135,13 @@ test.describe('Newsletter · panel: redactar, enviar y cancelar (sin SMTP)', () 
     expect(repetido.cuerpo.campana_id).toBe(envio.cuerpo.campana_id)
     expect(repetido.cuerpo.destinatarios).toBe(2)
 
-    // Otra clave sobre un envío cerrado, o editarlo, es un error de estado (55000).
+    // Otra clave sobre un envío cerrado, o editarlo, es un error de estado: PostgREST lo informa como PT409 (la función lanza 55000).
     const otraClave = await rpc(token, 'enviar_newsletter', { p_id: borrador.id, p_version: borrador.version, p_clave: randomUUID() })
-    expect(otraClave.cuerpo.code).toBe('55000')
+    expect(otraClave.cuerpo.code).toBe('PT409')
     const edicion = await rpc(token, 'guardar_newsletter', {
       p_id: borrador.id, p_version: borrador.version + 1, p_empresa: empresa, p_nombre: `Semanal ${sufijo}`, p_asunto: 'Otro asunto', p_mensaje: 'Otro', p_destacados: false, p_promociones: false,
     })
-    expect(edicion.cuerpo.code).toBe('55000')
+    expect(edicion.cuerpo.code).toBe('PT409')
   })
 
   test('cancelar omite lo pendiente (motivo «Cancelado») y repetirlo no hace nada', async () => {
