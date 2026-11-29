@@ -3051,9 +3051,9 @@
     },
     "docs/revision-seguridad-lote-108.md": {
       "title": "Revisión de seguridad integral del lote 108 (MSF-865, MSF-866, MSF-872, MSF-653, MSF-649, MSF-705)",
-      "pageHash": "b91e9598b0be470ace31ff76c6b5a2150db2e5adc1c75c68ed631b450b503207",
-      "sourceHash": "ee92c8c1b4774bf65bf161e2514ac5d9d99797896576b10aba658a044bb22f83",
-      "sourceAt": "a39d0adea",
+      "pageHash": "4b72144ca7003ed381b37b76d767785d5d7b4aca108ecfc4fd9d00a2a2611801",
+      "sourceHash": "32adc0e1fc2158c4ce1d1f53d231d9db4863eb32aae650a7d36c1ac3ce5b6567",
+      "sourceAt": "00b0ed540",
       "sources": [
         "supabase/migrations/20270507150000_activar_version_documento_valida_organizacion.sql",
         "supabase/migrations/20270507150100_registrar_interes_whatsapp_solo_interna.sql",
@@ -3074,7 +3074,7 @@
         ".github/workflows/deploy-infraestructura-vps.yml"
       ],
       "owner": "tecnico",
-      "commit": "a39d0adea"
+      "commit": "00b0ed540"
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
