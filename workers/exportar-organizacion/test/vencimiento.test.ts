@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { neutralizarFormula } from '../src/csv.js';
-import { ejecutarVencimientoDesdeEntorno, listarTodo, purgarVencidos, VIGENCIA_ZIP_MS, type ConfigStorage } from '../src/vencimiento.js';
+import { BUCKET_EXPORTACIONES, borrarRutas, ejecutarVencimientoDesdeEntorno, listarTodo, purgarVencidos, TIMEOUT_STORAGE_MS, VIGENCIA_ZIP_MS, type ConfigStorage } from '../src/vencimiento.js';
 
 const DIA = 24 * 60 * 60 * 1000;
 const AHORA = Date.parse('2027-05-25T12:00:00Z');
@@ -105,6 +105,71 @@ describe('purgarVencidos: vencimiento de los ZIP (MSF-817)', () => {
   });
 });
 
+describe('vigencia de 7 días fijada (QA #1249)', () => {
+  it('la constante vale exactamente 7 días', () => expect(VIGENCIA_ZIP_MS).toBe(7 * 24 * 60 * 60 * 1000));
+  const env = { SUPABASE_URL: 'http://storage', SUPABASE_SERVICE_ROLE_KEY: 'k' };
+  const con = (ms: number) => storageSimulado({ 'org-a': [{ name: 'x.zip', id: 'i', created_at: hace(ms) }] });
+  it('por el camino real del modo vencimiento: 6 d 23 h se conserva, 7 d + 1 s se borra', async () => {
+    const reciente = con(6 * DIA + 23 * 3_600_000);
+    expect((await ejecutarVencimientoDesdeEntorno(env, reciente.config.fetchFn, AHORA)).borrados).toBe(0);
+    const viejo = con(7 * DIA + 1000);
+    expect((await ejecutarVencimientoDesdeEntorno(env, viejo.config.fetchFn, AHORA)).borrados).toBe(1);
+  });
+  it('2 días y 8 días: la regla no es ni más corta ni más larga que 7', async () => {
+    expect((await ejecutarVencimientoDesdeEntorno(env, con(2 * DIA).config.fetchFn, AHORA)).borrados).toBe(0);
+    expect((await ejecutarVencimientoDesdeEntorno(env, con(8 * DIA).config.fetchFn, AHORA)).borrados).toBe(1);
+  });
+});
+
+describe('llamadas a Storage: bucket, credenciales, troceo y timeout', () => {
+  it('usa el bucket privado de exportaciones, apikey y Bearer, y un timeout por llamada', async () => {
+    expect(BUCKET_EXPORTACIONES).toBe('exportaciones-organizacion');
+    const visto: { url: string; init: RequestInit }[] = [];
+    const fetchFn = (async (url: string, init: RequestInit) => {
+      visto.push({ url, init });
+      return new Response('[]', { status: 200 });
+    }) as unknown as typeof fetch;
+    const c: ConfigStorage = { baseUrl: 'http://s', clave: 'clave-x', bucket: BUCKET_EXPORTACIONES, fetchFn };
+    await listarTodo(c, 'org');
+    await borrarRutas(c, ['org/a.zip']);
+    expect(visto[0].url).toBe('http://s/storage/v1/object/list/exportaciones-organizacion');
+    expect(visto[1].url).toBe('http://s/storage/v1/object/exportaciones-organizacion');
+    for (const v of visto) {
+      expect(v.init.headers).toMatchObject({ apikey: 'clave-x', Authorization: 'Bearer clave-x' });
+      expect(v.init.signal).toBeInstanceOf(AbortSignal);
+    }
+    expect(TIMEOUT_STORAGE_MS).toBeGreaterThan(0);
+    expect(TIMEOUT_STORAGE_MS).toBeLessThanOrEqual(120_000);
+  });
+  it('trocea el borrado en tandas de 1000 rutas', async () => {
+    const tandas: number[] = [];
+    const fetchFn = (async (_u: string, init: RequestInit) => {
+      tandas.push(JSON.parse(String(init.body)).prefixes.length);
+      return new Response('[]', { status: 200 });
+    }) as unknown as typeof fetch;
+    await borrarRutas({ baseUrl: 'http://s', clave: 'k', bucket: 'b', fetchFn }, Array.from({ length: 2500 }, (_, i) => `o/${i}.zip`));
+    expect(tandas).toEqual([1000, 1000, 500]);
+  });
+  it('un Storage colgado se corta por timeout y sale como falla técnica (1), no cuelga al worker', async () => {
+    const colgado = ((_u: string, init: RequestInit) =>
+      new Promise((_res, rej) => {
+        const cortar = () => rej(new DOMException('timeout', 'TimeoutError'));
+        if (init.signal?.aborted) cortar();
+        else init.signal?.addEventListener('abort', cortar);
+      })) as unknown as typeof fetch;
+    const t = vi.spyOn(AbortSignal, 'timeout').mockImplementation(() => AbortSignal.abort());
+    const r = await ejecutarVencimientoDesdeEntorno({ SUPABASE_URL: 'http://s', SUPABASE_SERVICE_ROLE_KEY: 'k' }, colgado, AHORA);
+    t.mockRestore();
+    expect(r.codigo).toBe(1);
+    expect(r.stderr).toBe('FALLA_TECNICA:vencimiento');
+  });
+  it('un ZIP sin fecha válida no se borra y se cuenta como aviso', async () => {
+    const s = storageSimulado({ 'org-a': [{ name: 'a.zip', id: 'i' }, { name: 'b.zip', id: 'j', created_at: 'rota' }] });
+    const r = await ejecutarVencimientoDesdeEntorno({ SUPABASE_URL: 'http://s', SUPABASE_SERVICE_ROLE_KEY: 'k' }, s.config.fetchFn, AHORA);
+    expect(r).toMatchObject({ codigo: 0, borrados: 0, sinFecha: 2 });
+  });
+});
+
 describe('camino periódico MODO=vencimiento', () => {
   const env = { SUPABASE_URL: 'http://storage/', SUPABASE_SERVICE_ROLE_KEY: 'k' };
   it('sin configuración sale 78 (no reintentable) y no toca la red', async () => {
@@ -114,7 +179,7 @@ describe('camino periódico MODO=vencimiento', () => {
   it('purga y sale 0 con la cantidad borrada', async () => {
     const s = storageSimulado({ 'org-a': [{ name: 'v.zip', id: 'x', created_at: hace(8 * DIA) }] });
     const r = await ejecutarVencimientoDesdeEntorno(env, s.config.fetchFn, AHORA);
-    expect(r).toEqual({ codigo: 0, borrados: 1 });
+    expect(r).toEqual({ codigo: 0, borrados: 1, sinFecha: 0 });
   });
   it('una falla de Storage sale 1 con el código y sin datos de conexión', async () => {
     const s = storageSimulado({ 'org-a': [] }, { falloListado: 502 });

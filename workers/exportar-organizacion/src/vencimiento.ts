@@ -1,6 +1,9 @@
 // Vencimiento de los ZIP de exportación (MSF-817) y listado paginado del bucket privado. Separado de `infra.ts` para
 // probar la lógica real (fechas, filtros, paginación) con un `fetch` simulado, sin Storage.
 export const PAGINA_LISTADO = 1000;
+export const BUCKET_EXPORTACIONES = 'exportaciones-organizacion';
+/** Tope por llamada a Storage: un Storage colgado no puede dejar vivo al worker (ni bloquear el flow diario). */
+export const TIMEOUT_STORAGE_MS = 60_000;
 const BORRADO_POR_LLAMADA = 1000;
 
 export interface ObjetoStorage {
@@ -30,6 +33,7 @@ export async function listarTodo(c: ConfigStorage, prefix: string): Promise<Obje
       method: 'POST',
       headers: cabeceras(c),
       body: JSON.stringify({ prefix, limit: pagina, offset, sortBy: { column: 'name', order: 'asc' } }),
+      signal: AbortSignal.timeout(TIMEOUT_STORAGE_MS),
     });
     if (!r.ok) throw new Error(`LISTADO_FALLIDO:${r.status}`);
     const objetos = (await r.json()) as ObjetoStorage[];
@@ -46,6 +50,7 @@ export async function borrarRutas(c: ConfigStorage, rutas: string[]): Promise<vo
       method: 'DELETE',
       headers: cabeceras(c),
       body: JSON.stringify({ prefixes: rutas.slice(i, i + BORRADO_POR_LLAMADA) }),
+      signal: AbortSignal.timeout(TIMEOUT_STORAGE_MS),
     });
     if (!r.ok) throw new Error(`BORRADO_FALLIDO:${r.status}`);
   }
@@ -55,12 +60,19 @@ export async function borrarRutas(c: ConfigStorage, rutas: string[]): Promise<vo
  * Borra todo `*.zip` creado hace más de `maxEdadMs` en cualquier carpeta de organización. Recorre todas las carpetas de la raíz
  * (una por organización, `id` nulo) y todas las páginas de cada una. Un objeto sin fecha válida NO se borra (NaN < límite es falso). Devuelve cuántos borró.
  */
-export async function purgarVencidos(c: ConfigStorage, maxEdadMs: number, ahora: number = Date.now()): Promise<number> {
+export async function purgarVencidos(
+  c: ConfigStorage,
+  maxEdadMs: number,
+  ahora: number = Date.now(),
+  alSinFecha?: (ruta: string) => void,
+): Promise<number> {
   const limite = ahora - maxEdadMs;
   const vencidos: string[] = [];
   for (const carpeta of (await listarTodo(c, '')).filter((o) => o.id === null)) {
     for (const o of await listarTodo(c, carpeta.name)) {
       const creado = o.created_at ? Date.parse(o.created_at) : Number.NaN;
+      // Decisión (C+S 4): un ZIP sin fecha válida NO se borra (no se puede probar que venció) pero se avisa para que no quede invisible.
+      if (o.name.endsWith('.zip') && Number.isNaN(creado)) alSinFecha?.(`${carpeta.name}/${o.name}`);
       if (o.name.endsWith('.zip') && creado < limite) vencidos.push(`${carpeta.name}/${o.name}`);
     }
   }
@@ -69,7 +81,6 @@ export async function purgarVencidos(c: ConfigStorage, maxEdadMs: number, ahora:
 }
 
 export const VIGENCIA_ZIP_MS = 7 * 24 * 60 * 60 * 1000;
-const BUCKET_EXPORTACIONES = 'exportaciones-organizacion';
 
 /**
  * Camino periódico (`MODO=vencimiento`): purga los ZIP vencidos sin exportar nada ni abrir Postgres. Lo lanza el flow
@@ -80,7 +91,7 @@ export async function ejecutarVencimientoDesdeEntorno(
   env: Record<string, string | undefined>,
   fetchFn?: typeof fetch,
   ahora?: number,
-): Promise<{ codigo: number; stderr?: string; borrados?: number }> {
+): Promise<{ codigo: number; stderr?: string; borrados?: number; sinFecha?: number }> {
   if (!env.SUPABASE_URL || !env.SUPABASE_SERVICE_ROLE_KEY) return { codigo: 78, stderr: 'CONFIGURACION_INVALIDA:vencimiento' };
   const c: ConfigStorage = {
     baseUrl: env.SUPABASE_URL.replace(/\/+$/, ''),
@@ -89,9 +100,12 @@ export async function ejecutarVencimientoDesdeEntorno(
     fetchFn,
   };
   try {
-    const borrados = await purgarVencidos(c, VIGENCIA_ZIP_MS, ahora);
-    return { codigo: 0, borrados };
+    let sinFecha = 0;
+    const borrados = await purgarVencidos(c, VIGENCIA_ZIP_MS, ahora, () => { sinFecha++; });
+    if (sinFecha > 0) console.log(JSON.stringify({ etapa: 'vencimiento', estado: 'aviso', mensaje: `${sinFecha} ZIP sin fecha válida no se purgan` }));
+    return { codigo: 0, borrados, sinFecha };
   } catch (error) {
+    // Un timeout o corte de red (AbortError/TypeError) sale como falla técnica sin detalle; el flow reintenta.
     // Solo el código (LISTADO_FALLIDO:503, BORRADO_FALLIDO:500): nunca URL ni cabeceras.
     const motivo = /^[A-Z_]+:\d+$/.test((error as Error).message) ? (error as Error).message : 'FALLA_TECNICA';
     return { codigo: 1, stderr: `${motivo}:vencimiento` };

@@ -13,13 +13,24 @@
 -- Límite conocido: la sonda por organización recorre las entradas del índice hasta la primera vencida; una organización con miles
 -- de reintentos programados a futuro y ninguno vencido cuesta una lectura de índice proporcional a esos reintentos (no al backlog total).
 --
--- Camino periódico del vencimiento de ZIP (B2 de QA, MSF-817): `private.organizacion_servidor_vencimiento_exportacion()` devuelve
--- la organización cuyo servidor de exportaciones ejecuta el worker en `MODO=vencimiento` (flow `exportar-organizacion-vencimiento`,
--- diario). El bucket es único para todas las organizaciones, así que basta un servidor: se elige el de la solicitud de exportación
--- más reciente (una organización con exportaciones tiene el servidor habilitado por construcción). Solo la ejecuta
+-- Límite 2 (QA #1249 B2): una organización con una suscripción PAUSADA que acumula muchas entregas pendientes obliga a la sonda a
+-- descartarlas una por una (join con `api_suscripciones`): con 100.000 entregas pausadas de una sola organización el reclamo tarda
+-- ~158 ms (antes ~219 ms: no es regresión, pero no es O(lote)). Se acepta porque las entregas de una suscripción pausada están
+-- topadas por organización (200 esperando, `reintentar_entrega_api`) y por la purga; si apareciera en producción, el remedio es
+-- un índice parcial adicional que incluya `suscripcion_id` o purgar las entregas de suscripciones pausadas por mucho tiempo.
+-- Índices viejos (QA B8): `cola_eventos_pendientes_idx` y `api_entregas_pendientes_idx` ya no los usa ninguna función del repo, pero
+-- NO se retiran acá: la decisión se toma con `private.uso_indices_acumulado` (flow diario `registrar-uso-indices`) tras un ciclo de
+-- uso real en DEV; hasta entonces cuestan una escritura más por alta y nada más.
+-- `create index` SIN `concurrently` (C+S 3): el runner de migraciones aplica cada archivo dentro de una transacción (`psql -1`), donde
+-- `concurrently` no es válido. Las dos tablas son colas que se vacían rápido (el índice se arma sobre pocas filas pendientes).
+--
+-- Camino periódico del vencimiento de ZIP (B2 de QA, MSF-817): `private.organizaciones_servidor_vencimiento_exportacion()` devuelve
+-- hasta 3 organizaciones (con servidor aprovisionado, servidores distintos) cuyo servidor de exportaciones ejecuta el worker en `MODO=vencimiento` (flow `exportar-organizacion-vencimiento`,
+-- diario). El bucket es único para todas las organizaciones, así que basta un servidor, pero se devuelven hasta 3 de
+-- servidores distintos (los de las solicitudes más recientes) para tener respaldo si uno está caído. Solo la ejecuta
 -- `kestra_orquestacion`.
 --
--- Reversión (migración posterior): `drop function private.organizacion_servidor_vencimiento_exportacion();`
+-- Reversión (migración posterior): `drop function private.organizaciones_servidor_vencimiento_exportacion();`
 -- `drop index if exists public.cola_eventos_pendientes_por_org_idx; drop index if exists public.api_entregas_pendientes_por_org_idx;`
 -- y recrear las dos funciones de reclamo con el cuerpo de 20270516000300_pipeline_avisos_equidad_por_organizacion.sql.
 
@@ -195,23 +206,31 @@ begin
 end;
 $$;
 
-create or replace function private.organizacion_servidor_vencimiento_exportacion()
-returns uuid
+create or replace function private.organizaciones_servidor_vencimiento_exportacion()
+returns setof uuid
 language sql
 stable
 security definer
 set search_path = ''
 as $$
-  select p.organizacion_id
-    from public.procesos_masivos p
-    join public.conexiones c on c.organizacion_id = p.organizacion_id and c.sistema_externo = 'historial-ventas'
-   where p.funcionalidad = 'exportacion_total'
-   order by p.creado_en desc
-   limit 1
+  -- Hasta 3 organizaciones de servidores DISTINTOS, las de la solicitud de exportación más reciente, y solo las que
+  -- `datos_despacho_conexion` puede resolver (conexión a `historial-ventas` Y servidor aprovisionado). Si el primero está caído el
+  -- flow prueba el siguiente; la purga es idempotente y el bucket es único.
+  select u.organizacion_id
+    from (
+      select distinct on (s.host, s.puerto_ssh) p.organizacion_id, p.creado_en
+        from public.procesos_masivos p
+        join public.conexiones c on c.organizacion_id = p.organizacion_id and c.sistema_externo = 'historial-ventas'
+        join public.servidores_organizacion s on s.organizacion_id = p.organizacion_id
+       where p.funcionalidad = 'exportacion_total'
+       order by s.host, s.puerto_ssh, p.creado_en desc
+    ) u
+   order by u.creado_en desc
+   limit 3
 $$;
 
-revoke all on function private.organizacion_servidor_vencimiento_exportacion() from public, anon, authenticated;
-grant execute on function private.organizacion_servidor_vencimiento_exportacion() to kestra_orquestacion;
+revoke all on function private.organizaciones_servidor_vencimiento_exportacion() from public, anon, authenticated;
+grant execute on function private.organizaciones_servidor_vencimiento_exportacion() to kestra_orquestacion;
 
-comment on function private.organizacion_servidor_vencimiento_exportacion() is
-  'Organización cuyo servidor de exportaciones corre la purga diaria de ZIP vencidos (flow exportar-organizacion-vencimiento). NULL si nadie exportó nunca.';
+comment on function private.organizaciones_servidor_vencimiento_exportacion() is
+  'Hasta 3 organizaciones (servidores distintos, con conexión y servidor aprovisionado) donde el flow exportar-organizacion-vencimiento corre la purga diaria de ZIP vencidos. Vacío si nadie exportó nunca.';

@@ -2,7 +2,7 @@
 -- del vencimiento periódico de ZIP (B2).
 begin;
 
-select plan(26);
+select plan(31);
 
 -- B4: el `siguiente` de la exportación total serializa la clave primaria como JSON y el worker la lee con JSON.parse: una PK bigint o
 -- numeric perdería precisión. Hoy ninguna tabla de la lista blanca la tiene; esta aserción obliga a decidirlo antes de sumar una.
@@ -79,31 +79,70 @@ select is((select count(*)::int from pg_temp.e1 where organizacion_id = 'b200000
 select is((select count(*)::int from pg_temp.e1 where organizacion_id = 'b3000000-0000-4000-8000-000000000003'), 0, 'entregas: la suscripción pausada no entrega');
 select is((select count(*)::int from pg_temp.e1 where estado = 'reclamada' and intentos = 1), 6, 'entregas: quedan reclamadas con un intento');
 
--- B2: servidor del vencimiento periódico.
-select is(private.organizacion_servidor_vencimiento_exportacion(), null, 'sin solicitudes de exportación no hay servidor elegido');
+-- B2: servidores del vencimiento periódico (QA #1249 d, C+S 2): solo organizaciones con conexión Y servidor aprovisionado, hasta 3 de
+-- servidores distintos, las de la solicitud más reciente.
+select is((select count(*)::int from private.organizaciones_servidor_vencimiento_exportacion()), 0, 'sin solicitudes de exportación no hay servidor elegido');
 insert into sistemas_externos (id, descripcion) values ('historial-ventas', 'Historial de ventas') on conflict (id) do nothing;
 insert into public.conexiones (organizacion_id, sistema_externo, credencial_vault_id)
-values ('b2000000-0000-4000-8000-000000000002', 'historial-ventas', gen_random_uuid());
-insert into public.procesos_masivos (organizacion_id, tipo, funcionalidad, nombre)
-values ('b2000000-0000-4000-8000-000000000002', 'exportacion', 'exportacion_total', 'Exportación total de datos');
-select is(private.organizacion_servidor_vencimiento_exportacion(), 'b2000000-0000-4000-8000-000000000002'::uuid,
-  'devuelve la organización con exportación y servidor habilitado');
+select o, 'historial-ventas', gen_random_uuid()
+  from unnest(array['b1000000-0000-4000-8000-000000000001', 'b2000000-0000-4000-8000-000000000002', 'b3000000-0000-4000-8000-000000000003', 'b4000000-0000-4000-8000-000000000004']::uuid[]) o;
+insert into public.procesos_masivos (organizacion_id, tipo, funcionalidad, nombre, creado_en) values
+  ('b1000000-0000-4000-8000-000000000001', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '4 day'),
+  ('b2000000-0000-4000-8000-000000000002', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '3 day'),
+  ('b3000000-0000-4000-8000-000000000003', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '2 day'),
+  ('b4000000-0000-4000-8000-000000000004', 'exportacion', 'exportacion_total', 'Exportación total de datos', now() - interval '1 day');
+select is((select count(*)::int from private.organizaciones_servidor_vencimiento_exportacion()), 0,
+  'con conexión pero sin servidor aprovisionado no se elige (datos_despacho_conexion fallaría)');
+insert into public.servidores_organizacion (organizacion_id, host, usuario_ssh, credencial_ssh_vault_id, rol_db, credencial_db_vault_id) values
+  ('b1000000-0000-4000-8000-000000000001', 'srv-1.test', 'ssh', gen_random_uuid(), 'worker_zz1', gen_random_uuid()),
+  ('b2000000-0000-4000-8000-000000000002', 'srv-1.test', 'ssh', gen_random_uuid(), 'worker_zz2', gen_random_uuid()),
+  ('b3000000-0000-4000-8000-000000000003', 'srv-2.test', 'ssh', gen_random_uuid(), 'worker_zz3', gen_random_uuid()),
+  ('b4000000-0000-4000-8000-000000000004', 'srv-3.test', 'ssh', gen_random_uuid(), 'worker_zz4', gen_random_uuid());
+select results_eq(
+  $q$ select o from private.organizaciones_servidor_vencimiento_exportacion() o $q$,
+  $q$ values ('b4000000-0000-4000-8000-000000000004'::uuid), ('b3000000-0000-4000-8000-000000000003'), ('b2000000-0000-4000-8000-000000000002') $q$,
+  'hasta 3 organizaciones de servidores distintos, la más reciente de cada servidor (b1 comparte servidor con b2 y no entra)');
 select ok(
-  has_function_privilege('kestra_orquestacion', 'private.organizacion_servidor_vencimiento_exportacion()', 'execute')
-  and not has_function_privilege('authenticated', 'private.organizacion_servidor_vencimiento_exportacion()', 'execute')
-  and not has_function_privilege('anon', 'private.organizacion_servidor_vencimiento_exportacion()', 'execute'),
-  'solo kestra_orquestacion ejecuta la función del servidor de vencimiento');
+  has_function_privilege('kestra_orquestacion', 'private.organizaciones_servidor_vencimiento_exportacion()', 'execute')
+  and not has_function_privilege('authenticated', 'private.organizaciones_servidor_vencimiento_exportacion()', 'execute')
+  and not has_function_privilege('anon', 'private.organizaciones_servidor_vencimiento_exportacion()', 'execute'),
+  'solo kestra_orquestacion ejecuta la función de servidores de vencimiento');
+
+-- QA #1249 3: el backoff se respeta DENTRO de la organización: 1 evento vencido y 2 reintentos a futuro solo reclaman el vencido.
+insert into public.cola_eventos (organizacion_id, tipo, clave_idempotencia, carga, proximo_intento_en)
+select 'b2000000-0000-4000-8000-000000000002', 'zz.backoff', 'f' || n, '{}', clock_timestamp() + interval '1 hour' from generate_series(1, 2) n;
+insert into public.cola_eventos (organizacion_id, tipo, clave_idempotencia, carga, proximo_intento_en)
+values ('b2000000-0000-4000-8000-000000000002', 'zz.backoff', 'vencido', '{}', clock_timestamp() - interval '1 minute');
+select is((select string_agg(clave_idempotencia, ',') from private.reclamar_eventos_interno('zz.backoff', 10, 300, 3)), 'vencido',
+  'eventos: los reintentos a futuro de una organización con un evento vencido no se reclaman antes de tiempo');
+insert into public.api_entregas (organizacion_id, evento_id, suscripcion_id, proximo_intento_en)
+select 'b2000000-0000-4000-8000-000000000002', e.id, 'e2000000-0000-4000-8000-000000000002', case when e.clave_idempotencia = 'vencido' then clock_timestamp() - interval '1 minute' else clock_timestamp() + interval '1 hour' end
+  from public.cola_eventos e where e.tipo = 'zz.backoff';
+select is((select count(*)::int from private.api_reclamar_entregas(10, 300) where proximo_intento_en > clock_timestamp()), 0,
+  'entregas: ninguna con reintento a futuro se reclama');
+select is((select count(*)::int from public.api_entregas where organizacion_id = 'b2000000-0000-4000-8000-000000000002' and estado = 'reclamada' and evento_id in (select id from public.cola_eventos where tipo = 'zz.backoff')), 1,
+  'entregas: solo la vencida quedó reclamada');
 
 -- C+S M1: `p_todas := null` explícito se trata como false (antes no fallaba ni marcaba).
 select set_config('request.jwt.claims', '{"sub":"b9000000-0000-4000-8000-000000000009","role":"authenticated"}', true);
 select throws_ok($$ select public.marcar_notificaciones_leidas(null, null) $$, '22023', null, 'p_todas nulo sin ids falla en vez de devolver 0 en silencio');
 
--- C+S M5: ninguna columna sin decisión recibió el motivo genérico en una reaplicación de la semilla: solo las 3 conocidas salen en false.
+-- C+S M5 / QA #1249 g: guarda contra columnas excluidas SIN decisión explícita. Si la semilla de `20270516000100` se volviera a correr, cada
+-- columna sin decisión recibiría el motivo genérico «credencial, token o secreto». Esta prueba falla si hay un `exportar = false` con ese
+-- motivo genérico que NO esté en la lista de excepciones revisadas. Una exclusión legítima nueva pasa con un motivo propio, o se agrega acá
+-- con su razón.
 select is(
-  (select string_agg(esquema || '.' || tabla || '.' || columna, ',' order by esquema, tabla, columna)
-     from private.exportacion_total_columnas where not exportar),
-  'dominio.campana_correo_destinatarios.token_hashes,dominio.newsletter_suscriptores.confirmacion_hash,dominio.tiendas.token_verificacion',
-  'solo tres columnas con exportar = false: la semilla reaplicada no suma columnas con el motivo genérico');
+  (select coalesce(string_agg(esquema || '.' || tabla || '.' || columna, ',' order by esquema, tabla, columna), '')
+     from private.exportacion_total_columnas
+    where not exportar
+      and motivo like 'credencial, token o secreto%'
+      and (esquema, tabla, columna) not in (
+        ('dominio', 'tiendas', 'token_verificacion'),            -- token de verificación de dominio de la tienda
+        ('dominio', 'campana_correo_destinatarios', 'token_hashes') -- hashes de tokens de baja/seguimiento de la campaña
+      )),
+  '', 'ninguna columna excluida tiene el motivo genérico sin estar en la lista de excepciones revisadas');
+select ok(exists (select 1 from private.exportacion_total_columnas where not exportar and tabla = 'newsletter_suscriptores' and columna = 'confirmacion_hash' and motivo like 'hash del token%'),
+  'confirmacion_hash sigue excluida con su motivo propio');
 
 -- C+S M6: el detector no declara redundante un índice con otra colación.
 create table public.zz_col_prueba (t text not null, u int);

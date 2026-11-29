@@ -4,10 +4,9 @@ import { createReadStream, statSync } from 'node:fs';
 import { Readable } from 'node:stream';
 import pg from 'pg';
 import { crearEscritorZip } from './zip.js';
-import { borrarRutas, listarTodo, purgarVencidos, type ConfigStorage } from './vencimiento.js';
+import { BUCKET_EXPORTACIONES as BUCKET, TIMEOUT_STORAGE_MS, borrarRutas, listarTodo, purgarVencidos, type ConfigStorage } from './vencimiento.js';
 import type { Conjunto, DatosExportacion, PaginaFilas, Puertos } from './exportar.js';
 
-const BUCKET = 'exportaciones-organizacion';
 
 function evento(ejecucion: string, etapa: string, estado: string, mensaje?: string): void {
   const linea: Record<string, string> = { etapa, estado, timestamp: new Date().toISOString(), ejecucion };
@@ -105,6 +104,7 @@ export function crearPuertos(env: Record<string, string | undefined>): { puertos
         method: 'DELETE',
         headers: { apikey: clave, Authorization: `Bearer ${clave}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ prefixes: [destino] }),
+        signal: AbortSignal.timeout(TIMEOUT_STORAGE_MS),
       });
       if (!borrado.ok) throw new Error(`BORRADO_FALLIDO:${borrado.status}`);
     },

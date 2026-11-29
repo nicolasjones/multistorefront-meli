@@ -81,12 +81,13 @@ Las migraciones son aditivas (`…200003_exportacion_total_conjuntos.sql`, `…2
   partir la exportación o subir el lease; hoy ninguna organización se acerca). El contenedor remoto se llama
   `exportar-org-<ejecucion>`; si ya hay uno vivo el flow responde `YA_EN_CURSO` (no reintentable) en vez de lanzar otro. El vigilante mata
   también su propio `sleep` (`pkill -P`) para no dejarlo huérfano. La prueba `infra/kestra/flows/exportar-organizacion.test.mjs` exige
-  que vigilante < timeout de SSH < lease.
+  que vigilante < timeout de SSH < lease y que no se reclamen más órdenes que `concurrencyLimit` (el lease corre desde el reclamo: reclamar 5
+  con 2 en paralelo hacía esperar a las demás en la cola consumiendo su lease; ahora se reclaman 2 por corrida y el resto espera a la siguiente).
 - **ZIP**: los ZIP con más de 7 días se borran de dos maneras. (1) Al terminar cualquier exportación (mejor esfuerzo). (2) **Cada día**,
   el flow `exportar-organizacion-vencimiento` (04:15) lanza el mismo worker con `MODO=vencimiento` (sin Postgres, solo Storage) en el
-  servidor de la última organización que exportó (`private.organizacion_servidor_vencimiento_exportacion()`; el bucket es único). Así
+  servidor de hasta 3 organizaciones que exportaron (`private.organizaciones_servidor_vencimiento_exportacion()`: servidores distintos, con conexión y servidor aprovisionado; el bucket es único, así que basta que uno responda y un servidor caído solo deja un WARNING). Así
   «ningún ZIP supera 7 días» no depende de que alguien exporte. El listado del bucket **pagina** con `offset` y orden por nombre (antes
-  tomaba solo los primeros 1000 de la raíz y de cada carpeta). Un objeto sin fecha válida no se borra. La lógica vive en
+  tomaba solo los primeros 1000 de la raíz y de cada carpeta). Un objeto sin fecha válida **no se borra** (decisión: no se puede probar que venció; Storage siempre informa `created_at`, así que no debería ocurrir) pero el worker lo avisa en el log (`sinFecha`). Cada llamada a Storage tiene timeout de 60 s y el flow tiene vigilante (8 min, antes de que SSH corte a los 10) y elimina un contenedor `exportar-org-vencimiento` colgado de un intento anterior, para que un solo cuelgue no bloquee las corridas siguientes. La vigencia de 7 días está fijada por pruebas de frontera (6 d 23 h se conserva, 7 d + 1 s se borra; cambiar `7` por `1`, `6` u `8` falla). La lógica vive en
   `workers/exportar-organizacion/src/vencimiento.ts` y se prueba con un Storage simulado (`test/vencimiento.test.ts`: borde de 7 días,
   recientes, otros formatos, paginación, errores); invertir `creado < limite` o quitar la paginación hace fallar la prueba (mutaciones
   comprobadas a mano).

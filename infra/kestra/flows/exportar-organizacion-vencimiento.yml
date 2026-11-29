@@ -4,8 +4,9 @@
 # personales podía quedar publicado indefinidamente. Este flow lo hace por reloj, sin exportar nada: lanza el MISMO worker
 # `exportar-organizacion` con `MODO=vencimiento` (sin Postgres, solo Storage con la clave de servicio del servidor), que recorre
 # todas las carpetas del bucket privado con listado paginado y borra los `*.zip` con más de 7 días.
-# El bucket es único para todas las organizaciones: basta UN servidor. Se usa el de la solicitud de exportación más reciente
-# (`private.organizacion_servidor_vencimiento_exportacion()`); si nadie exportó nunca no hay nada que purgar y el flow termina.
+# El bucket es único para todas las organizaciones: basta UN servidor. Se usan los de las solicitudes de exportación más recientes
+# (`private.organizaciones_servidor_vencimiento_exportacion()`, hasta 3 de servidores distintos y con servidor aprovisionado, para tener respaldo si uno está caído);
+# si nadie exportó nunca no hay nada que purgar y el flow termina.
 id: exportar-organizacion-vencimiento
 namespace: platform.exportacion
 labels:
@@ -17,68 +18,88 @@ concurrency:
   limit: 1
   behavior: CANCEL
 tasks:
-  - id: elegir_servidor
+  - id: elegir_servidores
     type: io.kestra.plugin.jdbc.postgresql.Query
     url: "{{ envs.kestra_orquestacion_db_url }}"
     username: kestra_orquestacion
     password: "{{ envs.kestra_orquestacion_db_password }}"
-    fetchType: FETCH_ONE
-    sql: select private.organizacion_servidor_vencimiento_exportacion() as organizacion_id;
+    fetchType: FETCH
+    # Hasta 3 organizaciones de servidores distintos, todas con conexión y servidor aprovisionado (si el primero está caído se prueba el siguiente).
+    sql: select organizaciones_servidor_vencimiento_exportacion as organizacion_id from private.organizaciones_servidor_vencimiento_exportacion();
     timeout: PT1M
-  - id: con_servidor
-    type: io.kestra.plugin.core.flow.If
-    condition: "{{ (outputs.elegir_servidor.row.organizacion_id ?? '') != '' }}"
-    then:
-      - id: resolver_conexion
-        type: io.kestra.plugin.jdbc.postgresql.Query
-        url: "{{ envs.kestra_orquestacion_db_url }}"
-        username: kestra_orquestacion
-        password: "{{ envs.kestra_orquestacion_db_password }}"
-        fetchType: FETCH_ONE
-        sql: select * from private.datos_despacho_conexion(CAST(:organizacion_id AS uuid), 'historial-ventas');
-        parameters:
-          organizacion_id: "{{ outputs.elegir_servidor.row.organizacion_id }}"
-        timeout: PT1M
-      - id: purgar_ssh
-        type: io.kestra.plugin.fs.ssh.Command
-        host: "{{ outputs.resolver_conexion.row.host }}"
-        port: "{{ outputs.resolver_conexion.row.puerto_ssh }}"
-        username: "{{ outputs.resolver_conexion.row.usuario_ssh }}"
-        authMethod: PUBLIC_KEY
-        privateKey: "{{ secret('ORQUESTACION_SSH_PRIVATE_KEY') }}"
-        # La purga es idempotente (borrar lo ya borrado no falla), así que un reintento técnico es seguro.
-        timeout: PT10M
-        retry:
-          type: exponential
-          maxAttempts: 3
-          interval: PT30S
-          maxInterval: PT5M
-        commands:
-          - |
-            IMAGEN_WORKER="{{ envs.exportar_organizacion_imagen }}"
-            printf '%s' "$IMAGEN_WORKER" | grep -Eq '^local/|@sha256:[0-9a-f]{64}$|:[0-9a-f]{40}$' || { echo "La imagen del worker debe ir por digest (@sha256:...) o por tag de commit, no por un tag mutable: $IMAGEN_WORKER" >&2; exit 64; }
-          - docker image inspect {{ envs.exportar_organizacion_imagen }} >/dev/null 2>&1 || docker pull {{ envs.exportar_organizacion_imagen }}
-          - |
-            set -a
-            . /opt/automation-platform/worker.env
-            set +a
-            WORKER_NETWORK_ESPERADA="worker-egress-historial-ventas"
-            [ "$WORKER_NETWORK" = "$WORKER_NETWORK_ESPERADA" ] || { echo 'Red de egress no autorizada' >&2; exit 64; }
-            # Solo Storage: sin variables de Postgres. La clave de servicio vive en worker.env del servidor; el flow transmite nombres, no valores.
-            docker run --rm \
-              --name "exportar-org-vencimiento" \
-              --init \
-              --pids-limit "${WORKER_PIDS:-1024}" \
-              --read-only \
-              --tmpfs /tmp:rw,noexec,nosuid,size=64m \
-              --cap-drop=ALL \
-              --security-opt=no-new-privileges:true \
-              --cpus "${WORKER_CPUS:-1}" \
-              --memory "${WORKER_MEMORY:-768m}" \
-              --network "${WORKER_NETWORK:?Debe configurarse una red con egress allowlist}" \
-              --env SUPABASE_URL --env SUPABASE_SERVICE_ROLE_KEY \
-              -e MODO="vencimiento" \
-              {{ envs.exportar_organizacion_imagen }}
+  - id: por_servidor
+    type: io.kestra.plugin.core.flow.ForEach
+    values: "{{ outputs.elegir_servidores.rows }}"
+    concurrencyLimit: 1
+    # La purga es idempotente y el bucket es único: basta que UN servidor responda. Un servidor caído deja la tarea en WARNING
+    # (visible en Kestra) y se sigue con el siguiente; si no hay ningún servidor la lista está vacía y no hay nada que purgar.
+    allowFailure: true
+    tasks:
+      - id: procesar
+        type: io.kestra.plugin.core.flow.Sequential
+        tasks:
+          - id: resolver_conexion
+            type: io.kestra.plugin.jdbc.postgresql.Query
+            url: "{{ envs.kestra_orquestacion_db_url }}"
+            username: kestra_orquestacion
+            password: "{{ envs.kestra_orquestacion_db_password }}"
+            fetchType: FETCH_ONE
+            sql: select * from private.datos_despacho_conexion(CAST(:organizacion_id AS uuid), 'historial-ventas');
+            parameters:
+              organizacion_id: "{{ fromJson(taskrun.value).organizacion_id }}"
+            timeout: PT1M
+          - id: purgar_ssh
+            type: io.kestra.plugin.fs.ssh.Command
+            host: "{{ outputs.resolver_conexion[parent.taskrun.value].row.host }}"
+            port: "{{ outputs.resolver_conexion[parent.taskrun.value].row.puerto_ssh }}"
+            username: "{{ outputs.resolver_conexion[parent.taskrun.value].row.usuario_ssh }}"
+            authMethod: PUBLIC_KEY
+            privateKey: "{{ secret('ORQUESTACION_SSH_PRIVATE_KEY') }}"
+            # Peor caso por servidor: 2 intentos x 10 min. El vigilante (8 min) detiene el contenedor ANTES de que SSH corte la
+            # sesión, así un cuelgue de Storage no deja un contenedor vivo con nombre ocupado. Además cada llamada del worker a
+            # Storage tiene timeout propio de 60 s.
+            timeout: PT10M
+            retry:
+              type: exponential
+              maxAttempts: 2
+              interval: PT30S
+              maxInterval: PT2M
+            commands:
+              - |
+                IMAGEN_WORKER="{{ envs.exportar_organizacion_imagen }}"
+                printf '%s' "$IMAGEN_WORKER" | grep -Eq '^local/|@sha256:[0-9a-f]{64}$|:[0-9a-f]{40}$' || { echo "La imagen del worker debe ir por digest (@sha256:...) o por tag de commit, no por un tag mutable: $IMAGEN_WORKER" >&2; exit 64; }
+              - docker image inspect {{ envs.exportar_organizacion_imagen }} >/dev/null 2>&1 || docker pull {{ envs.exportar_organizacion_imagen }}
+              - |
+                set -a
+                . /opt/automation-platform/worker.env
+                set +a
+                WORKER_NETWORK_ESPERADA="worker-egress-historial-ventas"
+                [ "$WORKER_NETWORK" = "$WORKER_NETWORK_ESPERADA" ] || { echo 'Red de egress no autorizada' >&2; exit 64; }
+                CONTENEDOR="exportar-org-vencimiento"
+                # La purga es idempotente: un contenedor previo con este nombre es un intento colgado (el timeout de SSH no mata lo
+                # remoto). Se elimina en vez de fallar por nombre duplicado en cada reintento y cada corrida diaria.
+                docker rm -f "$CONTENEDOR" >/dev/null 2>&1 || true
+                ( sleep 480 && docker stop -t 20 "$CONTENEDOR" >/dev/null 2>&1 ) &
+                VIGILANTE=$!
+                WORKER_RC=0
+                # Solo Storage: sin variables de Postgres. La clave de servicio vive en worker.env del servidor; el flow transmite nombres, no valores.
+                docker run --rm \
+                  --name "$CONTENEDOR" \
+                  --init \
+                  --pids-limit "${WORKER_PIDS:-1024}" \
+                  --read-only \
+                  --tmpfs /tmp:rw,noexec,nosuid,size=64m \
+                  --cap-drop=ALL \
+                  --security-opt=no-new-privileges:true \
+                  --cpus "${WORKER_CPUS:-1}" \
+                  --memory "${WORKER_MEMORY:-768m}" \
+                  --network "${WORKER_NETWORK:?Debe configurarse una red con egress allowlist}" \
+                  --env SUPABASE_URL --env SUPABASE_SERVICE_ROLE_KEY \
+                  -e MODO="vencimiento" \
+                  {{ envs.exportar_organizacion_imagen }} || WORKER_RC=$?
+                pkill -P "$VIGILANTE" 2>/dev/null || true
+                kill "$VIGILANTE" 2>/dev/null || true
+                exit "$WORKER_RC"
 # MSF-709: un fallo del flow avisa al soporte.
 errors:
   - id: avisar_fallo

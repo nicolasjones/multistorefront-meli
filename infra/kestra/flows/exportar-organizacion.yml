@@ -20,13 +20,15 @@ concurrency:
   limit: 1
   behavior: CANCEL
 tasks:
+  # Se reclaman SOLO tantas órdenes como corren a la vez (`concurrencyLimit` del ForEach = 2): el lease de 3600 s corre desde el reclamo, así que
+  # una orden reclamada que espera turno detrás de otra de 55 min consumiría su lease en la cola (QA #1249 e). Las demás esperan a la corrida siguiente.
   - id: reclamar
     type: io.kestra.plugin.jdbc.postgresql.Query
     url: "{{ envs.kestra_orquestacion_db_url }}"
     username: kestra_orquestacion
     password: "{{ envs.kestra_orquestacion_db_password }}"
     fetchType: FETCH
-    sql: select * from private.reclamar_despachos_capacidad('exportar-organizacion-', 5, 3600);
+    sql: select * from private.reclamar_despachos_capacidad('exportar-organizacion-', 2, 3600);
     timeout: PT1M
   - id: despachar
     type: io.kestra.plugin.core.flow.ForEach
