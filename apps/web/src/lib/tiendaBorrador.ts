@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-06 (MSF-216): borrador, vista previa y publicación de la tienda. Los cambios de Identidad visual,
 // Contenido y Catálogo visible se guardan en un borrador que la tienda pública no ve; «Publicar» los aplica en

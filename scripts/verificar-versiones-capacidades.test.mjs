@@ -83,36 +83,24 @@ test('detecta imports estáticos, dinámicos y de efectos laterales no cubiertos
   ]);
 });
 
-// Rechaza TODA ruta con `%` (no solo las que decodifican a `..`): es más estricto de lo necesario, a propósito; ninguna ruta real del catálogo lleva `%`.
-// Una ruta del catálogo es relativa a la raíz del repo: sin `..` (con `/` o `\\`), sin barra inicial, sin esquema (`file:`, `http:`) y sin
-// codificación porcentual (`%2e%2e/x` se decodificaría a `../x`). `new URL(ruta, RAIZ)` nunca debe resolver fuera del repo.
-function fueraDeLaRaiz(ruta) {
-  let decodificada;
-  try {
-    decodificada = decodeURIComponent(ruta);
-  } catch {
-    return true;
-  }
-  return decodificada !== ruta
-    || decodificada.split(/[\\/]/).includes('..')
-    || /^[\\/]/.test(decodificada)
-    || /^[a-z][a-z0-9+.-]*:/i.test(decodificada);
-}
+// Un path mal escrito (p. ej. una migración con otra versión) no falla ningún guard y la capacidad deja de copiar ese archivo.
+// Lote 111 (seguimiento del lote 55/56): además de `..` con barra, se rechazan el separador de Windows (`..\\x`, `a\\b`) y el
+// porcentaje (`%2e%2e/x`, `%5c`): `new URL` decodifica algunos de esos casos y la ruta saldría de la raíz sin que `existsSync` lo note.
+export const rutaFueraDeLaRaiz = (ruta) =>
+  ruta.split(/[\\/]/).includes('..') || ruta.startsWith('/') || ruta.startsWith('\\') || ruta.includes('%') || /^[a-z][a-z0-9+.-]*:/i.test(ruta);
 
-test('el chequeo de rutas rechaza las formas que salen de la raíz y acepta las del repo', () => {
-  for (const mala of ['../x', 'a/../x', '..\\x', 'a\\..\\x', '%2e%2e/x', 'a/%2E%2E/x', '/etc/passwd', '\\x', 'file:///x', 'http://x', '%zz']) {
-    assert.equal(fueraDeLaRaiz(mala), true, mala);
-  }
-  for (const buena of ['supabase/migrations/20270201000000_x.sql', 'scripts/verificar-versiones-capacidades.mjs', 'a/..b/c', 'dir/archivo.v1.ts']) {
-    assert.equal(fueraDeLaRaiz(buena), false, buena);
-  }
+test('el chequeo de rutas rechaza las formas de escapar de la raíz', () => {
+  for (const mala of ['../x', 'a/../x', '..\\x', 'a\\..\\x', '%2e%2e/x', 'a/%2E%2E/x', 'a%5cb', '/etc/passwd', '\\x', 'file:x', 'http://x/y'])
+    assert.equal(rutaFueraDeLaRaiz(mala), true, mala);
+  for (const buena of ['supabase/functions/_shared/fetch-ia.ts', 'apps/web/src/', 'a..b/c', 'workers/exportar-organizacion'])
+    assert.equal(rutaFueraDeLaRaiz(buena), false, buena);
 });
 
-// Un path mal escrito (p. ej. una migración con otra versión) no falla ningún guard y la capacidad deja de copiar ese archivo.
 test('todo path del catálogo real existe en el repo (archivo o directorio)', () => {
   const catalogo = JSON.parse(leerDelRepo('template-capabilities.json'));
   // Las rutas son relativas a la raíz del repo: sin `..`, sin barra inicial y sin esquema (`file:`, `http:`), para que
   // `new URL(ruta, RAIZ)` nunca resuelva fuera del repo.
+  const fueraDeLaRaiz = rutaFueraDeLaRaiz;
   const invalidas = catalogo.capabilities.flatMap((capacidad) =>
     capacidad.paths.filter(fueraDeLaRaiz).map((ruta) => `${capacidad.id}: ${ruta}`));
   assert.deepEqual(invalidas, []);

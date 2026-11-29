@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({ crearUrls: vi.fn(), desde: vi.fn(), desdePanel: vi.fn() }))
 
 // El cliente por defecto es el SIN sesión (anon); el de la app (con la sesión de quien mira) es otro.
-vi.mock('./supabase', () => ({
+vi.mock('./supabaseTienda', () => ({
   supabaseSinSesion: { storage: { from: mocks.desde } },
   supabaseClient: { storage: { from: mocks.desdePanel } },
 }))
@@ -40,7 +40,7 @@ describe('imagenProducto', () => {
   it('la vista previa del panel puede pasar el cliente de la app (con la sesión de quien edita)', async () => {
     mocks.desdePanel.mockReturnValue({ createSignedUrls: mocks.crearUrls })
     mocks.crearUrls.mockResolvedValue({ data: [{ path: RUTA, signedUrl: 'https://firmada.test/a.png' }], error: null })
-    const { supabaseClient } = await import('./supabase')
+    const { supabaseClient } = await import('./supabaseTienda')
     await urlsImagenesProducto([RUTA], supabaseClient)
     expect(mocks.desdePanel).toHaveBeenCalledWith('productos-imagenes')
     expect(mocks.desde).not.toHaveBeenCalled()

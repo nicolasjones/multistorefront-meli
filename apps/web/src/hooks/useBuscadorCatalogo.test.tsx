@@ -18,7 +18,7 @@ const consulta = (resultado: () => unknown) => {
   return q
 }
 
-vi.mock('../lib/supabase', () => ({
+vi.mock('../lib/supabaseTienda', () => ({
   supabaseClient: {
     schema: () => ({
       from: (tabla: string) => consulta(() => (tabla === 'proveedores' ? mocks.proveedores() : mocks.productos())),

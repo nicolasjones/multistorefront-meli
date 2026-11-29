@@ -131,6 +131,8 @@ El detalle de los eventos nunca incluye costos ni importes de los productos ni d
 
 **¿Cambia con la empresa activa?** Sí: con una tienda elegida arriba ves los eventos de esa tienda y los compartidos; con **Todas mis empresas** ves todo. Ver [Tu organización y tus empresas](organizacion-y-empresas.md).
 
+**¿Qué es «Datos de un titular suprimidos a su pedido»?** Es el registro de que el equipo técnico suprimió los datos personales de una persona que lo pidió (consultas, productos de sus pedidos y notas de sus presupuestos de la tienda). Solo trae cantidades, nunca sus datos.
+
 **¿Puedo deshacer un cambio desde el detalle?** No. El detalle solo muestra el antes y el después; no hay forma de revertir un cambio desde Actividad.
 
 **¿El archivo exportado trae todo el historial?** Trae todo lo que coincide con los filtros y la tienda elegida, no solo la página visible. Si hay más de 50.000 registros, baja los primeros 50.000 y te pide acotar el filtro.

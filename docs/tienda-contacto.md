@@ -240,3 +240,5 @@ interés queda registrado en la bandeja de Consultas y ventas de **esa** empresa
 
 `dominio.tienda_envios.origen` admite también `newsletter`: el formulario de suscripción del pie, su confirmación y el contacto comparten el **mismo cupo de 5 por hora
 por visitante y tienda** (`private.registrar_envio_tienda`). Ver `docs/newsletter.md`.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

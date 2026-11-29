@@ -4,6 +4,7 @@ sources:
   - infra/superset/compose.yaml
   - infra/superset/compose.estricto.yaml
   - infra/superset/superset_config.py
+  - infra/superset/verificar_csv_imagen.py
   - infra/superset/configurar_embebido.py
   - infra/superset/asegurar_cuenta_admin.py
   - infra/superset/crear_cuenta_servicio_guest_token.py
@@ -364,8 +365,13 @@ y `FLASK_APP_MUTATOR` (vuelve al formato por defecto de Superset).
 Inyección de fórmulas (CWE-1236): el exportador de Superset (`df_to_escaped_csv`,
 `superset.utils.csv.escape_value`) antepone `'` a los textos que empiezan con `=`,
 `+`, `-` o `@`, así que un nombre de cliente o producto no se ejecuta en Excel. No
-se agrega código propio. **Sigue pendiente de verificación manual** contra un Superset real (CI no tiene
-Superset ni pandas; MSF-761): sobre `apache/superset:6.1.0`, cargar un cliente `=1+1`, bajar el CSV y correr
+se agrega código propio. **Verificado sobre la imagen real `apache/superset:6.1.0`** (MSF-761, lote 103) con
+`pnpm superset:verificar-csv-imagen` (necesita Docker y baja la imagen, ~1,5 GB; no corre en el CI; corre sin red y con el sistema de archivos de solo lectura, con la imagen fijada por digest `sha256:16b50bbe…`, el de `apache/superset:6.1.0` al 2026-11-29: el `Dockerfile` usa solo el tag, así que al subir la versión hay que actualizar también el digest de `package.json`): el script
+`infra/superset/verificar_csv_imagen.py` ejecuta el exportador real (`df_to_escaped_csv`, el mismo que usan la descarga de gráficos en
+`query_context_processor.py` y SQL Lab) con el `CSV_EXPORT` del repo y pasa el resultado por el `after_request` de
+`superset_config.py`. Salida real: bytes iniciales `ef bb bf`, `'=1+1;1,5`, `'+SUM(A1);2,25`, `'-2+3;3,0`, `'@cmd;4,0`,
+`Ñandú Pérez;5,0` (tildes y ñ intactas, `;` y coma decimal). Lo que **no** cubre: el clic de «Download» en un tablero embebido contra un
+Superset completo con su base (pasos 3 y 4 del procedimiento de abajo) y la apertura en Excel. Para ese clic de «Download» (MSF-761): cargar un cliente `=1+1`, bajar el CSV y correr
 `node infra/superset/verificar-csv-superset.mjs <archivo.csv>`, que comprueba los bytes `EF BB BF` iniciales (y que no estén
 duplicados) y que la celda salió como `'=1+1` (pasos 3 y 4). La lógica del verificador tiene pruebas
 (`verificar-csv-superset.test.mjs`) y el hook del BOM se prueba por condición (mimetype, passthrough, estado, frontera del BOM).
@@ -374,7 +380,7 @@ Regresión de formato: al ser global, Ventas y Rentabilidad también salen con `
 `,`. Ningún código del repo (workers, Kestra, web) consume esos CSV; la prueba
 `test_ningun_consumidor_del_repo_parsea_csv_de_superset` falla si aparece uno.
 
-Pruebas: `pnpm test:superset:config` (formato, BOM sobre una respuesta Flask y permiso `can_csv`) y el Vitest de
+Pruebas: `pnpm test:superset:config` (formato, BOM sobre una respuesta Flask y permiso `can_csv`), `pnpm superset:verificar-csv-imagen` (sobre la imagen real, a mano) y el Vitest de
 `ReporteEmbebido` (sin acceso no se monta el tablero).
 
 Procedimiento manual de verificación (tras `pnpm dev:superset`):

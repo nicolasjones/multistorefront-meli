@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { esEstadoOpinion, type EstadoOpinion } from './estadoOpinion'
 import { ErrorCuentaTienda } from './tiendaCuentaDatos'
 import { esIdValido } from './tiendaListado'

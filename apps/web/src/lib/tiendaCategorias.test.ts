@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('./supabase', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: { schema: () => ({ rpc: mocks.rpc }) } }))
 
 import { leerCategoriasPublicas, categoriasPrincipales, CATEGORIAS_PRINCIPALES, cuantasEntran, filasPanelCategorias, hayMasCategorias, type CategoriaPublica } from './tiendaCategorias'
 

@@ -259,3 +259,5 @@ pnpm --filter @platform/web test:e2e tienda-dos-dominios
 - El bloque «Información de contacto visible» no se implementa.
 
 **Precarga de la ruta (MSF-1002).** `main.tsx` ejecuta `precargarRutaActual(window.location.pathname)` en hosts de tienda: descarga el chunk de la pantalla pedida en paralelo con `resolverTienda` (mejor esfuerzo; un fallo se ignora y la ruta lo reintenta al navegar).
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

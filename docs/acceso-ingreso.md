@@ -185,3 +185,5 @@ El cliente con cuenta web (F-CLI-05) ingresa y recupera su contraseña **en el d
 ## Cupo por cuenta del acceso a la tienda (MSF-1001)
 
 `publico.acceso_cliente_por_dominio` toma un cupo de 240 llamadas por minuto y cuenta de Auth; superado responde `{estado: limite}` y `consultarAcceso` lo trata como un fallo reintentable: al ingresar se cierra la sesión recién abierta (como ante cualquier fallo de verificación) y se muestra «No pudimos verificar tu acceso»; una sesión ya activa en la tienda NO se cierra. Detalle en [Revisión de seguridad de la tienda](seguridad-tienda-compra-y-cuentas.md).
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

@@ -141,3 +141,5 @@ La revisión de seguridad de la épica (tarea de cierre **T029**: autorización 
 [`seguridad-tienda-opiniones.md`](./seguridad-tienda-opiniones.md): las barreras revisadas con su prueba, los dos hallazgos
 menores corregidos (H-1: el resumen de la ficha hacía un escaneo completo del producto; H-2: el cliente del panel no validaba
 la forma de las filas) y los riesgos que quedan aceptados con su mitigación.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

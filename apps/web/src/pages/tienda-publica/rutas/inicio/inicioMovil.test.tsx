@@ -5,7 +5,7 @@ import { violacionesAxe } from '../../../../test/axe'
 import { celular } from '../../../../test/matchMedia'
 import { HOST, categorias, destacados, responder, tienda } from './apoyo'
 
-vi.mock('../../../../lib/supabase', async () => {
+vi.mock('../../../../lib/supabaseTienda', async () => {
   const { mocks: m } = await import('./apoyo')
   return { supabaseClient: { schema: () => ({ rpc: m.rpc }) } }
 })

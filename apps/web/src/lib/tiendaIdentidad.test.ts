@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('./supabase', () => ({ supabaseClient: {} }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: {} }))
 
 import {
   contrasteBlancoSobre, esColorValido, evaluarContraste, familiasACargar, formatearContraste, normalizarColor,

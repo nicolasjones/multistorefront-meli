@@ -222,3 +222,5 @@ encabezado con logo, el pie oscuro y las tarjetas con foto. En este repositorio 
 | T017 — verificación visual contra el prototipo con Playwright en dev | Nicolás / equipo de desarrollo | Cerrada con desvío (2026-11-13): se revisaron Mundo JC y San Javucho a 1440 px, Mundo JC a 1024 px y San Javucho a 390 px; no se comparó píxel a píxel ni se revisaron ficha y catálogo en móvil |
 | T018 — foto de categoría en la vista previa del panel | Producto / desarrollo | Cerrada: `vista_previa_tienda` devuelve `imagen` desde `20270305100100` |
 | Recapturas del manual de usuario | Documentador / equipo de diseño | Pendiente de `pnpm docs:capturas` |
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

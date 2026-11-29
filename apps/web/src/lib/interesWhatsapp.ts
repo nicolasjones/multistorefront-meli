@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // Interés por WhatsApp (F-CON-02, FR-004/FR-005). La lectura sale de la vista
 // `public.interes_whatsapp_por_producto` (security_invoker), que cuenta las CONSULTAS de origen WhatsApp de

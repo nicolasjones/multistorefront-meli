@@ -17,7 +17,7 @@ vi.mock('../../../lib/tiendaCuenta', async (original) => ({
   ...(await original<typeof import('../../../lib/tiendaCuenta')>()),
   sesionActivaEnTienda: mocks.sesionActivaEnTienda,
 }))
-vi.mock('../../../lib/supabase', () => ({ supabaseClient: { auth: { onAuthStateChange: mocks.onAuthStateChange }, schema: mocks.schema } }))
+vi.mock('../../../lib/supabaseTienda', () => ({ suscribirCambiosDeAuth: (callback: (evento: string) => void) => mocks.onAuthStateChange(callback)?.data?.subscription?.unsubscribe ?? (() => undefined), supabaseClient: { auth: { onAuthStateChange: mocks.onAuthStateChange }, schema: mocks.schema } }))
 
 import { BotonFavorito } from './BotonFavorito'
 

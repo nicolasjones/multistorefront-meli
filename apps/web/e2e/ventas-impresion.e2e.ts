@@ -3,7 +3,7 @@ import { randomUUID } from 'node:crypto'
 import { createRequire } from 'node:module'
 import { resolve } from 'node:path'
 import { expect, test, type Page } from '@playwright/test'
-import { altaUsuario, borrar, borrarUsuario, leer, rest, serviceKey, url } from './soporte/fixtures'
+import { altaUsuario, borrar, borrarUsuario, leer, rest, serviceKey, sql, url } from './soporte/fixtures'
 
 // Cierre de MSF-213 (SC-009, T035): factura confirmada → imprimir factura y remito → marca y reimpresión →
 // presupuesto → PDF → correo. Mide y registra la latencia de generación del PDF.
@@ -28,9 +28,13 @@ type ClientePg = { connect(): Promise<void>; query(sql: string, valores?: unknow
 const cargarClientePg = () =>
   (createRequire(resolve(process.cwd(), '../../workers/comprobantes-pdf/package.json'))('pg') as { Client: new (config: Record<string, unknown>) => ClientePg }).Client
 
+// El job de sesión del CI publica el Postgres efímero en `SUPABASE_DB_PORT` (puente) y no define `E2E_PGPORT`: el 54322 por defecto
+// es el del stack local de `pnpm dev:supabase`.
+const puertoPg = () => process.env.E2E_PGPORT ?? process.env.SUPABASE_DB_PORT ?? '54322'
+
 const datosPg = () => ({
   host: process.env.E2E_PGHOST ?? '127.0.0.1',
-  port: Number(process.env.E2E_PGPORT ?? '54322'),
+  port: Number(puertoPg()),
   database: process.env.E2E_PGDATABASE ?? 'postgres',
   user: process.env.E2E_PGUSER ?? 'postgres',
   password: process.env.E2E_PGPASSWORD ?? 'postgres',
@@ -97,7 +101,7 @@ function correrWorker(documentoId: string, ejecucionId: string, rol: RolWorker):
         SUPABASE_URL: url,
         SUPABASE_SERVICE_ROLE_KEY: serviceKey,
         PGHOST: process.env.E2E_PGHOST ?? '127.0.0.1',
-        PGPORT: process.env.E2E_PGPORT ?? '54322',
+        PGPORT: puertoPg(),
         PGDATABASE: process.env.E2E_PGDATABASE ?? 'postgres',
         PGUSER: rol.usuario,
         PGPASSWORD: rol.clave,
@@ -201,7 +205,8 @@ test.describe('Ventas · impresión de punta a punta (MSF-213, SC-009)', () => {
       usuarioId = await altaUsuario(correoAdmin)
       await rest('usuarios_organizacion', { user_id: usuarioId, organizacion_id: org.id, rol_id: 'administrador' })
       // Conexión del generador de PDF de la organización (docs/ventas-impresion.md, «Puesta en marcha»).
-      await rest('conexiones', { organizacion_id: org.id, sistema_externo: 'comprobantes-pdf', credencial_vault_id: randomUUID() })
+      // `service_role` no tiene grant sobre `conexiones` (la REST respondería 42501, MSF-966): se siembra por `sql()`; la fila se va con la organización (cascada).
+      await sql('insert into public.conexiones (organizacion_id, sistema_externo, credencial_vault_id) values ($1, $2, $3)', [org.id, 'comprobantes-pdf', randomUUID()])
       const [cliente] = await rest<{ id: string }>('clientes', {
         organizacion_id: org.id,
         nombre: nombreCliente,
@@ -267,7 +272,9 @@ test.describe('Ventas · impresión de punta a punta (MSF-213, SC-009)', () => {
           timeout: 15_000,
         })
         .toMatchObject({ destinatario: correoCliente, estado: expect.stringMatching(/^(pendiente|enviado)$/) })
-      const ordenes = await leer<{ clave: string }>(`capacidades_ejecucion?organizacion_id=eq.${org.id}&clave=like.enviar-presupuesto-correo-*&select=clave`, 'public')
+      // Excepción deliberada a «sql() no verifica»: la cola `capacidades_ejecucion` es interna (la escribe el flujo de envío y la lee el
+      // worker), ningún rol de la pantalla la ve ni tiene grant sobre ella; lo que se prueba es el efecto en la cola, no lo que ve un rol.
+      const ordenes = await sql<{ clave: string }>("select clave from public.capacidades_ejecucion where organizacion_id = $1 and clave like 'enviar-presupuesto-correo-%'", [org.id])
       expect(ordenes.length).toBeGreaterThan(0)
 
       if (conCorreoKestra) {

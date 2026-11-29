@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const optimizar = vi.hoisted(() => vi.fn())
-vi.mock('./supabase', () => ({ supabaseClient: {} }))
+vi.mock('./supabaseTienda', () => ({ supabaseClient: {} }))
 vi.mock('./optimizarImagen', () => ({ optimizarImagen: optimizar }))
 
 import { prepararImagenTienda } from './tiendaIdentidad'

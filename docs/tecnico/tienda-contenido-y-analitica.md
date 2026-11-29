@@ -168,3 +168,5 @@ Vitest + axe: `pages/empresas/tienda/paginas.test.tsx`, `analitica.test.tsx`, `r
   lectura de formularios o clics.
 - **GA4.** La «Medición mejorada» de la propiedad suma `page_view` e interacciones de formularios por su cuenta y duplica
   visitas: se desactiva en la propiedad de GA4, no desde la tienda (lo avisa la pestaña «Analítica»).
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

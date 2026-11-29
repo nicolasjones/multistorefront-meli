@@ -327,3 +327,5 @@ pnpm --filter @platform/web test:e2e tienda-whatsapp
 - **Fuera de alcance:** captcha, compra y cuentas (MSF-176/237), «Productos relacionados», y la
   adaptación móvil de las pantallas (MSF-191), que solo aporta el enlace «Contacto» del menú móvil.
   El plazo de respuesta y el bloque «Retiro y envíos» **ya están** (MSF-825/MSF-831).
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

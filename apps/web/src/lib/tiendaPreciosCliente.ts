@@ -1,4 +1,4 @@
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 import { esIdValido } from './tiendaListado'
 
 // F-CLI-07 (MSF-432): precios de la tienda según el tipo del cliente con sesión. Qué escalas ve y a qué

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { formatearCuit } from './cuit'
-import { supabaseClient } from './supabase'
+import { supabaseClient } from './supabaseTienda'
 
 // F-TDA-22 (MSF-289): información legal pública de la tienda (razón social, CUIT, dirección y enlaces).
 // La lista blanca de campos, el orden y el `null` para tienda desconocida o desactivada los resuelve la

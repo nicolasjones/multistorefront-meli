@@ -241,3 +241,5 @@ En **Canales → Empresas → Editar** completá **WhatsApp**, **Correo**, **Ins
 | **No se cambió el estado.** | No se pudo pausar o reactivar. Probá de nuevo con el botón **Reintentar**. |
 
 Por ahora las tiendas no tienen formas de envío ni carrito: no hay nada para configurar en ese sentido.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

@@ -151,3 +151,5 @@ midió con `EXPLAIN` en esta corrida; queda como seguimiento a medir con un cat�
 la tienda a mucho tráfico.
 
 > **Imágenes del listado (MSF-1002):** las dos primeras tarjetas de los resultados cargan sin diferir (la primera con `fetchpriority="high"`); las demás siguen con `loading="lazy"`.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

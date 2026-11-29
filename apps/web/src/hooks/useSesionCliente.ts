@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { supabaseClient } from '../lib/supabase'
+import { suscribirCambiosDeAuth } from '../lib/supabaseTienda'
 import { sesionActivaEnTienda } from '../lib/tiendaCuenta'
 
 // Sesión del cliente en la tienda del host (F-CLI-06, FR-020): `activa` solo si la cuenta web está activa y
@@ -68,7 +68,7 @@ export function useSesionClienteDetallada(host: string, activo = true): SesionCl
     if (intento > 0) entrada.promesa = null
     evaluar()
     // Diferido a otro turno: no se llama a Supabase desde dentro del callback de Auth (puede bloquear el cliente).
-    const { data: { subscription } } = supabaseClient.auth.onAuthStateChange((evento) => {
+    const darDeBaja = suscribirCambiosDeAuth((evento) => {
       // INITIAL_SESSION lo emite supabase-js al suscribirse: la evaluación inicial ya la hizo este mismo efecto.
       if (evento === 'INITIAL_SESSION') return
       if (evento === 'SIGNED_IN' || evento === 'SIGNED_OUT') setVersion((actual) => actual + 1)
@@ -77,7 +77,7 @@ export function useSesionClienteDetallada(host: string, activo = true): SesionCl
     })
     return () => {
       cancelada = true
-      subscription.unsubscribe()
+      darDeBaja()
       entrada.usos -= 1
       if (entrada.usos <= 0 && compartidas.get(host) === entrada) compartidas.delete(host)
     }

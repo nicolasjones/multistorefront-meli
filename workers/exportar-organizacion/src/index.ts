@@ -3,9 +3,14 @@
 // 78 (no reintentable) o 1 (falla técnica, el flow reintenta).
 import { crearPuertos } from './infra.js';
 import { ejecutarDesdeEntorno } from './exportar.js';
+import { ejecutarVencimientoDesdeEntorno } from './vencimiento.js';
 
 try {
-  const salida = await ejecutarDesdeEntorno(process.env, () => crearPuertos(process.env));
+  // MODO=vencimiento: solo purga los ZIP vencidos (flow diario exportar-organizacion-vencimiento); sin él, exporta.
+  const salida =
+    process.env.MODO === 'vencimiento'
+      ? await ejecutarVencimientoDesdeEntorno(process.env)
+      : await ejecutarDesdeEntorno(process.env, () => crearPuertos(process.env));
   if (salida.stderr) console.error(salida.stderr);
   process.exitCode = salida.codigo;
 } catch (error) {
