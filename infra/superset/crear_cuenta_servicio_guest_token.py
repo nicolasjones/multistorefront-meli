@@ -84,10 +84,11 @@ if usuario is None:
         password=password,
     )
 else:
-    # Ya existe (re-arranque del contenedor): solo se asegura el rol
-    # correcto, nunca se pisa el password de una cuenta que ya está en
-    # uso — mismo criterio que `create-admin || true` de al lado en
-    # compose.yaml, que tampoco actualiza nada de una cuenta existente.
+    # Ya existe (re-arranque del contenedor o rotación de la credencial): MSF-713, la contraseña se ALINEA con
+    # SUPERSET_GUEST_TOKEN_PASSWORD. Antes no se pisaba y rotar el secret no tenía efecto: la Edge Function
+    # `emitir-acceso-reporte` (que lleva el mismo valor) fallaba el login con 503 y todos los tableros caían. Se rota
+    # siempre los DOS lados juntos (ver docs/operar-superset.md). Además se asegura el rol correcto.
+    security_manager.reset_password(usuario.id, password)
     if role not in usuario.roles:
         usuario.roles = [role]
 

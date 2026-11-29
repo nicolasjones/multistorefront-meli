@@ -171,4 +171,31 @@ describe('ReporteEmbebido', () => {
     await expect(fetchGuestToken()).rejects.toThrow('No se pudo renovar')
     expect(alFallar).toHaveBeenCalledWith('prohibido')
   })
+
+  it('si se desmonta mientras el SDK responde, no deja un intervalo de re-chequeo colgado', async () => {
+    vi.mocked(embedDashboard).mockClear()
+    vi.mocked(supabaseClient.auth.getSession).mockResolvedValue({
+      data: { session: { access_token: 'token-de-prueba' } },
+      error: null,
+    } as never)
+    const invoke = vi.mocked(supabaseClient.functions.invoke)
+    invoke.mockReset()
+    invoke.mockResolvedValueOnce({ data: { guest_token: 'g1', dashboard_uuid: 'uuid', superset_url: 'http://superset' }, error: null } as never)
+    let desmontar: () => void = () => {}
+    const getScrollSize = vi.fn(async () => {
+      desmontar()
+      return { height: 900 }
+    })
+    vi.mocked(embedDashboard).mockResolvedValue({ getScrollSize } as never)
+    const setIntervalEspia = vi.spyOn(globalThis, 'setInterval')
+    
+    const { unmount } = render(<ReporteEmbebido reporteId="reporte-1" />)
+    desmontar = unmount
+    await waitFor(() => expect(getScrollSize).toHaveBeenCalledTimes(1))
+    await new Promise((resolver) => setTimeout(resolver, 20))
+
+    // waitFor de Testing Library también usa setInterval: se cuentan solo los de re-chequeo de alto (2 s).
+    expect(setIntervalEspia.mock.calls.filter(([, ms]) => ms === 2000)).toHaveLength(0)
+    setIntervalEspia.mockRestore()
+  })
 })

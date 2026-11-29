@@ -1,0 +1,41 @@
+-- MSF-670 (Lote L01 / MSF-865): la extensión `vector` vive en `public` y sus ~118 funciones (`l2_distance`, `vector_in`, `halfvec_*`…)
+-- no son SECURITY DEFINER pero PostgREST las publica como `/rpc/...` y `anon` las ejecuta por el EXECUTE que toda función recibe en
+-- PUBLIC. No filtran datos (hay `statement_timeout` de 3 s para anon y no leen tablas), pero son superficie innecesaria para un rol
+-- que solo debe ejecutar las RPC de acceso y de la tienda pública.
+--
+-- Decisión tomada (delegada): NO se mueve `vector` al esquema `extensions` (el advisor «extension in public» lo sugiere). Hay columnas
+-- `vector` e índices HNSW en tablas de la app y funciones con `search_path = ''` que escriben `public.vector` y operadores
+-- `OPERATOR(public.<=>)`: mover el esquema exige reescribirlas todas y un error rompe la búsqueda documental. Alternativa descartada,
+-- reabrir solo si se decide una ventana de migración. En su lugar se aplica el mismo efecto de seguridad que habría tenido moverla:
+-- `anon` (y PUBLIC) dejan de ejecutar las funciones de la extensión; `authenticated` y `service_role` las conservan, así que ningún
+-- flujo cambia (la búsqueda documental corre dentro de funciones SECURITY DEFINER del propietario).
+--
+-- Qué hace: para cada rutina que pertenece a la extensión `vector` (dependencia de tipo `e`), revoca EXECUTE a PUBLIC y `anon` y lo
+-- concede a `authenticated` y `service_role`. Si el rol que migra no es el dueño de alguna rutina (extensión creada por otro rol),
+-- esa rutina se omite con un aviso en vez de cortar la migración. Si `vector` no está instalada, no hace nada.
+-- Reaplicable: revocar lo ya revocado no cambia nada. Sin tablas ni datos.
+-- Cubierto por el pgTAP `lote108_vector_sin_execute_anon.test.sql`.
+--
+-- Reversión (migración posterior; no recomendada, vuelve a exponer las funciones a anónimos):
+--   grant execute on all functions in schema public to anon;   -- o, solo las de la extensión, repitiendo el bucle con `grant`.
+
+do $$
+declare
+  v_rutina record;
+begin
+  for v_rutina in
+    select p.oid::regprocedure::text as firma, p.prokind
+      from pg_depend d
+      join pg_extension e on e.oid = d.refobjid and d.refclassid = 'pg_extension'::regclass and e.extname = 'vector'
+      join pg_proc p on d.classid = 'pg_proc'::regclass and d.objid = p.oid
+     where d.deptype = 'e'
+  loop
+    begin
+      execute format('revoke execute on routine %s from public, anon', v_rutina.firma);
+      execute format('grant execute on routine %s to authenticated, service_role', v_rutina.firma);
+    exception when insufficient_privilege then
+      raise warning 'MSF-670: no soy dueño de %, se omite (revocar a mano con el rol dueño de la extensión vector)', v_rutina.firma;
+    end;
+  end loop;
+end;
+$$;

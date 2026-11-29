@@ -5,6 +5,9 @@ sources:
   - infra/superset/compose.estricto.yaml
   - infra/superset/superset_config.py
   - infra/superset/configurar_embebido.py
+  - infra/superset/asegurar_cuenta_admin.py
+  - infra/superset/crear_cuenta_servicio_guest_token.py
+  - infra/superset/verificar-csv-exportado.mjs
   - infra/superset/importar-dashboards.mjs
   - infra/superset/datasets-tablero.mjs
   - apps/web/src/components/ReporteEmbebido.tsx
@@ -373,6 +376,11 @@ Regresión de formato: al ser global, Ventas y Rentabilidad también salen con `
 Pruebas: `pnpm test:superset:config` (formato, BOM sobre una respuesta Flask y permiso `can_csv`) y el Vitest de
 `ReporteEmbebido` (sin acceso no se monta el tablero).
 
+Verificación asistida (MSF-761): después de descargar el CSV (pasos 1 y 2 de abajo), `pnpm superset:verificar-csv <archivo.csv>`
+comprueba por código el BOM (`EF BB BF`) y que un cliente llamado `=1+1` salga como `'=1+1`; sale con error si falta alguno o si la
+celda de control no aparece en el archivo. Reemplaza a los pasos 3 y 4, que quedan como detalle de qué se comprueba. Se probó con CSV
+sintéticos (`infra/superset/verificar-csv-exportado.test.mjs`), no contra `apache/superset:6.1.0`.
+
 Procedimiento manual de verificación (tras `pnpm dev:superset`):
 
 1. Entrar a un tablero embebido con acceso, aplicar un filtro nativo.
@@ -393,3 +401,12 @@ Pendiente de verificación manual tras el primer despliegue (los YAML se probaro
 ## Importador: la cookie de sesión también va al habilitar el embebido
 
 `resolverEmbebidos` (`infra/superset/importar-dashboards.mjs`) pedía el token CSRF pero no reenviaba la cookie de sesión que llega con él, así que Superset respondía 400 («The CSRF token is missing») al habilitar el embebido de un dashboard nuevo y los reportes quedaban sin su UUID de embebido; `importarPaquete` ya lo hacía bien. Ahora ambas llamadas reenvían la cookie. Si un reporte quedó con el slug en lugar del UUID (verificalo con `select nombre, superset_dashboard_uuid from public.reportes`), basta con volver a correr el importador.
+
+## Rotar las credenciales de Superset (MSF-713)
+
+`superset-init` alinea en cada arranque la contraseña de la cuenta administradora (`asegurar_cuenta_admin.py`) y de la cuenta de servicio de
+guest tokens (`crear_cuenta_servicio_guest_token.py`) con `SUPERSET_ADMIN_PASSWORD` y `SUPERSET_GUEST_TOKEN_PASSWORD` del `.env` del entorno.
+Antes no pisaba una cuenta existente y la rotación del secret no tenía efecto. Para rotar: cambiar el valor en el secret del entorno **y**, para
+la cuenta de servicio, en el valor `SUPERSET_GUEST_TOKEN_PASSWORD` de la Edge Function `emitir-acceso-reporte` en el mismo momento (si solo se
+cambia uno de los dos, el login falla con 503 y todos los tableros caen); luego correr `superset-init`. Si el init no puede crear la cuenta
+administradora, falla en vez de continuar. El deploy de staging y producción falla si falta `SUPERSET_URL` (antes staging omitía la importación en verde).
