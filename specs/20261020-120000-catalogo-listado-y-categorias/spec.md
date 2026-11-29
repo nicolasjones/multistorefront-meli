@@ -128,7 +128,7 @@ Como persona con acceso de lectura a Productos, quiero buscar, filtrar y ordenar
 **Acceptance Scenarios**:
 1. **Given** el catálogo, **When** se abre Productos, **Then** se ve una tabla (tarjetas en pantallas angostas) paginada en el servidor con pie «1–25 de N» y las columnas Producto (miniatura, nombre, SKU), Precio, Costo, Margen, Stock (las cuatro con «—»), Estado (Activo/Inactivo) y las acciones existentes.
 2. **Given** texto en «Buscar por nombre o SKU», **When** se escribe, **Then** la búsqueda se resuelve en el servidor, parcial, sin distinguir mayúsculas, y los comodines `%`/`_`/`\` del usuario se tratan como texto.
-3. **Given** los filtros, **Then** «Todos» e «Inactivos» funcionan; «Sin stock», «Stock bajo» y «Sin vincular a ML» se ven **deshabilitados** con la explicación «Se activa cuando llegue Stock / Mercado Libre».
+3. **Given** los filtros, **Then** «Todos» e «Inactivos» funcionan; «Sin stock», «Stock bajo» y «Sin vincular a ML» se ven **deshabilitados** (*actualización lote 105: «Stock bajo» funciona desde MSF-611 y «Sin vincular a ML» fue retirado, Mercado Libre fuera de alcance; ver `docs/catalogo.md`*) con la explicación «Se activa cuando llegue Stock / Mercado Libre».
 4. **Given** el orden por Producto (nombre), SKU o Estado, **When** se cambia, **Then** se ordena en el servidor con desempate estable.
 5. **Given** búsqueda/filtros sin resultados, **Then** aparece «No hay productos que coincidan» + «Probá con otra búsqueda o limpiá los filtros.» y «Limpiar filtros» restablece todo; catálogo vacío usa el estado vacío del kit; falla de carga usa el estado de error con «Reintentar».
 6. **Given** un usuario con solo lectura, **Then** ve el listado sin acciones de edición; con edición, además «Nuevo producto», «Editar» y Activar/Desactivar (comportamiento F-CAT-06 intacto).
@@ -181,7 +181,7 @@ Como persona con edición en Categorías, quiero organizar las categorías y sub
 - **FR-001**: El listado MUST consultar `public.v_productos_listado` con paginación, búsqueda, filtro y orden **en el servidor** (`range`/`count`); tamaño de página 25; pie «desde–hasta de N».
 - **FR-002**: Columnas del listado: Producto (miniatura de la imagen principal, nombre, SKU), Precio, Costo, Margen y Stock (cada una «—»), Estado (Activo/Inactivo) y la columna de acciones existente (Editar, Activar/Desactivar solo con edición). Visible en y Categoría las suman FR-012 y FR-022.
 - **FR-003**: La búsqueda MUST ser por nombre o SKU, parcial, sin distinguir mayúsculas, con espera de tipeo, comodines escapados y longitud acotada, respaldada por índice trigram.
-- **FR-004**: Los filtros «Todos» e «Inactivos» MUST funcionar; «Sin stock», «Stock bajo» y «Sin vincular a ML» MUST verse deshabilitados con su explicación hasta que lleguen Stock y Mercado Libre.
+- **FR-004**: Los filtros «Todos» e «Inactivos» MUST funcionar; «Sin stock», «Stock bajo» y «Sin vincular a ML» MUST verse deshabilitados con su explicación hasta que lleguen Stock y Mercado Libre. *(Actualización lote 105: «Stock bajo» funciona desde MSF-611 y «Sin vincular a ML» fue retirado porque Mercado Libre está fuera de alcance; ver `docs/catalogo.md`. La pastilla «ML» de «Visible en» también se retiró del prototipo.)*
 - **FR-005**: El orden MUST poder cambiarse por Producto, SKU y Estado, con desempate estable por `id`.
 - **FR-006**: MUST existir «Limpiar filtros» y los estados vacío («No hay productos que coincidan» / «Probá con otra búsqueda o limpiá los filtros.»), carga y error con «Reintentar», con los componentes del kit.
 - **FR-007**: `v_productos_listado` MUST ser `security_invoker`, sin costo, sin acceso de `anon`, con columnas añadibles al final (contrato para MSF-179/202). Reemplaza la consulta directa de la grilla mínima.
@@ -312,7 +312,7 @@ Leyenda: **FA** = FUERA DE ALCANCE (no genera tarea; motivo indicado).
 | Botón «Categoría: ·» (filtro) | FR-022 |
 | Chips de tienda (Todas / San Javucho / Mundo JC) | FR-013 |
 | Chips Todos / Inactivos | FR-004 |
-| Chips Sin stock / Stock bajo / Sin vincular a ML | FR-004 (visibles, deshabilitados) |
+| Chips Sin stock / Stock bajo / ~~Sin vincular a ML~~ (retirado en MSF-611) | FR-004 (histórico: visibles, deshabilitados; hoy «Stock bajo» funciona y «Sin vincular a ML» no existe) |
 | Botón «Limpiar filtros» y estado «No hay productos que coincidan» | FR-006 |
 | Pie «1–10 de N» (paginación) | FR-001 |
 | Botón «Exportar», diálogo «Exportar productos» y campos «Qué exportar», «Formato», «Columnas» | FA — MSF-202 (exportación lee `v_productos_listado`) |

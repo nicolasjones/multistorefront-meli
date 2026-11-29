@@ -5,6 +5,8 @@ sources:
   - scripts/verificar-documentacion-cambios.test.mjs
   - scripts/docs-capturas-manual.mjs
   - scripts/docs-capturas-manual.test.mjs
+  - scripts/verificar-manual-fuentes.mjs
+  - scripts/verificar-divergencia-main.mjs
   - scripts/docs-correspondencia.mjs
   - scripts/docs-correspondencia.test.mjs
   - scripts/docs-lineas.mjs
@@ -60,6 +62,16 @@ que **reutiliza el mapa que ya existe**: el `sources:` del front matter de cada 
   (o `--estricto`) convierte los avisos en `::error` y sale con 1. Desde el lote 96 el job `chequeos` de `validate.yml` lo activa en
   `pull_request` (`github.event_name == 'pull_request'`); en `push`, `workflow_dispatch` y `merge_group` sigue en aviso porque no hay un
   diff de PR que juzgar. Localmente se prueba con `DOCUMENTACION_CORRESPONDENCIA_ESTRICTA=1 pnpm docs:check`.
+- **Borrar o renombrar un doc no es documentar (lote 104, afinado en el lote 112).** Antes, `git rm docs/x.md` o `git mv` figuraban en el diff y
+  satisfacían la regla heredada y la correspondencia. Ahora solo cuentan los docs con contenido nuevo. **Límite escrito:** un renombre con un
+  solo carácter cambiado (R99) ya cuenta como doc tocado; solo el renombre idéntico (R100) se descarta, y juzgar si la edición es sustantiva
+  le toca a quien revisa el PR. Excepción, la remoción de una funcionalidad: (1) el doc borrado declaraba en su `sources:` de la base código que el
+  cambio también borra; el doc cuenta con las mismas reglas que la correspondencia (más de 40 fuentes no sirve y las fuentes amplias, como
+  `scripts` o `infra/kestra`, no cubren nada); y (2) entre el código NO trivial cambiado (sin tests, fixtures, `.md`, migraciones) hay al menos
+  tantos borrados como editados. Un borrado + una edición (50 %) pasa; borrar tests de relleno y editar código real no. Bordes que quedan a
+  propósito: se puede borrar un archivo real chico que el doc declaraba y editar otros tantos sin documentarlos (la correspondencia estricta sigue
+  exigiendo el doc de lo editado si otro doc lo declara). Límite: solo `docs/*.md` con `sources:` (leídos en el merge-base); borrar una spec no cuenta.
+  Por qué no corre en `merge_group`: ver `docs/control-ci.md`.
 - **Excepción auditable (`Docs-no-aplica`):** un cambio de código que de verdad no altera nada documentable (renombre interno, formato, una
   dependencia) lo declara con una línea `Docs-no-aplica: <motivo de 15 caracteres o más>` en el mensaje de CUALQUIER commit del PR (se mira
   `git log <base>..HEAD`). En estricto, con esa línea las anotaciones bajan a `::warning` y la salida nombra el motivo; sin ella, o con un
@@ -237,6 +249,16 @@ revisión visual lado a lado con el sistema de diseño en STG. MSF-644 se trata 
 `playwright.capturas.config.ts` remite a `docs/capturas-documentacion.md`, que ahora existe.
 
 Pendientes por el lote 94 (2026-11-26, MSF-595 y MSF-611): `docs/producto/img/consultas/` (filtro y selector de estados configurados, aclaración de «Nuevas») y las capturas del listado de productos (chip «Stock bajo», sin «Sin vincular a ML»).
+
+Lote 105 (2026-11-29, MSF-944 historia 2, decisiones delegadas de MSF-616, MSF-619, MSF-611 y MSF-720): nueva sección «Supresión a pedido del titular» en `docs/consultas.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`), decisiones delegadas en `docs/decisiones-2026-11-17.md` y `docs/sistema-de-diseno.md`; el prototipo `Productos` ya no dibuja el chip «Sin vincular a ML». Sin capturas nuevas (no hay pantalla nueva).
+
+## Vínculo manual de usuario ↔ pantallas y gate de integración a `main` (lote 107: MSF-643, MSF-877, MSF-590, MSF-858)
+
+- **Guarda `node scripts/verificar-manual-fuentes.mjs`** (también `pnpm manual:fuentes`; corre dentro de `pnpm docs:check` en `validate.yml`, y su test en `pnpm test:docs:check`). Falla si una página de `docs/producto/` (salvo `README.md` y `glosario.md`, estáticas) no declara `owner`, tiene `sources` vacío, cita una fuente inexistente o una raíz amplia (`specs`, `apps/web/src`, `supabase/migrations`), o no tiene ninguna fuente bajo `apps/web/src/` (la pantalla). Una página sin pantalla en esta rama lo declara con `sin_pantalla: <motivo>` en el front matter (hoy: `operacion-copias-y-documentacion`, que no tiene pantallas, y `ventas-cierre-caja`, cuyo código solo existe en `epic/MSF-193-ventas-mejoras`; esta última lleva además un aviso visible para quien lee el manual). La segunda mitad es de no retroceso: toda carpeta de `apps/web/src/pages` debe estar cubierta por una página o figurar con motivo en `scripts/manual-pantallas-exentas.txt` (11 entradas hoy, sin página de manual todavía).
+- **MSF-643 (total):** `catalogo-productividad.md` tenía `sources: [specs]` (todo el repo); ahora cita su spec y los componentes de Productos. Las 73 páginas del manual con pantalla quedan vinculadas (más `README` y `glosario`, estáticas a propósito) y la guarda impide volver atrás.
+- **Estado de MSF-877 (PARCIAL), por hijo:** MSF-643 total (esta guarda). MSF-646 total y verificado en el repo: existen `pnpm docs:capturas`, `pnpm demo:dataset`, `apps/web/e2e/capturas/*.capturas.ts`, `apps/web/playwright.capturas.config.ts` y `docs/dataset-demo.md`. MSF-644 cubierto por la regla de proceso de `CLAUDE.md` y el aviso de `verificar-documentacion-cambios.mjs` (PR #1226, no de este lote). MSF-862 **parcial**: hoy `docs-check` pasa y `mkdocs build --strict` construye sin errores (solo avisos informativos de enlaces a páginas excluidas y tres anclas), pero siguen las páginas con deriva de `docs-drift` (se contrastan una por una con el código en el PR a `main`, no se pueden «arreglar» sin criterio de quién es dueño de qué: decisión de Nicolás). MSF-570 **parcial**: spec, viewport y guía listos, imágenes sin generar.
+- **MSF-570 (parcial):** `pnpm pantallas:capturar` acepta `PANTALLAS_VIEWPORTS=320,768,1440` (archivos con sufijo `-<ancho>`). Las imágenes de «Rentabilidad · Comparativo» siguen **pendientes de generar** (`pnpm docs:capturas 40-catalogo-tiendas`): necesitan el stack con el dataset demo, que este entorno no tiene levantado; la revisión lado a lado en STG es de Nicolás. No se inventó ninguna imagen.
+- **MSF-590 y MSF-858:** guía y plan en [Integración dokploy → main](integracion-dokploy-main.md) y medición con `node scripts/verificar-divergencia-main.mjs` (solo lectura). **Decisión tomada (delegada):** `dokploy` es la única fuente de verdad de código y documentación; `main` solo recibe `dokploy` por el PR de Release; alternativa descartada: editar `docs/` directo en `main` o forzar la alineación con `-s ours`. Medición del 2026-11-29 (cifra de esa fecha; dokploy avanza con cada merge): `16 4859` y 20 conflictos, todos de documentación o workflow. El PR a `main` no se abre desde acá.
 
 ## Ramas `main` y `dokploy`: estado y reconciliación de la documentación (MSF-590)
 

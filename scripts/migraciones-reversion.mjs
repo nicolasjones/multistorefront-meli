@@ -6,8 +6,8 @@
 // DELETE FROM sin WHERE (borrado masivo). Sigue sin flaguearse DROP CONSTRAINT (ver arriba).
 //
 // LÍMITES (a propósito, es un gate barato y no un parser de SQL). NO detecta: SQL dinámico con `execute`;
-// `DROP TYPE/VIEW/POLICY/INDEX/TRIGGER/ROLE/EXTENSION/OWNED`; `ALTER TABLE t DROP c` sin la palabra
-// COLUMN; `UPDATE` sin `WHERE`; `REVOKE`; tampoco modela `standard_conforming_strings = off` (con ese ajuste `'\\'`
+// `DROP VIEW/POLICY/INDEX/TRIGGER/ROLE/EXTENSION/OWNED`; SQL dinámico armado con `||` o con una variable
+// (solo se revisa el literal pegado a `EXECUTE`/`EXECUTE (`/`EXECUTE format(`, con cualquier blanco en medio); `UPDATE` sin `WHERE`; `REVOKE`; tampoco modela `standard_conforming_strings = off` (con ese ajuste `'\\'`
 // escapa la comilla en literales comunes y el tokenizador los leería mal); un `$tag$` mal cerrado se lee como texto común; los dollar-quotes anidados más allá de 100 niveles se tratan
 // como código plano (sus `drop` cuentan); `$a$a$ drop table t; $a$` se marca destructivo aunque en PG es un
 // string (falso positivo conservador, hay que declarar la reversión); un cuerpo `$$…$$` que
@@ -18,8 +18,58 @@
 // o «ninguna» / «ninguno» / «n/a» / «no aplica» tras `Reversión:` tampoco vale; las 750 migraciones históricas usan formatos muy distintos («Camino de reversión»,
 // «Reversión (en migración posterior)», …), por eso no se exige que la línea EMPIECE con «Reversión:».
 // No se valida que haya pasos ni que sean correctos.
-const DESTRUCTIVE = /\bDROP\s+(?:TABLE|COLUMN|SCHEMA|FUNCTION)\b|\bTRUNCATE\b/i;
+// Lote 104 (MSF-688): también DROP SEQUENCE/TYPE/DOMAIN/DATABASE/MATERIALIZED VIEW, `ALTER TABLE t DROP c` (sin la palabra
+// COLUMN: Postgres la admite y borra la columna igual), `DELETE FROM t` con una condición tautológica (`WHERE true`, `1=1`, `(true)`, `true and true`, `x or true`, aun con
+// `returning`) y el SQL dinámico escrito como literal justo después de `EXECUTE` o `EXECUTE format(`. Medido contra las
+// 836 migraciones históricas: ninguna cae en estas reglas nuevas (no hay deuda que inventariar).
+const DESTRUCTIVE = /\bDROP\s+(?:TABLE|COLUMN|SCHEMA|FUNCTION|SEQUENCE|TYPE|DOMAIN|DATABASE|MATERIALIZED\s+VIEW)\b|\bTRUNCATE\b/i;
 const DELETE_SIN_WHERE = /\bDELETE\s+FROM\b[^;]*(?:;|$)/gi;
+const ALTER_TABLE = /\bALTER\s+TABLE\b[^;]*(?:;|$)/gi;
+// Tras el nombre de la tabla, una acción `DROP x` que no sea CONSTRAINT: la primera (`ALTER TABLE t DROP c`) o una
+// posterior (`..., DROP c`). `ALTER COLUMN c DROP DEFAULT/NOT NULL` no coincide (el DROP no abre la acción).
+const ALTER_TABLE_DROP = /^\s*ALTER\s+TABLE\s+(?:ONLY\s+)?(?:IF\s+EXISTS\s+)?(?:"[^"]*"|[^\s",]+)(?:\s*\.\s*(?:"[^"]*"|[^\s",]+))?\s*(?:\*\s*)?(.*)$/is;
+const ACCION_DROP = /(?:^\s*|,\s*)DROP\s+(?!CONSTRAINT\b)/i;
+// Lo que precede a un literal de SQL dinámico: `EXECUTE 'x'`, `EXECUTE E'x'`, `EXECUTE ('x')`, `EXECUTE format('x'`, `EXECUTE (format((E'x'`.
+// Se evalúa sobre la cola del texto ejecutable con cada tanda de blancos colapsada a UN espacio (ver `colaCompacta`), así
+// que cualquier cantidad de blancos entre `EXECUTE` y el literal no cuenta y el regex es acotado (a lo sumo 40 caracteres).
+const EXECUTE_LITERAL = /\bEXECUTE (?:\( ?)*(?:format ?\( ?(?:\( ?)*)?E?$/i;
+const COLA_MAXIMA = 40;
+function colaCompacta(ejecutable) {
+  const cola = [];
+  let k = ejecutable.length - 1;
+  while (k >= 0 && cola.length < COLA_MAXIMA) {
+    if (/\s/.test(ejecutable[k])) {
+      while (k >= 0 && /\s/.test(ejecutable[k])) k -= 1;
+      cola.push(' ');
+    } else { cola.push(ejecutable[k]); k -= 1; }
+  }
+  return cola.reverse().join('');
+}
+
+// DELETE con una condición tautológica (`WHERE true`, `not false`, igualdad de lados idénticos, `(true)`, `true and true`, `id=1 or true`, `returning *` después): borra todo
+// igual que sin WHERE. Sin regex con cuantificadores anidados (tiempo lineal): se aplanan paréntesis y blancos, se corta en
+// RETURNING y se parte en ramas por `or`; una rama formada solo por átomos tautológicos (ver `atomoTautologico`) unidos con `and` hace tautológica a toda la condición.
+// NO detecta (límite, falsos negativos): `id is not null`, comparaciones como `1<2` o `a<=a`, `a==a`, `1=1.0`, `not not true`, `true is true`,
+// funciones o subconsultas siempre verdaderas, `1=1 and id is not null` (la rama mezcla un átomo no tautológico); una condición real que borra todo igual no se puede decidir sin parser.
+// Aproximación conservadora: `a and (b or true)` se aplana a las ramas `a and b` y `true` y se marca (falso positivo: declará la reversión).
+const ATOMOS_TAUTOLOGICOS = new Set(['true', 'not false']);
+// Átomo tautológico: `true`, `not false`, o una igualdad con ambos lados idénticos (`1=1`, `2=2`, `id=id`, `''=''`), con o sin casts `::tipo`.
+// Los casts se quitan antes de comparar, así que `1::int=1::text` también se marca (conservador: en Postgres ni compila; declará la reversión).
+// Se parte por `=` a mano (sin backreferences: tiempo lineal).
+function atomoTautologico(atomo) {
+  const a = atomo.trim().replace(/::\w+/g, '');
+  if (ATOMOS_TAUTOLOGICOS.has(a)) return true;
+  const lados = a.split('=');
+  return lados.length === 2 && lados[0] !== '' && lados[0] === lados[1];
+}
+function condicionTautologica(sentencia) {
+  const w = sentencia.search(/\bWHERE\b/i);
+  if (w === -1) return false;
+  let cond = sentencia.slice(w + 5).replace(/[()\s;]+/g, ' ').trim().toLowerCase().replaceAll(' = ', '=').replaceAll(' =', '=').replaceAll('= ', '=');
+  const r = cond.search(/(?:^| )returning(?: |$)/);
+  if (r !== -1) cond = cond.slice(0, r);
+  return cond.split(' or ').some((rama) => rama.split(' and ').every(atomoTautologico));
+}
 const MARKER_LINEA = /\brevers(?:ión|ion)(?![\p{L}\d_])/iu;
 const MARKER_NEGADO = /\b(?:sin|no\s+hay|ningun[oa])\s+(?:camino\s+de\s+)?revers/iu;
 // `-- Reversión: ninguna` / `n/a` / `no aplica` / vacío declaran que NO hay reversión: no cuentan.
@@ -71,14 +121,14 @@ function siguienteTag(mapa, tag, desde) {
 const PROFUNDIDAD_MAXIMA = 100;
 
 export function separar(sql) {
-  const salida = { ejecutable: [], comentarios: [] };
+  const salida = { ejecutable: [], comentarios: [], dinamicos: [] };
   recorrer(sql, 0, sql.length, indexarTags(sql), salida, 0);
-  return { ejecutable: salida.ejecutable.join(''), comentarios: salida.comentarios };
+  return { ejecutable: salida.ejecutable.join(''), comentarios: salida.comentarios, dinamicos: salida.dinamicos };
 }
 
 // Tokeniza `sql[desde, hasta)`; los offsets son del texto completo, así el índice de tags se comparte.
 function recorrer(sql, desde, hasta, mapa, salida, profundidad) {
-  const { ejecutable, comentarios } = salida;
+  const { ejecutable, comentarios, dinamicos } = salida;
   let i = desde;
   while (i < hasta) {
     const c = sql[i];
@@ -113,6 +163,8 @@ function recorrer(sql, desde, hasta, mapa, salida, profundidad) {
         }
         j += 1;
       }
+      // Literal que sigue a `EXECUTE` / `EXECUTE format(`: SQL dinámico, se guarda para revisarlo como código.
+      if (c === "'" && EXECUTE_LITERAL.test(colaCompacta(ejecutable))) dinamicos.push(sql.slice(i + 1, Math.min(j, hasta)));
       ejecutable.push(`${c}${c}`);
       i = j + 1;
     } else if (c === '$' && !esCaracterDeIdentificador(i > desde ? sql[i - 1] : undefined)) {
@@ -137,10 +189,15 @@ function recorrer(sql, desde, hasta, mapa, salida, profundidad) {
   }
 }
 
+function textoDestructivo(texto) {
+  if (DESTRUCTIVE.test(texto)) return true;
+  if ((texto.match(DELETE_SIN_WHERE) ?? []).some((sentencia) => !/\bWHERE\b/i.test(sentencia) || condicionTautologica(sentencia))) return true;
+  return (texto.match(ALTER_TABLE) ?? []).some((sentencia) => ACCION_DROP.test(sentencia.match(ALTER_TABLE_DROP)?.[1] ?? ''));
+}
+
 export function esDestructiva(sql) {
-  const { ejecutable } = separar(sql);
-  if (DESTRUCTIVE.test(ejecutable)) return true;
-  return (ejecutable.match(DELETE_SIN_WHERE) ?? []).some((sentencia) => !/\bWHERE\b/i.test(sentencia));
+  const { ejecutable, dinamicos } = separar(sql);
+  return textoDestructivo(ejecutable) || dinamicos.some(textoDestructivo);
 }
 
 export function tieneReversion(sql) {

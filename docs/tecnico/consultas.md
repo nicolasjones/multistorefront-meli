@@ -149,9 +149,9 @@ Contrato completo: `specs/20261023-120000-consultas-bandeja-y-aviso/contracts/co
 | `public.contar_consultas_nuevas(p_empresa_id uuid default null)` | Contador de nuevas para el menú; respeta RLS. |
 | `public.responsables_consultas(p_empresa_id uuid)` | Personas asignables a consultas de una empresa. |
 | `public.consultas_bandeja` (vista `security_invoker`) | Filas de la bandeja con empresa, producto, responsable y nota; la paginación, la búsqueda y los filtros los arma el cliente sobre PostgREST. |
-| `public.guardar_correo_avisos_consultas(p_empresa_id, p_correo, p_updated_at default null)` | Exige `empresas = edicion`; valida formato; `null` vuelve a usar `dominio.empresas.correo`; bloqueo optimista (`40001`); evento de actividad. |
+| `public.guardar_correo_avisos_consultas(p_empresa_id, p_correo, p_updated_at default null)` | Exige `empresas = edicion`; valida formato; `null` vuelve a usar `dominio.empresas.correo`; bloqueo optimista («conflicto de edición»); evento de actividad. |
 
-Errores que traduce la UI: `40001` conflicto de edición, `42501` sin permiso, `22023` dato inválido. Fuente:
+Errores que traduce la UI: «conflicto de edición», `42501` sin permiso, `22023` dato inválido. Fuente:
 `apps/web/src/lib/consultas.ts` y las migraciones `20261205100200`, `20261205100300` y
 `20261205100500`.
 
@@ -464,8 +464,11 @@ Las variables de la Edge Function retirada (`AVISOS_CONSULTAS_TOKEN` y el barrid
 
 ## Retención
 
-No hay política definida para las consultas ni para los datos personales que traen (decisión abierta de la
-spec). Esta entrega **no borra ni expira nada**. Cuando se defina, será una spec aparte.
+Las consultas se **anonimizan a los 24 meses sin actividad** (`private.anonimizar_consultas_antiguas`, flow mensual de Kestra) y el equipo
+técnico puede **suprimir a pedido del titular** (`private.suprimir_titular_tienda`, MSF-944 historia 2, lote 105): anonimiza sus consultas, borra los ítems de
+sus pedidos, vacía la nota de sus presupuestos de la tienda y limpia las copias de sus avisos. Detalle, límites y reversión en
+[Consultas](../consultas.md#retencion) y [Supresión a pedido del titular](../consultas.md#supresion-a-pedido-del-titular). Pruebas: pgTAP
+`anonimizar_consultas_antiguas.test.sql` y `suprimir_titular_tienda.test.sql`.
 
 Los intereses por WhatsApp (MSF-130) **no guardan datos personales**, pero sus filas tampoco tienen política
 de vencimiento: cada toque queda para siempre hasta que se defina la retención.

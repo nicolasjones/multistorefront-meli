@@ -185,11 +185,11 @@ select pg_temp.como('e1000000-0000-0000-0000-000000000003');
 select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'r1')), '42501', null,
   'la consulta (lectura) no puede avisar por WhatsApp');
 select pg_temp.como('e1000000-0000-0000-0000-000000000002');
-select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'anulada')), '55000', null,
-  'una reparación anulada no se avisa (55000)');
-select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'otra_tienda')), 'P0002', null,
+select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'anulada')), 'PT409', null,
+  'una reparación anulada no se avisa (PT409)');
+select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'otra_tienda')), 'PT404', null,
   'una reparación de una tienda no accesible no existe para el operador');
-select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'dos')), 'P0002', null,
+select throws_ok(format($$select public.avisar_cliente_whatsapp(%L)$$, (select id from reps where clave = 'dos')), 'PT404', null,
   'una reparación de otra organización no existe');
 select throws_ok(format($$select public.avisar_cliente_whatsapp(%L, %L)$$, (select id from reps where clave = 'r1'), (select estado_dos from datos)), '22023', null,
   'un estado de otra organización no existe');

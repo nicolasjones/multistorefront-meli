@@ -140,9 +140,9 @@ select is((select ultimo_error_sanitizado from public.api_entregas where id = 'c
 select ok((select proximo_intento_en <= now() from public.api_entregas where id = 'c4000000-0000-0000-0000-000000000020'), 'lista para enviarse ya');
 
 set local role authenticated;
-select throws_ok($$select public.reintentar_entrega_api('c4000000-0000-0000-0000-000000000020')$$, 'P0002', 'La entrega no existe o no está agotada',
+select throws_ok($$select public.reintentar_entrega_api('c4000000-0000-0000-0000-000000000020')$$, 'PT409', 'La entrega no está agotada: ya volvió a la cola o se entregó',
   'una entrega que ya no está agotada no se puede reintentar');
-select throws_ok($$select public.reintentar_entrega_api('c4000000-0000-0000-0000-0000000000ff')$$, 'P0002', 'La entrega no existe o no está agotada',
+select throws_ok($$select public.reintentar_entrega_api('c4000000-0000-0000-0000-0000000000ff')$$, 'PT404', 'La entrega no existe',
   'una entrega inexistente tampoco');
 reset role;
 
@@ -152,7 +152,7 @@ update public.api_entregas set estado = 'agotada', intentos = 5 where id = 'c400
 select set_config('request.jwt.claims',
   json_build_object('sub', 'f4000000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
 set local role authenticated;
-select throws_ok($$select public.reintentar_entrega_api('c4000000-0000-0000-0000-000000000020')$$, 'P0002', 'La entrega no existe o no está agotada',
+select throws_ok($$select public.reintentar_entrega_api('c4000000-0000-0000-0000-000000000020')$$, 'PT404', 'La entrega no existe',
   'el Administrador de otra organización no ve ni reintenta la entrega');
 reset role;
 

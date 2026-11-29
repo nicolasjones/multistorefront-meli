@@ -128,7 +128,7 @@ select public.anular_reparacion((select id from reps where clave = 'r3'), 'Clien
 select is(pg_temp.pendientes('r3'), 0, 'una reparación anulada no cuenta como pendiente');
 select throws_ok(
   $$select public.agregar_item_reparacion((select id from reps where clave = 'r3'), 'repuesto', '', 'b1000000-0000-0000-0000-000000000001', 1, 50, null, true)$$,
-  '55000', null, 'en una reparación anulada no se deja nada pendiente');
+  'PT409', null, 'en una reparación anulada no se deja nada pendiente');
 
 -- Entregada: no cuenta.
 reset role;
@@ -149,7 +149,7 @@ select throws_ok(
 select pg_temp.como('e2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.agregar_item_reparacion((select id from reps where clave = 'r1'), 'repuesto', '', 'b1000000-0000-0000-0000-000000000001', 1, 50, null, true)$$,
-  'P0002', null, 'otra organización no ve la reparación');
+  'PT404', null, 'otra organización no ve la reparación');
 select is(jsonb_array_length(public.listar_reparaciones(null, 'mes', null, null, 1, 200)->'filas'), 0, 'la otra organización no ve el listado');
 reset role;
 set local role anon;

@@ -84,11 +84,23 @@ test('detecta imports estáticos, dinámicos y de efectos laterales no cubiertos
 });
 
 // Un path mal escrito (p. ej. una migración con otra versión) no falla ningún guard y la capacidad deja de copiar ese archivo.
+// Lote 111 (seguimiento del lote 55/56): además de `..` con barra, se rechazan el separador de Windows (`..\\x`, `a\\b`) y el
+// porcentaje (`%2e%2e/x`, `%5c`): `new URL` decodifica algunos de esos casos y la ruta saldría de la raíz sin que `existsSync` lo note.
+export const rutaFueraDeLaRaiz = (ruta) =>
+  ruta.split(/[\\/]/).includes('..') || ruta.startsWith('/') || ruta.startsWith('\\') || ruta.includes('%') || /^[a-z][a-z0-9+.-]*:/i.test(ruta);
+
+test('el chequeo de rutas rechaza las formas de escapar de la raíz', () => {
+  for (const mala of ['../x', 'a/../x', '..\\x', 'a\\..\\x', '%2e%2e/x', 'a/%2E%2E/x', 'a%5cb', '/etc/passwd', '\\x', 'file:x', 'http://x/y'])
+    assert.equal(rutaFueraDeLaRaiz(mala), true, mala);
+  for (const buena of ['supabase/functions/_shared/fetch-ia.ts', 'apps/web/src/', 'a..b/c', 'workers/exportar-organizacion'])
+    assert.equal(rutaFueraDeLaRaiz(buena), false, buena);
+});
+
 test('todo path del catálogo real existe en el repo (archivo o directorio)', () => {
   const catalogo = JSON.parse(leerDelRepo('template-capabilities.json'));
   // Las rutas son relativas a la raíz del repo: sin `..`, sin barra inicial y sin esquema (`file:`, `http:`), para que
   // `new URL(ruta, RAIZ)` nunca resuelva fuera del repo.
-  const fueraDeLaRaiz = (ruta) => ruta.split('/').includes('..') || ruta.startsWith('/') || /^[a-z][a-z0-9+.-]*:/i.test(ruta);
+  const fueraDeLaRaiz = rutaFueraDeLaRaiz;
   const invalidas = catalogo.capabilities.flatMap((capacidad) =>
     capacidad.paths.filter(fueraDeLaRaiz).map((ruta) => `${capacidad.id}: ${ruta}`));
   assert.deepEqual(invalidas, []);

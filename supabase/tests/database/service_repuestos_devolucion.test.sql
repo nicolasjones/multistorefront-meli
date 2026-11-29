@@ -1,5 +1,5 @@
 -- F-SVC-11 (MSF-402, épica MSF-217): devolución de repuestos al quitar un ítem (SC-004).
--- Cubre: devolución al depósito original (FR-020), idempotencia (FR-021: segundo intento P0002 e índice único de
+-- Cubre: devolución al depósito original (FR-020), idempotencia (FR-021: segundo intento PT404 e índice único de
 -- `referencia`), pendientes / libres / mano de obra sin movimiento (FR-024), devolución a un depósito hoy inactivo
 -- (FR-026), gate por rol, `anon` y aislamiento entre organizaciones.
 begin;
@@ -129,7 +129,7 @@ select is(
 -- ============================================================================
 
 select throws_ok($$select public.quitar_item_reparacion((select id from items where clave = 'principal'))$$,
-  'P0002', null, 'el segundo intento sobre el mismo ítem es P0002');
+  'PT404', null, 'el segundo intento sobre el mismo ítem es PT404');
 select is((select cantidad from dominio.existencias where producto_id = 'b1000000-0000-0000-0000-000000000001'), 7,
   'el segundo intento no devuelve de nuevo');
 reset role;
@@ -180,7 +180,7 @@ select throws_ok($$select public.quitar_item_reparacion((select id from items wh
   '42501', null, 'depósito (ninguno) no quita ítems');
 select pg_temp.como('e2000000-0000-0000-0000-000000000001');
 select throws_ok($$select public.quitar_item_reparacion((select id from items where clave = 'r2'))$$,
-  'P0002', null, 'otra organización no ve el ítem');
+  'PT404', null, 'otra organización no ve el ítem');
 reset role;
 set local role anon;
 select throws_ok($$select public.quitar_item_reparacion(gen_random_uuid())$$,
