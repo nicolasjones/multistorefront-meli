@@ -121,8 +121,8 @@ authenticated`. Las de preferencias son `security invoker`; la RLS sigue siendo 
 | `public.listar_preferencias_aviso()` | `(tipo, nombre, activo)[]` de los tipos con `private.nivel_seccion(seccion)` en `lectura` o `edicion`; sin fila = `activo = true` | — |
 | `public.guardar_preferencia_aviso(p_tipo text, p_activo boolean)` | `(tipo, activo)`; hace upsert de la fila del usuario actual | `22023` tipo desconocido o `p_activo` nulo; `42501` tipo de una sección sin acceso |
 | `public.crear_estado_consulta(p_nombre text)` | `(id, nombre, activo, orden)`; el nuevo estado queda al final (`max(orden)+1`) | `42501` sin permiso; `23514` nombre vacío; `23505` repetido |
-| `public.renombrar_estado_consulta(p_id uuid, p_nombre text)` | `(id, nombre)` de la organización | `42501`, `23514`, `23505`, `P0002` inexistente |
-| `public.cambiar_estado_estado_consulta(p_id uuid, p_activo boolean)` | `(id, activo)`; no borra | `42501`, `P0002` |
+| `public.renombrar_estado_consulta(p_id uuid, p_nombre text)` | `(id, nombre)` de la organización | `42501`, `23514`, `23505`, «no existe» (códigos en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)) |
+| `public.cambiar_estado_estado_consulta(p_id uuid, p_activo boolean)` | `(id, activo)`; no borra | `42501`, «no existe» |
 
 El nombre se normaliza con `btrim` en un trigger y se compara con `lower(btrim(nombre))` en un índice único
 por organización: un duplicado que solo cambia mayúsculas o espacios se rechaza. El orden se calcula sin

@@ -103,6 +103,59 @@ describe('verificar-documentacion-cambios', () => {
       const r = await comprobar('remocion-ajena', {}, { base, antes: borrar('docs/ajeno.md', 'scripts/a.mjs') });
       assert.equal(r.status, 1, r.stdout + r.stderr);
     });
+    it('rechaza borrar tests de relleno con el doc y editar código real sin documentarlo', async () => {
+      const base = { 'docs/viejo.md': docDe('scripts/a.test.mjs'), 'scripts/a.test.mjs': 'v', 'scripts/b.test.mjs': 'v', 'scripts/real.mjs': 'v' };
+      const r = await comprobar('remocion-relleno', { 'scripts/real.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/a.test.mjs', 'scripts/b.test.mjs') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+    it('borde residual declarado: borrar un archivo real chico del doc y editar otros tantos sin documentarlos pasa', async () => {
+      const base = { 'docs/viejo.md': docDe('scripts/chico.mjs'), 'scripts/chico.mjs': 'v', 'scripts/uno.mjs': 'v', 'scripts/dos.mjs': 'v' };
+      const r = await comprobar('remocion-borde', { 'scripts/uno.mjs': 'v2', 'scripts/dos.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/chico.mjs') });
+      // 1 borrado < 2 editados: falla. Con tantos borrados como ediciones, pasa (documentado en documentacion-cambios.md).
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      const igual = await comprobar('remocion-borde-igual', { 'scripts/uno.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/chico.mjs') });
+      assert.equal(igual.status, 0, igual.stdout + igual.stderr);
+    });
+    it('acepta una remoción legítima con un borrado y una edición (50 %)', async () => {
+      const base = { 'docs/viejo.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v', 'scripts/router.mjs': 'v' };
+      const r = await comprobar('remocion-50', { 'scripts/router.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    });
+    it('un doc con fuentes amplias (scripts) no justifica borrar cualquier código', async () => {
+      const base = { 'docs/amplio.md': docDe('scripts'), 'scripts/a.mjs': 'v' };
+      const r = await comprobar('remocion-amplia', {}, { base, antes: borrar('docs/amplio.md', 'scripts/a.mjs') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+    it('una spec borrada (fuera de docs/*.md) no justifica una remoción aunque declare sources', async () => {
+      const base = { 'specs/viejo.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v' };
+      const r = await comprobar('remocion-spec', {}, { base, antes: borrar('specs/viejo.md', 'scripts/a.mjs') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+    it('lee los sources del doc borrado en el merge-base, no en la punta de la base', async () => {
+      const cwd = path.join(dir, 'remocion-merge-base');
+      await mkdir(cwd, { recursive: true });
+      git(cwd, 'init', '-q', '-b', 'main');
+      await mkdir(path.join(cwd, 'docs'), { recursive: true });
+      await mkdir(path.join(cwd, 'scripts'), { recursive: true });
+      await writeFile(path.join(cwd, 'docs/viejo.md'), docDe('scripts/a.mjs'));
+      await writeFile(path.join(cwd, 'scripts/a.mjs'), 'v');
+      git(cwd, 'add', '.'); git(cwd, 'commit', '-q', '-m', 'base');
+      git(cwd, 'checkout', '-q', '-b', 'rama');
+      git(cwd, 'rm', '-q', 'docs/viejo.md', 'scripts/a.mjs'); git(cwd, 'commit', '-q', '-m', 'quita la funcionalidad');
+      git(cwd, 'checkout', '-q', 'main');
+      await writeFile(path.join(cwd, 'docs/viejo.md'), docDe('scripts/otra.mjs')); // la punta de la base cambió los sources
+      git(cwd, 'add', '.'); git(cwd, 'commit', '-q', '-m', 'main avanza');
+      git(cwd, 'checkout', '-q', 'rama');
+      const env = { ...process.env, DOCUMENTATION_CHECK_BASE: 'main' };
+      delete env.GITHUB_BASE_REF;
+      const r = spawnSync('node', [script], { cwd, env, encoding: 'utf8' });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    });
+    it('un renombre con un carácter cambiado (R99) cuenta como doc tocado: límite escrito', async () => {
+      const larga = 'contenido largo del doc\n'.repeat(20);
+      const r = await comprobar('doc-r99', ['scripts/a.mjs'], { base: { 'docs/viejo.md': larga }, antes: async (cwd) => { git(cwd, 'mv', 'docs/viejo.md', 'docs/nuevo.md'); await writeFile(path.join(cwd, 'docs/nuevo.md'), larga + '.'); } });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    });
     it('rechaza una remoción donde el código borrado es minoría', async () => {
       const base = { 'docs/viejo.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v', 'scripts/b.mjs': 'v', 'scripts/c.mjs': 'v' };
       const r = await comprobar('remocion-minoria', { 'scripts/b.mjs': 'v2', 'scripts/c.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });

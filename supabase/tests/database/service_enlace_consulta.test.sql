@@ -138,11 +138,11 @@ select throws_ok(format($$select public.obtener_enlace_consulta(%L)$$, (select i
   '42501', null, 'un rol de consulta no genera el enlace');
 select pg_temp.como('e1000000-0000-0000-0000-000000000002');
 select throws_ok(format($$select public.obtener_enlace_consulta(%L)$$, (select id from rg where clave = 'tienda_b')),
-  'P0002', null, 'una tienda inaccesible no genera el enlace y responde igual que una reparación inexistente');
-select throws_ok($$select public.obtener_enlace_consulta(gen_random_uuid())$$, 'P0002', null, 'una reparación inexistente es P0002');
+  'PT404', null, 'una tienda inaccesible no genera el enlace y responde igual que una reparación inexistente');
+select throws_ok($$select public.obtener_enlace_consulta(gen_random_uuid())$$, 'PT404', null, 'una reparación inexistente es PT404');
 select pg_temp.como('e2000000-0000-0000-0000-000000000001');
 select throws_ok(format($$select public.obtener_enlace_consulta(%L)$$, (select id from rg where clave = 'a')),
-  'P0002', null, 'una reparación de otra organización es P0002');
+  'PT404', null, 'una reparación de otra organización es PT404');
 
 select pg_temp.como('e1000000-0000-0000-0000-000000000001');
 select throws_ok($$select token from dominio.reparacion_enlaces_consulta$$, '42501', null,

@@ -46,18 +46,29 @@ function colaCompacta(ejecutable) {
   return cola.reverse().join('');
 }
 
-// DELETE con una condición tautológica (`WHERE true`, `1=1`, `(true)`, `true and true`, `id=1 or true`, `returning *` después): borra todo
+// DELETE con una condición tautológica (`WHERE true`, `not false`, igualdad de lados idénticos, `(true)`, `true and true`, `id=1 or true`, `returning *` después): borra todo
 // igual que sin WHERE. Sin regex con cuantificadores anidados (tiempo lineal): se aplanan paréntesis y blancos, se corta en
-// RETURNING y se parte en ramas por `or`; una rama formada solo por átomos tautológicos unidos con `and` hace tautológica a toda la condición.
+// RETURNING y se parte en ramas por `or`; una rama formada solo por átomos tautológicos (ver `atomoTautologico`) unidos con `and` hace tautológica a toda la condición.
+// NO detecta (límite, falsos negativos): `id is not null`, comparaciones como `1<2` o `a<=a`, `a==a`, `1=1.0`, `not not true`, `true is true`,
+// funciones o subconsultas siempre verdaderas, `1=1 and id is not null` (la rama mezcla un átomo no tautológico); una condición real que borra todo igual no se puede decidir sin parser.
 // Aproximación conservadora: `a and (b or true)` se aplana a las ramas `a and b` y `true` y se marca (falso positivo: declará la reversión).
-const ATOMOS_TAUTOLOGICOS = new Set(['true', '1=1', "''=''", 'not false']);
+const ATOMOS_TAUTOLOGICOS = new Set(['true', 'not false']);
+// Átomo tautológico: `true`, `not false`, o una igualdad con ambos lados idénticos (`1=1`, `2=2`, `id=id`, `''=''`), con o sin casts `::tipo`.
+// Los casts se quitan antes de comparar, así que `1::int=1::text` también se marca (conservador: en Postgres ni compila; declará la reversión).
+// Se parte por `=` a mano (sin backreferences: tiempo lineal).
+function atomoTautologico(atomo) {
+  const a = atomo.trim().replace(/::\w+/g, '');
+  if (ATOMOS_TAUTOLOGICOS.has(a)) return true;
+  const lados = a.split('=');
+  return lados.length === 2 && lados[0] !== '' && lados[0] === lados[1];
+}
 function condicionTautologica(sentencia) {
   const w = sentencia.search(/\bWHERE\b/i);
   if (w === -1) return false;
   let cond = sentencia.slice(w + 5).replace(/[()\s;]+/g, ' ').trim().toLowerCase().replaceAll(' = ', '=').replaceAll(' =', '=').replaceAll('= ', '=');
   const r = cond.search(/(?:^| )returning(?: |$)/);
   if (r !== -1) cond = cond.slice(0, r);
-  return cond.split(' or ').some((rama) => rama.split(' and ').every((atomo) => ATOMOS_TAUTOLOGICOS.has(atomo.trim())));
+  return cond.split(' or ').some((rama) => rama.split(' and ').every(atomoTautologico));
 }
 const MARKER_LINEA = /\brevers(?:ión|ion)(?![\p{L}\d_])/iu;
 const MARKER_NEGADO = /\b(?:sin|no\s+hay|ningun[oa])\s+(?:camino\s+de\s+)?revers/iu;
