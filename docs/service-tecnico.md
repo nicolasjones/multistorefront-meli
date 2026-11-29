@@ -131,7 +131,7 @@ En ambas pantallas, con `edicion`, el botón «Editar» de cada fila abre el mis
 Todas son `security definer` (la tabla no admite escritura directa), fijan la organización desde la sesión, exigen
 `edicion` en `service_tecnico` (salvo las de lectura, que aceptan `lectura`) y llevan `revoke … from public, anon` +
 `grant execute … to authenticated`. Los errores de validación usan `22023` y llevan el campo afectado en `hint`;
-sin permiso `42501`; anulada «estado que no admite la acción». El conflicto de edición y el «no existe» (códigos en [`errores-negocio-postgrest.md`](errores-negocio-postgrest.md)) no llevan el mismo código en todas las funciones (por ejemplo `obtener_reparacion`, `historial_reparacion` y los catálogos de modelos y estados): ver [errores de negocio](errores-negocio-postgrest.md).
+sin permiso `42501`; anulada «estado que no admite la acción». El conflicto de edición y el «no existe» no llevan el mismo código en todas las funciones (por ejemplo `obtener_reparacion`, `historial_reparacion` y los catálogos de modelos y estados): ver [errores de negocio](errores-negocio-postgrest.md).
 
 | RPC | Qué hace |
 |-----|----------|

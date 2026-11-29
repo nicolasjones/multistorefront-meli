@@ -33,7 +33,7 @@ Historia de la épica MSF-363 (spec `precios-masivos-y-promociones` (`specs/2026
 | RPC | Entrada | Salida / errores |
 |---|---|---|
 | `previsualizar_actualizacion_precios(p_modo, p_parametros)` | porcentaje: `{ cambia, alcance, porcentaje }` · planilla: `{ filas: [{ fila, sku, costo?, precio_lista? }] }` | `{ afectados, sin_cambio, con_error, filas[] }`; cada fila trae `antes → después`, `actualizado` (versión) y `error`. `costo_*` solo con `rentabilidad`. Errores: `42501`, `22023`, `54000` |
-| `aplicar_actualizacion_precios(p_modo, p_parametros, p_clave)` | los mismos parámetros + `versiones` (`{ producto_id: updated_at }` de la vista previa) y una clave `uuid` por intento | `{ lote_id, aplicados, repetido }`. Errores: `42501` sin permiso, «conflicto de edición» conflicto, `22023` datos inválidos (filas con error en `DETAIL`) o sin cambios, `54000` más de 5.000 productos |
+| `aplicar_actualizacion_precios(p_modo, p_parametros, p_clave)` | los mismos parámetros + `versiones` (`{ producto_id: updated_at }` de la vista previa) y una clave `uuid` por intento | `{ lote_id, aplicados, repetido }`. Errores: `42501` sin permiso, «conflicto de edición», `22023` datos inválidos (filas con error en `DETAIL`) o sin cambios, `54000` más de 5.000 productos |
 
 Ambas son `security definer` (justificado: `authenticated` no puede escribir `actualizaciones_precio`), con `set search_path = ''`, `revoke … from public, anon` y `grant execute … to authenticated`. Cada una exige `productos` = edición, resuelve la organización con `private.organizacion_id()` y el núcleo filtra por organización de forma explícita.
 

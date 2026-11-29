@@ -283,7 +283,7 @@ responder `limite`: es el único agregado al contrato de la spec.
 | `guardar_newsletter_configuracion(p_empresa, p_activo)` | Administrador | `{ empresa_id, activo }`; `55000` con la bandera apagada. |
 | `dar_de_baja_suscriptor_newsletter(p_suscriptor uuid)` | Administrador | `{ ok }`; idempotente; omite lo pendiente. |
 | `borrar_datos_suscriptor_newsletter(p_suscriptor uuid)` | Administrador | `{ ok }`; elimina la fila y deja `[eliminado]`; funciona con la bandera apagada. |
-| `guardar_newsletter(p_id, p_version, p_empresa, p_nombre, p_asunto, p_mensaje, p_destacados, p_promociones)` | Administrador y acceso a la tienda | `{ id, version }`; conflicto de edición si cambió; rechazo por estado si ya se envió (códigos en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)). |
+| `guardar_newsletter(p_id, p_version, p_empresa, p_nombre, p_asunto, p_mensaje, p_destacados, p_promociones)` | Administrador y acceso a la tienda | `{ id, version }`; conflicto de edición si cambió; rechazo por estado si ya se envió. |
 | `descartar_newsletter(p_id uuid)` | Administrador | `{ ok }`; solo borradores. |
 | `detalle_newsletter(p_id uuid)` | lectura en `clientes` | Borrador o envío con la foto enviada y los totales. |
 | `vista_previa_newsletter(p_empresa, p_mensaje, p_destacados, p_promociones)` | Administrador | `{ cuerpo_html, confirmados, generado_en }`. |
@@ -498,7 +498,7 @@ rótulos por tarea.
    bandera apagada responden `55000` salvo el borrado de datos. `borrar_datos_suscriptor_newsletter`
    borra la fila y deja `correo = '[eliminado]'` en los envíos pasados. Ver `[MSF-468:T015]`.
 6. **Composición (pgTAP).** `guardar_newsletter` crea el borrador con `version = 1`; llamarlo otra vez con
-   la versión vieja devuelve el conflicto de edición; sobre un envío ya enviado, el rechazo por estado (códigos en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)). `vista_previa_newsletter`
+   la versión vieja devuelve el conflicto de edición; sobre un envío ya enviado, el rechazo por estado. `vista_previa_newsletter`
    devuelve el `cuerpo_html` con el texto escapado, hasta 6 destacados y 6 promociones vigentes (con el
    precio público de la tienda) y el número de **confirmados**. `solicitar_prueba_newsletter` deja el
    correo en `dominio.correo_masivo_pruebas` con `bloques` y `empresa_id`, con prefijo «[Prueba]» y un
