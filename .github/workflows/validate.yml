@@ -450,6 +450,9 @@ jobs:
           echo "VITE_PANEL_HOSTS=localhost,127.0.0.1" >> "$GITHUB_ENV"
       - name: build (con Supabase del CI)
         run: pnpm build
+      # `ventas-impresion` corre el worker real (`node workers/comprobantes-pdf/dist/index.js`): sin compilarlo falla con MODULE_NOT_FOUND.
+      - name: Compilar workers/comprobantes-pdf (lo usa ventas-impresion)
+        run: pnpm --filter ./workers/comprobantes-pdf build
       - uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.cache/ms-playwright
