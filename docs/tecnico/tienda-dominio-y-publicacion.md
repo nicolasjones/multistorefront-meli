@@ -422,3 +422,5 @@ El E2E se omite sin el stack local (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
   código de MSF-133 no está en `main`). Cuando existan, van en
   `docs/producto/img/tienda-dominio-y-publicacion/` y se referencian desde
   [Dominio, publicación y versiones de la tienda](../producto/tienda-dominio-y-publicacion.md). **Sin video.**
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

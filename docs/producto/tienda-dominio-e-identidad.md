@@ -161,3 +161,5 @@ Cada tienda toma sus propios colores, tipografías, logo, eslogan y textos. La b
 | **No pudimos cargar la identidad visual.** | Usá **Reintentar**. |
 
 > **Carga más rápida (MSF-1002):** al abrir una tienda, el navegador empieza a descargar la pantalla pedida mientras se resuelve la tienda por su dominio; no cambia lo que ve la persona, solo cuánto tarda.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

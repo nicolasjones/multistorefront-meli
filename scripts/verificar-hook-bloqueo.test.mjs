@@ -31,12 +31,12 @@ test('el hook password_verification_attempt está activo y apunta a una función
 })
 
 test('el mensaje de rechazo del hook es el mismo que muestra el cliente', () => {
-  const cliente = readFileSync('apps/web/src/providers/authProvider.ts', 'utf8')
+  const cliente = readFileSync('apps/web/src/lib/mensajesIngreso.ts', 'utf8')
   const textoCliente = cliente.match(/mensajeIngresoBloqueado =\s*'([^']+)'/)?.[1]
-  assert.ok(textoCliente, 'no se encontró mensajeIngresoBloqueado en authProvider.ts')
+  assert.ok(textoCliente, 'no se encontró mensajeIngresoBloqueado en lib/mensajesIngreso.ts')
   assert.ok(
     migraciones.includes(`'message', '${textoCliente}'`),
-    'el mensaje del hook en SQL difiere de authProvider.mensajeIngresoBloqueado',
+    'el mensaje del hook en SQL difiere de mensajesIngreso.mensajeIngresoBloqueado',
   )
 })
 

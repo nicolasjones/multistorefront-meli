@@ -408,3 +408,5 @@ pnpm --filter @platform/web test:e2e tienda-disponibilidad
 - Los estados vacíos y la 404 se dibujan con los componentes del kit, no copiando el HTML del prototipo.
 
 **Prioridad de imágenes (MSF-1002).** `TarjetaProducto` recibe `prioridad` (`prioridadDeTarjeta`, `catalogo/prioridadImagen.ts`): las dos primeras tarjetas de una grilla cargan sin `loading="lazy"` y la primera con `fetchpriority="high"` (candidata a LCP); el resto sigue diferido. La imagen principal de la ficha (`Galeria`) también pide `fetchpriority="high"`.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
