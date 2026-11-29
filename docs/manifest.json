@@ -719,9 +719,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "3cda3195f0a570779d4a992fbd798efda9d2c7830e2adc475dc2b5dafa8ed4c2",
-      "sourceHash": "e9685d46cb15d2aafdea962e44621c2dfa5f675fda66bdbb15e04a6cf9f11f92",
-      "sourceAt": "bef39be3e",
+      "pageHash": "113c2f6f6c2ce32f83594e67f940e275e5469e7b2d43db4ffe2d3d785c632fa3",
+      "sourceHash": "595ba282f111a5b0c1624cb187f4ecd4a2c1e582fa53679ffdcdbe7186d4f1d9",
+      "sourceAt": "5cd771c9d",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -733,10 +733,11 @@
         "scripts/migraciones-reversion.mjs",
         "scripts/verificar-validacion.mjs",
         "scripts/auditar-prs-abiertos.mjs",
+        "supabase/migrations/20270524100000_tienda_identidad_oraculo_cross_tenant.sql",
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "bef39be3e"
+      "commit": "5cd771c9d"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -938,9 +939,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "815970ac86865d3379981427a5eb72b04d590eb7a91e4583983fd2c5f033d764",
-      "sourceHash": "fa4315a0a20544fe5fb58d014a9a571a0fc85d9d5c6c8695e3d983bd19ab6f8d",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "b816c47736ba498d12dbaa45ae521225d4619fbbfcef2d677888bd0b52606028",
+      "sourceHash": "b2d3e48d4947b9129f49a799b127576f02f8291f89246a151fb4692353751752",
+      "sourceAt": "eb7c7d16e",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -961,7 +962,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "eb7c7d16e"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1425,9 +1426,9 @@
     },
     "docs/limpieza-dev.md": {
       "title": "Limpieza del estado real del DEV (MSF-894: MSF-589, 658, 671, 772, 803; MSF-915)",
-      "pageHash": "edcce4affe254a4a683d2025462792727646d385aba12bc6f81413b8006b4eb1",
-      "sourceHash": "4cf74ea25dcef1d5d8605fcb33a51a68d467a0083136d6533e61a3e7c4ea5822",
-      "sourceAt": "bef39be3e",
+      "pageHash": "064adbcdcdaf2b9cfa0f22c5c6f99aaf814fc50f3acf286f638edc6c9c127610",
+      "sourceHash": "3ef2af614b9ff352fe00402f02c9f970a98623da697466c65e8ca34647149f07",
+      "sourceAt": "5cd771c9d",
       "sources": [
         "supabase/verificacion/limpieza_dev_org_prueba.sql",
         "supabase/verificacion/limpieza_dev_registro_658.sql",
@@ -1436,7 +1437,7 @@
         "scripts/verificar-migraciones.mjs"
       ],
       "owner": "plataforma",
-      "commit": "bef39be3e"
+      "commit": "5cd771c9d"
     },
     "docs/listados.md": {
       "title": "Listados: carga infinita e imagen de producto",
@@ -2822,9 +2823,9 @@
     },
     "docs/promocion-stg.md": {
       "title": "STG un paso adelante de PRD: cómo validar la promoción (MSF-924)",
-      "pageHash": "229f9ef98ca3addb00e248fbbfd97d58feed72f29a924154203fcfe717872195",
-      "sourceHash": "c5231e7348a7aa75a166b7cb76576a20a24b57c45b6d78fa851607fe1fd6db79",
-      "sourceAt": "bef39be3e",
+      "pageHash": "34c3bbdf67c985137d22fab089d6d8f42f7c93c9f7d62925c61b214415211bb2",
+      "sourceHash": "6ca76473fdb0ee25e653e0fbaee01a128f9073f45dc6b70fbec1227e061fa8c6",
+      "sourceAt": "5cd771c9d",
       "sources": [
         ".github/workflows/sincronizar-staging.yml",
         "scripts/sincronizar-staging.mjs",
@@ -2832,7 +2833,7 @@
         ".github/workflows/migraciones-cloud.yml"
       ],
       "owner": "plataforma",
-      "commit": "bef39be3e"
+      "commit": "5cd771c9d"
     },
     "docs/promociones-precio.md": {
       "title": "Promociones de precio por empresa (F-PRE-11, MSF-439)",
