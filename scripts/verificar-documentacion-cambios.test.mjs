@@ -108,6 +108,14 @@ describe('verificar-documentacion-cambios', () => {
       const r = await comprobar('remocion-relleno', { 'scripts/real.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/a.test.mjs', 'scripts/b.test.mjs') });
       assert.equal(r.status, 1, r.stdout + r.stderr);
     });
+    it('borde residual declarado: borrar un archivo real chico del doc y editar otros tantos sin documentarlos pasa', async () => {
+      const base = { 'docs/viejo.md': docDe('scripts/chico.mjs'), 'scripts/chico.mjs': 'v', 'scripts/uno.mjs': 'v', 'scripts/dos.mjs': 'v' };
+      const r = await comprobar('remocion-borde', { 'scripts/uno.mjs': 'v2', 'scripts/dos.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/chico.mjs') });
+      // 1 borrado < 2 editados: falla. Con tantos borrados como ediciones, pasa (documentado en documentacion-cambios.md).
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+      const igual = await comprobar('remocion-borde-igual', { 'scripts/uno.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/chico.mjs') });
+      assert.equal(igual.status, 0, igual.stdout + igual.stderr);
+    });
     it('acepta una remoción legítima con un borrado y una edición (50 %)', async () => {
       const base = { 'docs/viejo.md': docDe('scripts/a.mjs'), 'scripts/a.mjs': 'v', 'scripts/router.mjs': 'v' };
       const r = await comprobar('remocion-50', { 'scripts/router.mjs': 'v2' }, { base, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
