@@ -5,6 +5,8 @@ sources:
   - scripts/verificar-documentacion-cambios.test.mjs
   - scripts/docs-capturas-manual.mjs
   - scripts/docs-capturas-manual.test.mjs
+  - scripts/verificar-manual-fuentes.mjs
+  - scripts/verificar-divergencia-main.mjs
   - scripts/docs-correspondencia.mjs
   - scripts/docs-correspondencia.test.mjs
   - scripts/docs-lineas.mjs
@@ -237,6 +239,13 @@ revisión visual lado a lado con el sistema de diseño en STG. MSF-644 se trata 
 `playwright.capturas.config.ts` remite a `docs/capturas-documentacion.md`, que ahora existe.
 
 Pendientes por el lote 94 (2026-11-26, MSF-595 y MSF-611): `docs/producto/img/consultas/` (filtro y selector de estados configurados, aclaración de «Nuevas») y las capturas del listado de productos (chip «Stock bajo», sin «Sin vincular a ML»).
+
+## Vínculo manual de usuario ↔ pantallas y gate de integración a `main` (lote 107: MSF-643, MSF-877, MSF-590, MSF-858)
+
+- **Guarda `node scripts/verificar-manual-fuentes.mjs`** (también `pnpm manual:fuentes`; corre dentro de `pnpm docs:check` en `validate.yml`, y su test en `pnpm test:docs:check`). Falla si una página de `docs/producto/` (salvo `README.md` y `glosario.md`, estáticas) no declara `owner`, tiene `sources` vacío, cita una fuente inexistente o una raíz amplia (`specs`, `apps/web/src`, `supabase/migrations`), o no tiene ninguna fuente bajo `apps/web/src/` (la pantalla). Una página sin pantalla en esta rama lo declara con `sin_pantalla: <motivo>` en el front matter (hoy: `operacion-copias-y-documentacion`, que no tiene pantallas, y `ventas-cierre-caja`, cuyo código solo existe en `epic/MSF-193-ventas-mejoras`; esta última lleva además un aviso visible para quien lee el manual). La segunda mitad es de no retroceso: toda carpeta de `apps/web/src/pages` debe estar cubierta por una página o figurar con motivo en `scripts/manual-pantallas-exentas.txt` (11 entradas hoy, sin página de manual todavía).
+- **MSF-643 (total):** `catalogo-productividad.md` tenía `sources: [specs]` (todo el repo); ahora cita su spec y los componentes de Productos. Las 75 páginas del manual quedan vinculadas y la guarda impide volver atrás.
+- **MSF-570 (parcial):** `pnpm pantallas:capturar` acepta `PANTALLAS_VIEWPORTS=320,768,1440` (archivos con sufijo `-<ancho>`). Las imágenes de «Rentabilidad · Comparativo» siguen **pendientes de generar** (`pnpm docs:capturas 40-catalogo-tiendas`): necesitan el stack con el dataset demo, que este entorno no tiene levantado; la revisión lado a lado en STG es de Nicolás. No se inventó ninguna imagen.
+- **MSF-590 y MSF-858:** guía y plan en [Integración dokploy → main](integracion-dokploy-main.md) y medición con `node scripts/verificar-divergencia-main.mjs` (solo lectura). **Decisión tomada (delegada):** `dokploy` es la única fuente de verdad de código y documentación; `main` solo recibe `dokploy` por el PR de Release; alternativa descartada: editar `docs/` directo en `main` o forzar la alineación con `-s ours`. Medición del 2026-11-29: `16 4843` y 20 conflictos, todos de documentación o workflow. El PR a `main` no se abre desde acá.
 
 ## Ramas `main` y `dokploy`: estado y reconciliación de la documentación (MSF-590)
 
