@@ -147,6 +147,11 @@ export function ReporteEmbebido({ reporteId, alFallar, urlParams }: ReporteEmbeb
         }
 
         await actualizarAlto()
+        // MSF-872 (MSF-678): si el componente se desmontó mientras se esperaba el SDK, el cleanup ya corrió y nadie limpiaría
+        // un intervalo creado ahora: se lo deja sin crear.
+        if (cancelled) {
+          return
+        }
         intervalo = setInterval(actualizarAlto, INTERVALO_RECHEQUEO_MS)
       } catch {
         fallar('no_disponible')

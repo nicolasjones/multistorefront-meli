@@ -721,8 +721,8 @@
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
       "pageHash": "8daa998e3b717da7a2b8fd1fff3e5da43673c03fc0f7f4eb790920e35d94c362",
-      "sourceHash": "ba65ece018b9c420665376365c0d700c88de72e48634002a80d24d868e1c479a",
-      "sourceAt": "016a4e02c",
+      "sourceHash": "aeb1697443ca72903a1b0f885e8de5d081859a6b36fd257f98abfa51c85ee55f",
+      "sourceAt": "eb7c7d16e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -736,7 +736,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "016a4e02c"
+      "commit": "eb7c7d16e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1060,7 +1060,7 @@
       "title": "Empresas: datos generales y estado de la tienda",
       "pageHash": "f39b7208feebe6508cb3e202a8e6190a69522c2cd80ccc9c9bd213bf44b45cab",
       "sourceHash": "c9dcda012858ad918dda90f1953f623c0a76ebfc85dffbc77b4e0c86223bd6d8",
-      "sourceAt": "898c5f339",
+      "sourceAt": "0752f25a3",
       "sources": [
         "specs/20261012-140000-empresas",
         "specs/20261015-100000-alta-de-empresas",
@@ -1083,7 +1083,7 @@
         "apps/web/e2e/avisos-acceso.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "898c5f339"
+      "commit": "0752f25a3"
     },
     "docs/entregar-sistema.md": {
       "title": "Entregar el sistema: checklist",
@@ -1632,21 +1632,23 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "c67761737a7ab35e539c6e52feee2a58c60c7f97dd079624a1c3343e90eda2e8",
-      "sourceHash": "3dfefdccd47ff08aa30f3e47c0e90ec4a259604ff52efc48f636e60274c9034e",
-      "sourceAt": "cdeee3d2f",
+      "pageHash": "d8cb4e04bb9f0d87587e01285a80dcaa7cc7a0322a5b2f133b68a6432b5f20e5",
+      "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
+      "sourceAt": "1a7246061",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
         "infra/superset/superset_config.py",
         "infra/superset/configurar_embebido.py",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
         "infra/superset/importar-dashboards.mjs",
         "infra/superset/datasets-tablero.mjs",
         "infra/superset/verificar-csv-superset.mjs",
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "cdeee3d2f"
+      "commit": "1a7246061"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -2893,8 +2895,8 @@
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
       "pageHash": "e015772a5b3d9baf77e2f705288b002bf7ca242fdf9e553e41ba3f9c3f7a249d",
-      "sourceHash": "ce9b8bad73ba1c122878e1dcc0ebfaee94c21d4e99bda2359accb5cbfcf5dd47",
-      "sourceAt": "b50cda2d5",
+      "sourceHash": "a996ffbb73f5628bb5e95956320fb18501f0f5e64942e449252dc636db456cf1",
+      "sourceAt": "144afdf55",
       "sources": [
         "scripts/tests-afectados.mjs",
         "scripts/tests-afectados.test.mjs",
@@ -2909,7 +2911,7 @@
         ".github/workflows/quality.yml"
       ],
       "owner": "plataforma",
-      "commit": "b50cda2d5"
+      "commit": "144afdf55"
     },
     "docs/registrar-funcionalidad-desde-migracion.md": {
       "title": "Registrar una funcionalidad desde una migración",
@@ -3074,6 +3076,34 @@
       ],
       "owner": "tecnico",
       "commit": "da68ec33"
+    },
+    "docs/revision-seguridad-lote-108.md": {
+      "title": "Revisión de seguridad integral del lote 108 (MSF-865, MSF-866, MSF-872, MSF-653, MSF-649, MSF-705)",
+      "pageHash": "fa9c4fbcb1e6d0294efc785a79db24063ba08d35ef61e5a7858f73163518a478",
+      "sourceHash": "b4b51e6375fb9ae672b24bc6b6e08ec931c878f7eb9ea2e798f986e3c3cd7ff7",
+      "sourceAt": "1a7246061",
+      "sources": [
+        "supabase/migrations/20270507150000_activar_version_documento_valida_organizacion.sql",
+        "supabase/migrations/20270507150100_registrar_interes_whatsapp_solo_interna.sql",
+        "supabase/migrations/20270507000300_rls_empresas_rma_comprobantes.sql",
+        "supabase/migrations/20270507270000_ventas_lectura_por_empresa_una_vez.sql",
+        "supabase/migrations/20270304100000_endurecer_privilegios_anon_y_plataforma_ia.sql",
+        "supabase/migrations/20270507600000_acl_por_defecto_authenticated_sin_truncate_references_trigger.sql",
+        "supabase/migrations/20270522000000_extension_vector_sin_execute_anon.sql",
+        "supabase/tests/database/lote108_vector_sin_execute_anon.test.sql",
+        "supabase/verificacion/lab_vector_supabase_admin.sh",
+        "supabase/tests/database/lote42_superficie_global_seguridad.test.sql",
+        "supabase/tests/database/seguridad_global_higiene_base.test.sql",
+        "infra/superset/asegurar_cuenta_admin.py",
+        "infra/superset/crear_cuenta_servicio_guest_token.py",
+        "infra/superset/asegurar_cuentas.test.py",
+        "infra/superset/verificar-csv-superset.mjs",
+        "infra/superset/compose.yaml",
+        "apps/web/src/components/ReporteEmbebido.tsx",
+        ".github/workflows/deploy-infraestructura-vps.yml"
+      ],
+      "owner": "tecnico",
+      "commit": "1a7246061"
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
@@ -6429,7 +6459,7 @@
       "title": "Tienda pública · versión móvil (F-TDA-17)",
       "pageHash": "ff9c1eccb5d9583e8816d86c74aa9d0385f678cd26d8e15d5632df6c937b5b4d",
       "sourceHash": "6e736355572684b0ce8bf8c03e6a581ca5d302945d234baeeac3c578e5891768",
-      "sourceAt": "43ba23f3a",
+      "sourceAt": "144afdf55",
       "sources": [
         "specs/20261024-120000-tienda-inicio-busqueda-movil",
         "apps/web/src/pages/tienda-publica/EnrutadorTienda.tsx",
@@ -6438,7 +6468,7 @@
         "scripts/medir-tienda-lighthouse.mjs"
       ],
       "owner": "tecnico",
-      "commit": "43ba23f3a"
+      "commit": "144afdf55"
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
@@ -6470,7 +6500,7 @@
       "title": "Tiendas online: dominio e identidad",
       "pageHash": "fd51efca206ae5956526ad206ef222fc56b1555e594b03f43d48d8ef1e48af33",
       "sourceHash": "3288b6793819388bc8a0192718408094f05af3382c48369887f83a67a9edce96",
-      "sourceAt": "2d45d0813",
+      "sourceAt": "144afdf55",
       "sources": [
         "specs/20261022-084830-tienda-dominio-e-identidad",
         "specs/20261023-120000-tienda-catalogo-y-ficha",
@@ -6482,7 +6512,7 @@
         "apps/web/e2e"
       ],
       "owner": "tecnico",
-      "commit": "2d45d0813"
+      "commit": "144afdf55"
     },
     "docs/usuarios-y-empresas.md": {
       "title": "Usuarios y empresas (F-ROL-07)",
@@ -6782,14 +6812,14 @@
       "title": "Guard de migraciones (`scripts/verificar-migraciones.mjs`)",
       "pageHash": "47224d54fd2b36278dcfcbacebe88546935e17700138d110640a8621c3940c95",
       "sourceHash": "d8e8231fe9d8a3ba0e68bf30091be199733c59dad3ee841bbe71dc11dd87c924",
-      "sourceAt": "e3ac7a592",
+      "sourceAt": "144afdf55",
       "sources": [
         "scripts/verificar-migraciones.mjs",
         "scripts/migraciones-reversion.mjs",
         "scripts/inventariar-migraciones-sin-reversion.mjs"
       ],
       "owner": "plataforma",
-      "commit": "e3ac7a592"
+      "commit": "144afdf55"
     }
   }
 }
