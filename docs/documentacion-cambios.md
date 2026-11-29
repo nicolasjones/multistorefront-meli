@@ -62,10 +62,16 @@ que **reutiliza el mapa que ya existe**: el `sources:` del front matter de cada 
   (o `--estricto`) convierte los avisos en `::error` y sale con 1. Desde el lote 96 el job `chequeos` de `validate.yml` lo activa en
   `pull_request` (`github.event_name == 'pull_request'`); en `push`, `workflow_dispatch` y `merge_group` sigue en aviso porque no hay un
   diff de PR que juzgar. Localmente se prueba con `DOCUMENTACION_CORRESPONDENCIA_ESTRICTA=1 pnpm docs:check`.
-- **Borrar o renombrar un doc no es documentar (lote 104).** Antes, `git rm docs/x.md` o `git mv` figuraban en el diff y satisfacían la regla
-  heredada y la correspondencia. Ahora solo cuentan los docs con contenido nuevo (renombre con edición sí). Excepción: la remoción de una
-  funcionalidad, donde el doc borrado declaraba (en su `sources:` de la base) código que el cambio también borra y la mayoría del código relevante
-  cambiado son borrados. Límite: solo `docs/*.md` con `sources:`; borrar una spec no cuenta. Por qué no corre en `merge_group`: ver `docs/control-ci.md`.
+- **Borrar o renombrar un doc no es documentar (lote 104, afinado en el lote 112).** Antes, `git rm docs/x.md` o `git mv` figuraban en el diff y
+  satisfacían la regla heredada y la correspondencia. Ahora solo cuentan los docs con contenido nuevo. **Límite escrito:** un renombre con un
+  solo carácter cambiado (R99) ya cuenta como doc tocado; solo el renombre idéntico (R100) se descarta, y juzgar si la edición es sustantiva
+  le toca a quien revisa el PR. Excepción, la remoción de una funcionalidad: (1) el doc borrado declaraba en su `sources:` de la base código que el
+  cambio también borra; el doc cuenta con las mismas reglas que la correspondencia (más de 40 fuentes no sirve y las fuentes amplias, como
+  `scripts` o `infra/kestra`, no cubren nada); y (2) entre el código NO trivial cambiado (sin tests, fixtures, `.md`, migraciones) hay al menos
+  tantos borrados como editados. Un borrado + una edición (50 %) pasa; borrar tests de relleno y editar código real no. Bordes que quedan a
+  propósito: se puede borrar un archivo real chico que el doc declaraba y editar otros tantos sin documentarlos (la correspondencia estricta sigue
+  exigiendo el doc de lo editado si otro doc lo declara). Límite: solo `docs/*.md` con `sources:` (leídos en el merge-base); borrar una spec no cuenta.
+  Por qué no corre en `merge_group`: ver `docs/control-ci.md`.
 - **Excepción auditable (`Docs-no-aplica`):** un cambio de código que de verdad no altera nada documentable (renombre interno, formato, una
   dependencia) lo declara con una línea `Docs-no-aplica: <motivo de 15 caracteres o más>` en el mensaje de CUALQUIER commit del PR (se mira
   `git log <base>..HEAD`). En estricto, con esa línea las anotaciones bajan a `::warning` y la salida nombra el motivo; sin ella, o con un
