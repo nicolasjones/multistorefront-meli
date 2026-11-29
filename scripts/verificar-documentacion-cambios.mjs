@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { pantallasSinCaptura } from './docs-capturas-manual.mjs';
-import { anotacion, archivosSinDocCorrespondiente, leerMapaDocs, lineaLista, motivosSinDoc } from './docs-correspondencia.mjs';
+import { anotacion, archivosSinDocCorrespondiente, esRemocionDeFuncionalidad, fuentesDeDoc, leerMapaDocs, lineaLista, motivosSinDoc } from './docs-correspondencia.mjs';
 
 const run = (args) => spawnSync('git', args, { encoding: 'utf8' });
 const configuredBase = process.env.GITHUB_BASE_REF
@@ -29,9 +29,35 @@ if (diff.status !== 0) {
 
 const changed = diff.stdout.split('\0').filter(Boolean);
 const relevant = changed.filter((path) => /^(apps|workers|supabase|infra|scripts|packages|\.github)\//.test(path));
-const documented = changed.some((path) =>
-  /^(specs|docs)\//.test(path) || /^\.specify\/(bugs|memory)\//.test(path) || /^(AGENTS|CLAUDE)\.md$/.test(path),
-);
+// Lote 104 (MSF-688): BORRAR o solo RENOMBRAR un doc no es documentar (antes `git rm`/`git mv` de cualquier docs/x.md bastaba para
+// pasar el gate). Solo cuentan los docs con contenido nuevo. Excepción: la remoción de una funcionalidad (esRemocionDeFuncionalidad:
+// el doc borrado declaraba, en su `sources:` de la base, código que el cambio también borra, y la mayoría del código relevante cambiado se borró).
+const estados = run(['-c', 'core.quotepath=off', 'diff', '--name-status', '-M', '-z', `${base}...HEAD`]);
+if (estados.status !== 0) {
+  console.error(estados.stderr.trim() || 'No se pudo leer el estado de los archivos cambiados.');
+  process.exit(estados.status || 1);
+}
+const borrados = new Set();
+const inertes = new Set(); // renombrados con contenido idéntico (R100): el destino no es contenido nuevo
+{
+  const partes = estados.stdout.split('\0').filter(Boolean);
+  for (let i = 0; i < partes.length; i += 1) {
+    const estado = partes[i];
+    if (estado.startsWith('R') || estado.startsWith('C')) { if (estado === 'R100') inertes.add(partes[i + 2]); i += 2; }
+    else { if (estado === 'D') borrados.add(partes[i + 1]); i += 1; }
+  }
+}
+const esDoc = (path) => /^(specs|docs)\//.test(path) || /^\.specify\/(bugs|memory)\//.test(path) || /^(AGENTS|CLAUDE)\.md$/.test(path);
+const mb = run(['merge-base', base, 'HEAD']);
+const origen = mb.status === 0 && mb.stdout.trim() ? mb.stdout.trim() : base;
+const fuentesDeBorrados = new Map();
+for (const doc of borrados) {
+  if (!/^docs\/.*\.md$/.test(doc)) continue;
+  const previo = run(['show', `${origen}:${doc}`]);
+  if (previo.status === 0) fuentesDeBorrados.set(doc, fuentesDeDoc(previo.stdout));
+}
+const documented = esRemocionDeFuncionalidad(relevant, borrados, fuentesDeBorrados)
+  || changed.some((path) => esDoc(path) && !borrados.has(path) && !inertes.has(path));
 
 if (relevant.length > 0 && !documented) {
   console.error('Fallo de documentación: el cambio toca plataforma/tooling pero no actualiza specs/, docs/, .specify/bugs/, .specify/memory/, AGENTS.md, CLAUDE.md ni la constitución.');
@@ -44,7 +70,7 @@ if (relevant.length > 0 && !documented) {
 const estricto = process.env.DOCUMENTACION_CORRESPONDENCIA_ESTRICTA === '1' || process.argv.includes('--estricto');
 let nivel = estricto ? 'error' : 'warning';
 try {
-  const sinDoc = archivosSinDocCorrespondiente(changed, leerMapaDocs(process.cwd()));
+  const sinDoc = archivosSinDocCorrespondiente(changed, leerMapaDocs(process.cwd()), [...borrados], [...inertes]);
   if (sinDoc.length > 0) {
     // Excepción declarada en un commit del PR (`Docs-no-aplica: <motivo>`): en estricto se informa como aviso y no falla.
     const log = estricto ? run(['log', '--format=%B', `${base}..HEAD`]) : null;
