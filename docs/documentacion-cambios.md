@@ -250,6 +250,8 @@ revisión visual lado a lado con el sistema de diseño en STG. MSF-644 se trata 
 
 Pendientes por el lote 94 (2026-11-26, MSF-595 y MSF-611): `docs/producto/img/consultas/` (filtro y selector de estados configurados, aclaración de «Nuevas») y las capturas del listado de productos (chip «Stock bajo», sin «Sin vincular a ML»).
 
+Lote 105 (2026-11-29, MSF-944 historia 2, decisiones delegadas de MSF-616, MSF-619, MSF-611 y MSF-720): nueva sección «Supresión a pedido del titular» en `docs/consultas.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`), decisiones delegadas en `docs/decisiones-2026-11-17.md` y `docs/sistema-de-diseno.md`; el prototipo `Productos` ya no dibuja el chip «Sin vincular a ML». Sin capturas nuevas (no hay pantalla nueva).
+
 ## Vínculo manual de usuario ↔ pantallas y gate de integración a `main` (lote 107: MSF-643, MSF-877, MSF-590, MSF-858)
 
 - **Guarda `node scripts/verificar-manual-fuentes.mjs`** (también `pnpm manual:fuentes`; corre dentro de `pnpm docs:check` en `validate.yml`, y su test en `pnpm test:docs:check`). Falla si una página de `docs/producto/` (salvo `README.md` y `glosario.md`, estáticas) no declara `owner`, tiene `sources` vacío, cita una fuente inexistente o una raíz amplia (`specs`, `apps/web/src`, `supabase/migrations`), o no tiene ninguna fuente bajo `apps/web/src/` (la pantalla). Una página sin pantalla en esta rama lo declara con `sin_pantalla: <motivo>` en el front matter (hoy: `operacion-copias-y-documentacion`, que no tiene pantallas, y `ventas-cierre-caja`, cuyo código solo existe en `epic/MSF-193-ventas-mejoras`; esta última lleva además un aviso visible para quien lee el manual). La segunda mitad es de no retroceso: toda carpeta de `apps/web/src/pages` debe estar cubierta por una página o figurar con motivo en `scripts/manual-pantallas-exentas.txt` (11 entradas hoy, sin página de manual todavía).
@@ -360,3 +362,5 @@ Código con sangría de 4:      un enlace dentro de un bloque con sangría, o de
 
 Un bloque con fences mezclados se interpreta como CommonMark: cierra solo con el mismo carácter (backtick o tilde) y una
 longitud igual o mayor a la de apertura.
+
+> Lote 99 (MSF-703/704): los workflows eligen su pool de runners por variable de repo (`CI_RUNS_ON_PR`, `CI_RUNS_ON_PESADO`, `CI_RUNS_ON_DEPLOY`), los binarios descargados (gitleaks, Supabase CLI) se instalan en `$RUNNER_TEMP/bin` con SHA256 verificado y release-please y el gate de staging abren un issue `alerta-ci` si fallan. Detalle y runbook: [endurecimiento-infra.md](endurecimiento-infra.md).

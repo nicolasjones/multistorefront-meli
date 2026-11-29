@@ -1,0 +1,46 @@
+# Lote 111 (M4 de Código+Seguridad sobre el PR #1234, MSF-920): acumula a diario el uso de los índices de `public` y `dominio`.
+#
+# Los contadores de `pg_stat_user_indexes` se pierden cuando se recrea el stack; `private.registrar_uso_indices()` los suma en
+# `private.uso_indices_acumulado` (que sí persiste). Sin quien la llame, la telemetría quedaba vacía. Es idempotente por llamada
+# (suma solo el incremento desde la lectura anterior), así que una corrida repetida o perdida no distorsiona nada.
+# Cómo leer el resultado y decidir qué índice retirar: docs/higiene-base-datos.md.
+id: registrar-uso-indices
+namespace: platform.base
+labels:
+  capa: plataforma
+  dominio: base-de-datos
+  componente: registrar-uso-indices
+description: "Acumula cada día el uso de los índices de la base para decidir cuáles retirar con datos."
+concurrency:
+  limit: 1
+  behavior: CANCEL
+tasks:
+  - id: registrar
+    type: io.kestra.plugin.jdbc.postgresql.Query
+    url: "{{ envs.kestra_orquestacion_db_url }}"
+    username: kestra_orquestacion
+    password: "{{ envs.kestra_orquestacion_db_password }}"
+    fetchType: FETCH_ONE
+    sql: select private.registrar_uso_indices() as indices_registrados;
+    timeout: PT2M
+    retry:
+      type: constant
+      maxAttempts: 2
+      interval: PT1M
+# MSF-709: un fallo del flow avisa al soporte.
+errors:
+  - id: avisar_fallo
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: platform.alertas
+    flowId: aviso-fallo-flujo
+    wait: true
+    transmitFailed: false
+    inputs:
+      flujo: registrar-uso-indices
+      ejecucion: "{{ execution.id }}"
+      motivo: "Falló la tarea {{ tasksWithState('FAILED')[0]['taskId'] }} (detalle en la ejecución de Kestra)"
+triggers:
+  - id: diaria
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "40 3 * * *"
+    recoverMissedSchedules: LAST

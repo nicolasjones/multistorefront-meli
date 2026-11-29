@@ -2,6 +2,8 @@
 owner: plataforma
 sources:
   - supabase/migrations/20270507190000_indices_en_claves_foraneas_public.sql
+  - supabase/migrations/20270528000100_menores_lote101_colacion_p_todas_y_uso_indices.sql
+  - infra/kestra/flows/registrar-uso-indices.yml
   - supabase/migrations/20270507190100_indices_en_claves_foraneas_dominio.sql
   - supabase/migrations/20270507190200_cotizaciones_clave_primaria_surrogada.sql
   - supabase/migrations/20270507190300_politicas_denegar_todo_tablas_sin_politica.sql
@@ -19,6 +21,8 @@ sources:
   - supabase/verificacion/higiene_base_migraciones.sql
   - scripts/verificar-higiene-base.mjs
   - scripts/analizar-definer-search-path.mjs
+  - scripts/reconciliar-base.mjs
+  - supabase/migrations/20270529000000_reafirmar_acl_rpc_internas_de_publico.sql
 ---
 
 # Higiene y endurecimiento de la base de datos (lote 33)
@@ -287,9 +291,11 @@ Todo lo de abajo se midió en una base local con el esquema de dokploy; lo que s
   Remedio operativo, no de migración: `reindex index concurrently` de los GIN y `vacuum` (ver el plan de arriba, punto 5).
 - **Telemetría que sobrevive al recreate:** `private.registrar_uso_indices()` acumula `idx_scan` de `public` y `dominio` en
   `private.uso_indices_acumulado` (si el contador bajó por un reset suma el valor actual completo, no un delta negativo).
-  Correrla antes de cada recreate del stack y a diario (cron/Kestra); después de un ciclo de uso real:
+  La corre a diario el flow de Kestra `registrar-uso-indices` (03:40, rol `kestra_orquestacion`; lote 111; activa recién cuando el flow se despliega) y conviene correrla a mano antes de
+  cada recreate del stack; después de un ciclo de uso real:
   `select * from private.uso_indices_acumulado where escaneos_acumulados = 0 order by esquema, tabla, indice;` da los candidatos
-  a retiro (excluir únicos, PK y FK de cascada). **Qué falta medir en DEV**: ese ciclo, y recién entonces decidir.
+  a retiro (excluir únicos, PK y FK de cascada). `private.indices_redundantes()` compara también la colación de cada columna (lote 111,
+  `20270528000100`): un índice con otra colación no se declara redundante. **Qué falta medir en DEV**: ese ciclo, y recién entonces decidir.
 
 ### MSF-921: inventario de tablas de `public` con `organizacion_id` sin gemela en `dominio` (63: 47 tablas y 16 vistas; quedan 45 tablas tras el traslado)
 
@@ -305,3 +311,10 @@ Query del inventario: la de arriba (agregar `'v'` a `relkind` para ver las vista
 Corrección al ticket: `public.clientes` ya está en `dominio` desde MSF-505 (`20270418000401`); la lista del ticket
 (`clientes`, `conexiones`, `conversaciones_chat_ia`...) mezcla tablas de plataforma con la del traslado ya hecho. La deuda real
 de negocio que queda son 3 tablas, no 11.
+
+## Lote 99: ACL reafirmado y reconciliación de solo lectura (MSF-653 / 658 / 671 / 915)
+
+La migración `20270529000000` crea `private.reafirmar_acl_rpc_internas_de_publico()` (repite el `revoke` a `public`, `anon` y `authenticated` y el `grant` a `service_role` de
+`publico.crear_consulta_publica` y `publico.registrar_interes_whatsapp`) y la invoca, para corregir la deriva del DEV; la prueba pgTAP `lote99_reafirmar_acl_publico.test.sql` llama a esa misma función.
+`scripts/reconciliar-base.mjs` es el diagnóstico de solo lectura (versiones renumeradas vs sin equivalente, nombres distintos, `aplicada-manual`, organizaciones de prueba vacías, índices ausentes y ACL de
+`publico`); con `--aplicar --confirmo <destino>` repara solo ese ACL. Uso, runbook y límites: `docs/endurecimiento-infra.md`.
