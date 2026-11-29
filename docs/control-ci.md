@@ -193,8 +193,12 @@ archivo` sin pasos de código.
   `DELETE FROM` sin `WHERE`; un tokenizador mínimo respeta literales `'…'`, `E'…\'…'`, dollar-quoting `$tag$…$tag$` (su cuerpo se analiza como SQL) y comentarios de bloque anidados (`select '--'; drop table x;` ya no pasa) y el marcador
   debe ser un comentario que nombre la «reversión» sin negarla (`-- sin reversión` no vale; `reversible` tampoco; `-- Reversión: ninguna` / `n/a` / `no aplica` / vacío sin pasos en la línea siguiente tampoco). El filtro es conservador: `-- Reversión: no hay reversión automática` se rechaza aunque declare un camino manual; reescribirlo (p. ej. `-- Reversión: restaurar desde el backup`). No se exige que
   empiece con «Reversión:» porque las 750 migraciones históricas usan formatos distintos. Corre también en `application` sobre las
-  750 (~1,5 s). **Límites** (no cubre): SQL dinámico con `execute`; `DROP TYPE/VIEW/POLICY/INDEX/TRIGGER/ROLE/EXTENSION/OWNED`;
-  `ALTER TABLE t DROP c` sin `COLUMN`; `UPDATE` sin `WHERE`; `REVOKE`; no valida que la reversión tenga pasos. `DROP
+  750 (~1,5 s). **Lote 104:** además marca `DROP SEQUENCE/TYPE/DOMAIN/DATABASE/MATERIALIZED VIEW`, `ALTER TABLE t DROP c` sin la palabra `COLUMN`
+  (también `, DROP c` tras otra acción), `DELETE FROM t WHERE true` / `WHERE 1=1` y el SQL dinámico escrito como literal pegado a `EXECUTE` o
+  `EXECUTE format(` (su texto se revisa como código). Cada caso pasaba en falso antes y ahora falla sin reversión: lo prueba
+  `validar-migraciones-aditivas.test.mjs`; contra las 836 migraciones históricas no marca ninguna (sin deuda que inventariar).
+  **Límites** (no cubre): SQL dinámico armado con `||` o con una variable (solo se mira el literal pegado a `EXECUTE`);
+  `DROP VIEW/POLICY/INDEX/TRIGGER/ROLE/EXTENSION/OWNED`; `UPDATE` sin `WHERE`; `REVOKE`; no valida que la reversión tenga pasos. `DROP
   CONSTRAINT/DEFAULT/NOT NULL` sigue sin marcarse (falso positivo conocido). Tampoco modela `standard_conforming_strings = off`. Los tags
   de dollar-quote admiten letras Unicode (`$é$`) y el análisis es casi lineal: el índice de tags se calcula una vez sobre el texto completo (con ~1 MB hostil, de tags únicos, repetidos o anidados, tarda 0,1 a 0,4 s); los dollar-quotes anidados más allá de 100 niveles se tratan como código plano (sus `drop` cuentan); `$a$a$ drop table t; $a$` se marca destructivo aunque en PG es un string (falso positivo conservador); las líneas de comentario se normalizan (espacios colapsados) antes de las regex del marcador para evitar ReDoS. `-- Reversion: none` /
   `n.a.` / `na` / `nothing` también se rechazan.
@@ -262,6 +266,9 @@ así un fallo transitorio no queda fijado. La organización activa no se cachea:
     `DELETE FROM` sin `WHERE`; el marcador de reversión exige la palabra «Reversión» completa (no «reversible»), sin negar y con
     contenido. `DROP CONSTRAINT` no se marca a propósito (falso positivo comprobado: redefinir un check es seguro). Límites en
     `scripts/migraciones-reversion.mjs`.
+  - Lote 104: **borrar un doc ya no cuenta como documentar** (`git rm docs/x.md` bastaba para pasar `docs:check` y para satisfacer la
+    correspondencia). Solo cuentan los docs que quedan; excepción: una remoción de funcionalidad, donde el código relevante cambiado
+    también se borró. Lo prueban `verificar-documentacion-cambios.test.mjs` y `docs-correspondencia.test.mjs`.
   - `accessControlProvider`/`superadmin.ts` (llamadas de red por ítem de menú): atendido en «Acceso por ítem de menú (MSF-688, lote 58)».
   - **De Nicolás, no resolubles desde el repo** (ajustes de GitHub; recomendaciones, no se pudo consultar el ruleset): que el ruleset de `dokploy` siga exigiendo `validacion` (que ya
     agrega `chequeos`, donde corre el estricto); no permitir saltar el ruleset con «bypass» a los administradores si se quiere que el

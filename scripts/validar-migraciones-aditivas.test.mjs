@@ -203,3 +203,33 @@ test('ReDoS: marcadores con 100k espacios seguidos de texto (MARKER_VACIO y SOLO
     assert.equal(r.code, 0);
   });
 });
+
+// Lote 104 (MSF-688): bypass que antes pasaban en falso. Cada caso se rechaza sin reversión y se acepta con ella.
+const BYPASS = {
+  'DELETE FROM con WHERE true': 'delete from demo where true;',
+  'DELETE FROM con WHERE 1=1': 'delete from demo where (1 = 1);',
+  'ALTER TABLE DROP sin la palabra COLUMN': 'alter table demo drop obsoleta;',
+  'ALTER TABLE DROP IF EXISTS sin COLUMN': 'alter table if exists public.demo drop if exists obsoleta;',
+  'DROP tras otra acción del mismo ALTER TABLE': 'alter table demo add column nueva int, drop viejo;',
+  'DROP SEQUENCE': 'drop sequence demo_seq;',
+  'DROP TYPE': 'drop type demo_estado;',
+  'SQL dinámico con execute literal': "do $$ begin execute 'drop table demo'; end $$;",
+  'SQL dinámico con execute format': "do $$ begin execute format('alter table %I drop viejo', 't'); end $$;",
+};
+for (const [nombre, sql] of Object.entries(BYPASS)) {
+  test(`MSF-688: rechaza ${nombre} sin reversión y la acepta con ella`, async () => {
+    await withMigrations({ '001.sql': sql }, async (dir) => assert.notEqual((await run(dir)).code, 0));
+    await withMigrations({ '001.sql': `-- Reversión: restaurar desde el backup previo\n${sql}` }, async (dir) => assert.equal((await run(dir)).code, 0));
+  });
+}
+
+test('MSF-688: no marca como destructivo lo que sigue siendo seguro', async () => {
+  const seguras = [
+    'alter table demo alter column c drop default; alter table demo alter column c drop not null;',
+    'alter table demo drop constraint k, add column z int;',
+    'delete from demo where id = 1;',
+    "grant execute on function f() to authenticated; comment on table demo is 'drop table demo';",
+    "do $$ begin execute 'select 1'; end $$;",
+  ];
+  for (const sql of seguras) await withMigrations({ '001.sql': sql }, async (dir) => assert.equal((await run(dir)).code, 0, sql));
+});

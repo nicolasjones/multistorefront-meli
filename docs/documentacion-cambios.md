@@ -60,6 +60,9 @@ que **reutiliza el mapa que ya existe**: el `sources:` del front matter de cada 
   (o `--estricto`) convierte los avisos en `::error` y sale con 1. Desde el lote 96 el job `chequeos` de `validate.yml` lo activa en
   `pull_request` (`github.event_name == 'pull_request'`); en `push`, `workflow_dispatch` y `merge_group` sigue en aviso porque no hay un
   diff de PR que juzgar. Localmente se prueba con `DOCUMENTACION_CORRESPONDENCIA_ESTRICTA=1 pnpm docs:check`.
+- **Borrar un doc no es documentar (lote 104).** Antes, `git rm docs/x.md` figuraba en el diff y satisfacía tanto la regla heredada como
+  la correspondencia. Ahora solo cuentan los docs que siguen existiendo; la excepción es la remoción de una funcionalidad (todo el código
+  relevante cambiado se borró y se borró un doc, o el doc borrado es fuente de código también borrado).
 - **Excepción auditable (`Docs-no-aplica`):** un cambio de código que de verdad no altera nada documentable (renombre interno, formato, una
   dependencia) lo declara con una línea `Docs-no-aplica: <motivo de 15 caracteres o más>` en el mensaje de CUALQUIER commit del PR (se mira
   `git log <base>..HEAD`). En estricto, con esa línea las anotaciones bajan a `::warning` y la salida nombra el motivo; sin ella, o con un

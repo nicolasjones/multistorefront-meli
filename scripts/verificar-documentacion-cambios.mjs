@@ -29,9 +29,18 @@ if (diff.status !== 0) {
 
 const changed = diff.stdout.split('\0').filter(Boolean);
 const relevant = changed.filter((path) => /^(apps|workers|supabase|infra|scripts|packages|\.github)\//.test(path));
-const documented = changed.some((path) =>
-  /^(specs|docs)\//.test(path) || /^\.specify\/(bugs|memory)\//.test(path) || /^(AGENTS|CLAUDE)\.md$/.test(path),
-);
+// Lote 104 (MSF-688): BORRAR un doc no es documentar (antes `git diff --name-only` lo contaba y bastaba `git rm docs/x.md` para
+// pasar el gate). Solo cuentan los docs que quedan. Excepción: una remoción de funcionalidad, donde todo el código relevante
+// cambiado también se borró y se borró un doc.
+const borradosDiff = run(['-c', 'core.quotepath=off', 'diff', '--name-only', '--diff-filter=D', '-z', `${base}...HEAD`]);
+if (borradosDiff.status !== 0) {
+  console.error(borradosDiff.stderr.trim() || 'No se pudieron listar los archivos borrados.');
+  process.exit(borradosDiff.status || 1);
+}
+const borrados = new Set(borradosDiff.stdout.split('\0').filter(Boolean));
+const esDoc = (path) => /^(specs|docs)\//.test(path) || /^\.specify\/(bugs|memory)\//.test(path) || /^(AGENTS|CLAUDE)\.md$/.test(path);
+const esRemocion = relevant.length > 0 && relevant.every((path) => borrados.has(path)) && [...borrados].some(esDoc);
+const documented = esRemocion || changed.some((path) => esDoc(path) && !borrados.has(path));
 
 if (relevant.length > 0 && !documented) {
   console.error('Fallo de documentación: el cambio toca plataforma/tooling pero no actualiza specs/, docs/, .specify/bugs/, .specify/memory/, AGENTS.md, CLAUDE.md ni la constitución.');
@@ -44,7 +53,7 @@ if (relevant.length > 0 && !documented) {
 const estricto = process.env.DOCUMENTACION_CORRESPONDENCIA_ESTRICTA === '1' || process.argv.includes('--estricto');
 let nivel = estricto ? 'error' : 'warning';
 try {
-  const sinDoc = archivosSinDocCorrespondiente(changed, leerMapaDocs(process.cwd()));
+  const sinDoc = archivosSinDocCorrespondiente(changed, leerMapaDocs(process.cwd()), [...borrados]);
   if (sinDoc.length > 0) {
     // Excepción declarada en un commit del PR (`Docs-no-aplica: <motivo>`): en estricto se informa como aviso y no falla.
     const log = estricto ? run(['log', '--format=%B', `${base}..HEAD`]) : null;

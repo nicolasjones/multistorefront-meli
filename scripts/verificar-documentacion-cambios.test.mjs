@@ -64,6 +64,22 @@ describe('verificar-documentacion-cambios', () => {
     assert.equal(r.status, 1);
   });
 
+  describe('borrar un doc no es documentar (MSF-688, lote 104)', () => {
+    const borrar = (...rutas) => (cwd) => { for (const r of rutas) git(cwd, 'rm', '-q', r); };
+    it('rechaza código con un doc BORRADO como única documentación', async () => {
+      const r = await comprobar('doc-borrado', ['scripts/a.mjs'], { base: { 'docs/viejo.md': 'v' }, antes: borrar('docs/viejo.md') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+    it('acepta la remoción de una funcionalidad: el código relevante y un doc se borran juntos', async () => {
+      const r = await comprobar('remocion', {}, { base: { 'docs/viejo.md': 'v', 'scripts/a.mjs': 'v' }, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
+      assert.equal(r.status, 0, r.stdout + r.stderr);
+    });
+    it('rechaza borrar un doc y modificar otro código que no se borró', async () => {
+      const r = await comprobar('remocion-parcial', ['scripts/b.mjs'], { base: { 'docs/viejo.md': 'v', 'scripts/a.mjs': 'v' }, antes: borrar('docs/viejo.md', 'scripts/a.mjs') });
+      assert.equal(r.status, 1, r.stdout + r.stderr);
+    });
+  });
+
   describe('correspondencia código-doc (MSF-869)', () => {
     const doc = '---\nowner: x\nsources:\n  - scripts/a.mjs\n  - apps/web/src/lib\n---\n# Doc\n';
     const base = { 'docs/a.md': doc, 'scripts/a.mjs': 'v0' };
@@ -246,7 +262,7 @@ describe('verificar-documentacion-cambios', () => {
       const borrarPantalla = await comprobar('cap-borra-pantalla', { 'docs/a.md': 'a2' }, { base, antes: async (cwd) => { await rm(path.join(cwd, pantalla)); } });
       assert.equal(borrarPantalla.status, 0, borrarPantalla.stderr);
       assert.doesNotMatch(borrarPantalla.stderr, /pantalla\(s\)/);
-      const borrarImagen = await comprobar('cap-borra-imagen', { [pantalla]: 'v1' }, { base, antes: async (cwd) => { await rm(path.join(cwd, 'docs/producto/img/ventas/01.png')); } });
+      const borrarImagen = await comprobar('cap-borra-imagen', { [pantalla]: 'v1', 'docs/a.md': 'a2' }, { base, antes: async (cwd) => { await rm(path.join(cwd, 'docs/producto/img/ventas/01.png')); } });
       assert.equal(borrarImagen.status, 0, borrarImagen.stderr);
       assert.match(borrarImagen.stderr, /1 pantalla\(s\)/);
     });

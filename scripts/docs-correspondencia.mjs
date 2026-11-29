@@ -83,13 +83,17 @@ const cubre = (fuente, ruta) => ruta === fuente || ruta.startsWith(`${fuente}/`)
 
 // Devuelve los archivos relevantes cambiados que figuran en algún `sources:` y cuyos docs
 // correspondientes no se tocaron: [{ archivo, docs: [...] }]. Sin doc asignado -> no aparece.
-export function archivosSinDocCorrespondiente(cambiados, docs) {
-  const tocados = new Set(cambiados);
+// `borrados` (lote 104, MSF-688): archivos del diff que se eliminaron. Un doc borrado NO cuenta como tocado (si no, `git rm` del doc
+// elude el control), salvo que el propio código del que es fuente también se haya borrado (remoción de una funcionalidad).
+export function archivosSinDocCorrespondiente(cambiados, docs, borrados = []) {
+  const eliminados = new Set(borrados);
+  const tocados = new Set(cambiados.filter((c) => !eliminados.has(c)));
   const utiles = docs.filter((d) => d.sources.length <= MAX_FUENTES_POR_DOC);
   const sinDoc = [];
   for (const archivo of cambiados.filter(esArchivoRelevante)) {
     const correspondientes = utiles.filter((d) => d.sources.some((s) => !esFuenteAmplia(s) && cubre(s, archivo))).map((d) => d.doc);
-    if (correspondientes.length > 0 && !correspondientes.some((d) => tocados.has(d))) sinDoc.push({ archivo, docs: correspondientes });
+    const cubierto = correspondientes.some((d) => tocados.has(d) || (eliminados.has(archivo) && eliminados.has(d)));
+    if (correspondientes.length > 0 && !cubierto) sinDoc.push({ archivo, docs: correspondientes });
   }
   return sinDoc;
 }

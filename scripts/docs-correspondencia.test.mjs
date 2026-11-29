@@ -59,6 +59,13 @@ describe('archivosSinDocCorrespondiente', () => {
     assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/otro.md'], docs).length, 1);
   });
 
+  it('MSF-688: un doc borrado no cuenta como tocado, salvo si el código del que es fuente también se borró', () => {
+    const docs = [doc('docs/a.md', ['scripts/a.mjs'])];
+    assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/a.md'], docs, ['docs/a.md']).length, 1);
+    assert.deepEqual(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/a.md'], docs, ['scripts/a.mjs', 'docs/a.md']), []);
+    assert.equal(archivosSinDocCorrespondiente(['scripts/a.mjs', 'docs/a.md'], docs, ['scripts/a.mjs']).length, 0);
+  });
+
   it('con varios docs correspondientes basta con que cambie uno', () => {
     const docs = [doc('docs/a.md', ['scripts/a.mjs']), doc('docs/b.md', ['scripts/a.mjs'])];
     sinAviso(['scripts/a.mjs', 'docs/b.md'], docs);
