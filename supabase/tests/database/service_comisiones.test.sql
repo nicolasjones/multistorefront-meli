@@ -806,7 +806,7 @@ select is(
 -- Anulada: no se cambia.
 select throws_ok(
   $$select public.guardar_reparto_comision((select id from reps where clave = 'r5'), '[]')$$,
-  '55000', 'La reparación está anulada y no se puede modificar', 'una reparación anulada no admite cambios de reparto');
+  'PT409', 'La reparación está anulada y no se puede modificar', 'una reparación anulada no admite cambios de reparto');
 select is(public.obtener_reparto_comision((select id from reps where clave = 'r5'))->>'puede_editar', 'false', 'anulada: no se ofrece editar');
 
 -- ============================================================================
