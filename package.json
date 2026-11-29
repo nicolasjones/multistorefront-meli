@@ -88,6 +88,8 @@
     "tienda:pedidos:dev": "node scripts/tienda-pedidos-dev.mjs",
     "test:tienda:pedidos-dev": "node --test scripts/tienda-pedidos-dev.test.mjs",
     "tienda:opiniones:dev": "node scripts/tienda-opiniones-dev.mjs",
+    "listas:precios:dev": "node scripts/listas-precios-dev.mjs",
+    "test:listas:precios-dev": "node --test scripts/listas-precios-dev.test.mjs",
     "test:tienda:opiniones-dev": "node --test scripts/tienda-opiniones-dev.test.mjs",
     "tienda:opiniones:bundle:check": "node scripts/verificar-bundle-tienda-opiniones.mjs",
     "test:tienda:opiniones:bundle": "node --test scripts/verificar-bundle-tienda-opiniones.test.mjs",

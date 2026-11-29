@@ -27,6 +27,7 @@ sources:
   - supabase/migrations/20270512000200_listas_precios_asignacion_masiva.sql
   - supabase/migrations/20270512000300_listas_precios_por_tipo_cliente.sql
   - supabase/migrations/20270512000500_ventas_por_lista_precios.sql
+  - supabase/migrations/20270523000000_margen_por_lista_precios.sql
   - apps/web/src/lib/condicionesCompra.ts
   - apps/web/src/lib/productosProveedores.ts
   - apps/web/src/lib/ventasPorLista.ts

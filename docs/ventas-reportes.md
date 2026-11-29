@@ -6,6 +6,7 @@ sources:
   - infra/superset/dashboards/ventas-periodo-canal
   - infra/superset/dashboards/ventas-reportes
   - supabase/migrations/20270512000500_ventas_por_lista_precios.sql
+  - supabase/migrations/20270523000000_margen_por_lista_precios.sql
   - apps/web/src/pages/ventas-reportes/VentasPorLista.tsx
 ---
 
@@ -110,8 +111,15 @@ Sexta pestaña de Reportes de ventas. **No usa Superset**: es una tabla que lee 
 (`20270512000500_ventas_por_lista_precios.sql`), con el mismo criterio de venta que las demás (facturas suman, notas de crédito restan,
 por tienda según el nivel de Ventas de cada una). Por lista: comprobantes, unidades, ventas netas sin IVA y el ajuste otorgado estimado frente
 al precio central (con el porcentaje que tenía la lista al vender); las líneas sin lista van en una fila «Sin lista». Sigue a la empresa
-activa y al período. **El margen por lista queda fuera**: la línea de venta no guarda el costo ni la cotización de ese momento. Detalle en
-[Listas de precios](listas-de-precios.md).
+activa y al período.
+
+**Margen por lista (MSF-975, lote 110).** Con la sección Rentabilidad en lectura o edición, la tabla suma tres columnas: Margen, Margen % y
+Sin costo. Salen de `public.margen_por_lista_precios(desde, hasta, empresa)` (`20270523000000_margen_por_lista_precios.sql`), que exige
+Ventas y Rentabilidad (el costo es secreto de esa sección). El margen es bruto: ventas sin IVA menos el `costo_unitario` que cada factura
+guardó al confirmarse (la nota de crédito copia el costo de su factura), por lo que no cambia cuando cambia el costo del producto. Solo
+cuenta las líneas con costo guardado; las demás se informan aparte en «Sin costo» (cantidad y ventas) y no entran al margen. No resta los
+costos adicionales de la tienda (esos son los vigentes al consultar, no un snapshot). Si el margen falla, las ventas se muestran igual y se
+avisa. Detalle en [Listas de precios](listas-de-precios.md).
 
 ## Importación de tableros
 

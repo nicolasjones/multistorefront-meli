@@ -189,6 +189,9 @@ jobs:
       # Script de la bandera tienda_opiniones (MSF-467, T030): igual, solo dev; Node puro, sin base.
       - name: test:tienda:opiniones-dev
         run: pnpm test:tienda:opiniones-dev
+      # Script de la bandera listas_precios (MSF-977): solo dev; Node puro, sin base.
+      - name: test:listas:precios-dev
+        run: pnpm test:listas:precios-dev
       - run: pnpm estilos:check
       - name: test:estilos:sueltos
         run: pnpm test:estilos:sueltos

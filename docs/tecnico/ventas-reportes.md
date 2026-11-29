@@ -14,6 +14,7 @@ sources:
   - supabase/migrations/20261013130002_roles_basicos_permisos.sql
   - supabase/migrations/20270202201000_costos_adicionales_canal.sql
   - supabase/migrations/20270202201007_analitica_rentabilidad_ventas_real.sql
+  - supabase/migrations/20270523000000_margen_por_lista_precios.sql
 ---
 
 # Ventas · reportes (técnico, MSF-338, MSF-192)
@@ -609,4 +610,4 @@ período y canal». Las dos vistas no guardan datos.
 
 ## Pestaña «Ventas por lista de precios» (lote 93)
 
-`pages/ventas-reportes/VentasPorLista.tsx` lee la RPC `ventas_por_lista_precios` (sin Superset). Contrato y alcance (sin margen) en [Ventas · Reportes](../ventas-reportes.md#pestana-ventas-por-lista-de-precios-msf-975-lote-93) y en [Listas de precios](../listas-de-precios.md).
+`pages/ventas-reportes/VentasPorLista.tsx` lee la RPC `ventas_por_lista_precios` (sin Superset) y, con la sección Rentabilidad (`useNivelSeccion('rentabilidad')`), también `margen_por_lista_precios`; si esta falla, la tabla de ventas se muestra igual. Contrato y alcance en [Ventas · Reportes](../ventas-reportes.md#pestana-ventas-por-lista-de-precios-msf-975-lote-93) y en [Listas de precios](../listas-de-precios.md).
