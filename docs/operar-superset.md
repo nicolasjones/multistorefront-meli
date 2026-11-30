@@ -364,7 +364,7 @@ de Ventas y Rentabilidad. El BOM UTF-8 (sin él Excel abre con doble clic como A
 y rompe tildes y ñ) NO sale de `encoding="utf-8-sig"`: Superset llama a `to_csv`
 sin ruta de salida, pandas devuelve un `str` e ignora `encoding`. Por eso un
 `after_request` (`FLASK_APP_MUTATOR` → `_anteponer_bom_csv`) antepone `EF BB BF`
-a toda respuesta `text/csv`, de forma idempotente. Reversión: quitar `CSV_EXPORT`
+a toda respuesta `text/csv`, de forma idempotente (y el mutador registra el hook una sola vez por app aunque corra dos veces). Reversión: quitar `CSV_EXPORT`
 y `FLASK_APP_MUTATOR` (vuelve al formato por defecto de Superset).
 
 Coma decimal en columnas NUMERIC (MSF-761, lote 123). Verificado contra el Superset
