@@ -1153,9 +1153,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "456bd584600f0837f67e0e73f82a522ffbb62d2c3baa11573b1a82fef12b2f20",
-      "sourceHash": "2bdd6440d6b76ee4c7fa8947e45917361eeefe13d5544580489e0583981c936e",
-      "sourceAt": "226483b36",
+      "pageHash": "6cf1ade50cd32e21470a857fc8445765b8f348db86f6bba262d55c6ff6d63cc1",
+      "sourceHash": "f40c1d7dfcf61887c372344d092c4389644ceeb21f61e74fd54852936b9784a0",
+      "sourceAt": null,
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1184,6 +1184,14 @@
         "supabase/migrations/20270507500000_migracion_organizaciones_y_otras_responden_4xx.sql",
         "supabase/migrations/20270518000000_service_avisos_enlaces_newsletter_y_entregas_responden_4xx.sql",
         "supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql",
+        "supabase/migrations/20270604000000_cierre_serie_errcodes_responden_4xx.sql",
+        "supabase/verificacion/postgrest_errcodes.sh",
+        "supabase/functions/invitar-miembro/handler.ts",
+        "supabase/functions/invitar-cliente/handler.ts",
+        "supabase/functions/verificar-dominio-tienda/handler.ts",
+        "apps/web/src/lib/ventasConfirmacion.ts",
+        "apps/web/src/lib/ventas/pagos.ts",
+        "apps/web/src/pages/acceso/definir-contrasena.tsx",
         "apps/web/src/lib/exportarClientes.ts",
         "supabase/migrations/20270512000000_proveedores_condiciones_compra.sql",
         "supabase/migrations/20270512000100_productos_proveedores.sql",
@@ -1220,7 +1228,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "226483b36"
+      "commit": null
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -1552,9 +1560,9 @@
     },
     "docs/listas-de-precios.md": {
       "title": "Listas de precios por cliente (F-PRE-14 y F-CLI-21)",
-      "pageHash": "8453b07bde0d7693cde4558acf013c66412990f75f9410dec651fc4a31bc6e9f",
+      "pageHash": "7f445db4c19f96157627fae1edbf46f3f23081d9f6937092abcead343d8f0bf3",
       "sourceHash": "bd7fc4f3a230a95986eb21242eb4d7dfe3c8f15ede58ff90cf8ba9fd52c48062",
-      "sourceAt": "0b7ccaa49",
+      "sourceAt": null,
       "sources": [
         "specs/20270327-100000-listas-de-precios-por-cliente",
         "supabase/migrations/20270340000000_listas_precios.sql",
@@ -1582,7 +1590,7 @@
         "apps/web/e2e/listas-de-precios-recorrido.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "0b7ccaa49"
+      "commit": null
     },
     "docs/lote-101-estado-por-ticket.md": {
       "title": "Lote 101: qué quedó hecho y qué no, por ticket",
@@ -6704,9 +6712,9 @@
     },
     "docs/ventas-comprobantes.md": {
       "title": "Ventas · Comprobantes",
-      "pageHash": "64a24b5aaa9dfeb9fa59345424bacf48da9e4bdae5c2c65c77b92306ac0677bb",
+      "pageHash": "cc8990ce99bca797bdf205d145a8b831856829adadc5cbfc30952e22531b7a96",
       "sourceHash": "0ff5748779e2544a1ae3dde2d53c4dea8bc31b69a3dd32926268ecfa1ec7a444",
-      "sourceAt": "c0cd3f989",
+      "sourceAt": null,
       "sources": [
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
@@ -6722,7 +6730,7 @@
         "supabase/migrations/20261203200200_accion_editar_precio.sql"
       ],
       "owner": "tecnico",
-      "commit": "c0cd3f989"
+      "commit": null
     },
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",
