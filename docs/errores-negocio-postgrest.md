@@ -554,7 +554,7 @@ Casos: 404 con `PT404` (`obtener_reparacion`, `cuentas_web_de_cliente` y `cancel
 (`exportar_clientes` con un cursor inexistente) y 409 con `PT409` (`registrar_cobro` sobre una factura en borrador; sin
 `TEST_COMPROBANTE_BORRADOR_ID` el caso se informa como omitido). Para cada uno exige el estado HTTP, el `code` y un `message` en el cuerpo. Termina
 con código 0 si todo lo verificado respondió lo esperado, 1 si algún caso falló y 2 si faltan variables o no se obtuvo el JWT. La contraseña y el
-JWT viajan por stdin (`curl --config -`), nunca en los argumentos, y no se imprimen; el script se prueba contra un PostgREST simulado
+JWT viajan por stdin (`curl --config -`), nunca en los argumentos, y no se imprimen ni se escriben a disco. El correo y la contraseña pueden llevar saltos de línea, comillas, barras o unicode (van escapados en el JSON); un salto de línea en la URL, la clave o los ids, o un carácter de control sin escape, hace salir con 2 sin pedir nada. El script se prueba contra un PostgREST simulado
 (`scripts/postgrest-errcodes.test.mjs`). Si un código no
 llegara con el estado esperado, la serie entera deja de ser 4xx y hay que revisar la versión de PostgREST antes de seguir migrando.
 

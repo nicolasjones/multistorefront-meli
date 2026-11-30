@@ -1165,8 +1165,8 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "51c85625c1cd8c423d2d7c3af93bffbfa323f91dd7bec8bd8b4c262c3c6b39e7",
-      "sourceHash": "4de9de7639d24a8c8184543d8471a147063515d94285de2b40c42ef3d90cfe0a",
+      "pageHash": "d5dcb01397d7f4dea5db3cc42d1840681aec9dec4893fda2e9a1c4387bc819f8",
+      "sourceHash": "8184cc831f95795b8e1d9c22f4f7998f7bf1329a5059d274284d26f6e6dd4274",
       "sourceAt": "7f4eb40cf",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",

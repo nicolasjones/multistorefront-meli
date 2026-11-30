@@ -1,8 +1,11 @@
 // Prueba de supabase/verificacion/postgrest_errcodes.sh contra un PostgREST simulado: caso feliz (0), falla del servidor (1),
 // sin JWT o sin variables (2), escape del JSON de login y que ningún secreto viaje en los argumentos ni salga por pantalla.
 import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
+import { execFileSync, spawn } from 'node:child_process';
+import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
 import test from 'node:test';
 
 const SCRIPT = new URL('../supabase/verificacion/postgrest_errcodes.sh', import.meta.url).pathname;
@@ -28,13 +31,24 @@ function servidor(modo) {
   return new Promise((ok) => srv.listen(0, '127.0.0.1', () => ok({ srv, vistos, url: `http://127.0.0.1:${srv.address().port}` })));
 }
 
-function correr(env) {
+// Corre el script con un `curl` intermedio que registra los argumentos (para comprobar que ningún secreto viaja en argv) y con el
+// directorio de trabajo y TMPDIR vacíos (para comprobar que ningún secreto se escribe a disco).
+function correr(env, { aislado = false } = {}) {
+  const dir = aislado ? fs.mkdtempSync(path.join(os.tmpdir(), 'pgrst-')) : null;
+  let PATH = process.env.PATH;
+  if (dir) {
+    const real = execFileSync('sh', ['-c', 'command -v curl'], { encoding: 'utf8' }).trim();
+    const shim = path.join(dir, 'bin');
+    fs.mkdirSync(shim);
+    fs.writeFileSync(path.join(shim, 'curl'), `#!/bin/sh\nprintf '%s\\n' "$@" >> "${dir}/argv.log"\nexec "${real}" "$@"\n`, { mode: 0o755 });
+    PATH = `${shim}:${PATH}`;
+  }
   return new Promise((ok) => {
-    const hijo = spawn('bash', [SCRIPT], { env: { PATH: process.env.PATH, ...env } });
+    const hijo = spawn('bash', [SCRIPT], { env: { PATH, ...(dir ? { TMPDIR: dir } : {}), ...env }, cwd: dir ?? undefined });
     let salida = '';
     hijo.stdout.on('data', (d) => { salida += d; });
     hijo.stderr.on('data', (d) => { salida += d; });
-    hijo.on('close', (codigo) => ok({ codigo, salida }));
+    hijo.on('close', (codigo) => ok({ codigo, salida, dir }));
   });
 }
 
@@ -79,5 +93,55 @@ test('sin JWT o sin variables obligatorias sale con 2', async () => {
     const sinVars = await correr({ SUPABASE_URL: url });
     assert.equal(sinVars.codigo, 2, sinVars.salida);
     assert.match(sinVars.salida, /Falta la variable obligatoria SUPABASE_ANON_KEY/);
+  } finally { srv.close(); }
+});
+
+const SECRETOS_RAROS = { email: 'ñandú+ü@例え.jp', password: 'línea1\nlínea2\r\ttab ✓ "comillas" \\barra \'simple\' $x `y`' };
+
+test('el correo y la contraseña con saltos de línea, tabulaciones, unicode, comillas y barras llegan intactos (JSON escapado)', async () => {
+  const { srv, vistos, url } = await servidor('ok');
+  try {
+    const r = await correr({ ...base(url), TEST_USER_EMAIL: SECRETOS_RAROS.email, TEST_USER_PASSWORD: SECRETOS_RAROS.password });
+    assert.equal(r.codigo, 0, r.salida);
+    assert.deepEqual(JSON.parse(vistos[0].cuerpo), { email: SECRETOS_RAROS.email, password: SECRETOS_RAROS.password });
+    assert.ok(!/línea1|\$x/.test(r.salida), 'la contraseña no sale por pantalla');
+  } finally { srv.close(); }
+});
+
+test('ningún secreto viaja en los argumentos de curl ni se escribe a disco ni sale por pantalla', async () => {
+  const { srv, url } = await servidor('ok');
+  try {
+    const r = await correr({ ...base(url), TEST_USER_EMAIL: SECRETOS_RAROS.email, TEST_USER_PASSWORD: SECRETOS_RAROS.password }, { aislado: true });
+    assert.equal(r.codigo, 0, r.salida);
+    const argv = fs.readFileSync(path.join(r.dir, 'argv.log'), 'utf8');
+    for (const secreto of ['jwt.secreto.firmado', 'línea1', 'ñandú', '$x', 'anon']) {
+      assert.ok(!argv.includes(secreto), `argv no debe contener «${secreto}»`);
+      assert.ok(!r.salida.includes(secreto), `la salida no debe contener «${secreto}»`);
+    }
+    assert.ok(argv.split('\n').filter(Boolean).every((a) => ['--config', '-'].includes(a)), 'solo `--config -` en argv');
+    const archivos = fs.readdirSync(r.dir).filter((f) => f !== 'bin' && f !== 'argv.log');
+    assert.deepEqual(archivos, [], 'el script no escribe archivos (ni temporales)');
+  } finally { srv.close(); }
+});
+
+test('saltos de línea en un valor que va tal cual al archivo de configuración de curl (URL, clave anon, ids) salen con 2 sin pedir nada', async () => {
+  const { srv, vistos, url } = await servidor('ok');
+  try {
+    for (const [variable, valor] of [['SUPABASE_ANON_KEY', 'anon\nheader = "X: y"'], ['TEST_COMPROBANTE_BORRADOR_ID', '1111\r\n2222'], ['SUPABASE_URL', `${url}\n`]]) {
+      const r = await correr({ ...base(url), [variable]: valor });
+      assert.equal(r.codigo, 2, `${variable}: ${r.salida}`);
+      assert.match(r.salida, /no puede contener saltos de línea/);
+    }
+    assert.equal(vistos.length, 0, 'no se hizo ningún pedido');
+  } finally { srv.close(); }
+});
+
+test('un carácter de control que no se puede escapar en la contraseña sale con 2 sin pedir nada', async () => {
+  const { srv, vistos, url } = await servidor('ok');
+  try {
+    const r = await correr({ ...base(url), TEST_USER_PASSWORD: 'abc\u0001def' });
+    assert.equal(r.codigo, 2, r.salida);
+    assert.match(r.salida, /carácter de control/);
+    assert.equal(vistos.length, 0);
   } finally { srv.close(); }
 });
