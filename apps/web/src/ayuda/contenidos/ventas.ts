@@ -76,7 +76,7 @@ export const ayudaVentas: AyudaPorDestino = {
     pasos: [
       'Elegí la tienda en la barra superior.',
       'Tocá «Cerrar caja» y confirmá: queda el cierre del día con su detalle.',
-      'Si hay que corregir un cobro de ese día, tocá «Reabrir» en su fila, escribí el motivo (sin datos personales de clientes: queda en la actividad) y confirmá.',
+      'Para corregir un cobro de ese día, tocá «Reabrir», escribí el motivo (sin datos personales de clientes) y confirmá.',
       'Cuando termines, volvé a cerrar la caja: el detalle se rehace con los cobros nuevos.',
     ],
   },
