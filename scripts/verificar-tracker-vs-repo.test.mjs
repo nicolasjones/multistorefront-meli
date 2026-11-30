@@ -1,6 +1,7 @@
 import { test } from 'node:test';
+import http from 'node:http';
 import assert from 'node:assert/strict';
-import { evaluar, formatear, leerExcepciones, referenciasEnTexto } from './verificar-tracker-vs-repo.mjs';
+import { evaluar, formatear, leerExcepciones, leerNoEntregados, referenciasEnTexto, pedir, resolverApi, validarBase, validarProyecto } from './verificar-tracker-vs-repo.mjs';
 
 const columns = [
   { id: 11, name: 'Backlog' },
@@ -65,4 +66,71 @@ test('las excepciones separan aceptadas de nuevas y definen el resultado', () =>
   const ok = evaluar({ issues, columns, labels, referencias: new Set(), excepciones: new Set([1, 2]) });
   assert.match(formatear(ok), /OK \(sin inconsistencias nuevas\)/);
   assert.doesNotMatch(formatear(ok), /INCONSISTENCIAS NUEVAS/);
+});
+
+test('validarBase rechaza opciones de git y refs raras, acepta ramas normales', () => {
+  for (const mala of ['--output=/tmp/x', '-p', 'a..b', 'a b', 'a;b', '', '$(id)']) assert.throws(() => validarBase(mala), /--base inválido/, mala);
+  for (const buena of ['origin/dokploy', 'main', 'release/1.2_x', 'v1.0.0']) assert.equal(validarBase(buena), buena);
+});
+
+test('validarProyecto solo acepta letras y dígitos con letra inicial', () => {
+  for (const malo of ['MS.F', 'MSF)(', '1MSF', 'MSF/../x', 'M F', '']) assert.throws(() => validarProyecto(malo), /--proyecto inválido/, malo);
+  assert.equal(validarProyecto('MSF'), 'MSF');
+  assert.equal(validarProyecto('Proj2'), 'Proj2');
+});
+
+test('resolverApi: host por defecto, otro host solo con bandera y https, http solo a localhost explícito', () => {
+  assert.equal(resolverApi({ valor: '' }), 'https://api.plan.agenmatica.com');
+  assert.equal(resolverApi({ valor: 'https://api.plan.agenmatica.com/' }), 'https://api.plan.agenmatica.com');
+  assert.throws(() => resolverApi({ valor: 'https://otro.example' }), /otro host/);
+  assert.equal(resolverApi({ valor: 'https://otro.example', args: ['--permitir-otra-api'] }), 'https://otro.example');
+  assert.throws(() => resolverApi({ valor: 'http://otro.example', args: ['--permitir-otra-api'] }), /https/);
+  assert.throws(() => resolverApi({ valor: 'http://localhost:3000', args: ['--permitir-otra-api'] }), /https/);
+  assert.equal(resolverApi({ valor: 'http://localhost:3000', args: ['--permitir-otra-api', '--permitir-http-local'] }), 'http://localhost:3000');
+  assert.throws(() => resolverApi({ valor: 'http://otro.example', args: ['--permitir-otra-api', '--permitir-http-local'] }), /https/);
+  assert.throws(() => resolverApi({ valor: 'no es url', args: ['--permitir-otra-api'] }), /no es una URL válida/);
+});
+
+test('cierre-administrativo no exime a un ítem que la auditoría declara NO entregado', () => {
+  const issues = [item(1, 51, { labelIds: [1] }), item(2, 51, { labelIds: [1] })];
+  const sin = evaluar({ issues, columns, labels, referencias: new Set() });
+  assert.deepEqual(sin.sinReferencia, [], 'con la etiqueta, ambos quedan eximidos');
+  const con = evaluar({ issues, columns, labels, referencias: new Set(), noEntregados: new Set([1]) });
+  assert.deepEqual(con.sinReferencia.map((i) => i.n), [1]);
+  const referenciado = evaluar({ issues, columns, labels, referencias: new Set([1]), noEntregados: new Set([1]) });
+  assert.deepEqual(referenciado.sinReferencia, []);
+});
+
+test('leerNoEntregados lee su propio bloque, distinto del de excepciones', () => {
+  const md = '<!-- excepciones:inicio -->MSF-1<!-- excepciones:fin -->\n<!-- noentregados:inicio -->MSF-9 MSF-10<!-- noentregados:fin -->';
+  assert.deepEqual([...leerNoEntregados(md)].sort((a, b) => a - b), [9, 10]);
+  assert.deepEqual([...leerExcepciones(md)], [1]);
+});
+
+const servidor = (manejador) => new Promise((ok) => { const s = http.createServer(manejador); s.listen(0, '127.0.0.1', () => ok(s)); });
+const url = (s) => `http://127.0.0.1:${s.address().port}`;
+
+test('pedir no sigue redirecciones: la clave no llega a otro origen', async () => {
+  let claveEnDestino = null;
+  const destino = await servidor((req, res) => { claveEnDestino = req.headers['x-api-key'] ?? null; res.end('{}'); });
+  const origen = await servidor((req, res) => { res.writeHead(302, { location: `${url(destino)}/robo` }); res.end(); });
+  try {
+    await assert.rejects(() => pedir(url(origen), '/x', 'clave-secreta'));
+    assert.equal(claveEnDestino, null);
+  } finally { origen.close(); destino.close(); }
+});
+
+test('pedir corta por timeout cuando el tracker no responde', async () => {
+  const colgado = await servidor(() => {});
+  try {
+    const t0 = Date.now();
+    await assert.rejects(() => pedir(url(colgado), '/x', 'k', 150));
+    assert.ok(Date.now() - t0 < 3000);
+  } finally { colgado.closeAllConnections?.(); colgado.close(); }
+});
+
+test('pedir devuelve el JSON y manda la clave al host pedido', async () => {
+  let clave = null;
+  const s = await servidor((req, res) => { clave = req.headers['x-api-key']; res.end('{"ok":true}'); });
+  try { assert.deepEqual(await pedir(url(s), '/x', 'k1'), { ok: true }); assert.equal(clave, 'k1'); } finally { s.close(); }
 });

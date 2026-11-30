@@ -18,7 +18,7 @@ Resultado de los tickets MSF-662 («El tracker no refleja el repo») y MSF-912 (
 | NO VA A PASAR (propuesta de cierre administrativo) | 4 |
 | Total auditado ítem por ítem | 70 |
 
-Alcance: los ítems nombrados en MSF-662 y MSF-912 (MSF-232 y sus historias, MSF-349, MSF-344, MSF-361, MSF-168, MSF-789 y sus historias, MSF-841, MSF-845), todos los del tablero con la etiqueta `sin-evidencia` o `cierre-administrativo` (hoy 8 y 44, no los 34 y 9 que citaba el ticket: el tablero cambió) y los ítems que MSF-663 nombra (MSF-523, MSF-527). Además hay 125 ítems que el verificador marca y no estaban en ese alcance: van en la sección «Línea base pendiente».
+Alcance: los ítems nombrados en MSF-662 y MSF-912 (MSF-232 y sus historias, MSF-349, MSF-344, MSF-361, MSF-168, MSF-789 y sus historias, MSF-841, MSF-845), todos los del tablero con la etiqueta `sin-evidencia` o `cierre-administrativo` (hoy 8 y 44, no los 34 y 9 que citaba el ticket: el tablero cambió) y los ítems que MSF-663 nombra (MSF-523, MSF-527). El verificador marca 132 ítems en Review In DEV o Finalizada sin referencia en dokploy: 7 ya están auditados en la tabla de abajo (MSF-349, 441, 442, 663, 742, 790, 795) y los otros 125 no estaban en el alcance de los tickets, así que quedan sin auditar en la sección «Línea base pendiente».
 
 Hallazgo principal: **MSF-232 ya está en dokploy** (PR #559 y los de sus historias 418, 424, 576, 641, 642, 645). La inconsistencia que describe MSF-662 estaba resuelta; lo que falta es el control automático (esta entrega). Lo único que sigue sin llegar a dokploy de lo nombrado en los tickets es el cierre de caja (MSF-349, F-VTA-33): su código vive en `origin/epic/MSF-193-ventas-mejoras`.
 
@@ -105,7 +105,7 @@ Hallazgo principal: **MSF-232 ya está en dokploy** (PR #559 y los de sus histor
 
 ## Movimientos hechos en el tracker
 
-Regla aplicada: solo se movió un ítem en Review In DEV o Finalizada con estado real NO ENTREGADO y sin ningún trabajo (ni rama ni PR), y solo a `Backlog`. Nunca se movió a una columna que active al poller ni hacia Finalizada; no se borró ni archivó nada. Cada ítem auditado recibió un comentario con el veredicto y la evidencia.
+Regla aplicada: solo se movió un ítem en Review In DEV o Finalizada con estado real NO ENTREGADO y sin ningún trabajo (ni rama ni PR), y solo a `Backlog`. A esos cuatro además se les quitó la etiqueta `cierre-administrativo` (era lo único que los eximía del verificador; las demás etiquetas no se tocaron). Nunca se movió a una columna que active al poller ni hacia Finalizada; no se borró ni archivó nada. Cada ítem auditado recibió un comentario con el veredicto y la evidencia.
 
 | Ítem | Movimiento |
 | --- | --- |
@@ -263,8 +263,16 @@ No se cerraron: las decide Nicolás.
 
 ## Excepciones aceptadas del verificador
 
-Lista que lee `scripts/verificar-tracker-vs-repo.mjs`: los ítems de este bloque no hacen fallar el comando. Para sacar uno, audítalo, dejalo entregado (o con `cierre-administrativo` si no va a pasar) y borralo de la lista. Los 132 números son los 125 de la línea base más los 7 auditados cuya entrega llegó por otra vía o sigue pendiente (MSF-349, MSF-441, MSF-442, MSF-663, MSF-742, MSF-790, MSF-795).
+Lista que lee `scripts/verificar-tracker-vs-repo.mjs`: los ítems de este bloque no hacen fallar el comando. Para sacar uno, audítalo, dejalo entregado (o con `cierre-administrativo` si no va a pasar) y borralo de la lista. Son 132 números: 7 ya auditados en la tabla (MSF-349, MSF-441, MSF-442, MSF-663, MSF-742, MSF-790, MSF-795) y 125 sin auditar (la línea base).
 
 <!-- excepciones:inicio -->
 MSF-227 MSF-243 MSF-257 MSF-270 MSF-281 MSF-287 MSF-290 MSF-349 MSF-383 MSF-393 MSF-404 MSF-441 MSF-442 MSF-453 MSF-478 MSF-501 MSF-505 MSF-512 MSF-513 MSF-519 MSF-533 MSF-574 MSF-580 MSF-584 MSF-586 MSF-590 MSF-592 MSF-593 MSF-600 MSF-612 MSF-624 MSF-625 MSF-632 MSF-634 MSF-638 MSF-640 MSF-650 MSF-651 MSF-658 MSF-659 MSF-660 MSF-661 MSF-663 MSF-666 MSF-667 MSF-668 MSF-669 MSF-670 MSF-671 MSF-676 MSF-681 MSF-684 MSF-686 MSF-691 MSF-695 MSF-708 MSF-709 MSF-710 MSF-711 MSF-714 MSF-729 MSF-730 MSF-737 MSF-742 MSF-744 MSF-763 MSF-771 MSF-772 MSF-780 MSF-781 MSF-787 MSF-790 MSF-795 MSF-800 MSF-801 MSF-803 MSF-805 MSF-808 MSF-813 MSF-815 MSF-818 MSF-826 MSF-827 MSF-829 MSF-830 MSF-831 MSF-832 MSF-833 MSF-842 MSF-851 MSF-860 MSF-861 MSF-867 MSF-868 MSF-876 MSF-880 MSF-881 MSF-883 MSF-884 MSF-885 MSF-886 MSF-887 MSF-888 MSF-889 MSF-890 MSF-891 MSF-892 MSF-894 MSF-896 MSF-899 MSF-902 MSF-905 MSF-913 MSF-915 MSF-917 MSF-918 MSF-922 MSF-923 MSF-926 MSF-927 MSF-931 MSF-947 MSF-964 MSF-965 MSF-972 MSF-974 MSF-976 MSF-981 MSF-989 MSF-990 MSF-992 MSF-993
 <!-- excepciones:fin -->
+
+## Ítems NO entregados que la etiqueta `cierre-administrativo` no exime
+
+Lista que lee el verificador: aunque lleven `cierre-administrativo`, si vuelven a Review In DEV o Finalizada sin referencia en dokploy se marcan. Son los que esta auditoría declara NO entregados y con etiqueta de cierre (hoy sin etiqueta y en Backlog).
+
+<!-- noentregados:inicio -->
+MSF-906 MSF-943 MSF-955 MSF-956
+<!-- noentregados:fin -->
