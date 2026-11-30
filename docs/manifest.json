@@ -35,9 +35,9 @@
     },
     "docs/acceso-soporte.md": {
       "title": "Acceso de soporte auditado (F-OPS-04)",
-      "pageHash": "58855b533e3fc75a0934dac4db81c76af579dda3a8810b156a742dc4c6f49621",
-      "sourceHash": "6b4979c707f3f31c9c2f4fbf6abefbc1af3abcf7c59b634420a1a11109bae148",
-      "sourceAt": "46f833ec2",
+      "pageHash": "1612e1882bcadc88b94aea695a294285b69bb4a8820f8917bba3e1954fbb63cb",
+      "sourceHash": "cbaac77fd18a85f616100527b0df35671f8a70d0145301e1a79b01ccb6494f21",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
         "infra/kestra/flows/cierre-accesos-soporte.yml",
@@ -51,7 +51,7 @@
         "apps/web/src/components/OrganizacionActivaBanner.tsx"
       ],
       "owner": "plataforma",
-      "commit": "46f833ec2"
+      "commit": "333f68570"
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
@@ -84,9 +84,9 @@
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
-      "pageHash": "ae8bff7b1ff9ae24fde7a7cf96f1956ef020461c57168e222cd26e4ef04151b8",
-      "sourceHash": "d3959b81c2ff859e0fec6ec826c69a5ba86dfc0963d665a5d47a152788584893",
-      "sourceAt": "e55825f7",
+      "pageHash": "a739560b2a9e15f23ce8606d1f6a34ad30952be8fedd7eb694a16d7448b58509",
+      "sourceHash": "57b835caa1d691ca20f42fd70ca783c2ad19c698de87d0371a45bfae34f85dda",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261014-140000-administracion-de-usuarios-y-organizacion",
         "apps/web/src/pages/organizacion/edit.tsx",
@@ -97,13 +97,13 @@
         "supabase/migrations/20270324100200_resumen_semanal.sql"
       ],
       "owner": "producto",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/adoptar-blindaje-imagenes-workers.md": {
       "title": "Adoptar el blindaje de imágenes de workers en un producto derivado",
-      "pageHash": "33a10f0088d164f310d1d54f16f3bd808ee54605096b1779af504179c9cb7222",
-      "sourceHash": "6cc0854fe55f7a2f0d2d2a80821fd0dbf53648c9e6b774b7db3538320a3597dd",
-      "sourceAt": "6776fb4d",
+      "pageHash": "2aab46b24460319d432a1a60311afcb79b9fa607c06e067a27524b23e51070e0",
+      "sourceHash": "32e3d7fdcb587edc5cb882e99b648ed29db216388d973c5a46030a5cef3a5a46",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/017-blindaje-imagenes-workers",
         "workers/Dockerfile",
@@ -116,7 +116,7 @@
         "scripts/preflight-deploy-vps.mjs"
       ],
       "owner": "plataforma",
-      "commit": "6776fb4d"
+      "commit": "333f68570"
     },
     "docs/adoptar-capacidades-template.md": {
       "title": "Adoptar capacidades del template",
@@ -132,9 +132,9 @@
     },
     "docs/adoptar-ci-base-aislada.md": {
       "title": "Adoptar la base de datos del CI aislada",
-      "pageHash": "83b01d950d05d677f30eee924754b60ce422588842dbe5a9efc1cbfe2b2d205a",
-      "sourceHash": "0e8cd23019e9df462327f81761dc0a912a538809033c28be5a7baa8bb1357c86",
-      "sourceAt": "6776fb4d",
+      "pageHash": "c280b801537edc8e109b79e490743d6998da6b65bcc90431a0103840cc7fc5ca",
+      "sourceHash": "82cb99fabd027b1801b9f0679713ecee4fabd7929602b6a724509eae681c9785",
+      "sourceAt": "333f68570",
       "sources": [
         "scripts/supabase-ci.mjs",
         "scripts/reset-db-ci.mjs",
@@ -144,13 +144,13 @@
         ".specify/bugs/ci-supabase-desarrollo-compartido"
       ],
       "owner": "plataforma",
-      "commit": "6776fb4d"
+      "commit": "333f68570"
     },
     "docs/adoptar-cicd-staging-produccion.md": {
       "title": "Adoptar CI/CD de staging a producción en un producto derivado",
-      "pageHash": "3e3488c35979068772cae14ed0243cb307d8bea82566b2d8159fd461cd3f908e",
-      "sourceHash": "0072fbb703ac80d89ca96b193a5ace6d3dc40ef6104518aa4487861b24f5ced5",
-      "sourceAt": "47f03f09a",
+      "pageHash": "21b68425ec8f776f9edfc290031f043b4d154f150ae03c0a26593e56a67e355e",
+      "sourceHash": "8fe6812660c072c298cefa66dc25efd16d25d2c09692b93198ac9c2e7bb39a58",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261003-105444-cicd-staging-produccion",
         "specs/20261005-140934-promover-todo-produccion",
@@ -164,13 +164,13 @@
         "infra/superset/importar-dashboards.mjs"
       ],
       "owner": "plataforma",
-      "commit": "47f03f09a"
+      "commit": "333f68570"
     },
     "docs/adoptar-ciclo-ejecuciones.md": {
       "title": "Adoptar el Ciclo de Ejecuciones en un producto derivado",
-      "pageHash": "66078f7103ef64075a6ded67d5d1df3af7bdf8a03b7e72a79bac2e9d6cedd2f9",
-      "sourceHash": "9375c33d40756e507deb3973a109df12f672130e138e9dfc4fc06d306621adf5",
-      "sourceAt": "6776fb4d",
+      "pageHash": "5eb4741cfc772de0aab9076633496d931a2f583a1b04c8d93afdea0640f84784",
+      "sourceHash": "7a1da17cd7ac12dcde1f0cf664a39b11f73e874a0bf4391d9577d5f5a72d91e2",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/016-ciclo-ejecuciones-workers",
         "specs/019-outbox-ejecuciones",
@@ -183,13 +183,13 @@
         "workers/CONTRATO.md"
       ],
       "owner": "plataforma",
-      "commit": "6776fb4d"
+      "commit": "333f68570"
     },
     "docs/adoptar-conexiones-oauth.md": {
       "title": "Adoptar Conexiones OAuth de plataforma en un producto derivado",
-      "pageHash": "58f1f007f9718c2b0751d759fe7fb230d02ddc7aeff84351811906f888ba21ae",
-      "sourceHash": "8ca469cf9602d6101fe0d4f4c40472b918ecbfd2aea0ccf13e3148cad464591a",
-      "sourceAt": "57c48c4f5",
+      "pageHash": "45d2df75db4f99b414e9a35a756a4d1c9a151cf5a3a7c8f6efa5089a007abe24",
+      "sourceHash": "f00621d8fc9436a1f96aef8622a94d1db929ffea66ac5adee1493361bc0a0812",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20260930-153545-conexiones-oauth-nango",
         "infra/nango/compose.yaml",
@@ -202,13 +202,13 @@
         "apps/web/src/providers/nango/index.ts"
       ],
       "owner": "plataforma",
-      "commit": "57c48c4f5"
+      "commit": "333f68570"
     },
     "docs/adoptar-kit-panel-operable.md": {
       "title": "Adoptar el kit de panel operable en un producto derivado",
-      "pageHash": "38bcabe06a0c4848b5761b66824af56e15dc595ddac3316c120b91c2cb629f9d",
-      "sourceHash": "82fe77ff1debd877a69b5ce8a26d89a9a11354d359af77ec302dfc8f2ec91fb7",
-      "sourceAt": "6776fb4d",
+      "pageHash": "05846d6e7d5557b3768e5fe102a6a0be15fb82056bc136bf05fbbde7a08a64a9",
+      "sourceHash": "8dca8544fad24182ee557d16f1a0e855a3e3bd6609def982996fa08d62e89980",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/018-kit-panel-operable",
         "supabase/migrations/20260922120000_contexto_panel_operativo.sql",
@@ -219,7 +219,7 @@
         "apps/web/src/components/identidad/IdentidadVisible.tsx"
       ],
       "owner": "plataforma",
-      "commit": "6776fb4d"
+      "commit": "333f68570"
     },
     "docs/adoptar-runners-locales.md": {
       "title": "Adoptar los runners locales optimizados",
@@ -237,9 +237,9 @@
     },
     "docs/adoptar-tooling-typescript.md": {
       "title": "Adoptar tooling Node/TypeScript en un producto derivado",
-      "pageHash": "e68ccfd52eb2dc9e517982d1142b0df085ccb4ca1121adecd80a37820c5f7631",
-      "sourceHash": "de87267f0336a47ec8bf1ece3cb89cba437796708518342618435fc6585484e2",
-      "sourceAt": "6776fb4d",
+      "pageHash": "99854d4c1960fbba5dbfa19e351d2cdd22a7863705f458ef3d5618a8821e78c0",
+      "sourceHash": "3894ef0e41ee31bfe0da80b4a12bd61a8e760d5534f05e310b85758622cd5b39",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/020-tooling-typescript",
         "package.json",
@@ -250,7 +250,7 @@
         "scripts/reset-db-ci.mjs"
       ],
       "owner": "plataforma",
-      "commit": "6776fb4d"
+      "commit": "333f68570"
     },
     "docs/aislamiento-por-organizacion.md": {
       "title": "Aislamiento por organización",
@@ -272,9 +272,9 @@
     },
     "docs/alta-de-organizaciones.md": {
       "title": "Alta de nuevas organizaciones (superadmin)",
-      "pageHash": "bc0400b3099fc9ee8d1f6b1f48daa8da4da3fccbb17fbd0159827393b0b4bf12",
-      "sourceHash": "e4f85475904b5960be0adee8a36f548a2b03eb287a1c1e89818145f663751049",
-      "sourceAt": "e55825f7",
+      "pageHash": "1e80122a64f69a5146e011d693ee6b5780095095be583901ad7487371cdddafc",
+      "sourceHash": "3e3ab27c76c178c48acc581516a78ab27aab3cc3585086610bee5afe499b89bd",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261016-130000-organizaciones-nuevas",
         "supabase/functions/crear-organizacion/handler.ts",
@@ -284,13 +284,13 @@
         "supabase/tests/database/alta_organizacion_nueva.test.sql"
       ],
       "owner": "producto",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/ambientes-verificacion.md": {
       "title": "Ambientes y despliegue controlado — verificación (F-OPS-02)",
-      "pageHash": "fcb4cb0e4abe4db188cf1d9c6a59430040fb447eb7063ffa5a716af974f29c07",
-      "sourceHash": "1bd7ffd8b0fde36d77859ec661b8c94f1c1703a118dbbc7b6b8731bf404e4856",
-      "sourceAt": "6776fb4d",
+      "pageHash": "c2f110aef29644d26f9198d4e3b057bbab5f1651e753662c023ac718f3bbd698",
+      "sourceHash": "90ba9443579d307f3182d838c995fb7b8ac89368d855066b185dd49d83b44b8c",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "scripts/verificar-staging-exitoso.mjs",
@@ -301,13 +301,13 @@
         ".github/workflows/promover-todo-a-produccion.yml"
       ],
       "owner": "tecnico",
-      "commit": "6776fb4d"
+      "commit": "333f68570"
     },
     "docs/analitica-avanzada.md": {
       "title": "Analítica avanzada: galería de tableros (F-REP-07)",
-      "pageHash": "9e31a4f52b187efba698e65198a4248a992f54aff1a5de7f8be0680e111faeca",
-      "sourceHash": "7c7657c7da9e8ffa14e9a978e3fa7a5a7fe538b7ff8165d56bccd356015cbf51",
-      "sourceAt": "e55825f7",
+      "pageHash": "a5f2731bb7443e088977ad35555f51f3217e6e2ecaf286c5a1c733c469fb23c8",
+      "sourceHash": "a91284d5ebbb8531f626f9b3f95697b5b97c4eb2d3121595b903df2e0d16b4c6",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261114-100000-analitica-avanzada-y-resumen-por-correo",
         "apps/web/src/pages/reportes/Tableros.tsx",
@@ -326,7 +326,7 @@
         ".github/workflows/deploy-infraestructura-vps.yml"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/api-publica.md": {
       "title": "API pública y avisos hacia otros sistemas (F-API-01)",
@@ -391,9 +391,9 @@
     },
     "docs/asistente-catalogo.md": {
       "title": "Asistente con IA sobre el catálogo (F-IA-01)",
-      "pageHash": "46b6bc938904ca7fc708a694a95c1d41503986b7e665f8526d8871ba1c6cd2af",
-      "sourceHash": "1154895af79f89b63f400cefcf5267801328ac2c62b5f3de45b9b7b419887e56",
-      "sourceAt": "c7860a7c",
+      "pageHash": "ae68fedfd54195d77b9868f999173eec4d2681280be2189980ce7d75c90ed4af",
+      "sourceHash": "ca513ba63d183525e6ba718435a06c6c7e863e2c6eff9328fd1ea85c2e265c67",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20270203-100000-api-e-asistente-con-ia",
         "supabase/migrations/20261003233000_mcp_lectura_centralizada.sql",
@@ -403,13 +403,13 @@
         "supabase/functions/chat-ia-responder/limites.ts"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c"
+      "commit": "333f68570"
     },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
-      "pageHash": "882b3c41104a994617dda0fdafc74baf04812af6d238353bb297ef8b1c57f1d8",
-      "sourceHash": "57a53de49b10c2de515c96718deab516163d00cf0bf1f6205e2ae5cd1d1b11ea",
-      "sourceAt": "63051148",
+      "pageHash": "02c6b955debe6306bfa724d6ad438ef157ba533cdb5f6a6bce3b1f6d6f1503b9",
+      "sourceHash": "0b5631873f72edbdee43482e26901a7ae52f4d684d6de62d47bc0c2aa1f054a6",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261024-120000-avisos-y-listas-configurables",
         "infra/kestra/flows/enviar-avisos.yml",
@@ -424,13 +424,13 @@
         "supabase/migrations/20270507130100_aviso_presupuesto_tienda.sql"
       ],
       "owner": "tecnico",
-      "commit": "63051148"
+      "commit": "333f68570"
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "900fc4f8a134f1b366ab2462423768fd2df8b2e90f90115f64752fb3558d891c",
-      "sourceHash": "99c3b76d209dbb34afd61b91c951d86b66c8d185466421904c97f0193fa9b873",
-      "sourceAt": "da68ec33",
+      "pageHash": "90c627553067f50a4f73fb9c2aa6c8ab31fad58514adcae9a6bccc3bb0c5957e",
+      "sourceHash": "e4c49881f213fc29b2e66730d69c48a8ca25b8c1972f309a5ec635752976f177",
+      "sourceAt": "333f68570",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -444,18 +444,18 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "da68ec33"
+      "commit": "333f68570"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
-      "pageHash": "1396fb7437b1dbd80a25180e70073139945d451659f6f18abcbc0f96ebe116e6",
-      "sourceHash": "d8d8e40fbdc4e4168e6857e4dd6b1dd718f6de58bcf7bfa2c64caacc443c16b7",
-      "sourceAt": "c7860a7c",
+      "pageHash": "e41ed2140bdd3a645b1437298ccf2e9607ec4403c2abca593a4992b16d36b31e",
+      "sourceHash": "27ab1c7bc09c82d8fdb17fb81e1f3e6a7b434c59a5bc17ac042d1b7f7f314c26",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261030-100000-inicio-y-alertas"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c"
+      "commit": "333f68570"
     },
     "docs/calidad.md": {
       "title": "Calidad determinista (F1)",
@@ -476,9 +476,9 @@
     },
     "docs/capturas-documentacion.md": {
       "title": "Capturas del manual de usuario",
-      "pageHash": "e0f14f20eeea53fd4ab5cd77eafdab6bff3a79cf00ccee64fb186da00ee18f5b",
-      "sourceHash": "41819376dbc8616e3648cf7ab9b167c1862b1be88238aa71b2005d0e6262ac11",
-      "sourceAt": "85ab27635",
+      "pageHash": "e2ba84c1144f6b7a2df31f5f0b85144389bd44f4aaf446d1e9ca6540fd76fbfe",
+      "sourceHash": "589a6d36449e751594f7a9cf26acede7ad36793ac3505dc78663d87ecbfa3e38",
+      "sourceAt": "333f68570",
       "sources": [
         "apps/web/playwright.capturas.config.ts",
         "apps/web/e2e/capturas/lib.ts",
@@ -486,13 +486,13 @@
         "apps/web/scripts/capturar-pantallas.mjs"
       ],
       "owner": "plataforma",
-      "commit": "85ab27635"
+      "commit": "333f68570"
     },
     "docs/catalogo-exportacion.md": {
       "title": "Catálogo · Exportar productos a CSV (F-CAT-11)",
-      "pageHash": "5e370cf1602dce33dd3db7c08238e38b8cccc3b98cea9df9be9049ac8f9801f5",
-      "sourceHash": "8d6c89e2a2d3076450c16bfe4273e3f2deef8df4b96044ee6702cd98a6c4aae8",
-      "sourceAt": "c7860a7c",
+      "pageHash": "fd27d1a1cd4a6127206b8690db28c80228310bb9df19b4f6048e0e1cd0c174d2",
+      "sourceHash": "b72243a3f2576520f17e40734727779c1d2a571b17870e3a1d5b1b3e603702ed",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20270125-100000-catalogo-compatibilidad-y-planillas",
         "design/pantallas/Productos.dc.html",
@@ -500,13 +500,13 @@
         "supabase/migrations/20270217200001_exportar_productos_cursor.sql"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c"
+      "commit": "333f68570"
     },
     "docs/catalogo-importacion.md": {
       "title": "Catálogo · Importación de productos desde CSV (F-CAT-10)",
-      "pageHash": "9b171a2cb2dab4c27e0119864642cc78e0e533b75a11039f9e9a0e81c58e74f3",
-      "sourceHash": "f23ef004b373b14418e5c18282c45c3081531e676ab6a7ccdcc9eda9205298c6",
-      "sourceAt": "1bcf57047",
+      "pageHash": "333d87688d90e6d716cab270dd45d221cc29c949524e37c1e4c6b6e7997b2c79",
+      "sourceHash": "731487db8410e62f91ca510ca9ccf13f21edc7fc5c4ac7c28faccb8056734d1b",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20270125-100000-catalogo-compatibilidad-y-planillas",
         "workers/CONTRATO.md",
@@ -515,13 +515,13 @@
         "supabase/migrations/20270217200000_importacion_productos_robustez.sql"
       ],
       "owner": "tecnico",
-      "commit": "1bcf57047"
+      "commit": "333f68570"
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "349bbff63e4b4db68e9c87375d85423142948b46a6e07412c65a00c010a016b4",
-      "sourceHash": "8610eb1a681cc2107d1d14f178dce46dbc8a1d181d2d0fcc03149b8883328f1b",
-      "sourceAt": "056192c57",
+      "pageHash": "29c798874d8d2825445ba0ff975bd8ad36c4be2aab991d477b431485f07d8354",
+      "sourceHash": "ffab26a2de01b78382bfb300d0acffa35f165596e990b35f53fcc73182f5a6b6",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -542,7 +542,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "056192c57"
+      "commit": "333f68570"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -555,15 +555,15 @@
     },
     "docs/ci-self-hosted-storage.md": {
       "title": "CI self-hosted y almacenamiento",
-      "pageHash": "2605761e84caa72799cedd1a48eb569f2246dc979aaee2786e46bb442077a00f",
-      "sourceHash": "a5d7443d8e382db5e17946c9e343e7f10549fca9d5605316e3ed4bcada77d936",
-      "sourceAt": "6f3f4dc53",
+      "pageHash": "cfa89703e17ed79c579c3b84590453a1904829d3ba548540a6ab82c151c23cea",
+      "sourceHash": "100f4d8c97f2e0ec87016ec4b5bf5c93364c673ba34cbbed6d3a18772aac15e7",
+      "sourceAt": "333f68570",
       "sources": [
         ".github/workflows/validate.yml",
         "infra/runner/compose.yaml"
       ],
       "owner": "tecnico",
-      "commit": "6f3f4dc53"
+      "commit": "333f68570"
     },
     "docs/clientes.md": {
       "title": "Clientes (MSF-180)",
@@ -619,9 +619,9 @@
     },
     "docs/cobros-por-comprobante.md": {
       "title": "Ventas · Cobros por comprobante (F-VTA-12)",
-      "pageHash": "48303738b1ee3e6167828582567d2d08c7181b4239ec18e2bcc7509a3e84b304",
-      "sourceHash": "2db0fa89181d7ed2a4eee5d775d43041a597bce54d0b413afec7fa9cc267f27a",
-      "sourceAt": "2807e6acc",
+      "pageHash": "935fa83c86749fa814b821d79d58f51c3dcd4c92a2725ba6244c75d8912e2634",
+      "sourceHash": "bb598aedb6e0a47d148af6d09ee120c0feb1e3f496303dd78a33a13b8d7393e3",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
         "scripts/verificar-migraciones.mjs",
@@ -637,13 +637,13 @@
         "supabase/migrations/20270507180800_pagos_netean_cobros_revertidos.sql"
       ],
       "owner": "tecnico",
-      "commit": "2807e6acc"
+      "commit": "333f68570"
     },
     "docs/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio (épica MSF-352)",
-      "pageHash": "a63ed5030f0b88a7a78af104eba0c74f54df948358f84d9a544ded6de45273f2",
-      "sourceHash": "82eb94a2f68d493e022b39f23bb9ae904bc32affe7775a6ce21e6cd596420c00",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "3fadfb76a6e4c6fa394850dd5678b48986e1c85274348e61cb45fafd8f3792b1",
+      "sourceHash": "a9176bb83a971e12086bf633b9a2c5b24865d4c53eca7935a83c87eb4ab0d9fc",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
         "supabase/migrations/20270213100001_cotizacion_configuracion.sql",
@@ -670,7 +670,7 @@
         "apps/web/src/lib/formatoImporte.ts"
       ],
       "owner": "tecnico",
-      "commit": "07a6ae4a"
+      "commit": "333f68570"
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
@@ -691,22 +691,22 @@
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
-      "pageHash": "88f24db2416369dd45bb9bf47db3823ac1440796914999a2a18962b51ee7b26c",
-      "sourceHash": "2f1c6209b776642b45645030d521ceb33de1634240419b6b2ce584d0b34c7e53",
-      "sourceAt": "775b35f0",
+      "pageHash": "e77c3b266a22da24d9fe4053551ac5ebed936b10987a74ac95ba147edddb1e93",
+      "sourceHash": "e358cb00fd66d1e73ec19a52e0ddeb7104bbde55d979d42e88c8f82548e42bb3",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261029-120000-contactos-y-respuestas-rapidas",
         "apps/web/src/lib/consentimientoContacto.ts",
         "apps/web/src/lib/respuestasRapidas.ts"
       ],
       "owner": "tecnico",
-      "commit": "775b35f0"
+      "commit": "333f68570"
     },
     "docs/contrarreembolsos-transporte.md": {
       "title": "Ventas · Contrarreembolsos por transporte (F-VTA-14)",
-      "pageHash": "a7f097159a77f4e860d9a42d66cf390c492fc5b231eb786abbc5500963339199",
-      "sourceHash": "885aeb6fdd61673ca98e4a170e014e2fc1ee770989f2c5ee9b005659fa21402a",
-      "sourceAt": "722df3204",
+      "pageHash": "8f12b780679ef9b6d451e0cfaf0bf4d35494ba2d5cef6c22014113c3bc2cdc8f",
+      "sourceHash": "509bf335b933d079212b4e31eabc070b89674899fc58437b5c3797e6862a6565",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
         "scripts/verificar-migraciones.mjs",
@@ -718,7 +718,7 @@
         "supabase/migrations/20270507180100_revertir_cobro.sql"
       ],
       "owner": "tecnico",
-      "commit": "722df3204"
+      "commit": "333f68570"
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
@@ -765,9 +765,9 @@
     },
     "docs/correo-masivo.md": {
       "title": "Correo masivo a clientes (MSF-155)",
-      "pageHash": "49d61377ee59505836604f550a6c81a0c617b03af031d9f29fc08e4b5a8a11a1",
-      "sourceHash": "8fadac3fade784250b12618285072d10b6cd58c4f5a58aa61fde56b37a2d3a0e",
-      "sourceAt": "63051148",
+      "pageHash": "6768f9f38fec8bcfdf62175a84ade5d43bf592e606b4c72aa8219e3fe9880f6c",
+      "sourceHash": "892e79351487eb58b73f09f7d8e189a8b3119d9f0da27e22785fd0403573b4f6",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261028-100000-correo-masivo-a-clientes",
         "infra/kestra/flows/correo-masivo.yml",
@@ -784,7 +784,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "tecnico",
-      "commit": "63051148"
+      "commit": "333f68570"
     },
     "docs/cotizacion-carga-diaria.md": {
       "title": "Carga diaria de la cotización del dólar (F-PRE-02)",
@@ -802,46 +802,46 @@
     },
     "docs/cotizacion-configuracion.md": {
       "title": "Configuración de la cotización (F-PRE-06)",
-      "pageHash": "383e8e143fe4e725b92b9e3d388d2753f483ce31f9eb1e8d88dd839e186e2391",
-      "sourceHash": "06d917e11d0117feb1981adfa6a774678a88c46a58735d1ded0ac55b423eac30",
-      "sourceAt": "c7860a7c",
+      "pageHash": "34ea30a30d4dd56d89009e1a8e506729f660ac61f1d2015c503a4b054938de47",
+      "sourceHash": "9be67407860959dc35bcf6722ad4013188448135233c64a441bc5b3773aae4cf",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20270105-100000-configuracion-dolar-y-precio-propio"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c"
+      "commit": "333f68570"
     },
     "docs/cotizacion-historial.md": {
       "title": "Historial de cotizaciones del dólar (F-PRE-04)",
-      "pageHash": "96a2bd53ac66fbe4f982d7d38a0dcbd47d1a16e5c09fab2f882445625019dc31",
-      "sourceHash": "8a6c93277bda55049d2e81a653c8fcf47c8e3e35e3a5bda8db432849f1c35b21",
-      "sourceAt": "c7860a7c",
+      "pageHash": "c0b335558b3e35c01f6f1db41dd79f0db511ad6f34803e6b3c3a4a8504950135",
+      "sourceHash": "db570a2a54101af98d54dd4bcbc4adbf3c02473912f19b2b4e81b13ad70d0423",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261023-120000-dolar-y-recalculo",
         "supabase/migrations/20261023140300_cotizacion_confirmar_recalculo.sql",
         "supabase/migrations/20261023140400_cotizacion_historial.sql"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c"
+      "commit": "333f68570"
     },
     "docs/cotizacion-recalculo.md": {
       "title": "Vista previa de impacto y recálculo de la cotización (F-PRE-03)",
-      "pageHash": "26e755f311d82ce8cdd88b259fcd558f7824ce3f76364d557bc129dc1d3109b9",
-      "sourceHash": "cdce0add25e3cf28306cba352c2370c2cf9011fe676249fe53e3987982adf65c",
-      "sourceAt": "c7860a7c",
+      "pageHash": "17610010b723b6be57bc18a8b89ac0318c24a9efe4c8add5484435f60f69cb96",
+      "sourceHash": "5f2ffd228b6c2938d8817d79e0f9450f322de0128c4b24aa3703cf8476a3f28b",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261023-120000-dolar-y-recalculo",
         "supabase/migrations/20261023140200_cotizacion_previsualizar.sql",
         "supabase/migrations/20261023140300_cotizacion_confirmar_recalculo.sql"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c"
+      "commit": "333f68570"
     },
     "docs/crear-producto-derivado.md": {
       "title": "Crear un producto derivado",
-      "pageHash": "e7205357fc95ccbbfe1ec7f61af75fa02934359886aa7a947d11d4be8d578247",
-      "sourceHash": "996dc0fdd8006d6b14c666e8f35c2aff5f0b5be4481a89221374d5e1a139eddd",
-      "sourceAt": "6f3f4dc53",
+      "pageHash": "905bfaf31e561a9353f4c97467f469143921eac095fb8d5954cea7da8bf72895",
+      "sourceHash": "3ae3587f64753810996fa6608149406c64c5c05f4969a377200d32ee66e8dee2",
+      "sourceAt": "333f68570",
       "sources": [
         "package.json",
         "supabase/config.toml",
@@ -859,7 +859,7 @@
         "docs/adoptar-capacidades-template.md"
       ],
       "owner": "plataforma",
-      "commit": "6f3f4dc53"
+      "commit": "333f68570"
     },
     "docs/cuentas-cobro.md": {
       "title": "Cuentas de cobro (F-VTA-03 · MSF-240)",
@@ -887,14 +887,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "b324a5294705aa569b0bbdc3e6ec278e44c2ea68764c51462bd6a8596835c96b",
-      "sourceHash": "d33810dc44cc08da26e39589b6ecb56015d7ffcce4c1d4d0a73e9b51a6434602",
-      "sourceAt": "056ac1ed",
+      "pageHash": "df64ebc620d08d5737156e91dc96c89f16faa81aef7de016271c160cab2d7b0e",
+      "sourceHash": "f47224a853e7049711f2d9d55a4ba609905f493947bb76b7c3a61a33758c7184",
+      "sourceAt": "333f68570",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "056ac1ed"
+      "commit": "333f68570"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -907,9 +907,9 @@
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "004319bf5ecc29e76d4b0960c7649a6233db54d1a6dff2333cab7be03a4060c1",
-      "sourceHash": "f8578bfe074a646b12ab42871e79147b9424207a49dc863c315b111b9faa95dd",
-      "sourceAt": "504d65dde",
+      "pageHash": "2cc34ac9f6ab9f924caee3c6ab35d83c4a0b48984bb95d8ce5bad9241e09458d",
+      "sourceHash": "733c520eaee812da7cfe1425b1ab9770b340088b9d53bb47733ad5c70aecd321",
+      "sourceAt": "333f68570",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -926,7 +926,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "504d65dde"
+      "commit": "333f68570"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -942,9 +942,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "4dcf2e2f56cb3f489542c4d0475e80f098ad1342fc726b6cd5c713ae7822261a",
-      "sourceHash": "491ed12e067cfd245c10b7eaf80e9e32afabab8b3d441592816b4b4ccd2799d1",
-      "sourceAt": "2a4d5969e",
+      "pageHash": "22ab1f24ee1901bf1e086d3020bdfda050b09e4278ffd925871641669117a4bb",
+      "sourceHash": "103767420dac5a191fa29da1c118efba38ecdcda045c16db72c49a7aceac2c16",
+      "sourceAt": "333f68570",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -967,7 +967,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "2a4d5969e"
+      "commit": "333f68570"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -980,9 +980,9 @@
     },
     "docs/documentos-ia.md": {
       "title": "Documentos IA (búsqueda documental)",
-      "pageHash": "b4e01176b77f0c92fe387de675163c782ed48a3878b966a9d32c8a9293459170",
-      "sourceHash": "0912ad1ff9e11491d5a58d54c1907e6788413931420c520fbeb63d467c95550d",
-      "sourceAt": "6900b8a5d",
+      "pageHash": "43897c2d34df212d5888f2e091845ebccc8e9d525737505de2f7da45c0d0a762",
+      "sourceHash": "33a3a5b268783261d70a1ee7a2fca6ca3890f514dec17d6ff4e5e0fc16430737",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261005-document-rag-mechanism",
         "apps/web/src/lib/documentosIa.ts",
@@ -999,7 +999,7 @@
         "supabase/functions/indexar-documento/consultas.ts"
       ],
       "owner": "tecnico",
-      "commit": "6900b8a5d"
+      "commit": "333f68570"
     },
     "docs/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo (épica MSF-116 · spec `20261023-120000-dolar-y-recalculo`)",
@@ -1011,6 +1011,15 @@
       ],
       "owner": "tecnico",
       "commit": "6ee5f9b73"
+    },
+    "docs/drift-revision-2026-11.md": {
+      "title": "Revisión página por página de la deriva de documentación (MSF-991, MSF-862) · primera mitad",
+      "pageHash": "9cd5dd36f140acb63e151c8c38a62b4054e17dd0349d73c4185aa5eeca832a17",
+      "sourceHash": "",
+      "sourceAt": null,
+      "sources": [],
+      "owner": "tecnico",
+      "commit": "333f68570"
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
@@ -1036,9 +1045,9 @@
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
-      "pageHash": "0df8ef3b0ab2cd2ea505bc8328a51542d29242f3a9593c32969206d151514be9",
-      "sourceHash": "e67d70d021e7e37dabc779571cb12ec3b3554d6069a72ff005e79383bef9c83d",
-      "sourceAt": "7c49050f",
+      "pageHash": "758851c3c821453c264f8e91437b449de584fcb872770b1b4e88898c83d8113f",
+      "sourceHash": "8ab2afe597c4d8eb20c3b29feb48c6806f3d5a5f89dffd9d6dc9fc10e6d5ee08",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261016-140000-permisos-por-empresa",
         "apps/web/src/components/navegacion/SelectorEmpresaActiva.tsx",
@@ -1058,7 +1067,7 @@
         "supabase/tests/database/consultas.test.sql"
       ],
       "owner": "producto",
-      "commit": "7c49050f"
+      "commit": "333f68570"
     },
     "docs/empresas.md": {
       "title": "Empresas: datos generales y estado de la tienda",
@@ -1229,9 +1238,9 @@
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
-      "pageHash": "9222a896741662e563102114e244e44d6ad2b7dd27300e89c2a330db85ced64c",
-      "sourceHash": "eb3f096c620e3613deae8842b4ecc2aed39938781c1699d2f859815957270b49",
-      "sourceAt": "8e0e9442e",
+      "pageHash": "29532cf2b35342b308b85e8d843190f548188b559135ba0692c51c8b8a5e4cdf",
+      "sourceHash": "f569d1b594f306d5ab8aebb3522647460bce9bccccde5828c4aa2c541be1b58f",
+      "sourceAt": "333f68570",
       "sources": [
         "supabase/functions/chat-ia-responder/guardas.ts",
         "supabase/functions/chat-ia-responder/handler.ts",
@@ -1281,7 +1290,7 @@
         "supabase/functions/verificar-dominio-tienda/handler.ts"
       ],
       "owner": "plataforma",
-      "commit": "8e0e9442e"
+      "commit": "333f68570"
     },
     "docs/gastos.md": {
       "title": "Gastos de la empresa y margen después de costos fijos",
@@ -1313,9 +1322,9 @@
     },
     "docs/guard-migraciones.md": {
       "title": "Guard de migraciones (`scripts/verificar-migraciones.mjs`)",
-      "pageHash": "e832d49babacd4675bbf12b23385a2df569279f366612b83fc1c5910fb3ad971",
-      "sourceHash": "7244e1567c0b9b7ba0b0cbb26d30d14c82021fa7db97a8bad20f7a74e70012e6",
-      "sourceAt": "e55825f7",
+      "pageHash": "9edcc2346671d28b35782aaa054e42f62fb1e851c4d632fc27ad43cea3a7492d",
+      "sourceHash": "00daa0980b3dc1233e17fef9b7497f41816600bd52c27f24340f98f1899d79bf",
+      "sourceAt": "333f68570",
       "sources": [
         "scripts/guard-migraciones-ddl.mjs",
         "scripts/verificar-migraciones.mjs",
@@ -1324,7 +1333,7 @@
         "scripts/verificar-migraciones.multilinea.test.mjs"
       ],
       "owner": "plataforma",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/guia-funcional.md": {
       "title": "Guía funcional: cómo usar el sistema",
@@ -1369,22 +1378,22 @@
     },
     "docs/historial-ventas.md": {
       "title": "Historial de ventas importado (F-VTA-37 / MSF-293)",
-      "pageHash": "8bd3fe36d4f040d3f12c4b344f81af3f5a0ce7d3aba83e0e0f34388e2b35e9b1",
-      "sourceHash": "8de1d85acef7eebfa1c41affe71c125ab7560fd137c8546150678a4ab3686eba",
-      "sourceAt": "302309155",
+      "pageHash": "217b0385918bd02f7476c67e615935096e9980d5d9106dd121a936a828cd7642",
+      "sourceHash": "e957dbd469cc3f9f33e4f2daaf0d91c4114ef38dd221cb7f1a013a33d9202521",
+      "sourceAt": "333f68570",
       "sources": [
         "infra/kestra/flows/historial-importador.yml",
         "workers/egress-allowlists.json",
         "workers/historial-importador"
       ],
       "owner": "tecnico",
-      "commit": "302309155"
+      "commit": "333f68570"
     },
     "docs/importaciones.md": {
       "title": "Centro de importaciones y exportaciones (F-IMP-01 / MSF-354)",
-      "pageHash": "05ad70bbe97da3062def75dc934ba5d0e95c6044feeab0bb6440bf34014e5c26",
-      "sourceHash": "56215ec76b52878f49fdbd700a645519ec6ef2e2e09eda654e3b42b9534a35a5",
-      "sourceAt": "da68ec33",
+      "pageHash": "bb2a407f6c59a09f7af72ec6c3beffd2ef5d79c49f9572011f5f95eefb469959",
+      "sourceHash": "0cd6d78140337380a00e48e518c87e3165d99931ab78bc1424a1865e95103378",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261102-220000-importaciones-y-monitoreo",
         "workers/CONTRATO.md",
@@ -1393,7 +1402,7 @@
         "supabase/migrations/20270218000001_procesos_masivos_robustez.sql"
       ],
       "owner": "tecnico",
-      "commit": "da68ec33"
+      "commit": "333f68570"
     },
     "docs/index.md": {
       "title": "Manual de usuario de MSF",
@@ -1442,9 +1451,9 @@
     },
     "docs/integracion-dokploy-main.md": {
       "title": "Integración `dokploy` → `main` (gate de Release, MSF-858 y MSF-590)",
-      "pageHash": "a3f3e2b6e18acf313802769ef55bd1f5f562a0a8d2c838006c110b9bdd05b40e",
-      "sourceHash": "01a9884d77b5602d060060a17e1bf51bf3be58e9eee9317c0b283c36eb91701d",
-      "sourceAt": "f046ac5ce",
+      "pageHash": "21a56a78716fa37127a438124b2b06f5142bf7e819ae5329d710c546fa6e5421",
+      "sourceHash": "6aee87da19d74e3be778f76f48e057014a492f2d894e835fd31f93f8255d37c9",
+      "sourceAt": "333f68570",
       "sources": [
         "scripts/verificar-divergencia-main.mjs",
         "scripts/verificar-manual-fuentes.mjs",
@@ -1452,7 +1461,7 @@
         ".github/workflows/promover-todo-a-produccion.yml"
       ],
       "owner": "plataforma",
-      "commit": "f046ac5ce"
+      "commit": "333f68570"
     },
     "docs/invitar-usuarios.md": {
       "title": "Invitar usuarios (F-USR-01, MSF-211)",
@@ -1481,16 +1490,16 @@
     },
     "docs/iva-precio-final.md": {
       "title": "IVA por categoría y precio final (F-PRE-12 · MSF-200)",
-      "pageHash": "3f7a6ca4d90c9080ade1a0020219de8ee89b879d0822d2363e9537f0a568e49c",
-      "sourceHash": "4f562883367b9dc8eabfb0ee3d452877658103892c06908ace1b95f1154b582c",
-      "sourceAt": "5cdce6386",
+      "pageHash": "ae135132fdfbc4b8b06a84df330cc05206c52d7f4369a23e696e69a3e9ec3ba5",
+      "sourceHash": "72a41da2e26545821bca0386eb29f23666016704a6eba695ecda353ee4df5532",
+      "sourceAt": "333f68570",
       "sources": [
         "apps/web/src/lib/iva.ts",
         "supabase/migrations/20270507180200_aplicar_iva_al_centavo.sql",
         "supabase/migrations/20261022140200_precios_empresa_iva.sql"
       ],
       "owner": "tecnico",
-      "commit": "5cdce6386"
+      "commit": "333f68570"
     },
     "docs/limpieza-dev.md": {
       "title": "Limpieza del estado real del DEV (MSF-894: MSF-589, 658, 671, 772, 803; MSF-915)",
@@ -1615,9 +1624,9 @@
     },
     "docs/monitoreo.md": {
       "title": "Monitoreo y registro de errores",
-      "pageHash": "f3e7bccae39b43a1ad6e7c125dd4ec2b02bf390917dbd787fe0e3724694cacf6",
-      "sourceHash": "e18496871a23548b83a3f7c73dd7b5c135ab3f95b7ce3ababa1ecff9e2b8ad10",
-      "sourceAt": "da68ec33",
+      "pageHash": "bd669ecbc42c4fbc45970b9f31691f56bca696b5dc5d132aa43c97c007bbc83d",
+      "sourceHash": "c319213e61e88afff6b4af37ffd01bd4d896cf4d58e590f8d0817f7998183f43",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261102-220000-importaciones-y-monitoreo",
         "infra/glitchtip/compose.yaml",
@@ -1632,7 +1641,7 @@
         "apps/web/src/lib/erroresWeb.ts"
       ],
       "owner": "operacion",
-      "commit": "da68ec33"
+      "commit": "333f68570"
     },
     "docs/newsletter.md": {
       "title": "Tiendas online · Newsletter de la tienda (MSF-468)",
@@ -3799,9 +3808,9 @@
     },
     "docs/system-design/arquitectura.md": {
       "title": "Arquitectura",
-      "pageHash": "31ca51ef0d4c4a1fdacc374b63c1f7ff654acf9cb6b949a03270906ffb80835b",
-      "sourceHash": "30245dd7aba7a9355a8a0c4a3cb3d2c751d9eff3faa5cf2b7488417f3bd42ca7",
-      "sourceAt": "e55825f7",
+      "pageHash": "773dc1f67a82f14dc01916c675d8a59cd9d0286cb608f8f3fde7ba1fcac3723f",
+      "sourceHash": "88119408f2c29178953165f89fa555653ed128ec7281d8c4c9dc6a22bcaa8b5d",
+      "sourceAt": "333f68570",
       "sources": [
         "supabase/migrations/20261204140000_confirmar_comprobante.sql",
         "supabase/migrations/20261023130100_stock_reservas.sql",
@@ -3810,7 +3819,7 @@
         "infra/superset/compose.yaml"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/system-design/datos.md": {
       "title": "Modelo de datos",
@@ -3836,9 +3845,9 @@
     },
     "docs/system-design/infra.md": {
       "title": "Infraestructura",
-      "pageHash": "5309475de37fbfb9a628cd370790ab47d45c6579b0d40bce07b2d5e684f4a4e8",
-      "sourceHash": "9026ffda1ebf80d2804e85fce8e7989e93d6e96173c4753b85c616ca46102afe",
-      "sourceAt": "e55825f7",
+      "pageHash": "bfd97ca267ce8f92ef4ba7885dfd80ca9a5291191d76902c8835742e425bd993",
+      "sourceHash": "036dceaf1a010a746dd59a4399fbaff6d1dff996041d1aa3a07ba7fe1c1c8fc7",
+      "sourceAt": "333f68570",
       "sources": [
         "infra/kestra/compose.yaml",
         "infra/kestra/flows/respaldo-postgres.yml",
@@ -3847,7 +3856,7 @@
         "docs/deployment.md"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/system-design/modo-oscuro.md": {
       "title": "Modo oscuro",
@@ -4004,9 +4013,9 @@
     },
     "docs/tecnico/adr.md": {
       "title": "Decisiones de arquitectura (ADR)",
-      "pageHash": "a97d23ff00c7206a53a464ed97a16957b9e583d7445125ec5860a94437a5b874",
-      "sourceHash": "a81b7e2c5ec3d3e13f9c53ba16e6d52d5c8a3e0389e7ffacbf5cac2aaad5743c",
-      "sourceAt": "e55825f7",
+      "pageHash": "db0f35ff95d178cd526d675bf51e23e7ea4fa1bc5221d0808f33b561b17336f4",
+      "sourceHash": "f75b4bdaefd1acbb571890cf71bbd247d541c439f913f3e47b2b92977587f9c2",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/021-documentacion-obligatoria",
         "mkdocs.yml",
@@ -4017,7 +4026,7 @@
         "specs/20261020-100000-ventas-historial-de-consulta"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/tecnico/api-publica.md": {
       "title": "API pública: diseño y operación",
@@ -4041,9 +4050,9 @@
     },
     "docs/tecnico/arquitectura.md": {
       "title": "Arquitectura",
-      "pageHash": "b775078c63a53f25c67e9fbd9482834cc682845fa7dcc4c67b710499eeda0352",
-      "sourceHash": "c9bb145843747d2150d61f73c93c451c32e97bac15f790832a0ec6c93f8ab36d",
-      "sourceAt": "e55825f7",
+      "pageHash": "c68708784f9cb2e1e4594482a8318b4be6658859778efbe5813e616e113adea8",
+      "sourceHash": "145de6efbc49e9459c2c0bc6df8e1aadd0f2f46223bd462590e8d23537152857",
+      "sourceAt": "333f68570",
       "sources": [
         "apps/web/package.json",
         "package.json",
@@ -4057,13 +4066,13 @@
         "docs/monitoreo.md"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/tecnico/auditoria-y-soporte.md": {
       "title": "Auditoría avanzada y soporte (MSF-170), construcción interna",
-      "pageHash": "fbb2f24ff5f52de0b372a2baaffe83252f3d1a080bc328e34760408106340fb2",
-      "sourceHash": "22e1ed611be639cf5649d42d6f377968da0a5a5119cdbc3f0d4aace5333d2a02",
-      "sourceAt": "46f833ec2",
+      "pageHash": "f130658580a00588854c64c6d7916c389f45f2bd662882785d31f1486d64394d",
+      "sourceHash": "a30d221d5920f6ef8e89e406a895de2bd1323c991dbc1a0743f347f99b7fbfb3",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
         "supabase/migrations/20270207100001_registro_inalterable_antes_despues.sql",
@@ -4096,7 +4105,7 @@
         "infra/kestra/flows/aviso-fallo-flujo.yml"
       ],
       "owner": "tecnico",
-      "commit": "46f833ec2"
+      "commit": "333f68570"
     },
     "docs/tecnico/avisos-y-listas.md": {
       "title": "Avisos y listas: modelo, RPC y flujos (MSF-189)",
@@ -4129,14 +4138,14 @@
     },
     "docs/tecnico/biblioteca.md": {
       "title": "Biblioteca",
-      "pageHash": "4532fa3b4049572fff6895e51e83edf65dbc55a3cc25c6f33605bb5bdaf006ec",
-      "sourceHash": "b2ad8bcb24750dd286821c01fca0f451254ebbb64646b5be9e1586c67645bcb9",
-      "sourceAt": "e55825f7",
+      "pageHash": "db1915c400ce0255c6057f2f88318adf21232b6ada773881b709a1bc588ef5c4",
+      "sourceHash": "cc0fc4da68bda613f94af626fe93fac90659f029d7cf9ee0eac06fa3cb6200e1",
+      "sourceAt": "333f68570",
       "sources": [
         "mkdocs.yml"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "333f68570"
     },
     "docs/tecnico/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456), construcción interna",
@@ -4198,15 +4207,15 @@
     },
     "docs/tecnico/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (técnico)",
-      "pageHash": "bb5795ecb54055f195a16642749ac7bde9b3bff033a0b994884285e057bdcac2",
-      "sourceHash": "0fa846bf1c7d3e069b55f0d73f841771ac950ec5fd9186e4e72695e3651751da",
-      "sourceAt": "cdf9b4d27",
+      "pageHash": "586593d9e6905c4475dd8f49b90a032fab95fdf36885ad2efe395e7c93a1550e",
+      "sourceHash": "dab7b405d51b41df330886cf6d5637fa5d27bfc1bd410a3f52d4e097ea1fe0c1",
+      "sourceAt": "333f68570",
       "sources": [
         "specs",
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "cdf9b4d27"
+      "commit": "333f68570"
     },
     "docs/tecnico/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado, empresas y categorías (MSF-160)",
@@ -4221,15 +4230,15 @@
     },
     "docs/tecnico/catalogo-productividad.md": {
       "title": "Catálogo: productividad (edición masiva y duplicar)",
-      "pageHash": "0a7dc5848ebc2d359a894a0ea24be659fc9e7d83b19feb764f2b99e0124522b2",
-      "sourceHash": "f5335eed6539f352637ec9ade95db9523ed20b17ea3b84ebe178673695477e98",
-      "sourceAt": "dd9838d9",
+      "pageHash": "7e3bc0ee4ffd91a59532478eea9012643b0ca46418c0214375bb231ca4bc7c4d",
+      "sourceHash": "dab7b405d51b41df330886cf6d5637fa5d27bfc1bd410a3f52d4e097ea1fe0c1",
+      "sourceAt": "333f68570",
       "sources": [
         "specs",
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "dd9838d9"
+      "commit": "333f68570"
     },
     "docs/tecnico/catalogo-variantes-y-relacionados.md": {
       "title": "Catálogo: variantes y relacionados (MSF-229), construcción interna",
@@ -4257,16 +4266,16 @@
     },
     "docs/tecnico/cierre-de-tareas.md": {
       "title": "Cierre de tareas de las specs (MSF-914)",
-      "pageHash": "f6143d6f6e3c5982ee8e6b8a38fd97cbf31d201bbfb1368b2f032909c85abc39",
-      "sourceHash": "fb1811ef245e9102aa40f0aa3bfe3f270eae3b98465b036ac667b8764715e1df",
-      "sourceAt": "10588744",
+      "pageHash": "e6f4c81b7297c3c1c929bea2f9183184c945d3f39f18a2fb615fdd75a4bee677",
+      "sourceHash": "5734660488bfab710d9b45d79c78710dd8ee93b2d4dca335e5527994e90394e7",
+      "sourceAt": "333f68570",
       "sources": [
         "scripts/consolidar-marcas-tasks.mjs",
         "scripts/verificar-tareas-cerradas.mjs",
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "10588744"
+      "commit": "333f68570"
     },
     "docs/tecnico/clientes.md": {
       "title": "Clientes: modelo, RPC y pantallas (MSF-180)",
@@ -4376,9 +4385,9 @@
     },
     "docs/tecnico/contactos.md": {
       "title": "Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)",
-      "pageHash": "8b53f16afbb65624edbe611b135f919b66ca1c01a9d6b5d7be5f10cbfcf3f1c6",
-      "sourceHash": "98405e0fa7937bf152e11dde9388a913118291321e02f90e36075f9424b73806",
-      "sourceAt": "63051148",
+      "pageHash": "989becbe38bd809ffca4f3a19a88aa284376bc2a4aa0900787ac2182ed4935b4",
+      "sourceHash": "ee8218347fdf4326c84c2eb47a774684fb27c562916cdfb3c09d8830ab0fb989",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261029-120000-contactos-y-respuestas-rapidas",
         "apps/web/src/pages/contactos/list.tsx",
@@ -4401,7 +4410,7 @@
         "supabase/migrations/20270201200100_respuestas_rapidas_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "63051148"
+      "commit": "333f68570"
     },
     "docs/tecnico/correo-masivo-a-clientes.md": {
       "title": "Correo masivo a clientes: datos, RPC, flow y baja (MSF-155)",
@@ -4428,9 +4437,9 @@
     },
     "docs/tecnico/cotizacion-sugerida-y-mayoristas.md": {
       "title": "Cotización sugerida y mayoristas (MSF-373)",
-      "pageHash": "1757221f3256d65b2f142bc3eebd92f9d2b005ef55de4be5734b37a2106452a0",
-      "sourceHash": "3b7e2b5b9af3f34557a10bd1656846a17de259f8fe154b6bcb59ecb37fc5eb82",
-      "sourceAt": "775b35f0",
+      "pageHash": "76567376f50cf453a4b3b743cceb07198f06bbe4a8f842fc76b8775c4bcb57a4",
+      "sourceHash": "37e7b0ac1d0e6ec3d01f7ccf17db6a30407460048d29d14e2af02bf4f3eaf2c9",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261105-100000-cotizacion-sugerida-y-mayoristas",
         "supabase/functions/cotizacion-sugerida",
@@ -4440,7 +4449,7 @@
         "package.json"
       ],
       "owner": "tecnico",
-      "commit": "775b35f0"
+      "commit": "333f68570"
     },
     "docs/tecnico/cuenta-web-cliente.md": {
       "title": "Cuenta web del cliente (MSF-237)",
@@ -4513,9 +4522,9 @@
     },
     "docs/tecnico/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo: modelo, RPC y operación",
-      "pageHash": "88c9b27d3b743adf74082e08bef73d7f4c02297d84450dd5b765b5a11898ae8b",
-      "sourceHash": "e085f0ca230820a89cc7336619583b8c0f0aa30a57574d3e814be0e763ff1813",
-      "sourceAt": "408da936",
+      "pageHash": "720b6cfec00152cd4fa626d887e61f7f003841c9f5d23f5ea9fe9ec60620d66f",
+      "sourceHash": "0bf93928da60c01722cf598ac654849fde40b307a5e14d9e1169a3e1119a8158",
+      "sourceAt": "333f68570",
       "sources": [
         "apps/web/e2e/cotizacion-recalculo.e2e.ts",
         "specs/20261023-120000-dolar-y-recalculo",
@@ -4543,13 +4552,13 @@
         "apps/web/src/hooks/usePrevisualizarCotizacion.ts"
       ],
       "owner": "tecnico",
-      "commit": "408da936"
+      "commit": "333f68570"
     },
     "docs/tecnico/empresas.md": {
       "title": "Empresas: construcción interna (MSF-138)",
-      "pageHash": "2334ad7e9d2ad0bbbdc5c7b96383ef7cec2d2bc6435150e6270a61fc6665e63f",
-      "sourceHash": "951468629dcdb66a2697556db56e15fd7b3c4215dfb7a6f4afd3311c83ff4475",
-      "sourceAt": "c7860a7c",
+      "pageHash": "8d726d2b3d1b09edbbce221fb40f55e53ba88945d9d4a7a57bc72db43a421825",
+      "sourceHash": "34e4763ac6634e0b7f4ccf3f8ce8aa66767abe0d990a36371147a1c85bbc0e17",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261012-140000-empresas",
         "specs/20261015-100000-alta-de-empresas",
@@ -4557,18 +4566,18 @@
         "supabase/migrations/20261015110000_alta_de_empresas.sql"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c"
+      "commit": "333f68570"
     },
     "docs/tecnico/flujos.md": {
       "title": "Flujos",
-      "pageHash": "e687005dc64966aa046f39e2ad080af0004f182c1e7a30d20612c637b9943026",
-      "sourceHash": "1252865fc58aff2c1f10fd118ca7e9113b3ffc60a8d5e38ea247f167c14d4cee",
-      "sourceAt": "1dea27c88",
+      "pageHash": "c846dbdfbcf6e6734d28d50ffa92d80a5401880c1aabf5fab7773c905b441892",
+      "sourceHash": "f1084cdfdd6df565f4160395d34856a1ef07bb65cebd81a0e625e5ab3c7fbb1c",
+      "sourceAt": "333f68570",
       "sources": [
         "specs"
       ],
       "owner": "tecnico",
-      "commit": "1dea27c88"
+      "commit": "333f68570"
     },
     "docs/tecnico/gates-vitalidad.md": {
       "title": "Gates del tracker: la fecha de vencimiento",
@@ -4583,9 +4592,9 @@
     },
     "docs/tecnico/importaciones-y-monitoreo.md": {
       "title": "Importaciones y monitoreo (MSF-206)",
-      "pageHash": "a44977ff580e3de199f57f2a9cf4206058cc4fa36618f56b3967f54589b26679",
-      "sourceHash": "ac97ec5b25c00e1b4ea0013dd1393833817eac076e42a38b8e29e308f10b3438",
-      "sourceAt": "408da936",
+      "pageHash": "f74b95733e71c53cefd0f5d9050f3db76c590e47c479783537908b3d05c8366e",
+      "sourceHash": "0cfb97d5ac18e172502bad7061f9250d28a45137491c429c7bdefefa3c0c5141",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261102-220000-importaciones-y-monitoreo",
         "apps/web/src/pages/importaciones",
@@ -4625,7 +4634,7 @@
         "workers/_comun/errores.mjs"
       ],
       "owner": "tecnico",
-      "commit": "408da936"
+      "commit": "333f68570"
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
@@ -4640,9 +4649,9 @@
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
-      "pageHash": "30d75957e7e1ab4b421a06dbfa2fe15f1012b6106cdedeb0dac3c816b34306e6",
-      "sourceHash": "c634d120f3c6e77c448d5189a2949c44f009d582384331dadde8fae829f88b5d",
-      "sourceAt": "408da936",
+      "pageHash": "15b4d5d0760580d7cecdddcb92e5ca331d155a6346abbe43fb3e86cff4ebcea0",
+      "sourceHash": "908d641c929b6bf03978a5cc50f708aeacc1225af4932f0b95cc42420d3dad28",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20270305-100000-inicio-tablero-completo",
         "apps/web/e2e/inicio.e2e.ts",
@@ -4670,13 +4679,13 @@
         "supabase/tests/database/resumen_inicio_periodo.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "408da936"
+      "commit": "333f68570"
     },
     "docs/tecnico/inicio-y-alertas.md": {
       "title": "Inicio y alertas: pantalla, recálculo y búsqueda global",
-      "pageHash": "eb673b1d406951238670e0d4d087407975a35b06354c58ac8427ce5bf7c0db30",
-      "sourceHash": "ad99c2429758e74a1955f45047af8342d071ba92a1ddeb177ef80d2ef786c5a4",
-      "sourceAt": "408da936",
+      "pageHash": "ad458e95db64846e50d0aaaab39cef6b6289617ad1c1da3ab2ddd92217565d01",
+      "sourceHash": "4173087cadef0a9a5c72240870a42140fa785ea21e0e6dcdefc22c00b6117e3e",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261030-100000-inicio-y-alertas",
         "apps/web/e2e/inicio.e2e.ts",
@@ -4702,13 +4711,13 @@
         "supabase/tests/database/busqueda_global.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "408da936"
+      "commit": "333f68570"
     },
     "docs/tecnico/listados.md": {
       "title": "Listados: carga infinita e imagen de producto (MSF-789)",
-      "pageHash": "57e9f6e72d64b4348cc80e53834ab17d36efdb2e4b752ded4c8ba36be770da81",
-      "sourceHash": "67f3ee091e3f3f66d12945b1a8c9e959cdc1778cc2fc1b67c0fcf47ef7b6a78b",
-      "sourceAt": "408da936",
+      "pageHash": "747bff27b5212bece963be809ba0c5fc880e95e53496b8970a6395bcf2e78bab",
+      "sourceHash": "51d64b6ce545061785fbc4732433573ebcaa6754b5761f55d9fad9e2cb2e5454",
+      "sourceAt": "333f68570",
       "sources": [
         "apps/web/src/components/base/MiniaturaProducto.tsx",
         "apps/web/src/components/clientes/ClientesInactivos.tsx",
@@ -4790,13 +4799,13 @@
         "apps/web/src/pages/ventas/transportes/list.tsx"
       ],
       "owner": "tecnico",
-      "commit": "408da936"
+      "commit": "333f68570"
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
-      "pageHash": "7481c323e18c026e9b2e1c882d9ae7e5dbfe788bfdf1ec8fdb65d1d3c34dfdb1",
-      "sourceHash": "cdc2f7728b1ffd2c86a0d43701fe8c7d49b8fa2c073716b796d7873ba50b9497",
-      "sourceAt": "4a4fbf166",
+      "pageHash": "1e55b3426dad53947cccb1413d24cac844a917418ffa562a0510e9eb5cea041e",
+      "sourceHash": "d5641774d413c4ec0e6b417014b89fb9c6ca91a577e67eb1a0a2656020260fa0",
+      "sourceAt": "333f68570",
       "sources": [
         "specs/20261029-100000-mejoras-de-clientes-y-proveedores",
         "apps/web/src/components/clientes/DialogoFusionarClientes.tsx",
@@ -4822,7 +4831,7 @@
         "supabase/migrations/20270205110209_proveedores_contactos_actividad.sql"
       ],
       "owner": "tecnico",
-      "commit": "4a4fbf166"
+      "commit": "333f68570"
     },
     "docs/tecnico/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos: modelo, RPC y operación",
@@ -5328,9 +5337,9 @@
     },
     "docs/tecnico/runbooks/ci-trabado.md": {
       "title": "CI trabado",
-      "pageHash": "5acd976ef5e8713cba7e776a65e4e3f6073a558d23b0c0fa7c3114f01d6820df",
-      "sourceHash": "22d4a3c01b87544fd3d428b23b500d0ec2a104a1ba516bcacbc26f22a21294c9",
-      "sourceAt": "6f3f4dc53",
+      "pageHash": "f85c89ef11f0d26ed24f3a9b8090de70e6568f83ec2e7adc6a8b51518c440477",
+      "sourceHash": "c6a4bce1eb785ec75652e51c026ebf463d31cadb50d3daed2962408d6b292b10",
+      "sourceAt": "333f68570",
       "sources": [
         ".github/workflows/validate.yml",
         ".github/workflows/ci-janitor.yml",
@@ -5340,13 +5349,13 @@
         "infra/runner/compose.yaml"
       ],
       "owner": "operacion",
-      "commit": "6f3f4dc53"
+      "commit": "333f68570"
     },
     "docs/tecnico/runbooks/cola-eventos.md": {
       "title": "Cola de eventos trabada",
-      "pageHash": "303015a57a35e5937c9025b444e8eb214442ac874ad905ed7ff1b19804fb79ba",
-      "sourceHash": "09b7950771c2debea07f9550d6927b38d74063978b975b78dcf328d20184c83f",
-      "sourceAt": "6776fb4d3",
+      "pageHash": "2ea96150216af40aab609448864e27826190693f8b440987a4c49e851f581b00",
+      "sourceHash": "7845e9f5ea0327b7e2a441c07900b94e5e433cafbe5eb41742395d04014c6bf0",
+      "sourceAt": "333f68570",
       "sources": [
         "infra/kestra/flows/entregar-webhooks-api.yml",
         "infra/kestra/flows/purgar-api-llamadas.yml",
@@ -5354,13 +5363,13 @@
         "supabase/migrations/20261018180100_stock_evento_actualizado.sql"
       ],
       "owner": "operacion",
-      "commit": "6776fb4d3"
+      "commit": "333f68570"
     },
     "docs/tecnico/runbooks/db-restore.md": {
       "title": "Restaurar base de datos",
-      "pageHash": "e4d404eef1b97d04eb64728b3bb118de9ea24389d5d61f021b18aa0c242229e1",
-      "sourceHash": "076511daed16124f2c073173d3eb2f95ef7432cc1cc1f65ca609a70dac570ee6",
-      "sourceAt": "6776fb4d3",
+      "pageHash": "30716a7df5a3d001c8d3d4ce05f4282c212db621147a39453bdf76b408b05bef",
+      "sourceHash": "450857feb540bff45b607d62604055f73add9f52cf9b588faa557e3a2f44d25a",
+      "sourceAt": "333f68570",
       "sources": [
         "supabase/migrations/20270418000301_reaplica_privilegios_copias.sql",
         "supabase/tests/database/copias_imagenes_verificaciones.test.sql",
@@ -5369,13 +5378,13 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "operacion",
-      "commit": "6776fb4d3"
+      "commit": "333f68570"
     },
     "docs/tecnico/runbooks/deploy-fallido.md": {
       "title": "Deploy fallido",
-      "pageHash": "9a75164185fbe77739b20c610f47bc58eee45214693a224e2e5178bd88a8c71f",
-      "sourceHash": "d7688ac372a73f09cb45c5cf38ded57b7523853fc1ce6e38c4fc8a454be35fe2",
-      "sourceAt": "47f03f09a",
+      "pageHash": "cfa286f8c3024864c2b036c4e085dbe06846dd43d3427873ebf87287abc588c6",
+      "sourceHash": "4bea4b03ab63e893796b4f29f8aa6edc7863450b3112b54a8b721514437ff514",
+      "sourceAt": "333f68570",
       "sources": [
         ".github/workflows/deploy-infraestructura-vps.yml",
         ".github/workflows/validate.yml",
@@ -5383,7 +5392,7 @@
         "scripts/preparar-known-hosts-vps.mjs"
       ],
       "owner": "operacion",
-      "commit": "47f03f09a"
+      "commit": "333f68570"
     },
     "docs/tecnico/runbooks/supabase-caido.md": {
       "title": "Supabase caído",
