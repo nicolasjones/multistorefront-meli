@@ -489,7 +489,7 @@
       "title": "Capturas del manual de usuario",
       "pageHash": "2efa1ed2fa774a595cf6dab1e941d061437c4c4ab37969cee2a84dbb28ca8dd1",
       "sourceHash": "589a6d36449e751594f7a9cf26acede7ad36793ac3505dc78663d87ecbfa3e38",
-      "sourceAt": null,
+      "sourceAt": "0ca3b7738",
       "sources": [
         "apps/web/playwright.capturas.config.ts",
         "apps/web/e2e/capturas/lib.ts",
@@ -497,7 +497,7 @@
         "apps/web/scripts/capturar-pantallas.mjs"
       ],
       "owner": "plataforma",
-      "commit": null
+      "commit": "0ca3b7738"
     },
     "docs/catalogo-exportacion.md": {
       "title": "Catálogo · Exportar productos a CSV (F-CAT-11)",
@@ -956,7 +956,7 @@
       "title": "Documentación obligatoria de cambios",
       "pageHash": "d5e5426928ce94be9f5cbfb9953b79f4e604694c4f0d9361c4ac9298d29589e5",
       "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": null,
+      "sourceAt": "0ca3b7738",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -979,7 +979,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": null
+      "commit": "0ca3b7738"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1748,7 +1748,7 @@
       "title": "Operar Superset local",
       "pageHash": "8182b01a00d646c1870ce871c923452a492732151191254bb12e6232bb065bba",
       "sourceHash": "e2c224625d310b6bd3ac7e07cad797efe09e10cb58d71951da69162d5022c7f4",
-      "sourceAt": null,
+      "sourceAt": "0ca3b7738",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
@@ -1763,7 +1763,7 @@
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": null
+      "commit": "0ca3b7738"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -2444,12 +2444,12 @@
       "title": "Ver la rentabilidad: costos y márgenes",
       "pageHash": "3a03cb83de0959a9527077e86a75e06c6bbaa8b8b20e8cdd42adc67e5a217a38",
       "sourceHash": "a68ccec836543a8fa6ba33cf302a5005f18bfa0c15f8db91fee05f6191803b3c",
-      "sourceAt": null,
+      "sourceAt": "0ca3b7738",
       "sources": [
         "apps/web/src/pages/rentabilidad"
       ],
       "owner": "producto",
-      "commit": null
+      "commit": "0ca3b7738"
     },
     "docs/producto/reportes-de-inventario.md": {
       "title": "Reportes de inventario: cuánto vale tu stock y qué reponer",
@@ -3073,9 +3073,9 @@
     },
     "docs/rentabilidad.md": {
       "title": "Rentabilidad (margen por producto y canal)",
-      "pageHash": "c788d31a28fb80c7334b9e225f3465378e7e8a166fa039ec2a1330cdfb6447bf",
-      "sourceHash": "76ad0a2294a936d369b6eb418f15616084dd3965fe28c45b6d0ee8c86ef81e61",
-      "sourceAt": "46f833ec2",
+      "pageHash": "51558f52b1c29de05d39eb265c2bde745ec83326c730ba0267e9facf7d3fa29d",
+      "sourceHash": "9c1d65682905ec57e3c605ff4f267fb4359b4326bfb15c9ef5c01bf3d3c0b27c",
+      "sourceAt": "7d9d16b64",
       "sources": [
         "specs/20261023-170000-rentabilidad-margen",
         "specs/20261024-130000-rentabilidad-comparativos-e-historia",
@@ -3098,7 +3098,7 @@
         "supabase/tests/database/margen_costos_fijos_paridad.test.sql"
       ],
       "owner": "datos",
-      "commit": "46f833ec2"
+      "commit": "7d9d16b64"
     },
     "docs/reportes-inventario.md": {
       "title": "Reportes de inventario (épica MSF-140)",
@@ -4709,7 +4709,7 @@
       "title": "Inicio y alertas: pantalla, recálculo y búsqueda global",
       "pageHash": "0c157fd14ce2232838677ba364384450c21b6f537a9385c4119e4ce980f56bdb",
       "sourceHash": "5377f446c3357c60f257a57fd3b79485bd1aca470ebf511f057ed8c5aa78fcdf",
-      "sourceAt": null,
+      "sourceAt": "788c48679",
       "sources": [
         "specs/20261030-100000-inicio-y-alertas",
         "apps/web/e2e/inicio.e2e.ts",
@@ -4735,7 +4735,7 @@
         "supabase/tests/database/busqueda_global.test.sql"
       ],
       "owner": "tecnico",
-      "commit": null
+      "commit": "788c48679"
     },
     "docs/tecnico/listados.md": {
       "title": "Listados: carga infinita e imagen de producto (MSF-789)",
@@ -5273,7 +5273,7 @@
       "title": "Rentabilidad: datos, RPC y tableros (MSF-120, MSF-127, MSF-192)",
       "pageHash": "57b742b5d2574986023e32178d03b1d4d7ba7961d4c196c9826caf02fddc0c76",
       "sourceHash": "a09523e4ff1db26bb00f76361ecd337a5690c9547eeb19043f2827feeb920a25",
-      "sourceAt": null,
+      "sourceAt": "0ca3b7738",
       "sources": [
         "apps/web/e2e/rentabilidad-real-reportes-roles.e2e.ts",
         "apps/web/e2e/rentabilidad-roles.e2e.ts",
@@ -5325,7 +5325,7 @@
         "supabase/tests/database/rentabilidad_ventas_real_aislamiento.test.sql"
       ],
       "owner": "tecnico",
-      "commit": null
+      "commit": "0ca3b7738"
     },
     "docs/tecnico/reportes-inventario.md": {
       "title": "Reportes de inventario y exportación (técnico, MSF-140)",
