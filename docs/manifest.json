@@ -519,9 +519,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "29c798874d8d2825445ba0ff975bd8ad36c4be2aab991d477b431485f07d8354",
+      "pageHash": "3f4bf70a98a4f7495f2d30d527c629f067fca23516f9e09f27bdd4324bc3f27b",
       "sourceHash": "ffab26a2de01b78382bfb300d0acffa35f165596e990b35f53fcc73182f5a6b6",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -542,7 +542,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -691,16 +691,16 @@
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
-      "pageHash": "e77c3b266a22da24d9fe4053551ac5ebed936b10987a74ac95ba147edddb1e93",
+      "pageHash": "c4f970e8b3cc0ee28a6d2962170cd81afd2514e8856cf3a911335876c6533d0d",
       "sourceHash": "e358cb00fd66d1e73ec19a52e0ddeb7104bbde55d979d42e88c8f82548e42bb3",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "specs/20261029-120000-contactos-y-respuestas-rapidas",
         "apps/web/src/lib/consentimientoContacto.ts",
         "apps/web/src/lib/respuestasRapidas.ts"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/contrarreembolsos-transporte.md": {
       "title": "Ventas · Contrarreembolsos por transporte (F-VTA-14)",
@@ -765,9 +765,9 @@
     },
     "docs/correo-masivo.md": {
       "title": "Correo masivo a clientes (MSF-155)",
-      "pageHash": "6768f9f38fec8bcfdf62175a84ade5d43bf592e606b4c72aa8219e3fe9880f6c",
+      "pageHash": "901cbb1194bfce29d9c3eb58788f913f26ff7fcc6781f90013b9ed9261f4910f",
       "sourceHash": "892e79351487eb58b73f09f7d8e189a8b3119d9f0da27e22785fd0403573b4f6",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "specs/20261028-100000-correo-masivo-a-clientes",
         "infra/kestra/flows/correo-masivo.yml",
@@ -784,7 +784,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/cotizacion-carga-diaria.md": {
       "title": "Carga diaria de la cotización del dólar (F-PRE-02)",
@@ -826,16 +826,16 @@
     },
     "docs/cotizacion-recalculo.md": {
       "title": "Vista previa de impacto y recálculo de la cotización (F-PRE-03)",
-      "pageHash": "17610010b723b6be57bc18a8b89ac0318c24a9efe4c8add5484435f60f69cb96",
+      "pageHash": "25b76af6cb41cdb0d55c2fd31b394103d0d4f34a6361fe7ab68cb4fc7a3e48d4",
       "sourceHash": "5f2ffd228b6c2938d8817d79e0f9450f322de0128c4b24aa3703cf8476a3f28b",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "specs/20261023-120000-dolar-y-recalculo",
         "supabase/migrations/20261023140200_cotizacion_previsualizar.sql",
         "supabase/migrations/20261023140300_cotizacion_confirmar_recalculo.sql"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/crear-producto-derivado.md": {
       "title": "Crear un producto derivado",
@@ -887,14 +887,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "df64ebc620d08d5737156e91dc96c89f16faa81aef7de016271c160cab2d7b0e",
+      "pageHash": "1266b52c140137daa73118de22632e406e0bf4796332ee9ad1ed553446cde6bc",
       "sourceHash": "f47224a853e7049711f2d9d55a4ba609905f493947bb76b7c3a61a33758c7184",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -1014,12 +1014,12 @@
     },
     "docs/drift-revision-2026-11.md": {
       "title": "Revisión página por página de la deriva de documentación (MSF-991, MSF-862) · primera mitad",
-      "pageHash": "9cd5dd36f140acb63e151c8c38a62b4054e17dd0349d73c4185aa5eeca832a17",
+      "pageHash": "104be9fc2f9cddb2850f9b81fe70df2a0f3fee7c4c3eebd20af7f284f525371e",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
@@ -3860,14 +3860,14 @@
     },
     "docs/system-design/modo-oscuro.md": {
       "title": "Modo oscuro",
-      "pageHash": "a1189f12d5eede1dd25ffb58420b5ca6ddd9de5f1cc4757061116224071f231e",
+      "pageHash": "04c66e14160c4a16024af7d6f7c845da7de771ca3e547ec4837226cfa6f9fb89",
       "sourceHash": "dcd48afe2c804c2651e47e670147b28d9d3299702e466e5456363c4510111f3f",
-      "sourceAt": "0850c1bd",
+      "sourceAt": "247ee6547",
       "sources": [
         "design/pantallas/AdminHeader.dc.html"
       ],
       "owner": "producto",
-      "commit": "0850c1bd"
+      "commit": "247ee6547"
     },
     "docs/system-design/permisos.md": {
       "title": "Permisos y acceso",
@@ -4230,15 +4230,15 @@
     },
     "docs/tecnico/catalogo-productividad.md": {
       "title": "Catálogo: productividad (edición masiva y duplicar)",
-      "pageHash": "7e3bc0ee4ffd91a59532478eea9012643b0ca46418c0214375bb231ca4bc7c4d",
+      "pageHash": "3ac954d1fb71e6c2945152811f274f81defe9f304a0eada3166fdc17b6bbfa5a",
       "sourceHash": "dab7b405d51b41df330886cf6d5637fa5d27bfc1bd410a3f52d4e097ea1fe0c1",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "specs",
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/tecnico/catalogo-variantes-y-relacionados.md": {
       "title": "Catálogo: variantes y relacionados (MSF-229), construcción interna",
@@ -4385,9 +4385,9 @@
     },
     "docs/tecnico/contactos.md": {
       "title": "Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)",
-      "pageHash": "989becbe38bd809ffca4f3a19a88aa284376bc2a4aa0900787ac2182ed4935b4",
+      "pageHash": "4aa88ea05797dded1ea619f60fcd39ab29cb875f412899d06672788730f5383c",
       "sourceHash": "ee8218347fdf4326c84c2eb47a774684fb27c562916cdfb3c09d8830ab0fb989",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "specs/20261029-120000-contactos-y-respuestas-rapidas",
         "apps/web/src/pages/contactos/list.tsx",
@@ -4410,7 +4410,7 @@
         "supabase/migrations/20270201200100_respuestas_rapidas_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/tecnico/correo-masivo-a-clientes.md": {
       "title": "Correo masivo a clientes: datos, RPC, flow y baja (MSF-155)",
@@ -4522,9 +4522,9 @@
     },
     "docs/tecnico/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo: modelo, RPC y operación",
-      "pageHash": "720b6cfec00152cd4fa626d887e61f7f003841c9f5d23f5ea9fe9ec60620d66f",
+      "pageHash": "648262d2819957d05df6c8a759f4eefd76e9d6ca419efb7cc4066ea41074182c",
       "sourceHash": "0bf93928da60c01722cf598ac654849fde40b307a5e14d9e1169a3e1119a8158",
-      "sourceAt": "333f68570",
+      "sourceAt": "247ee6547",
       "sources": [
         "apps/web/e2e/cotizacion-recalculo.e2e.ts",
         "specs/20261023-120000-dolar-y-recalculo",
@@ -4552,7 +4552,7 @@
         "apps/web/src/hooks/usePrevisualizarCotizacion.ts"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "247ee6547"
     },
     "docs/tecnico/empresas.md": {
       "title": "Empresas: construcción interna (MSF-138)",
