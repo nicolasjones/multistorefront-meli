@@ -1204,9 +1204,9 @@
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "ccfa313dea39b2a2e18426bcd5adf8dd5d818a6efcb15c9a08e5f156a4741bbc",
-      "sourceHash": "a58784c89e502b9209861cae0a7e3fac4c1a9b1a7344d7f426c159ab927aaf63",
-      "sourceAt": "aa362309b",
+      "pageHash": "cb83c17446034c84cc7b4d545318753943b282be2c590e80d627056d9c5c66fe",
+      "sourceHash": "45306e73ec88dfd230c66b006ed6f4872dc47d609b3d8a7ba5273b2b6e8d81bc",
+      "sourceAt": "533daa577",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
@@ -1225,7 +1225,7 @@
         "supabase/tests/database/lote111_menores_lote101.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "aa362309b"
+      "commit": "533daa577"
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
@@ -2991,9 +2991,9 @@
     },
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
-      "pageHash": "d132dd8bf0f9cdf9d0fcff06e44b017e7f02d08eb702f97c0b0858e357626eb6",
-      "sourceHash": "eb5a192a79dc60874a1b123553d20afc46bbff2527fbc5a306b6f30e713872e8",
-      "sourceAt": "144afdf55",
+      "pageHash": "3e6298568b2f141e3ea40bfc3cbf57476acfb03a9f123ff88b2f6ecea7c14438",
+      "sourceHash": "424a1e86297adb099f86f6c60da859c699e49a05a22d5558d530356d6484dc30",
+      "sourceAt": "533daa577",
       "sources": [
         "scripts/tests-afectados.mjs",
         "scripts/tests-afectados.test.mjs",
@@ -3008,7 +3008,7 @@
         ".github/workflows/quality.yml"
       ],
       "owner": "plataforma",
-      "commit": "144afdf55"
+      "commit": "533daa577"
     },
     "docs/registrar-funcionalidad-desde-migracion.md": {
       "title": "Registrar una funcionalidad desde una migración",
