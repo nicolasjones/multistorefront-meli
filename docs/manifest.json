@@ -567,9 +567,9 @@
     },
     "docs/clientes.md": {
       "title": "Clientes (MSF-180)",
-      "pageHash": "01e50379ee0d7fd1890702874c71c81363aa5d66c3d921ad2d6ee94333badb29",
-      "sourceHash": "162569ddd42f6196d7f604c9fd36276c47247eff95586654f9164289e59bc6da",
-      "sourceAt": "056192c57",
+      "pageHash": "b07c0aae506594d61761502c24c72b0ea1d781ab69555b18873202b14b40d57c",
+      "sourceHash": "7c7fc2237b32a151fe417f470de3635e8c83f7af0608206e4659ba23ca962b12",
+      "sourceAt": "3f42397c6",
       "sources": [
         "specs/20261016-130000-clientes-alta-y-busqueda",
         "specs/20261023-120000-migracion-inicial-de-datos",
@@ -615,7 +615,7 @@
         "supabase/migrations/20270507180100_revertir_cobro.sql"
       ],
       "owner": "producto",
-      "commit": "056192c57"
+      "commit": "3f42397c6"
     },
     "docs/cobros-por-comprobante.md": {
       "title": "Ventas · Cobros por comprobante (F-VTA-12)",
@@ -942,9 +942,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "b267f16daf5bf51fcbd887911153b949f2e86441c4ceb722ed18bcdf394ccc82",
+      "pageHash": "ae94d79f9874a2ed2155d84796f0ec589ad1eacd2f9d0c790d87d0d026905f0a",
       "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": "b38225bff",
+      "sourceAt": "3f42397c6",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -967,7 +967,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "b38225bff"
+      "commit": "3f42397c6"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1014,12 +1014,12 @@
     },
     "docs/drift-revision-2026-11-b.md": {
       "title": "Revisión página por página del drift de documentación (lote 119, MSF-991 punto 2 / MSF-862)",
-      "pageHash": "70b308f44e81a690136192f97043b32deef9fe062a9c8ed7d88d9130cf8aa3d8",
+      "pageHash": "6ed02f376b87be5c6e0bc0bcc3ce844973fd3112589607019e645ebf97c22d5d",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "0ada55b00"
+      "commit": "3f42397c6"
     },
     "docs/drift-revision-2026-11.md": {
       "title": "Revisión página por página de la deriva de documentación (MSF-991, MSF-862) · primera mitad",
@@ -6244,9 +6244,9 @@
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",
-      "pageHash": "c1c1df3a5032e93ea35b62f279265940360148a638d1cbf8f44afbcb950b44ae",
+      "pageHash": "97841ae97aea59b34cd1e978f92533e6061746fdc8f72b0e0c803e9236efae3e",
       "sourceHash": "b37ee9058b41f81aab4e06e99782d4412190c5b7808094a680346c5218a5c9d2",
-      "sourceAt": "c0cd3f989",
+      "sourceAt": "3f42397c6",
       "sources": [
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",
@@ -6270,7 +6270,7 @@
         "supabase/migrations/20270201200103_lineas_descuento.sql"
       ],
       "owner": "tecnico",
-      "commit": "c0cd3f989"
+      "commit": "3f42397c6"
     },
     "docs/tecnico/ventas-despacho-y-faltantes.md": {
       "title": "Ventas · despacho y faltantes (técnico, MSF-135)",
