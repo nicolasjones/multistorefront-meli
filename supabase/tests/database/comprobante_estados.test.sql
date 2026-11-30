@@ -337,8 +337,8 @@ select is(
   2, 'los cambios de cobro dejan evento con actor sistema (sin duplicar en el reintento)'
 );
 select throws_ok(format($$select private.marcar_estado_cobro_comprobante(%L, 'aceptado')$$, pg_temp.id_f(2)), '22023', null, 'la función de cobro solo acepta cobrado o deuda');
-select throws_ok(format($$select private.marcar_estado_cobro_comprobante(%L, 'cobrado')$$, pg_temp.id_f(3)), '55000', null, 'un borrador no se cobra');
-select throws_ok(format($$select private.marcar_estado_cobro_comprobante(%L, 'cobrado')$$, pg_temp.id_f(4)), '55000', null, 'una anulada no se cobra');
+select throws_ok(format($$select private.marcar_estado_cobro_comprobante(%L, 'cobrado')$$, pg_temp.id_f(3)), 'PT409', null, 'un borrador no se cobra');
+select throws_ok(format($$select private.marcar_estado_cobro_comprobante(%L, 'cobrado')$$, pg_temp.id_f(4)), 'PT409', null, 'una anulada no se cobra');
 select throws_ok(format($$select private.marcar_estado_cobro_comprobante(%L, 'cobrado')$$, pg_temp.id_f(5)), '22023', null, 'un presupuesto no se cobra');
 -- Una Deuda puede volver a Cobrado (el cliente paga).
 select lives_ok(format($$select private.marcar_estado_cobro_comprobante(%L, 'cobrado')$$, pg_temp.id_f(2)), 'Deuda → Cobrado');
