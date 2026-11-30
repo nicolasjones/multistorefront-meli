@@ -42,9 +42,9 @@ select is(
   (select coalesce(array_agg(esquema || '.' || nombre order by nombre), array[]::text[])
      from fn_app
     where esquema = 'public' and has_function_privilege('anon', oid, 'execute') and has_schema_privilege('anon', esquema, 'usage')
-      and nombre <> all (array['bloqueo_acceso_hasta', 'registrar_fallo_acceso'])),
+      and nombre <> all (array['bloqueo_acceso_cliente', 'registrar_fallo_acceso'])),
   array[]::text[],
-  'public: anon solo ejecuta las RPC de acceso (bloqueo_acceso_hasta, registrar_fallo_acceso)');
+  'public: anon solo ejecuta las RPC de acceso (bloqueo_acceso_cliente, registrar_fallo_acceso)');
 
 select is(
   (select coalesce(array_agg(esquema || '.' || nombre order by esquema, nombre), array[]::text[])

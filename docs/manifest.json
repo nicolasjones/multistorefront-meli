@@ -11,9 +11,9 @@
     },
     "docs/acceso-ingreso.md": {
       "title": "Acceso: ingreso, recuperación y sesión (MSF-119)",
-      "pageHash": "db4e58e606563e15f5fccb0c16e3cac2768f01b40111f51d7da412daae45d70b",
-      "sourceHash": "59d3f6740458a153c9c88d4749016d82f25e2dbd0ab42a1e659c553b35ff2e0d",
-      "sourceAt": "650059a1b",
+      "pageHash": "01d43ddccaaeb97f5b6faabaaf9b51f8f32db35a7b4ff74e67dcb73ca6fc183b",
+      "sourceHash": "f63a901a49eadf677f7b631a1270c8a1746839b943853fb977bbff94d8f32459",
+      "sourceAt": "329399689",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "apps/web/src/pages/login.tsx",
@@ -31,7 +31,7 @@
         "scripts/e2e-acceso.e2e.mjs"
       ],
       "owner": "producto",
-      "commit": "650059a1b"
+      "commit": "329399689"
     },
     "docs/acceso-soporte.md": {
       "title": "Acceso de soporte auditado (F-OPS-04)",
@@ -919,9 +919,9 @@
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "2cc34ac9f6ab9f924caee3c6ab35d83c4a0b48984bb95d8ce5bad9241e09458d",
+      "pageHash": "4d0ecbde8c3ee7289429c1324473333829c0db4e7e391880834e8b66d1316c82",
       "sourceHash": "733c520eaee812da7cfe1425b1ab9770b340088b9d53bb47733ad5c70aecd321",
-      "sourceAt": "333f68570",
+      "sourceAt": "b87f897e1",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -938,7 +938,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "b87f897e1"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -3984,9 +3984,9 @@
     },
     "docs/tecnico/acceso.md": {
       "title": "Acceso y organización: modelo, contratos y operación (MSF-119)",
-      "pageHash": "2f6766c6febd062c31cc859845e76b1b99f873a003c5db63f712dffea244f33f",
-      "sourceHash": "06cdbdc8c444bd6aaa3fd4c47649b273574a54a1558ade92db0c2891745b9b18",
-      "sourceAt": "650059a1b",
+      "pageHash": "6e3a3afdd39d5f9941b6f6af33f6ae5920517c0a9f03514c0ce924604308827d",
+      "sourceHash": "e78214c7e1c0cf43e38f159808c8b2bdbc51d96d7cc3142fe59b3435514ef724",
+      "sourceAt": "329399689",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "supabase/migrations/20261012140100_usuarios_organizacion_estado.sql",
@@ -4021,7 +4021,7 @@
         "scripts/verificar-hook-bloqueo.e2e.mjs"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "329399689"
     },
     "docs/tecnico/administracion-organizacion.md": {
       "title": "Administración de usuarios y organización: técnico (MSF-132)",
@@ -4071,14 +4071,14 @@
     },
     "docs/tecnico/api.md": {
       "title": "API y RPC",
-      "pageHash": "678d19505924102be1d429c61bb38bbce0614346301aaa26294940c62214ba58",
-      "sourceHash": "1a1a30b810230c82a7adf54ee065f415dd8b2f5663f390ac572b09fce9d6eade",
-      "sourceAt": "056192c57",
+      "pageHash": "c6bb6da4921cbd50929b659687a65b063992676edb76e9f1e367ecca44efa58c",
+      "sourceHash": "e6c51992b1385431065a41865166b13461a2faa29e076413760d812a5f1deabb",
+      "sourceAt": "b87f897e1",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "b87f897e1"
     },
     "docs/tecnico/arquitectura.md": {
       "title": "Arquitectura",
@@ -4486,9 +4486,9 @@
     },
     "docs/tecnico/cuenta-web-cliente.md": {
       "title": "Cuenta web del cliente (MSF-237)",
-      "pageHash": "933a373b6c67a0044b909e4bbf3ea0f1a3de3cd72c8987836b899528832b5eed",
-      "sourceHash": "d7dc24eb77e6807b2c0e388367b04a67684a1eb996fd410b7ccaa8597d179991",
-      "sourceAt": "056192c57",
+      "pageHash": "27c49fbae58e15fec62c8a277c39e7fa537da074bfaf9221be9415c43294742a",
+      "sourceHash": "8e310ae03c7e93b516f81438b2edba678e4c95130f7d7208aa312bf21bc246bd",
+      "sourceAt": "b87f897e1",
       "sources": [
         "specs/20261024-051500-cuenta-web-del-cliente",
         "supabase/migrations/20261211100000_cuentas_cliente.sql",
@@ -4518,7 +4518,7 @@
         "apps/web/e2e/cuenta-web-cliente.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "b87f897e1"
     },
     "docs/tecnico/cuentas-y-compras-a-proveedores.md": {
       "title": "Cuentas y compras a proveedores (MSF-450)",
@@ -4544,14 +4544,14 @@
     },
     "docs/tecnico/datos.md": {
       "title": "Datos y DER",
-      "pageHash": "3156d949804029c5389cb9b46d24f2fc8093f145e47ba6e65e9ab71b1867c46d",
-      "sourceHash": "45b3f1bad0479b0360165bf3aca995d13157b796dea8895f9ecffc5b43645ae5",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "eb029f732d2ef384295c847eeb348297f7b0e92dfdb4031c720c216e92d8f954",
+      "sourceHash": "e6c51992b1385431065a41865166b13461a2faa29e076413760d812a5f1deabb",
+      "sourceAt": "b87f897e1",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "b87f897e1"
     },
     "docs/tecnico/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo: modelo, RPC y operación",
@@ -4603,14 +4603,14 @@
     },
     "docs/tecnico/flujos.md": {
       "title": "Flujos",
-      "pageHash": "c846dbdfbcf6e6734d28d50ffa92d80a5401880c1aabf5fab7773c905b441892",
-      "sourceHash": "f1084cdfdd6df565f4160395d34856a1ef07bb65cebd81a0e625e5ab3c7fbb1c",
-      "sourceAt": "333f68570",
+      "pageHash": "a6e8b37106b2c372c5de2ecda406e8fe7e934a963c3e95dd6f5c7683cfc27ce6",
+      "sourceHash": "db2632fa94f07f2927cc09f867be32b451ce871f462459880f84c1eea0c6b98a",
+      "sourceAt": "b87f897e1",
       "sources": [
         "specs"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "b87f897e1"
     },
     "docs/tecnico/gates-vitalidad.md": {
       "title": "Gates del tracker: la fecha de vencimiento",
