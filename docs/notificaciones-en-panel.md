@@ -25,7 +25,7 @@ para esa persona.
 | Pieza | Dónde |
 |---|---|
 | Columna `leido_en` + índice `(user_id, creado_en desc)` | `supabase/migrations/20270217300001_notificaciones_leido.sql` |
-| `listar_notificaciones`, `contar_notificaciones_sin_leer`, `marcar_notificaciones_leidas` | `supabase/migrations/20270217300002_notificaciones_funciones.sql`; `20270217300005_notificaciones_contar_por_tipo.sql` redefine el conteo para evaluar el permiso una vez por tipo de aviso (igual que la lista), con el mismo contrato |
+| `listar_notificaciones`, `contar_notificaciones_sin_leer`, `marcar_notificaciones_leidas` | `supabase/migrations/20270217300002_notificaciones_funciones.sql`; `20270217300005_notificaciones_contar_por_tipo.sql` redefine el conteo para evaluar el permiso una vez por tipo de aviso (igual que la lista), con el mismo contrato; `20270516000200_marcar_notificaciones_parametro_explicito.sql` cambia `marcar_notificaciones_leidas` a `(p_ids uuid[] default null, p_todas boolean default false)` |
 | pgTAP | `supabase/tests/database/notificaciones_panel.test.sql` |
 | Campanita, lista y hooks | `apps/web/src/components/navegacion/` (`CampanitaNotificaciones`, `ListaNotificaciones`, `useNotificaciones`) |
 | E2E | `apps/web/e2e/notificaciones.e2e.ts` |
@@ -43,7 +43,7 @@ para esa persona.
 ## Comportamiento
 
 - Punto rojo solo si hay avisos sin leer; el botón anuncia «Notificaciones, N sin leer».
-- Abrir un aviso lo marca leído; «Marcar todas como leídas» se deshabilita sin pendientes.
+- Abrir un aviso lo marca leído; «Marcar todas como leídas» se deshabilita sin pendientes. «Todas» es explícito: el panel envía `p_ids: null, p_todas: true`; llamar la función sin ids y sin `p_todas`, o con ambos, es un error de parámetros (no marca nada; códigos en `docs/errores-negocio-postgrest.md`). Un arreglo de ids vacío marca 0.
 - El conteo se refresca al abrir el panel, al volver a la pestaña y cada 60 s solo con la pestaña visible.
 - La lista carga por tandas (`IntersectionObserver` + «Cargar más» por teclado) con los estados compartidos.
 

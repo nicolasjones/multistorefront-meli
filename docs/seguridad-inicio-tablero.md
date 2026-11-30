@@ -97,6 +97,8 @@ búsqueda en las líneas agregadas de `apps/`, `packages/` y `supabase/` de `ser
 `dangerouslySetInnerHTML`, `innerHTML`, `eval(`, `localStorage` y `sessionStorage` no encuentra nada. El navegador usa el cliente
 de sesión (`supabaseClient.rpc`); no hay service-role en el front.
 
+**Actualización posterior (MSF-849):** esa búsqueda se hizo sobre el cambio original. Después se agregó el interruptor «Modo oscuro» del tablero (`apps/web/src/pages/inicio/ModoOscuroInicio.tsx`), que sí usa `localStorage`, y solo para guardar una preferencia visual: la clave `msf-inicio-modo-oscuro` con el valor `1` (oscuro) o `0` (claro), sin datos de la persona, de la organización ni de sesión. Las lecturas y escrituras van en `try/catch`: sin almacenamiento (ventana privada o bloqueado) arranca en claro y funciona igual.
+
 ### SQL dinámico y lista blanca de `movimientos_por_producto`
 
 Es la única función con SQL dinámico (`return query execute format(…)`). Los dos únicos valores que entran al texto del

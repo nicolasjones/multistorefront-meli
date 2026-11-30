@@ -111,9 +111,10 @@ El destinatario sale siempre de la base (correo del cliente), nunca del pedido H
   (la clave de servicio vive únicamente en la Edge Function, nunca en el navegador).
 - `avisar_faltantes`: `revoke … from public, anon` y `grant execute … to authenticated`; la organización sale
   de la sesión, nunca del pedido.
-- El error de envío se **sanea** antes de guardarlo o de escribirlo en el log: se borran las direcciones de
-  correo (el SMTP puede devolverlas) y se acota a 300 caracteres. `ultimo_error` lo lee el panel, así que el
-  correo del cliente no es un dato que deba quedar ahí.
+- Del error de envío **no se guarda ni se imprime el texto**: a `ultimo_error` va solo un código de clasificación
+  (`codigoDeError`) y al log de la función, el nombre y un código corto del error (`_shared/log-seguro.ts`). El SMTP
+  puede devolver direcciones de correo en su mensaje, y `ultimo_error` lo lee el panel, así que el correo del cliente
+  no es un dato que deba quedar ahí.
 - La migración `20261213100200` da `execute` a `authenticated` sobre `private.nivel_ventas_en_empresa` (la
   usan la política y la vista; es `security definer` y solo informa el nivel de quien la llama).
 - `private.faltante_abierta` (la usan solo las RPC de la cola, que son de `service_role`) decide si el

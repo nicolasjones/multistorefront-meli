@@ -80,5 +80,5 @@ cierra) y error de la base.
 
 El handler HTTP responde 500 genérico ante cualquier excepción (el proceso no muere), las herramientas tienen nombres
 únicos aunque una funcionalidad registre varias vistas o acciones, las ejecuciones `en_curso` abandonadas vencen a los
-10 minutos y el cliente externo nunca recibe mensajes de la base. Ver `packages/mcp-server/CONTRATO.md` y
+10 minutos (lo hace la propia función SQL `iniciar_ejecucion_mcp`, no el servidor), cada funcionalidad admite una sola fila en `fuentes_mcp` y `acciones_mcp` (índice único por `feature_id`) y el cliente externo nunca recibe mensajes de la base. Ver `packages/mcp-server/CONTRATO.md` y
 [funciones-edge-endurecimiento.md](funciones-edge-endurecimiento.md).

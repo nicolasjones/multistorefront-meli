@@ -94,7 +94,7 @@ Las tres son `security definer` con `search_path = ''`; la persona y la organiza
 |---|---|---|
 | `public.listar_notificaciones(p_limite int default 20, p_antes_de timestamptz default null, p_antes_id uuid default null)` | `jsonb` `{ total, items[] }` con `id`, `tipo_nombre`, `datos`, `creado_en`, `leido_en`. Orden `creado_en desc, id desc`; cursor compuesto `(creado_en, id)`; `p_limite` acotado a 1..50 | `revoke … from public, anon`; `grant execute … to authenticated` |
 | `public.contar_notificaciones_sin_leer()` | `integer`: avisos propios sin leer con los mismos filtros | ídem |
-| `public.marcar_notificaciones_leidas(p_ids uuid[] default null, p_todas boolean default false)` | `integer`: cuántos marcó. «Todas» es **explícito** (`p_todas = true`, sin ids): sin ids y sin `p_todas`, o con ambos, falla con `22023` (`PARAMETRO_REQUERIDO` / `PARAMETRO_AMBIGUO`); un arreglo vacío marca 0 (MSF-817, `20270516000200`). Idempotente y **conserva el primer** `leido_en` | ídem |
+| `public.marcar_notificaciones_leidas(p_ids uuid[] default null, p_todas boolean default false)` | `integer`: cuántos marcó. «Todas» es **explícito** (`p_todas = true`, sin ids): sin ids y sin `p_todas`, o con ambos, falla (`PARAMETRO_REQUERIDO` / `PARAMETRO_AMBIGUO`; códigos en [errores-negocio-postgrest.md](../errores-negocio-postgrest.md)); un arreglo vacío marca 0 (MSF-817, `20270516000200`). Idempotente y **conserva el primer** `leido_en` | ídem |
 
 Filtros comunes: `estado <> 'descartado'`, `user_id = auth.uid()`, `organizacion_id = private.organizacion_id()` y el
 tipo de aviso debe seguir siendo visible (`private.nivel_seccion_de_usuario(...) <> 'ninguno'`). El acceso se evalúa
@@ -138,7 +138,7 @@ campanita no guarda su propia empresa ni duplica el selector.
 - **Brevedad**: `apps/web/src/ayuda/tipos.ts` fija `AYUDA_MAX_RESUMEN = 600`, `AYUDA_MAX_PASOS = 5` y
   `AYUDA_MAX_PASO = 140`.
 - **Cobertura**: `ayuda-cobertura.test.ts` falla si un destino de `SECCIONES_PANEL` no tiene entrada o si hay una
-  entrada sin destino (44 destinos hoy).
+  entrada sin destino (un destino por cada entrada del menú, incluida Service técnico → Comisiones).
 - **Enlace al manual de producto** (MSF-385, PR #816): al pie del panel, un `Link` abre en pestaña nueva
   (`target="_blank"`, `rel="noopener noreferrer"`) la página del manual de la pantalla («Ver el manual completo de esta
   pantalla») o el índice («Abrir el manual») si la pantalla no tiene página propia.
@@ -166,10 +166,9 @@ La ayuda no consulta datos: es contenido estático y es el mismo para todas las 
 authenticated`) devuelve `proceso_id, ejecucion_id, estado, reutilizado`:
 
 - **Permiso**: `private.es_administrador_propio_de(v_org)` desde `20270217300006`: la **membresía propia** de
-  administrador. Un superadmin con acceso de soporte a otra organización **no** exporta (error `42501`
-  `NO_AUTORIZADO`).
+  administrador. Un superadmin con acceso de soporte a otra organización **no** exporta (error `NO_AUTORIZADO`).
 - **Conexión**: la conexión `historial-ventas` de la organización (la misma que usa la exportación diferida de
-  comprobantes). Si no existe: `P0001` `SIN_CONEXION_EXPORTACION`.
+  comprobantes). Si no existe: `SIN_CONEXION_EXPORTACION`.
 - **Capacidad**: `exportar-organizacion-<organizacion_id>`, creada al primer uso con `tiempo_max_seg = 3600`.
 - **Proceso**: `public.iniciar_proceso_masivo(conexion, capacidad, 'exportacion', 'exportacion_total', …)`, **sin
   empresa**: el proceso es de la organización.
@@ -206,7 +205,7 @@ authenticated`) devuelve `proceso_id, ejecucion_id, estado, reutilizado`:
   `authenticated`: el worker escribe con la clave de servicio del servidor.
 - **Configuración**: `EXPORTAR_ORGANIZACION_IMAGEN` (`.env.example`; en Kestra, `ENV_EXPORTAR_ORGANIZACION_IMAGEN`
   por `infra/kestra/compose.yaml`).
-- **Robustez del flow**: corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), las consultas SQL llevan `timeout: PT1M` y un fallo avisa al soporte por el subflow `platform.alertas/aviso-fallo-flujo`; el comando SSH exige una imagen por digest o tag de commit (ver el flow).
+- **Robustez del flow**: corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), reclama como máximo 2 órdenes por corrida (las que el `ForEach` procesa a la vez: el lease de 3600 s corre desde el reclamo), la tarea SSH es **un solo intento** de hasta 55 minutos con un vigilante a los 54 (una falla técnica no se reintenta ahí: `liberar_despacho` devuelve la orden a pendiente y se reclama de nuevo, hasta 3 veces), las consultas SQL llevan `timeout: PT1M` y un fallo avisa al soporte por el subflow `platform.alertas/aviso-fallo-flujo`; el comando SSH exige una imagen por digest o tag de commit (ver el flow).
 
 ### Qué entra y qué no
 
@@ -322,7 +321,7 @@ se citan por su tarea (T0xx).
 ## Límites y deuda
 
 - **Deuda de MSF-817 (lote 101)**: resuelta la lista blanca por columna, la paginación por *keyset*, el candado y los topes del
-  flow de Kestra, el vencimiento del ZIP (con la limitación de abajo), la neutralización de fórmulas sobre números con signo, el
+  flow de Kestra, el vencimiento del ZIP (diario, ver abajo), la neutralización de fórmulas sobre números con signo, el
   parámetro explícito de `marcar_notificaciones_leidas` y los pgTAP del cursor compuesto y del aislamiento. **Sigue pendiente**: el
   aislamiento con un **worker real** de otra organización (el rol de conexión del CI no es superusuario y no puede iniciar sesión
   como `worker_<org>`; se prueba con administrador de otra organización, un miembro sin rol y una sesión `authenticated`) y el
@@ -334,8 +333,8 @@ se citan por su tarea (T0xx).
 - **Sin ERD interactivo (Archify)** de la épica: el grafo afectado es una sola columna alterada
   (`avisos_pendientes.leido_en`) y ninguna tabla nueva. `TODO (Documentación · Owner: agente Documentador)`.
 - **Vencimiento del ZIP (MSF-817)**: al terminar bien, el worker borra los ZIP de **cualquier** organización con más de 7 días
-  (`VIGENCIA_ZIP_MS`, `limpiarVencidos`). Limitación: corre solo cuando alguna organización exporta; si ninguna lo hace, un ZIP viejo
-  queda hasta la próxima exportación. Una tarea programada que lo ejecute a diario queda como seguimiento.
+  (`VIGENCIA_ZIP_MS`, `limpiarVencidos`). Además corre **cada día** el flow `exportar-organizacion-vencimiento` (el mismo worker con `MODO=vencimiento`, solo Storage), así que el vencimiento
+  ya no depende de que alguien exporte: el detalle está en [Exportación total](../exportacion-total.md).
 
 ## Reversión
 

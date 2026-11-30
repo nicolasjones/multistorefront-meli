@@ -54,6 +54,8 @@ La banda es **nueva y mayor** a propósito: con los números que nombra `tasks.m
 Es el mismo criterio que aplicó F-VTA-12 con su banda `20270114100000`…`20270114100400`.
 F-VTA-14 usa `20270114120000`…`20270114120200` y el cierre reconcilia la matriz en `20270114130000`.
 
+Los códigos de error de cada RPC no se repiten acá: están en [errores-negocio-postgrest.md](errores-negocio-postgrest.md).
+
 ## Modelo: la conciliación no crea filas
 
 Conciliar **no es cobrar** (spec, *Modelo y supuestos*): el cobro se registra al recibir el dinero
@@ -65,7 +67,7 @@ Por eso esta historia **no crea ninguna tabla**: la aprobación vive en las colu
 | Columna de `dominio.cobros_comprobante` | Qué mueve |
 |---|---|
 | `aprobado_por`, `aprobado_por_nombre`, `aprobado_en` | La conciliación: quién aprobó y cuándo. Nulos hasta que se aprueba; van enteros o no van (`cobros_comprobante_aprobacion_ck`). |
-| `actualizado_en` | La versión que viaja en la pantalla y vuelve en la RPC: si el pago cambió, la conciliación se rechaza (`40001`). |
+| `actualizado_en` | La versión que viaja en la pantalla y vuelve en la RPC: si el pago cambió, la conciliación se rechaza por conflicto de versión. |
 
 **Conciliar o revertir no toca el estado del comprobante ni el saldo** (FR-022). El estado
 (`cobrado`/`deuda`) y el saldo los mueve `private.registrar_cobro_interno` (F-VTA-12) y nadie más.
@@ -107,14 +109,14 @@ las RPC públicas.
 
 | Regla | Qué pasa |
 |---|---|
-| Aislamiento | El pago se busca por id **y** por la organización de la sesión: el de otra organización devuelve `P0002` («El pago no existe»), nunca datos ajenos. |
-| Permiso | Exige la acción **`conciliar_pago`** de Ventas en la **empresa del pago** (`42501`). |
-| Solo con cuenta | Un cobro **sin cuenta de cobro** se rechaza (`22023`): el efectivo no va a ninguna cuenta y no hay nada que conciliar contra un banco (decisión 5 de la spec). |
+| Aislamiento | El pago se busca por id **y** por la organización de la sesión: el de otra organización devuelve «El pago no existe», nunca datos ajenos. |
+| Permiso | Exige la acción **`conciliar_pago`** de Ventas en la **empresa del pago** (sin permiso la RPC se rechaza). |
+| Solo con cuenta | Un cobro **sin cuenta de cobro** se rechaza: el efectivo no va a ninguna cuenta y no hay nada que conciliar contra un banco (decisión 5 de la spec). |
 | Idempotente | Conciliar un pago ya conciliado (o revertir uno ya revertido) **no hace nada**: no cambia el estado, no deja evento y no avanza `actualizado_en`. El estado repetido es un no-op, no un error. |
-| Bloqueo optimista | `p_actualizado_en` es la versión que la pantalla leyó: si el pago cambió desde entonces, la RPC rechaza con `40001` sin pisar nada. |
+| Bloqueo optimista | `p_actualizado_en` es la versión que la pantalla leyó: si el pago cambió desde entonces, la RPC rechaza el pedido sin pisar nada. |
 | Concurrencia | El pago se toma con `for update`: dos conciliaciones simultáneas del mismo pago se serializan y solo la primera mueve la aprobación. |
 | Estado y saldo | **No se tocan** el estado del comprobante ni el saldo (FR-022). |
-| Reversión de cobro | Un **contra-asiento** (`origen = 'reversion'`, importe negativo) o un **cobro ya revertido** no se concilian: `55000` («Este movimiento es una reversión de cobro…», «Este cobro fue revertido: no se puede conciliar»). Deshacer una conciliación sí sigue permitido. Ver [Cobros revertidos](#cobros-revertidos-y-los-lectores-de-pagos). |
+| Reversión de cobro | Un **contra-asiento** (`origen = 'reversion'`, importe negativo) o un **cobro ya revertido** no se concilian («Este movimiento es una reversión de cobro…», «Este cobro fue revertido: no se puede conciliar»). Deshacer una conciliación sí sigue permitido. Ver [Cobros revertidos](#cobros-revertidos-y-los-lectores-de-pagos). |
 | Auditoría | Cada cambio deja un evento en `public.registro_actividad`: `pago.conciliado` o `pago.conciliacion_revertida`, con actor, tienda, importe, cuenta (por su nombre) y factura. Nunca con datos bancarios completos (ni CBU ni CUIT). |
 
 El **nombre de quien aprueba** es una foto (`aprobado_por_nombre`): el historial sobrevive a la
@@ -169,8 +171,8 @@ organización es el de sus facturas cobradas.
 
 ## `public.resumen_pagos` y `public.cuentas_cobro_mas_usadas`
 
-Las dos son de lectura (`security invoker`, `revoke`/`grant` como las anteriores) y devuelven
-`42501` sin acceso a Ventas.
+Las dos son de lectura (`security invoker`, `revoke`/`grant` como las anteriores) y se rechazan
+sin acceso a Ventas.
 
 ```
 public.resumen_pagos(p_empresa_id uuid default null)

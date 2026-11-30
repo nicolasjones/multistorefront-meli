@@ -35,7 +35,7 @@ Para el **equipo que administra Clientes** (roles con edición en la sección Cl
 
 - Solo reciben el correo los clientes **activos**, con **correo válido** (una sola dirección) y con el
   interruptor **«Incluir en el correo masivo»** encendido. Los clientes existentes quedan **sin aceptación** hasta
-  que alguien los marque; en el alta el interruptor nace encendido. El Consumidor final nunca recibe.
+  que alguien los marque (de a uno en la ficha, o varios a la vez con «Marcar aceptación» en el listado de Clientes: ver [Clientes](clientes.md)); en el alta el interruptor nace encendido. El Consumidor final nunca recibe.
 - El envío es **en lotes con cupo diario por organización** (500 por defecto): lo que no entra el día de hoy sigue
   mañana, sin repetirse ni perderse. Por eso una campaña puede quedar «en curso» varias horas o días.
 - Antes de salir, cada destinatario se **re-verifica**: si se archivó, dejó de aceptar o no tiene correo válido,

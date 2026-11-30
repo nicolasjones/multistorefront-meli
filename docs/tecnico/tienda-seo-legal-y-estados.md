@@ -150,6 +150,8 @@ Protecciones (revisión independiente):
 | Pie legal | `pages/tienda-publica/layout/PieLegal.tsx`, `lib/tiendaLegal.ts` |
 | Aviso de cookies | `pages/tienda-publica/layout/AvisoCookies.tsx`, `lib/consentimientoCookies.ts` |
 
+Los cuatro módulos `lib/tienda*` de esta tabla leen la base a través de `lib/supabaseTienda.ts` (MSF-1002) y no de `lib/supabase.ts`: sin sesión guardada, las RPC anónimas van por `fetch` directo a PostgREST con la clave pública y no se carga `@supabase/supabase-js` en el camino crítico; con sesión o con un enlace de Auth en la URL se carga el cliente real. Además `EnrutadorTienda.tsx` precarga el chunk de la ruta en paralelo con la resolución de la tienda (`precargarRutaActual`).
+
 La tienda es una SPA: los metadatos se escriben en el cliente, sin prerender (D4). `noindex` va en 404, error,
 «Volvemos pronto», resultados de búsqueda del catálogo, ingresar, recuperar y definir contraseña, y en los errores de carga de
 página (ficha, página de contenido, categoría, contacto y listado del catálogo). Cuando una `CabeceraSeo` `noindex` convive con la

@@ -35,6 +35,7 @@ entrar en alerta, se avisa de nuevo. Si en un día no hay productos nuevos, **no
 El flow de Kestra `infra/kestra/flows/avisos-reposicion-stock.yml` corre **una vez por día** (por defecto
 `0 9 * * *`, hora del servidor de Kestra; se cambia editando el cron del YAML) y llama a la Edge Function
 `enviar-resumen-reposicion` con `{"barrer": true}`. La base solo calcula y registra: no hace HTTP.
+Si el flow falla, avisa al equipo de soporte por correo mediante el subflow `platform.alertas` / `aviso-fallo-flujo` (MSF-709), con el nombre de la tarea que falló y sin detalle del error.
 
 ## Garantías
 

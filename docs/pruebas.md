@@ -75,6 +75,7 @@ Además de **`lint`** y **`docs:check`** (siempre), según los archivos tocados:
   saber de antemano qué va a validar el PR.
 - Los E2E con sesión (`permisos-por-empresa`, `stock-movimientos`) no entran acá:
   necesitan Supabase local (ver `docs/e2e-app.md`).
+  Lo único que el PR les exige es que carguen: el paso `playwright test --list` del workflow `validate.yml` falla si algún spec tiene un import roto o un error de sintaxis o de tipos (no prueba el comportamiento).
 - Para agregar una suite: sumarla a `SUITES` y a `seleccionarSuites` **y** a la
   tabla de arriba. El test `tests-afectados.test.mjs` fija el contrato.
 - **Tests de integración de pantalla** (varios campos + RPC + esperas, p. ej.

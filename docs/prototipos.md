@@ -56,7 +56,8 @@ Ver `scripts/prototipo-inventario.mjs --help` (uso) y `scripts/prototipo-inventa
   valores del prototipo y falla si un token se desvía.
 - **Comparación lado a lado** (manual, **no** gate): `pnpm --filter @platform/web
   pantallas:capturar` renderiza los `.dc.html` a PNG y, con `PANTALLAS_APP_URL`,
-  también las rutas de la app. Un diff de píxeles no es gate porque los datos y
+  también las rutas de la app; con `PANTALLAS_VIEWPORTS=320,768,1440` captura cada ruta a esos
+  anchos (con varios, los archivos llevan el sufijo `-<ancho>`). Un diff de píxeles no es gate porque los datos y
   las fuentes varían entre entornos.
 
 Lo que **no** cubre: la posición/orden exactos dentro de una pantalla y el estilo

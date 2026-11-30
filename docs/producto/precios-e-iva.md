@@ -78,7 +78,7 @@ En el formulario del producto, el bloque **Precios por escala · sin IVA** tiene
 
 El tipo de cliente se define en la ficha de cada cliente (ver [Clientes](clientes.md)). Si le cambiás el tipo, las próximas ventas usan la escala del nuevo tipo; lo ya vendido no cambia. En la tienda online, un mayorista con cuenta activa ve todas las escalas en la ficha del producto (ver [Cuenta web del cliente](cuenta-web-cliente.md)).
 
-Hoy no hay una **lista de precios mayorista** aparte: el precio del revendedor se arma con el tipo de cliente y con las escalas por cantidad de cada producto. Si el negocio necesita listas propias por revendedor, todavía no se puede.
+El precio del revendedor se arma con el tipo de cliente, las escalas por cantidad de cada producto y, si las listas de precios están activadas en tu entorno, la lista asignada al cliente o a su tipo de cliente (ver [Listas de precios](listas-de-precios.md)).
 
 ## Ajuste de precio de cada tienda
 
@@ -138,11 +138,11 @@ Límites de hoy:
 - El listado de productos no muestra la marca «Precio propio».
 - Los precios propios no se envían a Mercado Libre: eso llega cuando esa integración esté activa.
 
-## Listas de precios (todavía no cambian el precio)
+## Listas de precios
 
-En **Catálogo → Listas de precios** un administrador crea listas: cada una es un **porcentaje de ajuste sobre el precio central** (por ejemplo «Revendedores -20 %»; de -90 a +100, con hasta 2 decimales). Después, en «Editar cliente», elige la **Lista de precios** del cliente (una sola por cliente; el Consumidor final no admite lista).
+En **Catálogo → Listas de precios** un administrador crea listas: cada una es un **porcentaje de ajuste sobre el precio central** (por ejemplo «Revendedores -20 %»; de -90 a +100, con hasta 2 decimales). Se asigna a un cliente desde su ficha («Editar cliente», una sola lista por cliente; el Consumidor final no admite lista), a varios clientes a la vez desde Clientes, o a todo un tipo de cliente (minoristas o mayoristas) desde la propia pantalla de listas.
 
-**Por ahora la lista solo se guarda y se asigna: no cambia ningún precio ni lo que se cobra.** La aplicación de la lista a las ventas y a la tienda llega en una etapa posterior y se enciende por separado. Una lista no se borra: se archiva, y no se puede archivar si tiene clientes asignados (primero reasignalos o quitales la lista). Si las listas están desactivadas en tu entorno, la pantalla lo avisa y solo deja archivar o restaurar.
+Cuando las listas están activadas en tu entorno, la venta al cliente sale al precio de su lista; si están desactivadas, la pantalla lo avisa, solo deja archivar o restaurar y los precios son los de siempre. Una lista no se borra: se archiva, y no se puede archivar si tiene clientes asignados (primero reasignalos o quitales la lista). El detalle de qué precio gana y cómo se usa está en [Listas de precios por cliente](listas-de-precios.md).
 
 ## Probar un cambio antes de guardar: «Así quedan los precios»
 

@@ -80,7 +80,7 @@ Reglas del listado:
 - **Kestra** `infra/kestra/flows/exportar-comprobantes.yml`: consume el outbox y lanza el worker con los
   reintentos del contrato. `pnpm infra:config` valida el Compose.
   El flow corre **una sola ejecución a la vez** (`concurrency: limit 1, behavior CANCEL`: si la anterior sigue en curso, la nueva se
-  descarta), pone `timeout` a cada consulta (1 minuto; 30 minutos al despacho por SSH), **exige que la imagen del worker vaya por
+  descarta), no reproduce las corridas perdidas tras una caída de Kestra (`recoverMissedSchedules: NONE`), pone `timeout` a cada consulta (1 minuto; 30 minutos al despacho por SSH), **exige que la imagen del worker vaya por
   digest (`@sha256:`) o por tag de commit de 40 hex** (un tag mutable como `:latest` aborta con código 64; las `local/*` quedan
   para desarrollo) y lanza el contenedor con `--init` y `--pids-limit` (por defecto 1024) (`exportar-comprobantes.yml`).
 - El bucket es privado y solo lo lee quien pidió la exportación, de su organización y con `exportar`.

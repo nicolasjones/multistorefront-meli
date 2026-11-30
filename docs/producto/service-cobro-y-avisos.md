@@ -104,10 +104,12 @@ El cliente **puede no tener correo**: en ese caso se avisa en pantalla y no se e
   no tiene correo cargado, ves una nota («No se avisó al cliente: no tiene correo cargado») y el estado cambia igual. Al confirmarse el cambio, el estado cambia **primero** y el aviso se pide **después**: si el
   aviso falla, el estado **no se revierte** y la pantalla informa «No pudimos avisar al cliente. El estado ya quedó
   cambiado: probá avisar de nuevo.»
+- La casilla se conserva si cancelás el diálogo de entrega (no hubo cambio de estado) y se reinicia al abrir otra reparación: ninguna decisión ni mensaje de una reparación pasa a la siguiente.
 - El botón **«Avisar al cliente»** del encabezado avisa el **estado actual** sin cambiarlo. Cuando el aviso queda
   encolado, la pantalla muestra **«Aviso enviado al cliente»**.
 - Un cliente **sin correo** muestra el aviso **«El cliente no tiene correo»**: la casilla y el botón no encolan nada
   y el cambio de estado se guarda igual.
+- El detalle de la reparación también muestra la sección de **comisión de técnicos** (cómo se reparte entre los técnicos, sin importes): se explica en [Service técnico: comisiones](service-comisiones.md).
 - La sección **«Avisos al cliente»** lista el historial, del más reciente al más antiguo: estado avisado, destinatario,
   fecha, **quién lo pidió** (nombre visible, nunca el correo de la persona) y el resultado (**Pendiente** /
   **Enviado** / **Fallido**, con un motivo corto si falló). Con el historial vacío la pantalla dice «Todavía no se

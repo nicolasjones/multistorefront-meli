@@ -117,14 +117,14 @@ contrato de pantalla en `public` (como `stock_estados`). Ninguna tabla nueva adm
 | `public.avisar_faltantes(p_lineas uuid[])` | Encola el aviso: omite y cuenta **ya avisados**, **sin stock disponible hoy**, **cliente sin correo** y **sin `ventas` en edición**; registra una fila por línea en `faltantes_avisos` y deja **un correo por cliente**. Devuelve `encolados`, `lineas_avisadas`, `omitidos_ya_avisados`, `omitidos_sin_stock`, `omitidos_sin_correo`, `omitidos_sin_permiso` | *security definer*; `revoke … from public, anon`, `grant execute … to authenticated`; exige `stock` en `lectura`/`edicion` y `ventas` en **edición** en la tienda de cada línea; 1–200 líneas por llamada (`22023`) |
 | `public.faltantes_avisos_pendientes(p_tope, p_limite)` | Clientes con avisos pendientes (o a reintentar) | Solo `service_role` |
 | `public.tomar_aviso_faltante(p_cliente uuid, p_tope integer default 5)` | Toma los avisos de un cliente y los reserva 2 minutos; si el tope está cumplido y la reserva venció, el aviso queda `agotado` | Solo `service_role` |
-| `public.cerrar_aviso_faltante(p_cliente uuid, p_enviado boolean, p_error text default null, p_tope integer default 5)` | Cierra como `enviado` o deja `pendiente`/`agotado` con el error saneado | Solo `service_role` |
+| `public.cerrar_aviso_faltante(p_cliente uuid, p_enviado boolean, p_error text default null, p_tope integer default 5, p_tanda uuid default null)` | Cierra como `enviado` o deja `pendiente`/`agotado` con un código de error (no el texto) | Solo `service_role` |
 
 - La línea **sale sola** de la lista cuando su reserva se descuenta o se libera: no hay cierre manual.
 - `private.faltante_abierta(p_linea_id)` aplica el mismo criterio que la vista, sin el filtro por persona: la usan
   las RPC de la cola. Si el faltante se cerró antes de salir el correo, la línea **vuelve a «Sin avisar»** y no se
   manda ningún correo.
-- El error que se guarda se **sanea**: se borran las direcciones de correo (el SMTP puede devolverlas) y se acota a
-  300 caracteres.
+- Del error de envío no se guarda el texto: la función de avisos clasifica la falla (`codigoDeError`) y a `p_error` va solo
+  ese código, porque el SMTP puede devolver direcciones de correo en su mensaje.
 - `20261213100200` da `execute` a `authenticated` sobre `private.nivel_ventas_en_empresa(uuid)` (la usan la
   política y la vista).
 
@@ -180,8 +180,8 @@ public.productos_mas_vendidos(
 - La **clave de servicio** vive solo en la función: en el navegador nunca.
 - Garantía **al menos una vez**: si el correo salió pero la base no pudo cerrar el resumen o el aviso, el próximo
   barrido lo vuelve a enviar (se prefiere un duplicado a perder el aviso).
-- El error que se registra va **saneado** (sin correos, IP ni host) y genérico; el detalle SMTP queda en los
-  registros de la función.
+- Del error de envío, la base recibe un código genérico y el log de la función solo el nombre y un código corto del error
+  (`_shared/log-seguro.ts`): ni el mensaje crudo del SMTP ni correos, IP o hosts.
 - `enviar-resumen-reposicion` responde `502` si hay fallas, para que Kestra marque el flow.
 
 ## Kestra y variables

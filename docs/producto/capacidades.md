@@ -45,7 +45,7 @@ Ver qué pedidos ya se pueden cubrir porque volvió a haber mercadería, y avisa
 Registrar devoluciones y reclamos (RMA) por producto. Guía: [Devoluciones](ventas-rma-devoluciones.md).
 
 ## Service técnico
-Recibir equipos, seguir el estado de cada reparación, cargar mano de obra y repuestos, e imprimir la orden de ingreso y el remito de entrega. Guías: [Service técnico](service-listado-items-impresion.md) · [Repuestos y stock](service-repuestos-y-stock.md).
+Recibir equipos, seguir el estado de cada reparación, cargar mano de obra y repuestos, e imprimir la orden de ingreso y el remito de entrega. También se ven y se reparten las **comisiones** de los técnicos por la mano de obra de las reparaciones entregadas. Guías: [Service técnico](service-listado-items-impresion.md) · [Repuestos y stock](service-repuestos-y-stock.md) · [Comisiones](service-comisiones.md).
 
 ## Clientes
 Ficha de cada cliente, con su tipo (minorista o mayorista), su descuento propio, su historial de compras y su saldo deudor (la cuenta corriente: qué comprobantes tiene abiertos y cuánto debe). Imprimir la etiqueta de envío para pegar en el paquete y unir dos fichas del mismo cliente cuando quedaron duplicadas. Guía: [Clientes](clientes.md).

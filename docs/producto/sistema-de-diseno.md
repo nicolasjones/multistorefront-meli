@@ -40,7 +40,7 @@ tipografías o tamaños. Se adaptó el tema y el kit de panel del template (no s
 - La configuración de la identidad por empresa («Empresa · Identidad visual») y su lectura desde la base la cubre
   MSF-147 ([Tienda: dominio e identidad](tienda-dominio-e-identidad.md)). Los colores de ejemplo de San Javucho y
   Mundo JC no están confirmados con el cliente.
-- Modo oscuro, búsqueda global (⌘K) y branding por organización: no incluidos.
+- Modo oscuro: solo existe para el tablero de Inicio (interruptor «Modo oscuro», ver [Inicio y alertas](inicio-y-alertas.md)); el resto del panel sigue claro. El atajo de teclado ⌘K y el branding por organización no están incluidos (la búsqueda de productos de la barra superior sí existe: ver [Inicio y alertas](inicio-y-alertas.md)).
 - El selector de empresa del encabezado sólo cambia de empresa dentro de `/empresas/edit/:id`; fuera de ahí muestra
   la etiqueta de la organización.
 - Cómo se comparten los tokens si el front público fuera otro repo: sin definir. TODO (dueño: producto).
