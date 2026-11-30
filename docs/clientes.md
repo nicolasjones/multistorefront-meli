@@ -231,7 +231,7 @@ recrear las tres con su firma previa (sin `p_empresa_id`): `buscar_clientes` com
   `public.exportar_clientes` (security definer, `search_path` vacío) lo vuelve a exigir: error `42501` si no.
   La organización sale de `private.organizacion_id()`, nunca de un parámetro. `anon` sin acceso.
 - **Cómo:** mismos filtros que `buscar_clientes`, por lotes con keyset `(lower(nombre), id)` (sin repetidos ni
-  omisiones). Tope de lote 1000; tope total 50.000 filas (superado: error `54000`, «Afiná la búsqueda»). El total se cuenta solo en el primer lote (los siguientes devuelven 0) y un cursor inexistente falla con `40001` («reintentá»), nunca un archivo truncado.
+  omisiones). Tope de lote 1000; tope total 50.000 filas (superado: error `54000`, «Afiná la búsqueda»). El total se cuenta solo en el primer lote (los siguientes devuelven 0) y un cursor inexistente falla por conflicto de versión («reintentá»; código en [errores-negocio-postgrest.md](errores-negocio-postgrest.md)), nunca un archivo truncado.
 - **Archivo:** `.xlsx` real (hoja «Clientes»), generado en el navegador con `write-excel-file` (MIT, una sola
   dependencia, `fflate` MIT), cargado con `import()` diferido al exportar. Toda celda es texto y los valores que
   empiezan con `=`, `+`, `-`, `@`, tab o retorno llevan un apóstrofo delante (formula injection); ese apóstrofo es visible (p. ej. `'+54…`) y es una limitación aceptada.
@@ -241,7 +241,7 @@ recrear las tres con su firma previa (sin `p_empresa_id`): `buscar_clientes` com
   (2) Cada lote reaplica filtro y orden sobre `clientes` (mismo patrón y mismo índice que `buscar_clientes`); el total
   de la exportación solo se cuenta en el primer lote (los topes por persona de 50000 filas en 10 minutos y 200000 por día rigen sobre lo acumulado, y el primer lote ya rechaza una exportación que no cabe), y el máximo son 50 lotes por exportación. (3) El cursor se relee en vivo:
   si renombran al cliente cursor durante la descarga, el orden puede correrse (filas repetidas u omitidas); si lo
-  borran, falla con `40001` y se reintenta.
+  borran, falla por conflicto de versión y se reintenta.
 - **UX:** confirmación con el total, progreso, cancelación y error con «Reintentar».
 - **Reversión:** migración `20261016150000_clientes_exportar.sql` aditiva; se deshace en una migración posterior
   con `drop function public.exportar_clientes(text, text, boolean, uuid, integer, uuid)` (firma vigente; el

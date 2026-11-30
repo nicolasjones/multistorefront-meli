@@ -14,7 +14,7 @@ Criterio de veredicto:
 - **sigue vigente**: el cambio de las fuentes no altera nada de lo que la página afirma (renombres de código de error, formateo de importes, casillas de `tasks.md`, logs, tests, refactors internos).
 - **corregida**: la página decía algo que ya no es cierto o le faltaba algo que el código ya hace; se corrigió contra el código y las migraciones vigentes. En docs técnicas se retiraron los códigos de error por función y se remite a `docs/errores-negocio-postgrest.md`.
 
-Resumen: 103 páginas revisadas (49 corregidas, 54 siguen vigentes).
+Resumen: 105 páginas revisadas (51 corregidas, 54 siguen vigentes).
 
 Cinco páginas que no figuraban en el listado de drift se corrigieron por lo hallado al revisar: `docs/producto/ingreso-de-mercaderia.md`, `docs/producto/ventas-despacho-y-faltantes.md` y `docs/producto/ventas-listado-estados-y-anulacion.md` (la entrada del menú de Ventas pasó de «Faltantes» a «Faltantes de despacho»), y `docs/producto/opiniones.md` (la tienda pública ya muestra y recibe opiniones, tras la bandera) y `docs/tecnico/ventas-listado-estados-y-anulacion.md` (código de error de `emitir_nota_credito`, migrada a PT409).
 
@@ -22,6 +22,7 @@ Cinco páginas que no figuraban en el listado de drift se corrigieron por lo hal
 
 | Página | Veredicto | Evidencia |
 |---|---|---|
+| `docs/clientes.md` | corregida | (drift nuevo tras integrar dokploy, página de la mitad A-M) exportarClientes.ts acepta PT412 desde la ola 17 (exportar_clientes_lote); las dos menciones de 40001 se reemplazaron por «conflicto de versión» con remisión a errores-negocio-postgrest.md |
 | `docs/notificaciones-en-panel.md` | corregida | marcar_notificaciones_leidas pasó a (p_ids, p_todas) en 20270516000200; CampanitaNotificaciones envía p_todas:true; la página no lo decía |
 | `docs/operar-sistema.md` | sigue vigente | package.json solo agrega scripts; comandos citados existen; horas de flows y topes PG coinciden con infra/kestra/flows y workers/CONTRATO.md |
 | `docs/pagos-conciliacion.md` | corregida | fuentes solo cambian fechaDeMarca/guard de migraciones: contenido verdadero; se retiraron los códigos de error por función (regla) y se remite a errores-negocio-postgrest.md |
@@ -112,6 +113,7 @@ Cinco páginas que no figuraban en el listado de drift se corrigieron por lo hal
 | `docs/tecnico/tienda-seo-legal-y-estados.md` | corregida | tiendaEstado/Legal/Relacionados/Seo ahora usan lib/supabaseTienda.ts (fetch anónimo sin supabase-js, MSF-1002) y EnrutadorTienda precarga el chunk; la página no lo decía; agregado |
 | `docs/tecnico/ventas-avisos-de-faltantes.md` | corregida | faltantes.tsx se retitula «Faltantes de despacho» con enlace a Faltantes de stock; flow suma recoverMissedSchedules NONE; token.ts suma esEntornoLocalExplicito; actualizado y retirados los códigos de error por función |
 | `docs/tecnico/ventas-cierre-caja.md` | sigue vigente | la única fuente cambiada es tasks.md de la spec (casillas); la página ya declara que cierre-caja.tsx, cerrar_caja y sus migraciones no están en el árbol (verificado: tampoco hoy) |
+| `docs/tecnico/ventas-comprobantes.md` | corregida | (fuera del drift, pedido de la revisión) facturar_presupuesto responde PT404 desde la ola 11 y conserva 55000 solo para la inconsistencia «figura como facturado pero no encontramos su factura»; reemplazados los códigos por la expresión neutra y la remisión a errores-negocio-postgrest.md (docs/ventas-comprobantes.md:203 y tecnico:205 ya los había corregido #1257) |
 | `docs/tecnico/ventas-historial-consulta.md` | corregida | importar.tsx suma «Descargar plantilla CSV» (historial.ts), el flow suma recoverMissedSchedules NONE y el worker topes PG (MSF-871); no estaban; agregados |
 | `docs/tecnico/ventas-impresion.md` | sigue vigente | ventasImpresion.ts solo unifica la lista de estados vivos (ESTADOS_FACTURA_VIVA) y remapea PT404; la página no describe esos estados y docs/ventas-impresion.md ya los cita |
 | `docs/tecnico/ventas-listado-estados-y-anulacion.md` | corregida | (fuera del drift, barrido tras la ola 17) emitir_nota_credito responde PT409 (migración 20270507450000) y la línea 223 nombraba 55000; reemplazada por la expresión neutra y la remisión a errores-negocio-postgrest.md |

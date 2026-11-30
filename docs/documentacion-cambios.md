@@ -20,6 +20,7 @@ sources:
   - .github/workflows/docs.yml
   - .github/workflows/validate.yml
   - apps/web/playwright.capturas.config.ts
+revisada: 2026-11-29
 ---
 
 # Documentación obligatoria de cambios
@@ -69,7 +70,7 @@ que **reutiliza el mapa que ya existe**: el `sources:` del front matter de cada 
   cambio también borra; el doc cuenta con las mismas reglas que la correspondencia (más de 40 fuentes no sirve y las fuentes amplias, como
   `scripts` o `infra/kestra`, no cubren nada); y (2) entre el código NO trivial cambiado (sin tests, fixtures, `.md`, migraciones) hay al menos
   tantos borrados como editados. Un borrado + una edición (50 %) pasa; borrar tests de relleno y editar código real no. Bordes que quedan a
-  propósito: se puede borrar un archivo real chico que el doc declaraba y editar otros tantos sin documentarlos (la correspondencia estricta sigue
+  propósito: se puede borrar un archivo real chico que el doc declaraba y editar tantos como se borraron sin documentarlos (editar más archivos que los borrados sí falla; la correspondencia estricta sigue
   exigiendo el doc de lo editado si otro doc lo declara). Límite: solo `docs/*.md` con `sources:` (leídos en el merge-base); borrar una spec no cuenta.
   Por qué no corre en `merge_group`: ver `docs/control-ci.md`.
 - **Excepción auditable (`Docs-no-aplica`):** un cambio de código que de verdad no altera nada documentable (renombre interno, formato, una
@@ -311,13 +312,8 @@ documentación lo que no se verificó contra el código de `dokploy`. Qué hacer
 arriba, descartar las páginas duplicadas (conservar la de `dokploy`), conservar de `main` solo el manual de Inicio con sus
 capturas y el workflow `e2e-nocturno.yml`, y regenerar `docs/manifest.json` y `docs/_generated/`.
 
-**Estado de la deriva de documentación (MSF-991, 2026-11-26).** `node scripts/docs-drift.mjs --json` lista **181 páginas** con la
-fuente cambiada desde su última revisión (25 de ellas en `docs/producto/`), tanto en esta rama como en `origin/dokploy`; el
-«41» de MSF-991 era de otra fecha. (Una versión anterior de este párrafo decía 29: era un error de lectura de una salida
-truncada.) Se ven así porque sus fuentes (directorios de `supabase/migrations` y de `apps/web/src`) cambiaron después de la
-última revisión; no significa que el texto sea falso, significa que nadie lo volvió a contrastar. No se reconcilian en este
-PR: se hace al preparar el Release (paso 4 del procedimiento), contrastando cada página con el código.
-`docs.yml` sigue limitado a PR hacia `main` por este motivo.
+**Estado de la deriva de documentación (MSF-991, actualizado 2026-11-29).** Con la integración de las dos mitades de la revisión página por página (A→M: `docs/drift-revision-2026-11.md`; N→Z y manual de usuario: `docs/drift-revision-2026-11-b.md`), `node scripts/docs-drift.mjs --json` lista **0 páginas** con la fuente cambiada (eran 181 el 2026-11-26, 25 de ellas en `docs/producto/`). No se regeneraron hashes en bloque: cada página se contrastó con el diff de sus fuentes y con el código vigente, se corrigió si era falsa y recién entonces se regeneró su hash (el lote A→M además lo deja escrito con `revisada:` en el frontmatter; el N→Z lo deja en su registro; ambos mecanismos son equivalentes). Desde ahora, una fuente que cambie vuelve a marcar su página y el PR que la toca debe revisarla.
+`docs.yml` sigue limitado a PR hacia `main` por el drift de fuentes de directorio entero.
 
 **Páginas planas fuera del menú.** `mkdocs.yml` no lista todas las páginas planas de `docs/` (p. ej. `control-ci.md`,
 `deployment.md`, `documentacion-cambios.md`, `capturas-documentacion.md` y `decisiones-2026-11-17.md`): el menú solo
