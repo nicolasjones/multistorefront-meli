@@ -2,6 +2,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { embedDashboard } from '@superset-ui/embedded-sdk'
 import { supabaseClient } from '../lib/supabase'
+import { violacionesAxe } from '../test/axe'
 import { ReporteEmbebido } from './ReporteEmbebido'
 
 // El SDK real intenta cargar un iframe de verdad — no hay señal en
@@ -197,5 +198,24 @@ describe('ReporteEmbebido', () => {
     // waitFor de Testing Library también usa setInterval: se cuentan solo los de re-chequeo de alto (2 s).
     expect(setIntervalEspia.mock.calls.filter(([, ms]) => ms === 2000)).toHaveLength(0)
     setIntervalEspia.mockRestore()
+  })
+
+  it('con anchoMinimo, el tablero queda en un recuadro con desplazamiento horizontal propio y foco de teclado', async () => {
+    vi.mocked(supabaseClient.auth.getSession).mockResolvedValue({ data: { session: null }, error: null } as never)
+    const { container } = render(<ReporteEmbebido reporteId="reporte-1" anchoMinimo={960} etiqueta="Tablero de prueba" alFallar={() => {}} />)
+
+    const recuadro = screen.getByRole('region', { name: 'Tablero de prueba' })
+    expect(recuadro).toHaveAttribute('tabindex', '0')
+    const estilo = getComputedStyle(recuadro)
+    expect(estilo.overflowX).toBe('auto')
+    expect(estilo.minWidth).toBe('0px')
+    expect(getComputedStyle(recuadro.firstElementChild as Element).minWidth).toBe('960px')
+    expect(await violacionesAxe(container)).toEqual([])
+  })
+
+  it('sin anchoMinimo no agrega recuadro (Analítica sigue igual)', () => {
+    vi.mocked(supabaseClient.auth.getSession).mockResolvedValue({ data: { session: null }, error: null } as never)
+    render(<ReporteEmbebido reporteId="reporte-1" alFallar={() => {}} />)
+    expect(screen.queryByRole('region')).not.toBeInTheDocument()
   })
 })

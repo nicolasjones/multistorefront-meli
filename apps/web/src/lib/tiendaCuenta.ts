@@ -42,9 +42,9 @@ async function cerrarSesion(): Promise<void> {
 
 export async function ingresarCliente(host: string, correo: string, contrasena: string): Promise<ResultadoIngreso> {
   const email = correo.trim().toLowerCase()
-  // Bloqueo por intentos del template (FR-025), igual que en el panel y sin cambios: se consulta antes de contactar
-  // a Auth y no depende de que el correo exista. Falla cerrado: si no se puede descartar el bloqueo, no se ingresa.
-  const { data: bloqueado, error: bloqueoError } = await supabaseClient.rpc('bloqueo_acceso_hasta', { p_correo: email })
+  // Bloqueo por intentos del template (FR-025), igual que en el panel: contador del CLIENTE (no delata si el correo existe,
+  // MSF-478), se consulta antes de contactar a Auth y no depende de que el correo exista. Falla cerrado: si no se puede descartar el bloqueo, no se ingresa.
+  const { data: bloqueado, error: bloqueoError } = await supabaseClient.rpc('bloqueo_acceso_cliente', { p_correo: email })
   if (bloqueoError) return { ok: false, mensaje: MENSAJE_INGRESO_FALLA }
   if (bloqueado) return { ok: false, mensaje: mensajeIngresoBloqueado }
 

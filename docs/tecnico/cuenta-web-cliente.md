@@ -272,8 +272,8 @@ con `lazy` (MSF-167). Las nuevas:
 - **Encabezado:** `layout/AccesoCliente.tsx` muestra «Ingresar» o «Salir» según `useSesionCliente(host)`;
   mientras no se conoce el estado (carga o falla de red) no muestra ninguno.
 - **Sesión:** `lib/tiendaCuenta.ts` centraliza `ingresarCliente`, `salirCliente`, `sesionActivaEnTienda` y
-  `solicitarRecuperacionCliente`. El ingreso consulta primero `bloqueo_acceso_hasta` (mismo bloqueo del
-  template), luego `signInWithPassword` y por último `acceso_cliente_por_dominio`; cualquier estado distinto
+  `solicitarRecuperacionCliente`. El ingreso consulta primero `bloqueo_acceso_cliente` (contador del cliente del
+  template; no delata si el correo existe), luego `signInWithPassword` y por último `acceso_cliente_por_dominio`; cualquier estado distinto
   de `activa` cierra la sesión **local** (`scope: 'local'`, no afecta otras pestañas) y devuelve el mensaje
   genérico.
 - **Precios:** `lib/tiendaPreciosCliente.ts` y `hooks/usePreciosCliente.ts` hacen **una llamada por carga**
@@ -411,3 +411,5 @@ pnpm --filter @platform/web test:e2e cuenta-web-cliente
 - **Cupo por cuenta (MSF-1001):** `acceso_cliente_por_dominio` y `precios_cliente_por_dominio` toman 240 llamadas por minuto y cuenta (`registrar_pedido_publico`); superado responden `{estado: limite}` (`consultarAcceso` lanza: `ingresarCliente` cierra la sesión recién abierta y `sesionActivaEnTienda` NO cierra una sesión ya activa; `leerPreciosCliente` devuelve `null`). Ver [Revisión de seguridad de la tienda](../seguridad-tienda-compra-y-cuentas.md).
 
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](../errores-negocio-postgrest.md).

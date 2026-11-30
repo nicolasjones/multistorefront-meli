@@ -15,7 +15,7 @@
 --   `abierta` NUNCA se persiste (el «día sin cierre» es la ausencia de fila); el valor queda permitido por el check
 --   solo por compatibilidad con la spec y se puede quitar en una migración posterior si nadie lo usa.
 -- · Sin escritura directa: escriben solo `public.cerrar_caja` / `public.reabrir_caja`
---   (migración 20270605000100). `anon` sin privilegios; `authenticated` solo lectura.
+--   (migración 20270607000100). `anon` sin privilegios; `authenticated` solo lectura.
 -- · `cerrado_por`/`reabierto_por` sin FK a auth.users: el historial sobrevive a la baja de la cuenta.
 --
 -- RLS (FR-020): lectura por organización, empresa accesible y sección `ventas` (lectura o edición).

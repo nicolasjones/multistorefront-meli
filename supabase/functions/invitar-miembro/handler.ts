@@ -40,7 +40,8 @@ const rpcError = (error: DbError) => {
   if (error.code === '22023' && (error.message === 'Rol inválido' || error.message === 'Correo inválido')) return response({ error: error.message }, 400)
   if (error.code === '22023' && /asignaci|empresa|Administrador accede/i.test(error.message)) return response({ error: 'Las empresas o roles elegidos no son válidos.' }, 400)
   if (error.code === '22023') return response({ error: 'No se puede invitar a ese correo.' }, 409)
-  if (error.code === 'P0002') return response({ error: 'La invitación no existe o ya no está pendiente.' }, 404)
+  // `PT404` (HTTP 404) es el código nuevo de «no existe o ya no está pendiente»; `P0002` el histórico: se aceptan los dos.
+  if (error.code === 'P0002' || error.code === 'PT404') return response({ error: 'La invitación no existe o ya no está pendiente.' }, 404)
   return response({ error: 'No se pudo completar la operación.' }, 400)
 }
 

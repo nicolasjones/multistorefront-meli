@@ -138,7 +138,7 @@ select is(
 );
 select throws_ok(
   $$select public.vincular_invitacion(gen_random_uuid(), 'c9000000-0000-0000-0000-000000000001', 'invitacion_enviada')$$,
-  'P0002', null, 'vincular una invitación inexistente se rechaza'
+  'PT404', null, 'vincular una invitación inexistente se rechaza'
 );
 
 -- ============================================================================
@@ -198,7 +198,7 @@ select pg_temp.como('c2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.cancelar_invitacion(
       (select id from public.invitaciones_organizacion where email = 'cancelada@example.com'))$$,
-  'P0002', null, 'cancelar una invitación de otra organización se rechaza'
+  'PT404', null, 'cancelar una invitación de otra organización se rechaza'
 );
 
 reset role;
@@ -213,7 +213,7 @@ select is(
   'cancelada', 'la invitación queda cancelada'
 );
 select pg_temp.como('c9000000-0000-0000-0000-000000000003');
-select throws_ok($$select public.aceptar_invitacion()$$, 'P0002', null, 'una invitación cancelada no se puede aceptar (error propio, no éxito)');
+select throws_ok($$select public.aceptar_invitacion()$$, 'PT404', null, 'una invitación cancelada no se puede aceptar (error propio, no éxito)');
 
 -- ============================================================================
 -- Aislamiento entre organizaciones (FR-016)

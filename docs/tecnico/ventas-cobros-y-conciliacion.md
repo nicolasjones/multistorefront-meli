@@ -214,7 +214,7 @@ castellano.
   rechaza («La caja de ese día está cerrada; reabrila para registrar o modificar cobros»)
   toda escritura de un cobro de un día cerrado. Bloquea **toda** escritura, venga de la RPC que venga:
   `registrar_cobro`, la conciliación de pagos y los contrarreembolsos. Migración
-  `20270605000200_bloqueo_cobros_cerrados.sql`. Detalle:
+  `20270607000200_bloqueo_cobros_cerrados.sql`. Detalle:
   [Cierre de caja (técnico)](ventas-cierre-caja.md#el-bloqueo-de-los-cobros-fr-022).
 
 ### Conciliación (F-VTA-13)
@@ -375,3 +375,5 @@ El botón **«Exportar»** de Pagos y de Transportes (la sub-pestaña **«Motos�
 la **importación de extractos bancarios**; la **pantalla** para revertir un cobro mal cargado (la RPC `revertir_cobro` ya existe); las pestañas
 **Faltantes** y **Devoluciones (RMA)**; y los campos de despacho (Guía, Fecha de envío, Armó,
 Controló, Entregó), que son de MSF-135.
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](../errores-negocio-postgrest.md).

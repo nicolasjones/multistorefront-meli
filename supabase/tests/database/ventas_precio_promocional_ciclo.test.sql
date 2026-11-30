@@ -1,7 +1,7 @@
 -- MSF-816 / F-3 (spec 20261113-120000-precio-promocional-en-pos-y-comprobantes): el ciclo de la venta con precio
 -- promocional: confirmación, presupuestos, notas de crédito, saldo y cobros, motos y edición manual.
 -- Cubre T014 (guarda de `confirmar_comprobante`, FR-009), T016 (FR-008), T017 (FR-012, SC-002) y T018 (FR-019):
---   · la guarda rechaza con 40001 / hint `precios_cambiaron` SIN efectos (estado, stock, movimientos, costos, cobros y
+--   · la guarda rechaza con PT412 / hint `precios_cambiaron` SIN efectos (estado, stock, movimientos, costos, cobros y
 --     eventos intactos) cuando una promoción cobrada venció, hay una nueva, la sustituyó otra (aun con el mismo precio) o
 --     se editó el precio promocional (diferencia de 0,01, mayor que la tolerancia de 0,005);
 --   · la guarda corre ANTES del movimiento de stock (con stale + sin stock gana `precios_cambiaron`);
@@ -237,7 +237,7 @@ grant execute on function pg_temp.errd(text), pg_temp.res(text), pg_temp.promo_d
   pg_temp.snap(text), pg_temp.stock_de(integer), pg_temp.movs_de(integer), pg_temp.upd(text), pg_temp.id_de(text) to public;
 
 create function pg_temp.msg_c() returns text language sql as $$
-  select '40001|precios_cambiaron|Los precios de la venta cambiaron (promoción vencida o nueva): revisá el total' $$;
+  select 'PT412|precios_cambiaron|Los precios de la venta cambiaron (promoción vencida o nueva): revisá el total' $$;
 
 select pg_temp.bandera(true);
 
@@ -278,7 +278,7 @@ grant select, insert, update on fotos to public;
 insert into fotos select 's1', pg_temp.snap('s1');
 select pg_temp.vencer('e3000000-0000-0000-0000-000000000001');
 select is(pg_temp.aux('s1'), 1, 'S1: vencida la promoción, una línea desactualizada');
-select is(pg_temp.conf('s1'), pg_temp.msg_c(), 'S1: confirmar rechaza con 40001, hint precios_cambiaron y el mensaje del contrato');
+select is(pg_temp.conf('s1'), pg_temp.msg_c(), 'S1: confirmar rechaza con PT412, hint precios_cambiaron y el mensaje del contrato');
 select is(pg_temp.snap('s1'), (select foto from fotos where clave = 's1'), 'S1: el rechazo no deja rastro (estado, stock, movimientos, reservas, costos, cobros y eventos intactos)');
 select is(pg_temp.estado('s1'), 'borrador', 'S1: la factura sigue en borrador');
 select is(pg_temp.stock_de(1), 50, 'S1: el stock no se movió');
@@ -677,7 +677,7 @@ select is(pg_temp.total('m2'), '1200.00/1452.00', 'T018: cobra el manual');
 -- Antes (decisión S7) la guarda no recalculaba la línea cuya promoción seguía vigente al mismo precio y se cobraba la promoción
 -- aunque el precio normal hubiera bajado por debajo: sobrecobro al cliente («gana el más bajo» ya no se cumplía). Ahora la
 -- línea con promoción se recalcula: si la promoción sigue vigente y ya no es ESTRICTAMENTE menor al normal, la confirmación
--- rechaza con 40001, hint precios_cambiaron y detalle promocion_no_menor_al_normal (mismo contrato que las demás causas).
+-- rechaza con PT412, hint precios_cambiaron y detalle promocion_no_menor_al_normal (mismo contrato que las demás causas).
 select pg_temp.promo('e3000000-0000-0000-0000-000000000025', 25, 'a1000000-0000-0000-0000-000000000001', 800);
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
 select pg_temp.crear('s18', 'factura', 'a1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000002');
@@ -688,9 +688,9 @@ insert into fotos select 's18', pg_temp.snap('s18');
 reset role;
 update dominio.productos set precio_lista = 700 where id = pg_temp.pq(25);
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select is(pg_temp.errd($$select pg_temp.aux('s18')$$), '40001|precios_cambiaron|promocion_no_menor_al_normal',
-  'S7: la lista bajó a 700, bajo la promoción 800: la guarda rechaza (40001, precios_cambiaron, promocion_no_menor_al_normal)');
-select is(pg_temp.conf('s18'), '40001|precios_cambiaron|Los precios cambiaron: el precio normal bajó y la promoción guardada ya no es menor',
+select is(pg_temp.errd($$select pg_temp.aux('s18')$$), 'PT412|precios_cambiaron|promocion_no_menor_al_normal',
+  'S7: la lista bajó a 700, bajo la promoción 800: la guarda rechaza (PT412, precios_cambiaron, promocion_no_menor_al_normal)');
+select is(pg_temp.conf('s18'), 'PT412|precios_cambiaron|Los precios cambiaron: el precio normal bajó y la promoción guardada ya no es menor',
   'S7: confirmar rechaza con el mismo error y hint que las demás causas (no cobra 2904 sobre un normal de 2100)');
 select is(pg_temp.snap('s18'), (select foto from fotos where clave = 's18'), 'S7: el rechazo no deja rastro');
 select is(pg_temp.estado('s18'), 'borrador', 'S7: la factura sigue en borrador');
@@ -709,7 +709,7 @@ select is(pg_temp.promo_de('s22'), 'e3000000-0000-0000-0000-000000000128'::uuid,
 reset role;
 update dominio.productos set precio_lista = 800 where id = pg_temp.pq(28);
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select is(pg_temp.errd($$select pg_temp.aux('s22')$$), '40001|precios_cambiaron|promocion_no_menor_al_normal',
+select is(pg_temp.errd($$select pg_temp.aux('s22')$$), 'PT412|precios_cambiaron|promocion_no_menor_al_normal',
   'S7 borde: normal = promoción (800 = 800): la promoción ya no es estrictamente menor y se rechaza');
 reset role;
 update dominio.productos set precio_lista = 801 where id = pg_temp.pq(28);
@@ -741,7 +741,7 @@ select pg_temp.guardar('s24', jsonb_build_array(pg_temp.q(31, 1), pg_temp.q(32, 
 reset role;
 update dominio.productos set precio_lista = 600 where id = pg_temp.pq(32);
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select is(pg_temp.errd($$select pg_temp.aux('s24')$$), '40001|precios_cambiaron|promocion_no_menor_al_normal', 'S7: con dos líneas, una sola con la promoción superada rechaza');
+select is(pg_temp.errd($$select pg_temp.aux('s24')$$), 'PT412|precios_cambiaron|promocion_no_menor_al_normal', 'S7: con dos líneas, una sola con la promoción superada rechaza');
 select is(pg_temp.snap('s24') like 'borrador|%', true, 'S7: y el borrador sigue sin tocar');
 
 -- La causa puede ser el descuento del cliente: se le sube al 15 % después de guardar (900 contra un normal de 1000 → 850).
@@ -754,7 +754,7 @@ reset role;
 select set_config('request.jwt.claims', '{}', true);  -- sin sesión de persona: el descuento lo cambia un administrador (el fixture es postgres)
 update dominio.clientes set descuento = 15 where id = 'c5000000-0000-0000-0000-000000000002';
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select is(pg_temp.errd($$select pg_temp.aux('s25')$$), '40001|precios_cambiaron|promocion_no_menor_al_normal',
+select is(pg_temp.errd($$select pg_temp.aux('s25')$$), 'PT412|precios_cambiaron|promocion_no_menor_al_normal',
   'S7 descuento: con el 15 % del cliente el normal es 850 y la promoción de 900 deja de ser menor: se rechaza');
 reset role;
 select set_config('request.jwt.claims', '{}', true);

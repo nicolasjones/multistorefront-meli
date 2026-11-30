@@ -201,11 +201,13 @@ describe('mensajeDeErrorPagos', () => {
 
   it('traduce el conflicto de versión y el permiso', () => {
     expect(mensajeDeErrorPagos({ code: '40001' }, 'por defecto')).toContain('modificado por otra persona')
+    expect(mensajeDeErrorPagos({ code: 'PT412' }, 'por defecto')).toContain('modificado por otra persona')
     expect(mensajeDeErrorPagos({ code: '42501' }, 'por defecto')).toContain('no puede conciliar')
   })
 
   it('traduce el pago que no existe y el que no tiene cuenta', () => {
     expect(mensajeDeErrorPagos({ code: 'P0002' }, 'por defecto')).toContain('no pertenece a tu organización')
+    expect(mensajeDeErrorPagos({ code: 'PT404' }, 'por defecto')).toContain('no pertenece a tu organización')
     expect(mensajeDeErrorPagos({ code: '22023', message: 'Este cobro no tiene cuenta de cobro' }, 'por defecto'))
       .toBe('Este cobro no tiene cuenta de cobro')
   })

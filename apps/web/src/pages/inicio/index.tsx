@@ -63,7 +63,7 @@ export function InicioPage() {
         <ModoOscuroInicio>
         <Box
           key={revision}
-          sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: '1fr', md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' } }}
+          sx={{ display: 'grid', gap: 2, gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))', lg: 'repeat(3, minmax(0, 1fr))' } }}
         >
           <Box sx={{ gridColumn: '1 / -1' }}><AlertasInicio /></Box>
           <TarjetaEmpresas />

@@ -149,16 +149,16 @@ select lives_ok(
 
 select throws_ok(
   $$select publico.registrar_interes_whatsapp('no-existe.ejemplo.com', 'a1000000-0000-0000-0000-000000000001')$$,
-  'P0002', 'tienda no disponible', 'dominio desconocido → error genérico');
+  'PT404', 'tienda no disponible', 'dominio desconocido → error genérico');
 select throws_ok(
   $$select publico.registrar_interes_whatsapp('tienda-apagada.ejemplo.com', 'a1000000-0000-0000-0000-000000000001')$$,
-  'P0002', 'tienda no disponible', 'empresa desactivada → el mismo error genérico');
+  'PT404', 'tienda no disponible', 'empresa desactivada → el mismo error genérico');
 select throws_ok(
   $$select publico.registrar_interes_whatsapp('no-existe.ejemplo.com', null)$$,
-  'P0002', 'tienda no disponible', 'dominio desconocido con producto nulo: el dominio se resuelve primero');
+  'PT404', 'tienda no disponible', 'dominio desconocido con producto nulo: el dominio se resuelve primero');
 select throws_ok(
   $$select publico.registrar_interes_whatsapp(null, 'a1000000-0000-0000-0000-000000000001')$$,
-  'P0002', 'tienda no disponible', 'host nulo → error genérico');
+  'PT404', 'tienda no disponible', 'host nulo → error genérico');
 select throws_ok(
   $$select publico.registrar_interes_whatsapp('tienda-a.ejemplo.com', '00000000-0000-0000-0000-00000000dead')$$,
   '22023', 'producto inválido', 'producto inexistente → datos inválidos');

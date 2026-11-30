@@ -243,8 +243,8 @@ set local role authenticated;
 
 select throws_ok(
   $$select elegir_proveedor_capacidad_cliente('a3000000-0000-0000-0000-000000000002', 'capacidad-prueba', 'propio', false)$$,
-  'P0001',
-  null,
+  'PT404',
+  'CLIENTE_DESCONOCIDO: a3000000-0000-0000-0000-000000000002 no existe',
   'el administrador de X no puede elegir proveedor para un cliente de Y (aislamiento)'
 );
 
@@ -327,8 +327,8 @@ select results_eq(
 
 select throws_ok(
   $$select proveedores_efectivos_de_cliente('a3000000-0000-0000-0000-000000000002')$$,
-  'P0001',
-  null,
+  'PT404',
+  'CLIENTE_DESCONOCIDO: a3000000-0000-0000-0000-000000000002 no existe',
   'un miembro de X no puede leer los proveedores efectivos de un cliente de Y (aislamiento, SC-003)'
 );
 
@@ -362,8 +362,8 @@ select is(
 
 select throws_ok(
   $$select elegir_proveedor_capacidad_cliente('a3000000-0000-0000-0000-000000000001', 'capacidad-prueba', 'propio', false)$$,
-  'P0001',
-  null,
+  'PT404',
+  'CLIENTE_DESCONOCIDO: a3000000-0000-0000-0000-000000000001 no existe',
   'el administrador de Y no puede elegir proveedor para un cliente de X'
 );
 

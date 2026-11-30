@@ -99,12 +99,14 @@ cae a `superadmin_organizacion_activa` (`20261012140100:24-28`).
 
 | RPC | Rol | Para qué |
 |---|---|---|
-| `public.bloqueo_acceso_hasta(p_correo text) → timestamptz` | `anon`, `authenticated` | Instante hasta el que el correo queda bloqueado, o `null`. Se consulta **antes** de contactar a Auth. |
-| `public.registrar_fallo_acceso(p_correo text) → timestamptz` | `anon`, `authenticated` | Suma un fallo al contador del correo; devuelve el bloqueo vigente si lo hay. |
-| `public.limpiar_intentos_acceso()` | `authenticated` | Borra el contador **del correo del JWT** tras un ingreso exitoso; nadie puede resetear el de otro. |
+| `public.bloqueo_acceso_cliente(p_correo text) → timestamptz` | `anon`, `authenticated` | Instante hasta el que el CLIENTE tiene bloqueado el correo, o `null`. Se consulta **antes** de contactar a Auth. Solo lee el contador del cliente: no depende de que el correo exista (MSF-478). |
+| `public.registrar_fallo_acceso(p_correo text) → timestamptz` | `anon`, `authenticated` | Suma un fallo al contador del cliente; devuelve el bloqueo vigente de ese contador si lo hay. |
+| `public.limpiar_intentos_acceso()` | `authenticated` | Borra los contadores (cliente y hook) **del correo del JWT** tras un ingreso exitoso; nadie puede resetear los de otro. |
+| `public.bloqueo_acceso_hasta(p_correo text) → timestamptz` | ninguno de los roles de la API (cerrada a `anon`, `authenticated` y PUBLIC en `20270606000000`) | Bloqueo del contador del HOOK. Solo mantenimiento/dueño: abierta a `anon` era el oráculo de enumeración. |
 | `public.verificar_intento_acceso(event jsonb) → jsonb` | `supabase_auth_admin` | Auth Hook `password_verification_attempt` (ver abajo). |
 | `private.hash_correo_acceso(p_correo text) → text` | `postgres` (revocado a `public`, `anon`, `authenticated`) | HMAC-SHA256 del correo normalizado con la clave `acceso_hmac` de Vault. |
-| `private.contar_fallo_acceso(p_hash text, p_servidor boolean) → timestamptz` | `postgres` | Conteo atómico con `pg_advisory_xact_lock`; `p_servidor` marca que ya contó el hook. |
+| `private.hash_correo_acceso_cliente(p_correo text) → text` | `postgres` (revocado a `public`, `anon`, `authenticated`) | Igual, en el espacio de nombres del contador del cliente (`cliente` + `chr(1)` + correo normalizado). |
+| `private.contar_fallo_acceso(p_hash text, p_servidor boolean) → timestamptz` | `postgres` | Conteo atómico con `pg_advisory_xact_lock`; `p_servidor` marca que lo contó el hook. |
 | `private.purgar_intentos_acceso(p_excepto text)` | `postgres` | Purga acotada de filas viejas. |
 
 Las tres RPC de acceso nacen en `20261012140200` (`bloqueo_acceso_hasta` `:41-51`, `registrar_fallo_acceso`
@@ -116,7 +118,7 @@ Las tres RPC de acceso nacen en `20261012140200` (`bloqueo_acceso_hasta` `:41-51
 `grant usage on schema public to anon` existe **solo** para que `anon` alcance las RPC de bloqueo antes de tener
 sesión (`20261012140200:127`; sin `USAGE` el ingreso fallaría cerrado). Como `USAGE` habilita cualquier función
 de `public` que conserve `EXECUTE` por defecto, `20261013120001` revoca `EXECUTE` a `public` y `anon` sobre todas
-las funciones de `public` salvo `bloqueo_acceso_hasta`, `registrar_fallo_acceso` y `limpiar_intentos_acceso`, y
+las funciones de `public` salvo `bloqueo_acceso_hasta`, `registrar_fallo_acceso` y `limpiar_intentos_acceso` (desde `20270606000000` la primera también está cerrada a `anon` y el ingreso usa `bloqueo_acceso_cliente`), y
 re-granta explícitamente a `authenticated`, `service_role` y los roles administrativos de Supabase lo que hasta
 entonces recibían vía `PUBLIC`. `20261013130000` quita además los **privilegios por defecto** de `anon` sobre
 funciones, tablas y secuencias que nazcan después en `public`.
@@ -144,7 +146,7 @@ grant truncate, references, trigger on tables to authenticated;`.
 
 **MSF-130 (interés por WhatsApp)** sumó una RPC (hoy interna, solo `service_role`, MSF-657; la tienda no la llama):
 `publico.registrar_interes_whatsapp(host text, producto_id uuid)` fue ejecutable por `anon` y `authenticated`; **desde `20270507150100` (MSF-657) solo la ejecuta `service_role`** (no tenía cuota ni idempotencia y la tienda usa `registrar_consulta_whatsapp`). Vive en el esquema **`publico`** (no en `public`), así que **no** entra en la lista de RPC de `public`
-permitidas a `anon`: esa lista sigue siendo `bloqueo_acceso_hasta`, `registrar_fallo_acceso` y
+permitidas a `anon`: esa lista sigue siendo `bloqueo_acceso_cliente`, `registrar_fallo_acceso` y
 `limpiar_intentos_acceso`. La empresa sale **solo del dominio** (`dominio.tiendas`), no guarda datos
 personales y responde el mismo `P0002` para dominio desconocido y empresa desactivada. `anon` no tiene
 privilegios sobre `dominio.intereses_whatsapp` ni sobre la vista `public.interes_whatsapp_por_producto`.
@@ -157,14 +159,14 @@ sequenceDiagram
   participant U as Persona
   participant UI as login.tsx
   participant AP as authProvider
-  participant RPC as bloqueado_acceso_hasta
+  participant RPC as bloqueo_acceso_cliente
   participant AU as GoTrue (Auth)
   participant HK as verificar_intento_acceso
   participant DB as usuarios_organizacion
 
   U->>UI: correo, contraseña, «Mantener la sesión»
   UI->>AP: login({ email, password, remember })
-  AP->>RPC: bloqueado_acceso_hasta(correo)
+  AP->>RPC: bloqueo_acceso_cliente(correo)
   alt hay bloqueo
     RPC-->>AP: timestamptz
     AP-->>UI: «Demasiados intentos…» (sin contactar a Auth)
@@ -249,23 +251,23 @@ uri = "pg-functions://postgres/public/verificar_intento_acceso"
 
 Contrato de la función (`20261014100000:183-186`): entrada `{user_id, valid}`, salida
 `{decision: 'continue' | 'reject', message?}`. Si la función lanza, GoTrue **rechaza** el ingreso (falla cerrado).
-El mensaje de rechazo es el mismo del cliente: «Demasiados intentos. Esperá unos minutos antes de volver a
-intentar.» (`20261014100000:222-225`).
+Desde `20270606000000` el mensaje de rechazo es el de GoTrue para una contraseña inválida («Invalid login credentials»),
+no uno propio: así un correo bloqueado no se distingue de uno inexistente en el cuerpo de `/auth/v1/token`. El «Demasiados
+intentos…» de la pantalla sale del contador del cliente.
 
 | Situación | Decisión del hook | Efecto |
 |---|---|---|
 | Correo bloqueado | `reject` | Rechaza **siempre**, sea la contraseña válida o no: la respuesta no depende de la contraseña, así que frena la fuerza bruta y no delata la correcta. Los intentos rechazados no suman fallos. |
-| Sin bloqueo, contraseña inválida | `continue` + cuenta el fallo | Mismo contador que el cliente. |
+| Sin bloqueo, contraseña inválida | `continue` + cuenta el fallo | Contador del hook (aparte del del cliente desde `20270606000000`). |
 | Sin bloqueo, contraseña válida | `continue` + limpia el contador | El ingreso prospera. |
 
 El hook toma `pg_advisory_xact_lock(20261014, hashtext(v_hash))` **antes** de mirar el bloqueo
 (`20261014100000:212`): los intentos concurrentes del mismo correo se serializan y no eluden el tope de 5.
 
-**Doble conteo.** El cliente sigue llamando `registrar_fallo_acceso` (cubre los correos inexistentes, que no
-pasan por el hook). Para un usuario existente, `registrar_fallo_acceso` ignora el intento si el hook ya lo contó
-hace menos de 10 segundos (`ultimo_fallo_servidor`, `20261014100000:115-166`). Riesgo conocido: si el reporte del
-cliente llega más de 10 s después del hook (red muy lenta) se cuenta otra vez y un usuario legítimo podría
-bloquearse con 3-4 fallos reales.
+**Contadores separados (antes «doble conteo»).** Desde `20270606000000` el cliente cuenta en su propio contador
+(`registrar_fallo_acceso`, también para correos inexistentes) y el hook en el suyo: ya no hay ventana de 10 s ni
+riesgo de contar dos veces el mismo intento. Las filas del cliente y las del hook conviven en `intentos_acceso` con
+hash distinto y las purga el mismo mecanismo.
 
 ### Activación por entorno (checklist)
 
@@ -283,8 +285,8 @@ Verificación tras cada deploy (también en [Entornos y despliegue](../deploymen
 2. `select has_function_privilege('supabase_auth_admin', 'public.verificar_intento_acceso(jsonb)', 'execute')`
    → `true`.
 3. Con un usuario de prueba: 5 llamados a `POST /auth/v1/token?grant_type=password` con contraseña incorrecta y un
-   6.º con la correcta deben responder el rechazo «Demasiados intentos…» (no un token). **Si el 6.º devuelve
-   sesión, el hook no está activo.**
+   6.º con la correcta deben responder un rechazo (no un token; desde `20270606000000` con el cuerpo de credenciales inválidas, idéntico al de un correo inexistente). **Si el 6.º devuelve
+   sesión, el hook no está activo.** **Paso previo a promover de DEV a STG (migración `20270606000000`)**: correr `pnpm test:auth:hook-bloqueo:e2e` contra el DEV (compara status, `error_code` y cuerpo del rechazo del hook con los de un correo inexistente; crea y borra usuarios con la admin API, así que lo ejecuta quien administra DEV) y pegar la salida en MSF-1006.
 
 **Estado (2026-10-15): activado y verificado en STG y PROD** (T022a/T022b), y persistido en el
 `supabase/config.toml` del workdir del Supabase CLI de cada entorno (`/root/supabase-stg`, `/root/supabase-prd`).
@@ -306,16 +308,16 @@ Verificación tras cada deploy (también en [Entornos y despliegue](../deploymen
 
 ### Limitaciones conocidas
 
-- `registrar_fallo_acceso` sigue abierta a `anon` (los correos inexistentes no pasan por el hook), así que cualquiera
-  puede bloquear 15 minutos el correo de otra persona (riesgo aceptado, FR-003; anotado en
-  `20261012140200:9-13`).
+- `registrar_fallo_acceso` sigue abierta a `anon`: cualquiera puede llevar a 5 el contador del CLIENTE de otro correo y
+  bloquearle 15 minutos el ingreso desde la pantalla (riesgo aceptado, FR-003; anotado en `20261012140200:9-13`). Desde
+  `20270606000000` eso ya no bloquea el ingreso real: lo decide el contador del hook.
 - Un usuario sin correo (o con más de 254 caracteres) no tiene contador.
 - El hook solo corre para **usuarios existentes**: un llamado directo a `/token` con un correo inexistente no se
   bloquea por el hook (el cliente sí lo cuenta por RPC).
-- **Enumeración (abierta)**: `/token` no está libre de enumeración. Tras 5 llamados directos a `/auth/v1/token` con
-  un correo, `bloqueo_acceso_hasta(correo)` (ejecutable por `anon`) responde «bloqueado» solo si el correo existe y
-  «no bloqueado» si no existe. Se cierra con un componente aparte (gateway o Edge Function que cuente también los
-  correos inexistentes); queda como historia de seguimiento.
+- **Enumeración de correos (MSF-478 / MSF-473, migración `20270606000000`; estado PARCIAL)**: antes, tras 5 llamados directos a `/auth/v1/token`, `bloqueo_acceso_hasta(correo)` (ejecutable por `anon`) y `registrar_fallo_acceso(correo)` devolvían un bloqueo solo si el correo existía (el hook cuenta solo usuarios existentes y compartía la fila de contador con el cliente). Ahora: (1) hay DOS contadores en `intentos_acceso`: el del hook (HMAC del correo, solo lo ve el servidor) y el del cliente (HMAC de `cliente` + `chr(1)` + correo); lo que ve `anon` (`bloqueo_acceso_cliente`, `registrar_fallo_acceso`) depende solo de los llamados del propio `anon`; (2) `bloqueo_acceso_hasta` ya no la ejecuta `anon`, `authenticated` ni PUBLIC; (3) el rechazo del hook usa el mensaje de GoTrue para credenciales inválidas. **Cerrado para `anon` por RPC (verificado con pgTAP).** **El camino por `/auth/v1/token` se cerró en el hook y se sostiene por lectura del código de GoTrue v2.196.0 (STG/PRD) y v2.197.0 (DEV), `internal/api/token.go`: el rechazo del hook (`output.Decision == HookRejection`, líneas 165-174) y el usuario inexistente (líneas 110-111) devuelven ambos `NewBadRequestError(ErrorCodeInvalidCredentials, …)`, es decir mismo status 400, mismo `error_code` y mismo `msg` («Invalid login credentials» con el mensaje del hook). PENDIENTE de verificación en vivo** (MSF-1006): `pnpm test:auth:hook-bloqueo:e2e` en DEV antes de promover a STG (crea y borra usuarios con la admin API; lo decide y ejecuta Nicolás). El comentario anterior de `authProvider` y `.specify/bugs/msf-477/test.md` decían que GoTrue respondía con otro código: era una suposición sin evidencia (el propio test.md la deja pendiente de correr el e2e), no un hecho de una versión concreta; en las dos versiones desplegadas el código dice lo contrario. **Decisión tomada (delegada)**: separar contadores en la base; alternativa descartada: un gateway o Edge Function delante de `/token` (infraestructura aparte).
+- **Límites que quedan (MSF-1006)**: (a) el TIEMPO de `/auth/v1/token`: en `token.go` el usuario inexistente sale en la línea 110-111, antes de `user.Authenticate` (verificación del hash), así que un correo inexistente responde más rápido; no se corrige desde el repo. (b) Otras diferencias de GoTrue por existencia: un usuario baneado responde `user_banned` y uno con correo sin confirmar `email_not_confirmed` (solo con contraseña correcta). (c) `/auth/v1/otp` con `create_user: false` responde 422 `otp_disabled` para un correo inexistente y 200 para uno existente (`otp.go`, `shouldCreateUser`): oráculo propio de GoTrue, ajeno a este cambio y no cerrable desde el repo (MSF-1006). (d) Verificación en vivo pendiente (arriba): hasta correr el e2e en DEV, MSF-478 y MSF-473 NO pasan a Finalizada (siguen PARCIAL).
+- **Soporte: titular bloqueado solo por el hook**: quien recibe 5 intentos directos a la API ve «credenciales incorrectas» 15 minutos, aun con la contraseña correcta, y la pantalla no lo explica (no hay «Demasiados intentos» para ese caso). No existe una función de administración para levantar el bloqueo; con acceso al motor, como `postgres`, hay DOS contadores por correo y cada uno se borra por separado: el del hook (bloquea el ingreso real; basta con este si el titular solo recibió intentos directos a la API) con `delete from public.intentos_acceso where correo_hash = private.hash_correo_acceso('<correo en minúsculas>');`, y el del cliente (el «Demasiados intentos» de la pantalla; hace falta además si el titular también falló en la pantalla) con `delete from public.intentos_acceso where correo_hash = private.hash_correo_acceso_cliente('<correo en minúsculas>');`. Si se borra solo el del hook, `bloqueo_acceso_cliente` puede seguir devolviendo fecha y la pantalla seguirá mostrando el bloqueo. Se propone una función de soporte en MSF-1006. El bloqueo vence solo a los 15 minutos.
+- **Despliegue**: desplegar la web y la migración juntas. Un bundle web viejo que llame `bloqueo_acceso_hasta` falla cerrado (permiso denegado, mensaje técnico) hasta recargar la página.
 
 ## Contraseña y enlaces
 
@@ -384,8 +386,10 @@ La regla ya existía en el template (spec 003). Lo que agrega esta épica:
   Incluye un **control positivo** sobre `dominio.clientes` para que la prueba no pueda pasar en vacío.
 - `supabase/tests/database/aislamiento_organizaciones.test.sql` (plan 66) verifica con dos organizaciones que cada
   uno ve solo lo suyo y que un usuario sin membresía no ve nada.
-- `supabase/tests/database/estado_usuario.test.sql` (plan 40) cubre el estado de la membresía, el bloqueo por
-  intentos y la superficie de `anon`.
+- `supabase/tests/database/estado_usuario.test.sql` (plan 41) cubre el estado de la membresía, el bloqueo por
+  intentos (contador del cliente) y la superficie de `anon`. `supabase/tests/database/bloqueo_servidor.test.sql` (plan 53)
+  cubre el hook, los dos contadores, que `anon` no ejecute `bloqueo_acceso_hasta` y que el correo existente (bloqueado
+  por el hook) y el inexistente den la misma respuesta.
 
 La regla para escribir una tabla de dominio nueva está en
 [Aislamiento por organización](../aislamiento-por-organizacion.md).
@@ -394,7 +398,7 @@ La regla para escribir una tabla de dominio nueva está en
 
 | Ámbito | Dónde | Qué corre |
 |---|---|---|
-| pgTAP | `supabase/tests/database/estado_usuario.test.sql` (plan 40) | Estado por defecto `activo`, `check` de valores, suspendido sin organización/escritura/lectura/privilegios, contador de fallos, bloqueo a los 5 intentos, `anon` solo con las RPC de acceso, objetos nuevos de `public` sin privilegios para `anon`, purga acotada a 100 filas, `bloqueo_acceso_hasta` en plpgsql. |
+| pgTAP | `supabase/tests/database/estado_usuario.test.sql` (plan 41) | Estado por defecto `activo`, `check` de valores, suspendido sin organización/escritura/lectura/privilegios, contador de fallos, bloqueo a los 5 intentos, `anon` solo con las RPC de acceso, objetos nuevos de `public` sin privilegios para `anon`, purga acotada a 100 filas, `bloqueo_acceso_hasta` en plpgsql. |
 | pgTAP | `supabase/tests/database/bloqueo_servidor.test.sql` (plan 38) | Hook: decide `continue`/`reject`, mensaje igual al del cliente, bloqueo con contraseña válida e inválida, no reabre el contador, un intento inválido estando bloqueado no incrementa, bloqueo vencido reinicia en 1, purga desde el hook, `supabase_auth_admin` ejecuta y `anon`/`authenticated` no, HMAC normaliza mayúsculas y espacios. |
 | pgTAP | `supabase/tests/database/cortar_sesiones_suspendido.test.sql` (plan 4) | Suspender corta las sesiones abiertas; las de otros usuarios no se tocan; actualizar otra columna no vuelve a cortar. |
 | pgTAP | `supabase/tests/database/rls_en_toda_tabla.test.sql` (plan 4) | Catálogo de tablas expuestas con RLS. |
@@ -417,6 +421,7 @@ reversión se ejecuta en el mismo PR que crea el objeto.
 | `20261012140300_suspendidos_sin_privilegios.sql` | Restaurar cada función con su definición original (indicadas en el encabezado). |
 | `20261012150000_cortar_sesiones_suspendido.sql` | Quitar el trigger `cortar_sesiones_suspendido` y la función `private.cortar_sesiones_suspendido()`. |
 | `20261013100000` … `20261013200000` | Volver a la definición anterior de la función redefinida (cada encabezado dice cuál). |
+| `20270606000000_cerrar_oraculo_enumeracion_correos.sql` | Restaurar el grant de `bloqueo_acceso_hasta` a `anon` y `authenticated`, `registrar_fallo_acceso`, `limpiar_intentos_acceso` y `verificar_intento_acceso` a sus definiciones de `20261014100000` / `20270507190500`, y eliminar `private.hash_correo_acceso_cliente` y `public.bloqueo_acceso_cliente` (las filas del contador del cliente se purgan solas). |
 | `20261014100000_bloqueo_acceso_en_servidor.sql` | Restaurar `private.hash_correo_acceso` y `registrar_fallo_acceso` a sus definiciones previas, quitar `[auth.hook.password_verification_attempt]` de `config.toml`, eliminar `public.verificar_intento_acceso`, `private.contar_fallo_acceso` y `private.purgar_intentos_acceso`, la columna `ultimo_fallo_servidor` y el secreto `acceso_hmac` de Vault. |
 
 ## Operación, límites y pendientes
@@ -436,3 +441,5 @@ reversión se ejecuta en el mismo PR que crea el objeto.
   [Cuenta web del cliente (técnico)](cuenta-web-cliente.md).
 
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](../errores-negocio-postgrest.md).

@@ -2,10 +2,10 @@
 -- RPC del cierre de caja.
 --
 -- Esquema (Principio VII): solo funciones; las tablas son `dominio.cierres_caja*` (migración
--- 20270605000000). Las RPC viven en `public` (superficie que llama la app), el helper en `private`.
+-- 20270607000000). Las RPC viven en `public` (superficie que llama la app), el helper en `private`.
 --
 -- · `private.caja_cerrada(empresa, fecha)`: true si hay un cierre `cerrada` de ese día. No la ejecuta
---   `authenticated`: la usa el disparador de cobros (20270605000200).
+--   `authenticated`: la usa el disparador de cobros (20270607000200).
 -- · `public.cerrar_caja(empresa, fecha)`: Administrador. Con fecha nula cierra «hoy» en la zona de la organización
 --   (así la pantalla no calcula el día: lo decide la base). Resume los cobros del día por forma de pago y
 --   cuenta, guarda cierre + detalle. Idempotente: si ya está cerrada devuelve el cierre existente;

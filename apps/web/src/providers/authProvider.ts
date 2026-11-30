@@ -65,11 +65,15 @@ export const authProvider: AuthProvider = {
     const correo = String(email ?? '').trim().toLowerCase()
 
     // Bloqueo por correo (F-ACC-01, FR-003): se consulta antes de contactar a
-    // Auth y no depende de que el correo exista.
+    // Auth y no depende de que el correo exista. Es el contador del CLIENTE
+    // (bloqueo_acceso_cliente): solo refleja los fallos que este mismo cliente
+    // reportó, nunca el del Auth Hook, así que no delata si un correo existe
+    // (MSF-478 / MSF-473). El bloqueo que aplica el servidor (hook) rechaza igual
+    // con el mensaje genérico de credenciales inválidas.
     // Falla cerrado: si la consulta da error no se puede descartar el bloqueo,
     // así que se rechaza con el mensaje de servicio sin contactar a Auth.
     const { data: bloqueado, error: errorBloqueo } = await supabaseClient.rpc(
-      'bloqueo_acceso_hasta',
+      'bloqueo_acceso_cliente',
       { p_correo: correo },
     )
     if (errorBloqueo) return errorIngreso(mensajeIngresoTecnico)
@@ -99,20 +103,10 @@ export const authProvider: AuthProvider = {
       // Solo las credenciales inválidas cuentan como fallo: una caída de red o
       // un 429 de Auth no deben bloquear el correo.
       if (error && !esCredencialInvalida(error)) {
-        // El Auth Hook de bloqueo (MSF-470) puede rechazar durante el intento (el
-        // 6.º con la contraseña correcta o un intento concurrente): Auth responde
-        // con un código distinto de invalid_credentials. Se consulta el bloqueo
-        // para mostrar el mensaje correcto; si la consulta falla se sigue con lo de abajo.
-        let bloqueadoPorHook: unknown = null
-        try {
-          const { data } = await supabaseClient.rpc('bloqueo_acceso_hasta', { p_correo: correo })
-          bloqueadoPorHook = data
-        } catch {
-          // Con la red caída la promesa puede rechazarse en vez de devolver {error}.
-        }
-        if (bloqueadoPorHook) return errorIngreso(mensajeIngresoBloqueado)
         // Red caída, 429 o 5xx: mensaje de servicio; un 400 de otra causa conserva
-        // el genérico para no revelar si el correo existe.
+        // el genérico para no revelar si el correo existe. El rechazo del Auth Hook
+        // de bloqueo (MSF-470) llega con el mismo mensaje de credenciales inválidas,
+        // así que ya no se consulta ningún bloqueo del servidor desde el cliente.
         return errorIngreso(esErrorTecnico(error) ? mensajeIngresoTecnico : mensajeIngresoGenerico)
       }
       const { data: bloqueadoAhora, error: errorRegistro } = await supabaseClient.rpc(

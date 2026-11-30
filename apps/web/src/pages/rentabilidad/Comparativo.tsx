@@ -9,6 +9,10 @@ import { NOMBRE_REPORTE_COMPARATIVO, SECCION_RENTABILIDAD } from '../../lib/rent
 import { AccesoRestringido } from '../acceso-restringido/AccesoRestringido'
 import { PestanasRentabilidad } from './PestanasRentabilidad'
 
+// Ancho mínimo del tablero (px): la tabla producto × empresa necesita este ancho para no cortar la columna «Diferencia»;
+// por debajo, el recuadro del tablero se desplaza en horizontal (ver ReporteEmbebido).
+const ANCHO_MINIMO_TABLERO = 960
+
 // «Rentabilidad · Comparativo» (F-REN-06; la pestaña no está en el prototipo, ver matriz de la spec).
 // La tabla producto × empresa, la diferencia en pp, mejor/peor, el buscador, el orden y el estado vacío
 // («Sin resultados») salen del tablero de Superset embebido; la nota, el error con `Reintentar` y el
@@ -40,7 +44,7 @@ export function RentabilidadComparativo() {
   } else if (fallo === 'no_disponible') {
     tablero = <EstadoError descripcion="No pudimos cargar el tablero de Rentabilidad." reintentar={reintentar} />
   } else {
-    tablero = <ReporteEmbebido key={`${reporte.id}-${intento}`} reporteId={reporte.id} alFallar={setFallo} />
+    tablero = <ReporteEmbebido key={`${reporte.id}-${intento}`} reporteId={reporte.id} alFallar={setFallo} anchoMinimo={ANCHO_MINIMO_TABLERO} etiqueta="Tablero Comparativo entre empresas" />
   }
 
   return (

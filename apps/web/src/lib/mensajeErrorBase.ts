@@ -22,6 +22,9 @@ export const esCodigoDeEstado = (codigo: unknown): boolean => codigo === '55000'
 
 export const esCodigoDeConflicto = (codigo: unknown): boolean => codigo === '40001' || codigo === 'PT412'
 
+// `P0002` es el código histórico de «no existe o no es de tu organización»; `PT404` (HTTP 404) el de las RPC migradas. Mismo criterio que arriba.
+export const esCodigoDeNoEncontrado = (codigo: unknown): boolean => codigo === 'P0002' || codigo === 'PT404'
+
 /**
  * Texto en castellano para un error de Postgres/PostgREST/Edge Function.
  * El `message` crudo puede nombrar políticas, funciones o restricciones: nunca va a la UI.

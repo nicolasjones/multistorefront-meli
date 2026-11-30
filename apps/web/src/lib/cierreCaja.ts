@@ -1,5 +1,5 @@
 // Cierre de caja diario (F-VTA-33, FR-021, FR-023, FR-024). El esquema y las RPC viven en las
-// migraciones 20270605000000_cierres_caja.sql … 20270605000200_bloqueo_cobros_cerrados.sql; acá se
+// migraciones 20270607000000_cierres_caja.sql … 20270607000200_bloqueo_cobros_cerrados.sql; acá se
 // espejan para la pantalla: la autoridad es la base (ella exige Administrador, filtra por empresa
 // accesible y bloquea los cobros de un día cerrado).
 // Contrato: specs/20261027-100000-ventas-mejoras/contracts/ventas-mejoras.md

@@ -68,7 +68,7 @@ Alta y edición de una factura o un presupuesto: la **cabecera** (F-VTA-05, MSF-
   o una línea `sin_stock` nunca se ven en promoción. Los precios son los que el servidor guardó para la tienda DEL
   comprobante, no los de la empresa activa de la barra superior (FR-014). Componente compartido con el mostrador:
   `components/ventas/PrecioLineaPromocion.tsx`; helpers `lineaEnPromocion` y `rotuloEscalaLinea` en `lib/ventasLineas.ts`.
-  Si al confirmar el servidor responde `40001` con `hint = 'precios_cambiaron'` (F-3), el diálogo «Confirmar factura»
+  Si al confirmar el servidor responde con el conflicto de precios (`hint = 'precios_cambiaron'`, F-3; el código está en `errores-negocio-postgrest.md`), el diálogo «Confirmar factura»
   re-guarda las líneas (mismas cantidades y precios manuales) y avisa «Los precios cambiaron: revisá el total y confirmá de nuevo.»
   con el total nuevo; no reintenta solo. Si el re-guardado falla (conflicto de edición, error), el diálogo muestra «No pudimos
   actualizar los precios. Probá de nuevo.» y NO el aviso (diría un total viejo). El aviso vive en una región viva

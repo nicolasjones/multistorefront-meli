@@ -189,6 +189,20 @@ describe('verificar-dominio-tienda', () => {
     assert.equal((await pedir(deps)).status, 403)
   })
 
+  // Código nuevo (HTTP 404 en PostgREST): mismo contrato que el histórico `P0002`.
+  it('una empresa inexistente con el código nuevo PT404 también responde 403', async () => {
+    const { deps } = montar({ rpcError: { message: 'La empresa no existe', code: 'PT404' } })
+    assert.equal((await pedir(deps)).status, 403)
+  })
+
+  it('el límite de 10 s se reconoce por el mensaje también con el código nuevo PT409 (429)', async () => {
+    const { deps, estado } = montar({ rpcError: { message: 'demasiado_pronto', code: 'PT409' } })
+    const res = await pedir(deps)
+    assert.equal(res.status, 429)
+    assert.deepEqual(await res.json(), { error: 'demasiado_pronto' })
+    assert.deepEqual(estado.consultas, [])
+  })
+
   it('una tienda sin dominio responde 400 sin_dominio', async () => {
     const { deps } = montar({ rpcError: { message: 'sin_dominio', code: '22023' } })
     const res = await pedir(deps)

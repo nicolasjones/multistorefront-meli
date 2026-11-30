@@ -4,9 +4,9 @@ sources:
   - specs/20261027-100000-ventas-mejoras
   - apps/web/src/pages/ventas/cierre-caja.tsx
   - apps/web/src/lib/cierreCaja.ts
-  - supabase/migrations/20270605000000_cierres_caja.sql
-  - supabase/migrations/20270605000100_cierres_caja_rpc.sql
-  - supabase/migrations/20270605000200_bloqueo_cobros_cerrados.sql
+  - supabase/migrations/20270607000000_cierres_caja.sql
+  - supabase/migrations/20270607000100_cierres_caja_rpc.sql
+  - supabase/migrations/20270607000200_bloqueo_cobros_cerrados.sql
 ---
 
 # Ventas · cierre de caja (técnico, MSF-193)
@@ -24,8 +24,8 @@ MSF-340).
 !!! note "Estado"
     Llegó a `dokploy` con el lote 125 (MSF-349, PR nuevo desde `dokploy`): la rama de la épica
     `epic/MSF-193-ventas-mejoras` solo lo tenía mergeado en la rama de la épica (PR #512, merge `3c748a0d`)
-    y nunca había pasado a `dokploy`. Migraciones: `20270605000000_cierres_caja.sql`,
-    `20270605000100_cierres_caja_rpc.sql` y `20270605000200_bloqueo_cobros_cerrados.sql` (en la rama de la
+    y nunca había pasado a `dokploy`. Migraciones: `20270607000000_cierres_caja.sql`,
+    `20270607000100_cierres_caja_rpc.sql` y `20270607000200_bloqueo_cobros_cerrados.sql` (en la rama de la
     épica se llamaban `20270202201100`–`20270202201102`; se renumeraron al portarlas porque esa banda
     quedaba por debajo de la cola ya aplicada en `dokploy`). Alcance de entrega: `refine` y `supabase`.
     Sin `kestra`, `superset` ni `workers`.
@@ -79,7 +79,7 @@ El DER completo está en [Datos y DER](datos.md#ventas-mejoras-msf-193).
 
 ## RPC
 
-Migración `20270605000100_cierres_caja_rpc.sql`. Todas en `public` (la superficie que llama la app) con
+Migración `20270607000100_cierres_caja_rpc.sql`. Todas en `public` (la superficie que llama la app) con
 `set search_path = ''`, `revoke execute … from public, anon` y `grant execute … to authenticated`; los
 helpers viven en `private` y **no** son ejecutables por `authenticated`.
 
@@ -135,7 +135,7 @@ helpers viven en `private` y **no** son ejecutables por `authenticated`.
 
 ## El bloqueo de los cobros (FR-022)
 
-Migración `20270605000200_bloqueo_cobros_cerrados.sql`: disparador
+Migración `20270607000200_bloqueo_cobros_cerrados.sql`: disparador
 `cobros_comprobante_caja_cerrada` (`before insert or update or delete on dominio.cobros_comprobante`) que ejecuta
 `private.bloquear_cobro_caja_cerrada()`.
 
@@ -277,12 +277,12 @@ select estado from public.reabrir_caja('<cierre-id>'::uuid, 'Cobro mal cargado')
 Migraciones **aditivas**; el encabezado de cada una trae la reversión:
 
 ```sql
--- 20270605000200_bloqueo_cobros_cerrados.sql
+-- 20270607000200_bloqueo_cobros_cerrados.sql
 drop trigger cobros_comprobante_caja_cerrada on dominio.cobros_comprobante;
 drop function private.bloquear_cobro_caja_cerrada();
 drop index if exists dominio.cobros_comprobante_org_empresa_registrado_idx;
 
--- 20270605000100_cierres_caja_rpc.sql
+-- 20270607000100_cierres_caja_rpc.sql
 drop function public.listar_cierres_caja(uuid, integer, integer);
 drop function public.reabrir_caja(uuid, text);
 drop function public.cerrar_caja(uuid, date);
@@ -291,7 +291,7 @@ drop function private.candado_caja(uuid, date);
 drop function private.dia_caja(uuid, timestamptz);
 drop function private.hoy_caja(uuid);
 
--- 20270605000000_cierres_caja.sql
+-- 20270607000000_cierres_caja.sql
 drop table dominio.cierres_caja_detalle;
 drop table dominio.cierres_caja;
 ```

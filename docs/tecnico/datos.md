@@ -599,7 +599,7 @@ erDiagram
 | `auth.sessions` | existente | El trigger `cortar_sesiones_suspendido` (`20261012150000`) borra sus filas al suspender; sin cambios de esquema. |
 
 - `public.usuarios_organizacion.estado` (`activo` | `suspendido`, default `activo`): migración aditiva `20261012140100`. Las funciones `private.organizacion_id()` y `private.puede_escribir()` excluyen a los suspendidos (más `20261012140300` para las de administración). El trigger `cortar_sesiones_suspendido` (`20261012150000`) borra `auth.sessions` al suspender.
-- `public.intentos_acceso`: contador de fallos por correo en hash HMAC (clave `acceso_hmac` en Vault). RLS activado y sin policies: el acceso es solo por RPC (`bloqueo_acceso_hasta`, `registrar_fallo_acceso`, `limpiar_intentos_acceso`) y por el hook `verificar_intento_acceso` (`20261014100000`); `anon` y `authenticated` no tienen privilegios de tabla. Es plataforma/auth, por eso vive en `public`. Cada migración lleva su reversión en el encabezado.
+- `public.intentos_acceso`: contador de fallos por correo en hash HMAC (clave `acceso_hmac` en Vault). RLS activado y sin policies: el acceso es solo por RPC (`bloqueo_acceso_cliente`, `registrar_fallo_acceso`, `limpiar_intentos_acceso`; `bloqueo_acceso_hasta` está cerrada a la API) con dos contadores por correo: el del hook (HMAC del correo) y el del cliente (HMAC de `cliente` + `chr(1)` + correo) y por el hook `verificar_intento_acceso` (`20261014100000`); `anon` y `authenticated` no tienen privilegios de tabla. Es plataforma/auth, por eso vive en `public`. Cada migración lleva su reversión en el encabezado.
 - Una persona pertenece a una sola organización (`user_id` PK de `usuarios_organizacion`, spec 003).
 - El alta de organizaciones nuevas (MSF-162) no cambia el modelo: sin migraciones ni tablas nuevas. La Edge Function `crear-organizacion` escribe con `service_role` en `public.organizaciones` y `public.usuarios_organizacion` (fundador con `rol_id = 'administrador'`); `authenticated` y `anon` no tienen `INSERT` sobre `organizaciones`. `user_id` sigue siendo PK (un usuario, una organización). Detalle: [Organizaciones nuevas](organizaciones-nuevas.md).
 
@@ -3013,7 +3013,7 @@ cliente (F-VTA-32 / MSF-340) y el cierre de caja diario (F-VTA-33 / MSF-349). Do
 `dominio` (el cierre de caja), **dos columnas nuevas** (el descuento del cliente y el descuento aplicado
 a la línea) y **sin cambios** en las tablas que ya existían, salvo el disparador de bloqueo que se le
 agrega al libro de cobros. Migraciones aditivas `20270201200102`–`20270201200103` (F-VTA-32),
-`20270202200400` (F-VTA-31, solo en `dokploy`) y `20270605000000`–`20270605000200` (F-VTA-33, portadas a
+`20270202200400` (F-VTA-31, solo en `dokploy`) y `20270607000000`–`20270607000200` (F-VTA-33, portadas a
 `dokploy` en el lote 125); todas pendientes de merge a `main`; reversión en el encabezado de
 cada una y consolidada en
 [Venta de mostrador (técnico)](ventas-mostrador.md#reversion),

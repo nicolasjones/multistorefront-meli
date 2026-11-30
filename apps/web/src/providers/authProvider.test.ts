@@ -118,7 +118,7 @@ describe('authProvider.login (F-ACC-01)', () => {
   })
 
   it('no contacta a Auth mientras el correo está bloqueado, aun con credenciales correctas', async () => {
-    rpcs({ bloqueo_acceso_hasta: '2026-10-12T10:15:00Z' })
+    rpcs({ bloqueo_acceso_cliente: '2026-10-12T10:15:00Z' })
 
     const resultado = await authProvider.login({ email: 'a@example.com', password: 'bien' })
 
@@ -155,6 +155,17 @@ describe('authProvider.login (F-ACC-01)', () => {
     expect(window.localStorage.getItem('sesion:mantener')).toBe('true')
   })
 
+  it('un error de Auth distinto de invalid_credentials conserva el mensaje genérico', async () => {
+    signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'otro', code: 'validation_failed', status: 400 },
+    })
+
+    const resultado = await authProvider.login({ email: 'a@example.com', password: 'x' })
+
+    expect(resultado.error?.message).toBe(mensajeIngresoGenerico)
+  })
+
   it('falla cerrado si la consulta de membresía da error: cierra la sesión y rechaza', async () => {
     maybeSingle.mockResolvedValue({ data: null, error: { message: 'network error' } })
 
@@ -172,24 +183,32 @@ describe('authProvider.login (F-ACC-01)', () => {
     expect(setMantenerSesion).toHaveBeenCalledWith(false)
   })
 
-  // El código con el que GoTrue informa el rechazo del hook se imprime en el e2e
-  // (pnpm test:auth:hook-bloqueo); el cliente no depende de él: cubre ambas ramas.
-  it('si el Auth Hook rechaza durante el intento con un código distinto de invalid_credentials muestra el bloqueo y no cuenta un fallo', async () => {
-    // Antes de contactar a Auth no estaba bloqueado; después de que el hook rechaza, sí.
-    let consultas = 0
-    rpc.mockImplementation(async (nombre: string) => ({
-      data: nombre === 'bloqueo_acceso_hasta' && ++consultas > 1 ? '2026-10-12T10:15:00Z' : null,
-      error: null,
-    }))
+  // MSF-478 / MSF-473: el rechazo del hook llega con el mensaje genérico de credenciales
+  // inválidas. Si GoTrue usara otro código, el cliente no consulta ningún bloqueo del
+  // servidor (sería un oráculo de enumeración): conserva el mensaje genérico.
+  it('si el Auth Hook rechaza con un código distinto de invalid_credentials no consulta el bloqueo del servidor ni cuenta un fallo', async () => {
     signInWithPassword.mockResolvedValue({
       data: { session: null },
-      error: { message: 'Demasiados intentos.', code: 'hook_rejected', status: 400 },
+      error: { message: 'Invalid login credentials', code: 'hook_rejected', status: 400 },
     })
 
     const resultado = await authProvider.login({ email: 'a@example.com', password: 'bien' })
 
-    expect(resultado.error?.message).toBe(mensajeIngresoBloqueado)
+    expect(resultado.error?.message).toBe(mensajeIngresoGenerico)
+    expect(rpc).not.toHaveBeenCalledWith('bloqueo_acceso_hasta', expect.anything())
+    expect(rpc.mock.calls.filter(([n]) => n === 'bloqueo_acceso_cliente')).toHaveLength(1)
     expect(rpc).not.toHaveBeenCalledWith('registrar_fallo_acceso', expect.anything())
+  })
+
+  it('el cliente nunca consulta bloqueo_acceso_hasta (cerrada a anon desde MSF-478)', async () => {
+    signInWithPassword.mockResolvedValue({
+      data: { session: null },
+      error: { message: 'Invalid login credentials', code: 'invalid_credentials', status: 400 },
+    })
+
+    await authProvider.login({ email: 'a@example.com', password: 'mal' })
+
+    expect(rpc).not.toHaveBeenCalledWith('bloqueo_acceso_hasta', expect.anything())
   })
 
   it('si el Auth Hook rechaza y GoTrue responde invalid_credentials igual se muestra «bloqueado»', async () => {
@@ -208,20 +227,9 @@ describe('authProvider.login (F-ACC-01)', () => {
     expect(resultado.error?.message).toBe(mensajeIngresoBloqueado)
   })
 
-  it('un error de Auth distinto de invalid_credentials sin bloqueo vigente conserva el mensaje genérico', async () => {
-    signInWithPassword.mockResolvedValue({
-      data: { session: null },
-      error: { message: 'otro', code: 'validation_failed', status: 400 },
-    })
-
-    const resultado = await authProvider.login({ email: 'a@example.com', password: 'x' })
-
-    expect(resultado.error?.message).toBe(mensajeIngresoGenerico)
-  })
-
   it('falla cerrado si la consulta de bloqueo da error: rechaza sin contactar a Auth', async () => {
     rpc.mockImplementation(async (nombre: string) =>
-      nombre === 'bloqueo_acceso_hasta'
+      nombre === 'bloqueo_acceso_cliente'
         ? { data: null, error: { message: 'function not found' } }
         : { data: null, error: null },
     )
@@ -231,56 +239,6 @@ describe('authProvider.login (F-ACC-01)', () => {
     expect(resultado.success).toBe(false)
     expect(resultado.error?.message).toBe(mensajeIngresoTecnico)
     expect(signInWithPassword).not.toHaveBeenCalled()
-  })
-
-  it.each([
-    ['5xx', 503, 'mensajeIngresoTecnico'],
-    ['429', 429, 'mensajeIngresoTecnico'],
-    ['400', 400, 'mensajeIngresoGenerico'],
-  ])('si Auth responde %s y la consulta de bloqueo falla, no lanza ni muestra «bloqueado»', async (_, status, esperado) => {
-    rpc.mockImplementation(async (nombre: string, ..._r: unknown[]) => {
-      if (nombre === 'bloqueo_acceso_hasta') {
-        return rpc.mock.calls.filter(([n]) => n === 'bloqueo_acceso_hasta').length > 1
-          ? { data: null, error: { message: 'rpc caída' } }
-          : { data: null, error: null }
-      }
-      return { data: null, error: null }
-    })
-    signInWithPassword.mockResolvedValue({
-      data: { session: null },
-      error: { message: 'otro', code: 'unexpected_failure', status },
-    })
-
-    const resultado = await authProvider.login({ email: 'a@example.com', password: 'x' })
-
-    expect(resultado.success).toBe(false)
-    expect(resultado.error?.message).toBe(
-      esperado === 'mensajeIngresoTecnico' ? mensajeIngresoTecnico : mensajeIngresoGenerico,
-    )
-    expect(rpc).not.toHaveBeenCalledWith('registrar_fallo_acceso', expect.anything())
-  })
-
-  it('si la consulta de bloqueo rechaza la promesa, no lanza y muestra el mensaje técnico', async () => {
-    rpc.mockImplementation(async (nombre: string) => {
-      if (
-        nombre === 'bloqueo_acceso_hasta' &&
-        rpc.mock.calls.filter(([n]) => n === 'bloqueo_acceso_hasta').length > 1
-      ) {
-        throw new Error('network down')
-      }
-      return { data: null, error: null }
-    })
-    signInWithPassword.mockResolvedValue({
-      data: { session: null },
-      error: { message: 'otro', code: 'unexpected_failure', status: 503 },
-    })
-
-    const resultado = await authProvider.login({ email: 'a@example.com', password: 'x' })
-
-    expect(resultado.success).toBe(false)
-    expect(resultado.error?.message).toBe(mensajeIngresoTecnico)
-    expect(resultado.error?.message).not.toBe(mensajeIngresoBloqueado)
-    expect(rpc).not.toHaveBeenCalledWith('registrar_fallo_acceso', expect.anything())
   })
 
   it('si signInWithPassword lanza una excepción restaura la marca previa', async () => {
