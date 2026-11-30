@@ -86,7 +86,7 @@ test.describe('Cierre de caja diario (MSF-349, F-VTA-33)', () => {
   test.skip(!url || !serviceKey, 'Requiere el stack local de Supabase (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY).')
 
   test('[MSF-349:T021] [F-VTA-33#1] cerrar la caja del día resume los cobros y bloquea modificarlos hasta reabrirla', async ({ browser }, testInfo) => {
-    test.setTimeout(180_000)
+    test.setTimeout(300_000)
     const sufijo = randomUUID().slice(0, 8)
     const correo = `admin-caja-${sufijo}@example.com`
     let orgId: string | undefined
@@ -122,6 +122,11 @@ test.describe('Cierre de caja diario (MSF-349, F-VTA-33)', () => {
           await page.goto('/ventas/cierre-caja')
           await expect(page.getByRole('heading', { name: 'Cierre de caja', level: 1 })).toBeVisible()
           await expect(page.getByText('Sin cierres de caja')).toBeVisible()
+        })
+        await paso(page, 'Elige la tienda activa (sin una tienda concreta no hay qué cerrar)', async () => {
+          await clic(page, page.getByRole('button', { name: /^Empresa activa:/ }))
+          await clic(page, page.getByRole('menuitem', { name: new RegExp(`Tienda Caja ${sufijo}`) }))
+          await expect(page.getByRole('button', { name: 'Cerrar caja' })).toBeEnabled()
         })
         await paso(page, 'Cierra la caja del día', async () => {
           await clic(page, page.getByRole('button', { name: 'Cerrar caja' }))
