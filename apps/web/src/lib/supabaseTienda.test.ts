@@ -146,14 +146,21 @@ describe('supabaseTienda · forma de los errores (igual que postgrest-js)', () =
     expect(r.error).toEqual({ message: 'Bad Gateway' })
   })
 
-  it('una respuesta 200 que no es JSON es un error de fetch con «Nombre: mensaje», details y hint vacío', async () => {
-    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 200 })))
+  it('una respuesta 200 que no es JSON (text/plain) da message = texto con status 200, no SyntaxError', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('<html>', { status: 200, headers: { 'Content-Type': 'text/plain' } })))
     const { supabaseClient } = await cargar()
-    const r = (await supabaseClient.rpc('x') as unknown) as { data: unknown; error: { message: string; details: string; hint: string; code: string } }
+    const r = (await supabaseClient.rpc('x') as unknown) as { data: unknown; status: number; error: { message: string } }
     expect(r.data).toBeNull()
-    expect(r.error.message).toMatch(/^SyntaxError: /)
-    expect(r.error.hint).toBe('')
-    expect(typeof r.error.details).toBe('string')
+    expect(r.status).toBe(200)
+    expect(r.error.message).toBe('<html>')
+  })
+
+  it('un 500 con cuerpo vacío da message vacío (no statusText)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('', { status: 500, statusText: 'Internal Server Error' })))
+    const { supabaseClient } = await cargar()
+    const r = (await supabaseClient.rpc('x') as unknown) as { status: number; error: { message: string } }
+    expect(r.status).toBe(500)
+    expect(r.error.message).toBe('')
   })
 
   it('una caída de red informa «TypeError: Failed to fetch»', async () => {

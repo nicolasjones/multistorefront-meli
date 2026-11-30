@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { bytesCriticos, chunksCriticos, problemasDelCamino } from './verificar-camino-critico-tienda.mjs';
+import { bytesCriticos, chunksCriticos, problemaDeTamano, problemasDelCamino, TOPE_BYTES } from './verificar-camino-critico-tienda.mjs';
 
 const html = (...c) => `<script type="module" src="/assets/index-a1.js"></script>${c.map((x) => `<link rel="modulepreload" href="/assets/${x}">`).join('')}`;
 const chunks = (mapa) => (c) => mapa[c] ?? '';
@@ -41,4 +41,20 @@ test('cuenta bytes y gzip de los chunks críticos', () => {
   assert.equal(r.chunks, 2);
   assert.equal(r.bytes, 1500);
   assert.ok(r.gzip > 0 && r.gzip < 100);
+});
+
+test('un chunk de supabase-js renombrado (vendorcliente-AAAA.js) se detecta por su contenido', () => {
+  const p = problemasDelCamino(html('vendorcliente-AAAA.js'), chunks({ 'vendorcliente-AAAA.js': 'class GoTrueClient{}' }));
+  assert.equal(p.length, 1);
+  assert.match(p[0], /vendorcliente-AAAA\.js trae el código de supabase-js/);
+});
+
+test('un chunk legítimo no dispara la firma', () => {
+  assert.deepEqual(problemasDelCamino(html('react-b.js'), chunks({ 'react-b.js': 'function render(){}' })), []);
+});
+
+test('el tope de bytes: el valor medido pasa y 713 KB no', () => {
+  assert.deepEqual(problemaDeTamano(500_000), []);
+  assert.deepEqual(problemaDeTamano(TOPE_BYTES), []);
+  assert.match(problemaDeTamano(713_000).join(), /713000 B/);
 });
