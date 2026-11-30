@@ -1014,9 +1014,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "b92a069776a436933ddfcc3242fd5fdd737ab26824b278e808d90a5edb2f2234",
+      "pageHash": "96008f4cf84c3ed03fabb2cc52a1da5ed2b1e2abf913fa95c67954a4e24e08ab",
       "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
-      "sourceAt": "2dde21be4",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1032,7 +1032,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "2dde21be4"
+      "commit": "e0d338ce8"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
