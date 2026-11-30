@@ -8,6 +8,7 @@ sources:
   - apps/web/src/context/ContextoPanel.tsx
   - apps/web/src/hooks/useContextoPanel.ts
   - apps/web/src/components/identidad/IdentidadVisible.tsx
+revisada: 2026-11-29
 ---
 
 # Adoptar el kit de panel operable en un producto derivado

@@ -6,6 +6,7 @@ sources:
   - infra/glitchtip/compose.yaml
   - scripts/deploy-vps.mjs
   - docs/deployment.md
+revisada: 2026-11-29
 ---
 
 # Infraestructura

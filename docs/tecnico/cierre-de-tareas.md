@@ -4,6 +4,7 @@ sources:
   - scripts/consolidar-marcas-tasks.mjs
   - scripts/verificar-tareas-cerradas.mjs
   - .github/workflows/validate.yml
+revisada: 2026-11-29
 ---
 
 # Cierre de tareas de las specs (MSF-914)

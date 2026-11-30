@@ -4,6 +4,7 @@ sources:
   - apps/web/src/lib/iva.ts
   - supabase/migrations/20270507180200_aplicar_iva_al_centavo.sql
   - supabase/migrations/20261022140200_precios_empresa_iva.sql
+revisada: 2026-11-29
 ---
 
 # IVA por categoría y precio final (F-PRE-12 · MSF-200)

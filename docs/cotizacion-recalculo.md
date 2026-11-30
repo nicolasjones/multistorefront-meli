@@ -4,6 +4,7 @@ sources:
   - specs/20261023-120000-dolar-y-recalculo
   - supabase/migrations/20261023140200_cotizacion_previsualizar.sql
   - supabase/migrations/20261023140300_cotizacion_confirmar_recalculo.sql
+revisada: 2026-11-29
 ---
 
 # Vista previa de impacto y recálculo de la cotización (F-PRE-03)
@@ -51,8 +52,8 @@ Migraciones aditivas: `20261023140200_cotizacion_previsualizar.sql` y `202610231
   (único camino de escritura a `cotizaciones` y `cotizacion_aplicada`; excepción acotada al estilo `security invoker`).
   Una transacción: bloqueo por organización (`pg_advisory_xact_lock` + `for update` de la pendiente), historial,
   cotización aplicada (si alcanza el umbral), borrado de la pendiente y eventos. Errores: `42501` sin permiso,
-  `P0002` `sin_cotizacion_pendiente` (no hay, venció o ya se confirmó). Ante doble clic o dos administradores
-  gana una sola confirmación; la otra recibe `P0002` y no duplica el historial.
+  el error `sin_cotizacion_pendiente` (no hay, venció o ya se confirmó). Ante doble clic o dos administradores
+  gana una sola confirmación; la otra recibe ese error y no duplica el historial.
 - `descartar_cotizacion()` → vacío. Exige `edicion`. `security definer` (para dejar el evento de actividad en la
   misma transacción). Idempotente: sin pendiente no hace nada ni deja evento.
 

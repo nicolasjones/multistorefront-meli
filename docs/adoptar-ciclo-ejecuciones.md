@@ -10,6 +10,7 @@ sources:
   - infra/kestra/flows/plantilla-generico.yml
   - infra/kestra/flows/plantilla-dedicado.yml
   - workers/CONTRATO.md
+revisada: 2026-11-29
 ---
 
 # Adoptar el Ciclo de Ejecuciones en un producto derivado
@@ -208,6 +209,10 @@ Al traer `plantilla-generico.yml` / `plantilla-dedicado.yml` a un flow concreto,
   «Red de egress no autorizada».
 - **`docker run`** con `--init` (tini como PID 1) y `--pids-limit "${WORKER_PIDS:-1024}"` además de `--read-only`, `--cap-drop=ALL`,
   `--cpus` y `--memory`.
+
+- **Topes de Postgres del worker**: cada worker abre un pool de una conexión con `statement_timeout` (5 min), `connectionTimeoutMillis` (10 s) e
+  `idleTimeoutMillis` (30 s), ajustables por variable de entorno; una falla por esos topes es técnica y se reintenta. Valores y advertencia sobre
+  poolador: `workers/CONTRATO.md`, «Topes de Postgres».
 
 ## 4. Mapeo de este producto
 

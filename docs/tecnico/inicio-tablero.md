@@ -25,6 +25,7 @@ sources:
   - supabase/migrations/20270324120200_resumen_inicio_bloques_seccion.sql
   - supabase/tests/database/inicio_tablero_bloques.test.sql
   - supabase/tests/database/resumen_inicio_periodo.test.sql
+revisada: 2026-11-29
 ---
 
 # Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)
@@ -267,7 +268,7 @@ desde el 2026-11-17 y re-resolver el lockfile. Detalle de la revisión: `docs/se
 | `[MSF-824:T001]` | pgTAP `supabase/tests/database/resumen_inicio_periodo.test.sql` (23 aserciones: signo de la NC, período anterior, tienda y depósito ajenos, serie diaria, tope de 366 días) | E2E de la barra de filtros con el período en la URL |
 | `[MSF-824:T002]` | Vitest `apps/web/src/pages/inicio/__tests__/tablero-filtros.test.ts` (10 casos) | E2E de los tres filtros |
 | `[MSF-824:T003]` | Vitest `tablero-inicio.test.tsx` (21 casos) + `pages/stock/list.test.tsx` y `pages/ventas-reportes/index.test.tsx` (lectura de los parámetros de la URL) | E2E del enlace a Reportes con el período |
-| `[MSF-824:T004]` | `@mui/x-charts` 8.29.3 exacta con `overrides` de `d3-*`; Vitest `tablero-inicio.test.tsx` (gráfico vacío, tabla equivalente) | Verificación visual en dev; el modo oscuro sigue pendiente (MSF-849) |
+| `[MSF-824:T004]` | `@mui/x-charts` 8.29.3 exacta con `overrides` de `d3-*`; Vitest `tablero-inicio.test.tsx` (gráfico vacío, tabla equivalente) | Verificación visual en dev; el modo oscuro de Inicio se resolvió en MSF-849 (`pages/inicio/ModoOscuroInicio.tsx`, `temaPanelOscuro`; ver [Inicio y alertas](../inicio-y-alertas.md)) |
 | `[MSF-824:T005]` | Vitest + axe a 320/768/1440 px en `tablero-inicio.test.tsx` | — |
 | `[MSF-824:T006]` | pgTAP `supabase/tests/database/inicio_tablero_bloques.test.sql` | — |
 | `[MSF-824:T007]` | Vitest `apps/web/src/pages/inicio/__tests__/bloques-gestion.test.tsx` | E2E de la actividad (MSF-851) |
@@ -294,7 +295,7 @@ pnpm --filter @platform/web test:e2e inicio
 
 | Tema | Estado / dueño |
 |---|---|
-| El tema del panel no tiene modo oscuro: hoy no hay modo oscuro que verificar en el gráfico (RF-INI-04-7) | **MSF-849** |
+| ~~El tema del panel no tiene modo oscuro~~ | Resuelto para Inicio en MSF-849 (interruptor `ModoOscuroInicio`, recordado en el navegador); el resto del panel sigue con tokens claros, sin modo oscuro global |
 | ~~«Resumen por tienda» y «Salidas por depósito» comparten una lectura~~ | Resuelto en MSF-850 (lecturas independientes con `p_seccion`); falta solo el E2E del error por bloque |
 | Sin E2E de Playwright de los bloques, el listado y el diálogo del dólar: no se pudo correr Supabase local en las sesiones de desarrollo | **MSF-851** |
 | Los indicadores de stock sin filtro propio y «Ajustes de stock» enlazan sin filtrar; el enlace a Reportes lleva solo el período (Reportes no admite tienda ni depósito) | Documentado en `docs/inicio-y-alertas.md` de `dokploy`; sin seguimiento: es alcance de esas pantallas |

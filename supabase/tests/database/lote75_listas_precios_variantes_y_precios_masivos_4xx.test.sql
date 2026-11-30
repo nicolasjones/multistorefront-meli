@@ -3,7 +3,7 @@
 -- conflicto de edición (antes `P0002` y `40001`, HTTP 500), con el mismo mensaje de negocio de siempre. Cada afirmación comprueba
 -- código y mensaje; hay al menos una por función migrada (`aplicar_actualizacion_precios` se cubre en precios_masivos.test.sql,
 -- que arma la vista previa vigente). Se comprueba también lo que NO cambia: la bandera apagada (`55000`), el producto inexistente
--- de una operación masiva (`P0002`, lo lanza un auxiliar de `private`) y el `40001` con detail de stock de las variantes.
+-- de una operación masiva (`P0002`, lo lanza un auxiliar de `private`). El `40001` con detail de stock de las variantes pasó a `PT412` en el lote 120.
 -- Fixture como postgres; verificaciones como «authenticated» con request.jwt.claims, igual que PostgREST.
 begin;
 
@@ -85,13 +85,13 @@ select throws_ok($$select public.guardar_variantes_producto('b2000000-0000-0000-
   'PT404', 'El producto no existe', 'guardar_variantes_producto: un producto de otra organización responde 404');
 select throws_ok($$select public.guardar_variantes_producto('a1000000-0000-0000-0000-000000000001', now() - interval '1 day', '[]'::jsonb)$$,
   'PT412', 'El producto fue modificado por otra persona', 'guardar_variantes_producto: un producto cambiado responde 412');
--- El stock de una variante que cambió mientras editabas conserva su contrato propio (40001 con detail = stock).
+-- El stock de una variante que cambió mientras editabas responde PT412 con detail = stock (lote 120; antes 40001 con el mismo detail).
 select lives_ok($$select public.guardar_variantes_producto('a1000000-0000-0000-0000-000000000001', (select updated_at from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001'),
   '[{"nombre":"Negro","codigo":"5134a-N","activa":true,"stock":0}]'::jsonb)$$, 'fixture: una variante sin stock');
 select throws_ok($$select public.guardar_variantes_producto('a1000000-0000-0000-0000-000000000001', (select updated_at from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001'),
   jsonb_build_array(jsonb_build_object('id', (select id from dominio.producto_variantes where producto_id = 'a1000000-0000-0000-0000-000000000001' limit 1),
     'nombre', 'Negro', 'codigo', '5134a-N', 'activa', true, 'stock', 5, 'stock_leido', 3)))$$,
-  '40001', null, 'guardar_variantes_producto: el stock cambiado de una variante sigue con 40001');
+  'PT412', null, 'guardar_variantes_producto: el stock cambiado de una variante responde PT412 (antes 40001; lote 120)');
 
 -- ============================================================================
 -- Mover productos de categoría, vista previa de la cotización

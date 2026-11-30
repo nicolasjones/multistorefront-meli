@@ -23,6 +23,11 @@ test('el borrado de la organización de prueba solo alcanza organizaciones «Org
   assert.doesNotMatch(sql, /like 'Org T%'/, 'sin prefijo laxo');
   assert.match(sql, /nombre_esperado/, 'marca explícita con el nombre exacto');
   assert.match(sql, /pg_constraint/, 'cuenta las filas de TODAS las tablas con clave foránea a organizaciones');
+  assert.match(sql, /conkey/, 'FK de varias columnas (conkey/confkey), no solo de una');
+  assert.match(sql, /confkey/);
+  assert.doesNotMatch(sql, /array_length\(c\.conkey, 1\) = 1/, 'ya no se limita a FK de una columna');
+  assert.match(sql, /confdeltype = 'c'/, 'descendientes por cascada (hijas de dominio.clientes)');
+  assert.match(sql, /hija en cascada/, 'el simulacro las lista');
   assert.match(sql, /tablas_permitidas/);
   assert.match(sql, /usuarios_organizacion/);
   assert.match(sql, /dominio\.empresas/);

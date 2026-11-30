@@ -8,6 +8,7 @@ sources:
   - .github/workflows/deploy-infraestructura-vps.yml
   - .github/workflows/publicar-flows-kestra.yml
   - .github/workflows/promover-todo-a-produccion.yml
+revisada: 2026-11-29
 ---
 
 # Ambientes y despliegue controlado — verificación (F-OPS-02)

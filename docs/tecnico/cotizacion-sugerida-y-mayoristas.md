@@ -7,6 +7,7 @@ sources:
   - apps/web/src/hooks/useCotizacionSugerida.ts
   - apps/web/src/lib/cotizacion.ts
   - package.json
+revisada: 2026-11-29
 ---
 
 # Cotización sugerida y mayoristas (MSF-373)

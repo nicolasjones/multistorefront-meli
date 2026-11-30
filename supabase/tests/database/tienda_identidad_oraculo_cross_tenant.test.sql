@@ -3,7 +3,7 @@
 -- (igual que una ruta sin referencia). Sin JWT (mantenimiento) y como service_role la respuesta sigue siendo la real.
 begin;
 
-select plan(8);
+select plan(10);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -61,6 +61,10 @@ reset role;
 select is(
   (select p.prosecdef and p.proconfig = array['search_path=""'] from pg_proc p where p.oid = 'private.ruta_identidad_referenciada(text)'::regprocedure),
   true, 'sigue siendo security definer con search_path vacío');
+
+-- Permisos tras el `create or replace` (lote 115, BAJO de #1246): authenticated conserva `execute` (la política de borrado del bucket la llama) y anon no.
+select is(has_function_privilege('authenticated', 'private.ruta_identidad_referenciada(text)', 'execute'), true, 'authenticated conserva execute');
+select is(has_function_privilege('anon', 'private.ruta_identidad_referenciada(text)', 'execute'), false, 'anon no tiene execute');
 
 select * from finish();
 rollback;

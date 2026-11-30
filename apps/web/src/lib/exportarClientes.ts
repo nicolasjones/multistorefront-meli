@@ -1,3 +1,4 @@
+import { esCodigoDeConflicto } from './mensajeErrorBase'
 import { hoyEnOrganizacion } from './periodosRanking'
 import { supabaseClient } from './supabase'
 import type { TipoCliente } from './clientes'
@@ -116,7 +117,8 @@ async function pedirLote(filtros: FiltrosExportacion, despuesDe: string | null):
     }
     if (code === '54000') throw new ErrorExportacion('Son demasiados clientes para un solo archivo. Afiná la búsqueda e intentá de nuevo.', code)
     if (code === '42501') throw new ErrorExportacion('No tenés permiso para exportar clientes.', code)
-    if (code === '40001') throw new ErrorExportacion('Los clientes cambiaron mientras se exportaba. Intentá de nuevo.', code)
+    // `PT412` (HTTP 412) desde 20270602000000; `40001` es el código histórico y se acepta mientras migración y despliegue no son simultáneos.
+    if (esCodigoDeConflicto(code)) throw new ErrorExportacion('Los clientes cambiaron mientras se exportaba. Intentá de nuevo.', code)
     console.error('exportar_clientes falló', error)
     throw new ErrorExportacion('No pudimos exportar los clientes. Intentá de nuevo.', code)
   }

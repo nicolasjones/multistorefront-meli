@@ -8,6 +8,7 @@ sources:
   - supabase/tests/database/rls_en_toda_tabla.test.sql
   - supabase/migrations/20261020100001_historial_tablas.sql
   - specs/20261020-100000-ventas-historial-de-consulta
+revisada: 2026-11-29
 ---
 
 # Decisiones de arquitectura (ADR)

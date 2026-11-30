@@ -3,6 +3,7 @@ owner: tecnico
 sources:
   - specs
   - supabase/migrations
+revisada: 2026-11-29
 ---
 
 # Catálogo: costo y disponibilidad (técnico)

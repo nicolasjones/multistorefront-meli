@@ -114,6 +114,11 @@ describe('exportarClientes', () => {
     await expect(exportarClientes(filtros)).rejects.toThrow('No pudimos exportar los clientes. Intentá de nuevo.')
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '40001', message: 'x' } })
     await expect(exportarClientes(filtros)).rejects.toThrow(/cambiaron/)
+    // El servidor responde PT412 desde 20270602000000: mismo texto que con el código histórico.
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: 'PT412', message: 'x' } })
+    await expect(exportarClientes(filtros)).rejects.toThrow('Los clientes cambiaron mientras se exportaba. Intentá de nuevo.')
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: 'PT404', message: 'x' } })
+    await expect(exportarClientes(filtros)).rejects.toThrow('No pudimos exportar los clientes. Intentá de nuevo.')
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { message: 'Failed to fetch' } })
     await expect(exportarClientes(filtros)).rejects.toBeInstanceOf(ErrorExportacion)
   })

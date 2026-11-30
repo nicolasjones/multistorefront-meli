@@ -12,6 +12,7 @@ sources:
   - workers/_comun/errores.mjs
   - workers/egress-allowlists.json
   - apps/web/src/lib/erroresWeb.ts
+revisada: 2026-11-29
 ---
 
 # Monitoreo y registro de errores

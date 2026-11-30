@@ -5,6 +5,7 @@ sources:
   - design/pantallas/Productos.dc.html
   - supabase/migrations/20270205110210_exportar_productos.sql
   - supabase/migrations/20270217200001_exportar_productos_cursor.sql
+revisada: 2026-11-29
 ---
 
 # Catálogo · Exportar productos a CSV (F-CAT-11)

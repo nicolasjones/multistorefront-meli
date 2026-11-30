@@ -6,6 +6,7 @@ sources:
   - supabase/migrations/20260923171400_crear_outbox_ejecuciones.sql
   - infra/kestra/compose.yaml
   - infra/superset/compose.yaml
+revisada: 2026-11-29
 ---
 
 # Arquitectura

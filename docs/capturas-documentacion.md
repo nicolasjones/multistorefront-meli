@@ -5,6 +5,7 @@ sources:
   - apps/web/e2e/capturas/lib.ts
   - apps/web/package.json
   - apps/web/scripts/capturar-pantallas.mjs
+revisada: 2026-11-29
 ---
 
 # Capturas del manual de usuario
