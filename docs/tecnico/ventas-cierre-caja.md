@@ -2,6 +2,11 @@
 owner: tecnico
 sources:
   - specs/20261027-100000-ventas-mejoras
+  - apps/web/src/pages/ventas/cierre-caja.tsx
+  - apps/web/src/lib/cierreCaja.ts
+  - supabase/migrations/20270605000000_cierres_caja.sql
+  - supabase/migrations/20270605000100_cierres_caja_rpc.sql
+  - supabase/migrations/20270605000200_bloqueo_cobros_cerrados.sql
 ---
 
 # Ventas · cierre de caja (técnico, MSF-193)
@@ -66,8 +71,9 @@ El DER completo está en [Datos y DER](datos.md#ventas-mejoras-msf-193).
   `empresa_id in (select private.empresas_accesibles())` y
   `private.nivel_seccion('ventas') in ('lectura', 'edicion')`. El detalle exige además que el cierre
   pertenezca a una empresa accesible.
-- `revoke all … from public, anon, authenticated` + `grant select … to authenticated`: **nadie escribe
-  directo**; escriben solo las RPC `security definer`.
+- `revoke all … from public, anon, authenticated` + `grant select … to authenticated`: **ningún usuario escribe
+  directo**; escriben solo las RPC `security definer`. `service_role` opera las tablas como el resto de las operativas de `dominio`.
+- **Exportación total**: las dos tablas salen en el volcado de la organización (columnas decididas en `private.exportacion_total_columnas`).
 - `cerrado_por` y `reabierto_por` **no** tienen FK a `auth.users`: el historial sobrevive a la baja de la
   cuenta (mismo criterio que `dominio.cobros_comprobante.registrado_por`).
 

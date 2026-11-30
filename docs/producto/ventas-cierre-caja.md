@@ -2,6 +2,7 @@
 owner: producto
 sources:
   - specs/20261027-100000-ventas-mejoras
+  - apps/web/src/pages/ventas/cierre-caja.tsx
   - docs/tecnico/ventas-cierre-caja.md
 ---
 

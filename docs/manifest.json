@@ -2800,15 +2800,16 @@
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
-      "pageHash": "36aa3a501cb17591ce63d3b3981389ef134d6c8dcb5be024a4ae586b99b5c708",
-      "sourceHash": "c0408a682f5299601cf58ef271a9621752a826e973a2cf03f2ef693016cf8181",
-      "sourceAt": "85ab27635",
+      "pageHash": "8d08ba140771831fce8cafbe23974c9479946455972efa74e7b1d43b6284f98b",
+      "sourceHash": "6a5825c66564f72e31c6cc5de09d47519dfe2b50a4d6f2ec3c56ff400a419870",
+      "sourceAt": "907ab3b04",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
+        "apps/web/src/pages/ventas/cierre-caja.tsx",
         "docs/tecnico/ventas-cierre-caja.md"
       ],
       "owner": "producto",
-      "commit": "85ab27635"
+      "commit": "907ab3b04"
     },
     "docs/producto/ventas-cobros-y-conciliacion.md": {
       "title": "Registrar cobros y controlar los pagos",
@@ -6213,14 +6214,19 @@
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
-      "pageHash": "f4fc5d7ac8e5dfb2e6eaba7651744bf176b52820b9c35ad21a13684bc1209d75",
-      "sourceHash": "6b0e9567ddc421c145facf958e1b4102666eb52abe301f83fe3eaf857f00d525",
-      "sourceAt": "5ac918aa0",
+      "pageHash": "cf772c17a15198e58366360c2e75c2a9d8569b1bb3827cefdc09f89b9d100fee",
+      "sourceHash": "10cbce991682c0dac76973ce71a025473c4eeef3a427c558e0de07225b4944ec",
+      "sourceAt": "907ab3b04",
       "sources": [
-        "specs/20261027-100000-ventas-mejoras"
+        "specs/20261027-100000-ventas-mejoras",
+        "apps/web/src/pages/ventas/cierre-caja.tsx",
+        "apps/web/src/lib/cierreCaja.ts",
+        "supabase/migrations/20270605000000_cierres_caja.sql",
+        "supabase/migrations/20270605000100_cierres_caja_rpc.sql",
+        "supabase/migrations/20270605000200_bloqueo_cobros_cerrados.sql"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa0"
+      "commit": "907ab3b04"
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",

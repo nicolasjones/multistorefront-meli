@@ -23,6 +23,7 @@
 -- numeraba 20270202201100).
 --
 -- Migración aditiva. Reversión (en una migración posterior; exportar antes los cierres):
+--   delete from private.exportacion_total_columnas where esquema = 'dominio' and tabla in ('cierres_caja', 'cierres_caja_detalle');
 --   drop table dominio.cierres_caja_detalle;
 --   drop table dominio.cierres_caja;
 
@@ -103,3 +104,22 @@ revoke all on dominio.cierres_caja from public, anon, authenticated;
 revoke all on dominio.cierres_caja_detalle from public, anon, authenticated;
 grant select on dominio.cierres_caja to authenticated;
 grant select on dominio.cierres_caja_detalle to authenticated;
+
+-- `service_role` (API admin, siembra de E2E, workers) opera las tablas como las demás tablas operativas de `dominio`
+-- (prueba service_role_privilegios). Sigue sin acceso para `anon` y sin escritura directa para `authenticated`.
+grant select, insert, update, delete on dominio.cierres_caja to service_role;
+grant select, insert, update, delete on dominio.cierres_caja_detalle to service_role;
+
+-- ============================================================================
+-- Exportación total de la organización (MSF-817): son datos de negocio de la organización (el resumen del día no se
+-- recalcula: ver «Reversión»), así que SALEN en el volcado. Con la lista blanca vigente cada columna necesita su
+-- decisión (exportar = true); sin ella la prueba de completitud de exportacion_total falla.
+-- ============================================================================
+
+insert into private.exportacion_total_columnas (esquema, tabla, columna, exportar, motivo)
+select 'dominio', c.relname::text, a.attname::text, true, null
+  from pg_catalog.pg_class c
+  join pg_catalog.pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
+ where c.relnamespace = 'dominio'::regnamespace
+   and c.relname in ('cierres_caja', 'cierres_caja_detalle')
+on conflict do nothing;
