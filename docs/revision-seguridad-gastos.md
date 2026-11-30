@@ -28,7 +28,7 @@ Sin hallazgos bloqueantes ni mayores abiertos. Un hallazgo previo **mayor** (los
 | Superficie | Control | Verificación |
 |---|---|---|
 | `dominio.gastos` | RLS por organización, empresa accesible y sección `rentabilidad`; `authenticated` solo `select`; sin política ni privilegio de escritura ni `delete`; `anon` sin privilegios | `gastos.test.sql`, `rls_en_toda_tabla`, `privilegios_anon_endurecidos`, `service_role_privilegios` |
-| RPC de gastos (5) | `security definer`, `search_path = ''`, `revoke … from public, anon`, nivel `edicion` o `lectura` comprobado adentro (`42501`), organización y rol desde la sesión, bloqueo optimista | `gastos_rpc.test.sql` |
+| RPC de gastos (5) | `security definer`, `search_path = ''`, `revoke … from public, anon`, nivel `edicion` o `lectura` comprobado adentro (sin permiso se rechaza; códigos en `docs/errores-negocio-postgrest.md`), organización y rol desde la sesión, bloqueo optimista | `gastos_rpc.test.sql` |
 | Importes en Actividad | Los eventos `gasto.*` no llevan cifras; muestran concepto, empresa y nombres de campos | `gastos_rpc.test.sql` |
 | Actividad por empresa | La política de lectura y `exportar_actividad` filtran por empresa (`private.empresas_de_actividad()`, incluye pausadas); `anon` no ejecuta la función | `actividad_por_empresa.test.sql`, `registro_actividad.test.sql` |
 | Bandera `margen_costos_fijos` | Apagada por defecto, `on conflict do nothing` (reaplicar no la pisa); `bandera_activa` solo para `superset_analitica`, `security definer`, `search_path = ''` | `gastos_bandera.test.sql` |

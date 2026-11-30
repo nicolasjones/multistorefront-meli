@@ -52,7 +52,7 @@ Las 12 funciones nuevas (9 del resumen —5 en `public` y 4 en `private`— y 3 
 - `RESUMEN_SEMANAL_TOKEN` (función) y `SECRET_RESUMEN_SEMANAL_TOKEN` (Kestra, base64) solo por entorno; en Git solo `change-me-local` en los `.env.example`. El flow usa `{{ secret('RESUMEN_SEMANAL_TOKEN') }}` y no escribe ningún valor (`validar-resumen-semanal.test.mjs`).
 - La función compara el token en tiempo constante (SHA-256 de ambos valores + `timingSafeEqual`, sin cortar por longitud), falla cerrada sin token configurado o con uno de menos de 32 caracteres o `change-me*` (503) y no hace de relay: los destinatarios los resuelve la base.
 - La clave de servicio vive solo en la función; el navegador nunca la ve. El SMTP usa los `SMTP_*` existentes.
-- Los errores que van a la tabla son un texto fijo; el detalle del SMTP (host, IP, correo) se sanea y solo va a los registros de la función. El registro del correo no incluye direcciones.
+- Los errores que van a la tabla son un texto fijo; en los registros de la función queda solo el nombre y el código del error (`_shared/log-seguro.ts`), nunca el mensaje crudo, que podría traer host, IP o correo (desde el lote 92 ya no se intenta sanear el texto). El registro del correo no incluye direcciones.
 - Contraseña de la base de Superset: sigue enmascarada (`XXXXXXXXXX`) en los YAML nuevos y por entorno al importar (`analitica-avanzada.test.mjs` verifica que no viaja).
 
 ## 5. Aislamiento del embebido (F-REP-07)

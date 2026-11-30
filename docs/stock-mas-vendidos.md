@@ -53,7 +53,7 @@ mismas reglas que el ranking de clientes (`lib/periodosRanking.ts`):
 - Las fechas son `YYYY-MM-DD` y el «hoy» se calcula en la zona de la organización
   (`America/Argentina/Buenos_Aires`), no en la del navegador.
 - El **rango máximo es de 5 años**. El control de la pantalla es una comodidad: el **servidor revalida**
-  el período y responde `22023` («El rango máximo es de 5 años.») si el rango no entra.
+  el período y rechaza el pedido con «El rango máximo es de 5 años.» (código en `docs/errores-negocio-postgrest.md`) si el rango no entra.
 - El período por defecto es **el mes en curso**.
 - Un rango inválido se marca en el campo y **no sale a la base**: «Hasta no puede ser anterior a Desde» y
   «El rango máximo es de 5 años» (el mismo tope que el del ranking de clientes, con el mismo texto).
@@ -87,7 +87,7 @@ cambie la empresa activa**: cuando cambia, el filtro vuelve a seguirla (mecanism
   (`private.organizacion_id()`), nunca de un argumento. `revoke … from public, anon` y
   `grant execute … to authenticated` explícitos.
 - Exige la sección **`stock` en `lectura`/`edicion`** (`private.nivel_seccion('stock')`): sin permiso,
-  `42501` («Sin permiso para ver los productos más vendidos.»).
+  (código en `docs/errores-negocio-postgrest.md`) («Sin permiso para ver los productos más vendidos.»).
 - La **pestaña** no se limita a `edicion` (a diferencia de «Actualizar por Excel»): el reporte se puede
   leer con `lectura` o `edicion` en Stock (FR-401). La **ruta** está protegida por la sección `stock`
   (`RequiereAccesoSeccion`) y por organización activa.
@@ -133,7 +133,7 @@ Además: quitar la pestaña «Más vendidos» de `PestanasStock.tsx`, la ruta `/
 
 - pgTAP `supabase/tests/database/productos_mas_vendidos.test.sql`: suma solo líneas de facturas que
   cuentan (presupuestos, borradores y anuladas no suman), incluye «A pedido», el período y la tienda
-  elegidos, el orden y el desempate, tienda ajena → 0 filas, `anon` sin ejecución y sin sesión `42501`.
+  elegidos, el orden y el desempate, tienda ajena → 0 filas, `anon` sin ejecución y sin sesión rechazada.
 - Vitest `apps/web/src/lib/masVendidos.test.ts`: la capa de datos (la RPC con período, tienda y página; el
   total que llega como texto; el período por defecto y el máximo de 5 años).
 - Vitest `apps/web/src/hooks/useMasVendidos.test.tsx`: al cambiar la tienda o el período no quedan filas

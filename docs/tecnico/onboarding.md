@@ -68,6 +68,7 @@ atado a la historia:
   pnpm armar-video:e2e -- --manifiesto cobertura-e2e.json --videos apps/web/test-results --out videos [--epica MSF-136]
   ITSAPLAN_API_KEY=… pnpm armar-video:e2e -- … --publicar   # adjunta el MP4 a la historia en It's a Plan
   ```
+- El manifiesto de `cobertura:e2e` también reporta lo que el runner no puede resolver en silencio: `items_sin_descripcion` (ítems de `tasks.md` cuya descripción no alcanza para derivar sus criterios) e `historias_ambiguas` (un mismo código de historia declarado por dos historias de la spec). El código de historia puede ir en cualquier posición del encabezado de la historia y un video sin criterios se publica marcado «sin criterios».
 - `apps/web/e2e/evidencia.e2e.ts` es el **test de referencia** (MSF-119: ingreso → recuperación → enlace
   vencido → ruta protegida) con `expect` en cada paso.
 - Lo que no tiene pantalla (RLS, concurrencia, escritura directa) se prueba en **pgTAP** y no necesita video.

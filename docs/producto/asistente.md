@@ -39,6 +39,8 @@ Si tu rol no tiene acceso a una sección, el asistente no te devuelve datos de e
 ## Límites
 
 - **Hasta 50 filas por consulta.** Si hay más, el asistente te muestra las primeras 50 y te pide que afines la búsqueda (por ejemplo, por nombre o por categoría).
+- **Hasta 30 consultas por persona y por hora** (el tope puede cambiarse en la configuración de la plataforma). Al llegar al tope, el asistente te avisa que superaste el límite de mensajes por hora y que pruebes más tarde; una consulta rechazada por un dato inválido no gasta ese cupo.
+- El asistente solo recibe las columnas que la plataforma autorizó para cada fuente de datos; si una pregunta depende de un dato no autorizado, no lo va a poder responder.
 - Rigen los límites de uso de la IA de tu organización. Si no hay presupuesto de IA configurado, no se activa para esa organización.
 
 ## Qué **no** hace

@@ -567,9 +567,9 @@
     },
     "docs/clientes.md": {
       "title": "Clientes (MSF-180)",
-      "pageHash": "01e50379ee0d7fd1890702874c71c81363aa5d66c3d921ad2d6ee94333badb29",
-      "sourceHash": "162569ddd42f6196d7f604c9fd36276c47247eff95586654f9164289e59bc6da",
-      "sourceAt": "056192c57",
+      "pageHash": "b07c0aae506594d61761502c24c72b0ea1d781ab69555b18873202b14b40d57c",
+      "sourceHash": "7c7fc2237b32a151fe417f470de3635e8c83f7af0608206e4659ba23ca962b12",
+      "sourceAt": "3f42397c6",
       "sources": [
         "specs/20261016-130000-clientes-alta-y-busqueda",
         "specs/20261023-120000-migracion-inicial-de-datos",
@@ -615,7 +615,7 @@
         "supabase/migrations/20270507180100_revertir_cobro.sql"
       ],
       "owner": "producto",
-      "commit": "056192c57"
+      "commit": "3f42397c6"
     },
     "docs/cobros-por-comprobante.md": {
       "title": "Ventas · Cobros por comprobante (F-VTA-12)",
@@ -942,9 +942,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "b267f16daf5bf51fcbd887911153b949f2e86441c4ceb722ed18bcdf394ccc82",
+      "pageHash": "ae94d79f9874a2ed2155d84796f0ec589ad1eacd2f9d0c790d87d0d026905f0a",
       "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": "b38225bff",
+      "sourceAt": "3f42397c6",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -967,7 +967,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "b38225bff"
+      "commit": "3f42397c6"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1011,6 +1011,15 @@
       ],
       "owner": "tecnico",
       "commit": "6ee5f9b73"
+    },
+    "docs/drift-revision-2026-11-b.md": {
+      "title": "Revisión página por página del drift de documentación (lote 119, MSF-991 punto 2 / MSF-862)",
+      "pageHash": "6ed02f376b87be5c6e0bc0bcc3ce844973fd3112589607019e645ebf97c22d5d",
+      "sourceHash": "",
+      "sourceAt": null,
+      "sources": [],
+      "owner": "tecnico",
+      "commit": "3f42397c6"
     },
     "docs/drift-revision-2026-11.md": {
       "title": "Revisión página por página de la deriva de documentación (MSF-991, MSF-862) · primera mitad",
@@ -1685,9 +1694,9 @@
     },
     "docs/notificaciones-en-panel.md": {
       "title": "Centro de notificaciones en el panel (MSF-378 · F-NOT-02)",
-      "pageHash": "a1126a8232f0dd46dd334df857e1880bda2c14f10910c3f50b663f15d1241089",
-      "sourceHash": "9f52c7285dfaaddcb38c50363c17e857294d09f4d9912509023da824ea55a30f",
-      "sourceAt": "da68ec33",
+      "pageHash": "85b7f24b8514628713a97e957721788fd0b7cb73638c47f12289b61773162475",
+      "sourceHash": "4ab33e34b8ee0e05113b79105597adcd7e103b62af0033d28ba4826273bdd5b1",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/components/navegacion/CampanitaNotificaciones.tsx",
         "apps/web/src/components/navegacion/ListaNotificaciones.tsx",
@@ -1700,12 +1709,12 @@
         "supabase/migrations/20270217300005_notificaciones_contar_por_tipo.sql"
       ],
       "owner": "tecnico",
-      "commit": "da68ec33"
+      "commit": "528b92a99"
     },
     "docs/operar-sistema.md": {
       "title": "Operar el sistema",
       "pageHash": "a6764039dee4cc860e42c98a19c086a85d8b2ba10b8d1a90e130c9b444e9f40c",
-      "sourceHash": "2d48bc28efb07dd4f3b9c58eab24e7dfb2148cc983483cc7a376ac7227e13f31",
+      "sourceHash": "1657bf24c1d3e52a68310cf789486d156adb4b29b8bfc1f05759a91598c3d226",
       "sourceAt": "6776fb4d3",
       "sources": [
         "infra/kestra/flows/alertas.yml",
@@ -1761,9 +1770,9 @@
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
-      "pageHash": "e440b6b903a42825cfa6df7b932e8286ce34089795c08b34c48b8d1cb1832846",
-      "sourceHash": "bee91cd6f70b4fb562e3289f5df05ab90402f5b1a2d84756964d5072caef4c4b",
-      "sourceAt": "5ac918aa",
+      "pageHash": "07887458ebea57c81081df6274e69810b2e93d9f6cc4df35a17d56b75c967dae",
+      "sourceHash": "378ab6d5170c4e972b4241b5ec726115e1208293dd7e7215e3b03462e4d7a74a",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
         "scripts/verificar-migraciones.mjs",
@@ -1779,7 +1788,7 @@
         "apps/web/src/lib/ventas/pagos.ts"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa"
+      "commit": "528b92a99"
     },
     "docs/pasos-manuales-vps2.md": {
       "title": "Pasos manuales de infraestructura en VPS2 (MSF-854)",
@@ -1875,14 +1884,14 @@
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
-      "pageHash": "f5179a2fd0f4ec1c8db0930a464a1bc386d43a57610782fb192f19a1b5f85a64",
-      "sourceHash": "cd24b0a45f35cd51bf361166533b4e86c772fab71277357bfbc84467c18bb9a1",
-      "sourceAt": "77b70ff50",
+      "pageHash": "0fc6290bd58a9cfcc65485777657f8e5b3c6fa159905adeb6fdc85f55295967d",
+      "sourceHash": "aeabeeb2f02885d03c5689f8c74f97e7441211925da42c350a2fb3b0c7f3ba52",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/components/navegacion/destinosPanel.ts"
       ],
       "owner": "producto",
-      "commit": "77b70ff50"
+      "commit": "528b92a99"
     },
     "docs/producto/acceso-y-sesion.md": {
       "title": "Ingresar, recuperar el acceso y pedir permisos",
@@ -1922,9 +1931,9 @@
     },
     "docs/producto/asistente.md": {
       "title": "Asistente con IA sobre tu catálogo",
-      "pageHash": "bd314902c9eb7291ccbd92c37c6f223a2b12d1c514260497417d663878342823",
-      "sourceHash": "f9b254992bec6a33154dc2c9dfac1f8e6af4f25f38ee4d1ed5b46e2562a96ca3",
-      "sourceAt": "0c49705a0",
+      "pageHash": "e59302504b8263867c5ad245fd08d51ff051acb4e2c054c804c1a7ca35297529",
+      "sourceHash": "004f8e72aebd2f817e4a3e0cd0031bc49324cb73a054739d8c6e23ef61316b94",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/components/ia/ChatFlotante.tsx",
         "apps/web/src/components/ia/ChatIAPanel.tsx",
@@ -1932,7 +1941,7 @@
         "supabase/functions/chat-ia-responder/guardas.ts"
       ],
       "owner": "producto",
-      "commit": "0c49705a0"
+      "commit": "528b92a99"
     },
     "docs/producto/avisos-y-listas.md": {
       "title": "Avisos por correo y listas configurables",
@@ -1959,21 +1968,21 @@
     },
     "docs/producto/capacidades.md": {
       "title": "Qué podés hacer con el sistema",
-      "pageHash": "c2a893e323c5c05893bcfacfa0379fee4519d94cb9a0065f63967675d7363b17",
-      "sourceHash": "f9ec2552525bc275a0285f41d6d1bd710f4cddb3c535c9d66642a80ed02fe8ab",
-      "sourceAt": "77b70ff50",
+      "pageHash": "92b23b7260e425bcc6171b8ada418c0dac99341761d424848d05d216d14d9e79",
+      "sourceHash": "f6ca8a11d1fc34fb2ae773a80f018e0bdbb4a8d16d6ef6b0e3befd931eebc551",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/components/navegacion/destinosPanel.ts",
         "template-capabilities.json"
       ],
       "owner": "producto",
-      "commit": "77b70ff50"
+      "commit": "528b92a99"
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "b81e3508f3a1afb0b538b830d424933a97de5660ef2ca064247378a3a6375de3",
-      "sourceHash": "f4d0082006bc2182d9bf36c5b7b5c9629f65232e8af70ed2d481009842a7be94",
-      "sourceAt": "73d83cc35",
+      "pageHash": "c6bb8249c9f1101f1b7c18dc8ce5ad58842b0399d457317d76fad3912609b95d",
+      "sourceHash": "1862c1c2af0458438ff2eece354ed0a55dccc6d7b66060de1ccfd8ba2acbb7bf",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "apps/web/src/pages/productos/create.tsx",
@@ -1985,7 +1994,7 @@
         "supabase/migrations/20261017120300_catalogo_sku_unico.sql"
       ],
       "owner": "producto",
-      "commit": "73d83cc35"
+      "commit": "528b92a99"
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
@@ -2006,9 +2015,9 @@
     },
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
-      "pageHash": "6a816ac75adc00163b53a981d267a27ed89af089fe7955ad3bbdeac1d1bd49b0",
-      "sourceHash": "049927f9755ed69d055a115efd2d9eb8013f472a100dcbb80ee9388d1b8aaf79",
-      "sourceAt": "eedac66a",
+      "pageHash": "77511b5b7dc41d9d78923069363656a532cfa864ce35f3c04e5299ecaf54f903",
+      "sourceHash": "64404c8257411cc760a4f0cbbb2924e3dc03c2e4388575b63a38969bbe18d6b0",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
         "apps/web/e2e/catalogo-costo-disponibilidad.e2e.ts",
@@ -2017,20 +2026,20 @@
         "apps/web/src/components/productos/FormularioProducto.tsx"
       ],
       "owner": "producto",
-      "commit": "eedac66a"
+      "commit": "528b92a99"
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "046423732f286a1631e861dcd4ee7ffe64344c25f82907aa5843e7fe8edab45c",
-      "sourceHash": "b3f71266bb461a98f5649419757b9a6f8c36cc8b3ac17eefd081d789d20d4c48",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "28fd75919e588c9ec5553b6bde4c1c4b38340f6d22098108fd08be0a65625d0b",
+      "sourceHash": "0ee922fa0ffd7de26e83c2a54c1aedc20d8225ad2e40e2ca8abe19ecf69be937",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/categorias",
         "apps/web/src/pages/productos/list.tsx",
         "specs/20261020-120000-catalogo-listado-y-categorias"
       ],
       "owner": "producto",
-      "commit": "f0b452fd9"
+      "commit": "528b92a99"
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
@@ -2051,21 +2060,21 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "e26f8410407b833d9481a3e62084d008745b76a7eb89efe84592cf160ffd8367",
-      "sourceHash": "b66128b494ffb5602509382565436e8535a5e27e9f4a1e5b527d7eaf34c04ef0",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "374146fb7c15c29db090698332faadd45f6da7c5edd6e4fee55b1ff1d532ef16",
+      "sourceHash": "469defcf0985aaa408ec199266ecef3d922a8621b02cbd4a038bd313769eb870",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "f0b452fd9"
+      "commit": "528b92a99"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
       "pageHash": "cb072e32bd2c7830ffed41fd7dbb5ae4dec4eb58999d24a93ece6c203d01c203",
-      "sourceHash": "13fe0e4c5b3cebcfac6b81bb3749b93b2c2127f9ce3987aa3d103159c72de2cc",
+      "sourceHash": "1bf1bb4dac3be4ae830df4f85df8f3554506aabf5273eb4e3c1657efb85c629d",
       "sourceAt": "da68ec33",
       "sources": [
         "specs/20270125-100000-catalogo-variantes",
@@ -2109,7 +2118,7 @@
     "docs/producto/contactos.md": {
       "title": "Contactos: la libreta de personas",
       "pageHash": "25dc1a0ea257d47eee0e34cb54ee4fd6b6067a1ecfd11603822d2e30f1d926c7",
-      "sourceHash": "a145e829370eca2fcfa0858cb4c43e5b67efd0260d715dadf1afa40efd3d0364",
+      "sourceHash": "2f09636b2b159cd1f9b22800fcb5482f847e5ab1a925575b4d3f4701d38e4cad",
       "sourceAt": "c7860a7c9",
       "sources": [
         "apps/web/src/pages/contactos"
@@ -2119,9 +2128,9 @@
     },
     "docs/producto/correo-masivo-a-clientes.md": {
       "title": "Clientes · correo masivo a clientes (MSF-155)",
-      "pageHash": "402ecea945513639989395b890cf72b34fa51a7f2bf5f18c3709c50cffa2b2b4",
-      "sourceHash": "4b133f40b536115ddf23896330c079350776c4b063a0fb6b3d896e48ea7a2908",
-      "sourceAt": "63051148",
+      "pageHash": "d92a20d9b32bb5481963836fe671812b88e43722ae67b76f626094521cfd2fc9",
+      "sourceHash": "8627f8545c55638906468e88ad048a005e6809df6f9bd296b5bf0fc3ee34bfc3",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261028-100000-correo-masivo-a-clientes",
         "design/pantallas/Clientes.dc.html",
@@ -2133,7 +2142,7 @@
         "apps/web/src/components/clientes/DialogoCorreoSeleccionados.tsx"
       ],
       "owner": "producto",
-      "commit": "63051148"
+      "commit": "528b92a99"
     },
     "docs/producto/cuenta-web-cliente.md": {
       "title": "La cuenta web de un cliente",
@@ -2190,25 +2199,25 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "683dac701fc460484385784c249ced178ab66da4aa14f2b0a5ac525c10655574",
+      "pageHash": "9b225d69a50fb70d329aa1840e59285a5611610b2c9d29acbec7baace475fe7b",
       "sourceHash": "678902f33f0fd348338b9306d3785de5b490cdec999a77cabe2790a40834a5ff",
-      "sourceAt": "c7860a7c9",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "c7860a7c9"
+      "commit": "528b92a99"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
-      "pageHash": "8a592ad89c21bb1ee914617fb22bb205299b9bf1a8e2379516d2dbbbabcd40a8",
-      "sourceHash": "980764ad37263b39b681c8af650bd42b992afb9bfb5cb9ec125a954a0698d62b",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "1878f27d00d8af8201fc9cc16bb32e6075404029766a1af7c130e0444eac49a7",
+      "sourceHash": "0916f02d89f24af809a49bb64ad27d31c62c170909cdd8d1217269504874adcb",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/inicio"
       ],
       "owner": "producto",
-      "commit": "c7860a7c9"
+      "commit": "528b92a99"
     },
     "docs/producto/listados.md": {
       "title": "Cómo se muestran las listas",
@@ -2240,33 +2249,33 @@
     },
     "docs/producto/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos",
-      "pageHash": "acc6f7982c1f7b9a43399a3df333eafb49f360850d77c8a80a1184ff6ccce561",
-      "sourceHash": "df6f33bd889959e7daa11d8daaacf4cba955777015ae132c5504964ff393e646",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "932121b8c4d0464d88754fa36c239bd3a00a157a3b14debea4b7cc52727f73e5",
+      "sourceHash": "7342af71759a96dd929c127fb58711f9774d605df5a23ef15e900a6835ec6513",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/migracion",
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "07a6ae4a"
+      "commit": "528b92a99"
     },
     "docs/producto/newsletter.md": {
       "title": "Tiendas online · Newsletter de la tienda (MSF-468)",
-      "pageHash": "35c6a2e2d4914d0903f4b6f42b9c402708f9b255ba88bedf03edb3163acf502a",
-      "sourceHash": "8839b8121c3d840f25204424bd4936f8b0736219129368d1812620a539b47a20",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "e79b9a4080919b8ea57d077df1fd03d781755209dcbaf3de3775d70bfe78f205",
+      "sourceHash": "4c37a60f8024704a0831da95eecd029c564776aecc18dc6d2412b26b23a70740",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20270328-100000-newsletter-de-la-tienda",
         "design/pantallas/Newsletter.dc.html",
         "apps/web/src/pages/clientes/newsletter"
       ],
       "owner": "producto",
-      "commit": "07a6ae4a"
+      "commit": "528b92a99"
     },
     "docs/producto/notificaciones.md": {
       "title": "La campanita de notificaciones",
       "pageHash": "a20d7a2f399edd3d604d8300779796e9f80886a733c57945fe04778739ca1712",
-      "sourceHash": "07a4c70ca73dad5450e00cc5c2c8b86e5595a9d2b6ea3826639ceed61f79501c",
+      "sourceHash": "86ab3f7130169bda735e88c0bcf8908bc411a54b2dd99d486c98ac57d7d6dc7a",
       "sourceAt": "0c49705a0",
       "sources": [
         "apps/web/src/components/navegacion/CampanitaNotificaciones.tsx",
@@ -2297,14 +2306,14 @@
     },
     "docs/producto/opiniones.md": {
       "title": "Opiniones: moderar lo que dicen los clientes",
-      "pageHash": "c4bd0b584dd7557a9ae5e24b714a0c3717adf497370f6241c07b76b07cc5d05d",
+      "pageHash": "9695b98a213b69fa08cc751fdcc6d57aee73ec515ae86c52c65c43036afdcfe9",
       "sourceHash": "cd010c2697f5f9b071197118726001160cdc68718704e3c0e38de4adeae1cf7e",
-      "sourceAt": "36967908e",
+      "sourceAt": "72ebfc2d1",
       "sources": [
         "apps/web/src/pages/opiniones"
       ],
       "owner": "producto",
-      "commit": "36967908e"
+      "commit": "72ebfc2d1"
     },
     "docs/producto/organizacion-y-empresas.md": {
       "title": "Tu organización y tus empresas",
@@ -2343,20 +2352,20 @@
     },
     "docs/producto/precios-e-iva.md": {
       "title": "Cómo se calcula el precio final",
-      "pageHash": "a5c2b0c8b055ddaa38bc2c638d89201ddb333e409becf7aef9245c4fbf23e066",
-      "sourceHash": "1fa6a16120794dcbbaec9735c61a05cb02359c8c4e0edcf3c47af29c9833b206",
-      "sourceAt": "56b825d5e",
+      "pageHash": "aa3bf8b1844cfefddce7582d89917813bc881682c67c2767b251b6b7f27f5cab",
+      "sourceHash": "21ed06b2e6b5d42f670a4f5b9e3a51fd7e8a81d73e85ddbadb9d29e0b9b85505",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/productos/promociones.tsx",
         "apps/web/src/pages/productos/listas-de-precios.tsx"
       ],
       "owner": "producto",
-      "commit": "56b825d5e"
+      "commit": "528b92a99"
     },
     "docs/producto/precios-masivos.md": {
       "title": "Actualizar precios en bloque",
       "pageHash": "41120ccf4d78cacdc5a5e8362dc46e989ca11936659dad9362902b1fb27f01f4",
-      "sourceHash": "1d3055ef27423444a53a8babedf63688d555e2418de9d8f77c5be30e3d0c23c0",
+      "sourceHash": "3b1a5b78d2a1a7da62310306a4597a96c62f4b635fe623bbb57af845f83fab34",
       "sourceAt": "c7860a7c9",
       "sources": [
         "apps/web/src/pages/productos/precios-masivos.tsx"
@@ -2391,7 +2400,7 @@
     "docs/producto/ranking-avanzado-de-clientes.md": {
       "title": "Clientes · ranking avanzado de clientes (MSF-171)",
       "pageHash": "6478c5528e47f7e381630be192e4611efe6863f43029fbd4077158a7d5eeb7b1",
-      "sourceHash": "15a2a9436636839ca3d92adc9b6497d6d338540a12d920217cd4b8aaefd9072e",
+      "sourceHash": "6d3bd7d3a6b83f0f71367d2045ef1c741bb9c6b759a1bf93b74a54b124d19caa",
       "sourceAt": "63051148",
       "sources": [
         "specs/20261028-100000-ranking-avanzado-de-clientes",
@@ -2407,7 +2416,7 @@
     "docs/producto/ranking-de-clientes.md": {
       "title": "Clientes · ranking de clientes (MSF-126)",
       "pageHash": "cc2cf1ab3d6d8763da1441e59e238ccb0536acb4f55925e6b0bd9f38c7a9263a",
-      "sourceHash": "b240c443abebfba5d641121bc0bf798e1796ba5157866a300a2ad45dcb188580",
+      "sourceHash": "fba526a6cbabb595158abed354721a4c735be93b50a617f2b026deb75eba072b",
       "sourceAt": "63051148",
       "sources": [
         "specs/20261018-100000-ranking-de-clientes",
@@ -2458,9 +2467,9 @@
     },
     "docs/producto/service-cobro-y-avisos.md": {
       "title": "Service técnico: cobro, avisos y ficha del cliente (MSF-232)",
-      "pageHash": "346fd544e7440075182e313dc2c54b42bfe28893092d4f433a040f7d07dde2d0",
-      "sourceHash": "0cb0a92d971bc9d9c7bebb7a5fd8905217796467c324965f3931477c75d1a481",
-      "sourceAt": "eef6fc0df",
+      "pageHash": "f0e0a4c1b86d95c0c6fa745ffdc2fa5014b5ec44c780d31aabdcfe27c4da3726",
+      "sourceHash": "fc5a9f187ee7e9cf83b14d0dafbc424f91d43beb502c5dafbcae7afc08c62bc3",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261028-100000-service-cobro-y-avisos",
         "design/pantallas/ServicioReparacion.dc.html",
@@ -2482,7 +2491,7 @@
         "supabase/migrations/20270507180000_anular_comprobante_rechaza_entregada_y_con_cobros.sql"
       ],
       "owner": "producto",
-      "commit": "eef6fc0df"
+      "commit": "528b92a99"
     },
     "docs/producto/service-comisiones.md": {
       "title": "Service técnico: comisiones de los técnicos",
@@ -2500,21 +2509,21 @@
     },
     "docs/producto/service-listado-items-impresion.md": {
       "title": "Service técnico: registrar y seguir las reparaciones",
-      "pageHash": "84a3b0a52f5f09099c73ee2849731801e6e0378db86d7523a950d87a15b9e77a",
-      "sourceHash": "406a528ceceed65d238b56a79c2dca3b988cc266aed7e947c66145c76714fc1b",
-      "sourceAt": "13a71003a",
+      "pageHash": "5eef1297be3aae02d7f01ed3f8f08bb2455251e64a052a335980da11ae25f82c",
+      "sourceHash": "2f98ed44eeeb7b5131ebc3c5e35f2d6e44ab8ec2eba62ca5ca35f907c1bd9296",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/service-tecnico/reparaciones.tsx",
         "apps/web/src/pages/service-tecnico/reparacion.tsx",
         "apps/web/src/components/service/ItemsReparacion.tsx"
       ],
       "owner": "producto",
-      "commit": "13a71003a"
+      "commit": "528b92a99"
     },
     "docs/producto/service-repuestos-y-stock.md": {
       "title": "Service técnico: repuestos, stock y costos",
       "pageHash": "96331af9265b1da3a27b8190daed9ac3fb4ee6b108a52ba8303f1a848e154fdf",
-      "sourceHash": "0346925dd34394b9f7d1fbf5ba4a8d1e8adf58e5439f6c82c1e4303262e99a96",
+      "sourceHash": "6521b5e6382613e5e741bed8edb8bd0a0a64e71ea27e92e98a9866271d85c4a5",
       "sourceAt": "0c49705a0",
       "sources": [
         "apps/web/src/lib/reparacionItems.ts",
@@ -2534,7 +2543,7 @@
     "docs/producto/service-seguimiento-y-reportes.md": {
       "title": "Service técnico: fotos, garantía, seguimiento del cliente y reportes",
       "pageHash": "dc6a2e39831e22c60a56492a3b2d69eebc28825a201c8dc41188a27f7d850dc4",
-      "sourceHash": "99bccd248ad09054c51314b07130b382a972bfa4eb43f5167a2929a3e49b8fee",
+      "sourceHash": "ad3e54d7ffbb34505eb3093f0dfd39ade059c9c2e0f1a30f43bf82247b5a2037",
       "sourceAt": "882abece",
       "sources": [
         "apps/web/src/pages/service-tecnico/reportes.tsx",
@@ -2548,9 +2557,9 @@
     },
     "docs/producto/sistema-de-diseno.md": {
       "title": "Sistema de diseño (MSF-117)",
-      "pageHash": "32eaeed4c62af0c3e772f44c9ab3a4cfe263e66ac40acdd24560940cbb1c6bbf",
-      "sourceHash": "eda418faabbff6187913991f5f3294356847e8d9a55258abad25b28b51311d63",
-      "sourceAt": "e55825f7",
+      "pageHash": "776c0934e5ffe44a54799a51a29f894834df6a2217bef02835fca0b84a011153",
+      "sourceHash": "7ce0c432c1ef47e32d3d8fc1e481e14489201978f1bdd1f0e0b4f8e742470bcc",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261012-130000-sistema-de-diseno",
         "apps/web/src/tema/tokens.ts",
@@ -2561,7 +2570,7 @@
         "scripts/verificar-estilos-sueltos.mjs"
       ],
       "owner": "producto",
-      "commit": "e55825f7"
+      "commit": "528b92a99"
     },
     "docs/producto/stock-carga-exportacion-y-avisos.md": {
       "title": "Cargar stock desde una planilla, exportar y recibir avisos",
@@ -2706,7 +2715,7 @@
     "docs/producto/tienda-seo-legal-y-estados.md": {
       "title": "Páginas de estado, productos relacionados, Google y datos legales de la tienda",
       "pageHash": "ba548a05d0170674a56b44fbe99ee284cf7a2512779d7103569e22991dffdc4a",
-      "sourceHash": "b68f77f17e9a91e549ee6038b1ed4230469369fddce9ab085cb3c120bbc277b4",
+      "sourceHash": "5dcfb88a739868f8055a04fcf0d2d14205416257516e541abc44df01b9eee4d9",
       "sourceAt": "0c49705a0",
       "sources": [
         "supabase/functions/tienda-seo/handler.ts",
@@ -2741,15 +2750,15 @@
     },
     "docs/producto/usuarios-y-roles.md": {
       "title": "Usuarios y roles: quién puede qué",
-      "pageHash": "2f1e5865d24b4e7225ac9516e26688bab35728f097fb8a1c70757f6748c4ac63",
-      "sourceHash": "c403e10ef23fa3e2b54012e24bfc1b303395ff4c95eda3b03f23949cc8fa5f3b",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "b2d032d3891c2b9a3cbc90378b0330f6c0becaee406fa0bb97230ef2f43536aa",
+      "sourceHash": "5c5e02094de9957072c58017027d6e62df2b43f7659b6bcc641cdea02188574a",
+      "sourceAt": "72ebfc2d1",
       "sources": [
         "apps/web/src/pages/usuarios",
         "apps/web/src/pages/roles"
       ],
       "owner": "producto",
-      "commit": "07a6ae4a"
+      "commit": "72ebfc2d1"
     },
     "docs/producto/ventas-avisos-de-faltantes.md": {
       "title": "Avisar a los clientes cuando vuelve a haber stock",
@@ -2765,7 +2774,7 @@
     "docs/producto/ventas-catalogos.md": {
       "title": "Ventas · catálogos de cobro y envío (MSF-139)",
       "pageHash": "962e04ce1074bd839700dea92c7ffbca00c7a4d6a8e037672ae171de43615b49",
-      "sourceHash": "dbdd1579188ea3f3a4ddfdef82df9c901e92fc28741d8ccba0cf4a8401fe5a53",
+      "sourceHash": "3d09e2a8850faa54d693ef919a5f43ac7dd7627db2fac64fd1b82b298e11e27e",
       "sourceAt": "882abece",
       "sources": [
         "apps/web/src/pages/ventas/transportes",
@@ -2804,7 +2813,7 @@
     "docs/producto/ventas-comprobantes.md": {
       "title": "Crear un presupuesto o una factura",
       "pageHash": "de148c5baf0e0217f33b1e410bb45614751d195e5af4d17001f26207eabcb5e7",
-      "sourceHash": "a48a9e90057b72a36d1a6fb6f0339f527e51d810a88251563bb7a22ff3d924d8",
+      "sourceHash": "ecd5760477f9fa1e32815b8554007b6c8a958b01f50e54514cb9aa4163a18a11",
       "sourceAt": "fb6a5c7a",
       "sources": [
         "apps/web/src/pages/ventas/comprobantes.tsx",
@@ -2816,14 +2825,14 @@
     },
     "docs/producto/ventas-despacho-y-faltantes.md": {
       "title": "Armar, controlar y entregar pedidos, y registrar faltantes",
-      "pageHash": "289178e860ff6496d67c28d8a6ac5033080056b434a65afa8252d1001943abd8",
-      "sourceHash": "",
-      "sourceAt": "9dc6f30d3",
+      "pageHash": "b7a848e733bba10b73c93488f64671e0586fdf9feccbb4b47e7812e012055436",
+      "sourceHash": "ba533eea82116e0cd8f9fe6b3028b935b1f97a16c18051cb3d99bc3d89eb69f9",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/ventas/despacho.tsx"
       ],
       "owner": "producto",
-      "commit": "9dc6f30d3"
+      "commit": "528b92a99"
     },
     "docs/producto/ventas-historial-consulta.md": {
       "title": "Historial de ventas y cobros anteriores",
@@ -2854,27 +2863,27 @@
     },
     "docs/producto/ventas-listado-estados-y-anulacion.md": {
       "title": "Ver los comprobantes, cambiar su estado y anularlos",
-      "pageHash": "1812630f5717be498dbf6ee6e1e11d7d32d53347cc69c08eff0196058d2e6a3b",
+      "pageHash": "bf1830bee17342f33eb83c8c8501c779260a0f7c108452cf7d2f31f976fe8e37",
       "sourceHash": "d13215530b7373abe1d9fa1b5be10d00f702001ac22473477a26dbf3464a1089",
-      "sourceAt": "0c49705a0",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/lib/notaCredito.ts",
         "apps/web/src/lib/anularComprobante.ts",
         "apps/web/src/pages/ventas/comprobante.tsx"
       ],
       "owner": "producto",
-      "commit": "0c49705a0"
+      "commit": "528b92a99"
     },
     "docs/producto/ventas-mostrador.md": {
       "title": "Venta de mostrador",
-      "pageHash": "876298569b38d817fe59e2e201809f0bdb04608a4808c46bdbfbea86bb57af32",
-      "sourceHash": "e5fbde7939a46a4aca3b5653fb4d16dd85124c57dfab31abe9351c5b04f51755",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "9167780a8bad8be41983e52c8c8101da7fc7064fa861fa126bb72c5d57c25ba5",
+      "sourceHash": "535f0acad1f95ce7d3f175a8a37b2a3b3eff84aeff42b90e0ff049227301bfd2",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/ventas/mostrador.tsx"
       ],
       "owner": "producto",
-      "commit": "c7860a7c9"
+      "commit": "528b92a99"
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
@@ -2955,9 +2964,9 @@
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
-      "pageHash": "5dd44b94bab0393d7b76f0121847a121bbcba6d0a894f0842afd6e0b472cf743",
-      "sourceHash": "93fd2a3f3a42ac8e5d13169d09ddde240a2c94d2056b9bbfd4c5166d920a5ba4",
-      "sourceAt": "e55825f7",
+      "pageHash": "92e43c70975832a2398b669cb5580857e44f8f3f3cbd84e787c2f15ed2783d47",
+      "sourceHash": "5d0d9e0a506c02a2624b66a6c1f2debb509b297b3a81afb05a6cc27403abf717",
+      "sourceAt": "528b92a99",
       "sources": [
         "scripts/prototipo-inventario.mjs",
         "scripts/prototipo-inventario.test.mjs",
@@ -2971,7 +2980,7 @@
         "package.json"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "528b92a99"
     },
     "docs/proveedores.md": {
       "title": "Proveedores",
@@ -3002,9 +3011,9 @@
     },
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
-      "pageHash": "3e6298568b2f141e3ea40bfc3cbf57476acfb03a9f123ff88b2f6ecea7c14438",
+      "pageHash": "23d3432cfa5f6f15ef3dc89fa49034ff6196d3787f9b69a633da718a826ca466",
       "sourceHash": "424a1e86297adb099f86f6c60da859c699e49a05a22d5558d530356d6484dc30",
-      "sourceAt": "533daa577",
+      "sourceAt": "528b92a99",
       "sources": [
         "scripts/tests-afectados.mjs",
         "scripts/tests-afectados.test.mjs",
@@ -3019,12 +3028,12 @@
         ".github/workflows/quality.yml"
       ],
       "owner": "plataforma",
-      "commit": "533daa577"
+      "commit": "528b92a99"
     },
     "docs/registrar-funcionalidad-desde-migracion.md": {
       "title": "Registrar una funcionalidad desde una migración",
       "pageHash": "e96be2aea84a05fd337221a37e4f5b9e1ac6a1bfdd49975d1a99ea2bd5b5f40d",
-      "sourceHash": "960c99f08412202f208be279ca5d5b2d4ab6bf02f2269a70541e139c73a351ff",
+      "sourceHash": "e8e404e143a4ba9a3fb5f3e7434e5c85eb4d2be3db756dc7c0ae3a52acea815b",
       "sourceAt": "e55825f7",
       "sources": [
         "specs/009-panel-de-funcionalidades",
@@ -3082,7 +3091,7 @@
     "docs/reportes-inventario.md": {
       "title": "Reportes de inventario (épica MSF-140)",
       "pageHash": "d9b6f6b1762d9ddd618436cce37287604dceee3d84107713538b5d7441f133b8",
-      "sourceHash": "41052d9165345e4464ee5c83cbd44687c6e1d13fc44edd1286abc7438ae3bd8f",
+      "sourceHash": "bf2a6c55b95ad103c0b417e72313dd57040b3007fffa323f7adaa4abadc2d74e",
       "sourceAt": "da68ec33",
       "sources": [
         "specs/20270201-100000-reportes-de-inventario-y-exportacion",
@@ -3113,9 +3122,9 @@
     },
     "docs/revision-seguridad-analitica-avanzada.md": {
       "title": "Revisión de seguridad integral: analítica avanzada y resumen por correo (MSF-265)",
-      "pageHash": "15963e4564f5c5d3771dbcd853bffc54121f67bc26237250731ecec751cb74ae",
-      "sourceHash": "1c7f82c0dfda14f1b75080f4ba1ec5c24cd6d49224a1de1cd83473c69be093e5",
-      "sourceAt": "0d7cae91d",
+      "pageHash": "1af7c944eb5ce384d32ceb56739178f057bdcba6fe86b24e8ccd91a28f95c094",
+      "sourceHash": "bc7081ffcb02c75afda41e503a4ea59df3103266bf4c83d88d138ae4e096bc7e",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261114-100000-analitica-avanzada-y-resumen-por-correo",
         "supabase/migrations/20270324100000_analitica_tableros_avanzados.sql",
@@ -3132,13 +3141,13 @@
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "0d7cae91d"
+      "commit": "528b92a99"
     },
     "docs/revision-seguridad-gastos.md": {
       "title": "Revisión de seguridad integral: Gastos de la empresa y margen después de costos fijos (MSF-469)",
-      "pageHash": "bfdabaadbf4739b9210272d457a61ecbd8a249f637704138f03b66f117353783",
-      "sourceHash": "3e64a77441e50c252a13e847de93a338f2b3ff66213b98c39f91ef1c8706ccfa",
-      "sourceAt": "da68ec33",
+      "pageHash": "a582384fe108abc2a3ab726e3f98896d2854555ad58c63c7c8dba8788a92d7f9",
+      "sourceHash": "51fd37cf779ac39f08d8bcec533a96c4f97ad2916fb26f5b0d011014b5055cb0",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20270328-100000-gastos-de-la-empresa",
         "supabase/migrations/20270349000000_gastos.sql",
@@ -3156,13 +3165,13 @@
         "supabase/tests/database/actividad_por_empresa.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "da68ec33"
+      "commit": "528b92a99"
     },
     "docs/revision-seguridad-listas-de-precios.md": {
       "title": "Revisión de seguridad integral: listas de precios por cliente (F-PRE-14 y F-CLI-21)",
-      "pageHash": "6405e8c913b0e86b9922f96ffa3f7e720b5639d5ded6224eaf11a9a581253a45",
-      "sourceHash": "72ad6821ed941fe408eb2ac876abb3e2e7b6a9650044979eb7040376a1f3af1a",
-      "sourceAt": "da68ec33",
+      "pageHash": "3ad3299a2e1cb5fe920ca8a8a2b97ff0ce3acdeddf7e351a05381ccba489a84f",
+      "sourceHash": "e7c7d3668c32633bbc432255e7c9950a0cf8a0ca6ce791427301dce3257bb712",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20270327-100000-listas-de-precios-por-cliente",
         "supabase/migrations/20270340000000_listas_precios.sql",
@@ -3183,12 +3192,12 @@
         "supabase/tests/database/tienda_lista_pedido_lista_precios.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "da68ec33"
+      "commit": "528b92a99"
     },
     "docs/revision-seguridad-lote-108.md": {
       "title": "Revisión de seguridad integral del lote 108 (MSF-865, MSF-866, MSF-872, MSF-653, MSF-649, MSF-705)",
       "pageHash": "fa9c4fbcb1e6d0294efc785a79db24063ba08d35ef61e5a7858f73163518a478",
-      "sourceHash": "b4b51e6375fb9ae672b24bc6b6e08ec931c878f7eb9ea2e798f986e3c3cd7ff7",
+      "sourceHash": "8592210dec1db8449f2779b08697a003ffb82e50f7a0f51001c3c054a89484da",
       "sourceAt": "1a7246061",
       "sources": [
         "supabase/migrations/20270507150000_activar_version_documento_valida_organizacion.sql",
@@ -3224,9 +3233,9 @@
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
-      "pageHash": "c658e957caf7c8641cb88f549b26c2ba76cd1b309e76fdc8033a2a3d489f9489",
-      "sourceHash": "e91d2d7a8c294da5d94e20555112cf0fdba8849cfb2df763490d9b71e37efba4",
-      "sourceAt": "da68ec33",
+      "pageHash": "df7cd42a1d5073ef2b492013f4e7c4e7e63bb6c2d2f1e56ff87bf79460ee9da4",
+      "sourceHash": "241394116da297ed1fd0402aaa8e5d1c51305277f7cc3aaa321e3ae82fb368ab",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20270305-100000-inicio-tablero-completo",
         "scripts/verificar-documentacion-cambios.mjs",
@@ -3244,7 +3253,7 @@
         "supabase/tests/database/privilegios_anon_endurecidos.test.sql"
       ],
       "owner": "plataforma",
-      "commit": "da68ec33"
+      "commit": "528b92a99"
     },
     "docs/seguridad-tienda-compra-y-cuentas.md": {
       "title": "Revisión de seguridad · Tienda: compra y cuentas (MSF-176)",
@@ -3283,7 +3292,7 @@
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
       "pageHash": "de60a2a3a101456e6a11664d135239a16e5e38312018c7929c796e4cb3588f3b",
-      "sourceHash": "f776e3da7dbc11544e854b538796b326cebd62f869b0fa1083a687d6796235e7",
+      "sourceHash": "102cb422a04918f40b8f8ba812cb38879eb83ae933e5d7d4732b1d2dab139725",
       "sourceAt": "148c92907",
       "sources": [
         "specs/20261028-100000-service-seguimiento-y-reportes",
@@ -3324,7 +3333,7 @@
     "docs/service-cliente-reparaciones.md": {
       "title": "Service técnico · Reparaciones en la ficha del cliente (F-SVC-15, MSF-429)",
       "pageHash": "6ef3e9f8a356ee63a15622ae23174e9ec5d7099ca7f8f0dd30a48347cb95b225",
-      "sourceHash": "8c6c575c6c7a95bd7ff9e013861f4188d23ef6a3a29324b700058e09500e2dce",
+      "sourceHash": "6f998865f53ff19e62ed4638969affc367aeeb587de76a7c82ba4d62b385df2e",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261028-100000-service-cobro-y-avisos",
@@ -3348,7 +3357,7 @@
     "docs/service-etiqueta-qr.md": {
       "title": "Service técnico · Etiqueta con código QR del equipo",
       "pageHash": "85d90f368eb1a4e434bed29943c5f79b3df4fac81dc61dcf27676d1b27eb22fb",
-      "sourceHash": "20e3356633a4bc53b2645c936380034b719e0d31784f8e21e7f8c341b3c74676",
+      "sourceHash": "592a8fe7109c53dbd049e47e21e7c94c46ab72d236c44b48c4bba89dab6b7c2b",
       "sourceAt": "ff1c96d4",
       "sources": [
         "specs/20270323-100000-service-ideas-futuras-v2",
@@ -3382,7 +3391,7 @@
     "docs/service-impresion.md": {
       "title": "Service técnico · Impresión de orden de ingreso y remito de entrega",
       "pageHash": "e6901316e3ed11f8af5ce6c9dc0bc05400ad544ca0e22c5896309033c700d31f",
-      "sourceHash": "e2b9a4cc8fc5feef3aa01c6792cb0963e8712b23fe0378f56b55dceef703367e",
+      "sourceHash": "fda0b2d11c9b090f1b017145411f03f5394e9944f07edd130ed846dfca92a0f3",
       "sourceAt": "ecb1e082",
       "sources": [
         "specs/20261022-100000-service-listado-items-e-impresion"
@@ -3411,7 +3420,7 @@
     "docs/service-listado.md": {
       "title": "Service técnico · Listado de reparaciones con filtros por período (F-SVC-04)",
       "pageHash": "6e705a0139d49fd2c3c9462c26e6e79316658d8d935012e2004f7d68c8d5152b",
-      "sourceHash": "7b12ee6f7ae0d09e5b710773b351e3b534435e2d60295697dbfc201e3a93ee72",
+      "sourceHash": "a102fb583cba94f7d1ad6dad5aed19f9d020af68cf016de058367fbd97fd8743",
       "sourceAt": "775b35f0",
       "sources": [
         "specs/20261022-100000-service-listado-items-e-impresion",
@@ -3423,9 +3432,9 @@
     },
     "docs/service-reportes.md": {
       "title": "Service técnico · Reportes y exportación (F-SVC-23, MSF-168)",
-      "pageHash": "b7e09fb250f83a7fd2c06667376682d498eeb2960b970be578c8da2992ef808c",
-      "sourceHash": "9ec306efa075943aa94ac5dfba9df4e78e8b0dfd12f9bb103af73ddc7df01c67",
-      "sourceAt": "da68ec33",
+      "pageHash": "408e6c4099d59b40764e52dc8c1aa1528691fdfa8778679a2a7fd868535e92c9",
+      "sourceHash": "33beb4b207bcd1822413c7dc0a5689214bc170346ce26e3ba0fe710fbf7f7831",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261028-100000-service-seguimiento-y-reportes",
         "infra/superset/dashboards/service",
@@ -3439,7 +3448,7 @@
         "supabase/functions/emitir-acceso-reporte/handler.ts"
       ],
       "owner": "datos",
-      "commit": "da68ec33"
+      "commit": "528b92a99"
     },
     "docs/service-repuestos-devolucion.md": {
       "title": "Devolución de repuestos al quitar o anular (F-SVC-11)",
@@ -3459,7 +3468,7 @@
     "docs/service-repuestos-pendiente.md": {
       "title": "Repuesto pendiente de stock (F-SVC-12)",
       "pageHash": "5b4593c9957c425e3b1aded432a86f8de95e5d0c1393aa294b28bd707f982406",
-      "sourceHash": "b42c49d4f487e865406e07b981faf36143dcecf7d08ef36941532b7cba82bd90",
+      "sourceHash": "2f3b7108b3e354f94cb4cfdd4674547f498b937bb673ed8f7acafc28aee14752",
       "sourceAt": "07a6ae4a",
       "sources": [
         "specs/20261028-100000-service-repuestos-y-stock",
@@ -3479,7 +3488,7 @@
     "docs/service-repuestos-stock.md": {
       "title": "Service técnico · Repuestos que descuentan stock (F-SVC-10)",
       "pageHash": "096c4d04483189a9464b6228b5e51e7b419f73f7d979a32394d8432a4dd5dccf",
-      "sourceHash": "2eb428aa2278bf9d77c73bb3de74fae17417d955376da5475969b7195c53e853",
+      "sourceHash": "41389c4ccf16eef141d29c68b7412afe6f244679a4e66d39be747dd0cbaa7bc1",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261028-100000-service-repuestos-y-stock"
@@ -3518,16 +3527,16 @@
     },
     "docs/servidor-mcp.md": {
       "title": "Servidor MCP: credenciales, sesiones y revocación",
-      "pageHash": "885fac7c7bd36e75a915f8eee68201e9803133ad1b15925a77a6a95b18f1dea2",
-      "sourceHash": "7085f7b73a81039e97610ca800939e46e603d3fc854cd2c870b73820a6995341",
-      "sourceAt": "46c0e5de",
+      "pageHash": "48b877a3801bc58e52716d0530da8ecfb85888bb5934afa5ca594b84174d5c2b",
+      "sourceHash": "7a0f88b1b1e10b5838f8536db87930397e342e35374c1b84113a90f1a9bdd155",
+      "sourceAt": "528b92a99",
       "sources": [
         "packages/mcp-server/src/servidor.ts",
         "packages/mcp-server/src/autenticacion.ts",
         "packages/mcp-server/CONTRATO.md"
       ],
       "owner": "plataforma",
-      "commit": "46c0e5de"
+      "commit": "528b92a99"
     },
     "docs/simulacro-restauracion.md": {
       "title": "Simulacro de restauración (cierre de MSF-457)",
@@ -3542,9 +3551,9 @@
     },
     "docs/sistema-de-diseno.md": {
       "title": "Sistema de diseño — catálogo de componentes base (MSF-117)",
-      "pageHash": "74700eae3003cf71fd582220281b670d911e9275857f6912ed44677f9dcefcb2",
-      "sourceHash": "296ff6247ed7fba10ea885be52dedcb80204d500623df54ec0678c1bf405d154",
-      "sourceAt": "ecffa4fef",
+      "pageHash": "393cb76eec653a90f775dfdfe9f2efcf70f1a169d03a4e803ff0bd314496cc1a",
+      "sourceHash": "fc05819eb0f8dd9bdba886e89d026ccdb0314379b9a0025a4ee37abfee8b77ba",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261012-130000-sistema-de-diseno",
         "specs/20261017-150000-paridad-visual-prototipo",
@@ -3561,12 +3570,12 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "ecffa4fef"
+      "commit": "528b92a99"
     },
     "docs/skills.md": {
       "title": "Cómo usar las skills del proyecto",
       "pageHash": "928b21168eb7745c518fc9a170a04505cabb4b3e1cbee3e87b352edaf24abcbd",
-      "sourceHash": "22362af3f2bc812b8ec62f4dce0e1806bf961a1b49d9092392c70cfb576ddd30",
+      "sourceHash": "500ea3a63035f5ead493a0b478e7bc77417008b8417b9a55bf1265b5702a1e9d",
       "sourceAt": "e55825f7",
       "sources": [
         "skills-lock.json",
@@ -3583,7 +3592,7 @@
     "docs/solicitar-acceso.md": {
       "title": "Solicitar acceso desde la pantalla restringida (MSF-148 · F-ROL-05)",
       "pageHash": "8f7858b7ea0960869eea000a1ae001f398e23263ce6c5b0462e9fc017a401250",
-      "sourceHash": "fee1bf3019133ef0325777061003103ab9878dce8166554b3af1c49395ae1d3f",
+      "sourceHash": "6d333201692666185fc88f267a8896b7a216f104cfaf28879b53a66c92cd3402",
       "sourceAt": "e55825f7",
       "sources": [
         "specs/20261016-130000-perfil-y-permisos-avanzados",
@@ -3599,20 +3608,20 @@
     },
     "docs/stock-avisos-reposicion.md": {
       "title": "Stock · Avisos de reposición (F-STK-09)",
-      "pageHash": "454ac85b7b7515c3fed5e4ce44307e061038e9fea4d36e549aec5b44380c051d",
-      "sourceHash": "8c9e6d1bcf3c52e206ca6b944aa0c5cfd4d48747079bca35f4d0d74bcfc0530e",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "c64e162c50db0981bcbed8d3360a6f152e3b5ea10fc8e21692089ebbf3f45ee7",
+      "sourceHash": "5aeba6bab979c676d42ccf045cf19574d7db94ebc5459263f0b47854e39391f3",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "infra/kestra"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "528b92a99"
     },
     "docs/stock-carga-excel.md": {
       "title": "Stock · Carga inicial y masiva por planilla (F-STK-07, MSF-380)",
       "pageHash": "87f71aa2eb4aa557fefae1d8d2b9baf12e71b9f0ddf40a72258b092fafa14942",
-      "sourceHash": "800727e1f3b8a4043b0556fee66907c8eb2eace354c1ae49417d34cbc5443749",
+      "sourceHash": "47b009e6dba49282d11423165e07281c9c22cdfee207a711caadac5ba544bd30",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos"
@@ -3623,7 +3632,7 @@
     "docs/stock-depositos.md": {
       "title": "Stock · Depósitos y existencias por depósito (F-STK-14, MSF-316)",
       "pageHash": "29afd30829ab8d8741759a9122d6fda69e25f41c736abc070188c30c056a1104",
-      "sourceHash": "b274ef250e1bb463516821ca0fd5cdbce9e2caa169176bf1868fba86993439ee",
+      "sourceHash": "71fcf95c227b6f26188f3f8f8efb0df001530d62df61a9e62f15898732a5c2ef",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -3658,7 +3667,7 @@
     "docs/stock-exportacion.md": {
       "title": "Exportar stock y movimientos (F-STK-08, MSF-388)",
       "pageHash": "219415dabc5bb6b5c36f21a40ea421dd841aefa496983c215a65e22c98ee5f71",
-      "sourceHash": "800727e1f3b8a4043b0556fee66907c8eb2eace354c1ae49417d34cbc5443749",
+      "sourceHash": "47b009e6dba49282d11423165e07281c9c22cdfee207a711caadac5ba544bd30",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos"
@@ -3668,9 +3677,9 @@
     },
     "docs/stock-faltantes.md": {
       "title": "Stock · Faltantes con aviso de reposición (F-STK-17)",
-      "pageHash": "969160efa090a545f55da3541e9121f220d26da5346c01c65ddc350482f2dc7c",
-      "sourceHash": "536d36dcb8fade0fd494209f375eacf1e3a19ab7e31c3ab47c1c1a9158443a1d",
-      "sourceAt": "d5a3a9f55",
+      "pageHash": "c5d7d272dea551a2dd7f1c133e758d60bdaaa0f0f90c76403e9ee6410bca7858",
+      "sourceHash": "71c2afd28f4de2feba9be68d8b0c13014ad8e3b87c49e9798affc3a81d178c3d",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "infra/kestra/flows/avisos-faltantes.yml",
@@ -3683,12 +3692,12 @@
         "supabase/migrations/20261213100400_avisar_faltantes.sql"
       ],
       "owner": "tecnico",
-      "commit": "d5a3a9f55"
+      "commit": "528b92a99"
     },
     "docs/stock-lotes-e-inventario.md": {
       "title": "Stock · Lotes e inventario (épica MSF-131)",
       "pageHash": "ed36d88b896c3686efc76fda35fcb75e12a0ce4773606266ef48660c15ec761d",
-      "sourceHash": "cd4955a7e43f42c8cb410a99124374388c36523e3a7e2d3e8ad0e05a74dc36a2",
+      "sourceHash": "a110e4fad4dcac98e6aa1cdd69391fe1c0b3ef88e3d34d963b71899bd86ba67a",
       "sourceAt": "330af49f",
       "sources": [
         "specs/20261024-120000-stock-lotes-e-inventario"
@@ -3699,7 +3708,7 @@
     "docs/stock-lotes.md": {
       "title": "Stock · Carga en lote (F-STK-10, MSF-407)",
       "pageHash": "39d7d2d1bc5bb398bfbe6362bdbbba6837a991591eaa6af61e93563503596c59",
-      "sourceHash": "cd4955a7e43f42c8cb410a99124374388c36523e3a7e2d3e8ad0e05a74dc36a2",
+      "sourceHash": "a110e4fad4dcac98e6aa1cdd69391fe1c0b3ef88e3d34d963b71899bd86ba67a",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261024-120000-stock-lotes-e-inventario"
@@ -3709,9 +3718,9 @@
     },
     "docs/stock-mas-vendidos.md": {
       "title": "Stock · Reporte de productos más vendidos (F-STK-18)",
-      "pageHash": "4f4b710c42ade89dba408830230153ca12a4cb8ab1bc9156d3a675db6c517a82",
-      "sourceHash": "c25015f81adf1a545075df2ceaf094234c49d0a288bc9fff48594d84f8c7967e",
-      "sourceAt": "fbe6df5af",
+      "pageHash": "d881dbbceabc84d2f4436c4d810e953aecafbe19cea5a33065e26a1b2a186e2f",
+      "sourceHash": "157fcd67a12bdcd90249c7ad11c18c586c80d7b9af00d6e5dce9f170fff497ae",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "scripts/verificar-migraciones.mjs",
@@ -3721,12 +3730,12 @@
         "supabase/migrations/20270507260200_productos_mas_vendidos_resta_notas_credito.sql"
       ],
       "owner": "tecnico",
-      "commit": "fbe6df5af"
+      "commit": "528b92a99"
     },
     "docs/stock-reservas.md": {
       "title": "Stock · Reserva y descuento de productos a pedido (F-STK-16, MSF-337)",
       "pageHash": "bfad3854b026ac09980b3d4ce6d7a490ae88fc1432f043a5d7e7d74c5d5888a3",
-      "sourceHash": "e9664a61d30b13a86772516fcf1faf4508561a979f6dee212f3adddbfd0c9113",
+      "sourceHash": "8fe2d7388132588264ce4820f6a1379264cc6cc8f91a0d36d1ac456cd8a09fcd",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -3741,7 +3750,7 @@
     "docs/stock-toma-inventario.md": {
       "title": "Stock · Toma de inventario (F-STK-11, MSF-415)",
       "pageHash": "d1794fba8fc95adb522c18aa4cdb5a173d5c994684153deadd6e8c0213c98edf",
-      "sourceHash": "9d41c7932aaa171f95caabb81b71abfaff503985fb4344fe8aee053c3dd06fec",
+      "sourceHash": "dcf3bd902c5c0a29b432249c9c0800edfc3ffa8e2e0351f3d1c3e4990d96af3e",
       "sourceAt": "0c443b13",
       "sources": [
         "specs/20261024-120000-stock-lotes-e-inventario",
@@ -3755,7 +3764,7 @@
     "docs/stock-traslados.md": {
       "title": "Stock · Traslado entre depósitos (F-STK-15, MSF-353)",
       "pageHash": "84e58c6917588203996414e871fcdc31e1dcf8d8b9ba32b6a3736207c12362ab",
-      "sourceHash": "44f9cd7f0180d2dd602788964a2cca225becfe1bca232087f5b4af12b54a96d8",
+      "sourceHash": "8a92199c5806bfb20b4cd80658caf8ff57e45713e68ebbdac01c82150709734d",
       "sourceAt": "c7860a7c",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -3800,7 +3809,7 @@
     "docs/system-design/README.md": {
       "title": "System design · San Javucho / Mundo JC",
       "pageHash": "a03fc944ed5aabdf07e1de9308d896644496e95e67e2e0a4e94690dd12a7f1df",
-      "sourceHash": "9b5537314e3dddab925dc088ca9fd2a27f1712de8f6d8e9dbf740e77002f4380",
+      "sourceHash": "a2ffe7d7170d3a1eaa34a0dae4f9b5f16acb0b8eb94894b551722e362bb2a7f5",
       "sourceAt": "0850c1bd",
       "sources": [
         "specs"
@@ -3874,7 +3883,7 @@
     "docs/system-design/permisos.md": {
       "title": "Permisos y acceso",
       "pageHash": "abf87e4e38732525091af8f1f6488835a2d1945a8b1f7d5c6396ef785f0c77ef",
-      "sourceHash": "6966a039e35165eeae3940b6dd15d5725bcac581f541f411ce0ae9f5b5d22816",
+      "sourceHash": "6d3bbf2a74908f234557182c514487ce9b750ed571cc4aecf878a33c3e71be3b",
       "sourceAt": "e55825f7",
       "sources": [
         "supabase/migrations/20261016140100_roles_por_empresa.sql",
@@ -3888,19 +3897,19 @@
     },
     "docs/system-design/roadmap.md": {
       "title": "Roadmap",
-      "pageHash": "d3aef502857ec7a808690b60fd4203b5d36e3e604314257f5cf5fe0d9ae9e218",
-      "sourceHash": "1a6a0f1675f7ab86f4a95cdd8ebf0a99a4f0fcee5bad03ce2b0945e9f1f773a5",
-      "sourceAt": "0d9b0e67",
+      "pageHash": "af6e9264f6c3f12eb9dcf72a8bac0a8ef51e6e274da05f4121215bac2366df17",
+      "sourceHash": "f1084cdfdd6df565f4160395d34856a1ef07bb65cebd81a0e625e5ab3c7fbb1c",
+      "sourceAt": "72ebfc2d1",
       "sources": [
         "specs"
       ],
       "owner": "tecnico",
-      "commit": "0d9b0e67"
+      "commit": "72ebfc2d1"
     },
     "docs/system-design/stock.md": {
       "title": "Stock",
       "pageHash": "93fa9c1b8d20c8c146dca27b95c0e145982143268f5af8c072c52cbc1cc2d145",
-      "sourceHash": "66da43d58440fa65e7d2a05f0a47f6a48f1b1b1ed6cf6a65777a8fe404714dd2",
+      "sourceHash": "6f3c8aead95d888a1910dec3dd85474ce3fc4118d25b37ee812613a735210692",
       "sourceAt": "da68ec33",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -4901,9 +4910,9 @@
     },
     "docs/tecnico/notificaciones-ayuda-y-exportacion-total.md": {
       "title": "Notificaciones, ayuda y exportación total (MSF-224)",
-      "pageHash": "173f47bf14b42262bb75acc743cee80e3e229c2edc7f11656f4a7065e3af8033",
-      "sourceHash": "d2b0851abcf26359a4f557e8e05f5027f43ea79383bc1cc5d36abdf008f96bff",
-      "sourceAt": "b50cda2d5",
+      "pageHash": "e3baa8d895f35a5c508393f062edc9f345114f0d89c210032e8aac345154331f",
+      "sourceHash": "d39febbb5e83ca2ae251a21ac816e3732a4ff745b56625c3b820bd531d132abe",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "apps/web/e2e/notificaciones.e2e.ts",
@@ -4938,13 +4947,13 @@
         "supabase/tests/database/notificaciones_panel.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "b50cda2d5"
+      "commit": "528b92a99"
     },
     "docs/tecnico/onboarding.md": {
       "title": "Onboarding técnico",
-      "pageHash": "275f4c1ee635901f8481e9b52db991a023ce815a411f4a35c4c5e02b8a7ecd65",
-      "sourceHash": "1f60bea15cadda354f7ddd5101088e489ee10eaae881ead39effc1d444b3129b",
-      "sourceAt": "e55825f7",
+      "pageHash": "cc63cd8e902ca2372f035a9b826a63dfaaafa54740beeb94a76a0cc32698d7b9",
+      "sourceHash": "dfb19b719519fc499edb93e353ba99b4a6c163c126c9a9bf366e573a00edf1d7",
+      "sourceAt": "528b92a99",
       "sources": [
         "package.json",
         "apps/web/package.json",
@@ -4956,7 +4965,7 @@
         "scripts/armar-video-evidencia.mjs"
       ],
       "owner": "tecnico",
-      "commit": "e55825f7"
+      "commit": "528b92a99"
     },
     "docs/tecnico/operacion-copias-y-documentacion.md": {
       "title": "Operación, copias y documentación (MSF-457) · técnico",
@@ -4981,9 +4990,9 @@
     },
     "docs/tecnico/operacion.md": {
       "title": "Operación",
-      "pageHash": "0ef3b67e2afaea544cb75cad6e2d5e5c8e557f9175dff2975d8a710d0465c2ae",
-      "sourceHash": "c8ff17cd88db7dc91f18d508b9c04a00ab6ddd06dea92a64f5c404f749968e7c",
-      "sourceAt": "6f3f4dc53",
+      "pageHash": "bb64270b39f56109329e56ae7302ab69d000624504877e4f4217d08dbe7f2f18",
+      "sourceHash": "e92377604e36a9c3ed38a6fd6341636cf1a932a33a2226958ab354b3f812d3d5",
+      "sourceAt": "528b92a99",
       "sources": [
         ".github/workflows/validate.yml",
         ".github/workflows/quality.yml",
@@ -4997,13 +5006,13 @@
         "scripts/auditar-duplicados-tracker.mjs"
       ],
       "owner": "operacion",
-      "commit": "6f3f4dc53"
+      "commit": "528b92a99"
     },
     "docs/tecnico/organizaciones-nuevas.md": {
       "title": "Organizaciones nuevas: alta, contrato y pruebas (MSF-162)",
-      "pageHash": "744555bdddb36d6606f2151adf7cff36cbd436ce7485c7f1411df9bdecbc3e27",
-      "sourceHash": "ae90960764c0a8d6de0b337ef3895fb77f47ddc851be09538d55ec9256db14d3",
-      "sourceAt": "f47ad9b72",
+      "pageHash": "1e2882f7a5965aaaf6790d8f79dc56b2a98db59ec96acd3b81bc4ff0b97f2eda",
+      "sourceHash": "7fae499afca175839dedd9a275ae347477c551d208daf52bb3977a7408b3eec7",
+      "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/organizaciones",
         "apps/web/src/App.tsx",
@@ -5013,13 +5022,13 @@
         "specs/20261016-130000-organizaciones-nuevas"
       ],
       "owner": "tecnico",
-      "commit": "f47ad9b72"
+      "commit": "528b92a99"
     },
     "docs/tecnico/perfil-y-permisos.md": {
       "title": "Perfil y permisos avanzados (MSF-148)",
-      "pageHash": "3267acbe024c53261a886af733a776c62ade9d16365c2f53492377fef09d3c01",
-      "sourceHash": "9cada90886ae5f74039199589337e13888b50eb5424c436019c7381f81afa53f",
-      "sourceAt": "2cec5c74e",
+      "pageHash": "6cf9e72833646a9403a0266beda74a3a52cea78d8b564b4984f2f2c5decc8fde",
+      "sourceHash": "b64bd88ed5c7b5046d1c18989ca600aa70634b7de96e9ecf5d281e466e2737c2",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261016-130000-perfil-y-permisos-avanzados",
         "apps/web/src/pages/cuenta/perfil.tsx",
@@ -5037,7 +5046,7 @@
         "scripts/verificar-salida-correo.mjs"
       ],
       "owner": "tecnico",
-      "commit": "2cec5c74e"
+      "commit": "528b92a99"
     },
     "docs/tecnico/permisos-por-empresa.md": {
       "title": "Permisos por empresa: construcción interna (MSF-121)",
@@ -5073,7 +5082,7 @@
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
       "pageHash": "42ff5de08397a476f83aadb5c769c747f8cad5f0dc22986d942db45c10fff975",
-      "sourceHash": "0b77cf31f901581df0255df85677a6824ae2cdd70a10b72eef2f57161e67f90f",
+      "sourceHash": "01329ae25d5dedc5c382846d4489c060199b45796d84ab71fd60d2751937fb8e",
       "sourceAt": "2b9c406be",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
@@ -5205,7 +5214,7 @@
     "docs/tecnico/ranking-avanzado-de-clientes.md": {
       "title": "Ranking avanzado de clientes: RPC y pantallas (MSF-171)",
       "pageHash": "d530cb6599a1a70ee3917a48d0903907468449cc1194337fd0dcf99ba70c27e9",
-      "sourceHash": "40fd745eaa9b19fa68f40d52c244ad8c6b19712494ab0d53e781ddc7694ce67f",
+      "sourceHash": "bc9acada17fdff386ae524643c178f4498d2fd64505d9fef6248c7916fa9eeba",
       "sourceAt": "63051148",
       "sources": [
         "specs/20261028-100000-ranking-avanzado-de-clientes",
@@ -5230,7 +5239,7 @@
     "docs/tecnico/ranking-de-clientes.md": {
       "title": "Ranking de clientes: contrato, RPC y pantallas (MSF-126)",
       "pageHash": "f6dad6a76bd19606b6ed82ecea14ed2a66533a8188f5f05cd7a88d4924dc8817",
-      "sourceHash": "1f20cd7af5bb09aea927846025fc9bfb379635a1cb140ffcb975f9abdf052a78",
+      "sourceHash": "cf52b8442cf6514d3888259e94d1bced1a65664538aa3ed8a269282004004616",
       "sourceAt": "63051148",
       "sources": [
         "specs/20261018-100000-ranking-de-clientes",
@@ -5251,7 +5260,7 @@
     "docs/tecnico/rentabilidad.md": {
       "title": "Rentabilidad: datos, RPC y tableros (MSF-120, MSF-127, MSF-192)",
       "pageHash": "782f209f25e12ab483e0706e9c779fc0df2a9ff2387f656293f0cc0b1c201f8f",
-      "sourceHash": "46c813816e59c9f9e9470879d08928bb1041a4437263dc5b5b0c2e9c17f7ea53",
+      "sourceHash": "b547e43441f4d5074c31205428de3e6d4e5d52a267171777ced3bc956f56d5a4",
       "sourceAt": "056192c57",
       "sources": [
         "apps/web/e2e/rentabilidad-real-reportes-roles.e2e.ts",
@@ -5309,7 +5318,7 @@
     "docs/tecnico/reportes-inventario.md": {
       "title": "Reportes de inventario y exportación (técnico, MSF-140)",
       "pageHash": "e8b8b6d638bad796486811fa453b76b21cc5aed6bef63a996aefa0a8f7953fae",
-      "sourceHash": "0b661ddd1366824a65270f482970c75e5ec9e017173d6b93539a034da2fde5c5",
+      "sourceHash": "6bc7216d1672f8af44e8522f057bc005cc8c3a61b45ac8a09ec0c08a575223d3",
       "sourceAt": "408da936",
       "sources": [
         "specs/20270201-100000-reportes-de-inventario-y-exportacion",
@@ -5400,7 +5409,7 @@
     "docs/tecnico/runbooks/supabase-caido.md": {
       "title": "Supabase caído",
       "pageHash": "081f07e748d4be9be9a95791ca104c73ce6fc5ff3104974e23665ba5ffd678bf",
-      "sourceHash": "ba7f72d811d058eb288cbdf6ad04870e5a4d7c44b0db0c5212289d55263cfa9c",
+      "sourceHash": "ef90fd75193b025445a28668e9f8a23ddf44be43d5fee31a13a57862bf8c692e",
       "sourceAt": "6776fb4d3",
       "sources": [
         ".github/workflows",
@@ -5412,7 +5421,7 @@
     "docs/tecnico/sandbox.md": {
       "title": "Sandbox de onboarding",
       "pageHash": "5d36a3650483411203e3043af0b13b7b144199e0b1ef5fb042effffd7fb80c41",
-      "sourceHash": "df5c24739b21065c10744e438ec5eac425a095e0144a28f05f42339e12c17672",
+      "sourceHash": "cac265932d0e40cea4be564a15818af88750215ca46c7166913857a94a7d9b3c",
       "sourceAt": "cf4dbac2c",
       "sources": [
         "supabase/seed.sql",
@@ -5506,7 +5515,7 @@
     "docs/tecnico/service-comisiones.md": {
       "title": "Service técnico · Comisiones de técnicos (MSF-187, MSF-953, MSF-954, MSF-957)",
       "pageHash": "f0805a43cfb815f3eacade953f5d08191d4fc489ed3b2ca91fd61820a13a8372",
-      "sourceHash": "e6ae66ad37fe2bc9761690ac5da834a4e88f44ce649c15753062109a44151378",
+      "sourceHash": "fee232f6e0f6196d99ea292fa1ebc853621a6f40679f599d4c7f19fe655699b0",
       "sourceAt": "10f3ad9f7",
       "sources": [
         "supabase/migrations/20270515000000_acciones_ver_comisiones.sql",
@@ -5658,9 +5667,9 @@
     },
     "docs/tecnico/stock-carga-exportacion-y-avisos.md": {
       "title": "Stock · carga inicial, exportación y avisos (MSF-368)",
-      "pageHash": "f3dc0454ec3db837f22f8e296e251b134b863d512b5c569313f7ac4e20880c62",
-      "sourceHash": "ad68b0be3cf0ef803107971f9d670498ba508dbe6f8c672c58baf11c6250f16d",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "350f0964781f04dfa664e245cca73786f46c83c98cdb137909ceafec90eca78f",
+      "sourceHash": "b4f71145df5456a7308e7a8823a4b328dbadec9708f8bb9d695c4dbae24970e3",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "supabase/migrations/20261212140000_stock_avisos_reposicion.sql",
@@ -5690,12 +5699,12 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "07a6ae4a"
+      "commit": "528b92a99"
     },
     "docs/tecnico/stock-depositos-y-reservas.md": {
       "title": "Stock · depósitos, traslados y reservas (MSF-292)",
       "pageHash": "4fcc2f1a7ec1d8fe1ca47d5ad96feaaa2acdb00ae41fd279e09a769075852367",
-      "sourceHash": "48798a90024f10314b5d1a86ef25107b71044acaeb626609e28485456844653e",
+      "sourceHash": "758a754bfe464e15536875a78f4bd303c01a94597b73df4ad6f024cb19fc3a52",
       "sourceAt": "07a6ae4a",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -5751,7 +5760,7 @@
     "docs/tecnico/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas: cola de eventos y Realtime (MSF-231)",
       "pageHash": "4f2223075affbbe925b280f6467999d3ef83d5b4eae3f0b330cdf87a075b8474",
-      "sourceHash": "cdbc8db68f8c662ec511becc3ae873d845619c4bebad7bfe4ae7310c69ce385b",
+      "sourceHash": "b38f0b514d2cb2e2a2884b75db5409982eba6d601b82146b7a8509f499366e7a",
       "sourceAt": "408da936",
       "sources": [
         "specs/20261018-180000-stock-unico-y-alertas",
@@ -6029,9 +6038,9 @@
     },
     "docs/tecnico/tienda-seo-legal-y-estados.md": {
       "title": "Tienda online: estados, relacionados, SEO y legal (MSF-149)",
-      "pageHash": "2c10481d5d21736c9b23cf6f573e975520d2959763f033fe60f52a586fb730df",
-      "sourceHash": "3a5bafc1db1fff4fee349965b588cf7754454b262cf244c81ede65d4edde7ce5",
-      "sourceAt": "9e48aa646",
+      "pageHash": "d766867bf301d6ec1741ef0f0c659cb71998d7f350739dc314b88438a5af26ad",
+      "sourceHash": "0d0755fba0a8cb4188b2bcb83a53f3ebde089112c44e9050c80118ee1706d975",
+      "sourceAt": "528b92a99",
       "sources": [
         "openapi",
         "specs/20270125-100000-tienda-seo-legal-y-estados",
@@ -6076,7 +6085,7 @@
         "supabase/migrations/20270217400100_sitemap_tope_parametrizable_y_paginas.sql"
       ],
       "owner": "tecnico",
-      "commit": "9e48aa646"
+      "commit": "528b92a99"
     },
     "docs/tecnico/tienda-whatsapp-y-contacto.md": {
       "title": "Tienda pública: WhatsApp y contacto (MSF-212)",
@@ -6137,9 +6146,9 @@
     },
     "docs/tecnico/ventas-avisos-de-faltantes.md": {
       "title": "Ventas · avisos de faltantes (técnico, MSF-161)",
-      "pageHash": "e895522b5287e04ee10cf9eb33a15dcb19d00aaa3a3f6bd99933333ff5330701",
-      "sourceHash": "77669bdb742f03b3fa52f894168be3cb683ac1d0bd68e0df45de59cb455418f7",
-      "sourceAt": "5ac918aa",
+      "pageHash": "9392987d255047fb228dbe2a2d17b5949265795a586cecd30111b736336d6f96",
+      "sourceHash": "db8f50508a76e7055082b029c7a4cf1d9c33948248d1b2eebd9fb4d7fe06fd82",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261110-100000-ventas-avisos-de-faltantes",
         "infra/kestra/flows/avisos-faltantes.yml",
@@ -6155,7 +6164,7 @@
         "apps/web/src/hooks/useListarFaltantes.ts"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa"
+      "commit": "528b92a99"
     },
     "docs/tecnico/ventas-catalogos.md": {
       "title": "Ventas · catálogos de cobro y envío (técnico, MSF-139)",
@@ -6193,7 +6202,7 @@
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
       "pageHash": "55ec0299b051fc090f53e98f4da8e094ea4080a950ac5443813f668329433d84",
-      "sourceHash": "81c0cc0f021b68d2788a28feab29833029990411b1708fd9123b29664499bad0",
+      "sourceHash": "203421207434bc6f09f9460e44bfcc21e7ad71e23896683c825be53ab17ac06d",
       "sourceAt": "5ac918aa",
       "sources": [
         "specs/20261027-100000-ventas-mejoras"
@@ -6235,9 +6244,9 @@
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",
-      "pageHash": "c1c1df3a5032e93ea35b62f279265940360148a638d1cbf8f44afbcb950b44ae",
+      "pageHash": "97841ae97aea59b34cd1e978f92533e6061746fdc8f72b0e0c803e9236efae3e",
       "sourceHash": "b37ee9058b41f81aab4e06e99782d4412190c5b7808094a680346c5218a5c9d2",
-      "sourceAt": "c0cd3f989",
+      "sourceAt": "3f42397c6",
       "sources": [
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",
@@ -6261,7 +6270,7 @@
         "supabase/migrations/20270201200103_lineas_descuento.sql"
       ],
       "owner": "tecnico",
-      "commit": "c0cd3f989"
+      "commit": "3f42397c6"
     },
     "docs/tecnico/ventas-despacho-y-faltantes.md": {
       "title": "Ventas · despacho y faltantes (técnico, MSF-135)",
@@ -6302,9 +6311,9 @@
     },
     "docs/tecnico/ventas-historial-consulta.md": {
       "title": "Ventas · historial de consulta (técnico, MSF-275)",
-      "pageHash": "abe252c72d75be78b70797fe247d4af7f7eae1316bc06085130dc38957e8df86",
-      "sourceHash": "d306f180a55808d22f2208af8547c3c2e1fa3163486144e9545a4fa1d7036ab9",
-      "sourceAt": "5ac918aa",
+      "pageHash": "69b52dbb8603344871ca5592cb2995ab0c09b1b5e7d28218c66b5c3160b3951d",
+      "sourceHash": "7b39a5c53bfaa890d2bc59984985cf03a5a20e472e0405bc945141aafa85822c",
+      "sourceAt": "528b92a99",
       "sources": [
         "workers/historial-importador",
         "infra/kestra/flows/historial-importador.yml",
@@ -6329,12 +6338,12 @@
         "supabase/migrations/20261022110201_historial_listar_cotizaciones.sql"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa"
+      "commit": "528b92a99"
     },
     "docs/tecnico/ventas-impresion.md": {
       "title": "Ventas impresión: datos, worker y flujos (MSF-213)",
       "pageHash": "db8680663c3afa2b113b1d4e2289358ce1d8751cf89650c8c5311590c2062d69",
-      "sourceHash": "841551fb57a8f806e457f2b052809ab4ee730a93ae60a3575da5d5a015d77207",
+      "sourceHash": "26a1cc95a141ccc4a6780457c55ae80ebcda2abb951ef62601fd40c0e62d26b8",
       "sourceAt": "5ac918aa",
       "sources": [
         "specs/20261024-100000-ventas-impresion",
@@ -6359,9 +6368,9 @@
     },
     "docs/tecnico/ventas-listado-estados-y-anulacion.md": {
       "title": "Ventas · listado, estados y anulación (técnico, MSF-177)",
-      "pageHash": "94b951ec744a5538389c44b116de83740cf97113130e6ee85923ee7d1a74121b",
+      "pageHash": "ebcdca9555f771c54976f419a6bd00b5fe9435e25747342374b9e485b7e3347d",
       "sourceHash": "a01f46c9fe796fdfb7f8195d8964f4d7499f98397e5dc4c75717279db5a7ee22",
-      "sourceAt": "4a4fbf166",
+      "sourceAt": "931ec1430",
       "sources": [
         "specs/20261024-130000-ventas-listado-estados-y-anulacion",
         "supabase/migrations/20261212120000_anulacion_nota_credito_base.sql",
@@ -6375,7 +6384,7 @@
         "apps/web/src/pages/ventas/comprobante.tsx"
       ],
       "owner": "tecnico",
-      "commit": "4a4fbf166"
+      "commit": "931ec1430"
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
@@ -6426,7 +6435,7 @@
     "docs/tecnico/ventas-precios-especiales.md": {
       "title": "Ventas · precios especiales por cliente (técnico, MSF-193)",
       "pageHash": "6627f1dd337351d2daab60ca28a875ed695bcd0c8edb70ccea484b6724b6730a",
-      "sourceHash": "9c72f446d0b153ab542594cd3c5ad2fbe668a385a18b7d7a4ea6c26b9c756dc7",
+      "sourceHash": "a53a007c52a2231935ee3019f0f8ea5c69603d1acfa1128212589a4049b3f219",
       "sourceAt": "5ac918aa",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
@@ -6468,7 +6477,7 @@
     "docs/tecnico/ventas-rma-devoluciones.md": {
       "title": "Ventas · devoluciones (RMA), técnico (MSF-178)",
       "pageHash": "00de5fe5f73c38097d80e1e4112e3082ff8f9b53049eacb8a9133ce655dc438b",
-      "sourceHash": "3b26af8b2f541ee59d44521f1e8529f4cf428458f13f9fcbe72626b4eff3aaed",
+      "sourceHash": "17151ffe28ca77ca5ecfbba574e1467bdca3cd326cc3e86d4be4c5bf8df1e2ec",
       "sourceAt": "5ac918aa",
       "sources": [
         "specs/20261027-100000-ventas-rma-devoluciones",
@@ -6609,7 +6618,7 @@
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",
       "pageHash": "fd51efca206ae5956526ad206ef222fc56b1555e594b03f43d48d8ef1e48af33",
-      "sourceHash": "823cc9a514465cc2b41abe3fb916ade15b4038785f7f582eeaf80e5a2867eda7",
+      "sourceHash": "c8efd45fec905550ba78b2dfefb0d208c5445b734590fd49e55c951147ec3ccf",
       "sourceAt": "144afdf55",
       "sources": [
         "specs/20261022-084830-tienda-dominio-e-identidad",
@@ -6627,7 +6636,7 @@
     "docs/usuarios-y-empresas.md": {
       "title": "Usuarios y empresas (F-ROL-07)",
       "pageHash": "64a79d9b225bd2a7a79f549de550f8ac7479e5db2a4ab828ad99435d53fd7466",
-      "sourceHash": "b4d4d9fe6d2dc6db2316215622a6b532b509a2e47065cbd32b811d7882243f2f",
+      "sourceHash": "77eec58051ee81e29ded044e390fc46c62aa6dc9d399847aac80dc0c36e5794e",
       "sourceAt": "46f833ec2",
       "sources": [
         "specs/20261016-140000-permisos-por-empresa",
@@ -6718,7 +6727,7 @@
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",
       "pageHash": "e283a560e8ef65821704ecbfa0a33bd6218490b0174a11dda68e1b3198be0864",
-      "sourceHash": "417af46804ced26e36e6bfb82b229d5e09c5f05db248806ebd54a75218d8d319",
+      "sourceHash": "2e303452f05eb5bba26fae6e50a39079443d2d1b1ecf48874ac65f78bec6c0ff",
       "sourceAt": "722df3204",
       "sources": [
         "specs/20261024-130000-ventas-despacho-y-faltantes",
@@ -6777,9 +6786,9 @@
     },
     "docs/ventas-impresion.md": {
       "title": "Ventas: impresión de factura, remito y presupuesto (F-VTA-19 / MSF-230, F-VTA-21, F-VTA-20)",
-      "pageHash": "5853fdaa192f29f3ab95c5a51e655eaa24b92268b875d6407dbaf5cfddcb2ca1",
-      "sourceHash": "18a41d8a2f5c7d2d9596e28922694f6988eb7d8a555f8134f38547246be7aa1a",
-      "sourceAt": "75517ced4",
+      "pageHash": "429fb53150821c78531660ae434ef0cc5a10f30acf1e40547876f12b749e0224",
+      "sourceHash": "9700f9ff06e96562a2c34129d08afe1d8428af334656e5b57e5292593d9fb69a",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-100000-ventas-impresion",
         "workers/comprobantes-pdf",
@@ -6794,13 +6803,13 @@
         "supabase/migrations/20261211120300_documento_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "75517ced4"
+      "commit": "528b92a99"
     },
     "docs/ventas-listado-comprobantes.md": {
       "title": "Ventas · Listado de comprobantes y exportación",
-      "pageHash": "e1637b6269e441fd8505467b84e852ef8f6576c673558dbca3d4c8da3260aff5",
-      "sourceHash": "8240ba164dc2602b3e72783a5ba4986ece36b0c93a00a2bdab62737c92ef50ef",
-      "sourceAt": "4a4fbf166",
+      "pageHash": "428e1751f2370bc322eb714131fd26f4fbccb30a8006415ae5b8dc659096d57e",
+      "sourceHash": "9946e8a11318099a1c3377ad694334ca5cc23b99597b56fbddd8413929e674b6",
+      "sourceAt": "528b92a99",
       "sources": [
         "infra/kestra/flows/exportar-comprobantes.yml",
         "workers/exportar-comprobantes",
@@ -6812,13 +6821,13 @@
         "supabase/migrations/20270507140100_exportacion_comprobantes_filtro_origen.sql"
       ],
       "owner": "tecnico",
-      "commit": "4a4fbf166"
+      "commit": "528b92a99"
     },
     "docs/ventas-listado-estados.md": {
       "title": "Ventas · Listado, estados y anulación (épica MSF-177)",
-      "pageHash": "318b8fb515a5339bdbbb6aae63bdaeb60ea8da5562dd2df6ec097353c7f49725",
-      "sourceHash": "e8620358958451d1fbae189c3770aab96d5b573b12966e01746233a807bb6510",
-      "sourceAt": "6bf5ad85c",
+      "pageHash": "b088d54aa6d3f2d938ae9e0308915a28c13dc1f882edba70cfd571b36c15a106",
+      "sourceHash": "a0c94d8b606a25a8438a6c76b3ad990cf38440c2d00a95709e4ba92510e06024",
+      "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-130000-ventas-listado-estados-y-anulacion",
         "infra/kestra/flows/exportar-comprobantes.yml",
@@ -6828,12 +6837,12 @@
         "supabase/migrations/20270507180000_anular_comprobante_rechaza_entregada_y_con_cobros.sql"
       ],
       "owner": "tecnico",
-      "commit": "6bf5ad85c"
+      "commit": "528b92a99"
     },
     "docs/ventas-mostrador.md": {
       "title": "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)",
       "pageHash": "41de3124a29e6f5b5f0586ae6c80c33d167e632bf99f1cabf5108ceaa821d78b",
-      "sourceHash": "f104b7a9a5e784168c60f01ecac469966bfa1fdc12d190867402c655fa4ee562",
+      "sourceHash": "bd925b43f438f1c15a7fa1e9760c8140fba3d7ab502da800b96e23102c4a3c64",
       "sourceAt": "48b70df5",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
@@ -6909,7 +6918,7 @@
     "docs/verificacion-salida-correo.md": {
       "title": "Verificación de salida del correo (MSF-532)",
       "pageHash": "ddca139c67214e701b91e6f28398f84615f9c0050ecfa41c39bc69b06df9967f",
-      "sourceHash": "14ad95eacdf1ab116b3be41c89306ac230c59f14d97d0c528cf18b5a22201ec7",
+      "sourceHash": "9ad48d67028c69123d5cb469d95b87fd91e31694906a5367b62570871136a7f2",
       "sourceAt": "6126ed8a5",
       "sources": [
         "specs/20261016-130000-perfil-y-permisos-avanzados",

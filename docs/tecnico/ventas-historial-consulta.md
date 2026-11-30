@@ -46,6 +46,7 @@ de cotizaciones históricas del dólar (**F-VTA-39**, MSF-322). La vista de prod
   ser una pantalla transitoria de migración): se llega desde el botón **Ver ejecuciones** de la pantalla de
   ejecuciones. La pantalla además exige `private.puede_escribir()`: sin ese permiso muestra «Solo un
   administrador con una organización activa puede importar el historial».
+  La pantalla ofrece **«Descargar plantilla CSV»** del tipo elegido: un CSV con solo los encabezados que reconoce el importador (`ENCABEZADOS_PLANTILLA_HISTORIAL` en `lib/historial.ts`, que un test compara con `CAMPOS` de `workers/historial-importador/src/campos.ts`). Las cotizaciones se muestran con el formato de `lib/cotizacion.ts` y los importes con `formatearImporte`.
 - Archivos: `apps/web/src/pages/historial/list.tsx` (pestañas Ventas/Cobros y estructura),
   `apps/web/src/pages/historial/CotizacionesTab.tsx` (pestaña de cotizaciones),
   `apps/web/src/pages/historial/importar.tsx` (importación),
@@ -185,14 +186,14 @@ El detalle completo de la importación queda en `/ejecuciones/<id>`.
   `src/validar.ts` (validación todo-o-nada), `src/infra.ts` (puertos: Supabase y Postgres). Entrada:
   `ORGANIZACION_ID`, `EJECUCION_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `PG*` del servidor. **Códigos
   de salida**: `0` éxito, `78` no reintentable (validación, ejecución cerrada, configuración), `1` falla técnica
-  (la reintenta el flow).
+  (la reintenta el flow). El pool de Postgres del worker tiene topes configurables por entorno (`WORKER_PG_STATEMENT_TIMEOUT_MS`, `WORKER_PG_CONNECT_TIMEOUT_MS`, `WORKER_PG_IDLE_TIMEOUT_MS`; ver `workers/CONTRATO.md`).
 - **Flow** `infra/kestra/flows/historial-importador.yml` (namespace `producto.ventas`): un `Schedule` cada dos
   minutos reclama la outbox con `private.reclamar_despachos_capacidad('importar-historial-', 5, 3600)`, resuelve
   el servidor de la organización con `private.datos_despacho_conexion` y lanza el worker por SSH con Docker
   (`--read-only`, `--cap-drop=ALL`, red de egress `worker-egress-historial-ventas`, CPU/memoria acotados). La orden
   se resuelve con `private.resolver_despacho_ejecucion` (`confirmar`, `liberar` o `agotar`). Un código `78` se
   agota en el primer intento: reintentar repetiría la validación sobre una planilla que no va a cambiar. Una
-  falla técnica libera la orden y se reintenta hasta 3 reclamos. El flow corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), pone `timeout` a sus consultas, lanza el contenedor con `--init` y `--pids-limit` y, si falla, avisa al soporte con el subflow `aviso-fallo-flujo`.
+  falla técnica libera la orden y se reintenta hasta 3 reclamos. El flow corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), no reproduce las corridas perdidas tras una caída de Kestra (`recoverMissedSchedules: NONE`), pone `timeout` a sus consultas, lanza el contenedor con `--init` y `--pids-limit` y, si falla, avisa al soporte con el subflow `aviso-fallo-flujo`.
 
 ### Flujo de una importación
 

@@ -220,7 +220,7 @@ estado no válido, «no existe» y conflicto de edición (el código de cada fun
 
 ### Nota de crédito (FR-043, FR-044, FR-047)
 
-- Solo sobre una **`factura` confirmada y no anulada** (borrador, anulada, presupuesto o nota: `55000`/`22023`).
+- Solo sobre una **`factura` confirmada y no anulada** (borrador, anulada, presupuesto o nota: se rechaza; códigos en [errores-negocio-postgrest.md](../errores-negocio-postgrest.md)).
 - **No excede lo acreditable**: por línea en «Devolución de productos» (cantidad facturada − devuelta en notas
   previas) y por importe en los otros dos (total sin IVA y con IVA de la factura − notas previas). Se admiten
   notas **parciales**; el error `P0001` dice cuánto queda por acreditar.

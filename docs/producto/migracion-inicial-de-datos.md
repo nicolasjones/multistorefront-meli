@@ -35,7 +35,7 @@ Menú lateral **Administración → Migración de datos**. Abre la importación 
 
 | Datos | Qué trae | Qué hace falta en el archivo |
 |---|---|---|
-| **Clientes** | La base de clientes. Si ya los cargaste, se actualizan sin duplicarse. | Obligatorios: **Identificador del panel actual** y **Nombre o razón social**. También: DNI / CUIT, Tipo de cliente, Correo, Teléfono, Celular, Dirección, CP, Localidad, Provincia, Expreso preferido, Condición de IVA. |
+| **Clientes** | La base de clientes. Si ya los cargaste, se actualizan sin duplicarse. | Obligatorios: **Identificador del panel actual** y **Nombre o razón social**. También: DNI / CUIT, Tipo de cliente, Correo, Teléfono, Celular, Dirección, CP, Localidad, Provincia, Expreso preferido, **Acepta correo** (sí / no; vacío = sin aceptación: no cambia el dato de un cliente existente y un cliente nuevo queda en «no»), Condición de IVA. |
 | **Proveedores** | Los proveedores, sin duplicar. | Obligatorios: **Identificador del panel actual**, **Razón social** y **CUIT**. También: Persona de contacto, Correo, Teléfono, Dirección, Observaciones. |
 | **Vínculos proveedor ↔ producto** | Qué proveedor tiene cada producto del catálogo. Cargá antes los proveedores y el catálogo. | Obligatorios: **SKU del producto** e **Identificador del proveedor en el panel actual**. Opcional: **Código del proveedor**. |
 | **Ingresos anteriores** | El historial de ingresos de mercadería del sistema anterior. Queda solo para consultar y **no modifica el stock**. | Obligatorios: **Identificador del panel actual**, **Fecha**, **Producto** y **Cantidad**. También: Proveedor, Operador. |

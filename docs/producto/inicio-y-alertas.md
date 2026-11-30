@@ -41,6 +41,8 @@ El tablero aparece debajo de las alertas. Es un resumen del negocio que podés f
 
 Solo se muestra si tu rol tiene al menos una de estas secciones: **Ventas**, **Stock** o **Actividad**. Cada bloque se muestra por separado: si no tenés Ventas no ves las cifras de ventas, si no tenés Stock no ves el stock ni el listado de movimientos, y si solo tenés Actividad ves únicamente la actividad reciente.
 
+Arriba a la derecha del tablero hay un interruptor **Modo oscuro**: cambia los colores solo del contenido de Inicio (el resto del panel sigue claro). Se recuerda en este navegador; si el navegador no permite guardarlo (por ejemplo, en una ventana privada), Inicio arranca en claro y funciona igual.
+
 ### Los filtros
 
 Arriba del tablero hay tres filtros. Todos se aplican a la vez a todo lo que está debajo.
@@ -118,6 +120,8 @@ Una fila por tienda con la cantidad de **unidades vendidas** en el período y un
 ### Salidas por depósito
 
 Una fila por depósito con las **unidades que salieron** en el período y el **stock actual** de ese depósito. Si elegiste un depósito en el filtro, aparece solo ese.
+
+«Resumen por tienda» y «Salidas por depósito» se cargan por separado: cada una tiene su propio estado de carga, su error y su **Reintentar**; si falla una, la otra sigue visible.
 
 ### Actividad reciente
 
@@ -202,6 +206,8 @@ La tarjeta **Qué hacer hoy** ocupa todo el ancho de Inicio y lista lo que está
 | Consultas sin atender | Hay consultas nuevas que nadie tomó. | Consultas |
 | Dólar sin cargar | Hoy todavía no se confirmó la cotización del dólar. | Cotización del dólar |
 | Margen negativo | Hay productos que se venden con margen negativo. Aparece solo si Rentabilidad está disponible en tu sistema. | Rentabilidad |
+| Cobros pendientes | Hay facturas confirmadas con saldo por cobrar (el total menos los cobros y las notas de crédito). Se ve con acceso de lectura a Ventas. | Comprobantes de Ventas |
+| Faltantes | Hay faltantes con aviso de reposición pendiente o enviado y todavía abiertos. Se ve con acceso de lectura a Stock. | Faltantes de Stock |
 
 - **Solo ves las alertas de secciones que tu rol puede ver.** Y, si trabajás con una empresa, las de esa empresa más las de toda la organización.
 - Las alertas **no se actualizan al instante**: el sistema las recalcula cada 15 minutos. Si pasó más de una hora desde el último cálculo, te lo avisa: «Las alertas se calcularon por última vez a las HH:MM y pueden estar desactualizadas». Si nunca se calcularon, dice «Todavía no se calcularon las alertas».

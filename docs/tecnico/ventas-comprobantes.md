@@ -113,9 +113,10 @@ MSF-317) y presupuestos (**F-VTA-08**, MSF-331). La vista de producto está en
   convierte una sola vez) y deja el presupuesto en `convertido`. **Precios congelados**: las líneas se copian tal cual (precio,
   escala, descuento, promoción, lista, IVA, depósito) y la guarda `precios_cambiaron` de la confirmación no vigila una factura con
   origen; los totales son la suma de las líneas copiadas. Exige `ventas` en edición en la tienda; `for update` sobre el presupuesto;
-  idempotente (un presupuesto ya convertido devuelve su factura, sin duplicar ni auditar de nuevo). Errores: `42501` permiso,
-  `P0002` no existe (también de otra organización), `22023` (sin líneas, cliente archivado, producto inactivo —nombrado—, tienda
-  desactivada) y `55000` (pendiente: «Aceptá el presupuesto antes de facturarlo»; vencido; otro estado). Registra
+  idempotente (un presupuesto ya convertido devuelve su factura, sin duplicar ni auditar de nuevo). Rechaza sin permiso, un presupuesto que no existe (también el de otra organización), datos
+  inválidos (sin líneas, cliente archivado, producto inactivo —nombrado—, tienda desactivada) y un estado que no admite la acción
+  (pendiente: «Aceptá el presupuesto antes de facturarlo»; vencido; otro estado); la única inconsistencia de datos («figura como
+  facturado pero no encontramos su factura») conserva el código anterior. Códigos en [errores-negocio-postgrest.md](../errores-negocio-postgrest.md). Registra
   `presupuesto.facturado`. La factura se confirma después por el flujo normal (con su control de stock). `obtener_vinculo_presupuesto(p_id)`
   devuelve el vínculo en los dos sentidos (la factura de un presupuesto convertido o el presupuesto de origen de una factura).
   UI: «Facturar» en la fila y en el detalle del presupuesto aceptado y vigente, «Ver factura» en el convertido y los avisos de

@@ -33,9 +33,17 @@ gantt
 
 ## Etapa 2 (enero 2027)
 
-Mercado Libre, rentabilidad y reportes avanzados, motos con rendición, gastos,
-newsletter (épica MSF-468, construida pero **apagada por defecto**: ver
-[Newsletter de la tienda](../tecnico/newsletter.md)) y opiniones, matriz de permisos editable.
+Lo previsto para la Etapa 2 y su estado hoy en el código:
+
+| Tema | Estado |
+|---|---|
+| Mercado Libre | Pendiente (no hay integración: lo único que existe es la columna «Mercado Libre» del listado de Empresas, que muestra «Sin configurar») |
+| Rentabilidad y reportes avanzados | Construidos: [Rentabilidad](../producto/rentabilidad.md) y [Reportes de ventas](../producto/ventas-reportes.md) |
+| Motos con rendición | Construido: [Envíos en moto](../producto/ventas-motos.md) |
+| Gastos | Construido: [Gastos](../producto/gastos.md) |
+| Newsletter (épica MSF-468) | Construido pero **apagado por defecto**: ver [Newsletter de la tienda](../tecnico/newsletter.md) |
+| Opiniones de productos | Construidas (moderación en el panel, lectura en la ficha de la tienda pública y formulario del cliente con «Mis opiniones») pero **apagadas por defecto** (bandera `tienda_opiniones`): [Opiniones](../producto/opiniones.md) |
+| Matriz de permisos editable | Construida: «Roles y permisos» en [Usuarios y roles](../producto/usuarios-y-roles.md) |
 
 ## Decisiones abiertas del cliente
 

@@ -236,7 +236,7 @@ Mecanismo en `apps/web/src/tema/temaTienda.ts` y `ProveedorTemaTienda.tsx`
   montado: en el layout de la tienda pública (`pages/tienda-publica/layout/IdentidadTiendaContexto.tsx`), en la
   pantalla «Volvemos pronto» (`VolvemosPronto.tsx`) y en la vista previa del panel (`pages/empresas/tienda/VistaPreviaTienda.tsx`).
 - Cómo se comparten los tokens si el front público es otro repo: sin definir.
-- Modo oscuro, búsqueda global (⌘K) y branding por organización: no incluidos.
+- Modo oscuro: `temaPanelOscuro` existe y hoy solo se aplica al tablero de Inicio (`pages/inicio/ModoOscuroInicio.tsx`); el resto del panel sigue leyendo tokens claros. El atajo ⌘K y el branding por organización: no incluidos (la búsqueda de productos de la barra superior sí existe).
 
 ## Importes, fechas y textos compartidos (lote 34)
 
