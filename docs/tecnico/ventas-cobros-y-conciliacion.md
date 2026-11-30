@@ -375,3 +375,5 @@ El botón **«Exportar»** de Pagos y de Transportes (la sub-pestaña **«Motos�
 la **importación de extractos bancarios**; la **pantalla** para revertir un cobro mal cargado (la RPC `revertir_cobro` ya existe); las pestañas
 **Faltantes** y **Devoluciones (RMA)**; y los campos de despacho (Guía, Fecha de envío, Armó,
 Controló, Entregó), que son de MSF-135.
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](../errores-negocio-postgrest.md).

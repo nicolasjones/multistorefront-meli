@@ -97,7 +97,7 @@ begin
   insert into comps (clave, id) values (p_clave, v_c.id);
 end $$;
 create function pg_temp.id_de(p_clave text) returns uuid language sql as $$ select id from comps where clave = p_clave $$;
--- Detalle del error de una sentencia («sin error» si no falla): para comprobar errcode, hint y detail del 40001 de la guarda.
+-- Detalle del error de una sentencia («sin error» si no falla): para comprobar errcode, hint y detail del PT412 de la guarda.
 create function pg_temp.fallo(p_sql text) returns text language plpgsql as $$
 declare v_s text; v_h text; v_d text;
 begin
@@ -311,7 +311,7 @@ update dominio.promociones_precio set precio_promocional = 500 where producto_id
 select is(private.lineas_con_promocion_desactualizada(pg_temp.id_de('guarda'), now()), 1,
   'una promoción de 500 (menor que la lista) sí desactualiza el comprobante con lista');
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select throws_ok(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('guarda')), '40001', null,
+select throws_ok(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('guarda')), 'PT412', null,
   'confirmar rechaza el comprobante cuyo precio cambió por una promoción menor a la lista (precios_cambiaron)');
 
 -- ============================================================================
@@ -329,11 +329,11 @@ select pg_temp.crear('g_pct', 'factura', 'c5000000-0000-0000-0000-000000000002')
 select pg_temp.guardar('g_pct', jsonb_build_array(pg_temp.l(1, 1)));
 reset role;
 update dominio.listas_precios set ajuste_pct = -25 where id = 'd1000000-0000-0000-0000-000000000001';
-select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_pct'))), '40001|precios_cambiaron|lista_precios',
-  'cambiar el % de la lista después de guardar desactualiza la línea: 40001, hint precios_cambiaron y detalle lista_precios');
+select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_pct'))), 'PT412|precios_cambiaron|lista_precios',
+  'cambiar el % de la lista después de guardar desactualiza la línea: PT412, hint precios_cambiaron y detalle lista_precios');
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select is(pg_temp.fallo(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('g_pct'))), '40001|precios_cambiaron|lista_precios',
-  'confirmar avisa que los precios cambiaron por la lista (40001, hint precios_cambiaron, detalle lista_precios)');
+select is(pg_temp.fallo(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('g_pct'))), 'PT412|precios_cambiaron|lista_precios',
+  'confirmar avisa que los precios cambiaron por la lista (PT412, hint precios_cambiaron, detalle lista_precios)');
 select pg_temp.guardar('g_pct', jsonb_build_array(pg_temp.l(1, 1)));
 select is(pg_temp.lin('g_pct', 1), '750.00|0.00|true|-25.00', 'guardar de nuevo recalcula con el porcentaje nuevo');
 select lives_ok(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('g_pct')), 'y entonces se confirma');
@@ -345,7 +345,7 @@ select pg_temp.crear('g_quita', 'factura', 'c5000000-0000-0000-0000-000000000002
 select pg_temp.guardar('g_quita', jsonb_build_array(pg_temp.l(1, 1)));
 reset role;
 update dominio.clientes set lista_precio_id = null where id = 'c5000000-0000-0000-0000-000000000002';
-select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_quita'))), '40001|precios_cambiaron|lista_precios',
+select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_quita'))), 'PT412|precios_cambiaron|lista_precios',
   'quitar la lista al cliente después de guardar desactualiza la línea');
 update dominio.clientes set lista_precio_id = 'd1000000-0000-0000-0000-000000000001' where id = 'c5000000-0000-0000-0000-000000000002';
 select is(private.lineas_con_promocion_desactualizada(pg_temp.id_de('g_quita'), now()), 0, 'volver a asignarla la deja como estaba');
@@ -355,7 +355,7 @@ select pg_temp.crear('g_nueva', 'factura', 'c5000000-0000-0000-0000-000000000001
 select pg_temp.guardar('g_nueva', jsonb_build_array(pg_temp.l(1, 1), pg_temp.l(2, 1)));
 reset role;
 update dominio.clientes set lista_precio_id = 'd1000000-0000-0000-0000-000000000001' where id = 'c5000000-0000-0000-0000-000000000001';
-select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_nueva'))), '40001|precios_cambiaron|lista_precios',
+select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_nueva'))), 'PT412|precios_cambiaron|lista_precios',
   'asignarle una lista después de guardar desactualiza solo la línea que la lista fijaría (la de precio propio no cuenta)');
 update dominio.clientes set lista_precio_id = null where id = 'c5000000-0000-0000-0000-000000000001';
 
@@ -366,10 +366,10 @@ select pg_temp.guardar('g_bandera', jsonb_build_array(pg_temp.l(1, 1)));
 -- encendidas esa rama no se alcanza y la prueba no distinguía la mutación «devolver 0 con las dos apagadas»).
 select pg_temp.bandera('listas_precios', false);
 select pg_temp.bandera('promociones_precio', false);
-select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_bandera'))), '40001|precios_cambiaron|lista_precios',
+select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_bandera'))), 'PT412|precios_cambiaron|lista_precios',
   'apagar las dos banderas después de guardar desactualiza la línea (el motor ya no aplica la lista)');
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select throws_ok(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('g_bandera')), '40001', null, 'confirmar avisa también con las dos banderas apagadas después de guardar');
+select throws_ok(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('g_bandera')), 'PT412', null, 'confirmar avisa también con las dos banderas apagadas después de guardar');
 select pg_temp.bandera('listas_precios', true);
 select pg_temp.bandera('promociones_precio', true);
 
@@ -394,10 +394,10 @@ update dominio.productos set precio_lista = 900 where id = 'b1000000-0000-0000-0
 select is(private.lineas_con_promocion_desactualizada(pg_temp.id_de('g_sobre'), now()), 0, 'el normal con lista baja a 720: la promoción de 700 sigue ganando y no se rechaza');
 update dominio.productos set precio_lista = 800 where id = 'b1000000-0000-0000-0000-000000000006';
 select is(pg_temp.fallo(format($$select private.lineas_con_promocion_desactualizada(%L, now())$$, pg_temp.id_de('g_sobre'))),
-  '40001|precios_cambiaron|promocion_no_menor_al_normal',
-  'el normal con lista baja a 640 (bajo la promoción de 700): 40001, hint precios_cambiaron y detalle promocion_no_menor_al_normal');
+  'PT412|precios_cambiaron|promocion_no_menor_al_normal',
+  'el normal con lista baja a 640 (bajo la promoción de 700): PT412, hint precios_cambiaron y detalle promocion_no_menor_al_normal');
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
-select is(pg_temp.fallo(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('g_sobre'))), '40001|precios_cambiaron|promocion_no_menor_al_normal',
+select is(pg_temp.fallo(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('g_sobre'))), 'PT412|precios_cambiaron|promocion_no_menor_al_normal',
   'confirmar rechaza con el mismo error y hint (el cliente no paga 700 por algo que cuesta 640)');
 select pg_temp.guardar('g_sobre', jsonb_build_array(pg_temp.l(6, 1)));
 select is(pg_temp.lin('g_sobre', 1), '640.00|0.00|true|-20.00', 'el re-guardado reprecia al normal con lista (640)');

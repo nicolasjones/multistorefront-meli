@@ -88,3 +88,5 @@ Que te den acceso depende del Administrador: puede cambiar tu rol o ajustar los 
 ## Tu usuario fue suspendido
 
 Si un Administrador suspende tu usuario, se cierra tu sesión y no podés volver a entrar hasta que lo reactive.
+
+> Nota: los rechazos de negocio de esta pantalla (por ejemplo, algo que ya no existe o que está en otro estado) se muestran como avisos claros y no cambian lo que ve la persona.
