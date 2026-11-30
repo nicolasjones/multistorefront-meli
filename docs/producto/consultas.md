@@ -150,6 +150,8 @@ Cuando filtrás por una tienda distinta de la empresa de la barra superior, el n
 
 Cuando una consulta lleva **24 meses sin actividad** (sin cambios de estado, responsable ni nota), el sistema la **anonimiza** solo, una vez por mes: el nombre, el contacto y el mensaje pasan a decir «[anonimizado]» y se borra la nota interna. La consulta no desaparece: siguen el producto, la tienda, el origen, el estado y las fechas, así que los reportes no cambian. Lo anonimizado no se puede recuperar.
 
+Del mismo modo, la **nota** que la persona escribió al pedir un presupuesto desde la tienda se vacía sola a los 24 meses de enviado el presupuesto; el presupuesto y la venta como documento siguen como estaban.
+
 Si una persona pide que borren sus datos antes de ese plazo, avisale al equipo técnico: puede suprimir sus consultas, los productos de sus pedidos y la nota de sus presupuestos de la tienda de una vez. Los presupuestos y las ventas como documento no se tocan.
 
 ## Si algo no sale

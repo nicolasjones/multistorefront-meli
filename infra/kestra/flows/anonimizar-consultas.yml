@@ -8,7 +8,7 @@
 # nada, así que reintentar es seguro. Si la función falla la tarea falla y el fallo se avisa: no se traga el error.
 #
 # Solo habla con la base (Postgres de Supabase por el rol de servicio de Kestra): no hay worker ni salida a internet, así que no
-# aparece en `workers/egress-allowlists.json`. Rol de base: kestra_orquestacion, con EXECUTE solo sobre esta función.
+# aparece en `workers/egress-allowlists.json`. Rol de base: kestra_orquestacion, con EXECUTE solo sobre estas funciones (la de consultas y, desde el lote 117, la que vacía la nota de los presupuestos de la tienda).
 # A mano: ver «Retención» en docs/consultas.md.
 id: anonimizar-consultas
 namespace: producto.clientes
@@ -35,6 +35,21 @@ tasks:
     password: "{{ envs.kestra_orquestacion_db_password }}"
     fetchType: FETCH_ONE
     sql: select private.anonimizar_consultas_antiguas(CAST(:meses AS integer)) as anonimizadas;
+    parameters:
+      meses: "{{ inputs.meses ?? 24 }}"
+    timeout: PT10M
+    retry:
+      type: constant
+      interval: PT5M
+      maxAttempts: 3
+  # MSF-944 historia 3 (lote 117): misma retención (24 meses) para la nota de los presupuestos de la tienda; vacía solo la nota, sin borrar filas.
+  - id: vaciar_notas_presupuestos
+    type: io.kestra.plugin.jdbc.postgresql.Query
+    url: "{{ envs.kestra_orquestacion_db_url }}"
+    username: kestra_orquestacion
+    password: "{{ envs.kestra_orquestacion_db_password }}"
+    fetchType: FETCH_ONE
+    sql: select private.vaciar_notas_presupuestos_tienda_antiguos(CAST(:meses AS integer)) as vaciadas;
     parameters:
       meses: "{{ inputs.meses ?? 24 }}"
     timeout: PT10M

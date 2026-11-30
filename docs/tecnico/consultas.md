@@ -467,8 +467,8 @@ Las variables de la Edge Function retirada (`AVISOS_CONSULTAS_TOKEN` y el barrid
 Las consultas se **anonimizan a los 24 meses sin actividad** (`private.anonimizar_consultas_antiguas`, flow mensual de Kestra) y el equipo
 técnico puede **suprimir a pedido del titular** (`private.suprimir_titular_tienda`, MSF-944 historia 2, lote 105): anonimiza sus consultas, borra los ítems de
 sus pedidos, vacía la nota de sus presupuestos de la tienda y limpia las copias de sus avisos. Detalle, límites y reversión en
-[Consultas](../consultas.md#retencion) y [Supresión a pedido del titular](../consultas.md#supresion-a-pedido-del-titular). Pruebas: pgTAP
-`anonimizar_consultas_antiguas.test.sql` y `suprimir_titular_tienda.test.sql`.
+[Consultas](../consultas.md#retencion) y [Supresión a pedido del titular](../consultas.md#supresion-a-pedido-del-titular). La nota de los presupuestos de la tienda se vacía a los 24 meses desde el alta (`private.vaciar_notas_presupuestos_tienda_antiguos`, MSF-944 historia 3, lote 117; segunda tarea del mismo flow; no borra filas ni toca el comprobante; ver [Consultas](../consultas.md#retencion-de-la-nota-de-los-presupuestos-de-la-tienda)). Pruebas: pgTAP
+`anonimizar_consultas_antiguas.test.sql`, `suprimir_titular_tienda.test.sql` y `vaciar_notas_presupuestos_tienda_antiguos.test.sql`.
 
 Los intereses por WhatsApp (MSF-130) **no guardan datos personales**, pero sus filas tampoco tienen política
 de vencimiento: cada toque queda para siempre hasta que se defina la retención.
