@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import http from 'node:http';
 import assert from 'node:assert/strict';
-import { evaluar, formatear, leerExcepciones, leerNoEntregados, referenciasEnTexto, pedir, resolverApi, validarBase, validarProyecto } from './verificar-tracker-vs-repo.mjs';
+import { MAX_RANGO, evaluar, leerRangosDeLote, formatear, leerExcepciones, leerNoEntregados, referenciasEnTexto, pedir, resolverApi, validarBase, validarProyecto } from './verificar-tracker-vs-repo.mjs';
 
 const columns = [
   { id: 11, name: 'Backlog' },
@@ -133,4 +133,31 @@ test('pedir devuelve el JSON y manda la clave al host pedido', async () => {
   let clave = null;
   const s = await servidor((req, res) => { clave = req.headers['x-api-key']; res.end('{"ok":true}'); });
   try { assert.deepEqual(await pedir(url(s), '/x', 'k1'), { ok: true }); assert.equal(clave, 'k1'); } finally { s.close(); }
+});
+
+test('referenciasEnTexto expande rangos cortos y deja afuera los anchos', () => {
+  const r = referenciasEnTexto('fix (MSF-932 a MSF-938) y MSF-940 a 944, MSF-552-560, MSF-836 al 839');
+  for (const n of [932, 935, 938, 940, 942, 944, 552, 556, 560, 836, 838, 839]) assert.ok(r.has(n), `falta ${n}`);
+  assert.ok(!r.has(939) && !r.has(945) && !r.has(561));
+  const ancho = referenciasEnTexto('lote 99, MSF-648 a 915');
+  assert.deepEqual([...ancho].sort((a, b) => a - b), [648, 915], 'un lote entero no se expande solo');
+  assert.ok(MAX_RANGO >= 10);
+});
+
+test('un rango invertido o de un solo número no inventa referencias', () => {
+  assert.deepEqual([...referenciasEnTexto('MSF-20 a 10 y MSF-5 a 5')].sort((a, b) => a - b), [5, 10, 20]);
+});
+
+test('leerRangosDeLote expande sin tope solo lo declarado en el bloque', () => {
+  const md = 'MSF-1 a 900\n<!-- rangos-de-lote:inicio -->\nMSF-100 a MSF-400\n<!-- rangos-de-lote:fin -->';
+  const r = leerRangosDeLote(md);
+  assert.ok(r.has(100) && r.has(250) && r.has(400));
+  assert.ok(!r.has(1) && !r.has(900) && !r.has(99));
+  assert.equal(leerRangosDeLote('sin bloque').size, 0);
+});
+
+test('un ítem dentro de un rango corto de un commit queda referenciado', () => {
+  const issues = [item(938, 51), item(939, 51)];
+  const res = evaluar({ issues, columns, labels, referencias: referenciasEnTexto('MSF-936 a 938') });
+  assert.deepEqual(res.sinReferencia.map((i) => i.n), [939]);
 });

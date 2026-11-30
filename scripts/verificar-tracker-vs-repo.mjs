@@ -57,11 +57,26 @@ export function resolverApi({ valor, args = [] }) {
   throw new Error(`ITSAPLAN_API_URL debe ser https (la clave viajaría en claro): ${api}.`);
 }
 
-/** Números `MSF-NNN` citados en un texto (asuntos y cuerpos de commit). */
-export function referenciasEnTexto(texto, proyecto = 'MSF') {
+/** Tope de un rango «MSF-N a M» que se expande solo: uno más ancho (p. ej. un lote entero) tapa ítems no entregados. */
+export const MAX_RANGO = 50;
+
+/**
+ * Números `MSF-NNN` citados en un texto (asuntos y cuerpos de commit), con sus rangos cortos:
+ * «MSF-932 a MSF-938», «MSF-940 a 944», «MSF-552-560» (N < M, hasta `maxRango` números; `maxRango`
+ * = Infinity para los rangos declarados a mano en la doc). Los más anchos se ignoran: se auditan ítem por ítem.
+ */
+export function referenciasEnTexto(texto, proyecto = 'MSF', maxRango = MAX_RANGO) {
   const refs = new Set();
-  const re = new RegExp(`\\b${proyecto}-(\\d+)\\b`, "gi");
-  for (const m of String(texto ?? '').matchAll(re)) refs.add(Number(m[1]));
+  const t = String(texto ?? '');
+  const re = new RegExp(`\\b${proyecto}-(\\d+)\\b`, 'gi');
+  for (const m of t.matchAll(re)) refs.add(Number(m[1]));
+  const rango = new RegExp(`\\b${proyecto}-(\\d+)\\s*(?:a|al|hasta|–|—|-)\\s*(?:${proyecto}-)?(\\d+)\\b`, 'gi');
+  for (const m of t.matchAll(rango)) {
+    const a = Number(m[1]);
+    const b = Number(m[2]);
+    refs.add(b);
+    if (b > a && b - a < maxRango) for (let n = a; n <= b; n++) refs.add(n);
+  }
   return refs;
 }
 
@@ -69,7 +84,14 @@ export function referenciasEnTexto(texto, proyecto = 'MSF') {
 export function leerBloque(markdown, nombre, proyecto = 'MSF') {
   const re = new RegExp(`<!--\\s*${nombre}:inicio\\s*-->([\\s\\S]*?)<!--\\s*${nombre}:fin\\s*-->`);
   const m = re.exec(String(markdown ?? ''));
-  return m ? referenciasEnTexto(m[1], proyecto) : new Set();
+  return m ? referenciasEnTexto(m[1], proyecto, 0) : new Set();
+}
+
+/** Rangos anchos que la auditoría confirmó ítem por ítem (bloque `rangos-de-lote`): se expanden sin tope. */
+export function leerRangosDeLote(markdown, proyecto = 'MSF') {
+  const re = /<!--\s*rangos-de-lote:inicio\s*-->([\s\S]*?)<!--\s*rangos-de-lote:fin\s*-->/;
+  const m = re.exec(String(markdown ?? ''));
+  return m ? referenciasEnTexto(m[1], proyecto, Infinity) : new Set();
 }
 
 /** Excepciones aceptadas (bloque `excepciones`). */
@@ -158,10 +180,12 @@ async function principal(args) {
   }
   let excepciones = new Set();
   let noEntregados = new Set();
+  let rangosDeLote = new Set();
   try {
     const md = readFileSync(docExc, 'utf8');
     excepciones = leerExcepciones(md, proyecto);
     noEntregados = leerNoEntregados(md, proyecto);
+    rangosDeLote = leerRangosDeLote(md, proyecto);
   } catch {
     console.error(`Aviso: no se pudo leer ${docExc}; se toma una lista de excepciones vacía.`);
   }
@@ -171,7 +195,7 @@ async function principal(args) {
     console.error('Lectura del tracker vacía o con forma inesperada: no es un tablero limpio, es una lectura rota.');
     return 2;
   }
-  const res = evaluar({ issues, columns: meta.columns, labels: meta.labels, referencias: referenciasEnTexto(log, proyecto), excepciones, noEntregados });
+  const res = evaluar({ issues, columns: meta.columns, labels: meta.labels, referencias: new Set([...referenciasEnTexto(log, proyecto), ...rangosDeLote]), excepciones, noEntregados });
   console.log(formatear(res, { todas: args.includes('--todas') }));
   return res.nuevas.length ? 1 : 0;
 }
