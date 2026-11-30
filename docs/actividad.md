@@ -244,6 +244,7 @@ sin eso se muestra igual, legible (`stock.ajuste_manual` → «Stock ajuste manu
   nada), en la misma transacción que la fila de `dominio.reparacion_enlaces_consulta`. El detalle nombra el código
   visible («Generó el enlace de seguimiento de R-0001»), nunca el token ni ids; el evento lleva la tienda de la
   reparación. Lo cubre el pgTAP `service_enlace_consulta`. Ver `docs/service-seguimiento.md`.
+- `caja.cerrada` y `caja.reabierta` (Ventas, MSF-349): los registran las RPC `cerrar_caja` y `reabrir_caja` en la misma transacción; las etiquetas en la lista son «Caja cerrada» y «Caja reabierta» y el detalle de la reapertura incluye el motivo. Ver [Cierre de caja (técnico)](tecnico/ventas-cierre-caja.md).
 - `reparacion.enlace_regenerado` (Service técnico): lo registra la RPC `regenerar_enlace_consulta` cuando se regenera el enlace de seguimiento; su etiqueta en la lista es «Enlace de consulta regenerado».
 - `reparacion.enlace_regenerado` (Service técnico): lo registra la RPC `regenerar_enlace_consulta` cada vez que se
   regenera el enlace de seguimiento (el token anterior deja de funcionar); admite hasta 10 por persona por hora. El detalle nombra el código visible, nunca
