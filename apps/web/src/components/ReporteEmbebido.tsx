@@ -23,6 +23,12 @@ type ReporteEmbebidoProps = {
   // Parámetros de URL del embebido (p. ej. `native_filters` para preseleccionar un filtro nativo). Se leen
   // al montar: para cambiarlos hay que remontar el componente (`key`), como con `reporteId`.
   urlParams?: Record<string, string>
+  // Ancho mínimo (px) del tablero. Con un tablero con tabla ancha (p. ej. el Comparativo), en una pantalla angosta el
+  // iframe conserva este ancho y la persona se desplaza en horizontal DENTRO de su recuadro (con foco de teclado),
+  // en vez de ver la tabla cortada o ensanchar la página.
+  anchoMinimo?: number
+  // Nombre accesible del recuadro desplazable (solo se usa con `anchoMinimo`).
+  etiqueta?: string
 }
 
 // La Edge Function responde 403 cuando el usuario no tiene la sección del reporte (F-REN-01, FR-007).
@@ -42,7 +48,7 @@ function esProhibido(error: unknown): boolean {
 // pages/analitica/list.tsx) para que cambiar de reporte remonte una
 // instancia nueva en vez de reutilizar el estado de la anterior — así el
 // efecto nunca necesita resetear `error` de forma síncrona al arrancar.
-export function ReporteEmbebido({ reporteId, alFallar, urlParams }: ReporteEmbebidoProps) {
+export function ReporteEmbebido({ reporteId, alFallar, urlParams, anchoMinimo, etiqueta }: ReporteEmbebidoProps) {
   const mountPointRef = useRef<HTMLDivElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [alto, setAlto] = useState(ALTO_INICIAL)
@@ -172,11 +178,12 @@ export function ReporteEmbebido({ reporteId, alFallar, urlParams }: ReporteEmbeb
     return <Alert severity="warning">{error}</Alert>
   }
 
-  return (
+  const montaje = (
     <Box
       ref={mountPointRef}
       sx={{
         width: '100%',
+        minWidth: anchoMinimo,
         height: alto,
         transition: 'height 0.2s ease',
         // El SDK inyecta el <iframe> directo, sin estilos propios más allá
@@ -191,5 +198,23 @@ export function ReporteEmbebido({ reporteId, alFallar, urlParams }: ReporteEmbeb
         },
       }}
     />
+  )
+
+  if (!anchoMinimo) {
+    return montaje
+  }
+
+  // Recuadro con desplazamiento horizontal propio: `minWidth: 0` / `maxWidth: 100%` le permiten encogerse dentro de
+  // su contenedor (un hijo de flex o de grid no baja de su contenido por defecto) y `tabIndex` lo hace alcanzable con
+  // el teclado para desplazarlo con las flechas.
+  return (
+    <Box
+      role="region"
+      aria-label={etiqueta ?? 'Tablero'}
+      tabIndex={0}
+      sx={{ width: '100%', maxWidth: '100%', minWidth: 0, overflowX: 'auto', overflowY: 'hidden' }}
+    >
+      {montaje}
+    </Box>
   )
 }

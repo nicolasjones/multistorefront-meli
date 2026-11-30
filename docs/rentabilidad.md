@@ -38,7 +38,7 @@ sobre el precio sin IVA. Tiene estas pestañas: **Resumen** (tarjetas por empres
 productos en riesgo, «Cómo se calcula»), **Por producto** (tabla con filtros) y **Comparativo** (ruta
 `/rentabilidad/comparativo`, F-REN-06: el margen del mismo producto lado a lado en cada empresa, con la
 diferencia en pp y mejor/peor; solo productos con margen en 2 o más empresas, sin depender de la empresa
-activa de la barra superior; sin `lectura` en `rentabilidad` o ante un 403 del token muestra el acceso restringido)
+activa de la barra superior; sin `lectura` en `rentabilidad` o ante un 403 del token muestra el acceso restringido; en pantallas angostas la tabla se desplaza dentro de su propio recuadro y cada celda de «Margen % por empresa» se lee «Empresa: valor»)
 e **Historia** (ruta `/rentabilidad/historia`, F-REN-07: se elige un producto y se ve cómo evolucionó su margen en
 cada empresa, con la cotización del dólar más cercana a cada fecha y el costo vigente ese día; mismos estados y
 acceso que Comparativo), **Ventas reales** (ruta `/rentabilidad/ventas-reales`, F-REN-09: margen de lo efectivamente

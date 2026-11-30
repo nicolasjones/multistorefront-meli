@@ -9,6 +9,8 @@ const mocks = vi.hoisted(() => ({
     current: null as null | {
       reporteId: string
       urlParams?: Record<string, string>
+      anchoMinimo?: number
+      etiqueta?: string
       alFallar?: (motivo: 'prohibido' | 'no_disponible') => void
     },
   },
@@ -23,7 +25,7 @@ vi.mock('../acceso-restringido/AccesoRestringido', () => ({
 vi.mock('../../components/ReporteEmbebido', async () => {
   const { useEffect } = await import('react')
   return {
-    ReporteEmbebido: (props: { reporteId: string; urlParams?: Record<string, string>; alFallar?: (motivo: 'prohibido' | 'no_disponible') => void }) => {
+    ReporteEmbebido: (props: { reporteId: string; urlParams?: Record<string, string>; anchoMinimo?: number; etiqueta?: string; alFallar?: (motivo: 'prohibido' | 'no_disponible') => void }) => {
       mocks.propsReporte.current = props
       useEffect(() => { mocks.montajes(props.reporteId) }, [props.reporteId])
       return <div data-testid="tablero">Tablero {props.reporteId}</div>
@@ -65,6 +67,12 @@ describe('RentabilidadComparativo', () => {
     expect(screen.getByTestId('tablero')).toHaveTextContent('Tablero rep-comparativo')
     expect(screen.queryByText(/Mercado Libre/)).not.toBeInTheDocument()
     expect(screen.queryByText(/por publicación de ML/i)).not.toBeInTheDocument()
+  })
+
+  it('el tablero se monta con un ancho mínimo y su propio recuadro desplazable (tabla legible a 768 px)', () => {
+    montar()
+    expect(mocks.propsReporte.current?.anchoMinimo).toBeGreaterThanOrEqual(900)
+    expect(mocks.propsReporte.current?.etiqueta).toBe('Tablero Comparativo entre empresas')
   })
 
   it('mientras carga los reportes muestra el estado de carga compartido', () => {

@@ -120,6 +120,10 @@ staging y production siempre, y en dev solo con `VPS_ESTRICTO=1`: en dev el pref
 valores van en el `.env.<entorno>` (secret `VPS_DEPLOY_ENV`); el detalle y el paso a modo estricto están en [deployment.md](deployment.md). El
 servicio `superset` corre con `init: true` (tini como PID 1) para no acumular procesos zombi (`infra/superset/compose.yaml:78`).
 
+## Idioma del panel de filtros embebido (pendiente, MSF-1007)
+
+El panel de filtros del tablero «Rentabilidad · Comparativo» muestra textos del propio Superset en inglés («Filters and controls», «1000 options»). **Sigue pendiente** (ticket MSF-1007): `BABEL_DEFAULT_LOCALE = "es"` más `LANGUAGES` **no alcanza** con la imagen oficial `apache/superset:6.1.0`, que solo trae `translations/es/LC_MESSAGES/messages.po` (sin `messages.mo` el backend no traduce; sin `messages.json` no hay language pack del frontend: `get_language_pack("es")` cae al pack vacío en inglés, registra un ERROR en cada petición y `/superset/language_pack/es/` da 404). Además «Filters and controls» está marcada `fuzzy` («Controles adicionales») y «%s options» no tiene traducción exacta. Por eso esa configuración no se aplicó. Alternativas sin implementar: compilar el `.po` y generar `messages.json` en el Dockerfile con la traducción de esas cadenas, un build propio del language pack, u ocultar el panel nativo y usar filtros de la app.
+
 ## Vencimiento y renovación del guest token (MSF-678)
 
 El tablero embebido ya no depende de un token estático. `superset_config.py` fija `GUEST_TOKEN_JWT_EXP_SECONDS` (600 s por defecto,

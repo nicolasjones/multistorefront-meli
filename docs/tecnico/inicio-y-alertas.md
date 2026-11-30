@@ -53,7 +53,7 @@ revisada: 2026-11-29
 | Accesos y alertas | `pages/inicio/AccesosDirectos.tsx`, `AlertasInicio.tsx` |
 | Búsqueda global | `BusquedaGlobal` dentro de `EncabezadoPanel` (barra superior) |
 
-Fuentes de las tarjetas: `perfiles_usuario`, `empresas_para_selector()`, `public.stock_estados`, `public.consultas_bandeja` (estado `nueva`, empresa activa), `estado_cotizacion()` y `cotizacion_del_dia()`. Carga y error son por tarjeta. Al cambiar de empresa Inicio se remonta y recarga todo (Principio VIII). Sin tarjetas de Mercado Libre hasta que existan esas épicas (FR-009, FR-027).
+Fuentes de las tarjetas: `perfiles_usuario`, `empresas_para_selector()`, `public.stock_estados`, `public.consultas_bandeja` (estado `nueva`, empresa activa), `estado_cotizacion()` y `cotizacion_del_dia()`. Carga y error son por tarjeta. La grilla de tarjetas usa `minmax(0, 1fr)` desde el ancho mínimo (con `1fr` a secas una columna no baja de su contenido y a 320 y 768 px el tablero se recortaba a la derecha; las tablas anchas se desplazan dentro de su propio recuadro y no ensanchan la página). Al cambiar de empresa Inicio se remonta y recarga todo (Principio VIII). Sin tarjetas de Mercado Libre hasta que existan esas épicas (FR-009, FR-027).
 
 ## Datos (migraciones aditivas `20270201200127`–`20270201200140`, más `20270203120000` (búsqueda sin tildes), `20270213100007` (alertas respetan el aviso) y `20270325000000` (cobros pendientes y faltantes))
 

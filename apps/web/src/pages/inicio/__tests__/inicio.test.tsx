@@ -14,6 +14,7 @@ vi.mock('../AlertasInicio', () => ({ AlertasInicio: () => <div>alertas</div> }))
 vi.mock('../tablero/TableroInicio', () => ({ TableroInicio: ({ verVentas, verStock }: { verVentas: boolean; verStock: boolean }) => <div>tablero {verVentas ? 'ventas' : ''} {verStock ? 'stock' : ''}</div> }))
 vi.mock('../AccesosDirectos', () => ({ AccesosDirectos: () => <div>accesos</div> }))
 
+import { violacionesAxe } from '../../../test/axe'
 import { InicioPage } from '..'
 
 const montar = () => render(<MemoryRouter><InicioPage /></MemoryRouter>)
@@ -50,5 +51,14 @@ describe('Inicio (F-INI-01)', () => {
     montar()
     expect(screen.getByText('Tu rol todavía no tiene secciones habilitadas')).toBeInTheDocument()
     expect(screen.queryByText('tarjeta empresas')).not.toBeInTheDocument()
+  })
+
+  it('la grilla de tarjetas puede encogerse en pantallas angostas (sin desborde horizontal a 320 px)', async () => {
+    const { container } = montar()
+    // jsdom no calcula `grid-template-columns`: se lee la regla de emotion de la clase de la grilla.
+    const clase = (screen.getByText('tarjeta empresas').parentElement as HTMLElement).classList[1]
+    const reglas = [...document.querySelectorAll('style')].map((e) => e.textContent ?? '').join('\n')
+    expect(reglas).toMatch(new RegExp(`\\.${clase}\\{[^}]*grid-template-columns:minmax\\(0, 1fr\\)`))
+    expect(await violacionesAxe(container)).toEqual([])
   })
 })
