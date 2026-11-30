@@ -722,9 +722,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "10cfb8f0a0cc10a2af1b44b7de654bd890ad66c9ba1b22595eec1dc1dec900da",
-      "sourceHash": "a096db8b3d56239b9d2443312e814363f7cecb5ad30b492270bc4d4efaf098f6",
-      "sourceAt": "0ffc37138",
+      "pageHash": "faee4973202bec2b6b168bfd233f1bdeeeb6d07eae94f1d721e56e327d4d9de1",
+      "sourceHash": "e25346aa0689d997f279273b4d6842eea5d056478e644b6e4782ecc7c0c8733f",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -740,7 +740,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "0ffc37138"
+      "commit": "e0d338ce8"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1014,9 +1014,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "0b4cd20a5e2d3439d2ed1433e2c8ce80e544ec86087dda96dd2ae10cb45a2e0c",
+      "pageHash": "47512ec635c21eb31a852b420b6612ecb4cb8764123ceea6c3157615626f4578",
       "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
-      "sourceAt": "5cef0741f",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1032,7 +1032,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "5cef0741f"
+      "commit": "e0d338ce8"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1091,9 +1091,9 @@
     },
     "docs/endurecimiento-infra.md": {
       "title": "Endurecimiento de la infraestructura (lote 99)",
-      "pageHash": "69877d4a7b7a2babc1a99db00b4b7182df82faae2fdc315262223ffe8ac4346f",
-      "sourceHash": "cf7324c0afe44aba2bd7f59afb18a6d349139ccb89970fef55a9ee9c1ed7ac3e",
-      "sourceAt": "1685c6259",
+      "pageHash": "a65d08cec7ff346e7692d7b33f33380570e58dba0c54c58fe57cd1f62e8d4cc7",
+      "sourceHash": "ffa17163b97c3af665aab858ed69a1a1e1e97931ccfe9dba9a1ee2bd5ff6e4dc",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "infra/vps/firewall-docker-user.sh",
         "infra/vps/obtener-clave-host.sh",
@@ -1122,7 +1122,7 @@
         ".github/workflows/worker-images.yml"
       ],
       "owner": "plataforma",
-      "commit": "1685c6259"
+      "commit": "e0d338ce8"
     },
     "docs/entregar-sistema.md": {
       "title": "Entregar el sistema: checklist",
@@ -1494,9 +1494,9 @@
     },
     "docs/limpieza-dev.md": {
       "title": "Limpieza del estado real del DEV (MSF-894: MSF-589, 658, 671, 772, 803; MSF-915)",
-      "pageHash": "064adbcdcdaf2b9cfa0f22c5c6f99aaf814fc50f3acf286f638edc6c9c127610",
-      "sourceHash": "9fcba328f53874e6c3d827b1b49861f8939ac65a1b38537e4c39eb16381a144e",
-      "sourceAt": "5cd771c9d",
+      "pageHash": "cc0889dd4f16ad725834d86d2ab163f33a1e3d2fcbe2de4a7bef6039d3d57e0e",
+      "sourceHash": "ed8cb1aa6523d44a24834e33eee776a8efc847260bdfdcbbe1e41955aee3ae81",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "supabase/verificacion/limpieza_dev_org_prueba.sql",
         "supabase/verificacion/limpieza_dev_registro_658.sql",
@@ -1505,7 +1505,7 @@
         "scripts/verificar-migraciones.mjs"
       ],
       "owner": "plataforma",
-      "commit": "5cd771c9d"
+      "commit": "e0d338ce8"
     },
     "docs/listados.md": {
       "title": "Listados: carga infinita e imagen de producto",
@@ -2918,9 +2918,9 @@
     },
     "docs/promocion-stg.md": {
       "title": "STG un paso adelante de PRD: cómo validar la promoción (MSF-924)",
-      "pageHash": "34c3bbdf67c985137d22fab089d6d8f42f7c93c9f7d62925c61b214415211bb2",
+      "pageHash": "c89bc6123d33814111d098459a06289ed899b3b4387bd25d3f2517fb9b98c2e8",
       "sourceHash": "f7bfd6ab311d25d7bba1d423bf24b8d4cc6385877213cdbc98cc1a6488a3d3a3",
-      "sourceAt": "5cd771c9d",
+      "sourceAt": "e0d338ce8",
       "sources": [
         ".github/workflows/sincronizar-staging.yml",
         "scripts/sincronizar-staging.mjs",
@@ -2928,7 +2928,7 @@
         ".github/workflows/migraciones-cloud.yml"
       ],
       "owner": "plataforma",
-      "commit": "5cd771c9d"
+      "commit": "e0d338ce8"
     },
     "docs/promociones-precio.md": {
       "title": "Promociones de precio por empresa (F-PRE-11, MSF-439)",

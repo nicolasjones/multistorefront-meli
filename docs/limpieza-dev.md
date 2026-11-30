@@ -63,6 +63,8 @@ SSH="ssh root@212.90.120.53"
 ! $SSH "cd <checkout-del-repo-en-VPS2> && node scripts/reconciliar-base.mjs --docker $DEV_DB --salida /root/reconciliacion-dev.txt"
 
 # 2. Organización de prueba Org T019: simulacro y confirmación (el SQL aborta si tiene usuarios/empresas o no se llama «Org T…»).
+#        El simulacro lista TODAS las tablas que arrastraría la cascada con filas (también las hijas de dominio.clientes, marcadas «[hija en cascada]»); si alguna fuera de la lista
+#        permitida tiene filas, aborta y la nombra. Leé los NOTICE antes de confirmar.
 ! cd /root/msf-ui && $SSH "docker exec -i $DEV_DB psql -U postgres -v ON_ERROR_STOP=1" < supabase/verificacion/limpieza_dev_org_prueba.sql
 ! cd /root/msf-ui && $SSH "docker exec -i $DEV_DB psql -U postgres -v ON_ERROR_STOP=1 -v confirmar=1" < supabase/verificacion/limpieza_dev_org_prueba.sql
 
