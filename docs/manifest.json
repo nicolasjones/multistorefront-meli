@@ -942,9 +942,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "22ab1f24ee1901bf1e086d3020bdfda050b09e4278ffd925871641669117a4bb",
-      "sourceHash": "103767420dac5a191fa29da1c118efba38ecdcda045c16db72c49a7aceac2c16",
-      "sourceAt": "333f68570",
+      "pageHash": "b267f16daf5bf51fcbd887911153b949f2e86441c4ceb722ed18bcdf394ccc82",
+      "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
+      "sourceAt": "b38225bff",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -967,7 +967,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "b38225bff"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
