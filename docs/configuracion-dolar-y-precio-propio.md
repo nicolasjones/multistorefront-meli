@@ -24,6 +24,7 @@ sources:
   - apps/web/src/components/precios/ReglaPrecioEmpresa.tsx
   - apps/web/src/components/precios/PrecioPropioEmpresas.tsx
   - apps/web/src/lib/formatoImporte.ts
+revisada: 2026-11-29
 ---
 
 # Configuración del dólar y precio propio (épica MSF-352)
@@ -87,7 +88,7 @@ Todas son aditivas. Las versiones se asignaron al integrar la épica con `dokplo
 | Joins a `cotizacion_inicial` (vistas de margen y `productos_precio_costo`) | No aplica: es una fila por organización, no duplica filas. |
 | Workers, funciones de borde y `apps/web/src` | No leen `cotizacion_aplicada`: la web solo lee `cotizacion_inicial` (una fila). |
 
-**Textos e importes en pantalla (lote 34).** Los importes en dólares de «Qué va a cambiar» (`BloqueQueVaACambiar.tsx`) se escriben con `formatearNumeroImporte(..., { centavos: 'siempre' })`, el formateador único de importes del panel (`apps/web/src/lib/formatoImporte.ts`: punto de miles, coma decimal, dos decimales). El texto de la regla de precio de empresa aclara que los productos con precio propio ignoran el ajuste y que ese precio se carga al editar el producto, en «Precio propio por empresa» (`ReglaPrecioEmpresa.tsx`).
+**Textos e importes en pantalla (lote 34).** Los importes en dólares de «Qué va a cambiar» (`BloqueQueVaACambiar.tsx`) se escriben con `formatearNumeroImporte(..., { centavos: 'siempre' })`, el formateador único de importes del panel (`apps/web/src/lib/formatoImporte.ts`: punto de miles, coma decimal, dos decimales). El texto de la regla de precio de empresa aclara que los productos con precio propio ignoran el ajuste y que ese precio se carga al editar el producto, en «Precio propio por empresa» (`ReglaPrecioEmpresa.tsx`). La cotización del dólar, que se guarda con 4 decimales, no usa ese formato de dos decimales: se muestra con `formatearCotizacion` (`apps/web/src/lib/cotizacion.ts`, hasta 4 decimales vía `formatearImporteHasta`; un entero no lleva decimales), también en el texto «Dólar vigente …» de `ReglaPrecioEmpresa.tsx`.
 ## Correcciones de la revisión independiente (QA y Code/Security)
 
 La revisión de la épica (PR #774) encontró lo siguiente; todo está corregido en migraciones nuevas (nunca se editó una ya aplicada) con pgTAP y Vitest.

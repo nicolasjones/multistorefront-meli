@@ -31,7 +31,7 @@ operador (opciones de `operadores_de_comprobantes`) y rango de fechas. El filtro
 Hasta 10.000 filas el navegador arma el CSV (`exportar_comprobantes`); por encima, `solicitar_exportacion_comprobantes`
 encola una ejecución que toma Kestra (`infra/kestra/flows/exportar-comprobantes.yml`) y corre el worker
 `workers/exportar-comprobantes`, que deja el CSV en el bucket privado `exportaciones-ventas`. La descarga firma una
-URL de 60 s. Una exportación simultánea por usuario (`YA_EN_CURSO`); el flow corre de a una ejecución y exige imagen del worker por digest o tag de commit. Detalle en la guía del listado.
+URL de 60 s. Una exportación simultánea por usuario (`YA_EN_CURSO`); el flow corre de a una ejecución y exige imagen del worker por digest o tag de commit. Tras una caída de Kestra no reproduce las corridas perdidas, y el pool de Postgres del worker tiene topes por entorno (`workers/CONTRATO.md`). Detalle en la guía del listado.
 
 ## Matriz de estados y roles
 

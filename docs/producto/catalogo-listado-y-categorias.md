@@ -26,8 +26,10 @@ Referencia general del módulo: [Catálogo de productos](../catalogo.md).
 ## Qué incluye
 
 - **Listado** (`/productos`): columnas Producto (miniatura, nombre, SKU), Precio, Costo, Margen, Stock, Categoría,
-  «Visible en» y Estado. Precio, Margen y Stock muestran «—» hasta que lleguen sus componentes (Precios, Rentabilidad,
-  Stock). El listado carga por tandas de 25 y lleva un **«Cargar más»** al pie (regla de listados: ver
+  «Visible en» y Estado. Precio se muestra siempre en pesos (si el producto está en USD, a la última cotización y con el
+  USD entre paréntesis); Costo y Margen solo existen para quien tiene acceso a Rentabilidad y muestran «—» si falta el
+  dato; Stock muestra la etiqueta de disponibilidad del producto ([Costo y disponibilidad](catalogo-costo-y-disponibilidad.md)).
+  El listado carga por tandas de 25 y lleva un **«Cargar más»** al pie (regla de listados: ver
   [Listados: carga infinita e imagen de producto](../tecnico/listados.md)).
 - **Filtros:** «Todos», «Inactivos», tienda y categoría (una categoría raíz incluye sus subcategorías). «Sin stock»,
   «Stock bajo» funciona (solo con acceso a Stock) y «Sin vincular a ML» ya no está.
@@ -77,7 +79,7 @@ con **lectura** solo se consulta. Categorías usa su propia sección (`categoria
 ### Pasos
 
 1. Abrí **Catálogo → Productos** (`/productos`). Se ve la tabla (tarjetas en pantalla angosta) con las columnas
-   indicadas, «—» en Precio, Margen y Stock, y el botón «Cargar más» al pie.
+   indicadas (Costo y Margen solo con acceso a Rentabilidad; «—» donde falta el dato) y el botón «Cargar más» al pie.
 2. Escribí un trozo de nombre o SKU en «Buscar por nombre o SKU». Tras una breve espera el listado se reduce a las
    coincidencias, sin distinguir mayúsculas. Probá con `%` o `_`: se buscan como texto, no como comodín.
 3. Elegí el chip **Inactivos**. Solo quedan los productos inactivos. El chip «Stock bajo» (si tu rol ve Stock)

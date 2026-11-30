@@ -3,6 +3,7 @@ owner: tecnico
 sources:
   - .github/workflows/validate.yml
   - infra/runner/compose.yaml
+revisada: 2026-11-29
 ---
 
 # CI self-hosted y almacenamiento

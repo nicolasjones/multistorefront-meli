@@ -10,6 +10,7 @@ sources:
   - scripts/validar-egress-workers.mjs
   - scripts/validar-scan-worker.mjs
   - scripts/preflight-deploy-vps.mjs
+revisada: 2026-11-29
 ---
 
 # Adoptar el blindaje de imágenes de workers en un producto derivado
@@ -140,6 +141,11 @@ se actualiza si la imagen ya está: las variables `*_IMAGEN` del `.env` del ambi
 commit, y los flows de despacho rechazan una imagen mutable antes del pull (salvo `local/*`, desarrollo). El preflight del deploy
 (`scripts/preflight-deploy-vps.mjs`) lo exige en staging y production. Detalle en `docs/deployment.md`, «Credenciales obligatorias, imágenes
 inmutables y clave de host: modo transicional».
+
+Además, el job de publicación usa un `DOCKER_CONFIG` temporal (credenciales de ghcr.io y Docker Hub) que se borra al terminar, también si falla,
+junto con las imágenes locales `:$SHA`/`:test`; el workflow ya no pide el permiso `id-token: write` (provenance y SBOM siguen con `--provenance=true`
+y `--sbom=true`). Los topes de Postgres de cada worker (`WORKER_PG_STATEMENT_TIMEOUT_MS`, `WORKER_PG_CONNECT_TIMEOUT_MS`, `WORKER_PG_IDLE_TIMEOUT_MS`)
+están en `workers/CONTRATO.md`, «Topes de Postgres».
 
 ## 4. Mapeo de este producto
 

@@ -76,7 +76,8 @@ subir; `cerrar_documento_comprobante(documento, ruta, error)` cierra
    órdenes con `private.reclamar_despachos_capacidad('generar-documento-venta-', 5, 3600)`
    y lanza el worker por SSH en el servidor de la organización con
    `DOCUMENTO_ID` y `EJECUCION_ID` (sin secretos en la línea de comandos).
-3. El worker comprueba que la ejecución siga en curso, lee los datos, arma el PDF
+   Tras una caída de Kestra el flow no reproduce las corridas perdidas (`recoverMissedSchedules: NONE`): la siguiente retoma lo pendiente.
+3. El worker (cuyo pool de Postgres tiene topes por entorno, `WORKER_PG_*`, ver `workers/CONTRATO.md`) comprueba que la ejecución siga en curso, lee los datos, arma el PDF
    A4, lo sube con `x-upsert` y cierra el pedido. Una falla técnica sale con
    código distinto de cero y el flow la reintenta (3 intentos de SSH y hasta 3
    reclamos). Una falla no reintentable sale con **78** y agota la orden:

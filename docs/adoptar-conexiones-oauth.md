@@ -10,6 +10,7 @@ sources:
   - apps/web/src/pages/conexiones-oauth/list.tsx
   - apps/web/src/pages/integraciones-oauth/administrar.tsx
   - apps/web/src/providers/nango/index.ts
+revisada: 2026-11-29
 ---
 
 # Adoptar Conexiones OAuth de plataforma en un producto derivado

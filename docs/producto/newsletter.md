@@ -31,6 +31,7 @@ a quienes confirmaron su suscripción. No es el correo masivo a clientes: es **o
    (para un pedido de supresión) y no se puede deshacer.
 4. Tocá **«Nueva campaña»**: elegí la **tienda remitente**, escribí un **nombre interno** (solo lo ves vos), el **asunto** y el **mensaje** (texto plano; se muestra tal cual, sin formato),
    y activá si querés **Productos destacados** y **Promociones vigentes** (hasta 6 de cada una, con el precio actual de la tienda).
+   Al enviar, el sistema prepara copias optimizadas de las imágenes de esos productos; si alguna falla, ese producto sale sin imagen y el envío sigue.
 5. Tocá **«Vista previa»** para ver el correo tal como llega, **«Enviar prueba»** para mandártelo (hasta 5 por hora) y **«Guardar borrador»** si querés seguir después.
 6. Tocá **«Enviar a N»** y confirmá. El envío sale por lotes dentro del cupo diario de la organización (que comparte con el correo masivo a clientes); no se puede editar
    después. En la lista de **Campañas** ves el estado (Borrador, Enviando, Enviada, Cancelada) y los totales; podés **cancelar** un envío en curso.

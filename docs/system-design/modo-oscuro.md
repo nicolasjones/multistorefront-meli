@@ -2,13 +2,17 @@
 owner: producto
 sources:
   - design/pantallas/AdminHeader.dc.html
+revisada: 2026-11-29
 ---
 
 # Modo oscuro
 
 Diseño del tema oscuro del panel. En el prototipo (v25) vive en
-`design/pantallas/AdminHeader.dc.html`; en la app real queda por implementar
-(hoy [../sistema-de-diseno.md](../sistema-de-diseno.md) lo marca como "no incluido").
+`design/pantallas/AdminHeader.dc.html`; en la app real existe hoy solo para el tablero de Inicio (MSF-849): un interruptor «Modo oscuro»
+(`pages/inicio/ModoOscuroInicio.tsx`) aplica `temaPanelOscuro` (`tema/temaPanel.ts`, paleta en `tema/coloresOscuros.ts`) al contenido de Inicio y
+recuerda la elección en el navegador. El resto del panel (menú lateral, formularios, otras pantallas) lee tokens claros directo, por lo que el modo
+oscuro global sigue **por implementar** (detalle en [Inicio y alertas](../inicio-y-alertas.md); [../sistema-de-diseno.md](../sistema-de-diseno.md) lo
+marca como "no incluido" para el panel completo).
 
 ## Alcance
 
@@ -73,6 +77,8 @@ Los colores de San Javucho y Mundo JC se aclaran para verse sobre fondo oscuro (
 - Se respeta `color-scheme: dark` para controles nativos (scroll, campos, fechas).
 
 ## Implementación en la app real
+
+Plan para el modo oscuro **global** (lo ya hecho para Inicio cubre solo la paleta oscura y el tema del tablero):
 
 1. Agregar a `apps/web/src/tema/tokens.ts` una paleta oscura con los valores de arriba.
 2. Extender `temaPanel.ts` con un tema MUI oscuro y un proveedor que lea y guarde la preferencia.

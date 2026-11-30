@@ -100,7 +100,7 @@ El estado se ve junto al título de la factura, en el listado y en la tarjeta **
 | **Aceptado** | El cliente aceptó la factura o el pedido. |
 | **En proceso** | Hay gestión en curso: un pago o un envío. |
 | **Armando** | Se está armando el pedido en el depósito. |
-| **Incompleto** | Faltan productos; los faltantes quedan registrados en Ventas → Faltantes. |
+| **Incompleto** | Faltan productos; los faltantes quedan registrados en Ventas → Faltantes de despacho. |
 | **Cobrado** | Está pagada por completo. |
 | **Deuda** | Se entregó o facturó y falta cobrar. |
 | **Anulada** | El documento dejó de valer y no admite cambios. |

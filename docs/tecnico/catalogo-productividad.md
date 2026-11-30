@@ -3,6 +3,7 @@ owner: tecnico
 sources:
   - specs
   - supabase/migrations
+revisada: 2026-11-29
 ---
 
 # Catálogo: productividad (edición masiva y duplicar)
@@ -43,7 +44,7 @@ definir_empresas_productos(p_producto_ids: uuid[], p_agregar: uuid[], p_quitar: 
 - Exigen `edicion` en la sección `productos` (`42501` si no). De 1 a 100 ids **recibidos**: el tope se mide antes de
   quitar los repetidos (migración `20270215400000`), así que 101 ids con repetidos fallan aunque los distintos sean 100 o
   menos; `22023` si la lista está vacía o nula, trae valores nulos o supera 100 ids.
-- Productos o categoría inexistentes o de otra organización: `P0002`. Empresa inexistente o ajena: `22023` (igual que la
+- Productos o categoría inexistentes o de otra organización: «no existe» (código en [Errores de negocio de las RPC](../errores-negocio-postgrest.md)). Empresa inexistente o ajena: `22023` (igual que la
   RPC individual), y se valida antes de bloquear los productos, así que gana sobre un producto inexistente.
   Atómicas (todo o nada) e idempotentes.
 - Devuelven cuántos productos **cambiaron de verdad**; con 0 la pantalla avisa «No hubo cambios».
@@ -117,8 +118,9 @@ Pendiente de automatizar: el paso 8 (SKU repetido en el duplicado) está en Vite
 ## Pendientes
 
 - Capturas del manual de producto: faltan las de la barra de selección, los tres diálogos y «Duplicar». El código de la
-  épica ya está en `dokploy`. El repositorio no tiene todavía un script de capturas (`pnpm docs:capturas` no existe), así
-  que se sacan a mano en `docs/producto/img/catalogo-productividad/` y se agregan en un cambio aparte.
+  épica ya está en `dokploy`. El repositorio ya tiene el generador (`pnpm docs:capturas`, MSF-644; ver `docs/dataset-demo.md`), pero
+  ninguna de sus especificaciones (`apps/web/e2e/capturas/*.capturas.ts`) cubre estas pantallas y la carpeta
+  `docs/producto/img/catalogo-productividad/` no existe: faltan escribir la especificación y generar las imágenes en un cambio aparte.
 
 ## Fuera de alcance
 

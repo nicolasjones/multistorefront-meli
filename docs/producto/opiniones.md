@@ -12,7 +12,7 @@ sources:
 
 **Opiniones** es la pantalla donde el Administrador revisa las opiniones que los clientes con cuenta web dejan sobre los productos de su tienda. La moderación es **previa**: una opinión nueva queda **pendiente** y solo las que aceptás se mostrarán en la tienda.
 
-> **Estado actual**: esta primera entrega trae solo la base y la moderación en el panel. Las opiniones **todavía no se ven en la tienda pública** ni los clientes pueden escribirlas desde ahí: esas partes llegan en entregas siguientes. Todo está detrás de la bandera `tienda_opiniones`, apagada por defecto.
+> **Estado actual**: la moderación en el panel, la lectura en la ficha del producto de la tienda pública y el formulario para que el cliente con cuenta web opine (con «Mis opiniones» en su cuenta) ya están construidos. Todo está detrás de la bandera `tienda_opiniones`, apagada por defecto: mientras esté apagada no se ve ni se puede escribir nada en la tienda. Detalle técnico: [Opiniones de productos](../tienda-opiniones.md).
 
 ## Quién puede hacerlo
 

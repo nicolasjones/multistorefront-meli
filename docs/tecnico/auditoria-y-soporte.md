@@ -30,6 +30,7 @@ sources:
   - infra/kestra/flows/depuracion-actividad.yml
   - infra/kestra/flows/cierre-accesos-soporte.yml
   - infra/kestra/flows/aviso-fallo-flujo.yml
+revisada: 2026-11-29
 ---
 
 # Auditoría avanzada y soporte (MSF-170), construcción interna
@@ -196,7 +197,7 @@ La retención de **24 meses** es una **decisión confirmada** (Nicolás, 2026-11
   vencidos; la migración reescribe **todos** los helpers que leían la tabla (`organizacion_id`,
   `puede_escribir`, `nivel_seccion`, `puede_accion*`, `rol_id`, los `puede_*_en_empresa`, etc.) para que
   lean la vista. `entrar_a_organizacion`, `salir_de_organizacion` y `cerrar_accesos_soporte_vencidos` (`20270217900002`, la
-  ejecuta Kestra cada 15 minutos) leen la tabla para distinguir salida de vencimiento. El flow `cierre-accesos-soporte` corre de a una ejecución por vez (`concurrency` límite 1, `CANCEL`) y, si falla, avisa por el mismo subflow `aviso-fallo-flujo`.
+  ejecuta Kestra cada 15 minutos) leen la tabla para distinguir salida de vencimiento. El flow `cierre-accesos-soporte` corre de a una ejecución por vez (`concurrency` límite 1, `CANCEL`), no reproduce las corridas perdidas tras una caída de Kestra (`recoverMissedSchedules: NONE`; la siguiente retoma lo pendiente) y, si falla, avisa por el mismo subflow `aviso-fallo-flujo`.
 - Contrato **BREAKING**: `public.entrar_a_organizacion(org_id uuid, p_motivo text)` reemplaza a la versión
   de un argumento; sin motivo (o en blanco o > 500) devuelve `22023`, sin ser superadmin `42501`, y si la
   organización no existe `PT404` (antes `P0002`). `public.salir_de_organizacion()` conserva la firma.

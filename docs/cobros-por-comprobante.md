@@ -13,6 +13,7 @@ sources:
   - supabase/migrations/20270507180000_anular_comprobante_rechaza_entregada_y_con_cobros.sql
   - supabase/migrations/20270507180100_revertir_cobro.sql
   - supabase/migrations/20270507180800_pagos_netean_cobros_revertidos.sql
+revisada: 2026-11-29
 ---
 
 # Ventas · Cobros por comprobante (F-VTA-12)

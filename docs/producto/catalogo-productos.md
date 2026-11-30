@@ -145,6 +145,8 @@ Si salís del formulario con datos sin guardar, el sistema pregunta «Descartar 
 
 *Al editar un producto que ya tiene precios por escala, ves cada escala con su margen.*
 
+Al editar también ves la sección **Proveedores del producto**: todos los proveedores con su código y su costo, uno de ellos principal (su costo es el costo del producto). Esos cambios se guardan al instante; el detalle está en [Proveedores](proveedores.md).
+
 3. Hacé clic en **Guardar cambios**. Vas a ver «Producto guardado» y podés **Seguir editando**.
 
 ## Activar o desactivar un producto

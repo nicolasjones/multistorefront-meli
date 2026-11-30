@@ -46,7 +46,7 @@ Comprobado en dev para las 18 funciones que tocan listas: todas con `search_path
 
 | Grupo | Funciones | `authenticated` | Notas |
 |---|---|---|---|
-| RPC de escritura | `guardar_lista_precios`, `archivar_lista_precios`, `restaurar_lista_precios`, `asignar_lista_precios_cliente` | sí | Solo Administrador (`private.es_administrador_de`, `42501` para los demás); bloqueo optimista; `55000` con la bandera apagada salvo archivar, restaurar y quitar |
+| RPC de escritura | `guardar_lista_precios`, `archivar_lista_precios`, `restaurar_lista_precios`, `asignar_lista_precios_cliente` | sí | Solo Administrador (`private.es_administrador_de`; los demás son rechazados); bloqueo optimista; con la bandera apagada se rechazan, salvo archivar, restaurar y quitar. Los códigos de error: `docs/errores-negocio-postgrest.md` |
 | Ventas | `guardar_lineas_comprobante`, `copiar_presupuesto` | sí (ya lo tenían) | Mismas firmas, mismos grants que antes |
 | Tienda (cuenta web) | `precios_cliente_por_dominio`, `mis_favoritos_por_dominio`, `crear_presupuesto_tienda` | sí, **no `anon`** | La lista sale de `private.cuenta_de_tienda(host)` (la sesión), no de un parámetro; el cliente no puede pedir la lista de otro |
 | Motor interno | `lista_precios_cliente`, `precio_para_calculo`, `precio_linea_venta(_calculo)`, `precio_final_publico_escala`, `motor_presupuesto_tienda`, `lineas_con_promocion_desactualizada`, `cantidad_clientes_lista`, `validar_lista_precio_cliente` | no (`private`, sin acceso de API) | `revoke … from public, anon, authenticated, service_role` |
@@ -60,14 +60,18 @@ La respuesta pública de la tienda **no agrega ninguna clave**: `precios_cliente
 - Con la bandera apagada, o sin lista, el precio es idéntico al vigente (pgTAP de paridad `precio_lista_cliente.test.sql`, 97).
 - La lista fija solo el precio normal; el precio manual, la escala cargada y el precio propio ganan; el descuento personal no se acumula; la promoción gana solo si es estrictamente menor.
 - Snapshot en la venta y herencia en la nota de crédito (la devolución es al precio cobrado); cambiar la lista después no mueve lo vendido (pgTAP `ventas_lista_precios.test.sql`, 65, y E2E del recorrido).
-- La guarda de la confirmación (`40001`, `precios_cambiaron`, `detail = 'lista_precios'`) impide cobrar un total que dejó de ser el de la pantalla.
-- Una línea que la lista lleva a $0 se rechaza (`22023`).
+- La guarda de la confirmación (conflicto de precios, `hint = 'precios_cambiaron'`, `detail = 'lista_precios'`) impide cobrar un total que dejó de ser el de la pantalla.
+- Una línea que la lista lleva a $0 se rechaza.
+
+## Alcance posterior a esta revisión
+
+Esta revisión cubre el alcance original de la épica. Después se sumaron funciones que también leen `dominio.listas_precios` y que **no** se revisaron acá: `asignar_lista_precios_masiva`, `asignar_lista_precios_tipo_cliente`, `listas_de_clientes_para_exportar`, `ventas_por_lista_precios` y `margen_por_lista_precios`. El pgTAP `listas_precios.test.sql` fija la lista completa de funciones que leen la tabla, así que una lectora nueva no puede aparecer sin que ese test lo marque.
 
 ## 5. Riesgos residuales
 
 1. **MSF-969 (resuelto, `20270507110000`):** la lista de pedido de la tienda («Enviar consulta») ahora usa la lista del cliente con sesión. El cliente nunca viene del llamador: sale de `private.cuenta_de_tienda(host)` (sesión y cuenta activa en esa tienda), así que el visitante anónimo no obtiene ninguna lista, y la respuesta pública conserva las mismas claves, sin revelar la lista ni su porcentaje (encabezado de la migración; pgTAP `tienda_lista_pedido_lista_precios.test.sql`).
 2. **`service_role` conserva privilegios de tabla** sobre `listas_precios` y las columnas de snapshot: es lo que exige el repo para tablas de `dominio` y nunca llega al navegador; el E2E del recorrido solo lo usa para sembrar.
-3. **Al encender la bandera**, los borradores guardados antes reciben un `40001` en su primera confirmación si el cliente tiene lista: es un rechazo seguro (no cobra), documentado en `docs/deployment.md`.
+3. **Al encender la bandera**, los borradores guardados antes reciben el conflicto de precios en su primera confirmación si el cliente tiene lista: es un rechazo seguro (no cobra), documentado en `docs/deployment.md`.
 4. La bandera la cambia solo el equipo técnico por SQL: ninguna RPC la modifica y `authenticated` no puede escribirla; solo `service_role`, que nunca llega al navegador. Es global (afecta a todas las organizaciones del entorno).
 
 ## 6. Reversión

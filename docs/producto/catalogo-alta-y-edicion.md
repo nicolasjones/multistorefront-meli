@@ -44,6 +44,8 @@ sistema impide repetir un SKU y todo queda en Actividad (sin mostrar costo ni pr
 - **Edición** (`/productos/:id/edit`): se corrigen nombre, descripción, SKU, «Compatible con», moneda y precio. Si
   otra persona guardó antes, se avisa del conflicto y no se pisa su cambio.
 - **Fotos:** hasta 4 por producto, JPG, PNG o WebP de hasta 15 MB; se optimizan solas al elegirlas (WebP, lado largo de hasta 1600 px, típicamente mucho más livianas) y el resultado debe pesar hasta 2 MB; la primera es la principal. Se suben al guardar.
+  Mientras se optimizan las fotos recién elegidas el botón Guardar queda deshabilitado, para que el guardado no las deje afuera.
+- **Proveedores en la ficha:** al editar un producto aparece el bloque de proveedores del producto ([Proveedores](proveedores.md)). Si un proveedor tiene otro costo, cambiar el proveedor principal modifica el costo del producto y exige edición en Rentabilidad; no se puede cambiar el proveedor principal y el costo a la vez en ese caso (se guarda primero el proveedor y después el costo).
 - **Estado:** Activar/Desactivar desde la fila de la grilla `/productos` (nombre, SKU y estado) o desde la ficha.
   Un producto inactivo conserva datos e imágenes y se muestra con la etiqueta «Inactivo». No hay borrado.
 - Avisos «Faltan datos obligatorios» y diálogo «Descartar cambios» en alta y edición.

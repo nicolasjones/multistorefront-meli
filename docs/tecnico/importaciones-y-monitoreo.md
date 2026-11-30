@@ -37,6 +37,7 @@ sources:
   - infra/kestra/flows/aviso-fallo-flujo.yml
   - infra/glitchtip/compose.yaml
   - workers/_comun/errores.mjs
+revisada: 2026-11-29
 ---
 
 # Importaciones y monitoreo (MSF-206)

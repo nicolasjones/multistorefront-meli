@@ -14,6 +14,7 @@ sources:
   - supabase/functions/indexar-documento/cupo.ts
   - supabase/functions/indexar-documento/fragmentos.ts
   - supabase/functions/indexar-documento/consultas.ts
+revisada: 2026-11-29
 ---
 
 # Documentos IA (búsqueda documental)
@@ -58,7 +59,7 @@ Si algo falla en el medio, se deshace lo que **ese** intento creó:
 **Tope de indexaciones (lote 92).** Cada indexación gasta embeddings del proveedor de IA, así que `indexar-documento` limita a **20 indexaciones por
 hora y usuario** (`INDEXAR_DOCUMENTO_LIMITE_HORA`, de 1 a 1000; un valor mayor, inválido o no positivo vuelve a 20) con el cupo persistente de la base
 (`private.ia_cupo_uso`, funcionalidad `indexar-documento`). El uso se consume después de validar todo (permiso, versión, texto, política y credencial) y
-justo antes de pedir los embeddings; un pedido inválido no lo gasta. Con el tope agotado responde 429 con `Retry-After` («Indexaste demasiados
+justo antes de pedir los embeddings; un pedido inválido no lo gasta. Con el tope agotado responde 429 con `Retry-After` (expuesto por CORS con `Access-Control-Expose-Headers`, igual que en `preguntar-documentos`, para que el panel lo lea) («Indexaste demasiados
 documentos en poco tiempo. Probá de nuevo más tarde.») y, si el cupo no se puede verificar, 503 sin gastar embeddings. En los dos casos la versión queda
 `procesando` con el candado liberado, y «Reintentar» funciona pasada la hora; un reintento cuenta como otra indexación si llega a los embeddings.
 

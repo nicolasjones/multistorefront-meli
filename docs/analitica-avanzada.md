@@ -16,6 +16,7 @@ sources:
   - supabase/migrations/20270324100100_reportes_tableros_analiticos.sql
   - supabase/tests/database/analitica_tableros_avanzados.test.sql
   - .github/workflows/deploy-infraestructura-vps.yml
+revisada: 2026-11-29
 ---
 
 # Analítica avanzada: galería de tableros (F-REP-07)

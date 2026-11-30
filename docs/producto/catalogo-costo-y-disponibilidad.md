@@ -59,7 +59,7 @@ La ficha y el alta tienen una sección **Disponibilidad** con cuatro estados:
 
 «Stock» y «Sin stock» se muestran como *calculado* y no se eligen. Con «Quitar la elección manual» el producto
 vuelve a la etiqueta calculada. El listado muestra la etiqueta en la columna **Stock** y suma el filtro
-**Disponibilidad** (Todos, Stock, Sin stock, A pedido, Stock entrante en breve), que se resuelve en el servidor.
+**Disponibilidad** (Todos, Stock, Sin stock, A pedido, Stock entrante en breve), que se resuelve en el servidor. Quien además ve Stock tiene el chip «Stock bajo» (productos en o bajo el mínimo, sin llegar a cero), también resuelto en el servidor: [Listado y categorías](catalogo-listado-y-categorias.md).
 
 > **Límite importante:** esta entrega **solo guarda y muestra la etiqueta**. Que un producto «A pedido» reserve
 > o descuente stock al venderse es una regla de Stock y Ventas que llega con **MSF-292**. Hasta entonces, el
@@ -71,6 +71,7 @@ vuelve a la etiqueta calculada. El listado muestra la etiqueta en la columna **S
 - El **costo** se carga en el alta o la edición y se ve en la **columna Costo** del listado, con dos decimales.
   La columna solo existe para quien tiene lectura o edición en **Rentabilidad**; si no hay costo cargado, o la
   consulta de costos falla, muestra «—» (con un aviso en el segundo caso).
+  Si el producto tiene un proveedor principal, su costo es el costo de ese proveedor: ver [Proveedores](proveedores.md).
 - **Proveedor** y **Código del proveedor** se eligen en el formulario; un código sin proveedor se rechaza.
 - La ficha muestra **Precios por escala · sin IVA** con **x1** (1 a 4 u.), **x5** (5 a 9 u.), **x10**
   (10 a 49 u.) y **x50** (50 u. o más), en solo lectura, con el subtítulo «Minorista usa x1 · Mayorista usa la

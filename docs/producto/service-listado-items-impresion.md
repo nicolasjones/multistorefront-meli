@@ -103,6 +103,8 @@ Los campos **Cliente**, **Consola o equipo** y **Modelo** son obligatorios. Para
 
 *La ficha reúne el estado, el historial, los datos del equipo, el técnico y, más abajo, los ítems.*
 
+La ficha también muestra cómo se reparte la **comisión de los técnicos** de esa reparación (sin importes): ver [Service técnico: comisiones](service-comisiones.md). Al pasar de una reparación a otra (por ejemplo, tras un reingreso por garantía) la ficha arranca limpia: no arrastra casillas, diálogos ni mensajes de la anterior.
+
 ## Cargar mano de obra y repuestos
 
 En la ficha, la sección **Mano de obra y repuestos** tiene dos tablas. Allí armás lo que se le cobra al cliente.

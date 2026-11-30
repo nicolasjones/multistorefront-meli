@@ -6,6 +6,7 @@ sources:
   - scripts/verificar-migraciones.test.mjs
   - scripts/guard-migraciones-ddl.test.mjs
   - scripts/verificar-migraciones.multilinea.test.mjs
+revisada: 2026-11-29
 ---
 
 # Guard de migraciones (`scripts/verificar-migraciones.mjs`)
@@ -55,6 +56,16 @@ Así quedaron sin aplicar en dev las tres migraciones de seguridad MSF-724 del c
 (`20270202200501_…`, `…502_…`, `…503_…`). La guarda rechaza cualquier archivo con nombre inválido (`nombre inválido …`).
 Renombrar una migración sin nombre ya publicada, **sin cambiar su contenido**, no cuenta como versión reusada ni como
 migración nueva (tampoco se le revisa la idempotencia); si además se cambia el contenido, sigue siendo `MODIFICADA`.
+
+## Reversión documentada y versión con fecha real (solo migraciones nuevas de la rama)
+
+Además del nombre, el guard exige a cada migración **nueva** de la rama dos cosas (las históricas que la rama no tocó quedan fuera):
+
+- **Reversión (MSF-900):** un comentario `-- Reversión: <pasos>` en el propio archivo (no valen «ninguna», «sin reversión» ni vacío; si no hay
+  reversión posible, `-- Reversión: restaurar desde el backup de <motivo>`). Es **error** en las mismas condiciones que el orden estricto de versión
+  y **aviso** si no; no corre con `--solo-idempotencia` ni sin base. Criterio y inventario de históricas: `docs/verificar-migraciones.md`.
+- **Versión con forma de fecha-hora válida (MSF-589):** `AAAAMMDDhhmmss` con mes 01-12, día del mes y hora/minuto/segundo reales (no mes 13, día 48 ni
+  13 dígitos). Mismo tratamiento de error o aviso; las históricas con una versión así no se tocan.
 
 ## Reglas de idempotencia del DDL
 

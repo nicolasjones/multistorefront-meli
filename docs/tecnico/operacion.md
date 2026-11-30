@@ -24,7 +24,7 @@ sources:
 
 ## CI
 
-- `Validate`: docs, lint, tests, pgTAP, build, e2e público; el job manual `e2e-visible-sesion` graba el recorrido con sesión y adjunta el video (ver [E2E de la app](../e2e-app.md)).
+- `Validate`: docs, lint, tests, pgTAP, build, e2e público y la verificación de que todos los specs E2E cargan (`playwright test --list`, sin correrlos); el pool de runners se elige por la variable de repo `CI_RUNS_ON_PR` (por defecto, los self-hosted); el job manual `e2e-visible-sesion` graba el recorrido con sesión y adjunta el video (ver [E2E de la app](../e2e-app.md)).
 - `quality`: secretos, SAST, dead code, duplicación, arquitectura, versiones, commitlint. El job falla ante hallazgos pero **no bloquea el merge por sí solo**: el ruleset exige únicamente `validacion` (`.github/workflows/quality.yml`, cabecera; ver [Calidad](../calidad.md)).
 - `docs` (publicación de la wiki): corre solo en PR hacia `main`, push a `main` o a mano (`.github/workflows/docs.yml:6-9`); no corre en PR a `dokploy` porque el drift de fuentes de directorio entero saltaría siempre.
 - `nightly`: Lighthouse (performance) y axe (accesibilidad) sobre el build; no bloquea PRs, pero falla en rojo si encuentra algo (`.github/workflows/nightly.yml`). El E2E nocturno con sesión corre aparte en `e2e-nocturno.yml`.

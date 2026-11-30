@@ -18,6 +18,7 @@ sources:
   - apps/web/e2e/productos-variantes.e2e.ts
   - apps/web/e2e/productos-relacionados.e2e.ts
   - supabase/tests/database/catalogo_edicion_masiva.test.sql
+revisada: 2026-11-29
 ---
 
 # Catálogo de productos
@@ -323,7 +324,7 @@ Una variante (color, talle, modelo) es una fila de `dominio.producto_variantes` 
 - **Guardar la ficha no pisa el stock que otra persona movió**: la ficha manda `stock` solo de las variantes cuyo stock editaste, con el valor que viste (`stock_leido`); si en la base ya es otro, la RPC responde un conflicto con `detail = 'stock'` y hay que recargar. La RPC toma los bloqueos en el mismo orden que `registrar_movimiento_stock` (primero `existencias`, después `productos`) y sin edición en Stock rechaza cualquier valor de stock (42501), aunque coincida con el actual.
 - **Detalles aceptados**: intercambiar los códigos de dos variantes en un solo guardado se rechaza con un 23505 «ya lo usa otra variante» (se hace en dos pasos); no hay tope de cantidad de variantes ni de relacionados; «Duplicar» no copia variantes ni relacionados; el buscador de relacionados incluye productos inactivos; **la ficha pública consume la lista curada** (MSF-846, `20270305100200_tienda_relacionados_manuales.sql`): `publico.relacionados_por_dominio` muestra primero los relacionados manuales (en su orden, hasta 4, solo los visibles en esa tienda; el empate de `orden` se desempata por id) y, si faltan, completa con la regla por categoría.
 - **Escritura directa de relacionados**: además de `guardar_relacionados`, quien edita Productos puede insertar, borrar y reordenar filas de `producto_relacionados` por PostgREST (RLS por organización y claves foráneas compuestas: no cruza organizaciones); esa vía no registra el evento de actividad y no garantiza un `orden` sin huecos. Es una decisión del diseño original (las pruebas pgTAP la ejercitan); si se quiere solo por RPC, quitar esos permisos en una migración posterior.
-- **Mercado Libre** (vínculos MSF-163, envío de stock MSF-123 y de precios MSF-137) e **importación/planillas** (MSF-202) siguen operando por producto.
+- **Mercado Libre** está fuera de alcance: el repositorio no tiene hoy ninguna integración (ni función, ni migración, ni pantalla) de vínculos, envío de stock o de precios, y el prototipo del listado retiró la columna y el filtro «Sin vincular a ML» (lote 105; las migraciones solo lo mencionan en comentarios). La **importación/planillas** (MSF-202) sigue operando por producto.
 - **Seguridad (T028, FR-020):** las tres tablas nuevas (`producto_variantes`, `existencias_variante`, `producto_relacionados`) tienen RLS por organización y `anon` sin privilegios; las vistas `v_producto_variantes` y `v_producto_relacionados` son `security_invoker`; el buscador de relacionados consulta `v_productos_listado` (RLS por organización). Lo cubren los pgTAP de cada historia y `rls_en_toda_tabla`.
 - **E2E de cierre:** `apps/web/e2e/productos-variantes.e2e.ts` (variantes + relacionados + suma de stock).
 
@@ -476,7 +477,7 @@ Revisión (authz-security) de `20270215100000_catalogo_edicion_masiva.sql`, sin 
 
 - **Sin tablas**: ninguna tabla nueva ni alterada (Principio VII); las RPC viven en `public` y los datos siguen en `dominio` con su RLS.
 - **Grants**: las tres RPC con `revoke … from public, anon` y `grant execute … to authenticated`; `anon` no ejecuta nada (lo verifica el test de grants de pgTAP).
-- **Authz**: `security invoker`; rigen la RLS y la sección `productos` en `edicion`. Productos o categoría de otra organización: `P0002` y nada cambia (atómica); empresa ajena o inexistente: `22023`. Tope de 100 ids **recibidos** (`22023`), medido antes de quitar repetidos (migración `20270215400000`).
+- **Authz**: `security invoker`; rigen la RLS y la sección `productos` en `edicion`. Productos o categoría inexistentes o de otra organización: «no existe» (código en [Errores de negocio de las RPC](errores-negocio-postgrest.md)) y nada cambia (atómica); empresa ajena o inexistente: `22023`. Tope de 100 ids **recibidos** (`22023`), medido antes de quitar repetidos (migración `20270215400000`).
 - **Concurrencia**: filas bloqueadas en orden de id para evitar interbloqueos entre dos ediciones masivas.
 - **Duplicar**: sin RPC ni contrato nuevos; `crear_producto` conserva sus validaciones y `duplicar_de` no llega al servidor.
 - **Verificación**: `supabase/tests/database/catalogo_edicion_masiva.test.sql` y `rls_en_toda_tabla`.

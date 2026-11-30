@@ -12,6 +12,7 @@ sources:
   - supabase/migrations/20261210120600_avisos_resultado.sql
   - supabase/migrations/20261210130300_consultas_aviso_emitir.sql
   - supabase/migrations/20270507130100_aviso_presupuesto_tienda.sql
+revisada: 2026-11-29
 ---
 
 # Avisos por correo configurables
