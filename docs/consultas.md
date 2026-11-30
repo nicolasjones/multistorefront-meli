@@ -250,7 +250,7 @@ La **supresión a pedido del titular** está en la sección siguiente. El vaciad
 contados desde el alta del presupuesto (`dominio.presupuestos_tienda.creado_en`: la nota se escribe al enviar y no se edita, así que no existe otra «última actividad»). *Alternativas
 descartadas*: borrar los presupuestos (rompe el vínculo con el comprobante de venta) y un plazo más corto (la decisión de producto vigente es 24 meses).
 
-- **La función**: `private.vaciar_notas_presupuestos_tienda_antiguos(p_meses int default 24)` (migración `20270601000000`): `security definer`, `search_path = ''`, sin acceso para `public`, `anon` ni
+- **La función**: `private.vaciar_notas_presupuestos_tienda_antiguos(p_meses int default 24)` (migración `20270603000000`): `security definer`, `search_path = ''`, sin acceso para `public`, `anon` ni
   `authenticated` (`execute` solo para `service_role` y `kestra_orquestacion`). `p_meses` debe ser **12 o más** (`22023`). Vacía solo la columna `nota` de lo que supera el plazo estrictamente y todavía tiene nota:
   es **idempotente** (una segunda corrida devuelve 0). **No borra filas y no toca el comprobante de venta** ni ninguna otra columna. Devuelve la cantidad y deja, por organización, un evento de Actividad
   `sistema.notas_presupuestos_vaciadas` con la cantidad y sin datos personales.
