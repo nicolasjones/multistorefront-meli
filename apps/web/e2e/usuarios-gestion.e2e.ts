@@ -91,6 +91,7 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       const sesion = await fetch(`${url}/auth/v1/token?grant_type=password`, {
         signal: AbortSignal.timeout(TOPE_FETCH_MS),
         method: 'POST',
+        signal: AbortSignal.timeout(TOPE_FETCH_MS),
         headers: { apikey: claveAnonima(), 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: correoAdmin, password: CONTRASENA_E2E }),
       })
@@ -99,6 +100,7 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       const rechazo = await fetch(`${url}/rest/v1/rpc/remover_miembro`, {
         signal: AbortSignal.timeout(TOPE_FETCH_MS),
         method: 'POST',
+        signal: AbortSignal.timeout(TOPE_FETCH_MS),
         headers: { apikey: claveAnonima(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
         body: JSON.stringify({ p_target_user_id: idAdmin }),
       })
