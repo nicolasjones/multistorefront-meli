@@ -50,3 +50,9 @@ Para una captura suelta de cualquier ruta a varios anchos: `PANTALLAS_APP_URL=<u
 El spec `apps/web/e2e/capturas/15-inicio.capturas.ts` guarda el tablero de Inicio en modo claro y oscuro a 320, 768 y 1440 px en
 `docs/producto/img/inicio-y-alertas/01-tablero-modo-<claro|oscuro>-<ancho>.png`. Fija el modo con la clave de localStorage
 `msf-inicio-modo-oscuro` (la que escribe el interruptor «Modo oscuro»). `pnpm docs:capturas 15-inicio`.
+
+### Límites conocidos de estas capturas
+
+- **Comparativo (MSF-570):** se capturó solo para la revisión visual, no para el manual. El panel embebido carga sus filtros aparte, así que el spec espera 15 s y a 320 px el selector de empresa de la barra superior queda truncado («Todas mis e…»): es el comportamiento real de la app. Los hallazgos visuales (filtro en inglés «Filters and controls» / «1000 options» y tabla cortada a 768 px) están en MSF-1005.
+- **Inicio (MSF-849):** las capturas se toman con una ventana de 2000 px de alto para que entren los filtros «Período», «Tienda» y «Depósito», pero siguen siendo de la ventana y no de la página completa: el gráfico «Ventas y stock en el tiempo» y lo que sigue quedan cortados al pie.
+- **Datos:** el usuario que aparece («Valeria Quiroga», correo `admin@demo.msf.test`) es una persona ficticia del dataset demo (`scripts/demo-dataset/datos/base.mjs`); los datos son los del dataset demo cargado en el DEV.

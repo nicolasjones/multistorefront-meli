@@ -9,7 +9,7 @@ const ANCHOS = [320, 768, 1440]
 for (const modo of ['claro', 'oscuro'] as const) {
   for (const ancho of ANCHOS) {
     test(`inicio: modo ${modo} a ${ancho}px`, async ({ page }) => {
-      await page.setViewportSize({ width: ancho, height: 900 })
+      await page.setViewportSize({ width: ancho, height: 2000 })
       await ingresar(page, 'admin')
       await page.evaluate(([k, v]) => window.localStorage.setItem(k, v), [CLAVE_MODO, modo === 'oscuro' ? '1' : '0'])
       await irA(page, '/')
