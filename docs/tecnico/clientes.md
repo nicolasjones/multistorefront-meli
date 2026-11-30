@@ -31,6 +31,7 @@ sources:
   - supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql
   - supabase/migrations/20270507180700_exportacion_total_identificadores_externos.sql
   - supabase/migrations/20270507200000_clientes_condicion_iva_largo_central.sql
+  - supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql
 ---
 
 # Clientes: modelo, RPC y pantallas (MSF-180)
@@ -122,6 +123,7 @@ Restricciones e índices sobre `dominio.clientes`:
 | `20261016150000_clientes_exportar.sql` | `public.exportar_clientes` (M4, parte 2). |
 | `20270324110000_exportar_clientes_registra_actividad.sql` | MSF-508: la lógica pasa a `private.exportar_clientes_lote` y `public.exportar_clientes` queda como envoltorio `volatile` que registra `clientes.exportados`. |
 | `20270347000000_exportar_clientes_evento_por_llamada.sql` | Seguridad retroactiva de #1011: evento por llamada con filas; topes por organización y persona sin importar los filtros (50000 filas en 10 min y 200000 en 24 h, ajustables en `private.tope_exportacion_clientes`), rechazo temprano en el primer lote, el reintento cuenta doble; texto buscado fuera de la actividad. |
+| `20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql` | Lote 120: el cursor de referencia de la exportación que ya no existe responde con el código de conflicto 4xx y no 500 (`lib/exportarClientes.ts` acepta el código anterior y el nuevo); ver `docs/errores-negocio-postgrest.md`. |
 | `20261016160000_clientes_habilitar_pg_trgm.sql` | Habilita `pg_trgm` en `extensions` y garantiza el índice GIN: **aborta con error si el índice no queda creado**, para que no haya un salto silencioso (en CI la extensión no estaba instalada y la migración de la ficha no creaba el índice). |
 
 La orden es deliberada: M3 reinicia los grants por columna, por eso M2 (`tipo`) va después.

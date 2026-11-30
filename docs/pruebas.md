@@ -215,4 +215,5 @@ Las versiones de `supabase/migrations/` **no son la fecha del día**: la regla e
 
 `pnpm tienda:camino-critico:check [carpeta-del-build]` (`scripts/verificar-camino-critico-tienda.mjs`, prueba `pnpm test:tienda:camino-critico`) lee el
 `index.html` del build y falla si el script de entrada, un `modulepreload` o un import estático de esos chunks trae el chunk `supabase` o
-`authProvider`. Corre en el job `application` después de `pnpm build`. Detalle y cifras: [Tienda en celular](./tienda-movil.md).
+`authProvider`. Como el nombre del chunk se puede burlar (QA lo renombró a `vendorcliente-AAAA.js` y pasó con 713 KB), también busca la firma de
+contenido de supabase-js (`GoTrueClient`) en cada chunk crítico y topa el total en 600.000 B (medido: 500.830 B). Corre en el job `application` después de `pnpm build`. Detalle y cifras: [Tienda en celular](./tienda-movil.md).

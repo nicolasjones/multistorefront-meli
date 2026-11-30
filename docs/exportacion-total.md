@@ -83,6 +83,11 @@ Las migraciones son aditivas (`…200003_exportacion_total_conjuntos.sql`, `…2
   también su propio `sleep` (`pkill -P`) para no dejarlo huérfano. La prueba `infra/kestra/flows/exportar-organizacion.test.mjs` exige
   que vigilante < timeout de SSH < lease y que no se reclamen más órdenes que `concurrencyLimit` (el lease corre desde el reclamo: reclamar 5
   con 2 en paralelo hacía esperar a las demás en la cola consumiendo su lease; ahora se reclaman 2 por corrida y el resto espera a la siguiente).
+- **Verificación pendiente en la primera corrida real (Kestra)**: la expresión Pebble `outputs.purgar_ssh | jq(...)` de
+  `fallar_si_ninguno_purgo` y `fallar_si_egress_no_autorizado` solo se verificó con Kestra v1.3.35 en la réplica del QA. En la primera
+  corrida del flow `exportar-organizacion-vencimiento` en el Kestra real comprobar dos casos: (1) un servidor responde `OK`: el flow
+  termina verde; (2) todos informan `FALLO`: `fallar_si_ninguno_purgo` falla el flow y llega el aviso a soporte. Si el caso (2) no falla,
+  la expresión no se evalúa como se espera en esa versión.
 - **ZIP**: los ZIP con más de 7 días se borran de dos maneras. (1) Al terminar cualquier exportación (mejor esfuerzo). (2) **Cada día**,
   el flow `exportar-organizacion-vencimiento` (04:15) lanza el mismo worker con `MODO=vencimiento` (sin Postgres, solo Storage) en el
   servidor de hasta 3 organizaciones que exportaron (`private.organizaciones_servidor_vencimiento_exportacion()`: servidores distintos, con conexión y servidor aprovisionado; el bucket es único, así que basta que uno responda y un servidor caído solo deja un WARNING, pero **si ninguno purga, o alguno informa imagen mutable o red de egress no autorizada, el flow FALLA y avisa a soporte**; la purga corre en los 3 servidores cada día, sin cortar al primer éxito). Así

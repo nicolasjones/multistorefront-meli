@@ -50,6 +50,13 @@ R=nicolasjones/multistorefront-meli
 Además, el job `staging` de «Migraciones cloud» y este workflow comparten el grupo de concurrencia `migraciones-staging`: nunca corren a la vez
 contra la base de STG.
 
+**Límite de la concurrencia (decisión tomada, delegada).** GitHub Actions admite, por grupo, UNA corrida en curso y UNA pendiente (con `cancel-in-progress: false` no
+cancela la que corre, pero si llega una tercera **descarta la pendiente**: aparece como cancelada). No existe una cola más larga. Consecuencias y por qué se acepta: (1) la corrida
+descartada no se pierde de verdad: «Migraciones cloud» y `sincronizar-staging` aplican TODAS las migraciones pendientes, así que la corrida que sí corre después lleva también
+lo de la descartada; (2) si la descartada era la que validaba un SHA concreto, el gate stg→prd (`verificar-staging-exitoso`) falla cerrado hasta que exista un run exitoso posterior:
+relanzá el workflow (`gh workflow run migraciones-cloud.yml --ref main` o `sincronizar-staging.yml`). Alternativa descartada: `cancel-in-progress: true` (cortaría una migración
+a mitad de aplicarse).
+
 ```bash
 R=nicolasjones/multistorefront-meli
 # 1. Plan (no escribe): cuántas migraciones aplicaría STG desde dokploy. Mirá el resumen del job.

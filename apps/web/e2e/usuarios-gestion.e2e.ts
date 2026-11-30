@@ -89,6 +89,7 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       // El servidor también lo rechaza si alguien lo intenta por fuera de la pantalla: el único administrador no puede removerse
       // a sí mismo (RPC `remover_miembro` con su propia sesión; la organización conserva su administrador).
       const sesion = await fetch(`${url}/auth/v1/token?grant_type=password`, {
+        signal: AbortSignal.timeout(TOPE_FETCH_MS),
         method: 'POST',
         signal: AbortSignal.timeout(TOPE_FETCH_MS),
         headers: { apikey: claveAnonima(), 'Content-Type': 'application/json' },
@@ -97,6 +98,7 @@ test.describe('Usuarios · editar, suspender y reactivar (F-ROL)', () => {
       expect(sesion.ok).toBe(true)
       const { access_token: token } = (await sesion.json()) as { access_token: string }
       const rechazo = await fetch(`${url}/rest/v1/rpc/remover_miembro`, {
+        signal: AbortSignal.timeout(TOPE_FETCH_MS),
         method: 'POST',
         signal: AbortSignal.timeout(TOPE_FETCH_MS),
         headers: { apikey: claveAnonima(), Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },

@@ -269,8 +269,8 @@ así un fallo transitorio no queda fijado. La organización activa no se cachea:
     `DELETE FROM` sin `WHERE`; el marcador de reversión exige la palabra «Reversión» completa (no «reversible»), sin negar y con
     contenido. `DROP CONSTRAINT` no se marca a propósito (falso positivo comprobado: redefinir un check es seguro). Límites en
     `scripts/migraciones-reversion.mjs`.
-  - Lote 104: **borrar o solo renombrar un doc ya no cuenta como documentar** (detalle y bordes de la remoción de funcionalidad, el renombre R99 y las fuentes amplias en `docs/documentacion-cambios.md`) (`git rm`/`git mv docs/x.md` bastaba para pasar `docs:check` y para satisfacer la
-    correspondencia). Cuentan los docs con contenido nuevo (un renombre con edición sí). Excepción, la remoción de una funcionalidad:
+  - Lote 104: **borrar o solo renombrar un doc ya no cuenta como documentar** (`git rm`/`git mv docs/x.md` bastaba para pasar `docs:check` y para satisfacer la
+    correspondencia; detalle y bordes de la remoción de funcionalidad, el renombre R99 y las fuentes amplias en `docs/documentacion-cambios.md`). Cuentan los docs con contenido nuevo (un renombre con edición sí). Excepción, la remoción de una funcionalidad:
     el doc borrado declaraba en su `sources:` (leído de la base) código que el cambio también borra (con las reglas de fuentes de la correspondencia: sin fuentes amplias ni docs de más de 40 fuentes), y entre el código no trivial
     cambiado hay al menos tantos borrados como editados (lote 112): editar de paso un router no la invalida; borrar un doc ajeno o tests de relleno sí. Límite: solo `docs/*.md` con
     `sources:`. Lo prueban `verificar-documentacion-cambios.test.mjs` y `docs-correspondencia.test.mjs`.
@@ -445,8 +445,17 @@ de la revisión de seguridad de la tienda pública y que **no** estaba en `dokpl
 preguntar a `private.ruta_identidad_referenciada` por una ruta de OTRA organización y saber si la usaba su identidad) como `20270531100000_tienda_identidad_oraculo_cross_tenant.sql`:
 para quien llega por la API solo responde por su propia organización; `service_role` y el mantenimiento sin JWT ven la respuesta real. El pgTAP demuestra el cierre
 (y falla si se quita la guarda). **No se portó el hallazgo 2** (prefijo `hmac:` en `dominio.tienda_envios.visitante`): protege un escenario operativo (borrar y recrear el secreto de
-Vault) y reescribe datos que leen otras funciones de cupo (`20270324120000`, `20270347000300`, `20270513000000`); queda como seguimiento aparte y la rama
-`fix/bug-MSF-560` se conserva con esa migración. Alternativa descartada: portar las dos migraciones tal cual (más superficie sobre datos de cupos en producción sin una fuga real detrás).
+Vault) y reescribe datos que leen otras funciones de cupo (`20270324120000`, `20270347000300`, `20270513000000`); queda como seguimiento aparte (ver «Seguimiento del hallazgo 2» abajo). El PR #1003 está **cerrado** (sin merge): su rama `fix/bug-MSF-560` queda como
+referencia del hallazgo 2, no como PR vivo. Alternativa descartada: portar las dos migraciones tal cual (más superficie sobre datos de cupos en producción sin una fuga real detrás).
+
+**Seguimiento del hallazgo 2 (#1003).** Qué es: `dominio.tienda_envios.visitante` guarda un identificador de visitante derivado con el secreto de Vault; el hallazgo pedía
+prefijarlo con `hmac:` para distinguir los valores nuevos de los viejos. Qué pasa si no se hace: si el secreto se borra y se recrea, los visitantes vuelven a calcularse distinto y
+**el cupo por visitante se reinicia** (se pueden volver a enviar mensajes dentro del tope); **no hay fuga de datos**. Cuándo se retoma: antes de cualquier rotación del secreto de Vault,
+o si un lote toca las funciones de cupo (`20270324120000`, `20270347000300`, `20270513000000`). Dónde está el código: la migración `20270507200101_tienda_identidad_referencia_y_visitante_hmac.sql`
+en la rama `fix/bug-MSF-560` (no se borra mientras no se porte).
+
+**Pendiente de Nicolás (no se ejecuta desde el repo): regla de ramas del Environment `migraciones-cloud-staging`.** Tiene que aceptar SOLO `dokploy` y `main` (el `if` del workflow es defensa en profundidad;
+el control real es esa regla). Comprobación y comando de alta, con el resultado esperado `["dokploy","main"]`: `docs/promocion-stg.md`, paso «a)» (`gh api repos/$R/environments/migraciones-cloud-staging/deployment-branch-policies`).
 
 **Decisión tomada (delegada) para MSF-898/902:** el guard avisa y no cierra PR ni falla el CI: cerrar un PR es una decisión de una persona
 y un PR en conflicto de un lote en vuelo (p. ej. mientras otro lote mergea primero) no es un defecto. Alternativa descartada: un job que cierre

@@ -158,8 +158,8 @@ select results_eq($$select nombre from exportar_clientes('norte')$$, $$values ('
 
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select results_eq($$select nombre from exportar_clientes('norte')$$, $$values ('Norte Dos'::text)$$, 'cada organización exporta solo los suyos');
-select throws_ok($$select * from exportar_clientes(null, null, false, (select id from cursor_ajeno), 10)$$, '40001', null,
-  'un cursor de otra organización (o inexistente) falla con 40001 en vez de devolver un archivo truncado');
+select throws_ok($$select * from exportar_clientes(null, null, false, (select id from cursor_ajeno), 10)$$, 'PT412', null,
+  'un cursor de otra organización (o inexistente) falla con PT412 (antes 40001) en vez de devolver un archivo truncado');
 
 -- Sin la acción «exportar» la RPC rechaza la llamada directa aunque se pueda leer (FR-011, FR-013).
 select pg_temp.como('d4000000-0000-0000-0000-000000000001');
