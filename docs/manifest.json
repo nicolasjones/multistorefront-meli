@@ -2809,16 +2809,16 @@
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
-      "pageHash": "f3e2af819509a8af0703ed8b6f556b39da5de022a8d1b4d9749c8349d889341d",
-      "sourceHash": "db95af285e0b922a7d97d23c0bc27614f1e0a2d57eb2239061320f5e9959e09c",
-      "sourceAt": "e827f59fa",
+      "pageHash": "4356b3615de52c8ee67f0358585a22454af45b1da3fba4ef04afd09437988922",
+      "sourceHash": "e66d9cd119d30364882dda7f4746f88a70aa840710afdb15f5ad89a3615618c8",
+      "sourceAt": "5f86ff102",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/cierre-caja.tsx",
         "docs/tecnico/ventas-cierre-caja.md"
       ],
       "owner": "producto",
-      "commit": "e827f59fa"
+      "commit": "5f86ff102"
     },
     "docs/producto/ventas-cobros-y-conciliacion.md": {
       "title": "Registrar cobros y controlar los pagos",
@@ -6223,9 +6223,9 @@
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
-      "pageHash": "4868466ac1aa6703a7e1ab04413df8b0bffcd35cd25e0b4b72cb6752591f12f0",
-      "sourceHash": "b1265227464a1d7bac84f00047688a3cfc5e080379507f3932e00d7f6491a103",
-      "sourceAt": "e827f59fa",
+      "pageHash": "f4e5d79ba1df2787ddaf91f619b217189650f4b24a7f2669322ab6a9f7f8ac83",
+      "sourceHash": "51093f9fc5765b2f9b038345981070b713db433debfc7e15be874c7e2a9417a2",
+      "sourceAt": "5f86ff102",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/cierre-caja.tsx",
@@ -6235,7 +6235,7 @@
         "supabase/migrations/20270607000200_bloqueo_cobros_cerrados.sql"
       ],
       "owner": "tecnico",
-      "commit": "e827f59fa"
+      "commit": "5f86ff102"
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",
