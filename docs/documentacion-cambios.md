@@ -363,4 +363,13 @@ longitud igual o mayor a la de apertura.
 
 > Lote 99 (MSF-703/704): los workflows eligen su pool de runners por variable de repo (`CI_RUNS_ON_PR`, `CI_RUNS_ON_PESADO`, `CI_RUNS_ON_DEPLOY`), los binarios descargados (gitleaks, Supabase CLI) se instalan en `$RUNNER_TEMP/bin` con SHA256 verificado y release-please y el gate de staging abren un issue `alerta-ci` si fallan. Detalle y runbook: [endurecimiento-infra.md](endurecimiento-infra.md).
 
-> Lote 127 (MSF-1005 y desbordes de Inicio): la grilla de tarjetas de Inicio usa `minmax(0, 1fr)` en el ancho mínimo (antes `1fr` no podía encogerse y el tablero se recortaba a 320 y 768 px); `ReporteEmbebido` suma `anchoMinimo`/`etiqueta` (recuadro con desplazamiento horizontal propio y foco de teclado) que usa el Comparativo; Superset pasa a castellano (`BABEL_DEFAULT_LOCALE`/`LANGUAGES`) y el dataset `margen_comparativo_producto` separa nombre y valor con «:». Se rehicieron las capturas `01-tablero-modo-<claro|oscuro>-320.png` y `-768.png`; las `09-comparativo-<ancho>.png` quedan pendientes hasta reconstruir el Superset del DEV (ver `docs/capturas-documentacion.md`). Docs: `docs/producto/rentabilidad.md`, `docs/tecnico/rentabilidad.md`, `docs/operar-superset.md`.
+> Lote 127 (MSF-1005 y desbordes de Inicio): la grilla de tarjetas de Inicio usa `minmax(0, 1fr)` en el ancho mínimo (antes `1fr` no podía encogerse y el tablero se recortaba a 320 y 768 px); `ReporteEmbebido` suma `anchoMinimo`/`etiqueta` (recuadro con desplazamiento horizontal propio y foco de teclado) que usa el Comparativo, y el dataset `margen_comparativo_producto` separa nombre y valor con «:». **El idioma del panel de filtros de Superset sigue en inglés** (pendiente en MSF-1007: la imagen oficial no trae el language pack `es`, ver `docs/operar-superset.md`); MSF-1005 queda parcial. Se rehicieron las capturas `01-tablero-modo-<claro|oscuro>-320.png` y `-768.png`; las `09-comparativo-<ancho>.png` quedan pendientes. Medición del desborde (`scrollWidth` / `clientWidth` del documento, Chromium contra un build con el Supabase DEV, modo claro; en oscuro es igual):
+
+| Pantalla | Ancho | Antes | Después |
+|---|---|---|---|
+| Inicio | 320 | 345 / 320 | 320 / 320 |
+| Inicio | 768 | 1712 / 768 | 768 / 768 |
+| Inicio | 1440 | 1440 / 1440 | 1440 / 1440 |
+| Comparativo | 320, 768, 1440 | 320, 768 y 1440 (iguales) | iguales; a 768 el recuadro mide 752 con contenido de 960 |
+
+No se verificó el scroll horizontal anidado dentro del iframe de 960 px con un Superset en castellano ni tras reimportar el dataset. Docs: `docs/producto/rentabilidad.md`, `docs/tecnico/rentabilidad.md`, `docs/operar-superset.md`.

@@ -50,13 +50,6 @@ class ConfiguracionGuestToken(unittest.TestCase):
         self.assertLessEqual(exp, 3600)
 
 
-class ConfiguracionIdioma(unittest.TestCase):
-    def test_la_interfaz_embebida_sale_en_castellano(self):
-        config = cargar_config()
-        self.assertEqual(config.BABEL_DEFAULT_LOCALE, "es")
-        self.assertEqual(list(config.LANGUAGES), ["es"])
-
-
 class ConfiguracionCsv(unittest.TestCase):
     def test_csv_export_formato_excel_es(self):
         csv = cargar_config().CSV_EXPORT

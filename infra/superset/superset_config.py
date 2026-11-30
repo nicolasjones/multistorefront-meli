@@ -105,14 +105,6 @@ CORS_OPTIONS = {
     ],
 }
 
-# Idioma de la interfaz de Superset (los tableros embebidos): castellano. Por defecto Superset trae
-# `LANGUAGES = {}` (traducciones apagadas) y el iframe del embebido muestra «Filters and controls»,
-# «1000 options», etc. en inglés. Con `es` como único idioma habilitado y como predeterminado, el
-# selector de idioma de la sesión resuelve a `es` también para el usuario invitado (guest token). Para
-# revertir, quitar estas dos claves (la imagen se reconstruye: la config va horneada, ver Dockerfile).
-BABEL_DEFAULT_LOCALE = "es"
-LANGUAGES = {"es": {"flag": "es", "name": "Español"}}
-
 # Exportación CSV de todo reporte embebido (spec 20270201, FR-008): separador ";"
 # y coma decimal, para que el archivo abra bien en Excel en español. Superset
 # pasa este dict tal cual a pandas.DataFrame.to_csv. Es global: aplica a todos
