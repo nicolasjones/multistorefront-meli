@@ -405,6 +405,17 @@
       "owner": "tecnico",
       "commit": "333f68570"
     },
+    "docs/auditoria-tracker-vs-repo-2026-11.md": {
+      "title": "Auditoría del tracker contra el repo (noviembre 2026)",
+      "pageHash": "21ad59a6f9b6cb28f93757ada60062627fe4b8fcbec6c52dde9483087a00722f",
+      "sourceHash": "e3d2a665b4db1dd93b7b285f8b8d0446086915c6215ebe5318a5ba12e5d328a9",
+      "sourceAt": null,
+      "sources": [
+        "scripts/verificar-tracker-vs-repo.mjs"
+      ],
+      "owner": "plataforma",
+      "commit": null
+    },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
       "pageHash": "02c6b955debe6306bfa724d6ad438ef157ba533cdb5f6a6bce3b1f6d6f1503b9",
@@ -722,9 +733,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "9f0a08e255158bcaaffcb4e2114cb1affc4151bbf0400192d23363ee6be1887b",
+      "pageHash": "f270c6fb9fd4f209df9b6bd68407e992e44add089b24259f1bccc4fbaf04d2e7",
       "sourceHash": "e25346aa0689d997f279273b4d6842eea5d056478e644b6e4782ecc7c0c8733f",
-      "sourceAt": "c0cd3f989",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -735,12 +746,13 @@
         "scripts/verificar-inventario-suites.mjs",
         "scripts/migraciones-reversion.mjs",
         "scripts/verificar-validacion.mjs",
+        "scripts/verificar-tracker-vs-repo.mjs",
         "scripts/auditar-prs-abiertos.mjs",
         "supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql",
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "c0cd3f989"
+      "commit": "e0d338ce8"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",

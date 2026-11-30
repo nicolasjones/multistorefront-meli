@@ -10,6 +10,7 @@ sources:
   - scripts/verificar-inventario-suites.mjs
   - scripts/migraciones-reversion.mjs
   - scripts/verificar-validacion.mjs
+  - scripts/verificar-tracker-vs-repo.mjs
   - scripts/auditar-prs-abiertos.mjs
   - supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql
   - .github/workflows/validate.yml
@@ -722,3 +723,19 @@ El job manual `e2e-visible-sesion` (`workflow_dispatch` con `e2e_sesion`) levant
 La API del stack se expone a los specs y al build por `host.docker.internal` (no `127.0.0.1`): el puente de arranque muere al terminar su paso y, dentro del contenedor del runner, `127.0.0.1` es el propio contenedor. Antes de eso el único test con sesión (`permisos-por-empresa.e2e.ts`) fallaba con `ECONNREFUSED 127.0.0.1:29300`.
 
 Para elegir qué specs corre el job manual `e2e-visible-sesion`, el workflow tiene el input `e2e_archivos` (nombres de archivo de `apps/web/e2e` separados por espacio; por defecto `permisos-por-empresa.e2e.ts`): `gh workflow run validate.yml --ref <rama> -f e2e_sesion=true -f "e2e_archivos=inicio.e2e.ts clientes-recorrido.e2e.ts"`. Antes el archivo estaba fijo en el workflow y el input `e2e_grep` («vacío = toda la suite») solo filtraba dentro de ese único spec.
+
+## Verificador del tracker contra el repo (MSF-662, MSF-912)
+
+Comando manual, de solo lectura:
+
+```bash
+set -a; . /root/ai-dev-orchestrator/.env; set +a   # ITSAPLAN_API_URL e ITSAPLAN_API_KEY (no se imprimen)
+git fetch origin
+node scripts/verificar-tracker-vs-repo.mjs          # o: pnpm tracker:verificar-repo
+```
+
+Lee el tablero de ItsAPlan por API y el historial de `origin/dokploy`, y lista las historias y épicas en `Review In DEV` o `Finalizada` sin ninguna referencia `MSF-NNN` en un commit de `dokploy` y sin la etiqueta `cierre-administrativo`. Una épica o una historia con hijos cuenta como referenciada si algún descendiente lo está. Sale con 0 sin inconsistencias nuevas, con 1 si hay alguna nueva y con 2 si no pudo leer el tracker o el repo (un tablero vacío es una lectura rota, no un tablero limpio). `--todas` muestra también las aceptadas.
+
+Las inconsistencias ya auditadas y aceptadas están en el bloque `excepciones` de [la auditoría](auditoria-tracker-vs-repo-2026-11.md): solo las que quedan fuera de esa lista hacen fallar el comando. Cuando se audita un ítem de la línea base, se saca de la lista.
+
+**No está cableado al CI**: el CI no tiene la clave del tracker. Sugerencia de job programado (en la máquina que ya tiene la clave, por ejemplo un cron diario del orquestador): `cd /root/msf-ui && git fetch -q origin && node scripts/verificar-tracker-vs-repo.mjs || <avisar a Nicolás>`, de modo que un ítem que pasa a `Review In DEV` sin que su trabajo haya llegado a `dokploy` se vea el mismo día.
