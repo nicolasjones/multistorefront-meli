@@ -964,7 +964,7 @@ El nocturno usa la misma receta de stack que `e2e-tienda` (ranura del CI de `scr
   Siguen sin corrida con evidencia las filas «Pendiente» que aún no tienen spec (ver el punto siguiente).
 - **Lote 117 (MSF-665).** Cuatro specs nuevos con sesión que cierran los «Pendiente» de la tabla: `sesion-ingreso-cierre`, `permisos-matriz`,
   `empresas-gestion` y `catalogo-alta-edicion` (organización propia por corrida, sembrada con la API admin; sin escrituras REST a tablas sin grant,
-  `pnpm e2e:escritura:check` pasa). Además, los dos `fetch` de `usuarios-gestion` llevan `AbortSignal.timeout(TOPE_FETCH_MS)`. Se corren de a uno con
+  `pnpm e2e:escritura:check` pasa). Se corren de a uno con
   `gh workflow run validate.yml --ref <rama> -f e2e_sesion=true -f e2e_archivos=<spec>.e2e.ts` (la concurrency cancela corridas manuales entre sí).
   Corridas manuales (rama `feat/lote-117-944-us3-y-specs-665`, job `e2e-visible-sesion`):
   - run **46332479875**, SHA `1fd2978e84dab707e148b0b8a0ae6da53155e550`, verde: `sesion-ingreso-cierre`.
@@ -972,7 +972,10 @@ El nocturno usa la misma receta de stack que `e2e-tienda` (ranura del CI de `scr
   - run **46334713931**, mismo SHA, **rojo**: `permisos-matriz` (asumía que el Operador ve la matriz en lectura; la ruta `/roles` exige la sección `usuarios_permisos` y el Operador no la tiene). Arreglo: el spec comprueba que el Operador no accede a la matriz.
   - run **46335808878**, SHA `1f5409be4e57749223d7c11849cbaf3d915d9c01`, verde: `catalogo-alta-edicion`.
   - run **46336851626**, SHA `1f5409be4e57749223d7c11849cbaf3d915d9c01`, verde: `permisos-matriz` con el arreglo.
-  Después de esas corridas el único cambio es el renombre de la migración del lote (US3 de MSF-944) y la integración de `dokploy`: los specs no cambian.
+  Aclaraciones: los cinco runs son manuales; en cada uno el job `e2e-visible-sesion` es el que cuenta (4 verdes y 1 rojo, `permisos-matriz`, ya arreglado). Los demás
+  jobs del run pueden figurar `cancelled` o `failure` por la `concurrency` de `validate.yml` entre corridas manuales: no son del spec. Cambios posteriores a las corridas:
+  el renombre de la migración, la integración de `dokploy` y, tras la revisión, `permisos-matriz` (mensaje positivo de acceso denegado) y `sesion-ingreso-cierre`
+  (espera la respuesta del login); ambos se volvieron a correr (ver abajo). Los otros specs no cambian. Los dos `fetch` de `usuarios-gestion` con `AbortSignal.timeout` ya venían en `dokploy`.
 - **Pendientes sin ejecutar (MSF-665).** Siguen sin corrida con evidencia los recorridos «Pendiente» de la tabla de
   cobertura: matriz de permisos, Empresas, ingreso con sesión y Catálogo (crear, editar y desactivar; las fotos quedan en las pruebas unitarias) tienen spec desde el lote 117 (ver arriba); usuarios y editar la organización ya tienen corrida; Actividad con filtros ya tiene spec, MSF-879. Los de Inicio
   (tres roles y cambio de empresa) y Clientes (alta, búsqueda y exportación, SC-001) ya tienen su spec con corrida en

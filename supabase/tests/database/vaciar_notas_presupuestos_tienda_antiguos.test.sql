@@ -3,7 +3,7 @@
 -- privilegios, aislamiento por organización y evento sin datos personales.
 begin;
 
-select plan(22);
+select plan(23);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -44,6 +44,7 @@ select ('90000000-0000-0000-0000-00000000000' || n)::uuid,
 select is(has_function_privilege('anon', 'private.vaciar_notas_presupuestos_tienda_antiguos(integer)', 'execute'), false, 'anon no ejecuta');
 select is(has_function_privilege('authenticated', 'private.vaciar_notas_presupuestos_tienda_antiguos(integer)', 'execute'), false, 'authenticated no ejecuta');
 select is(has_function_privilege('service_role', 'private.vaciar_notas_presupuestos_tienda_antiguos(integer)', 'execute'), true, 'service_role ejecuta');
+select is((select count(*)::int from pg_indexes where schemaname = 'dominio' and indexname = 'presupuestos_tienda_nota_creado_en_idx'), 1, 'existe el índice parcial por creado_en');
 select throws_ok($$select private.vaciar_notas_presupuestos_tienda_antiguos(11)$$, '22023', null, 'menos de 12 meses se rechaza');
 select throws_ok($$select private.vaciar_notas_presupuestos_tienda_antiguos(null)$$, '22023', null, 'el plazo nulo se rechaza');
 select is((select count(*)::int from dominio.presupuestos_tienda where nota is null), 1, 'las pruebas de parámetro no tocaron nada');

@@ -232,7 +232,7 @@ se **anonimizan** sus datos personales; no se borra la consulta.
 - **La función**: `private.anonimizar_consultas_antiguas(p_meses int default 24)`: `security definer`, `search_path = ''`, sin acceso para `public`, `anon` ni
   `authenticated` (`execute` solo para `service_role` y `kestra_orquestacion`). `p_meses` debe ser **12 o más** (`22023`; nulo también), para que un valor mal
   puesto no anonimice de más. Anonimiza lo que supera el plazo estrictamente (24 meses justos no alcanzan) y todavía no está anonimizado, así que es **idempotente**:
-  una segunda corrida devuelve 0. Devuelve la cantidad y deja, por organización, un evento de Actividad `sistema.consultas_anonimizadas` («Anonimizó N consultas sin
+  una segunda corrida devuelve 0. Una corrida mensual usa el índice parcial `presupuestos_tienda_nota_creado_en_idx` (solo filas con nota). Devuelve la cantidad y deja, por organización, un evento de Actividad `sistema.consultas_anonimizadas` («Anonimizó N consultas sin
   actividad en los últimos 24 meses»), sin datos personales: es el log de la ejecución.
 - **Cómo ejecutarla a mano** (una persona con acceso administrativo a la base, con un rol de servicio): `select private.anonimizar_consultas_antiguas();` (24 meses) o
   `select private.anonimizar_consultas_antiguas(36);`. Desde Kestra: ejecutar el flow `anonimizar-consultas` (entrada opcional `meses`).
@@ -251,7 +251,7 @@ contados desde el alta del presupuesto (`dominio.presupuestos_tienda.creado_en`:
 descartadas*: borrar los presupuestos (rompe el vínculo con el comprobante de venta) y un plazo más corto (la decisión de producto vigente es 24 meses).
 
 - **La función**: `private.vaciar_notas_presupuestos_tienda_antiguos(p_meses int default 24)` (migración `20270603000000`): `security definer`, `search_path = ''`, sin acceso para `public`, `anon` ni
-  `authenticated` (`execute` solo para `service_role` y `kestra_orquestacion`). `p_meses` debe ser **12 o más** (`22023`). Vacía solo la columna `nota` de lo que supera el plazo estrictamente y todavía tiene nota:
+  `authenticated` (`execute` solo para `service_role` y `kestra_orquestacion`). `p_meses` debe ser **12 o más** (`22023`). Vacía solo la columna `nota` de lo que supera el plazo estrictamente (`creado_en` estrictamente anterior a `now() - p_meses meses`, con `now()` como `timestamptz` en el instante de la corrida: 24 meses justos no alcanzan) y todavía tiene nota:
   es **idempotente** (una segunda corrida devuelve 0). **No borra filas y no toca el comprobante de venta** ni ninguna otra columna. Devuelve la cantidad y deja, por organización, un evento de Actividad
   `sistema.notas_presupuestos_vaciadas` con la cantidad y sin datos personales.
 - **Quién la ejecuta**: la segunda tarea del flow mensual `anonimizar-consultas` (después de la anonimización de consultas; mismo rol, mismo plazo, mismo aviso si falla). A mano: `select private.vaciar_notas_presupuestos_tienda_antiguos();`.

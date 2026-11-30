@@ -55,8 +55,8 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "d86cfbe2a1b90e6f77d535072cd32c7e967e282587c81956ae7471b8f83dca0e",
-      "sourceHash": "393f21d52ec5c69749a067b09992b653e5fb91fd9a118b9ed9344b3e5fdfe9e5",
+      "pageHash": "fabe9292080853e5651a606e001a90d7b03354ea389dc8685b2f8c91557244da",
+      "sourceHash": "9ab88279eec866c4031648f9fa8c97010b3ff6ad7eef0eccaef4bd495972b1c9",
       "sourceAt": "eee7d75b6",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
@@ -674,9 +674,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "3f096d3bca8026659e8853bd7820221c99d4277f6c4fabab19007d505df7a2fd",
+      "pageHash": "b67dd4e392350b2d2ff1e41ba7a71d306c624d6cbece84080eb579d5608dbcdb",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
-      "sourceAt": "9937a8f60",
+      "sourceAt": "679fb96d2",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -687,7 +687,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "9937a8f60"
+      "commit": "679fb96d2"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -1014,9 +1014,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "96008f4cf84c3ed03fabb2cc52a1da5ed2b1e2abf913fa95c67954a4e24e08ab",
+      "pageHash": "fe1756b4d4d57e38b0143cdc43138460a82d4f3c0fe58bb5deb674688abd768e",
       "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
-      "sourceAt": "e0d338ce8",
+      "sourceAt": "ebac106a2",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1032,7 +1032,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "e0d338ce8"
+      "commit": "ebac106a2"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1890,8 +1890,8 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "d0e9312422ac1bd9d0e1e2f401015b6fa6bcbc28c3ea30c0099d14cf0a486c97",
-      "sourceHash": "a67a6b56c17f3aeffb3f6916b5dff052cfde675faaab0bfc66d94ead970048be",
+      "pageHash": "8945a0c01f020fdc954803c20f7fed2eee359a5eca7d6626a613a19c03f5c685",
+      "sourceHash": "fa340ec6d29355b766fe0c750f71b1ea7637fc6166848f86ffd21b2f7b5e3ab7",
       "sourceAt": "eee7d75b6",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",

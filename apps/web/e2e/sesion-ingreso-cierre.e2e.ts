@@ -28,9 +28,11 @@ test.describe('Sesión · ingreso y cierre (MSF-119 T020)', () => {
       await page.goto('/login')
       await page.getByLabel('Correo').fill(correo)
       await page.getByLabel('Contraseña').fill(`${CONTRASENA_E2E}-mal`)
+      const rechazo = page.waitForResponse((r) => r.url().includes('/auth/v1/token') && r.request().method() === 'POST')
       await clic(page, page.getByRole('button', { name: 'Ingresar' }))
-      await expect(page.getByRole('button', { name: 'Ingresar' })).toBeEnabled()
+      expect((await rechazo).ok()).toBe(false)
       await expect(page).toHaveURL(/\/login/)
+      await expect(page.getByRole('button', { name: /^Cuenta de / })).toHaveCount(0)
 
       await rotulo(page, 'La clave correcta entra al panel')
       await page.getByLabel('Contraseña').fill(CONTRASENA_E2E)

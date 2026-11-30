@@ -15,11 +15,15 @@
 --
 -- Migración aditiva (sin tablas ni columnas). Reversión (lo ya vaciado no se recupera):
 --   drop function private.vaciar_notas_presupuestos_tienda_antiguos(integer);
+--   drop index if exists dominio.presupuestos_tienda_nota_creado_en_idx;
 --   delete from public.tipos_evento_actividad where tipo = 'sistema.notas_presupuestos_vaciadas';
 
 insert into public.tipos_evento_actividad (tipo, sensible, descripcion) values
   ('sistema.notas_presupuestos_vaciadas', false, 'Vaciado por retención de la nota de presupuestos de la tienda')
 on conflict (tipo) do nothing;
+
+-- Índice parcial para la corrida mensual: solo las filas que todavía tienen nota (chico y se vacía solo con la función).
+create index if not exists presupuestos_tienda_nota_creado_en_idx on dominio.presupuestos_tienda (creado_en) where nota is not null;
 
 create or replace function private.vaciar_notas_presupuestos_tienda_antiguos(p_meses integer default 24)
 returns integer

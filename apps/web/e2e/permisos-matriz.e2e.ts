@@ -52,7 +52,9 @@ test.describe('Matriz de permisos · editar y guardar (F-ROL-02)', () => {
 
       await rotulo(operador, 'El Operador no puede editar la matriz: la sección Roles y permisos le está vedada')
       await operador.goto('/roles')
-      await expect(operador.getByRole('heading', { name: 'Roles y permisos' })).toHaveCount(0)
+      // Primero el mensaje real de acceso denegado (se espera a que la guarda resuelva); recién después la ausencia de la matriz.
+      await expect(operador.getByText('No tenés acceso a esta sección')).toBeVisible()
+      await expect(operador.getByRole('table', { name: 'Matriz de permisos por sección' })).toHaveCount(0)
       await expect(operador.getByRole('button', { name: 'Guardar cambios' })).toHaveCount(0)
       await expect(operador.getByRole('button', { name: /^Empresas, Operador:/ })).toHaveCount(0)
 
