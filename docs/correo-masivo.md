@@ -14,6 +14,7 @@ sources:
   - supabase/migrations/20270201200122_campanas_correo_lote.sql
   - supabase/migrations/20270201200123_campanas_correo_historial.sql
   - supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql
+revisada: 2026-11-29
 ---
 
 # Correo masivo a clientes (MSF-155)
@@ -163,7 +164,7 @@ Robustez del flow (`correo-masivo.yml`): corre **una sola vez a la vez** (`concu
 anterior sigue en curso, la nueva se descarta y no compite por los mismos reclamos), cada tarea de base y de correo tiene `timeout`
 (1 minuto el reclamo y los cierres, 2 minutos el envío) y un fallo del flow avisa al soporte por el subflow `aviso-fallo-flujo`, que
 informa solo la tarea que falló y no el mensaje del error (puede traer hosts o datos de personas). Con un solo flow en curso, el
-vencimiento del reclamo (900 s) funciona como plazo de recuperación ante una caída.
+vencimiento del reclamo (900 s) funciona como plazo de recuperación ante una caída. Tras una caída de Kestra el schedule no reproduce las corridas perdidas (`recoverMissedSchedules: NONE`): el sondeo es idempotente y la corrida siguiente retoma lo pendiente.
 
 ## Baja
 

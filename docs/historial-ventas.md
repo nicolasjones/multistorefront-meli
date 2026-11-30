@@ -4,6 +4,7 @@ sources:
   - infra/kestra/flows/historial-importador.yml
   - workers/egress-allowlists.json
   - workers/historial-importador
+revisada: 2026-11-29
 ---
 
 # Historial de ventas importado (F-VTA-37 / MSF-293)

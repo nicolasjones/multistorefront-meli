@@ -25,6 +25,7 @@ sources:
   - apps/web/src/hooks/useCotizacionDelDia.ts
   - apps/web/src/hooks/useHistorialCargasCotizacion.ts
   - apps/web/src/hooks/usePrevisualizarCotizacion.ts
+revisada: 2026-11-29
 ---
 
 # Dólar y recálculo: modelo, RPC y operación
@@ -72,9 +73,9 @@ encabezado:
 
 ## RPC (`public`)
 
-Todas hacen `revoke … from public, anon` y `grant execute … to authenticated`. Errores: `42501` sin
-permiso, `23514` valor inválido, `22003` fuera de rango, `P0002` `sin_cotizacion_pendiente` (no hay, venció
-o ya se confirmó), `22023` cursor inválido.
+Todas hacen `revoke … from public, anon` y `grant execute … to authenticated`. Los códigos de error de cada
+función (y su respuesta HTTP) están en [Errores de negocio de las RPC](../errores-negocio-postgrest.md); en particular, «no hay cotización
+pendiente» (no hay, venció o ya se confirmó) usa hoy el código de ese documento y no `P0002`.
 
 | RPC | Devuelve | Seguridad y reglas |
 |---|---|---|
@@ -107,7 +108,7 @@ No confundir `listar_cotizaciones` (historial de esta épica) con
   `cotizacion_aplicada` de la organización en la misma transacción, así que todas las empresas cambian
   juntas. «Precios recalculados» = productos activos en USD × empresas activas (el número del mosaico).
 - **Concurrencia:** `pg_advisory_xact_lock` por organización más `select … for update` de la pendiente.
-  Ante doble clic o dos administradores, una confirmación gana y la otra recibe `P0002`, sin duplicar el
+  Ante doble clic o dos administradores, una confirmación gana y la otra recibe el error «sin cotización pendiente», sin duplicar el
   historial. Cualquier falla revierte historial, cotización aplicada, pendiente y eventos: todo o nada.
 
 ## Permisos

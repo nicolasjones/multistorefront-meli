@@ -20,6 +20,7 @@ sources:
   - .github/workflows/docs.yml
   - .github/workflows/validate.yml
   - apps/web/playwright.capturas.config.ts
+revisada: 2026-11-29
 ---
 
 # Documentación obligatoria de cambios

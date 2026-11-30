@@ -8,6 +8,7 @@ sources:
   - infra/runner/entrypoint.mjs
   - scripts/deploy-vps.mjs
   - scripts/reset-db-ci.mjs
+revisada: 2026-11-29
 ---
 
 # Adoptar tooling Node/TypeScript en un producto derivado

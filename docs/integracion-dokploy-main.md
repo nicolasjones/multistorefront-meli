@@ -5,6 +5,7 @@ sources:
   - scripts/verificar-manual-fuentes.mjs
   - .github/workflows/docs.yml
   - .github/workflows/promover-todo-a-produccion.yml
+revisada: 2026-11-29
 ---
 
 # Integración `dokploy` → `main` (gate de Release, MSF-858 y MSF-590)

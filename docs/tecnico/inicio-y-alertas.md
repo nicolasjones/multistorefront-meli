@@ -23,6 +23,7 @@ sources:
   - supabase/tests/database/alertas_inicio.test.sql
   - supabase/tests/database/alertas_inicio_cobros_faltantes.test.sql
   - supabase/tests/database/busqueda_global.test.sql
+revisada: 2026-11-29
 ---
 
 # Inicio y alertas: pantalla, recálculo y búsqueda global
@@ -69,7 +70,7 @@ Tipos de alerta (lista cerrada por `check`): `sin_stock`, `stock_bajo`, `consult
 
 ## Recálculo
 
-`infra/kestra/flows/alertas-inicio.yml` (cada 15 minutos) → Edge Function `supabase/functions/recalcular-alertas-inicio` (`POST {"barrer": true}`, cabecera `x-aviso-token`, validada con `tokenValido` de `supabase/functions/_shared/token.ts`: compara los SHA-256 en tiempo constante, sin cortar por longitud, y falla cerrado si falta el esperado o el recibido; responde 403 sin autenticación) → `recalcular_alertas_inicio` por organización. Idempotente; si una organización falla, la función sigue con las demás y responde 502 para que Kestra reintente. El flow corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), la petición tiene `timeout: PT5M` con 2 intentos separados por un minuto, y si falla avisa al soporte por el subflow `platform.alertas/aviso-fallo-flujo`.
+`infra/kestra/flows/alertas-inicio.yml` (cada 15 minutos) → Edge Function `supabase/functions/recalcular-alertas-inicio` (`POST {"barrer": true}`, cabecera `x-aviso-token`, validada con `tokenValido` de `supabase/functions/_shared/token.ts`: compara los SHA-256 en tiempo constante, sin cortar por longitud, y falla cerrado si falta el esperado o el recibido; rechaza con 503 un token de menos de 32 caracteres o que empiece con `change-me`, salvo la bandera local `AVISOS_PERMITIR_TOKEN_DEBIL` que solo vale con marca de entorno local y sin señal productiva, ver [Funciones Edge: endurecimiento](../funciones-edge-endurecimiento.md); responde 403 sin autenticación) → `recalcular_alertas_inicio` por organización. Idempotente; si una organización falla, la función sigue con las demás y responde 502 para que Kestra reintente. El flow corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), no reproduce las corridas perdidas tras una caída de Kestra (`recoverMissedSchedules: NONE`; la siguiente retoma lo pendiente), la petición tiene `timeout: PT5M` con 2 intentos separados por un minuto, y si falla avisa al soporte por el subflow `platform.alertas/aviso-fallo-flujo`.
 
 Variables (solo ejemplos en `.env.example`): `ALERTAS_INICIO_URL`, `ALERTAS_INICIO_APIKEY`, `SECRET_ALERTAS_INICIO_TOKEN` (base64, en `infra/kestra/.env`) y `ALERTAS_INICIO_TOKEN` (decodificado, secretos de la función).
 

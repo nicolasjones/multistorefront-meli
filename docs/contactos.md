@@ -4,6 +4,7 @@ sources:
   - specs/20261029-120000-contactos-y-respuestas-rapidas
   - apps/web/src/lib/consentimientoContacto.ts
   - apps/web/src/lib/respuestasRapidas.ts
+revisada: 2026-11-29
 ---
 
 # Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)

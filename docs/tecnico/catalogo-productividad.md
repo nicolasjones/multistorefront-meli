@@ -3,6 +3,7 @@ owner: tecnico
 sources:
   - specs
   - supabase/migrations
+revisada: 2026-11-29
 ---
 
 # Catálogo: productividad (edición masiva y duplicar)
@@ -117,8 +118,9 @@ Pendiente de automatizar: el paso 8 (SKU repetido en el duplicado) está en Vite
 ## Pendientes
 
 - Capturas del manual de producto: faltan las de la barra de selección, los tres diálogos y «Duplicar». El código de la
-  épica ya está en `dokploy`. El repositorio no tiene todavía un script de capturas (`pnpm docs:capturas` no existe), así
-  que se sacan a mano en `docs/producto/img/catalogo-productividad/` y se agregan en un cambio aparte.
+  épica ya está en `dokploy`. El repositorio ya tiene el generador (`pnpm docs:capturas`, MSF-644; ver `docs/dataset-demo.md`), pero
+  ninguna de sus especificaciones (`apps/web/e2e/capturas/*.capturas.ts`) cubre estas pantallas y la carpeta
+  `docs/producto/img/catalogo-productividad/` no existe: faltan escribir la especificación y generar las imágenes en un cambio aparte.
 
 ## Fuera de alcance
 

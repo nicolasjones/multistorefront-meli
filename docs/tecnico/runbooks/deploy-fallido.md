@@ -5,6 +5,7 @@ sources:
   - .github/workflows/validate.yml
   - scripts/preflight-deploy-vps.mjs
   - scripts/preparar-known-hosts-vps.mjs
+revisada: 2026-11-29
 ---
 
 # Deploy fallido
@@ -19,7 +20,7 @@ sources:
 2. Si el deploy falló **antes** de tocar datos: reintentar el deploy del mismo commit; no re-mergear.
    En staging/production el deploy de infraestructura del VPS es estricto: si el job corta en el preflight (`scripts/preflight-deploy-vps.mjs`), el
    mensaje lista **solo nombres** de las variables que faltan en el secret `VPS_DEPLOY_ENV` (credenciales de Kestra, Superset y Nango, o las
-   `*_IMAGEN` de los workers, que deben ir por `@sha256:<digest>` o tag de commit); si falla «Iniciar ssh-agent», falta la clave de host
+   `*_IMAGEN` de los workers, que deben ir por `@sha256:<digest>` o tag de commit; también rechaza variables con un valor por defecto público como `change-me-local`, y el deploy falla si falta el secret `SUPERSET_URL` del Environment, en la importación de dashboards o en el `superset-init` posterior); si falla «Iniciar ssh-agent», falta la clave de host
    (`VPS_SSH_KNOWN_HOSTS`; `infra/vps/known_hosts.<entorno>` solo si se crea esa carpeta, que hoy no existe). Se corrige el secret y se vuelve a disparar el job; no es un fallo de
    la aplicación. Dev solo advierte (modo transicional). Detalle en [Deployment](../../deployment.md#credenciales-obligatorias-imagenes-inmutables-y-clave-de-host-modo-transicional-msf-705-msf-706-msf-712).
 3. Si falló **después** de una migración: no reintentar a ciegas; verificar `schema_migrations` y el estado de la base.

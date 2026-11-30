@@ -9,6 +9,7 @@ sources:
   - supabase/migrations/20270114120100_marcar_contrarreembolso_cobrado.sql
   - supabase/migrations/20270114120200_listar_contrarreembolsos.sql
   - supabase/migrations/20270507180100_revertir_cobro.sql
+revisada: 2026-11-29
 ---
 
 # Ventas · Contrarreembolsos por transporte (F-VTA-14)

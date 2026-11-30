@@ -14,6 +14,7 @@ sources:
   - .github/workflows/promover-todo-a-produccion.yml
   - .github/workflows/worker-images.yml
   - .github/workflows/validate.yml
+revisada: 2026-11-29
 ---
 
 # Entornos y despliegue
@@ -184,8 +185,9 @@ cada cliente. El secreto ilegible que queda como «anterior» se ignora y se pur
 
 ## CI
 
-`.github/workflows/validate.yml` corre en un runner self-hosted (no en
-`ubuntu-latest`), para no depender de la cuota de minutos de GitHub Actions.
+`.github/workflows/validate.yml` corre por defecto en un runner self-hosted (no en
+`ubuntu-latest`), para no depender de la cuota de minutos de GitHub Actions; el `runs-on` sale de las variables de repo `CI_RUNS_ON_PR`
+(PR) y `CI_RUNS_ON_PESADO` (jobs pesados), con self-hosted como valor por defecto (`docs/control-ci.md`).
 Vive en `infra/runner/` (`pnpm dev:runner` / `pnpm dev:down:runner`), como
 cualquier otro producto — un contenedor Docker, no un proceso nativo del
 sistema operativo.
@@ -363,8 +365,8 @@ falla si falta. Si `psql` falla o no está en el runner después de `db push`, l
 migraciones ya quedaron aplicadas y el rol sigue `nologin`: se reintenta
 `pnpm db:migrar:cloud` completo (es idempotente). El paquete que se importa a
 Superset lleva una carpeta raíz `dashboard_export_<producto>/` (Superset descarta
-el primer componente de cada ruta). En producción el deploy falla si falta
-`SUPERSET_URL`; en staging solo avisa. `reportes.json` de rentabilidad queda
+el primer componente de cada ruta). El deploy falla si falta
+`SUPERSET_URL`, tanto en producción como en staging (MSF-713; antes staging solo avisaba), y lo mismo vale para el `superset-init` posterior a la importación. `reportes.json` de rentabilidad queda
 vacío hasta que F-REN-02/F-REN-03 agreguen sus dashboards.
 
 Ver `docs/adoptar-cicd-staging-produccion.md` y
@@ -701,11 +703,12 @@ patrón, no bind-mount. Detalle completo y alternativas descartadas en
   `merge_group` y `push` no se ven afectados. Detalle, límites y receta local en
   `docs/e2e-app.md` (sección «E2E de la tienda pública en el CI»).
 - **Supabase CLI**: en `database` se reusa el binario `supabase` del runner si ya está en la versión esperada
-  (evita el `curl | tar` en cada corrida); si no, se descarga.
+  (evita la descarga en cada corrida); si no, se descarga con `scripts/instalar-binario-verificado.sh`, que verifica el SHA256 antes de extraer.
 - **Cache de Playwright**: los browsers (`~/.cache/ms-playwright`) se cachean (clave por `pnpm-lock.yaml`); el
   `playwright install --with-deps` es de lo más lento y el binario no cambia entre runs.
-- **Store de pnpm**: **no** se configura `cache: pnpm` — los runners self-hosted comparten un store persistente en
-  volumen Docker. Ver `docs/ci-self-hosted-storage.md`.
+- **Store de pnpm**: los jobs que instalan dependencias (`chequeos`, `application`, `e2e-visible-sesion`, `web`, `e2e-tienda`, `database`)
+  configuran `cache: pnpm` (en un runner hosted cada job parte de una VM limpia); en un runner self-hosted cada contenedor tiene su propio store, sin
+  volumen compartido (MSF-704). Ver `docs/ci-self-hosted-storage.md`.
 
 ## Newsletter de la tienda: bandera, flows de Kestra y encendido (MSF-468)
 

@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - specs
+revisada: 2026-11-29
 ---
 
 # Flujos

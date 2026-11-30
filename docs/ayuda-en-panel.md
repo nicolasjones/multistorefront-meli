@@ -11,6 +11,7 @@ sources:
   - apps/web/src/components/navegacion/destinosPanel.ts
   - apps/web/src/components/navegacion/PanelAyuda.tsx
   - apps/web/e2e/ayuda.e2e.ts
+revisada: 2026-11-29
 ---
 
 # Ayuda dentro del panel (MSF-385 · F-CFG-02)

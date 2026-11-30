@@ -7,6 +7,7 @@ sources:
   - apps/web/src/pages/organizaciones/create.tsx
   - apps/web/src/pages/organizaciones/create.test.tsx
   - supabase/tests/database/alta_organizacion_nueva.test.sql
+revisada: 2026-11-29
 ---
 
 # Alta de nuevas organizaciones (superadmin)

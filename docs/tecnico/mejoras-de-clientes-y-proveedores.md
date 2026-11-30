@@ -23,6 +23,7 @@ sources:
   - supabase/migrations/20270205110207_proveedores_contactos.sql
   - supabase/migrations/20270205110208_proveedores_contactos_rpc.sql
   - supabase/migrations/20270205110209_proveedores_contactos_actividad.sql
+revisada: 2026-11-29
 ---
 
 # Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)

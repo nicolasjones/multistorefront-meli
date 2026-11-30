@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - specs/20270105-100000-configuracion-dolar-y-precio-propio
+revisada: 2026-11-29
 ---
 
 # Configuración de la cotización (F-PRE-06)

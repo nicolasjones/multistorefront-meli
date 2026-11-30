@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - mkdocs.yml
+revisada: 2026-11-29
 ---
 
 # Biblioteca
@@ -97,6 +98,8 @@ Documentos existentes del repo, agrupados. Son la fuente de detalle; esta wiki l
 - [Service técnico: repuestos y stock (técnico)](service-repuestos-y-stock.md)
 - [Service técnico: cobro, avisos y ficha del cliente (producto)](../producto/service-cobro-y-avisos.md)
 - [Service técnico: cobro, avisos y ficha del cliente (técnico)](service-cobro-y-avisos.md)
+- [Service técnico: comisiones de los técnicos (producto)](../producto/service-comisiones.md)
+- [Service técnico: comisiones de técnicos (técnico)](service-comisiones.md)
 
 ## Inicio, reportes y rentabilidad
 - [Inicio: tablero, alertas y búsqueda (producto)](../producto/inicio-y-alertas.md)
@@ -121,6 +124,8 @@ Documentos existentes del repo, agrupados. Son la fuente de detalle; esta wiki l
 - [Errores de negocio de las RPC y su respuesta HTTP](../errores-negocio-postgrest.md)
 - [Arquitectura (técnico)](arquitectura.md) · [Arquitectura base](../architecture.md) · [Decisiones de arquitectura (ADR)](adr.md)
 - [Onboarding técnico](onboarding.md)
+- [Gates del tracker: la fecha de vencimiento](gates-vitalidad.md)
+- [Cierre de tareas de las specs (MSF-914)](cierre-de-tareas.md)
 - [Cómo usar las skills del proyecto](../skills.md)
 - [E2E de la app](../e2e-app.md)
 - [Prototipos](../prototipos.md)

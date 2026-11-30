@@ -7,6 +7,7 @@ sources:
   - scripts/limpiar-ci.mjs
   - scripts/ci-lane.mjs
   - infra/runner/compose.yaml
+revisada: 2026-11-29
 ---
 
 # CI trabado

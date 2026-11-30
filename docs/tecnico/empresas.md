@@ -5,6 +5,7 @@ sources:
   - specs/20261015-100000-alta-de-empresas
   - supabase/migrations/20261013120000_empresas.sql
   - supabase/migrations/20261015110000_alta_de_empresas.sql
+revisada: 2026-11-29
 ---
 
 # Empresas: construcción interna (MSF-138)
@@ -23,7 +24,7 @@ Migraciones aditivas:
 
 | Migración | Qué agrega |
 |---|---|
-| `supabase/migrations/20261013120000_empresas.sql` | Tabla `dominio.empresas` (`organizacion_id` FK `on delete cascade`, `nombre` no vacío tras `btrim`, `whatsapp`, `correo`, `instagram`, `direccion`, `activa` default `true`), índice por `organizacion_id`, políticas `empresas_select` / `empresas_update` por organización, grants `usage` de `dominio` y `select`/`update` acotado a columnas editables al rol `authenticated`. Sin política INSERT/DELETE: el único camino de alta es la RPC `public.crear_empresa`. |
+| `supabase/migrations/20261013120000_empresas.sql` | Tabla `dominio.empresas` (`organizacion_id` FK `on delete cascade`, `nombre` no vacío tras `btrim`, `whatsapp`, `correo`, `instagram`, `direccion`, `activa` default `true`), índice por `organizacion_id`, políticas `empresas_select` / `empresas_update` por organización (desde `20270507240000`, `empresas_update` además exige `private.nivel_seccion('empresas') = 'edicion'` y desde `20270507210400` `authenticated` ya no lee `cuit`, `correo` ni `whatsapp` de la tabla: se leen por `public.empresa_datos`; ver [Empresas — Esquema y RLS](../empresas.md)), grants `usage` de `dominio` y `select`/`update` acotado a columnas editables al rol `authenticated`. Sin política INSERT/DELETE: el único camino de alta es la RPC `public.crear_empresa`. |
 | `supabase/migrations/20261013130001_empresas_updated_at.sql` | Trigger `empresas_updated_at` con `private.tocar_updated_at()`, para que cada update (incluida pausar/reactivar) deje la marca `updated_at`. |
 | `supabase/migrations/20261015110000_alta_de_empresas.sql` | RPC `public.crear_empresa` e índice único de nombre por organización (épica de alta MSF-475, historia F-EMP-03 / MSF-277; nota «Alta de empresas» en la guía de producto). Errores de la RPC: `42501`, `22023`, `23505`; sin tablas nuevas, aditiva. |
 

@@ -8,6 +8,7 @@ sources:
   - supabase/migrations/20261014160000_organizacion_datos_y_configuracion.sql
   - supabase/tests/database/organizacion_datos_y_configuracion.test.sql
   - supabase/migrations/20270324100200_resumen_semanal.sql
+revisada: 2026-11-29
 ---
 
 # Administración de la organización: datos y configuración
@@ -48,7 +49,7 @@ El alta de empresas no se hace acá (MSF-475). La pantalla se construyó con el 
 
 ## Logo: bucket `logos-organizacion`
 
-Privado, solo PNG/JPG/WebP (sin SVG), tope de 1 MB. Las políticas de `storage.objects` exigen que
+Privado, solo PNG/JPG/WebP (sin SVG), tope de 1 MB sobre el archivo guardado. En la pantalla, el navegador acepta un original de hasta 15 MB, lo optimiza (WebP, lado largo máximo de 1024 px, `optimizarImagen`) y recién entonces valida el tope de 1 MB; si el resultado optimizado igual lo supera, se rechaza con aviso, y una imagen con demasiados píxeles se rechaza con un mensaje propio. Mientras se optimiza no se puede guardar. Las políticas de `storage.objects` exigen que
 el prefijo sea el `organizacion_id` de quien llama; lectura para la organización, escritura solo
 para `private.puede_escribir()`. Refine muestra el logo con URL firmada de 5 minutos y nunca usa
 la service-role en el navegador. Al guardar, la pantalla sube primero el archivo; si la RPC

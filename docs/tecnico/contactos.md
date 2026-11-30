@@ -20,6 +20,7 @@ sources:
   - supabase/migrations/20270201100500_anonimizar_contacto.sql
   - supabase/migrations/20270201200000_respuestas_rapidas.sql
   - supabase/migrations/20270201200100_respuestas_rapidas_rpc.sql
+revisada: 2026-11-29
 ---
 
 # Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)

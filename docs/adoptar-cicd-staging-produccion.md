@@ -11,6 +11,7 @@ sources:
   - scripts/preflight-deploy-vps.mjs
   - scripts/preparar-known-hosts-vps.mjs
   - infra/superset/importar-dashboards.mjs
+revisada: 2026-11-29
 ---
 
 # Adoptar CI/CD de staging a producción en un producto derivado
@@ -163,6 +164,10 @@ paquete exportado puntual.
   `SUPERSET_REPORTE_CREADO_POR`; si hay `reportes.json` y falta alguna, el script
   termina en rojo y nombra las que faltan (para importar solo los dashboards
   a propósito, `--omitir-reportes`).
+- Si `SUPERSET_URL` no está configurado en el Environment, el deploy falla (`::error::`, exit 1) tanto en la importación de dashboards como en el
+  `superset-init` posterior: ya no se omiten con un aviso (MSF-713).
+- El job de staging de `migraciones-cloud.yml` comparte el grupo `migraciones-staging` con `sincronizar-staging.yml` (sin cancelar la corrida en
+  curso) y, si falla, abre o actualiza un issue `alerta-ci`; el CLI de Supabase se instala con `scripts/instalar-binario-verificado.sh` (checksum).
 - Invocación manual: `pnpm superset:importar-dashboards -- --directorio infra/superset/dashboards/rentabilidad --entorno dev|staging|production`.
   Para un paquete ya exportado: `--source <paquete.zip>`.
 
