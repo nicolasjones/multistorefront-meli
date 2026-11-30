@@ -18,7 +18,7 @@ function servidor(modo) {
     let cuerpo = '';
     req.on('data', (c) => { cuerpo += c; });
     req.on('end', () => {
-      vistos.push({ ruta: req.url, cuerpo, auth: req.headers.authorization ?? null });
+      vistos.push({ ruta: req.url, cuerpo, auth: req.headers.authorization ?? null, curlrc: req.headers['x-curlrc'] ?? null });
       const json = (estado, obj) => { res.writeHead(estado, { 'content-type': 'application/json' }); res.end(JSON.stringify(obj)); };
       if (req.url.startsWith('/auth/')) return modo === 'sin-token' ? json(400, { error: 'x' }) : json(200, { access_token: 'jwt.secreto.firmado' });
       const fn = req.url.split('/').pop();
@@ -33,7 +33,7 @@ function servidor(modo) {
 
 // Corre el script con un `curl` intermedio que registra los argumentos (para comprobar que ningún secreto viaja en argv) y con el
 // directorio de trabajo y TMPDIR vacíos (para comprobar que ningún secreto se escribe a disco).
-function correr(env, { aislado = false } = {}) {
+function correr(env, { aislado = false, bashArgs = [], home = null } = {}) {
   const dir = aislado ? fs.mkdtempSync(path.join(os.tmpdir(), 'pgrst-')) : null;
   let PATH = process.env.PATH;
   if (dir) {
@@ -44,7 +44,7 @@ function correr(env, { aislado = false } = {}) {
     PATH = `${shim}:${PATH}`;
   }
   return new Promise((ok) => {
-    const hijo = spawn('bash', [SCRIPT], { env: { PATH, ...(dir ? { TMPDIR: dir } : {}), ...env }, cwd: dir ?? undefined });
+    const hijo = spawn('bash', [...bashArgs, SCRIPT], { env: { PATH, ...(home ? { HOME: home } : {}), ...(dir ? { TMPDIR: dir } : {}), ...env }, cwd: dir ?? undefined });
     let salida = '';
     hijo.stdout.on('data', (d) => { salida += d; });
     hijo.stderr.on('data', (d) => { salida += d; });
@@ -118,7 +118,8 @@ test('ningún secreto viaja en los argumentos de curl ni se escribe a disco ni s
       assert.ok(!argv.includes(secreto), `argv no debe contener «${secreto}»`);
       assert.ok(!r.salida.includes(secreto), `la salida no debe contener «${secreto}»`);
     }
-    assert.ok(argv.split('\n').filter(Boolean).every((a) => ['--config', '-'].includes(a)), 'solo `--config -` en argv');
+    assert.ok(argv.split('\n').filter(Boolean).every((a) => ['-q', '--config', '-'].includes(a)), 'solo `-q --config -` en argv');
+    assert.ok(argv.split('\n').filter(Boolean)[0] === '-q', 'curl -q es el primer argumento: no lee ~/.curlrc');
     const archivos = fs.readdirSync(r.dir).filter((f) => f !== 'bin' && f !== 'argv.log');
     assert.deepEqual(archivos, [], 'el script no escribe archivos (ni temporales)');
   } finally { srv.close(); }
@@ -127,10 +128,10 @@ test('ningún secreto viaja en los argumentos de curl ni se escribe a disco ni s
 test('saltos de línea en un valor que va tal cual al archivo de configuración de curl (URL, clave anon, ids) salen con 2 sin pedir nada', async () => {
   const { srv, vistos, url } = await servidor('ok');
   try {
-    for (const [variable, valor] of [['SUPABASE_ANON_KEY', 'anon\nheader = "X: y"'], ['TEST_COMPROBANTE_BORRADOR_ID', '1111\r\n2222'], ['SUPABASE_URL', `${url}\n`]]) {
+    for (const [variable, valor] of [['SUPABASE_ANON_KEY', 'anon\nheader = "X: y"'], ['TEST_COMPROBANTE_BORRADOR_ID', '1111\r\n2222'], ['SUPABASE_URL', `${url}\n`], ['SUPABASE_URL', `${url}\t`], ['SUPABASE_ANON_KEY', 'anon\u0001'], ['SUPABASE_ANON_KEY', 'anon\u007f']]) {
       const r = await correr({ ...base(url), [variable]: valor });
       assert.equal(r.codigo, 2, `${variable}: ${r.salida}`);
-      assert.match(r.salida, /no puede contener saltos de línea/);
+      assert.match(r.salida, /no puede contener saltos de línea ni caracteres de control/);
     }
     assert.equal(vistos.length, 0, 'no se hizo ningún pedido');
   } finally { srv.close(); }
@@ -143,5 +144,28 @@ test('un carácter de control que no se puede escapar en la contraseña sale con
     assert.equal(r.codigo, 2, r.salida);
     assert.match(r.salida, /carácter de control/);
     assert.equal(vistos.length, 0);
+  } finally { srv.close(); }
+});
+
+test('`bash -x` no muestra ningún secreto (la traza se apaga primero), ni siquiera con BASH_XTRACEFD, SHELLOPTS o un PS4 que expande variables', async () => {
+  const { srv, url } = await servidor('ok');
+  try {
+    const env = { ...base(url), TEST_COMPROBANTE_BORRADOR_ID: '11111111-1111-1111-1111-111111111111' };
+    for (const extra of [{}, { PS4: '+ ${TEST_USER_PASSWORD} ${SUPABASE_ANON_KEY} ' }, { SHELLOPTS: 'xtrace' }]) {
+      const r = await correr({ ...env, ...extra }, { bashArgs: ['-x'] });
+      assert.equal(r.codigo, 0, r.salida);
+      for (const secreto of [PASSWORD, 'jwt.secreto.firmado', 'anon']) assert.ok(!r.salida.includes(secreto), `bash -x no debe mostrar «${secreto}» (${JSON.stringify(extra)})`);
+    }
+  } finally { srv.close(); }
+});
+
+test('curl no lee el ~/.curlrc del operador (-q)', async () => {
+  const { srv, vistos, url } = await servidor('ok');
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'home-'));
+  fs.writeFileSync(path.join(home, '.curlrc'), 'header = "X-Curlrc: filtrado"\n');
+  try {
+    const r = await correr(base(url), { home });
+    assert.equal(r.codigo, 0, r.salida);
+    assert.ok(vistos.length > 0 && vistos.every((v) => v.curlrc === null), 'ningún pedido lleva lo que dice ~/.curlrc');
   } finally { srv.close(); }
 });

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+{ set +x; unset BASH_XTRACEFD; } 2>/dev/null
 # Verifica contra un PostgREST REAL (con el JWT de un usuario de prueba) que los códigos de error de negocio de las RPC
 # llegan como el estado HTTP esperado: PT404 -> 404, PT409 -> 409, PT412 -> 412 (con message intacto).
 # Guía y alcance: docs/errores-negocio-postgrest.md, «Verificación contra un PostgREST real».
@@ -15,12 +16,15 @@
 #   TEST_COMPROBANTE_BORRADOR_ID   id de una FACTURA EN BORRADOR de esa organización (el cobro se rechaza antes de escribir)
 #   TEST_FORMA_PAGO_ID             id de una forma de pago cualquiera (por defecto, un UUID al azar: el rechazo de estado llega antes)
 #
-# Secretos: la contraseña y el JWT NUNCA van en los argumentos de curl (se verían en `ps`): se pasan por `curl --config -` (stdin) y no se
+# AVISO: no se puede trazar con `bash -x` (`set +x` es lo primero que se ejecuta); no lo intentes para depurar: mostraría los secretos.
+# Secretos: la contraseña y el JWT NUNCA van en los argumentos de curl (se verían en `ps`): se pasan por `curl -q --config -` (stdin) y no se
 # imprimen jamás. El JSON de login se arma con escape propio de `\`, `"`, \n, \r y \t; los valores que van tal cual al archivo de
-# configuración de curl (URL, clave anon, ids) no admiten saltos de línea (salida 2). Nada de esto se escribe a disco: curl lee la configuración por stdin.
+# configuración de curl (URL, clave anon, ids) no admiten saltos de línea ni caracteres de control (salida 2). Nada de esto se escribe a disco: curl lee la configuración por stdin.
 #
 # Código de salida: 0 si todo lo verificado respondió lo esperado; 1 si algún caso falló; 2 si faltan variables o no hubo JWT.
 # Se usa `set -u -o pipefail` y NO `set -e` a propósito: un caso que falla no debe cortar la corrida, porque hay que contar y mostrar todos.
+# Nunca trazar: con `bash -x` se imprimirían la contraseña, la clave anon y el JWT. Lo primero que hace el script es apagar la traza (la
+# redirección evita que se imprima la propia orden) y soltar BASH_XTRACEFD.
 set -u -o pipefail
 
 for v in SUPABASE_URL SUPABASE_ANON_KEY TEST_USER_EMAIL TEST_USER_PASSWORD; do
@@ -30,9 +34,10 @@ URL="${SUPABASE_URL%/}"
 
 uuid() { cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen; }
 NL=$'\n'; CR=$'\r'; TAB=$'\t'
-# Un valor que va TAL CUAL al archivo de configuración de curl (stdin) no puede tener saltos de línea: partiría la línea. Se rechaza con 2.
+# Un valor que va TAL CUAL al archivo de configuración de curl (stdin) no puede tener saltos de línea (partiría la línea) ni otros caracteres
+# de control. Se rechaza con 2.
 sin_saltos() {
-  case "$2" in *"$NL"*|*"$CR"*) echo "$1 no puede contener saltos de línea." >&2; exit 2;; esac
+  if [[ "$2" =~ [[:cntrl:]] ]]; then echo "$1 no puede contener saltos de línea ni caracteres de control." >&2; exit 2; fi
 }
 for v in SUPABASE_URL SUPABASE_ANON_KEY TEST_COMPROBANTE_BORRADOR_ID TEST_FORMA_PAGO_ID; do sin_saltos "$v" "${!v:-}"; done
 # Escape para un valor entre comillas dobles del archivo de configuración de curl: primero `\`, luego `"`.
@@ -62,7 +67,7 @@ pedir() {
     printf 'header = "Content-Type: application/json"\n'
     [ -n "$bearer" ] && printf 'header = "Authorization: Bearer %s"\n' "$(esc "$bearer")"
     printf 'data = "%s"\n' "$(esc "$cuerpo")"
-  } | curl --config -
+  } | curl -q --config -
 }
 
 LOGIN="$(printf '{"email":"%s","password":"%s"}' "$(json_esc "$TEST_USER_EMAIL")" "$(json_esc "$TEST_USER_PASSWORD")")"

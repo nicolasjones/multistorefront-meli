@@ -1165,9 +1165,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "d5dcb01397d7f4dea5db3cc42d1840681aec9dec4893fda2e9a1c4387bc819f8",
-      "sourceHash": "8184cc831f95795b8e1d9c22f4f7998f7bf1329a5059d274284d26f6e6dd4274",
-      "sourceAt": "7f4eb40cf",
+      "pageHash": "f278dd2b690bc5fb6e5bf72275beecb0a9f8878feaef37ee0bd1c4c1c7986e26",
+      "sourceHash": "404f655d028db0e96f568acd67c3e08c2d5ef5210269b0e474daa85c53c8aa18",
+      "sourceAt": "5e3f784e8",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1241,7 +1241,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "7f4eb40cf"
+      "commit": "5e3f784e8"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
