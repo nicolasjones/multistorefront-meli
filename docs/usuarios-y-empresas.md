@@ -76,3 +76,5 @@ Todas: `revoke … from public, anon` + `grant … to authenticated` (los helper
 Sin tablas nuevas (Principio VII): `usuarios_empresas` y `usuario_empresa_activa` siguen en `public`,
 `dominio.empresas` solo se lee; la migración `20261016160100_asignar_empresas_usuario.sql` (renombrada desde `20261016160000` al integrar la épica de clientes) agrega la
 columna `invitaciones_organizacion.asignaciones` (aditiva). Reversión documentada en el encabezado de la migración.
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](errores-negocio-postgrest.md).

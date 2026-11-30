@@ -44,7 +44,8 @@ const rpcError = (error: DbError) => {
   if (error.code === '42501') return response({ error: 'No tienes permiso para gestionar cuentas web de esta tienda.' }, 403)
   if (error.code === '22023' && error.message === 'El cliente no tiene correo') return response({ error: 'Carga un correo para crear la cuenta.' }, 400)
   if (error.code === '22023' && error.message === 'La tienda no tiene dominio') return response({ error: 'La tienda todavía no tiene un dominio configurado.' }, 400)
-  if (error.code === '22023' || error.code === 'P0002') return response({ error: NO_SE_PUEDE }, 409)
+  // `PT404` (HTTP 404) es el código nuevo de «no existe / fuera de tu alcance»; `P0002` el histórico: se aceptan los dos.
+  if (error.code === '22023' || error.code === 'P0002' || error.code === 'PT404') return response({ error: NO_SE_PUEDE }, 409)
   return response({ error: 'No se pudo completar la operación.' }, 400)
 }
 

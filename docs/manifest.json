@@ -11,9 +11,9 @@
     },
     "docs/acceso-ingreso.md": {
       "title": "Acceso: ingreso, recuperación y sesión (MSF-119)",
-      "pageHash": "e74751a633b409b078a59febd4ecc9dff99135d058046e7303d9bd07834c6e89",
+      "pageHash": "68c657cd9311ba83bab1ac1ccf78312588c4d0b13c95190f1a376399f32c0a51",
       "sourceHash": "f63a901a49eadf677f7b631a1270c8a1746839b943853fb977bbff94d8f32459",
-      "sourceAt": "b87f897e1",
+      "sourceAt": "6d91470bf",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "apps/web/src/pages/login.tsx",
@@ -31,7 +31,7 @@
         "scripts/e2e-acceso.e2e.mjs"
       ],
       "owner": "producto",
-      "commit": "b87f897e1"
+      "commit": "6d91470bf"
     },
     "docs/acceso-soporte.md": {
       "title": "Acceso de soporte auditado (F-OPS-04)",
@@ -407,14 +407,14 @@
     },
     "docs/auditoria-tracker-vs-repo-2026-11.md": {
       "title": "Auditoría del tracker contra el repo (noviembre 2026)",
-      "pageHash": "7661b46842fef617a58bec71877c571f2f4db328ce11d050db04675f058bb618",
-      "sourceHash": "7af55ed1efbbc823e78441d6994e91fbaa3c2c6b15a9bc401f0fc4105a599ef5",
-      "sourceAt": "676ba097e",
+      "pageHash": "546b64a72bb1c16fe324ff69db1a3bb8e344bd45917aa94e2be636ffb50d39e5",
+      "sourceHash": "27f61650790970c10c3e0749d2479fa23e60da19050676711c2d95766faed6fb",
+      "sourceAt": "002367610",
       "sources": [
         "scripts/verificar-tracker-vs-repo.mjs"
       ],
       "owner": "plataforma",
-      "commit": "676ba097e"
+      "commit": "002367610"
     },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
@@ -733,9 +733,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "04b052d5656b1cb1dcbadece7bd3a5d38ae85ae5fa26166e79f18299e262956a",
-      "sourceHash": "0731d7d8b1b941f4ad4838d4751d30f6d68e5432aec5ced0e0d7b6155e7ef8c8",
-      "sourceAt": "676ba097e",
+      "pageHash": "62e3d0557e005283ed0e4f58be453dcaafea2f575d2a7d1627ac5bd2907346db",
+      "sourceHash": "3dbef53530ebfa9a59e5f952f765aa29d2e19f22504c1a80cba5b3eedadcceed",
+      "sourceAt": "f7eb9fcc7",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -752,7 +752,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "676ba097e"
+      "commit": "f7eb9fcc7"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1165,9 +1165,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "456bd584600f0837f67e0e73f82a522ffbb62d2c3baa11573b1a82fef12b2f20",
-      "sourceHash": "2bdd6440d6b76ee4c7fa8947e45917361eeefe13d5544580489e0583981c936e",
-      "sourceAt": "226483b36",
+      "pageHash": "51c85625c1cd8c423d2d7c3af93bffbfa323f91dd7bec8bd8b4c262c3c6b39e7",
+      "sourceHash": "4de9de7639d24a8c8184543d8471a147063515d94285de2b40c42ef3d90cfe0a",
+      "sourceAt": "7f4eb40cf",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1196,6 +1196,15 @@
         "supabase/migrations/20270507500000_migracion_organizaciones_y_otras_responden_4xx.sql",
         "supabase/migrations/20270518000000_service_avisos_enlaces_newsletter_y_entregas_responden_4xx.sql",
         "supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql",
+        "supabase/migrations/20270604000000_cierre_serie_errcodes_responden_4xx.sql",
+        "supabase/verificacion/postgrest_errcodes.sh",
+        "scripts/postgrest-errcodes.test.mjs",
+        "supabase/functions/invitar-miembro/handler.ts",
+        "supabase/functions/invitar-cliente/handler.ts",
+        "supabase/functions/verificar-dominio-tienda/handler.ts",
+        "apps/web/src/lib/ventasConfirmacion.ts",
+        "apps/web/src/lib/ventas/pagos.ts",
+        "apps/web/src/pages/acceso/definir-contrasena.tsx",
         "apps/web/src/lib/exportarClientes.ts",
         "supabase/migrations/20270512000000_proveedores_condiciones_compra.sql",
         "supabase/migrations/20270512000100_productos_proveedores.sql",
@@ -1232,7 +1241,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "226483b36"
+      "commit": "7f4eb40cf"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -1488,8 +1497,8 @@
     },
     "docs/invitar-usuarios.md": {
       "title": "Invitar usuarios (F-USR-01, MSF-211)",
-      "pageHash": "5e62473b0759362f66c1e95f99c3b430f22efcbde2a8e2cf0261a542b6989810",
-      "sourceHash": "bc4754aa9a4e8a6780b188bc6b84589e5c5fcbb455e6abc76b624a3158930eac",
+      "pageHash": "8f2f519fba45c7eeffbfb29ca4817328f28be58a44c8a2b45c0b040cd798edbe",
+      "sourceHash": "892a46bd338feb873341e5d420064f04fc7001bf884b0158a7b35792cab15ad1",
       "sourceAt": "0ffc37138",
       "sources": [
         "specs/20261013-120000-usuarios-y-roles",
@@ -1564,9 +1573,9 @@
     },
     "docs/listas-de-precios.md": {
       "title": "Listas de precios por cliente (F-PRE-14 y F-CLI-21)",
-      "pageHash": "8453b07bde0d7693cde4558acf013c66412990f75f9410dec651fc4a31bc6e9f",
+      "pageHash": "7f445db4c19f96157627fae1edbf46f3f23081d9f6937092abcead343d8f0bf3",
       "sourceHash": "bd7fc4f3a230a95986eb21242eb4d7dfe3c8f15ede58ff90cf8ba9fd52c48062",
-      "sourceAt": "0b7ccaa49",
+      "sourceAt": "535a130c3",
       "sources": [
         "specs/20270327-100000-listas-de-precios-por-cliente",
         "supabase/migrations/20270340000000_listas_precios.sql",
@@ -1594,7 +1603,7 @@
         "apps/web/e2e/listas-de-precios-recorrido.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "0b7ccaa49"
+      "commit": "535a130c3"
     },
     "docs/lote-101-estado-por-ticket.md": {
       "title": "Lote 101: qué quedó hecho y qué no, por ticket",
@@ -1782,8 +1791,8 @@
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
-      "pageHash": "07887458ebea57c81081df6274e69810b2e93d9f6cc4df35a17d56b75c967dae",
-      "sourceHash": "378ab6d5170c4e972b4241b5ec726115e1208293dd7e7215e3b03462e4d7a74a",
+      "pageHash": "6618ae02d8678e7a4c3311514195e6d79cc7726357d7edddc23eeffcf9cf114c",
+      "sourceHash": "3af7d0f09a19e3c9f300059585d06ee81d98ee037049afb248bdf26992b1370f",
       "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
@@ -1907,16 +1916,16 @@
     },
     "docs/producto/acceso-y-sesion.md": {
       "title": "Ingresar, recuperar el acceso y pedir permisos",
-      "pageHash": "08b98b772d280e4de112167aa8817f410abd9d7bad80cbe917d84bece049bbf6",
-      "sourceHash": "964ad0867fa9297a654ceaa9a99682ff59ded481d4f4040d990b3425f47885c2",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "f74ba7a3ab883bb66ad0362021f92c185346a958bcb68ecd59538221ac873794",
+      "sourceHash": "d6adeb9240141ea3ac62a34ec774dd187cbcdacb8974fc194e971d6ed0f58bf1",
+      "sourceAt": "07a6ae4a3",
       "sources": [
         "apps/web/src/pages/login.tsx",
         "apps/web/src/pages/acceso",
         "apps/web/src/pages/acceso-restringido"
       ],
       "owner": "producto",
-      "commit": "07a6ae4a"
+      "commit": "07a6ae4a3"
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
@@ -2158,8 +2167,8 @@
     },
     "docs/producto/cuenta-web-cliente.md": {
       "title": "La cuenta web de un cliente",
-      "pageHash": "dc25ea77d42351ed1b992693121fc3e29959b459f2872e0c02ada558ad910378",
-      "sourceHash": "57aa21fc8928d720710036d1299a872cfc12d8c7f7e8396f487cdf188ed56b0e",
+      "pageHash": "c72f8910dff6d9b7522486cb835bd22878e34a9f225951f2476ebdccb62218a2",
+      "sourceHash": "35b11b86e6f05786a7e5b13d5241bb4b1cb97087d48a65cbbdf82c46c36ad109",
       "sourceAt": "650059a1b",
       "sources": [
         "supabase/functions/invitar-cliente",
@@ -2704,8 +2713,8 @@
     },
     "docs/producto/tienda-dominio-y-publicacion.md": {
       "title": "Dominio, publicación y versiones de la tienda",
-      "pageHash": "a307986cd24ade20136b65a48f8bb3fab5adbecd07429e4f300b3ca100db451b",
-      "sourceHash": "4613959c5132ca28e79517dad213216c8dab1f0078feb7c1a7d6067c5784fbf8",
+      "pageHash": "4ff9ff7b362c2eea89e11d1cd7b7b9d80f4d3cba2aa995d14e20de940cfc5581",
+      "sourceHash": "6821747d5ea2ba96ba5778563a9026cbf13b87ef6f3fea54379e1bbd0155dc24",
       "sourceAt": "650059a1b",
       "sources": [
         "supabase/functions/verificar-dominio-tienda/index.ts",
@@ -3975,9 +3984,9 @@
     },
     "docs/tecnico/acceso.md": {
       "title": "Acceso y organización: modelo, contratos y operación (MSF-119)",
-      "pageHash": "fe36d3c3679f60c585e55ff39be41c9a6a45937eff4814f3f1fd3635d2b5ff8c",
-      "sourceHash": "217c162932ac6ac9537b9a828233f78392d840a05723fe34dd3226cd850f35a0",
-      "sourceAt": "b87f897e1",
+      "pageHash": "a703dc0c30cee09cb4e9c2b64a906a26d8c18e5f5170812bf1844928bc55642e",
+      "sourceHash": "e78214c7e1c0cf43e38f159808c8b2bdbc51d96d7cc3142fe59b3435514ef724",
+      "sourceAt": "6d91470bf",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "supabase/migrations/20261012140100_usuarios_organizacion_estado.sql",
@@ -4012,7 +4021,7 @@
         "scripts/verificar-hook-bloqueo.e2e.mjs"
       ],
       "owner": "tecnico",
-      "commit": "b87f897e1"
+      "commit": "6d91470bf"
     },
     "docs/tecnico/administracion-organizacion.md": {
       "title": "Administración de usuarios y organización: técnico (MSF-132)",
@@ -4063,7 +4072,7 @@
     "docs/tecnico/api.md": {
       "title": "API y RPC",
       "pageHash": "c6bb6da4921cbd50929b659687a65b063992676edb76e9f1e367ecca44efa58c",
-      "sourceHash": "90cd9c84037a9cfb2f315f8ee3cc14ebf693e1efb9f040d94892c10c618c4337",
+      "sourceHash": "e6c51992b1385431065a41865166b13461a2faa29e076413760d812a5f1deabb",
       "sourceAt": "b87f897e1",
       "sources": [
         "supabase/migrations"
@@ -4477,8 +4486,8 @@
     },
     "docs/tecnico/cuenta-web-cliente.md": {
       "title": "Cuenta web del cliente (MSF-237)",
-      "pageHash": "bb87571ed4e9eaee80423412a83c0684bae844c48c5461cf05cf35957bc3f8a4",
-      "sourceHash": "5c85662f486c30a0bdbab809841458bcb9a0e4a1f01880d9d0e1554a9e49e89e",
+      "pageHash": "27c49fbae58e15fec62c8a277c39e7fa537da074bfaf9221be9415c43294742a",
+      "sourceHash": "8e310ae03c7e93b516f81438b2edba678e4c95130f7d7208aa312bf21bc246bd",
       "sourceAt": "b87f897e1",
       "sources": [
         "specs/20261024-051500-cuenta-web-del-cliente",
@@ -4536,7 +4545,7 @@
     "docs/tecnico/datos.md": {
       "title": "Datos y DER",
       "pageHash": "eb029f732d2ef384295c847eeb348297f7b0e92dfdb4031c720c216e92d8f954",
-      "sourceHash": "90cd9c84037a9cfb2f315f8ee3cc14ebf693e1efb9f040d94892c10c618c4337",
+      "sourceHash": "e6c51992b1385431065a41865166b13461a2faa29e076413760d812a5f1deabb",
       "sourceAt": "b87f897e1",
       "sources": [
         "supabase/migrations"
@@ -4595,7 +4604,7 @@
     "docs/tecnico/flujos.md": {
       "title": "Flujos",
       "pageHash": "a6e8b37106b2c372c5de2ecda406e8fe7e934a963c3e95dd6f5c7683cfc27ce6",
-      "sourceHash": "f1084cdfdd6df565f4160395d34856a1ef07bb65cebd81a0e625e5ab3c7fbb1c",
+      "sourceHash": "db2632fa94f07f2927cc09f867be32b451ce871f462459880f84c1eea0c6b98a",
       "sourceAt": "b87f897e1",
       "sources": [
         "specs"
@@ -5973,8 +5982,8 @@
     },
     "docs/tecnico/tienda-dominio-y-publicacion.md": {
       "title": "Tienda online: dominio, publicación y versiones (MSF-133)",
-      "pageHash": "91ce5b4707ec530f8711eb467432c300105c88c62bc6a67acc00863c567f5d0f",
-      "sourceHash": "79d14cdb7e0117a093bcca252d9314d8ec5e2b2f7b49cdf77b9eb906e37aeed4",
+      "pageHash": "f94019db0514f1305b769b83364a0e0b5f6333b9727534afbf869d002e18a8a9",
+      "sourceHash": "759630de1ed74aaa51588e4d337f7975b8fed75d44577adb2fecb1d8f5fe2f18",
       "sourceAt": "650059a1b",
       "sources": [
         "specs/20270125-100000-tienda-dominio-y-publicacion",
@@ -6133,8 +6142,8 @@
     },
     "docs/tecnico/usuarios-y-roles.md": {
       "title": "Usuarios y roles (MSF-125)",
-      "pageHash": "9b703ee814ba99666d313c19e0dda93efe855cd74e58c94176c4e0e4cca2b1bb",
-      "sourceHash": "a2a33dc17fcae914448c3a2e109f0ee8a594735cde8dfbd42541d5e021b8f597",
+      "pageHash": "21c6726756f22958e82416213a092621b7cc05a0d4fff8569cd804df7684643b",
+      "sourceHash": "9a03ab3f479ea58ab1b68d41fe54a8adc2a7bb5f6149638001deebaf9c955854",
       "sourceAt": "4cdc631a4",
       "sources": [
         "specs/20261013-120000-usuarios-y-roles",
@@ -6224,9 +6233,9 @@
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",
-      "pageHash": "a0a57c550ae6f981ab21cf58bedec6fcf81db0dc771cc038ced1375b1181fcf9",
-      "sourceHash": "5f1ec8946c4e92f1096b19805ad20f202ca60d9116257012d5f17a32a216d7ed",
-      "sourceAt": "056192c57",
+      "pageHash": "805723095f39dd6eb05c97ceb23960a6dba9aff6fe0f90b7794e36fb24120510",
+      "sourceHash": "aa33084ae519d577c236dc650d66f1dd47b74ce2771b7bcf137c0b17244ea64e",
+      "sourceAt": "722df3204",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -6252,7 +6261,7 @@
         "apps/web/src/lib/ventas/contrarreembolsos.ts"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "722df3204"
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",
@@ -6647,8 +6656,8 @@
     },
     "docs/usuarios-y-empresas.md": {
       "title": "Usuarios y empresas (F-ROL-07)",
-      "pageHash": "64a79d9b225bd2a7a79f549de550f8ac7479e5db2a4ab828ad99435d53fd7466",
-      "sourceHash": "77eec58051ee81e29ded044e390fc46c62aa6dc9d399847aac80dc0c36e5794e",
+      "pageHash": "be235ccaa374c2d23e521e8caf4f84de4326609135b918983499ed909209930e",
+      "sourceHash": "6deeb4ca1e9981a69799d85bccde4b671dc7896f9650731a0dea093cd2cf946b",
       "sourceAt": "46f833ec2",
       "sources": [
         "specs/20261016-140000-permisos-por-empresa",
@@ -6697,8 +6706,8 @@
     },
     "docs/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · Cobros y conciliación (épica MSF-195)",
-      "pageHash": "ebadfe4ef011a3e0a0d44de25d7d052a8955014da1349d807ea7b2b8a19069d5",
-      "sourceHash": "dfa837d331530d32c51bb7389f7f05032d48dd1fd8030fcf6080e2fc26a57864",
+      "pageHash": "e27cd424ddb4d89bb37fa780e3648aea2ae3d30ff1f199971ab7f767a286483f",
+      "sourceHash": "fa86d8885ffb74097d6deccb16facf8e7ae7c6d9b191af4f59ad2a18c0609e41",
       "sourceAt": "2807e6acc",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
@@ -6716,9 +6725,9 @@
     },
     "docs/ventas-comprobantes.md": {
       "title": "Ventas · Comprobantes",
-      "pageHash": "64a24b5aaa9dfeb9fa59345424bacf48da9e4bdae5c2c65c77b92306ac0677bb",
+      "pageHash": "cc8990ce99bca797bdf205d145a8b831856829adadc5cbfc30952e22531b7a96",
       "sourceHash": "0ff5748779e2544a1ae3dde2d53c4dea8bc31b69a3dd32926268ecfa1ec7a444",
-      "sourceAt": "c0cd3f989",
+      "sourceAt": "535a130c3",
       "sources": [
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
@@ -6734,7 +6743,7 @@
         "supabase/migrations/20261203200200_accion_editar_precio.sql"
       ],
       "owner": "tecnico",
-      "commit": "c0cd3f989"
+      "commit": "535a130c3"
     },
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",

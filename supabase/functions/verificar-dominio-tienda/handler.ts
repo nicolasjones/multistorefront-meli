@@ -72,7 +72,9 @@ const rpcError = (error: DbError) => {
     console.error('verificar-dominio-tienda: la IP de tienda_dns_plataforma no es una IPv4 pública')
     return response({ error: 'plataforma_no_configurada' }, 503)
   }
-  if (error.code === 'P0002') return response({ error: 'sin_permiso' }, 403)
+  // `PT404` (HTTP 404) es el código nuevo de «la empresa no existe»; `P0002` el histórico: se aceptan los dos. El `demasiado_pronto` (`PT409`, antes
+  // `55000`) se distingue por el mensaje, más arriba, y no depende del código.
+  if (error.code === 'P0002' || error.code === 'PT404') return response({ error: 'sin_permiso' }, 403)
   return response({ error: 'solicitud_invalida' }, 400)
 }
 

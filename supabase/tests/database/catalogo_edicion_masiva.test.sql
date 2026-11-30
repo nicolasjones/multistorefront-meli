@@ -129,7 +129,7 @@ select is(pg_temp.eventos('producto.categoria_asignada'), 3, 'el evento sale sol
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.mover_productos_categoria(array['a1000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001']::uuid[], 'c1000000-0000-0000-0000-000000000002')$$,
-  'P0002', null, 'un producto de otra organización falla toda la operación'
+  'PT404', null, 'un producto de otra organización falla toda la operación'
 );
 reset role;
 select is(
@@ -156,7 +156,7 @@ select throws_ok(
 );
 select throws_ok(
   $$select public.mover_productos_categoria((select array_agg(gen_random_uuid()) from generate_series(1, 100)), 'c1000000-0000-0000-0000-000000000001')$$,
-  'P0002', null, 'con 100 ids el tope no salta (falla por inexistentes)'
+  'PT404', null, 'con 100 ids el tope no salta (falla por inexistentes)'
 );
 
 -- ============================================================================
@@ -181,7 +181,7 @@ select is(
 );
 select throws_ok(
   $$select public.cambiar_estado_productos(array['a1000000-0000-0000-0000-000000000003', 'b2000000-0000-0000-0000-000000000001']::uuid[], false)$$,
-  'P0002', null, 'un producto de otra organización falla toda la operación'
+  'PT404', null, 'un producto de otra organización falla toda la operación'
 );
 reset role;
 select is(
@@ -255,7 +255,7 @@ select throws_ok(
 );
 select throws_ok(
   $$select public.definir_empresas_productos(array['a1000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001']::uuid[], array['e1000000-0000-0000-0000-000000000001']::uuid[], '{}')$$,
-  'P0002', null, 'un producto de otra organización falla toda la operación'
+  'PT404', null, 'un producto de otra organización falla toda la operación'
 );
 reset role;
 select is(
@@ -337,7 +337,7 @@ select throws_ok(
 );
 
 -- Contrato de errores: empresa inexistente o ajena = 22023 (se valida antes de bloquear productos);
--- producto o categoría inexistente = P0002.
+-- producto o categoría inexistente = PT404.
 select throws_ok(
   $$select public.definir_empresas_productos(array['a1000000-0000-0000-0000-000000000001']::uuid[], array['e9999999-0000-0000-0000-000000000009']::uuid[], '{}')$$,
   '22023', null, 'empresa inexistente: 22023'
@@ -348,7 +348,7 @@ select throws_ok(
 );
 select throws_ok(
   $$select public.definir_empresas_productos(array[gen_random_uuid()]::uuid[], array['e1000000-0000-0000-0000-000000000001']::uuid[], '{}')$$,
-  'P0002', null, 'producto inexistente con empresa válida: P0002'
+  'PT404', null, 'producto inexistente con empresa válida: PT404'
 );
 select throws_ok(
   $$select public.mover_productos_categoria(array['a1000000-0000-0000-0000-000000000001']::uuid[], gen_random_uuid())$$,
@@ -359,11 +359,11 @@ select throws_ok(
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.cambiar_estado_productos(array['a1000000-0000-0000-0000-000000000001']::uuid[], false)$$,
-  'P0002', null, 'cambiar estado: producto de otra organización'
+  'PT404', null, 'cambiar estado: producto de otra organización'
 );
 select throws_ok(
   $$select public.definir_empresas_productos(array['a1000000-0000-0000-0000-000000000001']::uuid[], array['e2000000-0000-0000-0000-000000000001']::uuid[], '{}')$$,
-  'P0002', null, 'empresas: producto de otra organización (empresa propia)'
+  'PT404', null, 'empresas: producto de otra organización (empresa propia)'
 );
 
 -- ============================================================================
@@ -373,7 +373,7 @@ select throws_ok(
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.mover_productos_categoria(array['a1000000-0000-0000-0000-000000000001']::uuid[], 'c2000000-0000-0000-0000-000000000001')$$,
-  'P0002', null, 'el administrador de otra organización no ve los productos ajenos'
+  'PT404', null, 'el administrador de otra organización no ve los productos ajenos'
 );
 
 select * from finish();

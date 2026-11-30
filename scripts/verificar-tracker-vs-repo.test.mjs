@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import http from 'node:http';
 import assert from 'node:assert/strict';
-import { evaluar, formatear, leerExcepciones, leerNoEntregados, referenciasEnTexto, pedir, resolverApi, validarBase, validarProyecto } from './verificar-tracker-vs-repo.mjs';
+import { MAX_RANGO, MAX_RANGO_DECLARADO, evaluar, leerBloque, leerRangosDeLote, referenciasDirectas, textoDeBloque, formatear, leerExcepciones, leerNoEntregados, referenciasEnTexto, pedir, resolverApi, validarBase, validarProyecto } from './verificar-tracker-vs-repo.mjs';
 
 const columns = [
   { id: 11, name: 'Backlog' },
@@ -133,4 +133,79 @@ test('pedir devuelve el JSON y manda la clave al host pedido', async () => {
   let clave = null;
   const s = await servidor((req, res) => { clave = req.headers['x-api-key']; res.end('{"ok":true}'); });
   try { assert.deepEqual(await pedir(url(s), '/x', 'k1'), { ok: true }); assert.equal(clave, 'k1'); } finally { s.close(); }
+});
+
+test('referenciasEnTexto expande solo «MSF-N a MSF-M» o «MSF-N–MSF-M» cortos', () => {
+  const r = referenciasEnTexto('fix (MSF-932 a MSF-938) y MSF-940–MSF-944');
+  for (const n of [932, 935, 938, 940, 942, 944]) assert.ok(r.has(n), `falta ${n}`);
+  assert.ok(!r.has(939) && !r.has(945) && !r.has(931));
+  assert.ok(MAX_RANGO >= 10);
+});
+
+test('los separadores dudosos y los rangos sin MSF- en los dos extremos no se interpretan', () => {
+  const casos = {
+    'MSF-100 - 3 tests': [100],
+    'MSF-940 a 944': [940],
+    'MSF-552-560': [552],
+    'MSF-10 al MSF-14': [10, 14],
+    'MSF-10 hasta MSF-14': [10, 14],
+    'MSF-10 — MSF-14': [10, 14],
+  };
+  for (const [texto, esperado] of Object.entries(casos)) {
+    assert.deepEqual([...referenciasEnTexto(texto)].sort((a, b) => a - b), esperado, texto);
+  }
+});
+
+test('un rango ancho o invertido no suma ni siquiera su extremo superior', () => {
+  const ancho = referenciasEnTexto('lote 99, MSF-648 a MSF-915');
+  assert.deepEqual([...ancho].sort((a, b) => a - b), [648, 915], 'solo los extremos escritos con MSF-, sin expandir');
+  assert.ok(!ancho.has(700));
+  const invertido = referenciasEnTexto('MSF-20 a MSF-10');
+  assert.ok(!invertido.has(15));
+  assert.deepEqual([...referenciasEnTexto('MSF-5 a MSF-5')], [5]);
+});
+
+test('referenciasDirectas no interpreta rangos', () => {
+  assert.deepEqual([...referenciasDirectas('MSF-932 a MSF-938')].sort((a, b) => a - b), [932, 938]);
+});
+
+test('un ítem dentro de un rango corto queda referenciado, salvo que esté en noEntregados', () => {
+  const texto = 'MSF-932 a MSF-938';
+  const issues = [item(935, 51), item(936, 51), item(940, 51)];
+  const refs = referenciasEnTexto(texto);
+  const base = evaluar({ issues, columns, labels, referencias: refs, directas: referenciasDirectas(texto) });
+  assert.deepEqual(base.sinReferencia.map((i) => i.n), [940], 'el rango cubre 935 y 936');
+  const conNo = evaluar({ issues, columns, labels, referencias: refs, directas: referenciasDirectas(texto), noEntregados: new Set([935]) });
+  assert.deepEqual(conNo.sinReferencia.map((i) => i.n), [935, 940], 'un NO entregado no lo tapa un rango');
+  const directo = evaluar({ issues, columns, labels, referencias: refs, directas: referenciasDirectas('fix MSF-935'), noEntregados: new Set([935]) });
+  assert.deepEqual(directo.sinReferencia.map((i) => i.n), [940], 'una cita directa sí lo referencia (936 lo cubre el rango)');
+});
+
+test('los bloques de la doc no interpretan rangos adentro', () => {
+  const md = '<!-- excepciones:inicio -->MSF-1 a MSF-9<!-- excepciones:fin -->';
+  assert.deepEqual([...leerExcepciones(md)].sort((a, b) => a - b), [1, 9]);
+});
+
+test('textoDeBloque exige exactamente una aparición de cada marca', () => {
+  const uno = '<!-- x:inicio -->a<!-- x:fin -->';
+  assert.equal(textoDeBloque(uno, 'x'), 'a');
+  assert.equal(textoDeBloque('nada', 'x'), null);
+  assert.throws(() => textoDeBloque('nada', 'x', { estricto: true }), /exactamente una marca/);
+  assert.throws(() => textoDeBloque(uno + uno, 'x'), /exactamente una marca/);
+  assert.throws(() => textoDeBloque('<!-- x:inicio -->a', 'x'), /exactamente una marca/);
+  assert.throws(() => leerBloque(uno + uno, 'x'), /exactamente una marca/);
+});
+
+test('leerRangosDeLote valida cada entrada y acota el tamaño', () => {
+  const blq = (l) => `<!-- rangos-de-lote:inicio -->\n${l}\n<!-- rangos-de-lote:fin -->`;
+  const ok = leerRangosDeLote(blq('MSF-100 a MSF-400\nMSF-500 a MSF-510'));
+  assert.ok(ok.has(100) && ok.has(250) && ok.has(400) && ok.has(505) && !ok.has(450));
+  assert.equal(leerRangosDeLote('sin bloque').size, 0);
+  assert.equal(leerRangosDeLote(blq('')).size, 0);
+  for (const mala of ['MSF-400 a MSF-100', 'MSF-5 a MSF-5', 'MSF-100 a 400', 'cualquier cosa', `MSF-1 a MSF-${MAX_RANGO_DECLARADO + 5}`]) {
+    assert.throws(() => leerRangosDeLote(blq(`MSF-10 a MSF-20\n${mala}`)), /rangos-de-lote/, mala);
+  }
+  assert.throws(() => leerRangosDeLote(blq('MSF-1 a MSF-1500\nMSF-2000 a MSF-3500')), /suman más de/);
+  assert.throws(() => leerRangosDeLote(blq('MSF-1 a MSF-5') + '\n' + blq('MSF-7 a MSF-9')), /exactamente una marca/);
+  assert.throws(() => leerRangosDeLote('sin bloque', 'MSF', { estricto: true }), /exactamente una marca/);
 });

@@ -266,7 +266,7 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000002');
 select is((select count(*)::int from dominio.cotizacion_aplicada), 0, 'el rol sin productos no lee cotizacion_aplicada directamente (RLS)');
 select is((public.estado_cotizacion() ->> 'aplicada')::numeric, 1000::numeric, 'pero estado_cotizacion le informa la aplicada (1.000)');
 select is(jsonb_typeof(public.estado_cotizacion() -> 'pendiente'), 'null', 'y no ve una pendiente (solo la ve quien edita)');
-select throws_ok($$select public.estado_cotizacion('e2000000-0000-0000-0000-000000000001')$$, 'P0002', null, 'una empresa ajena se rechaza');
+select throws_ok($$select public.estado_cotizacion('e2000000-0000-0000-0000-000000000001')$$, 'PT404', null, 'una empresa ajena se rechaza');
 reset role;
 
 -- 42501: sin acceso a cotizacion_dolar ('ninguno') y desde una sesión de OTRA organización sin esa sección.

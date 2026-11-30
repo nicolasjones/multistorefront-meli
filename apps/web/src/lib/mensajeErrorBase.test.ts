@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { esCodigoDeConflicto, mensajeDeErrorBase } from './mensajeErrorBase'
+import { esCodigoDeConflicto, esCodigoDeNoEncontrado, mensajeDeErrorBase } from './mensajeErrorBase'
 
 describe('mensajeDeErrorBase', () => {
   beforeEach(() => { vi.spyOn(console, 'error').mockImplementation(() => {}) })
@@ -27,6 +27,15 @@ describe('mensajeDeErrorBase', () => {
     expect(esCodigoDeConflicto('40001')).toBe(true)
     expect(esCodigoDeConflicto('PT412')).toBe(true)
     expect(esCodigoDeConflicto('PT409')).toBe(false)
+  })
+
+  it('reconoce P0002 y PT404 como «no existe» y ningún otro código', () => {
+    expect(esCodigoDeNoEncontrado('P0002')).toBe(true)
+    expect(esCodigoDeNoEncontrado('PT404')).toBe(true)
+    expect(esCodigoDeNoEncontrado('PT409')).toBe(false)
+    expect(esCodigoDeNoEncontrado('42501')).toBe(false)
+    expect(esCodigoDeNoEncontrado(undefined)).toBe(false)
+    expect(mensajeDeErrorBase({ code: 'PT404' }, 'x')).toBe(mensajeDeErrorBase({ code: 'P0002' }, 'x'))
   })
 
   it('traduce los errores de negocio 55000, 55006 y 54000 sin tratarlos como falla', () => {

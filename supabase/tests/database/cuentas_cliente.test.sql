@@ -157,7 +157,7 @@ select throws_ok(
 
 select throws_ok(
   $$select * from public.preparar_cuenta_cliente('c6000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001')$$,
-  'P0002', null,
+  'PT404', null,
   'preparar rechaza un cliente de otra organización'
 );
 

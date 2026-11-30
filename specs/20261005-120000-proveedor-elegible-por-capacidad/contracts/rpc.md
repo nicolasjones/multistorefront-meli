@@ -37,4 +37,4 @@ donde se indica)
   organización no tiene.
 - `ACEPTACION_REQUERIDA`: el proveedor envía credencial a un tercero y no
   se aceptó explícitamente.
-- `CLIENTE_DESCONOCIDO` (`errcode = 'P0002'`): el cliente no existe.
+- `CLIENTE_DESCONOCIDO` (`errcode = 'PT404'`, antes `P0002`; ola 18 de docs/errores-negocio-postgrest.md): el cliente no existe.

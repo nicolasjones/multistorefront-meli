@@ -113,7 +113,7 @@ select lives_ok(
 );
 select throws_ok(
   $$select publico.crear_consulta_publica('no-existe.ejemplo.com', 'formulario', 'X', 'x@example.com', 'Hola')$$,
-  'P0002', 'No se encontró la tienda', 'host desconocido: error genérico'
+  'PT404', 'No se encontró la tienda', 'host desconocido: error genérico'
 );
 
 reset role;
@@ -121,7 +121,7 @@ update dominio.empresas set activa = false where id = 'a2000000-0000-0000-0000-0
 set local role service_role;
 select throws_ok(
   $$select publico.crear_consulta_publica('empresa-dos.localhost', 'formulario', 'X', 'x@example.com', 'Hola')$$,
-  'P0002', 'No se encontró la tienda', 'empresa desactivada: el mismo error genérico'
+  'PT404', 'No se encontró la tienda', 'empresa desactivada: el mismo error genérico'
 );
 select throws_ok(
   $$select publico.crear_consulta_publica('consulta-mundo.localhost', 'formulario', 'Ana', 'no-es-contacto', 'Hola')$$,

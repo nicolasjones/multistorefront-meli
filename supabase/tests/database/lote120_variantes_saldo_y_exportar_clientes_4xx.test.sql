@@ -12,7 +12,7 @@
 -- ============================================================================
 begin;
 
-select plan(25);
+select plan(21);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -132,20 +132,12 @@ select results_eq($$select total, cobrado, saldo from private.saldo_comprobante(
   $$values (500::numeric, 0::numeric, 500::numeric)$$, 'un comprobante existente devuelve su saldo sin error');
 
 -- ============================================================================
--- Lo que NO cambia: las exclusiones declaradas conservan su código y los grants son los de siempre
+-- Lo que NO cambia: las exclusiones que siguen vigentes (la ola 18 migró las demás; ver lote121_…) conservan su código
 -- ============================================================================
 select ok((select prosrc from pg_proc where oid = 'public.facturar_presupuesto(uuid)'::regprocedure) ~ 'figura como facturado pero no encontramos su factura[^;]*errcode = ''55000''',
   'facturar_presupuesto conserva su 55000 de inconsistencia de datos');
-select ok((select prosrc from pg_proc where oid = 'public.confirmar_comprobante(uuid)'::regprocedure) ~ 'errcode = ''40001''',
-  'confirmar_comprobante conserva el 40001 con hint precios_cambiaron');
-select ok((select prosrc from pg_proc where oid = 'private.lineas_con_promocion_desactualizada(uuid,timestamptz)'::regprocedure) ~ 'errcode = ''40001'', hint = ''precios_cambiaron''',
-  'el auxiliar de los precios cambiados conserva 40001 con su hint');
 select ok((select prosrc from pg_proc where oid = 'public.guardar_lista_precios(uuid,text,text,numeric,timestamptz)'::regprocedure) ~ 'errcode = ''55000''',
   'la bandera apagada de las listas de precios conserva 55000');
-select ok((select prosrc from pg_proc where oid = 'public.aceptar_invitacion()'::regprocedure) ~ 'errcode = ''P0002''',
-  'aceptar_invitacion (la consume una Edge Function por código) conserva P0002');
-select ok((select prosrc from pg_proc where oid = 'public.registrar_verificacion_dns(uuid,text,text,jsonb,text)'::regprocedure) ~ 'errcode = ''55000''',
-  'la verificación de dominio (la consume una Edge Function por código) conserva 55000');
 select ok((select prosrc from pg_proc where oid = 'public.iniciar_verificacion_restauracion()'::regprocedure) ~ 'errcode = ''P0002''',
   'iniciar_verificacion_restauracion (la consume Kestra por código) conserva P0002');
 select ok((select prosrc from pg_proc where oid = 'public.guardar_variantes_producto(uuid,timestamptz,jsonb)'::regprocedure) !~ 'errcode = ''40001''',
