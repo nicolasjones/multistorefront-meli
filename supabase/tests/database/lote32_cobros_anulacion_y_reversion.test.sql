@@ -226,9 +226,9 @@ select is((select array_agg(coalesce(estado_reversion, 'normal') order by import
 select is((select estado_reversion from public.listar_pagos(null, null, false, 1, 50) where comprobante_id = 'f1000000-0000-0000-0000-000000000002'), null::text, 'el cobro normal no tiene estado de reversión');
 select is((select count(*)::int from public.listar_pagos(null, null, false, 1, 50) where not conciliado and estado_reversion is null), 0, 'ningún pago «por conciliar» sin revertir queda pendiente (nada que conciliar masivamente)');
 select throws_ok(format($$select public.conciliar_pago(%L, pg_temp.upd_cobro(%L))$$, 'c0b00000-0000-0000-0000-000000000008', 'c0b00000-0000-0000-0000-000000000008'),
-  '55000', 'Este cobro fue revertido: no se puede conciliar', 'el cobro revertido no se concilia');
+  'PT409', 'Este cobro fue revertido: no se puede conciliar', 'el cobro revertido no se concilia');
 select throws_ok(format($$select public.conciliar_pago(%L, pg_temp.upd_cobro(%L))$$, (select id from rev2), (select id from rev2)),
-  '55000', 'Este movimiento es una reversión de cobro: no se concilia contra el banco', 'el contra-asiento no se concilia');
+  'PT409', 'Este movimiento es una reversión de cobro: no se concilia contra el banco', 'el contra-asiento no se concilia');
 
 -- ============================================================================
 -- Integridad del libro

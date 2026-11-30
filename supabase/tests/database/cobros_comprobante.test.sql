@@ -545,14 +545,14 @@ select throws_ok(
       'f1000000-0000-0000-0000-000000000003', 100,
       'b1000000-0000-0000-0000-00000000000a', null,
       'manual', 'd1000000-0000-0000-0000-000000000002')$$,
-  '55000', null, 'una factura en borrador no admite cobros'
+  'PT409', null, 'una factura en borrador no admite cobros'
 );
 select throws_ok(
   $$select private.registrar_cobro_interno(
       'f1000000-0000-0000-0000-000000000005', 100,
       'b1000000-0000-0000-0000-00000000000a', null,
       'manual', 'd1000000-0000-0000-0000-000000000002')$$,
-  '55000', null, 'una factura anulada no admite cobros'
+  'PT409', null, 'una factura anulada no admite cobros'
 );
 select throws_ok(
   $$select private.registrar_cobro_interno(

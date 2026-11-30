@@ -303,3 +303,5 @@ el esqueleto de carga y «Sin pagos para mostrar» recién aparece cuando la bas
 vacío falso). Durante una conciliación el interruptor de esa fila y los de las demás quedan
 deshabilitados, así que un doble apriete no manda dos conciliaciones, y una respuesta vieja que
 llega tarde se descarta sin pisar la lista nueva.
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](errores-negocio-postgrest.md).

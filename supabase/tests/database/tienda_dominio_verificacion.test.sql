@@ -161,11 +161,11 @@ select is(
 
 select throws_ok(
   $$select public.configurar_dominio_tienda('e2000000-0000-0000-0000-000000000001', 'otro-dos.ejemplo.com', null)$$,
-  'P0002', null, 'no se configura el dominio de una empresa de otra organización'
+  'PT404', null, 'no se configura el dominio de una empresa de otra organización'
 );
 select throws_ok(
   $$select public.obtener_dominio_tienda('e2000000-0000-0000-0000-000000000001')$$,
-  'P0002', null, 'no se lee el dominio de una empresa de otra organización'
+  'PT404', null, 'no se lee el dominio de una empresa de otra organización'
 );
 select is((select count(*)::int from dominio.tiendas where empresa_id = 'e2000000-0000-0000-0000-000000000001'), 0, 'la tienda de la otra organización no es visible');
 
@@ -177,7 +177,7 @@ select is(
 );
 select throws_ok(
   $$select public.preparar_verificacion_tienda('e1000000-0000-0000-0000-000000000001')$$,
-  '55000', 'demasiado_pronto', 'una segunda verificación dentro de 10 s se rechaza'
+  'PT409', 'demasiado_pronto', 'una segunda verificación dentro de 10 s se rechaza'
 );
 select throws_ok(
   $$select public.registrar_verificacion_dns('e1000000-0000-0000-0000-000000000001', 'nuevo-uno-a.ejemplo.com', 'www.nuevo-uno-a.ejemplo.com', '[]'::jsonb, 'pendiente')$$,
@@ -212,15 +212,15 @@ set local role service_role;
 
 select throws_ok(
   $$select public.registrar_verificacion_dns('e1000000-0000-0000-0000-000000000002', 'uno-b.ejemplo.com', null, '[]'::jsonb, 'pendiente')$$,
-  '55000', 'verificacion_obsoleta', 'un resultado sin verificación pedida se rechaza'
+  'PT409', 'verificacion_obsoleta', 'un resultado sin verificación pedida se rechaza'
 );
 select throws_ok(
   $$select public.registrar_verificacion_dns('e1000000-0000-0000-0000-000000000001', 'uno-a.ejemplo.com', 'www.nuevo-uno-a.ejemplo.com', '[]'::jsonb, 'pendiente')$$,
-  '55000', 'verificacion_obsoleta', 'un resultado de otro dominio (obsoleto) se rechaza'
+  'PT409', 'verificacion_obsoleta', 'un resultado de otro dominio (obsoleto) se rechaza'
 );
 select throws_ok(
   $$select public.registrar_verificacion_dns('e1000000-0000-0000-0000-000000000001', 'nuevo-uno-a.ejemplo.com', null, '[]'::jsonb, 'pendiente')$$,
-  '55000', 'verificacion_obsoleta', 'un resultado con otra redirección (obsoleto) se rechaza'
+  'PT409', 'verificacion_obsoleta', 'un resultado con otra redirección (obsoleto) se rechaza'
 );
 select throws_ok(
   $$select public.registrar_verificacion_dns('e1000000-0000-0000-0000-000000000001', 'nuevo-uno-a.ejemplo.com', 'www.nuevo-uno-a.ejemplo.com', '[{"tipo":"MX","nombre":"@","estado":"correcto"}]'::jsonb, 'pendiente')$$,
@@ -357,7 +357,7 @@ select throws_ok(
 );
 select throws_ok(
   $$select public.configurar_dominio_tienda('e1000000-0000-0000-0000-000000000001', 'x.ejemplo.com', null)$$,
-  'P0002', null, 'Dos no configura el dominio de una empresa de Uno'
+  'PT404', null, 'Dos no configura el dominio de una empresa de Uno'
 );
 select throws_ok(
   $$insert into dominio.tienda_registros_dns (empresa_id, organizacion_id, tipo, nombre) values ('e2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'A', '@')$$,

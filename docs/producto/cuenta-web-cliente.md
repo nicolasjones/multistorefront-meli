@@ -140,3 +140,5 @@ Por ahora, el cliente no puede ver su historial de compras ni cambiar su correo 
 Si una cuenta hace demasiadas consultas seguidas a la tienda (más de 240 por minuto), la tienda le muestra el precio público o pide reintentar unos segundos después. Una sesión ya iniciada no se cierra; si pasa justo al ingresar, tenés que volver a ingresar.
 
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
+
+> Nota: los rechazos de negocio de esta pantalla (por ejemplo, algo que ya no existe o que está en otro estado) se muestran como avisos claros y no cambian lo que ve la persona.

@@ -168,11 +168,11 @@ describe('DefinirContrasenaPage', () => {
     expect(auth.updateUser).not.toHaveBeenCalled()
   })
 
-  it('no deja entrar sin membresía si la invitación fue cancelada (P0002)', async () => {
+  it.each(['P0002', 'PT404'])('no deja entrar sin membresía si la invitación fue cancelada (%s)', async (codigo) => {
     window.location.hash = '#access_token=token&type=invite'
     rpc.mockImplementation(async (nombre: string) => (nombre === 'mi_invitacion'
       ? { data: [], error: null }
-      : { data: null, error: { code: 'P0002', message: 'Invitación cancelada o inexistente' } }))
+      : { data: null, error: { code: codigo, message: 'Invitación cancelada o inexistente' } }))
     renderPage()
     await screen.findByRole('heading', { name: 'Creá tu contraseña' })
 
@@ -218,9 +218,9 @@ describe('DefinirContrasenaPage', () => {
     expect(rpc.mock.invocationCallOrder.at(-1)).toBeLessThan(auth.updateUser.mock.invocationCallOrder[0])
   })
 
-  it('una recuperación común (sin invitación pendiente, P0002) cambia la contraseña sin bloquearse', async () => {
+  it.each(['P0002', 'PT404'])('una recuperación común (sin invitación pendiente, %s) cambia la contraseña sin bloquearse', async (codigo) => {
     window.location.hash = '#access_token=token&type=recovery'
-    rpc.mockImplementation(async () => ({ data: null, error: { code: 'P0002', message: 'Invitación cancelada o inexistente' } }))
+    rpc.mockImplementation(async () => ({ data: null, error: { code: codigo, message: 'Invitación cancelada o inexistente' } }))
     renderPage()
     await screen.findByRole('heading', { name: 'Definí una contraseña nueva' })
 

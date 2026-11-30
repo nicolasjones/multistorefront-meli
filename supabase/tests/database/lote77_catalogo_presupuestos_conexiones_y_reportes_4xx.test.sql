@@ -2,7 +2,7 @@
 -- impresiones y exportación de comprobantes, costos adicionales, conexiones (incluidas las de OAuth), integraciones, reportes y
 -- funcionalidades por organización contestan `PT404` (HTTP 404) cuando el dato no existe (antes `P0002`, HTTP 500), con el mismo
 -- mensaje de negocio de siempre. Cada afirmación comprueba código y mensaje; hay al menos una por función migrada. Se comprueba
--- también lo que NO cambia: `proveedores_efectivos_de_cliente` sigue con `P0002` (`aprovisionar_servidor_organizacion` pasó a `PT404` en la ola 15, lote78), y los
+-- también lo que NO cambia: `proveedores_efectivos_de_cliente` seguía con `P0002` y pasó a `PT404` en la ola 18 (`aprovisionar_servidor_organizacion` pasó a `PT404` en la ola 15, lote78), y los
 -- comentarios de los costos adicionales nombran el código nuevo.
 -- Fixture como postgres; verificaciones como «authenticated» con request.jwt.claims, igual que PostgREST.
 begin;
@@ -80,7 +80,7 @@ select throws_ok($$select public.habilitar_feature('feature-que-no-existe', '999
 -- Lo que NO cambia
 -- ============================================================================
 select throws_ok($$select * from public.proveedores_efectivos_de_cliente('99999999-9999-9999-9999-999999999999')$$,
-  'P0002', null, 'proveedores_efectivos_de_cliente sigue con P0002 (contrato propio del spec)');
+  'PT404', null, 'proveedores_efectivos_de_cliente responde PT404 (el spec se actualizó en la ola 18)');
 
 reset role;
 select is(obj_description('public.guardar_costo_adicional(uuid, uuid, text, text, numeric)'::regprocedure, 'pg_proc'),
