@@ -70,7 +70,7 @@ multistorefront-meli-playwright-dev  infra/playwright/compose.yaml
 multistorefront-meli-runner-dev      infra/runner/compose.yaml
 multistorefront-meli-nango-dev       infra/nango/compose.yaml
 multistorefront-meli-glitchtip-dev   infra/glitchtip/compose.yaml
-multistorefront-meli-mcp-server-dev  infra/mcp-server/compose.yaml
+multistorefront-meli-mcp-server-dev  infra/mcp-server/compose.yaml   (solo desarrollo: bind mount, modo watch y service-role en el entorno; MSF-732)
 ```
 
 Cada proyecto tiene red, contenedores y volúmenes propios. Se comunican por

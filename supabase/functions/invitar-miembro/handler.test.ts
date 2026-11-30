@@ -23,14 +23,13 @@ const NUEVA = { id: 'inv-1', created_at: AHORA, updated_at: AHORA, auth_user_id:
 const RENOVADA = { id: 'inv-1', created_at: AHORA, updated_at: '2026-10-13T13:00:00.000Z', auth_user_id: 'cuenta-vieja' }
 
 function montar(opciones: Opciones = {}) {
-  const llamadas: { rpc: [string, Record<string, unknown>][]; borradas: string[]; invitados: string[]; tabla: [string, string][]; filtros: [string, unknown][] } = { rpc: [], borradas: [], invitados: [], tabla: [], filtros: [] }
+  const llamadas: { rpc: [string, Record<string, unknown>][]; rpcAdmin: [string, Record<string, unknown>][]; borradas: string[]; invitados: string[]; tabla: [string, string][]; filtros: [string, unknown][] } = { rpc: [], rpcAdmin: [], borradas: [], invitados: [], tabla: [], filtros: [] }
   const deps: Deps = {
     appUrl: 'https://app.example.com',
     admin: {
       auth: {
         getUser: async (jwt) => jwt === 'valido' ? { data: { user: { id: 'admin' } }, error: null } : { data: { user: null }, error: { message: 'x' } },
         admin: {
-          listUsers: async () => opciones.listError ? { data: { users: [] }, error: { message: 'boom' } } : { data: { users: opciones.cuentas ?? [] }, error: null },
           deleteUser: async (id) => {
             llamadas.borradas.push(id)
             return { data: null, error: opciones.deleteUserError ? { message: 'no se pudo' } : null }
@@ -40,6 +39,12 @@ function montar(opciones: Opciones = {}) {
             return opciones.inviteError ? { data: { user: null }, error: { message: 'smtp' } } : { data: { user: { id: 'cuenta-nueva' } }, error: null }
           },
         },
+      },
+      rpc: async (nombre: string, args: Record<string, unknown>) => {
+        llamadas.rpcAdmin.push([nombre, args])
+        if (opciones.listError) return { data: null, error: { message: 'boom' } }
+        const cuentas = (opciones.cuentas ?? []).filter((cuenta) => cuenta.email === args.p_correo)
+        return { data: cuentas, error: null }
       },
       from: (_tabla: string) => ({
         select: () => ({
@@ -199,14 +204,22 @@ describe('invitar-miembro', () => {
     assert.deepEqual(llamadas.tabla, [['update:{"auth_user_id":null}', 'inv-1']])
   })
 
-  it('si no se puede listar las cuentas, responde 502 antes de registrar nada', async () => {
+  it('si no se puede resolver la cuenta por correo, responde 502 antes de registrar nada', async () => {
     const { deps, llamadas } = montar({ listError: true })
     const { status } = await leer(await manejar(pedir(invitar), deps))
 
     assert.equal(status, 502)
+    assert.deepEqual(llamadas.rpcAdmin, [['cuenta_auth_por_correo', { p_correo: 'persona@example.com' }]])
     assert.deepEqual(llamadas.rpc.map(([nombre]) => nombre), ['puede_invitar'])
     assert.deepEqual(llamadas.tabla, [])
     assert.deepEqual(llamadas.invitados, [])
+  })
+
+  it('resuelve la cuenta con UNA consulta por el correo normalizado, sin recorrer usuarios (MSF-732)', async () => {
+    const { deps, llamadas } = montar({ cuentas: [{ id: 'c1', email: 'persona@example.com', last_sign_in_at: null, invited_at: AHORA }] })
+    await manejar(pedir({ ...invitar, email: '  Persona@Example.COM ' }), deps)
+
+    assert.deepEqual(llamadas.rpcAdmin, [['cuenta_auth_por_correo', { p_correo: 'persona@example.com' }]])
   })
 
   it('si vincular falla, borra la cuenta recién creada, compensa y mapea el código', async () => {
@@ -223,16 +236,13 @@ describe('invitar-miembro', () => {
     const rpcError = { puede_invitar: { message: 'No puede gestionar', code: '42501' } }
     const libre = montar({ rpcError })
     const existente = montar({ rpcError, cuentas: [{ id: 'cuenta-x', email: 'persona@example.com', last_sign_in_at: AHORA, email_confirmed_at: AHORA }] })
-    let listados = 0
-    const original = existente.deps.admin.auth.admin.listUsers
-    existente.deps.admin.auth.admin.listUsers = async (params) => { listados += 1; return original(params) }
 
     const r1 = await leer(await manejar(pedir(invitar), libre.deps))
     const r2 = await leer(await manejar(pedir(invitar), existente.deps))
 
     assert.equal(r1.status, 403)
     assert.deepEqual(r2, r1)
-    assert.equal(listados, 0)
+    assert.deepEqual(existente.llamadas.rpcAdmin, [], 'ni siquiera busca la cuenta')
     assert.deepEqual(existente.llamadas.rpc.map(([nombre]) => nombre), ['puede_invitar'])
     assert.deepEqual(existente.llamadas.borradas, [])
   })

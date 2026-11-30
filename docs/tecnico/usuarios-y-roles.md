@@ -52,7 +52,7 @@ Reversión: documentada en la cabecera de cada migración; son aditivas y no se 
 - **Panel:** `PermisosPanelProvider` carga `public.permisos_actuales()`; hooks `useNivelSeccion` / `usePuedeAccion`; el menú oculta secciones `ninguno`; `accessControlProvider` usa `SECCION_POR_RECURSO` (`apps/web/src/lib/permisos.ts`).
 - **Acceso restringido:** guard `RequiereAccesoSeccion` sobre las rutas con `seccionPermiso`; `App.guard.test.ts` falla si una ruta queda sin guard.
 - **Rutas con guard extra (lote 34):** `/stock/motivos` y `/historial/importar` van dentro de `RequiereAdministrador` además de `RequiereAccesoSeccion` (`apps/web/src/App.tsx:345`, `:577`; la autorización real sigue siendo la RLS/RPC), y `/empresas` y `/empresas/edit/:id` exigen la sección `empresas`. El rol se muestra con su etiqueta (`ETIQUETAS_ROL`, `permisos.ts:126`) en el perfil.
-- **Invitar:** Edge Function `supabase/functions/invitar-miembro` (verifica con `puede_invitar()`); la membresía se crea al aceptar.
+- **Invitar:** Edge Function `supabase/functions/invitar-miembro` (verifica con `puede_invitar()` y resuelve la cuenta de Auth con `cuenta_auth_por_correo`, una consulta indexada; MSF-732); la membresía se crea al aceptar.
 - **Usuarios absorbe Miembros (FR-019):** `/miembros*` redirige a `/usuarios*`; `listar_miembros_organizacion` queda sin uso en la web y se retira en un PR posterior.
 - **Eventos (FR-012):** `eventos_membresia` hasta F-AUD-01 (`invitacion_enviada`, `rol_cambiado`, `suspendido`, `reactivado`); la matriz registra `permisos.matriz_guardada` / `permisos.matriz_restablecida` en `registro_actividad`.
 

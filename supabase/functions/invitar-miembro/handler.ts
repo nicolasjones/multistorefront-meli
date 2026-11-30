@@ -17,13 +17,14 @@ export type Deps = {
     auth: {
       getUser(jwt: string): Resultado<{ user: { id: string } | null }>
       admin: {
-        listUsers(params: { page: number; perPage: number }): Resultado<{ users: Cuenta[] }>
         deleteUser(id: string): Resultado<unknown>
         inviteUserByEmail(email: string, options: { redirectTo: string }): Resultado<{ user: { id: string } | null }>
       }
     }
     // deno-lint-ignore no-explicit-any
     from(tabla: string): any
+    // Solo service_role: `cuenta_auth_por_correo` busca la cuenta de Auth por correo con una consulta indexada (MSF-732).
+    rpc(nombre: string, args: Record<string, unknown>): Resultado<Cuenta[] | null>
   }
   // deno-lint-ignore no-explicit-any
   caller(jwt: string): { rpc(nombre: string, args: Record<string, unknown>): Resultado<any> }
@@ -79,13 +80,10 @@ export async function manejar(req: Request, { appUrl, admin, caller }: Deps): Pr
   // dispara el barrido de Auth.
   const { data: organizacionId, error: permisoError } = await rpc.rpc('puede_invitar', {})
   if (permisoError) return rpcError(permisoError)
-  let existing: Cuenta | undefined
-  for (let page = 1; !existing; page += 1) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
-    if (error) return response({ error: 'No se pudo resolver la cuenta.' }, 502)
-    existing = data.users.find((user) => user.email?.toLowerCase() === email)
-    if (data.users.length < 1000) break
-  }
+  // Búsqueda por correo indexada (antes se recorría `listUsers` de 1000 en 1000 en cada invitación, MSF-732).
+  const { data: cuentas, error: cuentaError } = await admin.rpc('cuenta_auth_por_correo', { p_correo: email })
+  if (cuentaError) return response({ error: 'No se pudo resolver la cuenta.' }, 502)
+  let existing: Cuenta | undefined = cuentas?.[0]
   // Cuenta sin uso creada por una invitación (invited_at): es la única que se puede reemplazar. Una
   // auto-registración pendiente de confirmar (sin invited_at) es de la persona y no se borra.
   const sinUso = (cuenta: Cuenta) => Boolean(cuenta.invited_at) && !cuenta.last_sign_in_at && !cuenta.email_confirmed_at

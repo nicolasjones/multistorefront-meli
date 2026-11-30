@@ -10,6 +10,8 @@ sources:
   - scripts/verificar-inventario-suites.mjs
   - scripts/migraciones-reversion.mjs
   - scripts/verificar-validacion.mjs
+  - scripts/auditar-prs-abiertos.mjs
+  - supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql
   - .github/workflows/validate.yml
 ---
 
@@ -418,6 +420,38 @@ Propuestas exactas; ninguna se aplicó.
   migraciones con el skill `desarrollo-manual`), empujar y esperar el CI. (3) Si la rama lleva más de 14 días sin actividad y el
   conflicto toca archivos que `dokploy` ya cambió a fondo, dejar un comentario con el diff de conflictos y pedir decisión de Nicolás:
   rebasar, rehacer o cerrar. No cerrar PRs automáticamente: cada cierre es una decisión de Nicolás.
+
+## Lote 109: estado de CI, deploy y DEV por ticket (MSF-680/706/712/868/869/870/893/894/898/902/924)
+
+Qué estaba ya resuelto en `dokploy` (verificado con evidencia al 2026-11-29), qué cubre el PR #1238 (lote 99, runners e infraestructura) y
+qué agrega este lote. Lo que se ejecuta en servidores no lo corrió el lote: queda como runbook con `! comando`.
+
+| Ticket | Estado | Evidencia / dónde |
+|---|---|---|
+| MSF-868 (676 dependency-cruiser, 679 tests que no corrían, 685 `Validate` en push) | **TOTAL, ya en `dokploy`** | `scripts/calidad.mjs` llama al binario local `depcruise` y falla si no cruza módulos; `test:ci:scripts` y `test:ci:suites-baratas` corren las suites edge/kestra/superset/tooling y `verificar-inventario-suites.mjs` falla si un test no corre o no está excluido con motivo; `Validate` en push a `dokploy` se resolvió por decisión (corrida diaria, `validate-diario.yml`) |
+| MSF-869 (674 gate de staging, 675 draft a Ready, 688 gates eludibles) | **TOTAL, ya en `dokploy`** | `verificar-staging-exitoso.mjs` acepta el último staging exitoso ancestro si no cambió ninguna ruta del workflow; `validate.yml` declara `ready_for_review`; `migraciones-reversion.mjs` detecta `DROP SCHEMA/FUNCTION`, `DELETE` sin `WHERE` y exige pasos de reversión; `verificar-documentacion-cambios.mjs` agrega la correspondencia código-doc; `accessControlProvider` cachea usuario y superadmin (`lib/superadmin.ts`) |
+| MSF-893 (680, 708, 711, 732) | **680: PR #1238 · 708 y 711: ya en `dokploy` · 732: TOTAL con este lote** | 708: el flow de Kestra `infra/kestra/flows/verificar-restauracion.yml` (no es un workflow de GitHub) corre `pg_restore` sin `|| true`, acepta solo una lista de errores esperados de un Postgres pelado y exige que cada tabla con datos del índice exista y las de `RESPALDOS_VERIFICAR_TABLAS` tengan filas; 711: `compose.vps.yaml` exige `CORREO_MASIVO_URL_BAJA` y el flow valida https y no localhost; 732: rollback del usuario invitado, purga por ítem, 503 en `emitir-acceso-reporte`, avisos sin CORS abierto y handlers ya estaban; este lote agrega `cuenta_auth_por_correo` (ver `docs/invitar-usuarios.md`) y marca el Compose de `mcp-server` como solo desarrollo |
+| MSF-706 (host SSH) | **Código ya en `dokploy`**; falta cargar el secret | clave fijada y `StrictHostKeyChecking=yes` sin `ssh-keyscan` (`preparar-known-hosts-vps.mjs`); `infra/vps/obtener-clave-host.sh` y la carga de `VPS_SSH_KNOWN_HOSTS` están en #1238 |
+| MSF-712 (tags mutables, credenciales de Docker, binarios) | **PR #1238** | digest, `DOCKER_CONFIG` temporal y `docker logout`, SHA256 de binarios |
+| MSF-870 (703, 704, 736 runners) | **PR #1238** | supervisor con un contenedor por job, pool de deploy aparte, Environments por rama |
+| MSF-894 / 658 / 671 / 915 (estado del DEV) | **Runbook y SQL guardados; ejecución de Nicolás** | `docs/limpieza-dev.md`; diagnóstico `verificar-higiene-base.mjs --versiones` y `reconciliar-base.mjs` (#1238); `supabase/verificacion/limpieza_dev_*.sql` (simulacro por omisión, probados contra un Postgres 16 descartable) |
+| MSF-924 (STG congelada) | **Workflow y decisión en el repo; ejecución de Nicolás** | `docs/promocion-stg.md`, `sincronizar-staging.yml` y `scripts/sincronizar-staging.mjs` (modo `plan` sin escritura) |
+| MSF-898 (691 y 773) | **PARCIAL**: 691 TOTAL, 773 PARCIAL | 691: los cinco PR contra `main` están cerrados desde el 1/11 y los de historia (#549, #520) mergeados; el segundo run duplicado ya no se reproduce (`concurrency` con `cancel-in-progress`). 773: el aviso de truncado del filtro de empresas está en `dokploy` (`HistorialIngresos.tsx`), pero **no hay evidencia de que se haya ejecutado** el E2E `ingresos-mercaderia-catalogo.e2e.ts`; lo trabaja el lote 103 (PR #1240) y no se duplica acá |
+| MSF-902 (PR en conflicto) | **TOTAL** con la salvedad de #1003 | de 49 abiertos / 37 `DIRTY` quedan 3 (29/11). Guard: `auditar-prs-abiertos.yml` lista a diario los PR en conflicto, sin commits hace 7 días (se mide el último commit, no los comentarios) o contra `main` sin ser la promoción de este repositorio (aviso; pagina y no cierra nada). #1003 (MSF-560): la medición y el `lazy` ya están en `dokploy` por #1176, pero llevaba además una migración de seguridad que no estaba: ver «Decisión sobre #1003» |
+| MSF-560 / #1003 (revisión del PR) | **Portado el hallazgo 1** | `20270531100000_tienda_identidad_oraculo_cross_tenant.sql` + pgTAP `tienda_identidad_oraculo_cross_tenant.test.sql` |
+
+**Decisión sobre #1003 (delegada).** El PR #1003 llevaba la migración `20270507200101_tienda_identidad_referencia_y_visitante_hmac.sql`, que corrige dos hallazgos
+de la revisión de seguridad de la tienda pública y que **no** estaba en `dokploy`. Se portó el **hallazgo 1** (oráculo cross-tenant: cualquier `authenticated` podía
+preguntar a `private.ruta_identidad_referenciada` por una ruta de OTRA organización y saber si la usaba su identidad) como `20270531100000_tienda_identidad_oraculo_cross_tenant.sql`:
+para quien llega por la API solo responde por su propia organización; `service_role` y el mantenimiento sin JWT ven la respuesta real. El pgTAP demuestra el cierre
+(y falla si se quita la guarda). **No se portó el hallazgo 2** (prefijo `hmac:` en `dominio.tienda_envios.visitante`): protege un escenario operativo (borrar y recrear el secreto de
+Vault) y reescribe datos que leen otras funciones de cupo (`20270324120000`, `20270347000300`, `20270513000000`); queda como seguimiento aparte y la rama
+`fix/bug-MSF-560` se conserva con esa migración. Alternativa descartada: portar las dos migraciones tal cual (más superficie sobre datos de cupos en producción sin una fuga real detrás).
+
+**Decisión tomada (delegada) para MSF-898/902:** el guard avisa y no cierra PR ni falla el CI: cerrar un PR es una decisión de una persona
+y un PR en conflicto de un lote en vuelo (p. ej. mientras otro lote mergea primero) no es un defecto. Alternativa descartada: un job que cierre
+solo los PR inactivos; borraría trabajo en curso sin criterio sobre la épica. `schedule` solo corre desde `main`; mientras el workflow
+no llegue allí, `node scripts/auditar-prs-abiertos.mjs` (con `gh`) da la misma lista.
 
 ### `e2e-visible-sesion` compila el worker de comprobantes (lote 103)
 

@@ -20,10 +20,6 @@ Deno.serve((req) => {
         return { data, error }
       },
       admin: {
-        listUsers: async (params) => {
-          const { data, error } = await cliente.auth.admin.listUsers(params)
-          return { data, error }
-        },
         deleteUser: async (id) => {
           const { data, error } = await cliente.auth.admin.deleteUser(id)
           return { data, error }
@@ -35,6 +31,10 @@ Deno.serve((req) => {
       },
     },
     from: (tabla) => cliente.from(tabla),
+    rpc: async (nombre, args) => {
+      const { data, error } = await cliente.rpc(nombre, args)
+      return { data, error }
+    },
   }
   const caller: Deps['caller'] = (jwt) => {
     const clienteLlamador = createClient(url, Deno.env.get('SUPABASE_ANON_KEY')!, { global: { headers: { Authorization: `Bearer ${jwt}` } } })
