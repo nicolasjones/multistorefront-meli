@@ -1746,9 +1746,9 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "2dc3b06f57fd8611ef300c447e8efe87395ba6fd4263b713d9ba421cabd9850c",
-      "sourceHash": "4df83af1a56bdd4e2986cb77cc6ae82b79061e9b2c4218146846eeb30b98c89b",
-      "sourceAt": "2b82c66db",
+      "pageHash": "93a73bd281780f3474004e3b6dcf3f6a3f43d557aadf262431cfbdb9a2805aa7",
+      "sourceHash": "844f48d6cd0f74ca0fe8ad15968f10a4ee6ddcfe0b24cad27fb7dd263dd2b895",
+      "sourceAt": "acb03312d",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
@@ -1763,7 +1763,7 @@
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "2b82c66db"
+      "commit": "acb03312d"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
