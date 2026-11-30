@@ -66,10 +66,14 @@ test('si ningún servidor purga, o uno informa seguridad, el flow FALLA y avisa 
   assert.match(ssh, /Red de egress no autorizada' >&2; emitir SEGURIDAD; exit 0/);
   assert.match(ssh, /imagen del worker debe ir por digest[^\n]*emitir SEGURIDAD; exit 0/);
   assert.doesNotMatch(ssh, /exit 64/);
+  // El diseño prohíbe reintentar `purgar_ssh` (el reintento es el siguiente servidor y la corrida del día siguiente).
+  assert.doesNotMatch(ssh, /^\s*retry:/m, 'purgar_ssh no lleva retry');
   const ninguno = /id: fallar_si_ninguno_purgo[\s\S]*?(?=\n  - id: fallar_si_egress|\nerrors:)/.exec(c)?.[0] ?? '';
   assert.match(ninguno, /type: io\.kestra\.plugin\.core\.execution\.Fail/);
   assert.match(ninguno, /resultado == \\"OK\\"/);
   assert.match(ninguno, /\) == 0/, 'falla cuando la cantidad de OK es 0');
+  // Sin servidores que purgar no hay nada que fallar: sin esta guarda el flow alertaría en falso todos los días.
+  assert.match(ninguno, /outputs\.elegir_servidores\.size \?\? 0\) > 0 and /, 'solo falla si hubo servidores a purgar');
   const seguridad = /id: fallar_si_egress_no_autorizado[\s\S]*?(?=\nerrors:)/.exec(c)?.[0] ?? '';
   assert.match(seguridad, /type: io\.kestra\.plugin\.core\.execution\.Fail/);
   assert.match(seguridad, /resultado == \\"SEGURIDAD\\"/);

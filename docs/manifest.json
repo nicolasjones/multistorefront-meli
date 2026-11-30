@@ -519,9 +519,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "349bbff63e4b4db68e9c87375d85423142948b46a6e07412c65a00c010a016b4",
-      "sourceHash": "8610eb1a681cc2107d1d14f178dce46dbc8a1d181d2d0fcc03149b8883328f1b",
-      "sourceAt": "056192c57",
+      "pageHash": "6e0cf6c2e0fef6fb232a69a7f4bcbc22282f53c7441e2633a722f971f2456bfc",
+      "sourceHash": "ffab26a2de01b78382bfb300d0acffa35f165596e990b35f53fcc73182f5a6b6",
+      "sourceAt": "226483b36",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -542,7 +542,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "056192c57"
+      "commit": "226483b36"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -722,9 +722,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "b951a4a65fe1995be31d8adc943b6c3b081ce63d8ac6dd3e3ea7680c9894a8e7",
+      "pageHash": "9f0a08e255158bcaaffcb4e2114cb1affc4151bbf0400192d23363ee6be1887b",
       "sourceHash": "e25346aa0689d997f279273b4d6842eea5d056478e644b6e4782ecc7c0c8733f",
-      "sourceAt": "c24797d9f",
+      "sourceAt": "c0cd3f989",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -740,7 +740,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "c24797d9f"
+      "commit": "c0cd3f989"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1014,9 +1014,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "0b4cd20a5e2d3439d2ed1433e2c8ce80e544ec86087dda96dd2ae10cb45a2e0c",
+      "pageHash": "47512ec635c21eb31a852b420b6612ecb4cb8764123ceea6c3157615626f4578",
       "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
-      "sourceAt": "5cef0741f",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1032,7 +1032,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "5cef0741f"
+      "commit": "e0d338ce8"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1091,9 +1091,9 @@
     },
     "docs/endurecimiento-infra.md": {
       "title": "Endurecimiento de la infraestructura (lote 99)",
-      "pageHash": "69877d4a7b7a2babc1a99db00b4b7182df82faae2fdc315262223ffe8ac4346f",
-      "sourceHash": "cf7324c0afe44aba2bd7f59afb18a6d349139ccb89970fef55a9ee9c1ed7ac3e",
-      "sourceAt": "1685c6259",
+      "pageHash": "a65d08cec7ff346e7692d7b33f33380570e58dba0c54c58fe57cd1f62e8d4cc7",
+      "sourceHash": "ffa17163b97c3af665aab858ed69a1a1e1e97931ccfe9dba9a1ee2bd5ff6e4dc",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "infra/vps/firewall-docker-user.sh",
         "infra/vps/obtener-clave-host.sh",
@@ -1122,7 +1122,7 @@
         ".github/workflows/worker-images.yml"
       ],
       "owner": "plataforma",
-      "commit": "1685c6259"
+      "commit": "e0d338ce8"
     },
     "docs/entregar-sistema.md": {
       "title": "Entregar el sistema: checklist",
@@ -1135,9 +1135,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "a1d1f1bb7174ed4c8eaaea08803ced24b6816d70b57fe1895ac5a0a6ff0ac0dc",
-      "sourceHash": "cc4217461bb71466efd5b436f5a7ae24dbd9da6fc524fd258c710307a9304b8e",
-      "sourceAt": "b3031df2e",
+      "pageHash": "456bd584600f0837f67e0e73f82a522ffbb62d2c3baa11573b1a82fef12b2f20",
+      "sourceHash": "2bdd6440d6b76ee4c7fa8947e45917361eeefe13d5544580489e0583981c936e",
+      "sourceAt": "226483b36",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1202,13 +1202,13 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "b3031df2e"
+      "commit": "226483b36"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "ccfa313dea39b2a2e18426bcd5adf8dd5d818a6efcb15c9a08e5f156a4741bbc",
-      "sourceHash": "a58784c89e502b9209861cae0a7e3fac4c1a9b1a7344d7f426c159ab927aaf63",
-      "sourceAt": "aa362309b",
+      "pageHash": "cb83c17446034c84cc7b4d545318753943b282be2c590e80d627056d9c5c66fe",
+      "sourceHash": "45306e73ec88dfd230c66b006ed6f4872dc47d609b3d8a7ba5273b2b6e8d81bc",
+      "sourceAt": "533daa577",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
@@ -1227,7 +1227,7 @@
         "supabase/tests/database/lote111_menores_lote101.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "aa362309b"
+      "commit": "533daa577"
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
@@ -1496,9 +1496,9 @@
     },
     "docs/limpieza-dev.md": {
       "title": "Limpieza del estado real del DEV (MSF-894: MSF-589, 658, 671, 772, 803; MSF-915)",
-      "pageHash": "064adbcdcdaf2b9cfa0f22c5c6f99aaf814fc50f3acf286f638edc6c9c127610",
-      "sourceHash": "9fcba328f53874e6c3d827b1b49861f8939ac65a1b38537e4c39eb16381a144e",
-      "sourceAt": "5cd771c9d",
+      "pageHash": "cc0889dd4f16ad725834d86d2ab163f33a1e3d2fcbe2de4a7bef6039d3d57e0e",
+      "sourceHash": "ed8cb1aa6523d44a24834e33eee776a8efc847260bdfdcbbe1e41955aee3ae81",
+      "sourceAt": "e0d338ce8",
       "sources": [
         "supabase/verificacion/limpieza_dev_org_prueba.sql",
         "supabase/verificacion/limpieza_dev_registro_658.sql",
@@ -1507,7 +1507,7 @@
         "scripts/verificar-migraciones.mjs"
       ],
       "owner": "plataforma",
-      "commit": "5cd771c9d"
+      "commit": "e0d338ce8"
     },
     "docs/listados.md": {
       "title": "Listados: carga infinita e imagen de producto",
@@ -2920,9 +2920,9 @@
     },
     "docs/promocion-stg.md": {
       "title": "STG un paso adelante de PRD: cómo validar la promoción (MSF-924)",
-      "pageHash": "34c3bbdf67c985137d22fab089d6d8f42f7c93c9f7d62925c61b214415211bb2",
+      "pageHash": "c89bc6123d33814111d098459a06289ed899b3b4387bd25d3f2517fb9b98c2e8",
       "sourceHash": "f7bfd6ab311d25d7bba1d423bf24b8d4cc6385877213cdbc98cc1a6488a3d3a3",
-      "sourceAt": "5cd771c9d",
+      "sourceAt": "e0d338ce8",
       "sources": [
         ".github/workflows/sincronizar-staging.yml",
         "scripts/sincronizar-staging.mjs",
@@ -2930,7 +2930,7 @@
         ".github/workflows/migraciones-cloud.yml"
       ],
       "owner": "plataforma",
-      "commit": "5cd771c9d"
+      "commit": "e0d338ce8"
     },
     "docs/promociones-precio.md": {
       "title": "Promociones de precio por empresa (F-PRE-11, MSF-439)",
@@ -2993,9 +2993,9 @@
     },
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
-      "pageHash": "d132dd8bf0f9cdf9d0fcff06e44b017e7f02d08eb702f97c0b0858e357626eb6",
-      "sourceHash": "eb5a192a79dc60874a1b123553d20afc46bbff2527fbc5a306b6f30e713872e8",
-      "sourceAt": "144afdf55",
+      "pageHash": "3e6298568b2f141e3ea40bfc3cbf57476acfb03a9f123ff88b2f6ecea7c14438",
+      "sourceHash": "424a1e86297adb099f86f6c60da859c699e49a05a22d5558d530356d6484dc30",
+      "sourceAt": "533daa577",
       "sources": [
         "scripts/tests-afectados.mjs",
         "scripts/tests-afectados.test.mjs",
@@ -3010,7 +3010,7 @@
         ".github/workflows/quality.yml"
       ],
       "owner": "plataforma",
-      "commit": "144afdf55"
+      "commit": "533daa577"
     },
     "docs/registrar-funcionalidad-desde-migracion.md": {
       "title": "Registrar una funcionalidad desde una migración",
@@ -4235,9 +4235,9 @@
     },
     "docs/tecnico/catalogo-variantes-y-relacionados.md": {
       "title": "Catálogo: variantes y relacionados (MSF-229), construcción interna",
-      "pageHash": "55ab773c9cb6f2c5a72c08fa7be0269749b7a5bc6d09b2d229363be205e31c6f",
+      "pageHash": "85b5b5c7528f8c814104b83695bafdc354ab03a1142480143c3828d31f73e0fb",
       "sourceHash": "5fbe15bcc327da1745cf09d84d5d7c42114d6e10b4b811e22651236f4e7f0e64",
-      "sourceAt": "8a933c4b5",
+      "sourceAt": "226483b36",
       "sources": [
         "specs/20270125-100000-catalogo-variantes",
         "supabase/migrations/20270220120100_catalogo_relacionados.sql",
@@ -4255,7 +4255,7 @@
         "apps/web/src/lib/productos-relacionados.ts"
       ],
       "owner": "tecnico",
-      "commit": "8a933c4b5"
+      "commit": "226483b36"
     },
     "docs/tecnico/cierre-de-tareas.md": {
       "title": "Cierre de tareas de las specs (MSF-914)",
@@ -4273,8 +4273,8 @@
     "docs/tecnico/clientes.md": {
       "title": "Clientes: modelo, RPC y pantallas (MSF-180)",
       "pageHash": "5c19f43ada33dccf641f208954a43bfbc2fafba4a4f5605c81111137fbb41995",
-      "sourceHash": "701b790b1e1d567bc5f2111b9ebfa60f8dbfcd4bd5c1f5e4962871413f88181e",
-      "sourceAt": "b3031df2e",
+      "sourceHash": "7b638da99f09b3655fdb4b937e02bcb158d1f012c5d3d9c2d1e7f5ab61a01ab8",
+      "sourceAt": "8219cbd54",
       "sources": [
         "specs/20261016-130000-clientes-alta-y-busqueda",
         "apps/web/src/lib/clientes.ts",
@@ -4309,7 +4309,7 @@
         "supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql"
       ],
       "owner": "tecnico",
-      "commit": "b3031df2e"
+      "commit": "8219cbd54"
     },
     "docs/tecnico/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio",
@@ -6228,7 +6228,7 @@
       "title": "Ventas · comprobantes (técnico, MSF-159)",
       "pageHash": "c1c1df3a5032e93ea35b62f279265940360148a638d1cbf8f44afbcb950b44ae",
       "sourceHash": "b37ee9058b41f81aab4e06e99782d4412190c5b7808094a680346c5218a5c9d2",
-      "sourceAt": "c24797d9f",
+      "sourceAt": "c0cd3f989",
       "sources": [
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",
@@ -6252,7 +6252,7 @@
         "supabase/migrations/20270201200103_lineas_descuento.sql"
       ],
       "owner": "tecnico",
-      "commit": "c24797d9f"
+      "commit": "c0cd3f989"
     },
     "docs/tecnico/ventas-despacho-y-faltantes.md": {
       "title": "Ventas · despacho y faltantes (técnico, MSF-135)",
@@ -6688,7 +6688,7 @@
       "title": "Ventas · Comprobantes",
       "pageHash": "64a24b5aaa9dfeb9fa59345424bacf48da9e4bdae5c2c65c77b92306ac0677bb",
       "sourceHash": "0ff5748779e2544a1ae3dde2d53c4dea8bc31b69a3dd32926268ecfa1ec7a444",
-      "sourceAt": "c24797d9f",
+      "sourceAt": "c0cd3f989",
       "sources": [
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
@@ -6704,7 +6704,7 @@
         "supabase/migrations/20261203200200_accion_editar_precio.sql"
       ],
       "owner": "tecnico",
-      "commit": "c24797d9f"
+      "commit": "c0cd3f989"
     },
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",
