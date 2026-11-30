@@ -18,6 +18,7 @@ export const MANUAL_POR_DESTINO: Readonly<Record<string, string>> = {
   'ventas-devoluciones': 'ventas-rma-devoluciones',
   transportes: 'ventas-catalogos',
   'ventas-pagos': 'ventas-cobros-y-conciliacion',
+  'ventas-cierre-caja': 'ventas-cierre-caja',
   'ventas-configuracion': 'ventas-catalogos',
   'cuentas-cobro': 'ventas-catalogos',
   'ventas-reportes': 'ventas-reportes',
