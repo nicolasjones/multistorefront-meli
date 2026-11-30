@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "8dd4145f97e7949aa5a85aa8e3a5efe6a1a40c40fff091ca14b8b2da7862ffea",
+      "pageHash": "5942755d415f7c1b0d8511a3017a96f43e90efab4f0bef85a5c7486d982dd28d",
       "sourceHash": "106d2c3dc10f0afffc9d9c003717bf9d27ba27aea434c9751fad29018353c738",
-      "sourceAt": "3d7bf3ca8",
+      "sourceAt": "f9c62b1d5",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "3d7bf3ca8"
+      "commit": "f9c62b1d5"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -6223,9 +6223,9 @@
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
-      "pageHash": "f4e5d79ba1df2787ddaf91f619b217189650f4b24a7f2669322ab6a9f7f8ac83",
-      "sourceHash": "51093f9fc5765b2f9b038345981070b713db433debfc7e15be874c7e2a9417a2",
-      "sourceAt": "5f86ff102",
+      "pageHash": "01e6ab0950eca5f83a2e06ed9c52bf68901b8ae73e62fe03f54c55cb9042a98b",
+      "sourceHash": "ed75e5246891a7b72d2f8919905e4e0fb1bea88738ec44e69ff681c82f0e1a4a",
+      "sourceAt": "f9c62b1d5",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/cierre-caja.tsx",
@@ -6235,7 +6235,7 @@
         "supabase/migrations/20270607000200_bloqueo_cobros_cerrados.sql"
       ],
       "owner": "tecnico",
-      "commit": "5f86ff102"
+      "commit": "f9c62b1d5"
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",
