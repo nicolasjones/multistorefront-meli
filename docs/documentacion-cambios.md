@@ -252,7 +252,7 @@ Pendientes por el lote 94 (2026-11-26, MSF-595 y MSF-611): `docs/producto/img/co
 
 Lote 105 (2026-11-29, MSF-944 historia 2, decisiones delegadas de MSF-616, MSF-619, MSF-611 y MSF-720): nueva sección «Supresión a pedido del titular» en `docs/consultas.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`), decisiones delegadas en `docs/decisiones-2026-11-17.md` y `docs/sistema-de-diseno.md`; el prototipo `Productos` ya no dibuja el chip «Sin vincular a ML». Sin capturas nuevas (no hay pantalla nueva).
 
-Lote 117 (2026-11-29, MSF-944 historia 3 y MSF-665): nueva sección «Retención de la nota de los presupuestos de la tienda» en `docs/consultas.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`) y cuatro filas de la tabla de cobertura de `docs/e2e-app.md` (ingreso y cierre de sesión, matriz de permisos, Empresas y Catálogo). Sin capturas nuevas (no hay pantalla nueva).
+Lote 117 (2026-11-29, MSF-944 historia 3 y MSF-665): nueva sección «Retención de la nota de los presupuestos de la tienda» en `docs/consultas.md` (con el índice parcial y el borde estricto de 24 meses), el evento nuevo en `docs/actividad.md` y `docs/producto/actividad.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`) y cuatro filas de la tabla de cobertura de `docs/e2e-app.md` (ingreso y cierre de sesión, matriz de permisos, Empresas y Catálogo). Sin capturas nuevas (no hay pantalla nueva).
 
 ## Vínculo manual de usuario ↔ pantallas y gate de integración a `main` (lote 107: MSF-643, MSF-877, MSF-590, MSF-858)
 
