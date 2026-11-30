@@ -587,11 +587,10 @@ jobs:
         # y recién fallaba en la suite completa (merge_group o cierre de épica). Estos tests corren SIEMPRE en el PR (son pocos y baratos); solo en el shard 1 para no triplicarlos.
         if: github.event_name == 'pull_request' && matrix.shard == 1
         run: |
-          cd apps/web
-          ARCHIVOS=$(grep -rlE "readFileSync|readdirSync|from 'node:fs'|from \"node:fs\"|from 'fs'" src --include='*.test.ts' --include='*.test.tsx' | sort)
+          ARCHIVOS=$(cd apps/web && grep -rlE "readFileSync|readdirSync|from 'node:fs'|from \"node:fs\"|from 'fs'" src --include='*.test.ts' --include='*.test.tsx' | sort)
           test -n "$ARCHIVOS" || { echo "No se encontraron tests con fs: revisar el patron"; exit 1; }
           echo "$ARCHIVOS"
-          pnpm exec vitest run $ARCHIVOS
+          pnpm --filter @platform/web exec vitest run $ARCHIVOS
       - name: edge tests (invitar-miembro)
         if: matrix.shard == 1
         run: pnpm test:edge:invitar-miembro && pnpm test:edge:invitar-cliente && pnpm test:edge:recuperar-clave-cliente && pnpm test:edge:baja-correo-masivo && pnpm test:edge:tienda-seo
