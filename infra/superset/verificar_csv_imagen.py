@@ -10,6 +10,7 @@ import importlib.util
 import sys
 
 from flask import Flask, Response
+from decimal import Decimal
 import pandas as pd
 
 from superset.utils import csv as csv_superset
@@ -22,12 +23,13 @@ df = pd.DataFrame(
     {
         "cliente": ["=1+1", "+SUM(A1)", "-2+3", "@cmd", "Ñandú Pérez", "normal"],
         "total": [1.5, 2.25, 3, 4, 5, 6],
+        # NUMERIC de Postgres llega como Decimal (MSF-761): debe salir con coma.
+        "monto": [Decimal("1234.5"), Decimal("6098.40"), Decimal("-5.00"), None, Decimal("0.5"), Decimal("7")],
     }
 )
-exportado = csv_superset.df_to_escaped_csv(df, index=False, **config.CSV_EXPORT)
-
 app = Flask("verificar-csv")
-config.FLASK_APP_MUTATOR(app)
+config.FLASK_APP_MUTATOR(app)  # parchea df_to_escaped_csv (Decimal -> float) y registra el BOM
+exportado = csv_superset.df_to_escaped_csv(df, index=False, **config.CSV_EXPORT)
 
 
 @app.route("/csv")
@@ -43,13 +45,13 @@ if cuerpo[3:6] == b"\xef\xbb\xbf":
     errores.append("el BOM está duplicado")
 filas = cuerpo[3:].decode("utf-8").splitlines()
 esperadas = {
-    "cabecera": (filas[0], "cliente;total"),
-    "=1+1": (filas[1], "'=1+1;1,5"),
-    "+SUM": (filas[2], "'+SUM(A1);2,25"),
-    "-2+3": (filas[3], "'-2+3;3,0"),
-    "@cmd": (filas[4], "'@cmd;4,0"),
-    "tildes": (filas[5], "Ñandú Pérez;5,0"),
-    "normal": (filas[6], "normal;6,0"),
+    "cabecera": (filas[0], "cliente;total;monto"),
+    "=1+1": (filas[1], "'=1+1;1,5;1234,5"),
+    "+SUM": (filas[2], "'+SUM(A1);2,25;6098,4"),
+    "-2+3": (filas[3], "'-2+3;3,0;-5,0"),
+    "@cmd": (filas[4], "'@cmd;4,0;"),
+    "tildes": (filas[5], "Ñandú Pérez;5,0;0,5"),
+    "normal": (filas[6], "normal;6,0;7,0"),
 }
 for nombre, (real, esperada) in esperadas.items():
     if real != esperada:

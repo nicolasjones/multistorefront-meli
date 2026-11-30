@@ -65,6 +65,7 @@ class ConfiguracionCsv(unittest.TestCase):
             self.skipTest("flask no instalado")
         modulo = cargar_config()
         self.assertNotIn("encoding", modulo.CSV_EXPORT)
+        modulo._parchear_exportador_csv = lambda: None  # el parche del exportador se prueba aparte
         app = Flask(__name__)
         modulo.FLASK_APP_MUTATOR(app)
 
@@ -153,6 +154,87 @@ class ConfiguracionCsv(unittest.TestCase):
         self.assertIn(("can_csv", "Superset"), permisos)
         # Sin "View query": la descarga no abre otro camino a las consultas.
         self.assertNotIn(("can_view_query", "Dashboard"), permisos)
+
+
+class SupersetCsvFalso:
+    """Instala un superset.utils.csv de mentira (to_csv puro) para probar el parche sin Superset."""
+
+    def __enter__(self):
+        self.previos = {k: sys.modules.get(k) for k in ("superset", "superset.utils", "superset.utils.csv")}
+        sup, utils, csv = (types.ModuleType(n) for n in ("superset", "superset.utils", "superset.utils.csv"))
+        csv.df_to_escaped_csv = lambda df, **kw: df.to_csv(escapechar="\\", **kw)
+        csv.original = csv.df_to_escaped_csv
+        sup.utils, utils.csv = utils, csv
+        sys.modules.update({"superset": sup, "superset.utils": utils, "superset.utils.csv": csv})
+        return csv
+
+    def __exit__(self, *a):
+        for k, v in self.previos.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+
+
+class ExportadorCsvDecimal(unittest.TestCase):
+    """MSF-761: las columnas NUMERIC (Decimal) deben salir con coma decimal."""
+
+    def setUp(self):
+        try:
+            import pandas as pd
+        except ImportError:
+            self.skipTest("pandas no instalado (corre en verificar_csv_imagen.py)")
+        self.pd = pd
+        self.modulo = cargar_config()
+
+    def exportar(self, df):
+        with SupersetCsvFalso() as csv:
+            self.modulo._parchear_exportador_csv()
+            return csv.df_to_escaped_csv(df, index=False, **self.modulo.CSV_EXPORT)
+
+    def test_decimal_sale_con_coma_y_sin_ceros_finales(self):
+        from decimal import Decimal as D
+        df = self.pd.DataFrame({"t": list("abcde"), "n": [D("1234.5"), D("6098.40"), D("-5.00"), None, D("NaN")]})
+        self.assertEqual(self.exportar(df).splitlines(), ["t;n", "a;1234,5", "b;6098,4", "c;-5,0", "d;", "e;"])
+
+    def test_negativo_no_se_rompe_con_apostrofo(self):
+        from decimal import Decimal as D
+        self.assertEqual(self.exportar(self.pd.DataFrame({"n": [D("-0.5")]})).splitlines()[1], "-0,5")
+
+    def test_columna_de_texto_y_float_intactas(self):
+        df = self.pd.DataFrame({"t": ["a.b", "1.5"], "f": [1.5, 2.0], "i": [1, 2]})
+        self.assertEqual(self.exportar(df).splitlines(), ["t;f;i", "a.b;1,5;1", "1.5;2,0;2"])
+
+    def test_columna_mixta_no_se_toca(self):
+        from decimal import Decimal as D
+        df = self.pd.DataFrame({"m": [D("1.5"), "x"]})
+        self.assertEqual(self.exportar(df).splitlines(), ["m", "1.5", "x"])
+
+    def test_no_muta_el_dataframe_original(self):
+        from decimal import Decimal as D
+        df = self.pd.DataFrame({"n": [D("1.5")]})
+        self.exportar(df)
+        self.assertIsInstance(df["n"].iloc[0], D)
+
+    def test_parche_idempotente(self):
+        with SupersetCsvFalso() as csv:
+            self.modulo._parchear_exportador_csv()
+            primero = csv.df_to_escaped_csv
+            self.modulo._parchear_exportador_csv()
+            self.assertIs(csv.df_to_escaped_csv, primero)
+
+    def test_falla_cerrado_si_superset_no_se_puede_parchear(self):
+        previos = {k: sys.modules.get(k) for k in ("superset", "superset.utils", "superset.utils.csv")}
+        sys.modules.update({"superset.utils.csv": None})  # None en sys.modules fuerza ImportError
+        try:
+            with self.assertRaisesRegex(RuntimeError, "MSF-761"):
+                self.modulo._parchear_exportador_csv()
+        finally:
+            for k, v in previos.items():
+                if v is None:
+                    sys.modules.pop(k, None)
+                else:
+                    sys.modules[k] = v
 
 
 if __name__ == "__main__":

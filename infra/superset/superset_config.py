@@ -1,3 +1,4 @@
+import decimal
 import os
 
 from superset.config import WTF_CSRF_EXEMPT_LIST as _WTF_CSRF_EXEMPT_LIST_BASE
@@ -112,6 +113,13 @@ CORS_OPTIONS = {
 # _anteponer_bom_csv más abajo.
 # Las fórmulas (=, +, -, @) las neutraliza Superset al exportar
 # (superset.utils.csv.escape_value), ver docs/operar-superset.md.
+# Decimal (MSF-761): pandas aplica decimal="," solo a floats; las columnas NUMERIC de
+# Postgres (facturado, stock, márgenes) llegan como decimal.Decimal en una columna
+# object y salían con punto. _parchear_exportador_csv las pasa a float antes de
+# exportar (decisión delegada: parche en la configuración y no cast a float8 en las
+# vistas, que cambiaría el tipo del dinero para los dashboards). Limitación aceptada
+# para exportes de lectura: se pierden los ceros finales (6098,4 y no 6098,40) y más
+# de ~15 dígitos significativos pierden precisión.
 # Para revertir, quitar esta clave y FLASK_APP_MUTATOR.
 CSV_EXPORT = {"sep": ";", "decimal": ","}
 
@@ -135,5 +143,59 @@ def _anteponer_bom_csv(respuesta):
     return respuesta
 
 
+def _decimales_a_float(df):
+    """Devuelve df con las columnas object de solo Decimal (y nulos) pasadas a float.
+
+    Las columnas de texto, de otro tipo o mixtas (Decimal junto a otros valores no
+    nulos) no se tocan. No convierte a texto: escape_value antepone apóstrofo a los
+    textos que empiezan con "-" salvo `^-[0-9.]+$`, así que "-5,0" saldría roto.
+    """
+    import pandas as pd
+
+    a_convertir = []
+    for i in range(df.shape[1]):
+        col = df.iloc[:, i]
+        if col.dtype != object:
+            continue
+        valores = [v for v in col.values if v is not None and not (isinstance(v, float) and v != v)]
+        if valores and all(isinstance(v, decimal.Decimal) for v in valores):
+            a_convertir.append(i)
+    if not a_convertir:
+        return df
+    df = df.copy()
+    for i in a_convertir:
+        df.isetitem(i, pd.to_numeric(df.iloc[:, i], errors="coerce").astype(float))
+    return df
+
+
+def _parchear_exportador_csv():
+    """Envuelve superset.utils.csv.df_to_escaped_csv para convertir los Decimal (idempotente).
+
+    Falla cerrado: si Superset o pandas cambian y no se puede parchear, el arranque
+    aborta con un error claro en vez de exportar CSV con punto decimal en silencio.
+    """
+    try:
+        import pandas as pd
+        from superset.utils import csv as csv_superset
+
+        original = csv_superset.df_to_escaped_csv
+        if not hasattr(pd.DataFrame, "isetitem"):
+            raise AttributeError("pandas sin DataFrame.isetitem")
+    except (ImportError, AttributeError) as e:
+        raise RuntimeError(
+            "superset_config: no se puede parchear superset.utils.csv.df_to_escaped_csv "
+            f"(MSF-761, coma decimal en CSV): {e}. Revisar la versión de Superset/pandas."
+        ) from e
+    if getattr(original, "_msf_decimal_a_float", False):
+        return
+
+    def df_to_escaped_csv(df, **kwargs):
+        return original(_decimales_a_float(df), **kwargs)
+
+    df_to_escaped_csv._msf_decimal_a_float = True
+    csv_superset.df_to_escaped_csv = df_to_escaped_csv
+
+
 def FLASK_APP_MUTATOR(app):
+    _parchear_exportador_csv()
     app.after_request(_anteponer_bom_csv)

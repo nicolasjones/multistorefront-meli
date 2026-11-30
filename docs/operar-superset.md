@@ -362,6 +362,24 @@ sin ruta de salida, pandas devuelve un `str` e ignora `encoding`. Por eso un
 a toda respuesta `text/csv`, de forma idempotente. Reversión: quitar `CSV_EXPORT`
 y `FLASK_APP_MUTATOR` (vuelve al formato por defecto de Superset).
 
+Coma decimal en columnas NUMERIC (MSF-761, lote 123). Verificado contra el Superset
+real de DEV: pandas aplica `decimal=","` solo a floats, y las columnas NUMERIC de
+Postgres (facturado, stock, márgenes) llegan como `decimal.Decimal` en una columna
+`object`, así que salían con punto (`6098.40`). `FLASK_APP_MUTATOR` →
+`_parchear_exportador_csv` envuelve `superset.utils.csv.df_to_escaped_csv` (idempotente) y
+pasa a float, antes de exportar, solo las columnas `object` cuyos valores no nulos son todos
+`Decimal`; no toca texto, otros tipos ni columnas mixtas, y no convierte a texto (`escape_value`
+antepone `'` a textos como `-5,0`; un float negativo no se escapa). Decisión tomada (delegada):
+parche en la configuración; descartada la alternativa de castear a `float8` en las vistas,
+porque cambiaría el tipo del dinero para los dashboards. Limitación aceptada para exportes de
+lectura: se pierden los ceros finales (`6098,4` y no `6098,40`) y los valores con más de ~15
+dígitos significativos pierden precisión. Falla cerrado: si Superset o pandas cambian y el
+parche no se puede aplicar, el arranque aborta con un `RuntimeError` que menciona MSF-761.
+Redeploy del Superset DEV tras mergear (lo hace Nicolás; no se toca STG ni PRD desde este lote):
+reiniciar el contenedor `multistorefront-meli-superset-dev-superset-1` (`docker restart`) para
+que lea el `superset_config.py` nuevo, comprobar que levanta (`/health` 200 y sin el
+`RuntimeError` en `docker logs`) y repetir la descarga de un gráfico con un NUMERIC: debe salir `6098,4`.
+
 Inyección de fórmulas (CWE-1236): el exportador de Superset (`df_to_escaped_csv`,
 `superset.utils.csv.escape_value`) antepone `'` a los textos que empiezan con `=`,
 `+`, `-` o `@`, así que un nombre de cliente o producto no se ejecuta en Excel. No
@@ -369,8 +387,8 @@ se agrega código propio. **Verificado sobre la imagen real `apache/superset:6.1
 `pnpm superset:verificar-csv-imagen` (necesita Docker y baja la imagen, ~1,5 GB; no corre en el CI; corre sin red y con el sistema de archivos de solo lectura, con la imagen fijada por digest `sha256:16b50bbe…`, el de `apache/superset:6.1.0` al 2026-11-29: el `Dockerfile` usa solo el tag, así que al subir la versión hay que actualizar también el digest de `package.json`): el script
 `infra/superset/verificar_csv_imagen.py` ejecuta el exportador real (`df_to_escaped_csv`, el mismo que usan la descarga de gráficos en
 `query_context_processor.py` y SQL Lab) con el `CSV_EXPORT` del repo y pasa el resultado por el `after_request` de
-`superset_config.py`. Salida real: bytes iniciales `ef bb bf`, `'=1+1;1,5`, `'+SUM(A1);2,25`, `'-2+3;3,0`, `'@cmd;4,0`,
-`Ñandú Pérez;5,0` (tildes y ñ intactas, `;` y coma decimal). Lo que **no** cubre: el clic de «Download» en un tablero embebido contra un
+`superset_config.py`. Salida real: bytes iniciales `ef bb bf`, `'=1+1;1,5;1234,5`, `'+SUM(A1);2,25;6098,4`, `'-2+3;3,0;-5,0`, `'@cmd;4,0;`,
+`Ñandú Pérez;5,0;0,5` (la última columna es un `Decimal`) (tildes y ñ intactas, `;` y coma decimal). Lo que **no** cubre: el clic de «Download» en un tablero embebido contra un
 Superset completo con su base (pasos 3 y 4 del procedimiento de abajo) y la apertura en Excel. Para ese clic de «Download» (MSF-761): cargar un cliente `=1+1`, bajar el CSV y correr
 `node infra/superset/verificar-csv-superset.mjs <archivo.csv>`, que comprueba los bytes `EF BB BF` iniciales (y que no estén
 duplicados) y que la celda salió como `'=1+1` (pasos 3 y 4). La lógica del verificador tiene pruebas
@@ -380,7 +398,7 @@ Regresión de formato: al ser global, Ventas y Rentabilidad también salen con `
 `,`. Ningún código del repo (workers, Kestra, web) consume esos CSV; la prueba
 `test_ningun_consumidor_del_repo_parsea_csv_de_superset` falla si aparece uno.
 
-Pruebas: `pnpm test:superset:config` (formato, BOM sobre una respuesta Flask y permiso `can_csv`), `pnpm superset:verificar-csv-imagen` (sobre la imagen real, a mano) y el Vitest de
+Pruebas: `pnpm test:superset:config` (formato, conversión de Decimal con pandas si está instalado —también corre dentro de la imagen de Superset—, BOM sobre una respuesta Flask y permiso `can_csv`), `pnpm superset:verificar-csv-imagen` (sobre la imagen real, a mano) y el Vitest de
 `ReporteEmbebido` (sin acceso no se monta el tablero).
 
 Procedimiento manual de verificación (tras `pnpm dev:superset`):
