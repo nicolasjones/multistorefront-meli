@@ -388,16 +388,36 @@ con más de ~15 dígitos significativos pierden precisión.
 Exportes grandes (MSF-761): con >= `CSV_STREAMING_ROW_THRESHOLD` filas (100000 por defecto)
 Superset usa el CSV por streaming (`commands/streaming_export/base.py`, `csv.writer` de la
 stdlib), que NO pasa por `df_to_escaped_csv`: sin `;`, coma decimal, escape de fórmulas ni BOM.
-Se cerró subiendo `CSV_STREAMING_ROW_THRESHOLD` a 10**9, muy por encima de `SQL_MAX_ROW` y
-`ROW_LIMIT` (100000 y 50000 en la imagen 6.1.0): el streaming no se usa nunca y todo exporte
-pasa por el exportador con escape. Costo: el exporte queda acotado a `SQL_MAX_ROW` filas y se
-arma en memoria. `verificar_csv_imagen.py` falla si el umbral deja de superar esos topes.
+Se cierra en tres capas desde `superset_config.py` (`FLASK_APP_MUTATOR`, idempotentes, con
+degradación y log ERROR «MSF-761» si no se pueden aplicar):
+1. `CSV_STREAMING_ROW_THRESHOLD = 10**9` (defensa en profundidad): la UI compara el umbral con
+   las filas y nunca pide el streaming.
+2. `_parchear_streaming_csv` hace que `ChartDataRestApi._should_use_streaming` devuelva siempre
+   `False`. Hace falta porque esa función compara el umbral con el `row_limit` del **cuerpo de la
+   petición**, que controla quien llama a `POST /api/v1/chart/data`.
+3. `_bloquear_export_streaming` (`before_request`) responde 403 con JSON a
+   `/api/v1/sqllab/export_streaming/`, que no consulta ningún umbral. Verificado en la imagen
+   6.1.0: la UI de SQL Lab solo llama a ese endpoint cuando las filas superan el umbral (que ya
+   no se alcanza), así que ningún flujo normal lo usa; el CSV de Alertas y reportes sale por otro
+   camino.
+
+Todo exporte pasa por el exportador con escape y queda acotado por el tope de filas de la
+consulta: `SQL_MAX_ROW` (100000) y, con paginación en servidor, `TABLE_VIZ_MAX_ROW_SERVER`
+(500000 por defecto, que `apply_max_row_limit` usa en ese caso), que la config iguala a
+`SQL_MAX_ROW`. `ROW_LIMIT` por defecto es 50000. Costo: un exporte de hasta 100000 filas se arma
+en memoria; recomendación (no se agregó `mem_limit` al compose porque no hay medición del
+consumo para fijar un valor seguro): medir el consumo del servicio `superset` con un exporte de
+100000 filas y, con ese dato, fijar un `mem_limit` conservador. `verificar_csv_imagen.py`
+levanta la app real de la imagen (`create_app`) y falla si el umbral no supera los topes, si
+`TABLE_VIZ_MAX_ROW_SERVER` no iguala a `SQL_MAX_ROW`, si `_should_use_streaming` no devuelve
+`False` o si el endpoint de streaming no responde 403.
 
 Hueco abierto, preexistente (MSF-1004): el CSV de las tablas pivote (`pivot_table_v2`, p. ej.
 los gráficos de `analitica-avanzada`) sale por `charts/client_processing.py:392`, que llama a
 `to_csv` sin `CSV_EXPORT` ni escape: sin `;`, sin coma decimal y sin escape de fórmulas (el BOM
 sí). Visto en el código de la imagen; falta reproducirlo en vivo. Hasta cerrarlo, no tratar de
-confiable el CSV bajado de un pivote.
+confiable el CSV bajado de un pivote. Los pivotes no usan el streaming: el bloqueo del endpoint
+de streaming no los alcanza.
 
 Cobertura: el CI NO ejecuta estas pruebas con pandas (los 7+ casos de `ExportadorCsvDecimal` se
 saltan sin pandas; correr Docker con la imagen de ~1,5 GB queda fuera de las suites baratas,
@@ -417,7 +437,8 @@ VPS2 (`/root/multistorefront-meli`, rama `dokploy` al día; el proyecto Compose
 2. Comprobar que la imagen nueva trae el parche:
    `docker exec multistorefront-meli-superset-dev-superset-1 grep -c _parchear_exportador_csv /app/pythonpath/superset_config.py`
    (debe dar un número mayor que 0; con la imagen vieja da 0).
-3. `/health` en 200 y sin líneas «MSF-761» de nivel ERROR en `docker logs` del contenedor.
+3. `/health` en 200 y `docker logs multistorefront-meli-superset-dev-superset-1 2>&1 | grep MSF-761`
+   sin ninguna línea ERROR (cualquier línea indica que el parche degradó).
 4. Descargar un gráfico con una columna NUMERIC (p. ej. `ventas_producto_mas_vendido`): debe
    salir `6098,4` y no `6098.40`.
 

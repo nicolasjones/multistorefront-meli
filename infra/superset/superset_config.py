@@ -126,10 +126,18 @@ CSV_EXPORT = {"sep": ";", "decimal": ","}
 
 # Exportes grandes (MSF-761): con >= CSV_STREAMING_ROW_THRESHOLD filas (default 100000) Superset
 # usa el CSV por streaming (csv.writer de la stdlib), que NO pasa por df_to_escaped_csv: sin
-# ";", coma decimal ni escape de fórmulas. Se sube el umbral muy por encima de ROW_LIMIT y
-# SQL_MAX_ROW (100000, tope de filas de toda consulta), así que nunca se usa el streaming y el
-# exporte siempre pasa por el exportador con escape. Costo: un exporte queda acotado a
-# SQL_MAX_ROW filas (como el resto de las consultas) y se arma en memoria.
+# ";", coma decimal ni escape de fórmulas. Defensa en capas: (1) el umbral se sube muy por
+# encima de los topes de filas, así la UI nunca pide el streaming; (2) _parchear_streaming_csv
+# hace que ChartDataRestApi._should_use_streaming devuelva siempre False (el umbral se compara
+# con el row_limit del cuerpo de la petición, que controla quien llama); (3) el before_request
+# de _bloquear_export_streaming responde 403 a /api/v1/sqllab/export_streaming/ (que no consulta
+# ningún umbral; la UI solo lo usa por encima del umbral). Con esto todo exporte pasa por el
+# exportador con escape y queda acotado por el tope de filas de la consulta: SQL_MAX_ROW, y
+# TABLE_VIZ_MAX_ROW_SERVER (500000 por defecto; con paginación en servidor apply_max_row_limit
+# usa ese) igualado a SQL_MAX_ROW. Se arma en memoria: ver la recomendación de mem_limit en
+# docs/operar-superset.md.
+SQL_MAX_ROW = 100000  # igual al default de la imagen 6.1.0, explícito para igualar el de abajo
+TABLE_VIZ_MAX_ROW_SERVER = SQL_MAX_ROW
 CSV_STREAMING_ROW_THRESHOLD = 10**9
 
 _BOM_UTF8 = b"\xef\xbb\xbf"
@@ -246,6 +254,55 @@ def _parchear_exportador_csv():
         )
 
 
+def _parchear_streaming_csv():
+    """Desactiva el streaming de CSV de gráficos (idempotente; degrada con log ERROR «MSF-761»)."""
+    try:
+        from superset.charts.data.api import ChartDataRestApi
+
+        actual = ChartDataRestApi._should_use_streaming
+        if getattr(actual, "_msf_sin_streaming", False):
+            return
+
+        def _should_use_streaming(self, *args, **kwargs):
+            return False
+
+        _should_use_streaming._msf_sin_streaming = True
+        ChartDataRestApi._should_use_streaming = _should_use_streaming
+    except Exception:
+        _LOG.error(
+            "MSF-761: NO se pudo desactivar el streaming de CSV de gráficos; un POST a chart/data con "
+            "row_limit alto saldría sin escape de fórmulas. Revisar la versión de Superset.",
+            exc_info=True,
+        )
+
+
+_RUTA_EXPORT_STREAMING = "/api/v1/sqllab/export_streaming"
+
+
+def _bloquear_export_streaming(app):
+    """before_request idempotente: 403 JSON a /api/v1/sqllab/export_streaming/ (CSV sin escape)."""
+    if getattr(app, "_msf_bloqueo_export_streaming", False):
+        return
+    try:
+        from flask import jsonify, request
+
+        def _responder_403():
+            if request.path.rstrip("/") == _RUTA_EXPORT_STREAMING:
+                respuesta = jsonify(
+                    {"message": "Exportación por streaming deshabilitada: usar la descarga CSV normal (MSF-761)."}
+                )
+                respuesta.status_code = 403
+                return respuesta
+            return None
+
+        app.before_request(_responder_403)
+        app._msf_bloqueo_export_streaming = True
+    except Exception:
+        _LOG.error("MSF-761: NO se pudo bloquear /api/v1/sqllab/export_streaming/.", exc_info=True)
+
+
 def FLASK_APP_MUTATOR(app):
     _parchear_exportador_csv()
+    _parchear_streaming_csv()
+    _bloquear_export_streaming(app)
     app.after_request(_anteponer_bom_csv)

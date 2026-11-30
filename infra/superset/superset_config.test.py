@@ -66,6 +66,7 @@ class ConfiguracionCsv(unittest.TestCase):
         modulo = cargar_config()
         self.assertNotIn("encoding", modulo.CSV_EXPORT)
         modulo._parchear_exportador_csv = lambda: None  # el parche del exportador se prueba aparte
+        modulo._parchear_streaming_csv = lambda: None  # y el del streaming también
         app = Flask(__name__)
         modulo.FLASK_APP_MUTATOR(app)
 
@@ -266,15 +267,98 @@ class ExportadorCsvDecimal(unittest.TestCase):
             ["t;n", "a;999999999999999,5", "b;0,0001", "c;0,0", "d;", "e;"],
         )
 
+    def test_columna_mixta_con_decimal_finito_no_finito_y_texto_no_se_toca(self):
+        from decimal import Decimal as D
+        df = self.pd.DataFrame({"m": [D("1.5"), D("Infinity"), "x"]})
+        self.assertEqual(self.exportar(df).splitlines(), ["m", "1.5", "Infinity", "x"])
+
     def test_nombres_de_columna_duplicados(self):
         from decimal import Decimal as D
         df = self.pd.DataFrame([[D("1.5"), D("2.50")]], columns=["x", "x"])
         self.assertEqual(self.exportar(df).splitlines(), ["x;x", "1,5;2,5"])
         self.assertIsInstance(df.iloc[0, 0], D)
 
-    def test_el_streaming_de_exportes_grandes_queda_desactivado(self):
-        # Por encima de SQL_MAX_ROW (100000, tope real de filas), el streaming sin escape no se usa nunca.
-        self.assertGreaterEqual(self.modulo.CSV_STREAMING_ROW_THRESHOLD, 10**9)
+    def test_topes_de_filas_y_umbral_de_streaming(self):
+        m = self.modulo
+        self.assertEqual(m.TABLE_VIZ_MAX_ROW_SERVER, m.SQL_MAX_ROW)  # paginación en servidor no sube el tope
+        self.assertGreaterEqual(m.CSV_STREAMING_ROW_THRESHOLD, 10**9)  # defensa en profundidad
+
+
+
+class StreamingCsvBloqueado(unittest.TestCase):
+    """MSF-761: el streaming de CSV (sin escape de fórmulas) no debe ser alcanzable."""
+
+    def setUp(self):
+        try:
+            import flask
+        except ImportError:
+            self.skipTest("flask no instalado")
+        self.flask = flask
+        self.modulo = cargar_config()
+        self.previos = {k: sys.modules.get(k) for k in ("superset", "superset.charts", "superset.charts.data", "superset.charts.data.api")}
+        api = types.ModuleType("superset.charts.data.api")
+
+        class ChartDataRestApi:
+            def _should_use_streaming(self, result, form_data=None):
+                return form_data["row_limit"] >= 100000
+
+        api.ChartDataRestApi = ChartDataRestApi
+        self.api = api
+        for nombre in ("superset", "superset.charts", "superset.charts.data"):
+            sys.modules[nombre] = types.ModuleType(nombre)
+        sys.modules["superset.charts.data.api"] = api
+
+    def tearDown(self):
+        for k, v in self.previos.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+
+    def test_should_use_streaming_devuelve_siempre_false_e_idempotente(self):
+        cls = self.api.ChartDataRestApi
+        self.assertTrue(cls()._should_use_streaming({}, {"row_limit": 10**12}))  # el original sí lo activa
+        self.modulo._parchear_streaming_csv()
+        primero = cls._should_use_streaming
+        self.assertFalse(cls()._should_use_streaming({}, {"row_limit": 10**12}))
+        self.assertFalse(cls()._should_use_streaming({}, None))
+        self.modulo._parchear_streaming_csv()
+        self.assertIs(cls._should_use_streaming, primero)
+
+    def test_before_request_responde_403_solo_a_export_streaming(self):
+        app = self.flask.Flask(__name__)
+
+        @app.route("/api/v1/sqllab/export_streaming/", methods=["POST", "GET"])
+        def _stream():
+            return "csv sin escape"
+
+        @app.route("/api/v1/sqllab/export/<cid>/")
+        def _export(cid):
+            return "ok"
+
+        self.modulo._bloquear_export_streaming(app)
+        self.modulo._bloquear_export_streaming(app)  # idempotente: un solo hook
+        self.assertEqual(len(app.before_request_funcs[None]), 1)
+        c = app.test_client()
+        for url in ("/api/v1/sqllab/export_streaming/", "/api/v1/sqllab/export_streaming"):
+            r = c.post(url, json={"client_id": "x"})
+            self.assertEqual(r.status_code, 403, url)
+            self.assertIn("MSF-761", r.get_json()["message"])
+        self.assertEqual(c.get("/api/v1/sqllab/export_streaming/").status_code, 403)
+        self.assertEqual(c.get("/api/v1/sqllab/export/abc/").data, b"ok")
+
+    def test_degrada_con_log_si_no_se_puede_parchear_el_streaming(self):
+        sys.modules["superset.charts.data.api"] = None  # fuerza ImportError
+        with self.assertLogs(self.modulo._LOG, level="ERROR") as logs:
+            self.modulo._parchear_streaming_csv()
+        self.assertIn("MSF-761", logs.output[0])
+
+    def test_el_mutator_aplica_ambos(self):
+        self.modulo._parchear_exportador_csv = lambda: None
+        app = self.flask.Flask(__name__)
+        self.modulo.FLASK_APP_MUTATOR(app)
+        self.assertFalse(self.api.ChartDataRestApi()._should_use_streaming({}, {"row_limit": 10**12}))
+        self.assertEqual(app.test_client().post("/api/v1/sqllab/export_streaming/").status_code, 403)
 
 
 if __name__ == "__main__":

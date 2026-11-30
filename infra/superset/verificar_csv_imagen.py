@@ -3,17 +3,31 @@
 Ejecuta el exportador real de Superset (`superset.utils.csv.df_to_escaped_csv`, el que usan la descarga de gráficos y SQL Lab)
 con el `CSV_EXPORT` de `superset_config.py` y pasa el resultado por el `after_request` real de la configuración, sobre una
 respuesta Flask `text/csv`. Comprueba: (a) los bytes `EF BB BF` iniciales, (b) el escape de fórmulas (`=`, `+`, `-`, `@`), (c) el
-separador `;` y la coma decimal, (d) tildes y ñ intactas. No levanta Superset completo ni su base: el clic de «Download» en el
+separador `;` y la coma decimal, (d) tildes y ñ intactas. Levanta la app de Superset (create_app, con SQLite de metadatos) pero no sirve tráfico real: el clic de «Download» en el
 navegador sigue siendo el paso 3/4 manual de `docs/operar-superset.md`. Se corre con `pnpm superset:verificar-csv-imagen`.
 """
 import importlib.util
+import os
 import sys
-
-from flask import Flask, Response
+import tempfile
 from decimal import Decimal
+
+from flask import Response
 import pandas as pd
 
-from superset.utils import csv as csv_superset
+# La app REAL de Superset (create_app) con la configuración del repo: así FLASK_APP_MUTATOR corre
+# donde corre en producción (un import tardío de charts.data.api desde un Flask pelado rompe).
+# Solo se cambia la base de metadatos por un SQLite temporal (la imagen oficial no trae psycopg2).
+tmp = tempfile.mkdtemp()
+with open(os.path.join(tmp, "superset_config.py"), "w") as f:
+    f.write("exec(open('/app/pythonpath/superset_config.py').read())\n")
+    f.write(f"SQLALCHEMY_DATABASE_URI = 'sqlite:///{tmp}/meta.db'\n")
+os.environ["SUPERSET_CONFIG_PATH"] = os.path.join(tmp, "superset_config.py")
+from superset.app import create_app  # noqa: E402
+
+app = create_app()
+
+from superset.utils import csv as csv_superset  # noqa: E402
 
 spec = importlib.util.spec_from_file_location("superset_config_repo", "/app/pythonpath/superset_config.py")
 config = importlib.util.module_from_spec(spec)
@@ -29,22 +43,29 @@ df = pd.DataFrame(
         "monto": [Decimal("1234.5"), Decimal("6098.40"), Decimal("-5.00"), None, Decimal("0.5"), Decimal("7")],
     }
 )
-app = Flask("verificar-csv")
-config.FLASK_APP_MUTATOR(app)  # parchea df_to_escaped_csv (Decimal -> float) y registra el BOM
 exportado = csv_superset.df_to_escaped_csv(df, index=False, **config.CSV_EXPORT)
 
 
-@app.route("/csv")
+@app.route("/csv-verificacion")
 def descargar():
     return Response(exportado, mimetype="text/csv")
 
 
-cuerpo = app.test_client().get("/csv").data
-errores = []
-from superset import config as base  # defaults de la imagen: tope real de filas por consulta
+from superset import config as base  # noqa: E402  (defaults de la imagen: tope real de filas)
+from superset.charts.data.api import ChartDataRestApi  # noqa: E402
 
-if not config.CSV_STREAMING_ROW_THRESHOLD > max(base.SQL_MAX_ROW, base.ROW_LIMIT):
-    errores.append("CSV_STREAMING_ROW_THRESHOLD no supera SQL_MAX_ROW/ROW_LIMIT: el streaming sin escape se podría usar")
+errores = []
+if not config.CSV_STREAMING_ROW_THRESHOLD > max(config.SQL_MAX_ROW, config.TABLE_VIZ_MAX_ROW_SERVER, base.ROW_LIMIT):
+    errores.append("CSV_STREAMING_ROW_THRESHOLD no supera los topes de filas (SQL_MAX_ROW, TABLE_VIZ_MAX_ROW_SERVER, ROW_LIMIT)")
+if config.TABLE_VIZ_MAX_ROW_SERVER != config.SQL_MAX_ROW:
+    errores.append("TABLE_VIZ_MAX_ROW_SERVER debe igualar SQL_MAX_ROW (paginación en servidor sube el tope si no)")
+if ChartDataRestApi()._should_use_streaming({"query_context": None}, {"row_limit": 10**12}) is not False:
+    errores.append("ChartDataRestApi._should_use_streaming no quedó desactivado: row_limit alto entra al streaming sin escape")
+# GET: el CSRF de Flask-WTF corta antes los POST sin token; el before_request de MSF-761 corre antes que el 405.
+if app.test_client().get("/api/v1/sqllab/export_streaming/").status_code != 403:
+    errores.append("/api/v1/sqllab/export_streaming/ no responde 403")
+
+cuerpo = app.test_client().get("/csv-verificacion").data
 if cuerpo[:3] != b"\xef\xbb\xbf":
     errores.append(f"el CSV no empieza con EF BB BF: {cuerpo[:3].hex(' ')}")
 if cuerpo[3:6] == b"\xef\xbb\xbf":
