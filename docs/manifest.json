@@ -2800,8 +2800,8 @@
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
-      "pageHash": "fec35360e45d3102df9069d5a078c25f178e4ea8ec34722c2d3a25481e4298f9",
-      "sourceHash": "d4409cd5d25050ff81c9880fe53729e2c25fcecdbff952372298f0ca467e880d",
+      "pageHash": "36aa3a501cb17591ce63d3b3981389ef134d6c8dcb5be024a4ae586b99b5c708",
+      "sourceHash": "c0408a682f5299601cf58ef271a9621752a826e973a2cf03f2ef693016cf8181",
       "sourceAt": "85ab27635",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
@@ -4062,7 +4062,7 @@
     },
     "docs/tecnico/api.md": {
       "title": "API y RPC",
-      "pageHash": "678d19505924102be1d429c61bb38bbce0614346301aaa26294940c62214ba58",
+      "pageHash": "8f278a19d913ab0d6c545a57aa572c2f2d57da8f24ee8f76262abb0253dcf821",
       "sourceHash": "1a1a30b810230c82a7adf54ee065f415dd8b2f5663f390ac572b09fce9d6eade",
       "sourceAt": "056192c57",
       "sources": [
@@ -4535,7 +4535,7 @@
     },
     "docs/tecnico/datos.md": {
       "title": "Datos y DER",
-      "pageHash": "3156d949804029c5389cb9b46d24f2fc8093f145e47ba6e65e9ab71b1867c46d",
+      "pageHash": "e1dca7c91c168eff51a1561391f61d1b8cf77ddb7e6cce784af0352dce994358",
       "sourceHash": "45b3f1bad0479b0360165bf3aca995d13157b796dea8895f9ecffc5b43645ae5",
       "sourceAt": "f0b452fd9",
       "sources": [
@@ -6213,20 +6213,20 @@
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
-      "pageHash": "55ec0299b051fc090f53e98f4da8e094ea4080a950ac5443813f668329433d84",
-      "sourceHash": "203421207434bc6f09f9460e44bfcc21e7ad71e23896683c825be53ab17ac06d",
-      "sourceAt": "5ac918aa",
+      "pageHash": "f4fc5d7ac8e5dfb2e6eaba7651744bf176b52820b9c35ad21a13684bc1209d75",
+      "sourceHash": "6b0e9567ddc421c145facf958e1b4102666eb52abe301f83fe3eaf857f00d525",
+      "sourceAt": "5ac918aa0",
       "sources": [
         "specs/20261027-100000-ventas-mejoras"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa"
+      "commit": "5ac918aa0"
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",
-      "pageHash": "a0a57c550ae6f981ab21cf58bedec6fcf81db0dc771cc038ced1375b1181fcf9",
+      "pageHash": "066bdd5eb90d0974dabc3fada94e255c9cb6038b8e17f9a174d7fcc8ed73a69c",
       "sourceHash": "5f1ec8946c4e92f1096b19805ad20f202ca60d9116257012d5f17a32a216d7ed",
-      "sourceAt": "056192c57",
+      "sourceAt": "722df3204",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -6252,7 +6252,7 @@
         "apps/web/src/lib/ventas/contrarreembolsos.ts"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "722df3204"
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",

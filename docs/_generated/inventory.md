@@ -2,8 +2,8 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **279**
-- Tablas en migraciones: **219**
+- Rutas del panel: **280**
+- Tablas en migraciones: **221**
 - Variables de entorno: **114**
 - Specs: **160**
 - Páginas de documentación: **358**
@@ -275,6 +275,7 @@
 - `/ventas-reportes/TableroReporte`
 - `/ventas-reportes/VentasPeriodoCanal`
 - `/ventas-reportes/VentasPorLista`
+- `/ventas/cierre-caja`
 - `/ventas/comprobante`
 - `/ventas/comprobantes`
 - `/ventas/configuracion`
@@ -318,6 +319,8 @@
 - `dominio.categorias`
 - `dominio.categorias_empresa`
 - `dominio.categorias_tienda`
+- `dominio.cierres_caja`
+- `dominio.cierres_caja_detalle`
 - `dominio.cobros_comprobante`
 - `dominio.comision_reglas`
 - `dominio.comprobante_documentos`

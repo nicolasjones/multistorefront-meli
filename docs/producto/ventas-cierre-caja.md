@@ -1,16 +1,11 @@
 ---
 owner: producto
-sin_pantalla: el código del cierre de caja solo existe en la rama epic/MSF-193-ventas-mejoras; no está en dokploy (MSF-590)
 sources:
   - specs/20261027-100000-ventas-mejoras
   - docs/tecnico/ventas-cierre-caja.md
 ---
 
 # Cierre de caja
-
-!!! warning "Todavía no está disponible en esta versión"
-    Esta página describe el cierre de caja tal como está previsto. En la versión que estás usando la pantalla todavía no
-    está habilitada, así que no vas a ver el botón **Cerrar caja**. Cuando se habilite, esta advertencia se quita.
 
 ## Para qué sirve
 

@@ -17,21 +17,19 @@ MSF-329) y en [Precios especiales por cliente (técnico)](ventas-precios-especia
 MSF-340).
 
 !!! note "Estado"
-    Implementado en la rama `epic/MSF-193-ventas-mejoras` (rama de la épica), **pendiente de merge a
-    `main`**. Verificado el 2026-11-18: **ni las migraciones ni la pantalla ni la RPC de esta página están en el árbol** (no hay
-    `cerrar_caja`, `cierres_caja` ni `/ventas/cierre-caja` en `supabase/` ni en `apps/web/src`); lo que sigue describe la rama de la
-    épica, no lo desplegado. La historia llegó por la rama `feat/story-MSF-349` (PR #512, merge `3c748a0d`).
-    Migraciones: `20270202201100_cierres_caja.sql`, `20270202201101_cierres_caja_rpc.sql` y
-    `20270202201102_bloqueo_cobros_cerrados.sql`. Alcance de entrega: `refine` y `supabase`. Sin
-    `kestra`, `superset` ni `workers`.
+    Llegó a `dokploy` con el lote 125 (MSF-349, PR nuevo desde `dokploy`): la rama de la épica
+    `epic/MSF-193-ventas-mejoras` solo lo tenía mergeado en la rama de la épica (PR #512, merge `3c748a0d`)
+    y nunca había pasado a `dokploy`. Migraciones: `20270605000000_cierres_caja.sql`,
+    `20270605000100_cierres_caja_rpc.sql` y `20270605000200_bloqueo_cobros_cerrados.sql` (en la rama de la
+    épica se llamaban `20270202201100`–`20270202201102`; se renumeraron al portarlas porque esa banda
+    quedaba por debajo de la cola ya aplicada en `dokploy`). Alcance de entrega: `refine` y `supabase`.
+    Sin `kestra`, `superset` ni `workers`.
 
-!!! warning "Banda de versiones de las migraciones"
-    Las tres migraciones usan una banda **nueva y mayor** a propósito (`20270202201100`–`20270202201102`):
-    con los números que nombra `tasks.md` (`20261213300100`–`20261213300300`) quedaban por debajo de la
-    cola ya aplicada en `dokploy` y `supabase db push` las rechaza; el guard
-    `scripts/verificar-migraciones.mjs` lo marca como «versión REUSADA» y `pnpm docs:check` falla. La
-    épica renumeró sus seis migraciones en el commit `9b546a58` y corrigió las referencias en
-    `1d6db0d3`.
+!!! note "Decisión tomada (delegada): errores de negocio con la convención `PT404`/`PT409`"
+    Al portarlo se alinearon los errores con [Errores de negocio de las RPC](../errores-negocio-postgrest.md):
+    «el cierre no existe» responde `PT404` (HTTP 404) y «la caja de ese día está cerrada» responde
+    `PT409` (HTTP 409), en vez de los códigos históricos. La pantalla acepta los dos (el código viejo y el
+    nuevo). Alternativa descartada: mantener los códigos viejos, que PostgREST contesta como 500.
 
 ## Pantallas y rutas
 
@@ -75,16 +73,16 @@ El DER completo está en [Datos y DER](datos.md#ventas-mejoras-msf-193).
 
 ## RPC
 
-Migración `20270202201101_cierres_caja_rpc.sql`. Todas en `public` (la superficie que llama la app) con
+Migración `20270605000100_cierres_caja_rpc.sql`. Todas en `public` (la superficie que llama la app) con
 `set search_path = ''`, `revoke execute … from public, anon` y `grant execute … to authenticated`; los
 helpers viven en `private` y **no** son ejecutables por `authenticated`.
 
 ### `public.cerrar_caja(p_empresa_id uuid, p_fecha date) returns dominio.cierres_caja`
 
-- **Administrador**: `private.es_administrador_de(v_org)`; si no, `42501` («Solo un administrador puede
+- **Administrador**: `private.es_administrador_de(v_org)`; si no, se rechaza («Solo un administrador puede
   cerrar la caja»).
-- **Tienda**: debe existir en la organización y ser accesible; si no, `42501`.
-- **No se cierra un día futuro**: `p_fecha > private.hoy_caja(v_org)` ⇒ `22023` («No se puede cerrar la
+- **Tienda**: debe existir en la organización y ser accesible; si no, se rechaza.
+- **No se cierra un día futuro**: `p_fecha > private.hoy_caja(v_org)` ⇒ se rechaza («No se puede cerrar la
   caja de un día futuro»).
 - **Candado transaccional**: `private.candado_caja(empresa, fecha)` (`pg_advisory_xact_lock`), el mismo
   que toma el disparador de cobros: un cobro no se cuela entre el resumen y el cierre.
@@ -100,9 +98,9 @@ helpers viven en `private` y **no** son ejecutables por `authenticated`.
 
 ### `public.reabrir_caja(p_cierre_id uuid) returns dominio.cierres_caja`
 
-- **Administrador**; si no, `42501`.
-- El cierre debe existir en la organización y ser de una empresa accesible; si no, `P0002`
-  («El cierre no existe»).
+- **Administrador**; si no, se rechaza.
+- El cierre debe existir en la organización y ser de una empresa accesible; si no, «El cierre no existe»
+  (el código HTTP está en [Errores de negocio](../errores-negocio-postgrest.md)).
 - **Orden de candados**: `candado_caja` **antes** del `for update` de la fila (el mismo orden que
   `cerrar_caja`): evita el deadlock `40P01`.
 - `cerrada` → `reabierta`, con `reabierto_por`/`reabierto_en`. **Idempotente**: si ya está `reabierta`,
@@ -128,14 +126,14 @@ helpers viven en `private` y **no** son ejecutables por `authenticated`.
 
 ## El bloqueo de los cobros (FR-022)
 
-Migración `20270202201102_bloqueo_cobros_cerrados.sql`: disparador
+Migración `20270605000200_bloqueo_cobros_cerrados.sql`: disparador
 `cobros_comprobante_caja_cerrada` (`before insert or update on dominio.cobros_comprobante`) que ejecuta
 `private.bloquear_cobro_caja_cerrada()`.
 
 - Bloquea **toda escritura** sobre el libro de cobros, venga de la RPC que venga: `registrar_cobro`
   (MSF-195), la conciliación de pagos (F-VTA-13) y los contrarreembolsos (F-VTA-14) quedan bloqueados
   para ese día.
-- Error: `55000` con el mensaje «La caja de ese día está cerrada; reabrila para registrar o modificar
+- Error de estado que no admite la acción (ver [Errores de negocio](../errores-negocio-postgrest.md)) con el mensaje «La caja de ese día está cerrada; reabrila para registrar o modificar
   cobros».
 - En un `UPDATE` comprueba **el día viejo y el nuevo**: mover un cobro a otro día cerrado también se
   rechaza.
@@ -241,7 +239,7 @@ select f.nombre as forma_pago, cu.nombre as cuenta, d.total
   left join dominio.cuentas_cobro cu on cu.id = d.cuenta_cobro_id
  where d.cierre_id = '<cierre-id>'::uuid;
 
--- 4. Registrar un cobro con la caja cerrada: 55000 «La caja de ese día está cerrada…».
+-- 4. Registrar un cobro con la caja cerrada: error de «caja cerrada»: «La caja de ese día está cerrada…».
 -- (el mismo error aparece con registrar_cobro de MSF-195 y con la conciliación)
 
 -- 5. Reabrir y volver a cerrar.
@@ -262,7 +260,7 @@ select estado from public.reabrir_caja('<cierre-id>'::uuid);
 - **Ya existe**: `apps/web/e2e/ventas-cierre-caja.e2e.ts` con el rótulo
   **`[MSF-349:T021] [F-VTA-33#1]`** (un día con cobros → «Cerrar caja» → resumen por forma de pago →
   el cobro del día se rechaza → «Reabrir» → el cobro se registra). Corre solo contra el stack local.
-- **Pendiente de automatizar**: la cobertura del **día futuro** (`22023`), del **día en la zona de la
+- **Pendiente de automatizar**: la cobertura del **día futuro**, del **día en la zona de la
   organización** y del **cierre idempotente** está en pgTAP, no en E2E. Cuando se quiera un E2E de esos
   casos, el rótulo a asignar es **`[MSF-349:T021]`** (mismo archivo).
 
@@ -271,11 +269,11 @@ select estado from public.reabrir_caja('<cierre-id>'::uuid);
 Migraciones **aditivas**; el encabezado de cada una trae la reversión:
 
 ```sql
--- 20270202201102_bloqueo_cobros_cerrados.sql
+-- 20270605000200_bloqueo_cobros_cerrados.sql
 drop trigger cobros_comprobante_caja_cerrada on dominio.cobros_comprobante;
 drop function private.bloquear_cobro_caja_cerrada();
 
--- 20270202201101_cierres_caja_rpc.sql
+-- 20270605000100_cierres_caja_rpc.sql
 drop function public.listar_cierres_caja(uuid, integer, integer);
 drop function public.reabrir_caja(uuid);
 drop function public.cerrar_caja(uuid, date);
@@ -284,13 +282,13 @@ drop function private.candado_caja(uuid, date);
 drop function private.dia_caja(uuid, timestamptz);
 drop function private.hoy_caja(uuid);
 
--- 20270202201100_cierres_caja.sql
+-- 20270605000000_cierres_caja.sql
 drop table dominio.cierres_caja_detalle;
 drop table dominio.cierres_caja;
 ```
 
 **Exportar antes de revertir** los cierres si ya hay datos: son un registro del resumen del día y no se
-recalculan. Revertir la épica entera se hace con `git revert -m 1` de su merge.
+recalculan. Revertir el lote entero se hace con `git revert -m 1` de su merge.
 
 ## Fuera de alcance
 
@@ -301,7 +299,7 @@ recalculan. Revertir la épica entera se hace con `git revert -m 1` de su merge.
 - **Cierre por cajero, por turno o por usuario**: el cierre es **por empresa y por día**, no por
   persona.
 - **Vencimiento por plazo de rendición** y **comisión de transporte**: son de MSF-195 (F-VTA-14).
-- **Cierre de días futuros**: la base los rechaza con `22023`.
+- **Cierre de días futuros**: la base los rechaza.
 - **Histórico de cierres reabiertos**: la fila se reutiliza; no queda el resumen del día mientras estuvo
   reabierta.
 
