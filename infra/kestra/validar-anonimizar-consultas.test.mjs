@@ -27,6 +27,23 @@ test('anonimizar-consultas invoca la función con el plazo de 24 meses y el rol 
   assert.doesNotMatch(content, /update\s+dominio\.consultas|delete\s+from/i, 'la base anonimiza; el flow no escribe SQL propio');
 });
 
+test('anonimizar-consultas vacía también la nota de los presupuestos de la tienda con el mismo plazo (MSF-944 US3)', async () => {
+  const content = await leer();
+  assert.match(content, /sql: select private\.vaciar_notas_presupuestos_tienda_antiguos\(CAST\(:meses AS integer\)\)/);
+  assert.equal((content.match(/meses: "\{\{ inputs\.meses \?\? 24 \}\}"/g) ?? []).length, 2, 'las dos tareas usan el mismo plazo');
+  assert.equal((content.match(/username: kestra_orquestacion/g) ?? []).length, 2);
+  assert.doesNotMatch(content, /update\s+dominio\.presupuestos_tienda|delete\s+from/i);
+});
+
+test('anonimizar-consultas: si una retención falla la otra igual corre y el flow falla visible', async () => {
+  const content = await leer();
+  assert.match(content, /- id: anonimizar\n\s+allowFailure: true/);
+  assert.match(content, /- id: fallar_si_alguna_fallo\n\s+type: io\.kestra\.plugin\.core\.execution\.Fail\n\s+condition: .*tasksWithState\('WARNING'\)/);
+  assert.ok(content.indexOf('fallar_si_alguna_fallo') > content.indexOf('vaciar_notas_presupuestos'), 'la tarea Fail va al final');
+  assert.match(content, /^description: .*presupuestos de la tienda/m);
+  assert.match(content, /Meses de retención de AMBAS tareas/);
+});
+
 test('anonimizar-consultas advierte que cambiar los meses es solo para uso excepcional e irreversible', async () => {
   const content = await leer();
   assert.match(content, /SOLO PARA USO EXCEPCIONAL/);
@@ -37,7 +54,7 @@ test('anonimizar-consultas no escribe credenciales, falla visible y avisa', asyn
   const content = await leer();
   assert.match(content, /password: "\{\{ envs\.kestra_orquestacion_db_password \}\}"/);
   assert.doesNotMatch(content, /password: "(?!\{\{)/, 'la contraseña no puede ir literal');
-  assert.doesNotMatch(content, /allowFailure/, 'un fallo de la función debe verse en la ejecución');
+  assert.equal((content.match(/allowFailure/g) ?? []).length, 1, 'solo la primera retención tolera la falla; el flow la hace visible con la tarea Fail final');
   assert.match(content, /timeout: PT\d+M/);
   assert.match(content, /^errors:\n {2}- id: avisar_fallo[\s\S]*flowId: aviso-fallo-flujo/m);
   assert.doesNotMatch(content.slice(content.search(/^errors:/m)), /errorLogs\(\)/, 'el aviso no viaja el mensaje del error');

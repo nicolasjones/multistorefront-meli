@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "d86cfbe2a1b90e6f77d535072cd32c7e967e282587c81956ae7471b8f83dca0e",
-      "sourceHash": "393f21d52ec5c69749a067b09992b653e5fb91fd9a118b9ed9344b3e5fdfe9e5",
-      "sourceAt": "eee7d75b6",
+      "pageHash": "fabe9292080853e5651a606e001a90d7b03354ea389dc8685b2f8c91557244da",
+      "sourceHash": "9ab88279eec866c4031648f9fa8c97010b3ff6ad7eef0eccaef4bd495972b1c9",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "eee7d75b6"
+      "commit": "5b51d33f9"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -685,9 +685,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "4fcc2fe7791253df60ce2aa6ded6619107e4b3fde8dc12194ecf2640a518dda6",
+      "pageHash": "b67dd4e392350b2d2ff1e41ba7a71d306c624d6cbece84080eb579d5608dbcdb",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
-      "sourceAt": "1685c6259",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -698,7 +698,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "1685c6259"
+      "commit": "5b51d33f9"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -954,9 +954,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "ae94d79f9874a2ed2155d84796f0ec589ad1eacd2f9d0c790d87d0d026905f0a",
+      "pageHash": "e876db8e9a872a3c0f3fbfcadddd5cf93568f884c99c88325b065e89f2728778",
       "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": "3f42397c6",
+      "sourceAt": "5bc5440df",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -979,7 +979,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "3f42397c6"
+      "commit": "5bc5440df"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1044,9 +1044,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "47512ec635c21eb31a852b420b6612ecb4cb8764123ceea6c3157615626f4578",
+      "pageHash": "fe1756b4d4d57e38b0143cdc43138460a82d4f3c0fe58bb5deb674688abd768e",
       "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
-      "sourceAt": "e0d338ce8",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1062,7 +1062,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "e0d338ce8"
+      "commit": "5b51d33f9"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1920,15 +1920,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "d0e9312422ac1bd9d0e1e2f401015b6fa6bcbc28c3ea30c0099d14cf0a486c97",
-      "sourceHash": "a67a6b56c17f3aeffb3f6916b5dff052cfde675faaab0bfc66d94ead970048be",
-      "sourceAt": "eee7d75b6",
+      "pageHash": "8945a0c01f020fdc954803c20f7fed2eee359a5eca7d6626a613a19c03f5c685",
+      "sourceHash": "fa340ec6d29355b766fe0c750f71b1ea7637fc6166848f86ffd21b2f7b5e3ab7",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "eee7d75b6"
+      "commit": "5b51d33f9"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2118,14 +2118,14 @@
     },
     "docs/producto/consultas.md": {
       "title": "Consultas de las tiendas online",
-      "pageHash": "b8947eccd8b91892ba720c2ed715f2e0938ebdda5dc8184eb65ee057508e41e1",
+      "pageHash": "4c2461e02232f104804e1595091c459c7f7d8951db73084c1a7b23e3d445017d",
       "sourceHash": "ffbfa03bbbb4acece3f649f9d02cc1a7f8959883b72ada38985347eb404b2840",
-      "sourceAt": "ecffa4fef",
+      "sourceAt": "679fb96d2",
       "sources": [
         "apps/web/src/pages/consultas"
       ],
       "owner": "producto",
-      "commit": "ecffa4fef"
+      "commit": "679fb96d2"
     },
     "docs/producto/contactos.md": {
       "title": "Contactos: la libreta de personas",
@@ -4380,9 +4380,9 @@
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
-      "pageHash": "21386b06c94d7c844ae184aa38a9751e642f2cf0abb7f308377e18bed3eaa4d3",
+      "pageHash": "41dd4ef8a78ede806d9ff526d3b18bbde94ff833b5c2b1114358b2a814fd58be",
       "sourceHash": "70a7bb3d0d3469b6a89a67e594f24f86fa99f63af493360befa53cee2e25a2d3",
-      "sourceAt": "056192c57",
+      "sourceAt": "679fb96d2",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -4405,7 +4405,7 @@
         "apps/web/src/lib/consultas.ts"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "679fb96d2"
     },
     "docs/tecnico/contactos.md": {
       "title": "Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)",
@@ -6545,14 +6545,14 @@
     },
     "docs/tienda-compra-y-cuentas.md": {
       "title": "Tienda online · Compra y cuentas (MSF-176)",
-      "pageHash": "6a24c1af5971733cf9a5983f631b878d5775d2606968fcd81d9896e736112241",
+      "pageHash": "0a944ddfd072404028fdb8d9828f9551fc55aebc1f8b97073ff41d0d76510c5a",
       "sourceHash": "497829d80fd844a3c82f4dfc93548eddd07708793c201e469d772981f99d175a",
-      "sourceAt": "ecffa4fef",
+      "sourceAt": "679fb96d2",
       "sources": [
         "specs/20270306-100000-tienda-compra-y-cuentas"
       ],
       "owner": "producto",
-      "commit": "ecffa4fef"
+      "commit": "679fb96d2"
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",
