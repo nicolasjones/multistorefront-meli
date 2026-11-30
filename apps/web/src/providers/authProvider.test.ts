@@ -200,7 +200,7 @@ describe('authProvider.login (F-ACC-01)', () => {
     expect(rpc).not.toHaveBeenCalledWith('registrar_fallo_acceso', expect.anything())
   })
 
-  it('el cliente nunca consulta bloqueo_acceso_hasta (cerrada a anon desde MSF-478)', async () => {
+  it('el cliente nunca consulta bloqueo_acceso_hasta (cerrada a anon)', async () => {
     signInWithPassword.mockResolvedValue({
       data: { session: null },
       error: { message: 'Invalid login credentials', code: 'invalid_credentials', status: 400 },
