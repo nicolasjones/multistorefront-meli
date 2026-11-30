@@ -11,9 +11,9 @@
     },
     "docs/acceso-ingreso.md": {
       "title": "Acceso: ingreso, recuperación y sesión (MSF-119)",
-      "pageHash": "68c657cd9311ba83bab1ac1ccf78312588c4d0b13c95190f1a376399f32c0a51",
+      "pageHash": "01d43ddccaaeb97f5b6faabaaf9b51f8f32db35a7b4ff74e67dcb73ca6fc183b",
       "sourceHash": "f63a901a49eadf677f7b631a1270c8a1746839b943853fb977bbff94d8f32459",
-      "sourceAt": "6d91470bf",
+      "sourceAt": "329399689",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "apps/web/src/pages/login.tsx",
@@ -31,7 +31,7 @@
         "scripts/e2e-acceso.e2e.mjs"
       ],
       "owner": "producto",
-      "commit": "6d91470bf"
+      "commit": "329399689"
     },
     "docs/acceso-soporte.md": {
       "title": "Acceso de soporte auditado (F-OPS-04)",
@@ -3984,9 +3984,9 @@
     },
     "docs/tecnico/acceso.md": {
       "title": "Acceso y organización: modelo, contratos y operación (MSF-119)",
-      "pageHash": "a703dc0c30cee09cb4e9c2b64a906a26d8c18e5f5170812bf1844928bc55642e",
+      "pageHash": "6e3a3afdd39d5f9941b6f6af33f6ae5920517c0a9f03514c0ce924604308827d",
       "sourceHash": "e78214c7e1c0cf43e38f159808c8b2bdbc51d96d7cc3142fe59b3435514ef724",
-      "sourceAt": "6d91470bf",
+      "sourceAt": "329399689",
       "sources": [
         "specs/20261012-140000-acceso-y-organizacion",
         "supabase/migrations/20261012140100_usuarios_organizacion_estado.sql",
@@ -4021,7 +4021,7 @@
         "scripts/verificar-hook-bloqueo.e2e.mjs"
       ],
       "owner": "tecnico",
-      "commit": "6d91470bf"
+      "commit": "329399689"
     },
     "docs/tecnico/administracion-organizacion.md": {
       "title": "Administración de usuarios y organización: técnico (MSF-132)",
