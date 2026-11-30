@@ -21,12 +21,16 @@
 --      `anon`, `authenticated` y PUBLIC: queda para el dueño/mantenimiento. El front usa
 --      `bloqueo_acceso_cliente` antes de autenticar.
 --   3. El rechazo del hook usa el mismo mensaje que GoTrue da a una contraseña inválida
---      («Invalid login credentials»), así que un correo bloqueado y uno inexistente no se
---      distinguen por el cuerpo de /auth/v1/token. El «Demasiados intentos» del panel y de
---      la tienda sale del contador del cliente.
+--      («Invalid login credentials»). Por LECTURA del código de GoTrue v2.196.0 (STG/PRD) y
+--      v2.197.0 (DEV), internal/api/token.go: el rechazo del hook (líneas 165-174) y el
+--      usuario inexistente (líneas 110-111) devuelven NewBadRequestError(
+--      ErrorCodeInvalidCredentials, mensaje): mismo status 400, error_code y msg. Eso NO está
+--      verificado en vivo: PENDIENTE `pnpm test:auth:hook-bloqueo:e2e` en DEV (MSF-1006).
+--      El «Demasiados intentos» del panel y de la tienda sale del contador del cliente.
 --   4. `limpiar_intentos_acceso` limpia ambos contadores del usuario autenticado.
 -- Límite que NO se cierra desde el repo: el TIEMPO de respuesta de GoTrue para un
--- correo inexistente frente a uno existente (ver docs/tecnico/acceso.md).
+-- correo inexistente frente a uno existente (ver docs/tecnico/acceso.md) y la verificación
+-- en vivo del punto 3; seguimiento en MSF-1006.
 --
 -- Idempotente (create or replace + revoke/grant explícitos), sin DDL destructivo, sin
 -- cambios de tabla. Funciones nuevas: security definer + search_path vacío.

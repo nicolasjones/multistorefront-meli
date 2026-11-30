@@ -286,7 +286,7 @@ Verificación tras cada deploy (también en [Entornos y despliegue](../deploymen
    → `true`.
 3. Con un usuario de prueba: 5 llamados a `POST /auth/v1/token?grant_type=password` con contraseña incorrecta y un
    6.º con la correcta deben responder un rechazo (no un token; desde `20270606000000` con el cuerpo de credenciales inválidas, idéntico al de un correo inexistente). **Si el 6.º devuelve
-   sesión, el hook no está activo.**
+   sesión, el hook no está activo.** **Paso previo a promover de DEV a STG (migración `20270606000000`)**: correr `pnpm test:auth:hook-bloqueo:e2e` contra el DEV (compara status, `error_code` y cuerpo del rechazo del hook con los de un correo inexistente; crea y borra usuarios con la admin API, así que lo ejecuta quien administra DEV) y pegar la salida en MSF-1006.
 
 **Estado (2026-10-15): activado y verificado en STG y PROD** (T022a/T022b), y persistido en el
 `supabase/config.toml` del workdir del Supabase CLI de cada entorno (`/root/supabase-stg`, `/root/supabase-prd`).
@@ -314,17 +314,10 @@ Verificación tras cada deploy (también en [Entornos y despliegue](../deploymen
 - Un usuario sin correo (o con más de 254 caracteres) no tiene contador.
 - El hook solo corre para **usuarios existentes**: un llamado directo a `/token` con un correo inexistente no se
   bloquea por el hook (el cliente sí lo cuenta por RPC).
-- **Enumeración de correos (cerrada en el repo por MSF-478 / MSF-473, migración `20270606000000`)**: antes, tras 5
-  llamados directos a `/auth/v1/token`, `bloqueo_acceso_hasta(correo)` y `registrar_fallo_acceso(correo)` (ambas de
-  `anon`) devolvían un bloqueo solo si el correo existía, y el rechazo del hook se distinguía de `invalid_credentials`.
-  Ahora hay dos contadores (hook y cliente), `bloqueo_acceso_hasta` no la ejecuta `anon`, `authenticated` ni PUBLIC, y el
-  rechazo del hook usa el mensaje de GoTrue para credenciales inválidas. **Decisión tomada (delegada)**: separar
-  contadores en la base; alternativa descartada: gateway o Edge Function delante de `/token` (infraestructura aparte).
-- **Límite que queda (no se cierra desde el repo)**: el TIEMPO de respuesta de GoTrue para un correo existente (verifica
-  el hash) frente a uno inexistente, y que el código y el cuerpo del rechazo del hook sean idénticos a los de un correo
-  inexistente (a verificar por entorno con `pnpm test:auth:hook-bloqueo:e2e`, que compara status, `error_code` y cuerpo).
-  Mitigarlo exige un componente delante de GoTrue o una versión que iguale los tiempos; queda un ítem de seguimiento
-  en Backlog.
+- **Enumeración de correos (MSF-478 / MSF-473, migración `20270606000000`; estado PARCIAL)**: antes, tras 5 llamados directos a `/auth/v1/token`, `bloqueo_acceso_hasta(correo)` (ejecutable por `anon`) y `registrar_fallo_acceso(correo)` devolvían un bloqueo solo si el correo existía (el hook cuenta solo usuarios existentes y compartía la fila de contador con el cliente). Ahora: (1) hay DOS contadores en `intentos_acceso`: el del hook (HMAC del correo, solo lo ve el servidor) y el del cliente (HMAC de `cliente` + `chr(1)` + correo); lo que ve `anon` (`bloqueo_acceso_cliente`, `registrar_fallo_acceso`) depende solo de los llamados del propio `anon`; (2) `bloqueo_acceso_hasta` ya no la ejecuta `anon`, `authenticated` ni PUBLIC; (3) el rechazo del hook usa el mensaje de GoTrue para credenciales inválidas. **Cerrado para `anon` por RPC (verificado con pgTAP).** **El camino por `/auth/v1/token` se cerró en el hook y se sostiene por lectura del código de GoTrue v2.196.0 (STG/PRD) y v2.197.0 (DEV), `internal/api/token.go`: el rechazo del hook (`output.Decision == HookRejection`, líneas 165-174) y el usuario inexistente (líneas 110-111) devuelven ambos `NewBadRequestError(ErrorCodeInvalidCredentials, …)`, es decir mismo status 400, mismo `error_code` y mismo `msg` («Invalid login credentials» con el mensaje del hook). PENDIENTE de verificación en vivo** (MSF-1006): `pnpm test:auth:hook-bloqueo:e2e` en DEV antes de promover a STG (crea y borra usuarios con la admin API; lo decide y ejecuta Nicolás). El comentario anterior de `authProvider` y `.specify/bugs/msf-477/test.md` decían que GoTrue respondía con otro código: era una suposición sin evidencia (el propio test.md la deja pendiente de correr el e2e), no un hecho de una versión concreta; en las dos versiones desplegadas el código dice lo contrario. **Decisión tomada (delegada)**: separar contadores en la base; alternativa descartada: un gateway o Edge Function delante de `/token` (infraestructura aparte).
+- **Límites que quedan (MSF-1006)**: (a) el TIEMPO de `/auth/v1/token`: en `token.go` el usuario inexistente sale en la línea 110-111, antes de `user.Authenticate` (verificación del hash), así que un correo inexistente responde más rápido; no se corrige desde el repo. (b) Otras diferencias de GoTrue por existencia: un usuario baneado responde `user_banned` y uno con correo sin confirmar `email_not_confirmed` (solo con contraseña correcta). (c) Verificación en vivo pendiente (arriba).
+- **Soporte: titular bloqueado solo por el hook**: quien recibe 5 intentos directos a la API ve «credenciales incorrectas» 15 minutos, aun con la contraseña correcta, y la pantalla no lo explica (no hay «Demasiados intentos» para ese caso). No existe una función de administración para levantar el bloqueo; con acceso al motor, como `postgres`: `delete from public.intentos_acceso where correo_hash = private.hash_correo_acceso('<correo en minúsculas>');`. Se propone una función de soporte en MSF-1006. El bloqueo vence solo a los 15 minutos.
+- **Despliegue**: desplegar la web y la migración juntas. Un bundle web viejo que llame `bloqueo_acceso_hasta` falla cerrado (permiso denegado, mensaje técnico) hasta recargar la página.
 
 ## Contraseña y enlaces
 

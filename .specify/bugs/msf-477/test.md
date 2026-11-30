@@ -17,3 +17,8 @@ pgTAP (ahora 38 aserciones: bloqueado + inválida también rechaza, mismo mensaj
 Correr en un stack local con Docker (`supabase stop && supabase start`, luego `pnpm test:db` y `pnpm test:auth:hook-bloqueo:e2e`) y pegar aquí la salida. Es la única prueba que ejerce el criterio central (llamado directo a `/token` bloqueado) y detectaría un cambio en el contrato del evento del hook (`user_id`/`valid`) que el pgTAP no ve. El límite local `sign_in_sign_ups` ya está en 100 para no dar falsos rojos por 429.
 
 Veredicto: **parcial** — validación de BD pendiente de CI.
+
+
+## Nota (MSF-478 / lote 128)
+
+La afirmación de que GoTrue responde al rechazo del hook con un código distinto de `invalid_credentials` nunca se verificó con el e2e. En GoTrue v2.196.0 y v2.197.0 (`internal/api/token.go`, líneas 165-174) el rechazo del hook devuelve `NewBadRequestError(ErrorCodeInvalidCredentials, mensaje)`: mismo status 400 y `error_code` que un usuario inexistente (líneas 110-111). Pendiente de verificación en vivo: MSF-1006.
