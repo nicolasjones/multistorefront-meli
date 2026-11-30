@@ -94,6 +94,8 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'cotizacion.cargada': 'Cotización cargada',
   'cotizacion.configuracion_guardada': 'Configuración de la cotización guardada',
   'cotizacion.descartada': 'Cotización descartada',
+  'caja.cerrada': 'Caja cerrada',
+  'caja.reabierta': 'Caja reabierta',
   'cuenta_cobro.creada': 'Cuenta de cobro creada',
   'cuenta_cobro.desactivada': 'Cuenta de cobro desactivada',
   'cuenta_cobro.editada': 'Cuenta de cobro editada',

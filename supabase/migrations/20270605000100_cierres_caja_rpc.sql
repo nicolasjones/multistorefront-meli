@@ -6,10 +6,12 @@
 --
 -- · `private.caja_cerrada(empresa, fecha)`: true si hay un cierre `cerrada` de ese día. No la ejecuta
 --   `authenticated`: la usa el disparador de cobros (20270605000200).
--- · `public.cerrar_caja(empresa, fecha)`: Administrador. Resume los cobros del día por forma de pago y
+-- · `public.cerrar_caja(empresa, fecha)`: Administrador. Con fecha nula cierra «hoy» en la zona de la organización
+--   (así la pantalla no calcula el día: lo decide la base). Resume los cobros del día por forma de pago y
 --   cuenta, guarda cierre + detalle. Idempotente: si ya está cerrada devuelve el cierre existente;
 --   si estaba `reabierta`, la vuelve a cerrar rehaciendo el detalle.
--- · `public.reabrir_caja(cierre)`: Administrador. `cerrada` → `reabierta`; idempotente.
+-- · `public.reabrir_caja(cierre, motivo)`: Administrador, motivo obligatorio (hasta 300 caracteres, queda en el cierre y en
+--   el registro de actividad). `cerrada` → `reabierta`; idempotente (reabrir una ya reabierta no pide ni cambia el motivo).
 -- · `public.listar_cierres_caja(empresa, página, tamaño)`: lectura de `ventas`.
 -- Eventos `caja.cerrada` / `caja.reabierta` en la misma transacción (FR-026).
 --
@@ -22,7 +24,7 @@
 --
 -- Migración aditiva. Reversión:
 --   drop function public.listar_cierres_caja(uuid, integer, integer);
---   drop function public.reabrir_caja(uuid);
+--   drop function public.reabrir_caja(uuid, text);
 --   drop function public.cerrar_caja(uuid, date);
 --   drop function private.caja_cerrada(uuid, date);
 --   drop function private.candado_caja(uuid, date);
@@ -85,7 +87,7 @@ revoke execute on function private.caja_cerrada(uuid, date) from public, anon, a
 -- public.cerrar_caja (FR-021)
 -- ============================================================================
 
-create or replace function public.cerrar_caja(p_empresa_id uuid, p_fecha date)
+create or replace function public.cerrar_caja(p_empresa_id uuid, p_fecha date default null)
 returns dominio.cierres_caja
 language plpgsql
 security definer
@@ -95,6 +97,10 @@ declare
   v_org uuid := (select private.organizacion_id());
   v_actor uuid := (select auth.uid());
   v_cierre dominio.cierres_caja;
+  v_fecha date;
+  v_inicio timestamptz;
+  v_fin timestamptz;
+  v_zona text;
 begin
   if v_org is null or v_actor is null then
     raise exception 'Necesitás una sesión con organización para cerrar la caja' using errcode = '42501';
@@ -102,24 +108,25 @@ begin
   if not (select private.es_administrador_de(v_org)) then
     raise exception 'Solo un administrador puede cerrar la caja' using errcode = '42501';
   end if;
-  if p_empresa_id is null or p_fecha is null then
-    raise exception 'La tienda y la fecha son obligatorias' using errcode = '22023';
+  if p_empresa_id is null then
+    raise exception 'La tienda es obligatoria' using errcode = '22023';
   end if;
+  v_fecha := coalesce(p_fecha, private.hoy_caja(v_org));
   if not exists (
     select 1 from dominio.empresas e
      where e.id = p_empresa_id and e.organizacion_id = v_org
   ) or p_empresa_id not in (select private.empresas_accesibles()) then
-    raise exception 'La tienda no existe o no es de tu organización' using errcode = '42501';
+    raise exception 'La tienda no existe o no es de tu organización' using errcode = 'PT404';
   end if;
-  if p_fecha > private.hoy_caja(v_org) then
+  if v_fecha > private.hoy_caja(v_org) then
     raise exception 'No se puede cerrar la caja de un día futuro' using errcode = '22023';
   end if;
 
-  perform private.candado_caja(p_empresa_id, p_fecha);
+  perform private.candado_caja(p_empresa_id, v_fecha);
 
   select * into v_cierre
     from dominio.cierres_caja c
-   where c.organizacion_id = v_org and c.empresa_id = p_empresa_id and c.fecha = p_fecha
+   where c.organizacion_id = v_org and c.empresa_id = p_empresa_id and c.fecha = v_fecha
      for update;
 
   -- Idempotente: un segundo cierre del mismo día devuelve el existente.
@@ -135,21 +142,28 @@ begin
     delete from dominio.cierres_caja_detalle where cierre_id = v_cierre.id;
   else
     insert into dominio.cierres_caja (organizacion_id, empresa_id, fecha, estado, cerrado_por, cerrado_en)
-    values (v_org, p_empresa_id, p_fecha, 'cerrada', v_actor, now())
+    values (v_org, p_empresa_id, v_fecha, 'cerrada', v_actor, now())
     returning * into v_cierre;
   end if;
+
+  -- El día de caja es un rango [inicio, fin) en la zona de la organización: así el filtro usa el índice por fecha de cobro
+  -- (comparar `dia_caja(...) = fecha` fila por fila no lo usa).
+  v_zona := coalesce((select o.zona_horaria from public.organizaciones o where o.id = v_org), 'UTC');
+  v_inicio := v_fecha::timestamp at time zone v_zona;
+  v_fin := (v_fecha + 1)::timestamp at time zone v_zona;
 
   insert into dominio.cierres_caja_detalle (organizacion_id, cierre_id, forma_pago_id, cuenta_cobro_id, total)
   select v_org, v_cierre.id, cc.forma_pago_id, cc.cuenta_cobro_id, sum(cc.importe)
     from dominio.cobros_comprobante cc
    where cc.organizacion_id = v_org
      and cc.empresa_id = p_empresa_id
-     and private.dia_caja(v_org, cc.registrado_en) = p_fecha
+     and cc.registrado_en >= v_inicio
+     and cc.registrado_en < v_fin
    group by cc.forma_pago_id, cc.cuenta_cobro_id;
 
   perform private.registrar_actividad(
     'caja.cerrada',
-    format('Cerró la caja del %s', to_char(p_fecha, 'DD/MM/YYYY')),
+    format('Cerró la caja del %s', to_char(v_fecha, 'DD/MM/YYYY')),
     p_empresa_id
   );
 
@@ -164,7 +178,7 @@ grant execute on function public.cerrar_caja(uuid, date) to authenticated;
 -- public.reabrir_caja (FR-023)
 -- ============================================================================
 
-create or replace function public.reabrir_caja(p_cierre_id uuid)
+create or replace function public.reabrir_caja(p_cierre_id uuid, p_motivo text)
 returns dominio.cierres_caja
 language plpgsql
 security definer
@@ -174,6 +188,7 @@ declare
   v_org uuid := (select private.organizacion_id());
   v_actor uuid := (select auth.uid());
   v_cierre dominio.cierres_caja;
+  v_motivo text := btrim(coalesce(p_motivo, ''));
 begin
   if v_org is null or v_actor is null then
     raise exception 'Necesitás una sesión con organización para reabrir la caja' using errcode = '42501';
@@ -202,14 +217,22 @@ begin
     return v_cierre;
   end if;
 
+  -- El motivo se exige solo cuando hay algo que reabrir (la reapertura repetida es idempotente y no lo pide).
+  if v_motivo = '' then
+    raise exception 'Escribí el motivo de la reapertura' using errcode = '22023';
+  end if;
+  if char_length(v_motivo) > 300 then
+    raise exception 'El motivo admite hasta 300 caracteres' using errcode = '22023';
+  end if;
+
   update dominio.cierres_caja
-     set estado = 'reabierta', reabierto_por = v_actor, reabierto_en = now()
+     set estado = 'reabierta', reabierto_por = v_actor, reabierto_en = now(), reabierto_motivo = v_motivo
    where id = v_cierre.id
    returning * into v_cierre;
 
   perform private.registrar_actividad(
     'caja.reabierta',
-    format('Reabrió la caja del %s', to_char(v_cierre.fecha, 'DD/MM/YYYY')),
+    format('Reabrió la caja del %s: %s', to_char(v_cierre.fecha, 'DD/MM/YYYY'), v_motivo),
     v_cierre.empresa_id
   );
 
@@ -217,8 +240,8 @@ begin
 end;
 $$;
 
-revoke execute on function public.reabrir_caja(uuid) from public, anon;
-grant execute on function public.reabrir_caja(uuid) to authenticated;
+revoke execute on function public.reabrir_caja(uuid, text) from public, anon;
+grant execute on function public.reabrir_caja(uuid, text) to authenticated;
 
 -- ============================================================================
 -- public.listar_cierres_caja (FR-024, FR-025)
@@ -238,6 +261,8 @@ returns table (
   total numeric,
   cerrado_por uuid,
   cerrado_en timestamptz,
+  reabierto_en timestamptz,
+  reabierto_motivo text,
   detalle jsonb,
   filas bigint
 )
@@ -259,7 +284,7 @@ begin
   return query
   select c.id, c.empresa_id, e.nombre::text, c.fecha, c.estado,
          coalesce((select sum(d.total) from dominio.cierres_caja_detalle d where d.cierre_id = c.id), 0)::numeric,
-         c.cerrado_por, c.cerrado_en,
+         c.cerrado_por, c.cerrado_en, c.reabierto_en, c.reabierto_motivo,
          coalesce((
            select jsonb_agg(jsonb_build_object(
                     'forma_pago_id', d.forma_pago_id,

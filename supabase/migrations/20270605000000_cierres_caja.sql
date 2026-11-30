@@ -11,8 +11,9 @@
 -- Reglas del dato:
 -- · Un cierre por (organización, empresa, fecha): índice único. Reabrir y volver a cerrar reutiliza
 --   la misma fila (estado `reabierta` → `cerrada`) y rehace el detalle.
--- · `estado` ∈ ('abierta', 'cerrada', 'reabierta'); solo hay fila cuando alguien cerró la caja. El
---   «día sin cierre» (abierta) es la ausencia de fila.
+-- · `estado` ∈ ('cerrada', 'reabierta') en la práctica: solo hay fila cuando alguien cerró la caja y el estado
+--   `abierta` NUNCA se persiste (el «día sin cierre» es la ausencia de fila); el valor queda permitido por el check
+--   solo por compatibilidad con la spec y se puede quitar en una migración posterior si nadie lo usa.
 -- · Sin escritura directa: escriben solo `public.cerrar_caja` / `public.reabrir_caja`
 --   (migración 20270605000100). `anon` sin privilegios; `authenticated` solo lectura.
 -- · `cerrado_por`/`reabierto_por` sin FK a auth.users: el historial sobrevive a la baja de la cuenta.
@@ -37,6 +38,8 @@ create table if not exists dominio.cierres_caja (
   cerrado_en timestamptz,
   reabierto_por uuid,
   reabierto_en timestamptz,
+  -- Por qué se reabrió (obligatorio al reabrir, como el motivo de `revertir_cobro`); queda también en el registro de actividad.
+  reabierto_motivo text check (reabierto_motivo is null or (btrim(reabierto_motivo) <> '' and char_length(reabierto_motivo) <= 300)),
   foreign key (empresa_id, organizacion_id)
     references dominio.empresas (id, organizacion_id),
   unique (id, organizacion_id)

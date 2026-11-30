@@ -101,7 +101,7 @@ test.describe('Cierre de caja diario (MSF-349, F-VTA-33)', () => {
       const [empresa] = await rest<{ id: string }>('empresas', { organizacion_id: org.id, nombre: `Tienda Caja ${sufijo}`, activa: true }, 'dominio')
       const [cliente] = await rest<{ id: string }>('clientes', {
         organizacion_id: org.id, numero: 1, nombre: `Cliente Caja ${sufijo}`, tipo: 'minorista', archivado_en: null,
-      })
+      }, 'dominio')
       const [forma] = await rest<{ id: string }>('formas_pago', {
         organizacion_id: org.id, empresa_id: empresa.id, nombre: 'Efectivo', tipo: 'efectivo',
         exige_cuenta_cobro: false, genera_deuda: false, activo: true,
@@ -147,6 +147,7 @@ test.describe('Cierre de caja diario (MSF-349, F-VTA-33)', () => {
         await paso(page, 'Reabre la caja', async () => {
           await clic(page, page.getByRole('button', { name: /Reabrir la caja de Tienda Caja/ }))
           const dialogo = page.getByRole('dialog', { name: 'Reabrir caja' })
+          await escribir(page, dialogo.getByLabel(/Motivo de la reapertura/), 'Cobro mal cargado')
           await clic(page, dialogo.getByRole('button', { name: 'Reabrir' }))
           await expect(page.getByText(/Caja reabierta · Tienda Caja/)).toBeVisible()
           await expect(page.getByText('Reabierta', { exact: true })).toBeVisible()

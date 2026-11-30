@@ -42,9 +42,9 @@ En el menú de la izquierda: **Ventas → Cierre de caja**.
    |---|---|
    | **Tienda** | A qué tienda pertenece el cierre. |
    | **Fecha** | El día que se cerró. |
-   | **Estado** | **Cerrada**, **Reabierta** o **Abierta**. |
-   | **Total** | Cuánto se cobró ese día, todo junto. |
-   | **Detalle** | Un renglón por **forma de pago** y cuenta: por ejemplo, «Efectivo: $120.000» y «Transferencia bancaria · Banco Nación: $80.000». |
+   | **Estado** | **Cerrada** o **Reabierta**. Un día sin cierre simplemente no aparece en la lista (no existe una fila «Abierta»). |
+   | **Total** | Cuánto se cobró ese día, todo junto. En una caja **reabierta** no hay total vigente: se lee «—» hasta que se vuelva a cerrar. |
+   | **Detalle** | Un renglón por **forma de pago** y cuenta: por ejemplo, «Efectivo: $120.000» y «Transferencia bancaria · Banco Nación: $80.000». En una caja reabierta se lee «el total anterior ya no es vigente hasta el nuevo cierre» y el motivo de la reapertura. |
 
 4. Abajo se pagina: «Cierres por página».
 
@@ -56,8 +56,8 @@ Si todavía no cerraste ninguna caja, se ve «Sin cierres de caja».
    una tienda elegida; con «Todas mis empresas» queda deshabilitado y se lee «Elegí una empresa en la
    barra superior para cerrar la caja de hoy.»
 2. Hacé clic en **Cerrar caja**.
-3. Aparece un cuadro de confirmación que te dice qué va a pasar: «Vas a cerrar la caja de <tienda> del
-   <fecha>. Se resumen los cobros del día por forma de pago y cuenta, y no se podrán registrar ni
+3. Aparece un cuadro de confirmación que te dice qué va a pasar: «Vas a cerrar la caja de <tienda> de
+   hoy (según la zona horaria de la organización). Se resumen los cobros del día por forma de pago y cuenta, y no se podrán registrar ni
    modificar cobros de ese día hasta reabrirla.»
 4. Confirmá con **Cerrar caja**.
 5. Se ve el aviso «Caja cerrada · <tienda> · <fecha>» y la fila aparece en la tabla con el estado
@@ -67,8 +67,10 @@ Si todavía no cerraste ninguna caja, se ve «Sin cierres de caja».
     No pasa nada: el cierre es idempotente. Si volvés a cerrar el mismo día, el sistema te devuelve el
     cierre que ya existía.
 
-!!! warning "No se puede cerrar un día que todavía no llegó"
-    Si intentás cerrar una fecha futura, el sistema lo rechaza.
+!!! note "Límite conocido: solo se cierra el día de hoy"
+    **Cerrar caja** cierra siempre el día de hoy de la organización (el día lo decide el sistema, no tu
+    navegador). Cerrar un día anterior que quedó sin cerrar no está disponible desde la pantalla; no se puede cerrar un día que
+    todavía no llegó.
 
 ## Qué pasa cuando la caja está cerrada
 
@@ -77,15 +79,16 @@ Si todavía no cerraste ninguna caja, se ve «Sin cierres de caja».
   a ese día.
 - Tampoco se puede **conciliar** un pago de ese día, ni registrar el cobro de un contrarreembolso.
 
-El aviso que ves es: «La caja de ese día está cerrada; reabrila para registrar o modificar cobros.»
+El aviso que ves es: «La caja de ese día está cerrada: reabrila para registrar o modificar cobros.» (también al conciliar un pago o cobrar un contrarreembolso de ese día; tampoco se puede borrar un cobro).
 
 ## Reabrir la caja
 
 1. En la tabla, buscá la fila con estado **Cerrada** y hacé clic en **Reabrir**.
 2. Aparece un cuadro de confirmación: «Vas a reabrir la caja de <tienda> del <fecha>. Se podrán registrar
    y modificar cobros de ese día; al volver a cerrarla se rehace el resumen.»
-3. Confirmá con **Reabrir**.
-4. Se ve el aviso «Caja reabierta · <tienda> · <fecha>» y la fila pasa a estado **Reabierta**.
+3. Escribí el **motivo de la reapertura** (obligatorio, hasta 300 caracteres): queda registrado en el cierre y en la actividad.
+4. Confirmá con **Reabrir**.
+5. Se ve el aviso «Caja reabierta · <tienda> · <fecha>» y la fila pasa a estado **Reabierta**.
 
 Desde ese momento podés registrar y modificar cobros de ese día con normalidad.
 

@@ -97,7 +97,7 @@ select ok(
 );
 select ok(
   not has_function_privilege('anon', 'public.cerrar_caja(uuid, date)', 'execute')
-  and not has_function_privilege('anon', 'public.reabrir_caja(uuid)', 'execute')
+  and not has_function_privilege('anon', 'public.reabrir_caja(uuid, text)', 'execute')
   and not has_function_privilege('anon', 'public.listar_cierres_caja(uuid, integer, integer)', 'execute'),
   'anon no ejecuta las RPC del cierre de caja'
 );
@@ -119,7 +119,7 @@ select throws_ok(
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.cerrar_caja('a1000000-0000-0000-0000-00000000000a', (current_date - 3))$$,
-  '42501', null, 'el administrador de otra organización no cierra la caja de esta tienda'
+  'PT404', null, 'el administrador de otra organización no cierra la caja de una tienda ajena (no existe para él)'
 );
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
@@ -224,18 +224,26 @@ select lives_ok(
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000002');
 select throws_ok(
-  format($$select public.reabrir_caja(%L)$$, '00000000-0000-0000-0000-000000000000'),
+  format($$select public.reabrir_caja(%L, 'x')$$, '00000000-0000-0000-0000-000000000000'),
   '42501', null, 'el mostrador no puede reabrir la caja'
 );
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
-select is(
-  (select estado from public.reabrir_caja((select id from public.listar_cierres_caja() where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date))),
-  'reabierta', 'el administrador reabre la caja'
+select throws_ok(
+  format($$select public.reabrir_caja(%L, '   ')$$, (select id from public.listar_cierres_caja() where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date)),
+  '22023', null, 'reabrir exige un motivo no vacío'
+);
+select throws_ok(
+  format($$select public.reabrir_caja(%L, %L)$$, (select id from public.listar_cierres_caja() where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date), repeat('x', 301)),
+  '22023', null, 'el motivo admite hasta 300 caracteres'
 );
 select is(
-  (select estado from public.reabrir_caja((select id from public.listar_cierres_caja() where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date))),
-  'reabierta', 'reabrir es idempotente'
+  (select estado from public.reabrir_caja((select id from public.listar_cierres_caja() where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date), 'Cobro mal cargado')),
+  'reabierta', 'el administrador reabre la caja con motivo'
+);
+select is(
+  (select estado from public.reabrir_caja((select id from public.listar_cierres_caja() where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date), null)),
+  'reabierta', 'reabrir es idempotente (una caja ya reabierta no pide motivo)'
 );
 select lives_ok(
   $$select public.registrar_cobro('f1000000-0000-0000-0000-000000000001', 50, 'b1000000-0000-0000-0000-00000000000a')$$,
@@ -250,6 +258,14 @@ select is(
 select isnt(
   (select reabierto_por from dominio.cierres_caja where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date), null,
   'reabrir registra quién y cuándo'
+);
+select is(
+  (select reabierto_motivo from dominio.cierres_caja where fecha = (now() at time zone 'America/Argentina/Buenos_Aires')::date),
+  'Cobro mal cargado', 'el motivo queda en el cierre'
+);
+select ok(
+  (select detalle like '%Cobro mal cargado%' from public.registro_actividad where tipo = 'caja.reabierta'),
+  'el motivo queda en el registro de actividad'
 );
 
 -- Volver a cerrar rehace el resumen con el cobro nuevo.
@@ -331,6 +347,109 @@ select throws_ok(
             'f1000000-0000-0000-0000-000000000002', 5, 'b1000000-0000-0000-0000-00000000000d', 'manual',
             'd1000000-0000-0000-0000-000000000001', 'Admin Uno', ((current_date - 2)::text || ' 02:00:00+00')::timestamptz)$$,
   'PT409', null, 'un cobro de las 23:00 locales cae en el día local cerrado'
+);
+
+-- ============================================================================
+-- Seguimiento de las revisiones (lote 125): mutantes y bordes
+-- ============================================================================
+
+-- (a) Re-cerrar un día que YA tenía detalle rehace el resumen (sin el `delete` el total se duplicaría).
+--     Día local D-3 de San Javucho: cerrado arriba con 800 (100 + 200 + 500).
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select public.reabrir_caja(
+  (select id from public.listar_cierres_caja('a1000000-0000-0000-0000-00000000000a') where fecha = (current_date - 3)), 'Falta un cobro');
+reset role;
+insert into dominio.cobros_comprobante
+  (organizacion_id, empresa_id, comprobante_id, importe, forma_pago_id, cuenta_cobro_id, origen, registrado_por, registrado_por_nombre, registrado_en)
+values ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 'f1000000-0000-0000-0000-000000000001',
+        25, 'b1000000-0000-0000-0000-00000000000a', null, 'manual', 'd1000000-0000-0000-0000-000000000002', 'Mostrador Uno',
+        ((current_date - 3)::text || ' 15:00:00+00')::timestamptz);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select public.cerrar_caja('a1000000-0000-0000-0000-00000000000a', (current_date - 3));
+reset role;
+select is(
+  (select sum(d.total) from dominio.cierres_caja_detalle d join dominio.cierres_caja c on c.id = d.cierre_id
+    where c.empresa_id = 'a1000000-0000-0000-0000-00000000000a' and c.fecha = (current_date - 3)),
+  825.00::numeric, 're-cerrar un día con detalle previo rehace el resumen (800 + 25, sin duplicar)'
+);
+
+-- (b) Cambio de día de un cobro: sacarlo de un día cerrado o meterlo en uno cerrado se rechaza.
+select throws_ok(
+  $$update dominio.cobros_comprobante set registrado_en = ((current_date - 1)::text || ' 12:00:00+00')::timestamptz
+     where importe = 25 and empresa_id = 'a1000000-0000-0000-0000-00000000000a'$$,
+  'PT409', null, 'no se mueve un cobro DESDE un día cerrado a otro día'
+);
+select throws_ok(
+  $$update dominio.cobros_comprobante set registrado_en = ((current_date - 3)::text || ' 16:00:00+00')::timestamptz
+     where importe = 900$$,
+  'PT409', null, 'no se mueve un cobro HACIA un día cerrado'
+);
+
+-- (c) RLS entre tiendas de la misma organización: el mostrador (solo San Javucho) no ve el cierre de Mundo JC.
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select is(
+  (select count(*)::int from public.listar_cierres_caja() where empresa_id = 'a1000000-0000-0000-0000-00000000000b'),
+  0, 'un usuario sin acceso a la tienda B no ve sus cierres (listado)'
+);
+select is(
+  (select count(*)::int from dominio.cierres_caja where empresa_id = 'a1000000-0000-0000-0000-00000000000b'),
+  0, 'un usuario sin acceso a la tienda B no ve sus cierres (tabla)'
+);
+select is(
+  (select count(*)::int from dominio.cierres_caja_detalle d join dominio.cierres_caja c on c.id = d.cierre_id
+    where c.empresa_id = 'a1000000-0000-0000-0000-00000000000b'),
+  0, 'ni el detalle de la tienda B'
+);
+select cmp_ok(
+  (select count(*)::int from dominio.cierres_caja where empresa_id = 'a1000000-0000-0000-0000-00000000000a'), '>=', 1,
+  'y sí ve los de su tienda'
+);
+
+-- (d) DELETE de un cobro de un día cerrado: bloqueado, también para service_role; el de un día abierto, no.
+reset role;
+select throws_ok(
+  $$delete from dominio.cobros_comprobante where importe = 100 and empresa_id = 'a1000000-0000-0000-0000-00000000000a'$$,
+  'PT409', null, 'no se borra un cobro de un día cerrado'
+);
+set local role service_role;
+select throws_ok(
+  $$delete from dominio.cobros_comprobante where importe = 100 and empresa_id = 'a1000000-0000-0000-0000-00000000000a'$$,
+  'PT409', null, 'service_role tampoco borra un cobro de un día cerrado'
+);
+reset role;
+select lives_ok(
+  $$delete from dominio.cobros_comprobante where importe = 900 and empresa_id = 'a1000000-0000-0000-0000-00000000000b' and false$$,
+  'el borrado sin filas no falla'
+);
+
+-- (e) Candado: cerrar y escribir cobros toman el mismo candado transaccional (la carrera se serializa).
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select public.reabrir_caja(
+  (select id from public.listar_cierres_caja('a1000000-0000-0000-0000-00000000000a') where fecha = (current_date - 3)), 'Candado');
+select public.cerrar_caja('a1000000-0000-0000-0000-00000000000a', (current_date - 3));
+reset role;
+select ok(
+  exists (
+    select 1 from pg_locks
+     where locktype = 'advisory' and pid = pg_backend_pid() and granted
+       and ((classid::bigint << 32) | objid::bigint) = hashtextextended('a1000000-0000-0000-0000-00000000000a|' || (current_date - 3)::text, 0)),
+  'cerrar_caja toma el candado transaccional de la empresa y el día'
+);
+
+-- (f) «Hoy» lo decide la base: sin fecha se cierra el día de la organización.
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select public.cerrar_caja('a1000000-0000-0000-0000-00000000000b');
+reset role;
+select is(
+  (select fecha from dominio.cierres_caja where empresa_id = 'a1000000-0000-0000-0000-00000000000b' and fecha > current_date - 3 order by fecha desc limit 1),
+  private.hoy_caja('11111111-1111-1111-1111-111111111111'),
+  'cerrar_caja sin fecha cierra el hoy de la zona de la organización'
+);
+
+-- (g) Baja de la organización con un día cerrado: el borrado en cascada de los cobros no lo bloquea el disparador.
+select lives_ok(
+  $$delete from public.organizaciones where id = '11111111-1111-1111-1111-111111111111'$$,
+  'se puede dar de baja una organización con días cerrados (cascada)'
 );
 
 select * from finish();

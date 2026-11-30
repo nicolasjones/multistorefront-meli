@@ -3,7 +3,7 @@
 // espejan para la pantalla: la autoridad es la base (ella exige Administrador, filtra por empresa
 // accesible y bloquea los cobros de un día cerrado).
 // Contrato: specs/20261027-100000-ventas-mejoras/contracts/ventas-mejoras.md
-import { hoyEnOrganizacion } from './periodosRanking'
+import { esCodigoDeEstado } from './mensajeErrorBase'
 import { supabaseClient } from './supabase'
 
 export type DetalleCierre = {
@@ -24,6 +24,8 @@ export type CierreCaja = {
   total: number
   cerrado_por: string | null
   cerrado_en: string | null
+  reabierto_en: string | null
+  reabierto_motivo: string | null
   detalle: DetalleCierre[]
 }
 
@@ -63,16 +65,38 @@ export async function listarCierresCaja(
   }
 }
 
-// `public.cerrar_caja`: idempotente (un segundo cierre del mismo día devuelve el existente).
-export async function cerrarCaja(empresaId: string, fecha: string): Promise<void> {
-  const { error } = await supabaseClient.rpc('cerrar_caja', { p_empresa_id: empresaId, p_fecha: fecha })
+// `public.cerrar_caja`: idempotente (un segundo cierre del mismo día devuelve el existente). Sin fecha cierra «hoy» en la
+// zona horaria de la organización: el día lo decide la base, no el navegador. Devuelve la fecha que se cerró.
+export async function cerrarCaja(empresaId: string, fecha: string | null = null): Promise<{ fecha: string }> {
+  const { data, error } = await supabaseClient.rpc('cerrar_caja', { p_empresa_id: empresaId, p_fecha: fecha })
+  if (error) throw error
+  const cierre = (Array.isArray(data) ? data[0] : data) as { fecha?: string } | null
+  return { fecha: cierre?.fecha ?? fecha ?? '' }
+}
+
+export const LARGO_MAXIMO_MOTIVO_REAPERTURA = 300
+export const MENSAJE_MOTIVO_REAPERTURA = 'Escribí el motivo de la reapertura.'
+
+export function validarMotivoReapertura(motivo: string): string | null {
+  const limpio = motivo.trim()
+  if (limpio === '') return MENSAJE_MOTIVO_REAPERTURA
+  if (limpio.length > LARGO_MAXIMO_MOTIVO_REAPERTURA) return `El motivo admite hasta ${LARGO_MAXIMO_MOTIVO_REAPERTURA} caracteres.`
+  return null
+}
+
+// `public.reabrir_caja`: motivo obligatorio (queda en el cierre y en el registro de actividad); idempotente.
+export async function reabrirCaja(cierreId: string, motivo: string): Promise<void> {
+  const { error } = await supabaseClient.rpc('reabrir_caja', { p_cierre_id: cierreId, p_motivo: motivo.trim() })
   if (error) throw error
 }
 
-// `public.reabrir_caja`: idempotente.
-export async function reabrirCaja(cierreId: string): Promise<void> {
-  const { error } = await supabaseClient.rpc('reabrir_caja', { p_cierre_id: cierreId })
-  if (error) throw error
+export const MENSAJE_CAJA_CERRADA = 'La caja de ese día está cerrada: reabrila para registrar o modificar cobros.'
+
+// El disparador de cobros responde un conflicto de estado (`PT409`, antes `55000`) con este mensaje; otras funciones usan
+// el mismo código para «la factura no admite cobros». Se distingue por el texto de la base, que no nombra tablas ni columnas.
+export function esErrorDeCajaCerrada(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null
+  return esCodigoDeEstado(e?.code) && /caja de ese d[ií]a est[aá] cerrada/i.test(e?.message ?? '')
 }
 
 type ErrorBase = { code?: string; message?: string }
@@ -83,14 +107,8 @@ export function mensajeDeErrorCierreCaja(error: unknown, porDefecto: string): st
   const e = error as ErrorBase
   console.error(porDefecto, e?.code ?? 'sin código')
   if (e?.code === '42501') return 'Solo un administrador puede cerrar o reabrir la caja.'
-  if (e?.code === 'P0002' || e?.code === 'PT404') return 'Ese cierre no existe o no pertenece a tu organización.'
-  if (e?.code === '55000' || e?.code === 'PT409') return 'La caja de ese día está cerrada: reabrila para registrar o modificar cobros.'
+  if (e?.code === 'P0002' || e?.code === 'PT404') return 'Ese cierre o esa tienda no existe o no pertenece a tu organización.'
+  if (esErrorDeCajaCerrada(error)) return MENSAJE_CAJA_CERRADA
   if (e?.code === '22023' && e?.message) return e.message
   return porDefecto
-}
-
-// Hoy en Buenos Aires (única zona en uso hoy), como `YYYY-MM-DD`. La base valida con `organizaciones.zona_horaria`
-// (`private.hoy_caja`): si una organización usa otra zona, hay que leerla de ahí. Seguimiento, no bloquea.
-export function fechaDeHoy(ahora: Date = new Date()): string {
-  return hoyEnOrganizacion(ahora)
 }

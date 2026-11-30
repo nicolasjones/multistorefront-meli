@@ -9,7 +9,6 @@ import {
   type CierreCaja,
   ETIQUETA_ESTADO,
   cerrarCaja,
-  fechaDeHoy,
   listarCierresCaja,
   mensajeDeErrorCierreCaja,
   reabrirCaja,
@@ -25,7 +24,7 @@ import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
 const TAMANO_PAGINA = 10
 
 type Pendiente =
-  | { accion: 'cerrar'; empresaId: string; empresa: string; fecha: string }
+  | { accion: 'cerrar'; empresaId: string; empresa: string }
   | { accion: 'reabrir'; cierre: CierreCaja }
 
 // Pantalla **Cierre de caja** (F-VTA-33, FR-024, FR-025): lista de cierres por tienda y día con el
@@ -78,15 +77,15 @@ export function CierreCajaList() {
 
   // «Cerrar caja» es del día de la empresa activa: sin una tienda concreta no hay qué cerrar.
   const empresaDelCierre = empresas.find((e) => e.id === empresaActivaId) ?? null
-  const hoy = fechaDeHoy()
 
-  const confirmar = async () => {
+  const confirmar = async (motivo: string) => {
     if (!pendiente) return
     if (pendiente.accion === 'cerrar') {
-      await cerrarCaja(pendiente.empresaId, pendiente.fecha)
-      setAviso(`Caja cerrada · ${pendiente.empresa} · ${formatearFecha(pendiente.fecha)}`)
+      // Sin fecha: la base cierra «hoy» en la zona de la organización y devuelve el día cerrado.
+      const { fecha } = await cerrarCaja(pendiente.empresaId)
+      setAviso(`Caja cerrada · ${pendiente.empresa} · ${formatearFecha(fecha)}`)
     } else {
-      await reabrirCaja(pendiente.cierre.id)
+      await reabrirCaja(pendiente.cierre.id, motivo)
       setAviso(`Caja reabierta · ${pendiente.cierre.empresa} · ${formatearFecha(pendiente.cierre.fecha)}`)
     }
     setPendiente(null)
@@ -101,16 +100,22 @@ export function CierreCajaList() {
       clave: 'total',
       encabezado: 'Total',
       align: 'right',
-      render: (c) => (
+      // Una caja reabierta no tiene total vigente hasta el nuevo cierre: el anterior no se presenta como vigente.
+      render: (c) => (c.estado === 'reabierta' ? '—' : (
         <Typography component="span" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
           {formatearImporteHistorial(c.total)}
         </Typography>
-      ),
+      )),
     },
     {
       clave: 'detalle',
       encabezado: 'Detalle',
-      render: (c) => (c.detalle.length === 0 ? '—' : (
+      render: (c) => (c.estado === 'reabierta' ? (
+        <Typography variant="body2">
+          Reabierta: el total anterior ya no es vigente hasta el nuevo cierre.
+          {c.reabierto_motivo ? ` Motivo: ${c.reabierto_motivo}` : ''}
+        </Typography>
+      ) : c.detalle.length === 0 ? '—' : (
         <Box component="ul" aria-label={`Detalle del cierre de ${c.empresa} del ${formatearFecha(c.fecha)}`} sx={{ m: 0, pl: 2 }}>
           {c.detalle.map((d) => (
             <li key={`${d.forma_pago_id}-${d.cuenta_cobro_id ?? 'sin'}`}>
@@ -149,7 +154,7 @@ export function CierreCajaList() {
             variant="contained"
             disabled={!empresaDelCierre}
             onClick={() => empresaDelCierre && setPendiente({
-              accion: 'cerrar', empresaId: empresaDelCierre.id, empresa: empresaDelCierre.nombre, fecha: hoy,
+              accion: 'cerrar', empresaId: empresaDelCierre.id, empresa: empresaDelCierre.nombre,
             })}
           >
             Cerrar caja
@@ -209,7 +214,7 @@ export function CierreCajaList() {
           open
           accion={pendiente.accion}
           empresa={pendiente.accion === 'cerrar' ? pendiente.empresa : pendiente.cierre.empresa}
-          fecha={formatearFecha(pendiente.accion === 'cerrar' ? pendiente.fecha : pendiente.cierre.fecha)}
+          fecha={pendiente.accion === 'reabrir' ? formatearFecha(pendiente.cierre.fecha) : undefined}
           onCerrar={() => setPendiente(null)}
           onConfirmar={confirmar}
         />

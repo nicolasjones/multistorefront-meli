@@ -4,6 +4,7 @@
 // calcula el saldo y aplica el bloqueo optimista).
 // Contrato de las RPC: specs/20261024-150000-ventas-cobros-y-conciliacion/contracts/ventas-cobros-y-conciliacion.md
 import { supabaseClient } from '../supabase'
+import { esErrorDeCajaCerrada, MENSAJE_CAJA_CERRADA } from '../cierreCaja'
 
 // Fila del listado: lo que devuelve `public.listar_pagos`.
 export type Pago = {
@@ -217,7 +218,9 @@ export function mensajeDeErrorPagos(error: unknown, porDefecto: string): string 
   if (code === '42501') {
     return 'Tu rol no puede conciliar pagos en esta tienda. Puede que tu rol haya cambiado: recargá la página.'
   }
-  if (code === 'P0002') return 'Ese pago no existe o no pertenece a tu organización.'
+  if (code === 'P0002' || code === 'PT404') return 'Ese pago no existe o no pertenece a tu organización.'
+  // Conciliar un cobro de un día con la caja cerrada se bloquea (FR-022 del cierre de caja): se avisa con el mismo texto.
+  if (esErrorDeCajaCerrada(error)) return MENSAJE_CAJA_CERRADA
   // El mensaje de la base (22023) ya está en castellano y no nombra tablas ni columnas.
   if (code === '22023' && e?.message) return e.message
   return porDefecto
