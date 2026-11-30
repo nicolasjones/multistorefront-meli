@@ -1165,9 +1165,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "6cf1ade50cd32e21470a857fc8445765b8f348db86f6bba262d55c6ff6d63cc1",
-      "sourceHash": "f40c1d7dfcf61887c372344d092c4389644ceeb21f61e74fd54852936b9784a0",
-      "sourceAt": "535a130c3",
+      "pageHash": "51c85625c1cd8c423d2d7c3af93bffbfa323f91dd7bec8bd8b4c262c3c6b39e7",
+      "sourceHash": "4de9de7639d24a8c8184543d8471a147063515d94285de2b40c42ef3d90cfe0a",
+      "sourceAt": "7f4eb40cf",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1198,6 +1198,7 @@
         "supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql",
         "supabase/migrations/20270604000000_cierre_serie_errcodes_responden_4xx.sql",
         "supabase/verificacion/postgrest_errcodes.sh",
+        "scripts/postgrest-errcodes.test.mjs",
         "supabase/functions/invitar-miembro/handler.ts",
         "supabase/functions/invitar-cliente/handler.ts",
         "supabase/functions/verificar-dominio-tienda/handler.ts",
@@ -1240,7 +1241,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "535a130c3"
+      "commit": "7f4eb40cf"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
