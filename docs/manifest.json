@@ -1014,12 +1014,12 @@
     },
     "docs/drift-revision-2026-11-b.md": {
       "title": "Revisión página por página del drift de documentación (lote 119, MSF-991 punto 2 / MSF-862)",
-      "pageHash": "3065538859a13a6045b8347cdf7f7249baea00cf2cf1673be89ccdda503992dd",
+      "pageHash": "14f8517870e2cf4d765e054b7105bad785560fb867650ff7fa898f78c7474e51",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "72ebfc2d1"
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
@@ -2295,14 +2295,14 @@
     },
     "docs/producto/opiniones.md": {
       "title": "Opiniones: moderar lo que dicen los clientes",
-      "pageHash": "c4bd0b584dd7557a9ae5e24b714a0c3717adf497370f6241c07b76b07cc5d05d",
+      "pageHash": "9695b98a213b69fa08cc751fdcc6d57aee73ec515ae86c52c65c43036afdcfe9",
       "sourceHash": "cd010c2697f5f9b071197118726001160cdc68718704e3c0e38de4adeae1cf7e",
-      "sourceAt": "36967908e",
+      "sourceAt": "72ebfc2d1",
       "sources": [
         "apps/web/src/pages/opiniones"
       ],
       "owner": "producto",
-      "commit": "36967908e"
+      "commit": "72ebfc2d1"
     },
     "docs/producto/organizacion-y-empresas.md": {
       "title": "Tu organización y tus empresas",
@@ -2739,15 +2739,15 @@
     },
     "docs/producto/usuarios-y-roles.md": {
       "title": "Usuarios y roles: quién puede qué",
-      "pageHash": "637c9b5778ccfc96e9c4a6e0881326f709274aa55c0881e66eeeb5f466aa67e3",
+      "pageHash": "b2d032d3891c2b9a3cbc90378b0330f6c0becaee406fa0bb97230ef2f43536aa",
       "sourceHash": "5c5e02094de9957072c58017027d6e62df2b43f7659b6bcc641cdea02188574a",
-      "sourceAt": "528b92a99",
+      "sourceAt": "72ebfc2d1",
       "sources": [
         "apps/web/src/pages/usuarios",
         "apps/web/src/pages/roles"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "72ebfc2d1"
     },
     "docs/producto/ventas-avisos-de-faltantes.md": {
       "title": "Avisar a los clientes cuando vuelve a haber stock",
@@ -3886,14 +3886,14 @@
     },
     "docs/system-design/roadmap.md": {
       "title": "Roadmap",
-      "pageHash": "8e9f0396b1d20f611de85e28f247d5cadf2058d7132ec34b2f1725a6f0d137f4",
+      "pageHash": "af6e9264f6c3f12eb9dcf72a8bac0a8ef51e6e274da05f4121215bac2366df17",
       "sourceHash": "f1084cdfdd6df565f4160395d34856a1ef07bb65cebd81a0e625e5ab3c7fbb1c",
-      "sourceAt": "528b92a99",
+      "sourceAt": "72ebfc2d1",
       "sources": [
         "specs"
       ],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "72ebfc2d1"
     },
     "docs/system-design/stock.md": {
       "title": "Stock",
