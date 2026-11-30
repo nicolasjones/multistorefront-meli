@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "d86cfbe2a1b90e6f77d535072cd32c7e967e282587c81956ae7471b8f83dca0e",
-      "sourceHash": "393f21d52ec5c69749a067b09992b653e5fb91fd9a118b9ed9344b3e5fdfe9e5",
-      "sourceAt": "eee7d75b6",
+      "pageHash": "fabe9292080853e5651a606e001a90d7b03354ea389dc8685b2f8c91557244da",
+      "sourceHash": "9ab88279eec866c4031648f9fa8c97010b3ff6ad7eef0eccaef4bd495972b1c9",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "eee7d75b6"
+      "commit": "5b51d33f9"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -405,6 +405,17 @@
       "owner": "tecnico",
       "commit": "333f68570"
     },
+    "docs/auditoria-tracker-vs-repo-2026-11.md": {
+      "title": "Auditoría del tracker contra el repo (noviembre 2026)",
+      "pageHash": "7661b46842fef617a58bec71877c571f2f4db328ce11d050db04675f058bb618",
+      "sourceHash": "7af55ed1efbbc823e78441d6994e91fbaa3c2c6b15a9bc401f0fc4105a599ef5",
+      "sourceAt": "676ba097e",
+      "sources": [
+        "scripts/verificar-tracker-vs-repo.mjs"
+      ],
+      "owner": "plataforma",
+      "commit": "676ba097e"
+    },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
       "pageHash": "02c6b955debe6306bfa724d6ad438ef157ba533cdb5f6a6bce3b1f6d6f1503b9",
@@ -476,9 +487,9 @@
     },
     "docs/capturas-documentacion.md": {
       "title": "Capturas del manual de usuario",
-      "pageHash": "e2ba84c1144f6b7a2df31f5f0b85144389bd44f4aaf446d1e9ca6540fd76fbfe",
+      "pageHash": "6bcea79fbe20127206c200ce3b33318cc49b3d7148ff8d8b94fafedbc5e88ce2",
       "sourceHash": "589a6d36449e751594f7a9cf26acede7ad36793ac3505dc78663d87ecbfa3e38",
-      "sourceAt": "333f68570",
+      "sourceAt": "484909c11",
       "sources": [
         "apps/web/playwright.capturas.config.ts",
         "apps/web/e2e/capturas/lib.ts",
@@ -486,7 +497,7 @@
         "apps/web/scripts/capturar-pantallas.mjs"
       ],
       "owner": "plataforma",
-      "commit": "333f68570"
+      "commit": "484909c11"
     },
     "docs/catalogo-exportacion.md": {
       "title": "Catálogo · Exportar productos a CSV (F-CAT-11)",
@@ -674,9 +685,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "4fcc2fe7791253df60ce2aa6ded6619107e4b3fde8dc12194ecf2640a518dda6",
+      "pageHash": "b67dd4e392350b2d2ff1e41ba7a71d306c624d6cbece84080eb579d5608dbcdb",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
-      "sourceAt": "1685c6259",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -687,7 +698,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "1685c6259"
+      "commit": "5b51d33f9"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -722,9 +733,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "9f0a08e255158bcaaffcb4e2114cb1affc4151bbf0400192d23363ee6be1887b",
-      "sourceHash": "e25346aa0689d997f279273b4d6842eea5d056478e644b6e4782ecc7c0c8733f",
-      "sourceAt": "c0cd3f989",
+      "pageHash": "04b052d5656b1cb1dcbadece7bd3a5d38ae85ae5fa26166e79f18299e262956a",
+      "sourceHash": "0731d7d8b1b941f4ad4838d4751d30f6d68e5432aec5ced0e0d7b6155e7ef8c8",
+      "sourceAt": "676ba097e",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -735,12 +746,13 @@
         "scripts/verificar-inventario-suites.mjs",
         "scripts/migraciones-reversion.mjs",
         "scripts/verificar-validacion.mjs",
+        "scripts/verificar-tracker-vs-repo.mjs",
         "scripts/auditar-prs-abiertos.mjs",
         "supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql",
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "c0cd3f989"
+      "commit": "676ba097e"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -942,9 +954,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "ae94d79f9874a2ed2155d84796f0ec589ad1eacd2f9d0c790d87d0d026905f0a",
+      "pageHash": "988c312a4b7e234bd8e3deadc19c22adfdc1837021399b791de33328d5f9f164",
       "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": "3f42397c6",
+      "sourceAt": "484909c11",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -967,7 +979,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "3f42397c6"
+      "commit": "484909c11"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1014,12 +1026,12 @@
     },
     "docs/drift-revision-2026-11-b.md": {
       "title": "Revisión página por página del drift de documentación (lote 119, MSF-991 punto 2 / MSF-862)",
-      "pageHash": "6ed02f376b87be5c6e0bc0bcc3ce844973fd3112589607019e645ebf97c22d5d",
+      "pageHash": "bd9222e8b5c458175728d9ec68b9c5db2cf184e99f1f63ff288bbd1a74f07f76",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "3f42397c6"
+      "commit": "484909c11"
     },
     "docs/drift-revision-2026-11.md": {
       "title": "Revisión página por página de la deriva de documentación (MSF-991, MSF-862) · primera mitad",
@@ -1032,9 +1044,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "47512ec635c21eb31a852b420b6612ecb4cb8764123ceea6c3157615626f4578",
+      "pageHash": "fe1756b4d4d57e38b0143cdc43138460a82d4f3c0fe58bb5deb674688abd768e",
       "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
-      "sourceAt": "e0d338ce8",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1050,7 +1062,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "e0d338ce8"
+      "commit": "5b51d33f9"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1742,9 +1754,9 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "d24ef02b49326d2ca5452f90346b42b0016ea698d3340021147996dd9f379eab",
-      "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
-      "sourceAt": "1a7246061",
+      "pageHash": "93a73bd281780f3474004e3b6dcf3f6a3f43d557aadf262431cfbdb9a2805aa7",
+      "sourceHash": "844f48d6cd0f74ca0fe8ad15968f10a4ee6ddcfe0b24cad27fb7dd263dd2b895",
+      "sourceAt": "acb03312d",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
@@ -1759,7 +1771,7 @@
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "1a7246061"
+      "commit": "acb03312d"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -1916,15 +1928,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "d0e9312422ac1bd9d0e1e2f401015b6fa6bcbc28c3ea30c0099d14cf0a486c97",
-      "sourceHash": "a67a6b56c17f3aeffb3f6916b5dff052cfde675faaab0bfc66d94ead970048be",
-      "sourceAt": "eee7d75b6",
+      "pageHash": "8945a0c01f020fdc954803c20f7fed2eee359a5eca7d6626a613a19c03f5c685",
+      "sourceHash": "fa340ec6d29355b766fe0c750f71b1ea7637fc6166848f86ffd21b2f7b5e3ab7",
+      "sourceAt": "5b51d33f9",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "eee7d75b6"
+      "commit": "5b51d33f9"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2114,14 +2126,14 @@
     },
     "docs/producto/consultas.md": {
       "title": "Consultas de las tiendas online",
-      "pageHash": "b8947eccd8b91892ba720c2ed715f2e0938ebdda5dc8184eb65ee057508e41e1",
+      "pageHash": "4c2461e02232f104804e1595091c459c7f7d8951db73084c1a7b23e3d445017d",
       "sourceHash": "ffbfa03bbbb4acece3f649f9d02cc1a7f8959883b72ada38985347eb404b2840",
-      "sourceAt": "ecffa4fef",
+      "sourceAt": "679fb96d2",
       "sources": [
         "apps/web/src/pages/consultas"
       ],
       "owner": "producto",
-      "commit": "ecffa4fef"
+      "commit": "679fb96d2"
     },
     "docs/producto/contactos.md": {
       "title": "Contactos: la libreta de personas",
@@ -2218,14 +2230,14 @@
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
-      "pageHash": "1878f27d00d8af8201fc9cc16bb32e6075404029766a1af7c130e0444eac49a7",
+      "pageHash": "6cf28a6a45588f3eb29ca47149fa8b431c4e4f1e3fd792f0be78208d3af95b2e",
       "sourceHash": "0916f02d89f24af809a49bb64ad27d31c62c170909cdd8d1217269504874adcb",
-      "sourceAt": "528b92a99",
+      "sourceAt": "484909c11",
       "sources": [
         "apps/web/src/pages/inicio"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "484909c11"
     },
     "docs/producto/listados.md": {
       "title": "Cómo se muestran las listas",
@@ -4376,9 +4388,9 @@
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
-      "pageHash": "21386b06c94d7c844ae184aa38a9751e642f2cf0abb7f308377e18bed3eaa4d3",
+      "pageHash": "41dd4ef8a78ede806d9ff526d3b18bbde94ff833b5c2b1114358b2a814fd58be",
       "sourceHash": "70a7bb3d0d3469b6a89a67e594f24f86fa99f63af493360befa53cee2e25a2d3",
-      "sourceAt": "056192c57",
+      "sourceAt": "679fb96d2",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -4401,7 +4413,7 @@
         "apps/web/src/lib/consultas.ts"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "679fb96d2"
     },
     "docs/tecnico/contactos.md": {
       "title": "Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)",
@@ -6541,14 +6553,14 @@
     },
     "docs/tienda-compra-y-cuentas.md": {
       "title": "Tienda online · Compra y cuentas (MSF-176)",
-      "pageHash": "6a24c1af5971733cf9a5983f631b878d5775d2606968fcd81d9896e736112241",
+      "pageHash": "0a944ddfd072404028fdb8d9828f9551fc55aebc1f8b97073ff41d0d76510c5a",
       "sourceHash": "497829d80fd844a3c82f4dfc93548eddd07708793c201e469d772981f99d175a",
-      "sourceAt": "ecffa4fef",
+      "sourceAt": "679fb96d2",
       "sources": [
         "specs/20270306-100000-tienda-compra-y-cuentas"
       ],
       "owner": "producto",
-      "commit": "ecffa4fef"
+      "commit": "679fb96d2"
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",

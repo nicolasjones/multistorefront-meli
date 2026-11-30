@@ -209,6 +209,7 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'rma.stock_reingresado': 'Stock reingresado',
   'sistema.consultas_anonimizadas': 'Consultas anonimizadas por retención',
   'sistema.depurada': 'Historial depurado',
+  'sistema.notas_presupuestos_vaciadas': 'Notas de presupuestos de la tienda vaciadas por plazo',
   'soporte.ingreso': 'Ingreso de soporte',
   'soporte.salida': 'Salida de soporte',
   'soporte.vencido': 'Vencimiento del acceso de soporte',

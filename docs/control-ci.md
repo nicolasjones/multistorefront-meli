@@ -10,6 +10,7 @@ sources:
   - scripts/verificar-inventario-suites.mjs
   - scripts/migraciones-reversion.mjs
   - scripts/verificar-validacion.mjs
+  - scripts/verificar-tracker-vs-repo.mjs
   - scripts/auditar-prs-abiertos.mjs
   - supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql
   - .github/workflows/validate.yml
@@ -722,3 +723,37 @@ El job manual `e2e-visible-sesion` (`workflow_dispatch` con `e2e_sesion`) levant
 La API del stack se expone a los specs y al build por `host.docker.internal` (no `127.0.0.1`): el puente de arranque muere al terminar su paso y, dentro del contenedor del runner, `127.0.0.1` es el propio contenedor. Antes de eso el único test con sesión (`permisos-por-empresa.e2e.ts`) fallaba con `ECONNREFUSED 127.0.0.1:29300`.
 
 Para elegir qué specs corre el job manual `e2e-visible-sesion`, el workflow tiene el input `e2e_archivos` (nombres de archivo de `apps/web/e2e` separados por espacio; por defecto `permisos-por-empresa.e2e.ts`): `gh workflow run validate.yml --ref <rama> -f e2e_sesion=true -f "e2e_archivos=inicio.e2e.ts clientes-recorrido.e2e.ts"`. Antes el archivo estaba fijo en el workflow y el input `e2e_grep` («vacío = toda la suite») solo filtraba dentro de ese único spec.
+
+## Verificador del tracker contra el repo (MSF-662, MSF-912)
+
+Comando manual, de solo lectura:
+
+```bash
+# Solo las dos variables del tracker (no se exporta el resto del .env del orquestador):
+export $(grep -E '^(ITSAPLAN_API_URL|ITSAPLAN_API_KEY)=' /root/ai-dev-orchestrator/.env | xargs)
+git fetch origin
+node scripts/verificar-tracker-vs-repo.mjs          # o: pnpm tracker:verificar-repo
+```
+
+La clave del tracker vive solo en la máquina que la tiene: nunca en `pull_request` ni en workflows de forks. El verificador no sigue redirecciones, corta a los 15 s, exige `https` (otro host solo con `--permitir-otra-api`; `http` solo a localhost con `--permitir-http-local`, para pruebas) y valida `--proyecto` y `--base` (sin guion inicial).
+
+Lee el tablero de ItsAPlan por API y el historial de `origin/dokploy`, y lista las historias y épicas en `Review In DEV` o `Finalizada` sin ninguna referencia `MSF-NNN` en un commit de `dokploy` y sin la etiqueta `cierre-administrativo`. Una épica o una historia con hijos cuenta como referenciada si algún descendiente lo está. La etiqueta no exime a los ítems que la auditoría declara NO entregados (bloque `noentregados`). `--todas` muestra también las aceptadas.
+
+Códigos de salida: 0 sin inconsistencias nuevas; 1 con inconsistencias nuevas (hay trabajo que revisar); 2 si no pudo leer el tracker o el repo, o un argumento es inválido (un tablero vacío es una lectura rota, no un tablero limpio).
+
+Las inconsistencias ya auditadas y aceptadas están en el bloque `excepciones` de [la auditoría](auditoria-tracker-vs-repo-2026-11.md): solo las que quedan fuera de esa lista hacen fallar el comando. Cuando se audita un ítem de la línea base, se saca de la lista.
+
+**No está cableado al CI**: el CI no tiene la clave del tracker. Sugerencia de job programado (cron diario en la máquina que ya tiene la clave), con alertas distintas según el código:
+
+```bash
+cd /root/msf-ui && git fetch -q origin
+export $(grep -E '^(ITSAPLAN_API_URL|ITSAPLAN_API_KEY)=' /root/ai-dev-orchestrator/.env | xargs)
+node scripts/verificar-tracker-vs-repo.mjs > /tmp/tracker-vs-repo.txt; codigo=$?
+case $codigo in
+  0) ;;                                                        # sin novedades
+  1) avisar "Tracker vs repo: inconsistencias NUEVAS" /tmp/tracker-vs-repo.txt ;;   # revisar los ítems
+  *) avisar "Tracker vs repo: el verificador NO pudo leer (código $codigo)" ;;      # arreglar clave, red o git fetch
+esac
+```
+
+(`avisar` es el mecanismo de alerta que ya use el orquestador.) Así un ítem que pasa a `Review In DEV` sin que su trabajo haya llegado a `dokploy` se ve el mismo día, y una lectura rota no se confunde con un tablero limpio.

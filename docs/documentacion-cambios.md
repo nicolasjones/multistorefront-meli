@@ -245,13 +245,15 @@ y specs) está entregado (`pnpm docs:capturas`, `pnpm demo:dataset`, `apps/web/e
 las páginas del manual declaran `sources` salvo `glosario.md`, que es de términos y queda estática a propósito
 (`README`, `capacidades` y `ventas-cierre-caja` ahora enlazan sus fuentes); MSF-862 (wiki reconciliado) lo entregó
 c7860a7c y hoy `docs-check` pasa; MSF-570: el spec `40-catalogo-tiendas` suma la captura de «Rentabilidad · Comparativo» a 320,
-768 y 1440 px (`09-comparativo-<ancho>.png`), **pendiente de ejecutar** porque necesita el stack con el dataset demo y la
+768 y 1440 px (`09-comparativo-<ancho>.png`), **generadas en el lote 124** (build local de la rama contra el Supabase DEV con el dataset demo; quedan para la
 revisión visual lado a lado con el sistema de diseño en STG. MSF-644 se trata en el PR #1226. Además, el comentario de
 `playwright.capturas.config.ts` remite a `docs/capturas-documentacion.md`, que ahora existe.
 
 Pendientes por el lote 94 (2026-11-26, MSF-595 y MSF-611): `docs/producto/img/consultas/` (filtro y selector de estados configurados, aclaración de «Nuevas») y las capturas del listado de productos (chip «Stock bajo», sin «Sin vincular a ML»).
 
 Lote 105 (2026-11-29, MSF-944 historia 2, decisiones delegadas de MSF-616, MSF-619, MSF-611 y MSF-720): nueva sección «Supresión a pedido del titular» en `docs/consultas.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`), decisiones delegadas en `docs/decisiones-2026-11-17.md` y `docs/sistema-de-diseno.md`; el prototipo `Productos` ya no dibuja el chip «Sin vincular a ML». Sin capturas nuevas (no hay pantalla nueva).
+
+Lote 117 (2026-11-29, MSF-944 historia 3 y MSF-665): nueva sección «Retención de la nota de los presupuestos de la tienda» en `docs/consultas.md` (con el índice parcial y el borde estricto de 24 meses), el evento nuevo en `docs/actividad.md` y `docs/producto/actividad.md` (con su resumen en `docs/tecnico/consultas.md`, `docs/producto/consultas.md` y `docs/tienda-compra-y-cuentas.md`) y cuatro filas de la tabla de cobertura de `docs/e2e-app.md` (ingreso y cierre de sesión, matriz de permisos, Empresas y Catálogo). Sin capturas nuevas (no hay pantalla nueva).
 
 ## Vínculo manual de usuario ↔ pantallas y gate de integración a `main` (lote 107: MSF-643, MSF-877, MSF-590, MSF-858)
 
