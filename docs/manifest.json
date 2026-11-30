@@ -1165,9 +1165,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "456bd584600f0837f67e0e73f82a522ffbb62d2c3baa11573b1a82fef12b2f20",
-      "sourceHash": "2bdd6440d6b76ee4c7fa8947e45917361eeefe13d5544580489e0583981c936e",
-      "sourceAt": "226483b36",
+      "pageHash": "f659bd916e6b6d5fa027879ed410f0de0e29558531200e75924a8d3e9bc792e2",
+      "sourceHash": "5f7b648c0b0dff9c12f6cfa00450e55b438c1bf21c97d79850dc83593453fae4",
+      "sourceAt": "e827f59fa",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1232,7 +1232,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "226483b36"
+      "commit": "e827f59fa"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -2800,16 +2800,16 @@
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
-      "pageHash": "8d08ba140771831fce8cafbe23974c9479946455972efa74e7b1d43b6284f98b",
-      "sourceHash": "6a5825c66564f72e31c6cc5de09d47519dfe2b50a4d6f2ec3c56ff400a419870",
-      "sourceAt": "907ab3b04",
+      "pageHash": "f3e2af819509a8af0703ed8b6f556b39da5de022a8d1b4d9749c8349d889341d",
+      "sourceHash": "f1c28c101574be7a27b5ff56541b18a8c35e9fc61666a0e5d9bd8d3d55e1c112",
+      "sourceAt": "e827f59fa",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/cierre-caja.tsx",
         "docs/tecnico/ventas-cierre-caja.md"
       ],
       "owner": "producto",
-      "commit": "907ab3b04"
+      "commit": "e827f59fa"
     },
     "docs/producto/ventas-cobros-y-conciliacion.md": {
       "title": "Registrar cobros y controlar los pagos",
@@ -6214,9 +6214,9 @@
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
-      "pageHash": "cf772c17a15198e58366360c2e75c2a9d8569b1bb3827cefdc09f89b9d100fee",
-      "sourceHash": "10cbce991682c0dac76973ce71a025473c4eeef3a427c558e0de07225b4944ec",
-      "sourceAt": "907ab3b04",
+      "pageHash": "6185667c5d011e3700c1091a8db5cc3fe05488ee66c985af995e17b7910d13e5",
+      "sourceHash": "95604a097c8e3ba3d18aecae95ac53a94fbd80599dfd9fe99ce423539d2d4140",
+      "sourceAt": "e827f59fa",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/cierre-caja.tsx",
@@ -6226,7 +6226,7 @@
         "supabase/migrations/20270605000200_bloqueo_cobros_cerrados.sql"
       ],
       "owner": "tecnico",
-      "commit": "907ab3b04"
+      "commit": "e827f59fa"
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",
