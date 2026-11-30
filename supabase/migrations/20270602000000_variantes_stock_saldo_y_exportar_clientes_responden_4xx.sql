@@ -7,14 +7,15 @@
 --     (`esCodigoDeConflicto`) y distingue el texto por el mensaje;
 --   * private.saldo_comprobante: su `P0002` («El comprobante no existe») pasa a `PT404`. Lo llaman, en nombre de RPC de `public` que ejecuta
 --     `authenticated`, `anular_comprobante`, `revertir_cobro`, `rendir_envios_moto` y `cuenta_corriente_cliente` y, vía
---     `private.registrar_cobro_interno`, `registrar_cobro` y `marcar_contrarreembolso_cobrado`; también `recalcular_alertas_inicio` (solo
+--     `private.registrar_cobro_interno`, `private.sincronizar_efectos_nota_credito` y `private.abrir_contrarreembolso`, `registrar_cobro`,
+--     `marcar_contrarreembolso_cobrado` y las notas de crédito; también `recalcular_alertas_inicio` (solo
 --     `service_role`: la usa la Edge Function `recalcular-alertas-inicio`, que no lee el código de error). Ninguna atrapa el código;
 --   * private.exportar_clientes_lote: el `40001` de «El cliente de referencia de la exportación ya no existe: reintentá» (cursor ajeno o
 --     borrado entre página y página) pasa a `PT412`. Lo llama solo `public.exportar_clientes`, que no lo atrapa. El cliente
 --     (`lib/exportarClientes.ts`) acepta `40001` y `PT412` con el mismo texto.
 --
 -- Se dejan con el código anterior a propósito (se declaran en docs/errores-negocio-postgrest.md, «Decimoséptima ola»):
---   (a) lo que consume una Edge Function o Kestra por código: invitaciones (`aceptar_invitacion`, `cancelar_invitacion`, `vincular_invitacion`,
+--   (a) lo que lee un consumidor por código o por mensaje (frontend, Edge Function o Kestra por JDBC): invitaciones (`aceptar_invitacion`, `cancelar_invitacion`, `vincular_invitacion`,
 --       `guardar_asignaciones_invitacion`), cuentas web (`vincular_cuenta_cliente`, `cuentas_web_de_cliente`), verificación de dominio
 --       (`preparar_verificacion_tienda`, `registrar_verificacion_dns`, `private.empresa_de_tienda_editable`), `iniciar_verificacion_restauracion`
 --       y `private.datos_despacho_conexion` / `private.datos_despacho_conexion_oauth` (los lee Kestra);

@@ -217,7 +217,7 @@ cliente (`avisar_cliente_reparacion`, `avisos_de_reparacion`, `obtener_enlace_co
 (`esCodigoDeConflicto` y el mapeo de cada módulo de Service).
 
 Funciones migradas por ola (las olas 1 a 8 usan `PT404` para «no existe» y `PT412` para conflicto de edición; las que no tienen
-bloqueo optimista solo emiten `PT404`; la ola 9 solo convierte `55000` a `PT409`; las olas 10 y 11 combinan las tres conversiones según la función; la ola 12 convierte `P0002` y `40001`, las olas 13 y 14 solo `P0002`, la ola 15 `P0002` y `40001` la decimosexta (fila 17) `P0002` y `55000` y la decimoséptima (fila 18) `40001` y `P0002`; la fila 16 no es una ola sino un cambio de `actualizar_consulta`):
+bloqueo optimista solo emiten `PT404`; la ola 9 solo convierte `55000` a `PT409`; las olas 10 y 11 combinan las tres conversiones según la función; la ola 12 convierte `P0002` y `40001`, las olas 13 y 14 solo `P0002`, la ola 15 `P0002` y `40001`, la decimosexta (fila 17) `P0002` y `55000` y la decimoséptima (fila 18) `40001` y `P0002`; la fila 16 no es una ola sino un cambio de `actualizar_consulta`):
 
 | Ola | Migración | Funciones |
 |---|---|---|
@@ -417,8 +417,8 @@ pronamespace = 'public'::regnamespace and prosrc ~* 'errcode\s*=\s*''(P0002|5500
   ya acepta `40001` y `PT412` con `esCodigoDeConflicto`) y que las pruebas distinguen por `detail`: el producto cambió (sin `detail`) y el stock
   de una variante cambió (`detail = 'stock'`).
 - `private.saldo_comprobante`: el comprobante inexistente pasa de `P0002` a `PT404`. Lo llaman, en nombre de RPC de `authenticated`,
-  `anular_comprobante`, `revertir_cobro`, `rendir_envios_moto`, `cuenta_corriente_cliente` y, vía otros auxiliares, `registrar_cobro` y
-  `marcar_contrarreembolso_cobrado`; ninguna atrapa el código. También lo llama `recalcular_alertas_inicio` (solo `service_role`, la usa la
+  `anular_comprobante`, `revertir_cobro`, `rendir_envios_moto`, `cuenta_corriente_cliente` y, vía otros auxiliares (`registrar_cobro_interno`,
+  `sincronizar_efectos_nota_credito`, `abrir_contrarreembolso`), `registrar_cobro`, `marcar_contrarreembolso_cobrado` y las notas de crédito; ninguna atrapa el código. También lo llama `recalcular_alertas_inicio` (solo `service_role`, la usa la
   Edge Function `recalcular-alertas-inicio`, que no lee el código de error).
 - `private.exportar_clientes_lote` (la llama solo `exportar_clientes`): el cursor de referencia que ya no existe o es de otra organización pasa
   de `40001` a `PT412`. `lib/exportarClientes.ts` acepta `40001` y `PT412` con el mismo texto (`esCodigoDeConflicto`).
@@ -427,11 +427,13 @@ pronamespace = 'public'::regnamespace and prosrc ~* 'errcode\s*=\s*''(P0002|5500
 descartada: migrar también los auxiliares de `private` de otras áreas, porque cada uno alcanza varias RPC de familias distintas y conviene una
 ola propia que revise a sus llamadores):
 
-- **Las consume una Edge Function o Kestra por código**: invitaciones (`aceptar_invitacion`, `cancelar_invitacion`, `vincular_invitacion`,
-  `guardar_asignaciones_invitacion`), cuentas web de clientes (`vincular_cuenta_cliente`, `cuentas_web_de_cliente`), verificación de dominio de
-  la tienda (`preparar_verificacion_tienda`, `registrar_verificacion_dns`, `private.empresa_de_tienda_editable`), `iniciar_verificacion_restauracion`
-  y `private.datos_despacho_conexion` / `private.datos_despacho_conexion_oauth` (Kestra). Se verificó con `grep` en `supabase/functions`,
-  `kestra` y `workers`.
+- **Las lee un consumidor por código o por mensaje** (causa real de cada una; no migrarlas es lo conservador): `aceptar_invitacion` y el resto
+  de las invitaciones (`cancelar_invitacion`, `vincular_invitacion`, `guardar_asignaciones_invitacion`) las lee el frontend (por ejemplo
+  `definir-contrasena.tsx`) y las Edge Functions de invitación; las cuentas web de clientes (`vincular_cuenta_cliente`, `cuentas_web_de_cliente`)
+  las usa una Edge Function; el handler de `verificar-dominio-tienda` distingue por mensaje los `55000` de `preparar_verificacion_tienda` y
+  `registrar_verificacion_dns` (y `private.empresa_de_tienda_editable` las alimenta); `iniciar_verificacion_restauracion` y
+  `private.datos_despacho_conexion` / `private.datos_despacho_conexion_oauth` las llama Kestra por JDBC (un error solo hace fallar la tarea; ninguna
+  la ejecuta `authenticated`, `anon` ni `service_role`). Se verificó con `grep` en `supabase/functions`, `infra/kestra`, `workers` y `apps/web`.
 - **`55000` de bandera apagada** (listas de precios, promociones, actualización masiva de precios, newsletter, opiniones) y **de inconsistencia
   de datos** (`facturar_presupuesto`: figura como facturado y no se encuentra su factura).
 - **`40001` con hint `precios_cambiaron`** (`confirmar_comprobante` y `private.lineas_con_promocion_desactualizada`).

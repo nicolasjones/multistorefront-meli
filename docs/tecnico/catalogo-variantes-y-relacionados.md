@@ -68,12 +68,12 @@ erDiagram
 ## Contratos
 
 - `guardar_variantes_producto(p_producto, p_actualizado_en, p_variantes jsonb)`: reemplazo completo e idempotente, orden
-  = posición del arreglo, bloqueo optimista `40001`, `P0002`, `23505` (código o EAN repetido), `22023` (EAN-13, nombre
+  = posición del arreglo, conflicto de edición (bloqueo optimista), «no existe» (ver `docs/errores-negocio-postgrest.md`), `23505` (código o EAN repetido), `22023` (EAN-13, nombre
   vacío, variante ausente del arreglo, primera variante sobre producto con stock > 0), `42501`. Una fila con `stock`
   distinto exige además `edicion` en `stock` y registra un `ajuste` «Conteo de inventario» en el depósito por defecto.
   Stock máximo 2147483647. Evento `producto.variantes_editadas` solo ante cambio real.
 - **Stock y concurrencia:** la ficha manda `stock` solo de las variantes cuyo stock se editó, con el valor que se vio
-  (`stock_leido`); si el stock actual ya es otro, la RPC responde `40001` y hay que recargar la ficha (no pisa lo que otra
+  (`stock_leido`); si el stock actual ya es otro, la RPC responde un conflicto con `detail = 'stock'` y hay que recargar la ficha (no pisa lo que otra
   persona movió). Sin edición en Stock se rechaza cualquier valor de stock (`42501`), aunque coincida con el actual. La RPC
   toma los bloqueos en el mismo orden que `registrar_movimiento_stock` (primero `existencias`, después `productos`).
 - `guardar_relacionados(p_producto, p_relacionados uuid[])`: reemplazo idempotente; `22023`, `42501` y «no existe» (ver [errores de negocio](../errores-negocio-postgrest.md)); evento
@@ -147,7 +147,7 @@ producto sin stock; un usuario de solo lectura; una segunda organización.
 
 **Pasos (SQL/pgTAP):** `supabase/tests/database/catalogo_variantes_datos.test.sql`, `…_stock.test.sql`, `…_rpc.test.sql` y
 `catalogo_relacionados.test.sql` (unicidad cruzada, EAN-13, RLS, `anon`, suma de activas, libro con variante, idempotencia,
-`40001`, evento sin costo, cascada).
+conflicto de edición, evento sin costo, cascada).
 
 **Resultado esperado:** el stock de un producto con variantes es la suma de las activas; ningún código/EAN se repite en la
 organización; el orden de relacionados guardado se lee igual; dos organizaciones no se ven entre sí.
