@@ -15,27 +15,53 @@
 #   TEST_COMPROBANTE_BORRADOR_ID   id de una FACTURA EN BORRADOR de esa organización (el cobro se rechaza antes de escribir)
 #   TEST_FORMA_PAGO_ID             id de una forma de pago cualquiera (por defecto, un UUID al azar: el rechazo de estado llega antes)
 #
+# Secretos: la contraseña y el JWT NUNCA van en los argumentos de curl (se verían en `ps`): se pasan por `curl --config -` (stdin) y no se
+# imprimen jamás. El JSON de login se arma con escape propio de `\` y `"` (sin printf crudo).
+#
 # Código de salida: 0 si todo lo verificado respondió lo esperado; 1 si algún caso falló; 2 si faltan variables o no hubo JWT.
-set -u
-: "${SUPABASE_URL:?falta SUPABASE_URL}" "${SUPABASE_ANON_KEY:?falta SUPABASE_ANON_KEY}"
-: "${TEST_USER_EMAIL:?falta TEST_USER_EMAIL}" "${TEST_USER_PASSWORD:?falta TEST_USER_PASSWORD}"
+# Se usa `set -u -o pipefail` y NO `set -e` a propósito: un caso que falla no debe cortar la corrida, porque hay que contar y mostrar todos.
+set -u -o pipefail
+
+for v in SUPABASE_URL SUPABASE_ANON_KEY TEST_USER_EMAIL TEST_USER_PASSWORD; do
+  if [ -z "${!v:-}" ]; then echo "Falta la variable obligatoria $v." >&2; exit 2; fi
+done
 URL="${SUPABASE_URL%/}"
 
 uuid() { cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen; }
+# Escape para un valor entre comillas dobles (JSON y archivo de configuración de curl): primero `\`, luego `"`.
+esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
 
-# El JWT se pide por contraseña; nunca se imprime.
-TOKEN="$(curl -sS -X POST "$URL/auth/v1/token?grant_type=password" \
-  -H "apikey: $SUPABASE_ANON_KEY" -H 'Content-Type: application/json' \
-  --data "$(printf '{"email":"%s","password":"%s"}' "$TEST_USER_EMAIL" "$TEST_USER_PASSWORD")" \
-  | sed -n 's/.*"access_token":"\([^"]*\)".*/\1/p')"
-if [ -z "$TOKEN" ]; then echo "No se pudo obtener el JWT del usuario de prueba." >&2; exit 2; fi
+# curl con la configuración por stdin. Uso: pedir <método> <url> <cuerpo-json> [<bearer>]; imprime «cuerpo\nestado».
+pedir() {
+  local url="$1" cuerpo="$2" bearer="${3:-}"
+  {
+    printf 'url = "%s"\n' "$(esc "$url")"
+    printf 'request = "POST"\n'
+    printf 'silent\nshow-error\n'
+    printf 'write-out = "\\n%%{http_code}"\n'
+    printf 'header = "apikey: %s"\n' "$(esc "$SUPABASE_ANON_KEY")"
+    printf 'header = "Content-Type: application/json"\n'
+    [ -n "$bearer" ] && printf 'header = "Authorization: Bearer %s"\n' "$(esc "$bearer")"
+    printf 'data = "%s"\n' "$(esc "$cuerpo")"
+  } | curl --config -
+}
+
+LOGIN="$(printf '{"email":"%s","password":"%s"}' "$(esc "$TEST_USER_EMAIL")" "$(esc "$TEST_USER_PASSWORD")")"
+SALIDA="$(pedir "$URL/auth/v1/token?grant_type=password" "$LOGIN")"
+HTTP_LOGIN="${SALIDA##*$'\n'}"
+if command -v jq >/dev/null 2>&1; then
+  TOKEN="$(printf '%s' "${SALIDA%$'\n'*}" | jq -r '.access_token // empty' 2>/dev/null)"
+else
+  TOKEN="$(printf '%s' "${SALIDA%$'\n'*}" | sed -n 's/.*"access_token" *: *"\([^"]*\)".*/\1/p')"
+fi
+unset LOGIN SALIDA TEST_USER_PASSWORD
+if [ -z "$TOKEN" ]; then echo "No se pudo obtener el JWT del usuario de prueba (HTTP $HTTP_LOGIN)." >&2; exit 2; fi
 
 FALLOS=0; OK=0; OMITIDOS=0
 # caso <nombre> <función> <cuerpo JSON> <estado HTTP esperado> <code esperado>
 caso() {
   local nombre="$1" fn="$2" cuerpo="$3" estado="$4" codigo="$5" salida http resp
-  salida="$(curl -sS -o /dev/stdout -w '\n%{http_code}' -X POST "$URL/rest/v1/rpc/$fn" \
-    -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' --data "$cuerpo")"
+  salida="$(pedir "$URL/rest/v1/rpc/$fn" "$cuerpo" "$TOKEN")"
   http="${salida##*$'\n'}"; resp="${salida%$'\n'*}"
   if [ "$http" = "$estado" ] && printf '%s' "$resp" | grep -Eq "\"code\" *: *\"$codigo\"" && printf '%s' "$resp" | grep -Eq '"message" *: *"[^"]'; then
     echo "OK       $nombre: HTTP $http, code $codigo, message presente"; OK=$((OK+1))
@@ -55,7 +81,7 @@ caso 'PT412 exportar_clientes (cursor inexistente)' exportar_clientes "{\"p_desp
 # PT409 -> 409: cobro sobre una factura en borrador (la base rechaza antes de escribir).
 if [ -n "${TEST_COMPROBANTE_BORRADOR_ID:-}" ]; then
   caso 'PT409 registrar_cobro (factura en borrador)' registrar_cobro \
-    "{\"p_comprobante_id\":\"$TEST_COMPROBANTE_BORRADOR_ID\",\"p_importe\":1,\"p_forma_pago_id\":\"${TEST_FORMA_PAGO_ID:-$(uuid)}\"}" 409 PT409
+    "{\"p_comprobante_id\":\"$(esc "$TEST_COMPROBANTE_BORRADOR_ID")\",\"p_importe\":1,\"p_forma_pago_id\":\"$(esc "${TEST_FORMA_PAGO_ID:-$(uuid)}")\"}" 409 PT409
 else
   echo "OMITIDO  PT409 registrar_cobro: falta TEST_COMPROBANTE_BORRADOR_ID (id de una factura en borrador de prueba)"; OMITIDOS=$((OMITIDOS+1))
 fi

@@ -30,6 +30,7 @@ sources:
   - supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql
   - supabase/migrations/20270604000000_cierre_serie_errcodes_responden_4xx.sql
   - supabase/verificacion/postgrest_errcodes.sh
+  - scripts/postgrest-errcodes.test.mjs
   - supabase/functions/invitar-miembro/handler.ts
   - supabase/functions/invitar-cliente/handler.ts
   - supabase/functions/verificar-dominio-tienda/handler.ts
@@ -487,6 +488,11 @@ Cada consumidor acepta el código viejo y el nuevo, porque la migración y el de
 - **Kestra y workers**: sin cambios; no leen estos códigos (verificado con `grep` en `infra/kestra`, `workers` y `supabase/functions`).
 - **SQL**: ningún auxiliar migrado lo atrapa otra función por código (solo hay `exception when sqlstate 'P0001'` y `exception when others`).
 
+**Un cambio de lógica (revisión de seguridad):** `proveedores_efectivos_de_cliente` y `elegir_proveedor_capacidad_cliente` buscaban el cliente sin
+filtrar por organización, así que uno ajeno respondía un error distinto al de uno inexistente (se podía saber que existía). Ahora buscan solo
+dentro de lo que la sesión puede ver y ambos casos responden el mismo código y el mismo mensaje; el `NO_AUTORIZADO` queda solo para un miembro
+que no administra su propia organización (el cliente es suyo: no hay nada que ocultar). Sin consumidores en el repositorio.
+
 `PT409` queda con la causa de siempre en cada función (estado que no admite la acción) y `PT412` con el hint `precios_cambiaron` (y su `detail`
 `lista_precios` o `promocion_no_menor_al_normal`) como único rasgo que lo distingue del conflicto de edición común.
 
@@ -547,7 +553,9 @@ bash supabase/verificacion/postgrest_errcodes.sh
 Casos: 404 con `PT404` (`obtener_reparacion`, `cuentas_web_de_cliente` y `cancelar_invitacion` con un UUID inexistente), 412 con `PT412`
 (`exportar_clientes` con un cursor inexistente) y 409 con `PT409` (`registrar_cobro` sobre una factura en borrador; sin
 `TEST_COMPROBANTE_BORRADOR_ID` el caso se informa como omitido). Para cada uno exige el estado HTTP, el `code` y un `message` en el cuerpo. Termina
-con código 0 si todo lo verificado respondió lo esperado, 1 si algún caso falló y 2 si faltan variables o no se obtuvo el JWT. Si un código no
+con código 0 si todo lo verificado respondió lo esperado, 1 si algún caso falló y 2 si faltan variables o no se obtuvo el JWT. La contraseña y el
+JWT viajan por stdin (`curl --config -`), nunca en los argumentos, y no se imprimen; el script se prueba contra un PostgREST simulado
+(`scripts/postgrest-errcodes.test.mjs`). Si un código no
 llegara con el estado esperado, la serie entera deja de ser 4xx y hay que revisar la versión de PostgREST antes de seguir migrando.
 
 ## Funciones nuevas del lote 93: nacen con `PT404`, `PT409` y `PT412`

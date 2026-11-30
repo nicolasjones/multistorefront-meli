@@ -7,8 +7,10 @@
 --     private.revertir_venta_comprobante, private.devolver_stock_nota_credito, private.aplicar_conciliacion,
 --     private.empresa_de_tienda_editable, public.aceptar_invitacion, public.cancelar_invitacion, public.vincular_invitacion,
 --     public.guardar_asignaciones_invitacion, public.vincular_cuenta_cliente, public.cuentas_web_de_cliente,
---     public.proveedores_efectivos_de_cliente, public.elegir_proveedor_capacidad_cliente (sigue con el prefijo `CLIENTE_DESCONOCIDO:` en el
---     mensaje), publico.crear_consulta_publica y publico.registrar_interes_whatsapp (las ejecuta solo `service_role`; el mensaje no cambia, así
+--     public.proveedores_efectivos_de_cliente, public.elegir_proveedor_capacidad_cliente (siguen con el prefijo `CLIENTE_DESCONOCIDO:` en el
+--     mensaje; además buscan el cliente solo dentro de lo que la sesión puede ver: uno de otra organización y uno inexistente responden el
+--     mismo PT404 y el mismo mensaje, y el `NO_AUTORIZADO` que distinguía al ajeno solo queda para un miembro no administrador de su propia
+--     organización; es el único cambio de lógica de esta migración, sin consumidores en el repositorio), publico.crear_consulta_publica y publico.registrar_interes_whatsapp (las ejecuta solo `service_role`; el mensaje no cambia, así
 --     que no revelan qué hosts existen);
 --   * `55000` a `PT409` (HTTP 409): private.registrar_cobro_interno, private.marcar_estado_cobro_comprobante, private.aplicar_conciliacion
 --     (el comprobante o el pago no admiten la acción), public.preparar_verificacion_tienda (`demasiado_pronto`) y
@@ -34,7 +36,7 @@
 -- `crear_consulta_pedido`, `entregar_a_bandeja`: el error se atrapa dentro de la función pública con `exception when others` y nunca llega a
 -- PostgREST).
 --
--- Cada función parte de su definición VIGENTE (la última migración que la define) y solo cambia el errcode (y, donde el comentario nombraba
+-- Cada función parte de su definición VIGENTE (la última migración que la define) y solo cambia el errcode (salvo la búsqueda del cliente de las dos de proveedores por capacidad, descripta arriba) (y, donde el comentario nombraba
 -- el código viejo, el comentario); firma, `security definer`, `search_path`, volatilidad y grants no cambian (`create or replace` conserva
 -- privilegios; no hay drop, grant ni revoke).
 --
@@ -1358,14 +1360,12 @@ AS $function$
 declare
   v_organizacion_id uuid;
 begin
-  select c.organizacion_id into v_organizacion_id from dominio.clientes c where c.id = p_cliente_id;
+  -- Solo se ve el cliente de la organización de la sesión: uno ajeno y uno inexistente responden exactamente lo mismo (PT404, sin oráculo).
+  select c.organizacion_id into v_organizacion_id from dominio.clientes c
+   where c.id = p_cliente_id and c.organizacion_id = (select private.organizacion_id());
 
   if v_organizacion_id is null then
     raise exception 'CLIENTE_DESCONOCIDO: % no existe', p_cliente_id using errcode = 'PT404';
-  end if;
-
-  if v_organizacion_id <> (select private.organizacion_id()) then
-    raise exception 'NO_AUTORIZADO: el cliente no pertenece a su organización' using errcode = 'P0001';
   end if;
 
   return query
@@ -1402,7 +1402,11 @@ declare
   v_catalogo public.capacidades_proveedores;
   v_anterior text;
 begin
-  select c.organizacion_id into v_organizacion_id from dominio.clientes c where c.id = p_cliente_id;
+  -- Solo se ve el cliente de la organización de la sesión o de una que la persona administra (o toda, si es superadmin): uno ajeno y uno
+  -- inexistente responden exactamente lo mismo (PT404, sin oráculo). Un miembro no administrador de su propia organización sigue con NO_AUTORIZADO.
+  select c.organizacion_id into v_organizacion_id from dominio.clientes c
+   where c.id = p_cliente_id
+     and (c.organizacion_id = (select private.organizacion_id()) or (select private.es_administrador_de(c.organizacion_id)));
 
   if v_organizacion_id is null then
     raise exception 'CLIENTE_DESCONOCIDO: % no existe', p_cliente_id using errcode = 'PT404';

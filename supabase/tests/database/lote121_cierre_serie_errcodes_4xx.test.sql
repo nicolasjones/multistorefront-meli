@@ -13,7 +13,7 @@
 -- ============================================================================
 begin;
 
-select plan(48);
+select plan(55);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -190,10 +190,31 @@ select is(pg_temp.captura($$select public.cancelar_invitacion((select id from pu
 -- ============================================================================
 -- Proveedores por capacidad de un cliente: PT404 conservando el prefijo CLIENTE_DESCONOCIDO del mensaje
 -- ============================================================================
+-- Un cliente de otra organización y uno inexistente responden exactamente lo mismo (código y mensaje: no hay oráculo entre organizaciones).
 select is((select pg_temp.captura($$select * from public.proveedores_efectivos_de_cliente('99999999-9999-9999-9999-999999999999')$$)),
   'PT404|CLIENTE_DESCONOCIDO: 99999999-9999-9999-9999-999999999999 no existe', 'proveedores_efectivos_de_cliente: un cliente inexistente responde PT404 con el prefijo CLIENTE_DESCONOCIDO');
-select is((select split_part(pg_temp.captura($$select public.elegir_proveedor_capacidad_cliente('99999999-9999-9999-9999-999999999999', 'x', 'y', false)$$), '|', 1)),
-  'PT404', 'elegir_proveedor_capacidad_cliente: un cliente inexistente responde PT404 (o rechaza antes por otra causa propia)');
+select is((select pg_temp.captura($$select * from public.proveedores_efectivos_de_cliente('c2000000-0000-0000-0000-000000000001')$$)),
+  'PT404|CLIENTE_DESCONOCIDO: c2000000-0000-0000-0000-000000000001 no existe', 'proveedores_efectivos_de_cliente: un cliente de otra organización responde lo mismo (PT404, mismo mensaje)');
+select is((select pg_temp.captura($$select * from public.proveedores_efectivos_de_cliente('c1000000-0000-0000-0000-000000000001')$$)),
+  'sin error', 'proveedores_efectivos_de_cliente: un cliente propio sigue funcionando');
+select is((select pg_temp.captura($$select public.elegir_proveedor_capacidad_cliente('99999999-9999-9999-9999-999999999999', 'x', 'y', false)$$)),
+  'PT404|CLIENTE_DESCONOCIDO: 99999999-9999-9999-9999-999999999999 no existe', 'elegir_proveedor_capacidad_cliente: un cliente inexistente responde PT404 con el mensaje exacto');
+select is((select pg_temp.captura($$select public.elegir_proveedor_capacidad_cliente('c2000000-0000-0000-0000-000000000001', 'x', 'y', false)$$)),
+  'PT404|CLIENTE_DESCONOCIDO: c2000000-0000-0000-0000-000000000001 no existe', 'elegir_proveedor_capacidad_cliente: un cliente de otra organización responde lo mismo (PT404, mismo mensaje)');
+select throws_ok($$select public.elegir_proveedor_capacidad_cliente('c2000000-0000-0000-0000-000000000001', 'x', 'y', false)$$,
+  'PT404', 'CLIENTE_DESCONOCIDO: c2000000-0000-0000-0000-000000000001 no existe', 'y sin detail ni hint distintos (mismo código y texto que el inexistente)');
+select is((select pg_temp.captura($$select public.elegir_proveedor_capacidad_cliente('c1000000-0000-0000-0000-000000000001', 'x', 'y', false)$$)),
+  'P0001|PROVEEDOR_INEXISTENTE: y no es un proveedor activo de x', 'un cliente propio pasa la búsqueda y falla después por su causa propia (PROVEEDOR_INEXISTENTE)');
+-- Un miembro que no administra su organización sigue con NO_AUTORIZADO (el cliente es de su organización: no hay nada que ocultar).
+reset role;
+insert into auth.users (id, email) values ('d1000000-0000-0000-0000-000000000009', 'miembro-uno@example.com');
+insert into usuarios_organizacion (user_id, organizacion_id, rol_id, estado) values
+  ('d1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'miembro', 'activo');
+select pg_temp.como('d1000000-0000-0000-0000-000000000009');
+select is((select pg_temp.captura($$select public.elegir_proveedor_capacidad_cliente('c1000000-0000-0000-0000-000000000001', 'x', 'y', false)$$)),
+  'P0001|NO_AUTORIZADO: se requiere ser administrador de la organización', 'un miembro no administrador de su propia organización sigue con NO_AUTORIZADO');
+select is((select pg_temp.captura($$select public.elegir_proveedor_capacidad_cliente('c2000000-0000-0000-0000-000000000001', 'x', 'y', false)$$)),
+  'PT404|CLIENTE_DESCONOCIDO: c2000000-0000-0000-0000-000000000001 no existe', 'y para un cliente ajeno ese miembro recibe PT404 (no aprende que existe)');
 
 -- ============================================================================
 -- Confirmación: el hint precios_cambiaron viaja con PT412 (el contrato del hint no cambia)
