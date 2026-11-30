@@ -66,7 +66,7 @@ Algunas pantallas son solo del Administrador aunque otro rol tenga acceso a la s
 
 Dentro de una pantalla, algunas acciones se habilitan por separado. En **Roles y permisos → Acciones sensibles** podés ajustar cuatro: **Eliminar**, **Exportar**, **Ver costos** y **Ver comisiones**. Elegí la acción arriba y la tabla muestra, sección por sección, qué roles la tienen tildada (**Ver comisiones** solo existe en Servicio técnico, y se edita aparte de Ver costos).
 
-![Sección Acciones sensibles con las acciones Eliminar, Exportar y Ver costos, y la tabla de casillas por sección y por rol](img/usuarios-y-roles/06-acciones-sensibles.png)
+![Sección Acciones sensibles con las acciones Eliminar, Exportar, Ver costos y Ver comisiones, y la tabla de casillas por sección y por rol](img/usuarios-y-roles/06-acciones-sensibles.png)
 
 *Acciones sensibles: con Exportar elegido se ven los roles que pueden exportar en cada sección.*
 

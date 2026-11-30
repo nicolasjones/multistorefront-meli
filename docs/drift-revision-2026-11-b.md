@@ -14,9 +14,9 @@ Criterio de veredicto:
 - **sigue vigente**: el cambio de las fuentes no altera nada de lo que la página afirma (renombres de código de error, formateo de importes, casillas de `tasks.md`, logs, tests, refactors internos).
 - **corregida**: la página decía algo que ya no es cierto o le faltaba algo que el código ya hace; se corrigió contra el código y las migraciones vigentes. En docs técnicas se retiraron los códigos de error por función y se remite a `docs/errores-negocio-postgrest.md`.
 
-Resumen: 101 páginas revisadas (47 corregidas, 54 siguen vigentes).
+Resumen: 102 páginas revisadas (48 corregidas, 54 siguen vigentes).
 
-Tres páginas del manual que no figuraban en el listado de drift se corrigieron por lo hallado al revisar: `docs/producto/ingreso-de-mercaderia.md`, `docs/producto/ventas-despacho-y-faltantes.md` y `docs/producto/ventas-listado-estados-y-anulacion.md` (la entrada del menú de Ventas pasó de «Faltantes» a «Faltantes de despacho»).
+Cuatro páginas del manual que no figuraban en el listado de drift se corrigieron por lo hallado al revisar: `docs/producto/ingreso-de-mercaderia.md`, `docs/producto/ventas-despacho-y-faltantes.md` y `docs/producto/ventas-listado-estados-y-anulacion.md` (la entrada del menú de Ventas pasó de «Faltantes» a «Faltantes de despacho»), y `docs/producto/opiniones.md` (la tienda pública ya muestra y recibe opiniones, tras la bandera).
 
 ## Registro
 
@@ -40,6 +40,7 @@ Tres páginas del manual que no figuraban en el listado de drift se corrigieron 
 | `docs/producto/migracion-inicial-de-datos.md` | corregida | entidades/clientes.ts suma la columna opcional acepta_correo; la lista de columnas de Clientes no la tenía; agregada |
 | `docs/producto/newsletter.md` | corregida | DialogoNuevaCampana prepara copias de imágenes (prepararImagenesNewsletter) al enviar; no estaba descrito; agregado |
 | `docs/producto/notificaciones.md` | sigue vigente | CampanitaNotificaciones solo cambia el parámetro interno de «Marcar todas» (p_todas); lo visible por la persona no cambió |
+| `docs/producto/opiniones.md` | corregida | (fuera del drift, pedido por la revisión) la ficha monta OpinionesProducto, existen FormularioOpinion y «Mis opiniones» y las migraciones 20270419000000/100: la frase «todavía no se ven en la tienda pública» era falsa; la bandera tienda_opiniones sigue apagada por defecto |
 | `docs/producto/precios-e-iva.md` | corregida | listas-de-precios.tsx suma ListasPorTipoCliente y las listas ya cambian el precio de venta (ver listas-de-precios.md); la guía decía que solo se guardaban/asignaban y que no había listas mayoristas; reescrito |
 | `docs/producto/precios-masivos.md` | sigue vigente | precios-masivos.tsx solo cambia el formateo del importe (formatearNumeroImporte, dos decimales); sin cambio de comportamiento |
 | `docs/producto/ranking-avanzado-de-clientes.md` | sigue vigente | el único cambio de la fuente (Clientes.dc.html, prototipo) agrega «Marcar aceptación» en el listado de Clientes: no toca el ranking |
@@ -50,7 +51,7 @@ Tres páginas del manual que no figuraban en el listado de drift se corrigieron 
 | `docs/producto/service-seguimiento-y-reportes.md` | sigue vigente | los cambios de reparacion.tsx (casilla de aviso, comisión, remontado por :id) no tocan el enlace público ni los reportes; el botón «Enlace de seguimiento» sigue solo con edición |
 | `docs/producto/sistema-de-diseno.md` | corregida | temaPanel.ts exporta temaPanelOscuro (modo oscuro del tablero de Inicio); la guía decía «modo oscuro: no incluido»; ajustado |
 | `docs/producto/tienda-seo-legal-y-estados.md` | sigue vigente | cambios solo de rendimiento (precarga del chunk de ruta) y de registro de errores en tienda-seo; sin efecto visible descrito en la guía |
-| `docs/producto/usuarios-y-roles.md` | corregida | roles/list.tsx suma la acción «Ver comisiones» (solo Servicio técnico; migración 20270515000000: Administración y Administrador); la guía hablaba de tres acciones sensibles; actualizado (la captura 06 sigue mostrando tres, no regenerable sin entorno) |
+| `docs/producto/usuarios-y-roles.md` | corregida | roles/list.tsx suma la acción «Ver comisiones» (solo Servicio técnico; migración 20270515000000: Administración y Administrador); cuerpo y texto alternativo de la captura actualizados a cuatro acciones; la imagen 06-acciones-sensibles.png sigue mostrando tres y debe regenerarse |
 | `docs/producto/ventas-catalogos.md` | sigue vigente | refactor de tipos en configuracion/ (tipos.ts) y corrección interna de día local en Transportes; sin cambio de pantalla descrito |
 | `docs/producto/ventas-comprobantes.md` | sigue vigente | comprobante.tsx/presupuestos.tsx agregan Facturar, vínculo presupuesto<->factura y Revertir cobro: la guía ya describe Facturar, Convertido, «nació del presupuesto» y Ver factura (y cobros-y-conciliacion la reversión) |
 | `docs/producto/ventas-despacho-y-faltantes.md` | corregida | (fuera del drift) mismo renombre del menú a «Faltantes de despacho» (4 menciones) |
@@ -90,7 +91,7 @@ Tres páginas del manual que no figuraban en el listado de drift se corrigieron 
 | `docs/stock-traslados.md` | sigue vigente | la única fuente cambiada es tasks.md de la spec (casillas [x] y evidencias); sin cambio de código ni contrato |
 | `docs/system-design/README.md` | sigue vigente | el mapa de documentos y las decisiones de diseño coinciden con los archivos de docs/system-design y con el código (RLS, comprobantes internos, historial solo lectura); la fuente (specs, 610 archivos) solo suma specs nuevas y tasks.md |
 | `docs/system-design/permisos.md` | sigue vigente | el único cambio es en docs/tecnico/permisos-por-empresa.md (error PT404 y evento de empresa activa fuera de Actividad); el modelo de roles por tienda y su enforcement no cambió |
-| `docs/system-design/roadmap.md` | corregida | la sección Etapa 2 listaba como futuro lo ya construido (pages/rentabilidad, gastos, opiniones, roles, ventas-motos; newsletter apagado): reescrita como tabla de estado; Mercado Libre sigue pendiente (sin integración en apps/web) |
+| `docs/system-design/roadmap.md` | corregida | la sección Etapa 2 listaba como futuro lo ya construido (pages/rentabilidad, gastos, roles, ventas-motos; newsletter y opiniones construidos pero apagados por bandera, opiniones con lectura en la ficha y formulario del cliente); Mercado Libre sigue pendiente: lo único existente es la columna «Mercado Libre» «Sin configurar» de pages/empresas/list.tsx |
 | `docs/system-design/stock.md` | sigue vigente | la única fuente cambiada es tasks.md de la spec (casillas [x] y evidencias); el diseño descrito no cambia |
 | `docs/tecnico/notificaciones-ayuda-y-exportacion-total.md` | corregida | exportar-organizacion.yml (2 órdenes, un intento de 55 min) y MODO=vencimiento con flow diario exportar-organizacion-vencimiento: la página decía que el vencimiento solo corría al exportar; destinos del menú; se retiraron los códigos de error por función |
 | `docs/tecnico/onboarding.md` | corregida | cobertura-e2e.mjs/armar-video-evidencia.mjs: el manifiesto suma items_sin_descripcion e historias_ambiguas y los videos sin criterios se marcan; comandos citados existen; agregado el párrafo |
@@ -127,5 +128,7 @@ Tres páginas del manual que no figuraban en el listado de drift se corrigieron 
 ## Hallazgos fuera del alcance de este lote
 
 - `docs/system-design/modo-oscuro.md` (primera mitad, lote 118) dice que el modo oscuro queda por implementar en la app real; hoy existe para el tablero de Inicio (`ModoOscuroInicio`).
-- La captura `docs/producto/img/usuarios-y-roles/06-acciones-sensibles.png` muestra tres acciones sensibles y ahora son cuatro (Ver comisiones): hay que regenerarla con `pnpm docs:capturas` contra una app levantada.
+- La captura `docs/producto/img/usuarios-y-roles/06-acciones-sensibles.png` muestra tres acciones sensibles y ahora son cuatro (Ver comisiones): hay que regenerarla con `pnpm docs:capturas` contra una app levantada con datos demo (comando para Nicolás; el texto alternativo y el cuerpo ya dicen cuatro).
+- Códigos de error: se revisaron las páginas completas tocadas (`seguridad-inicio-tablero`, `tecnico/perfil-y-permisos`, `tecnico/stock-carga-exportacion-y-avisos`, `stock-faltantes`, `ventas-impresion`, `producto/service-cobro-y-avisos`) contra la última migración de cada función. Los códigos que quedan (`42501`, `22023`, `23514` y el `P0002` de `private.empresa_de_cotizacion`) corresponden a funciones no migradas a la convención PT4xx (el único código viejo, `P0002`, sigue vigente en su última migración, 20270213100004), por lo que se dejaron.
+- Mecanismo de «revisada»: el lote 118 marca cada página con `revisada: 2026-11-29` en el frontmatter; este lote no agrega ese campo. Decisión tomada (delegada): el hash de `docs/manifest.json` (regenerado solo página por página, con `sourceAt` conservado o recalculado) más este registro dejan la misma constancia verificable que el campo, sin tocar el frontmatter de 100 páginas; ambos mecanismos son equivalentes. Alternativa descartada: agregar el campo.
 - Las demás páginas de `docs/producto/` (hasta 73) no figuran en el listado de drift: sus fuentes no cambiaron desde su hash, por lo que su contenido se mantiene verificado por el control; se revisaron solo por búsqueda dirigida de etiquetas de menú y funciones renombradas.
