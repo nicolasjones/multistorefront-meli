@@ -407,14 +407,14 @@
     },
     "docs/auditoria-tracker-vs-repo-2026-11.md": {
       "title": "Auditoría del tracker contra el repo (noviembre 2026)",
-      "pageHash": "5cdd52a8a049942cf1df65e3ad0badce9ebfa5dccff0cce4fede2aa22a040187",
+      "pageHash": "94da22906eb47c8059122fe8c9d70a9ecb03783e2adedf0dce474094b8ac7f07",
       "sourceHash": "90b3cfd440f493d6fa15a182fc591b8233a88fc07316b7daf86c942419299da4",
-      "sourceAt": "63b64ca00",
+      "sourceAt": "f7eb9fcc7",
       "sources": [
         "scripts/verificar-tracker-vs-repo.mjs"
       ],
       "owner": "plataforma",
-      "commit": "63b64ca00"
+      "commit": "f7eb9fcc7"
     },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
