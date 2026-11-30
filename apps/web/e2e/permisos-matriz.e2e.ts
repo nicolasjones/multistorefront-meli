@@ -5,8 +5,7 @@ import { clic, rotulo } from './visible'
 import { altaUsuario, borrar, borrarUsuario, CONTRASENA_E2E, rest, serviceKey, url } from './soporte/fixtures'
 
 // Matriz de permisos (F-ROL-02, MSF-125 T043b; MSF-665): el Administrador cambia el nivel de una sección para un rol, guarda y el
-// cambio se refleja en la matriz al recargar y en el acceso real de una persona con ese rol (SC-004). El Operador ve la matriz en
-// modo lectura (sin botón de guardar y con las celdas deshabilitadas) y la columna del Administrador no se edita. La sección que se
+// cambio se refleja en la matriz al recargar y en el acceso real de una persona con ese rol (SC-004). El Operador no accede a la matriz ni puede editarla y la columna del Administrador no se edita. La sección que se
 // toca es Empresas para el rol Operador: por defecto el Operador no puede editarla y ve «No tenés acceso a esta sección»; con
 // Edición entra a la lista. Requiere el stack local y la web servida; siembra con la API admin desde Node. Sin SUPABASE_URL /
 // SUPABASE_SERVICE_ROLE_KEY se omite: ver docs/e2e-app.md.
@@ -51,11 +50,11 @@ test.describe('Matriz de permisos · editar y guardar (F-ROL-02)', () => {
       await operador.goto('/empresas')
       await expect(operador.getByText('No tenés acceso a esta sección')).toBeVisible()
 
-      await rotulo(operador, 'El Operador ve la matriz en modo lectura')
+      await rotulo(operador, 'El Operador no puede editar la matriz: la sección Roles y permisos le está vedada')
       await operador.goto('/roles')
-      await expect(operador.getByText('Solo un Administrador puede editar los permisos.')).toBeVisible()
-      await expect(celda(operador, 'Operador')).toBeDisabled()
+      await expect(operador.getByRole('heading', { name: 'Roles y permisos' })).toHaveCount(0)
       await expect(operador.getByRole('button', { name: 'Guardar cambios' })).toHaveCount(0)
+      await expect(operador.getByRole('button', { name: /^Empresas, Operador:/ })).toHaveCount(0)
 
       const ctxAdmin = await browser.newContext()
       contextos.push(ctxAdmin)
