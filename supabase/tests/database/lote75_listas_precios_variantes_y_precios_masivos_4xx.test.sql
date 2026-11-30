@@ -99,7 +99,7 @@ select throws_ok($$select public.guardar_variantes_producto('a1000000-0000-0000-
 select throws_ok($$select public.mover_productos_categoria(array['a1000000-0000-0000-0000-000000000001']::uuid[], gen_random_uuid())$$,
   'PT404', 'La categoría no existe', 'mover_productos_categoria: una categoría inexistente responde 404');
 select throws_ok($$select public.mover_productos_categoria(array[gen_random_uuid()]::uuid[], 'c1100000-0000-0000-0000-000000000001')$$,
-  'P0002', 'Alguno de los productos no existe o no pertenece a tu organización', 'mover_productos_categoria: un producto inexistente sigue con P0002 (auxiliar de private)');
+  'PT404', 'Alguno de los productos no existe o no pertenece a tu organización', 'mover_productos_categoria: un producto inexistente responde PT404 (auxiliar de private)');
 select throws_ok($$select public.previsualizar_cotizacion()$$,
   'PT404', 'sin_cotizacion_pendiente', 'previsualizar_cotizacion: sin cotización pendiente responde 404');
 
