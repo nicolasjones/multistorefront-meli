@@ -407,14 +407,14 @@
     },
     "docs/auditoria-tracker-vs-repo-2026-11.md": {
       "title": "Auditoría del tracker contra el repo (noviembre 2026)",
-      "pageHash": "7661b46842fef617a58bec71877c571f2f4db328ce11d050db04675f058bb618",
-      "sourceHash": "7af55ed1efbbc823e78441d6994e91fbaa3c2c6b15a9bc401f0fc4105a599ef5",
-      "sourceAt": "676ba097e",
+      "pageHash": "546b64a72bb1c16fe324ff69db1a3bb8e344bd45917aa94e2be636ffb50d39e5",
+      "sourceHash": "27f61650790970c10c3e0749d2479fa23e60da19050676711c2d95766faed6fb",
+      "sourceAt": "002367610",
       "sources": [
         "scripts/verificar-tracker-vs-repo.mjs"
       ],
       "owner": "plataforma",
-      "commit": "676ba097e"
+      "commit": "002367610"
     },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
@@ -733,9 +733,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "04b052d5656b1cb1dcbadece7bd3a5d38ae85ae5fa26166e79f18299e262956a",
-      "sourceHash": "0731d7d8b1b941f4ad4838d4751d30f6d68e5432aec5ced0e0d7b6155e7ef8c8",
-      "sourceAt": "676ba097e",
+      "pageHash": "62e3d0557e005283ed0e4f58be453dcaafea2f575d2a7d1627ac5bd2907346db",
+      "sourceHash": "3dbef53530ebfa9a59e5f952f765aa29d2e19f22504c1a80cba5b3eedadcceed",
+      "sourceAt": "f7eb9fcc7",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -752,7 +752,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "676ba097e"
+      "commit": "f7eb9fcc7"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
