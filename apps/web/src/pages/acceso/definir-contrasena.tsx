@@ -4,6 +4,7 @@ import { Navigate, useNavigate } from 'react-router'
 import { closeOtherSessions, supabaseClient, type PasswordFlowOrigin } from '../../lib/supabase'
 import { passwordPolicyDescription, passwordRules, validatePassword } from '../../lib/passwordPolicy'
 import { nombreDeRol } from '../../lib/rolesUsuarios'
+import { esCodigoDeNoEncontrado } from '../../lib/mensajeErrorBase'
 import { MarcoAcceso } from '../../components/pagina/MarcoAcceso'
 import { SOLO_LECTORES } from '../../components/base/solo-lectores'
 
@@ -84,15 +85,15 @@ export function DefinirContrasenaPage() {
     // Crea la membresía con el rol invitado; rechaza invitaciones vencidas o canceladas. Es idempotente:
     // si el guardado de la contraseña falla, el reintento vuelve a pasar por aquí sin error. También se
     // intenta con el enlace de recuperación («Solicitar otro enlace» cuando venció el de la invitación):
-    // ahí no tener invitación (P0002), que esté vencida (P0001) o ya ser miembro (23505) es lo normal
+    // ahí no tener invitación (`PT404`, antes `P0002`), que esté vencida (P0001) o ya ser miembro (23505) es lo normal
     // de una recuperación común y no bloquea el cambio de contraseña.
     const { error: acceptError } = await supabaseClient.rpc('aceptar_invitacion')
     const sinInvitacionEnRecuperacion = source === 'recuperacion'
-      && (acceptError?.code === 'P0001' || acceptError?.code === 'P0002' || acceptError?.code === '23505')
+      && (acceptError?.code === 'P0001' || esCodigoDeNoEncontrado(acceptError?.code) || acceptError?.code === '23505')
     if (acceptError && !sinInvitacionEnRecuperacion) {
       setError(acceptError.code === 'P0001'
         ? 'La invitación venció. Pedile a un Administrador que te envíe una nueva.'
-        : acceptError.code === 'P0002'
+        : esCodigoDeNoEncontrado(acceptError.code)
           ? 'La invitación fue cancelada o ya no existe. Pedile a un Administrador que te invite de nuevo.'
           : 'No pudimos aceptar la invitación. Intentá nuevamente.')
       setLoading(false)

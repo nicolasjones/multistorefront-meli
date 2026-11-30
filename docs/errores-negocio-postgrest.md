@@ -28,6 +28,14 @@ sources:
   - supabase/migrations/20270507500000_migracion_organizaciones_y_otras_responden_4xx.sql
   - supabase/migrations/20270518000000_service_avisos_enlaces_newsletter_y_entregas_responden_4xx.sql
   - supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql
+  - supabase/migrations/20270604000000_cierre_serie_errcodes_responden_4xx.sql
+  - supabase/verificacion/postgrest_errcodes.sh
+  - supabase/functions/invitar-miembro/handler.ts
+  - supabase/functions/invitar-cliente/handler.ts
+  - supabase/functions/verificar-dominio-tienda/handler.ts
+  - apps/web/src/lib/ventasConfirmacion.ts
+  - apps/web/src/lib/ventas/pagos.ts
+  - apps/web/src/pages/acceso/definir-contrasena.tsx
   - apps/web/src/lib/exportarClientes.ts
   - supabase/migrations/20270512000000_proveedores_condiciones_compra.sql
   - supabase/migrations/20270512000100_productos_proveedores.sql
@@ -110,6 +118,8 @@ todas las pantallas ya traducen estos códigos en su módulo de `apps/web/src/li
    (`mensajeDeErrorReparacion`, código `P0002`). El estado HTTP se corrigió solo para esta función (ver «MSF-638: `obtener_reparacion` fuera del alcance»); el resto sigue pendiente.
 
 ## Pendiente (y por qué)
+
+> **Actualización (decimoctava ola):** la serie está cerrada; lo que sigue es el estado de origen y su historia. Ver «Estado final de la serie».
 
 - **Estado HTTP 4xx en el servidor** para `P0002`/`55000`/`55006`/`40001` en las funciones de `public`. Propuesta:
   1) verificar con un JWT real contra el PostgREST instalado que `raise ... using errcode = 'PT404'` / `'PT409'` se
@@ -239,6 +249,7 @@ bloqueo optimista solo emiten `PT404`; la ola 9 solo convierte `55000` a `PT409`
 | 16 | `20270510000000` | `actualizar_consulta`: `PT404` si el estado elegido no existe en la organización y `PT412` con `detail = estado` si está desactivado (el `PT412` sin `detail` sigue siendo el conflicto de edición); los estados configurables de `consultas.estado` están en [`listas-configurables.md`](./listas-configurables.md) |
 | 17 | `20270518000000` | `avisar_cliente_reparacion` (`PT404` y `PT409`), `avisar_cliente_whatsapp` (`PT404` y `PT409`), `avisos_de_reparacion`, `obtener_enlace_consulta`, `regenerar_enlace_consulta`, `quitar_item_reparacion`, `quitar_adjunto_reparacion`, `registrar_imagen_newsletter`, `guardar_newsletter`, `guardar_newsletter_configuracion`, `solicitar_prueba_newsletter`, `vista_previa_newsletter`, `productos_para_imagenes_newsletter` (todas solo `PT404`), `guardar_reparto_comision` (solo `PT409`), `reintentar_entrega_api` (`PT404` si la entrega no existe y `PT409` si no está agotada); además los auxiliares de `private` `bloquear_reparacion_para_items` y `bloquear_reparacion_para_adjuntos` (`PT404` y `PT409`: `agregar_item_reparacion`, `registrar_adjunto_reparacion` y las dos de quitar) `exigir_admin_newsletter` y `armar_bloques_newsletter` (`PT404` «La tienda no existe»: las RPC de newsletter que validan la tienda) |
 | 18 | `20270602000000` | `guardar_variantes_producto` (`PT412` con `detail = stock`, antes `40001`), `private.saldo_comprobante` (`PT404`), `private.exportar_clientes_lote` (`PT412`; la llama `exportar_clientes`) |
+| 19 | `20270604000000` | cierre de la serie: `P0002` a `PT404` en los auxiliares de `private` (`empresa_de_cotizacion`, `bloquear_productos_masivo`, `exigir_gestion_cuenta_cliente`, `guardar_empresas_cuenta_cobro`, `registrar_cobro_interno`, `marcar_estado_cobro_comprobante`, `revertir_venta_comprobante`, `devolver_stock_nota_credito`, `aplicar_conciliacion`, `empresa_de_tienda_editable`), las invitaciones (`aceptar_invitacion`, `cancelar_invitacion`, `vincular_invitacion`, `guardar_asignaciones_invitacion`), las cuentas web (`vincular_cuenta_cliente`, `cuentas_web_de_cliente`), `proveedores_efectivos_de_cliente`, `elegir_proveedor_capacidad_cliente` y las dos de `publico` que ejecuta `service_role` (`crear_consulta_publica`, `registrar_interes_whatsapp`); `55000` a `PT409` en `registrar_cobro_interno`, `marcar_estado_cobro_comprobante`, `aplicar_conciliacion`, `preparar_verificacion_tienda` y `registrar_verificacion_dns`; `40001` a `PT412` en `aplicar_conciliacion`, `confirmar_comprobante` y `private.lineas_con_promocion_desactualizada` (con su hint `precios_cambiaron`) |
 
 **Ajena e inexistente responden igual (`20270507700000`).** `actualizar_credencial_conexion` y `confirmar_conexion_oauth` (la de dos argumentos) solo
 ven las conexiones de una organización de la que la persona es miembro activo (o todas, si es superadmin; un miembro suspendido no ve ninguna): una conexión ajena responde `PT404`, con el mismo
@@ -248,7 +259,7 @@ mensaje que una inexistente, y así un UUID ajeno no revela que existe. Un miemb
 
 La documentación técnica de producto y API no enumera qué función emite cada código: remite a esta página.
 
-Queda para próximas olas (los tickets siguen abiertos; el inventario completo de lo que queda, con el motivo de cada exclusión, está en la «Decimoséptima ola»): el resto de las funciones con `P0002` y `40001` (los auxiliares de `private` de otras áreas: `empresa_de_cotizacion`, `bloquear_productos_masivo`, `exigir_gestion_cuenta_cliente`, `guardar_empresas_cuenta_cobro`, `registrar_cobro_interno`, `marcar_estado_cobro_comprobante`, `revertir_venta_comprobante`, `devolver_stock_nota_credito`, `empresa_de_tienda_editable` y `aplicar_conciliacion`; el flujo de avisos al cliente, los ítems y adjuntos de reparaciones, el enlace de seguimiento y la tienda del newsletter salieron en la decimosexta ola), `confirmar_comprobante` (contrato propio por hint `precios_cambiaron`), el `P0002` de producto inexistente de las operaciones masivas de productos (lo lanza un auxiliar de `private`), la conciliación de pagos (las funciones públicas delegan en `private.aplicar_conciliacion`), el resto de los `P0002` de `public` (los proveedores efectivos de un cliente y la elección de proveedor por capacidad, con contrato propio por prefijo de mensaje; `marcar_conexion_oauth_invalida`, que solo ejecuta `service_role`; `guardar_catalogo_tienda` y `guardar_tienda_identidad`, que no ejecuta `authenticated` y solo las llama `publicar_tienda`), las que consume una Edge Function por código (invitaciones, cuentas web de clientes y verificación de dominio de la tienda), `iniciar_verificacion_restauracion` (su `P0002` y su `55006` los consume Kestra), los `55000` de bandera apagada, los topes `54000` (`aplicar_lote_clientes`, el de `exportar_clientes`, el resto de los lotes de importación y `exportar_proveedores`), los respaldos `55006` (los consume Kestra por código) y las funciones del esquema `publico` llamables por `anon`. Sigue sin verificarse contra un PostgREST real con JWT que `PT412` se traduzca a 412.
+Queda para próximas olas (**superado: la serie se cerró en la decimoctava ola, ver «Estado final de la serie»**; texto histórico, los tickets seguían abiertos; el inventario completo de lo que queda, con el motivo de cada exclusión, está en la «Decimoséptima ola»): el resto de las funciones con `P0002` y `40001` (los auxiliares de `private` de otras áreas: `empresa_de_cotizacion`, `bloquear_productos_masivo`, `exigir_gestion_cuenta_cliente`, `guardar_empresas_cuenta_cobro`, `registrar_cobro_interno`, `marcar_estado_cobro_comprobante`, `revertir_venta_comprobante`, `devolver_stock_nota_credito`, `empresa_de_tienda_editable` y `aplicar_conciliacion`; el flujo de avisos al cliente, los ítems y adjuntos de reparaciones, el enlace de seguimiento y la tienda del newsletter salieron en la decimosexta ola), `confirmar_comprobante` (contrato propio por hint `precios_cambiaron`), el `P0002` de producto inexistente de las operaciones masivas de productos (lo lanza un auxiliar de `private`), la conciliación de pagos (las funciones públicas delegan en `private.aplicar_conciliacion`), el resto de los `P0002` de `public` (los proveedores efectivos de un cliente y la elección de proveedor por capacidad, con contrato propio por prefijo de mensaje; `marcar_conexion_oauth_invalida`, que solo ejecuta `service_role`; `guardar_catalogo_tienda` y `guardar_tienda_identidad`, que no ejecuta `authenticated` y solo las llama `publicar_tienda`), las que consume una Edge Function por código (invitaciones, cuentas web de clientes y verificación de dominio de la tienda), `iniciar_verificacion_restauracion` (su `P0002` y su `55006` los consume Kestra), los `55000` de bandera apagada, los topes `54000` (`aplicar_lote_clientes`, el de `exportar_clientes`, el resto de los lotes de importación y `exportar_proveedores`), los respaldos `55006` (los consume Kestra por código) y las funciones del esquema `publico` llamables por `anon`. Sigue sin verificarse contra un PostgREST real con JWT que `PT412` se traduzca a 412.
 
 ## Novena ola: estado o regla de negocio que impide la acción, `55000` a `PT409` (MSF-599)
 
@@ -453,6 +464,91 @@ la guarda de stock no se dispara cuando el stock leído coincide; las exclusione
 viejo, ya actualizados (`catalogo_variantes_rpc`, `lote75_…`, `clientes_busqueda_exportacion`); Vitest `lib/exportarClientes.test.ts` y
 `lib/productos-variantes.test.ts`. La reversión es la de siempre (ver «Cómo revertir una ola»; los comentarios a restaurar son el de
 `guardar_variantes_producto` de `20270507470000`).
+
+## Decimoctava ola: cierre de la serie (MSF-599, MSF-654, MSF-655 y MSF-873)
+
+**Inventario real** (lote 121): se aplicaron todas las migraciones a una base descartable y se consultó `pg_proc` por la última definición vigente
+de cada función de `public`, `publico` y `private` que todavía lanzaba `P0002`, `55000` o `40001`: 50 funciones. La migración `20270604000000`
+convierte 24 (fila 19 de la tabla de arriba; mensaje, firma, `security definer`, `search_path`, volatilidad y grants no cambian: se comprobó con
+la diferencia de `pg_get_functiondef` antes y después, que solo muestra las líneas del código). Las 26 restantes se quedan con su código por una
+razón técnica concreta, listada en «Estado final de la serie».
+
+**Decisión tomada (delegada):** a diferencia de la decimoséptima ola, que las dejó por prudencia, esta ola migra también lo que consumía algún
+código del cliente, porque se actualizaron **los dos lados en el mismo cambio** (alternativa descartada: dejarlas y mantener la serie abierta).
+Cada consumidor acepta el código viejo y el nuevo, porque la migración y el despliegue no son simultáneos:
+
+- **Frontend**: `pages/acceso/definir-contrasena.tsx` (`aceptar_invitacion`, con el nuevo `esCodigoDeNoEncontrado` de `lib/mensajeErrorBase.ts`),
+  `lib/ventas/pagos.ts` (conciliación: `esCodigoDeConflicto` y `esCodigoDeNoEncontrado`) y `lib/ventasConfirmacion.ts` (`esPreciosCambiaron`
+  reconoce `PT412` o `40001` **siempre con** el hint `precios_cambiaron`; sin el hint sigue siendo un conflicto de edición común). El resto de
+  los mapeos ya aceptaban `PT404`, `PT409` y `PT412` o delegan en el catálogo común.
+- **Edge Functions**: `invitar-miembro` (404 por invitación inexistente), `invitar-cliente` (409 genérico por cliente ajeno) y
+  `verificar-dominio-tienda` (403 por empresa inexistente) aceptan `PT404` junto con `P0002`; `demasiado_pronto` (429) se distingue por el
+  mensaje y no depende del código; el resultado de `registrar_verificacion_dns` solo se registra en el log.
+- **Kestra y workers**: sin cambios; no leen estos códigos (verificado con `grep` en `infra/kestra`, `workers` y `supabase/functions`).
+- **SQL**: ningún auxiliar migrado lo atrapa otra función por código (solo hay `exception when sqlstate 'P0001'` y `exception when others`).
+
+`PT409` queda con la causa de siempre en cada función (estado que no admite la acción) y `PT412` con el hint `precios_cambiaron` (y su `detail`
+`lista_precios` o `promocion_no_menor_al_normal`) como único rasgo que lo distingue del conflicto de edición común.
+
+Pruebas: pgTAP `lote121_cierre_serie_errcodes_4xx.test.sql` (código y mensaje de cada rechazo, aislamiento entre organizaciones —«ajeno» e
+«inexistente» responden igual—, el inventario exacto de las 26 funciones que conservan un código viejo, de modo que una nueva rompe la prueba, y
+grants), más los pgTAP anteriores que afirmaban el código viejo, ya actualizados; Vitest `lib/ventasConfirmacion.test.ts`,
+`lib/ventas/pagos.test.ts`, `lib/mensajeErrorBase.test.ts` y `pages/acceso/definir-contrasena.test.tsx`; Deno de los tres handlers. Se verificó
+con mutaciones (volver una de las líneas migradas al código viejo rompe la prueba). La reversión es la de siempre (ver «Cómo revertir una ola»;
+la migración cita en su encabezado la última migración previa de cada función).
+
+## Estado final de la serie
+
+Funciones de `public`, `publico` y `private` que **conservan** `P0002`, `55000` o `40001`, con la razón técnica de cada una. La lista completa
+se obtiene con la consulta de abajo (debe devolver exactamente estas 26, y la prueba pgTAP de la ola lo exige):
+
+```sql
+select n.nspname, p.proname from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+ where n.nspname in ('public', 'publico', 'private') and p.prosrc ~* 'errcode\s*=\s*''(P0002|55000|40001)'''
+ order by 1, 2;
+```
+
+| Funciones | Razón técnica | Cómo se verifica |
+|---|---|---|
+| `aplicar_actualizacion_precios`, `previsualizar_actualizacion_precios`, `asignar_lista_precios_cliente`, `asignar_lista_precios_masiva`, `asignar_lista_precios_tipo_cliente`, `guardar_lista_precios`, `guardar_promocion_precio`, `guardar_newsletter`, `guardar_newsletter_configuracion`, `enviar_newsletter`, `solicitar_prueba_newsletter`, `moderar_opinion` (solo su rechazo de bandera) | La bandera de funcionalidad está apagada en el entorno: el pedido es válido y no hay nada que el cliente pueda corregir; es un estado de la instalación y no un conflicto con el recurso, y el 5xx lo ve el monitoreo del servidor. La pantalla no ofrece la acción con la bandera apagada y los mapeos del cliente (`mensajeErrorLista`, `lib/promociones.ts`, `lib/opiniones.ts`, `lib/preciosMasivos.ts`) leen ese código | pgTAP de cada bandera (afirman el rechazo con la bandera apagada) |
+| `facturar_presupuesto` (solo su rechazo de inconsistencia) | El presupuesto figura como facturado y no se encuentra su factura: es un dato inconsistente de la base, una falla del servidor y no un error del pedido; un 4xx ocultaría la corrupción | pgTAP de la ola (cuerpo de la función) y el de facturar |
+| `iniciar_verificacion_restauracion`, `datos_despacho_conexion`, `datos_despacho_conexion_oauth` | Las llama Kestra por JDBC (un error solo hace fallar la tarea): no pasan por PostgREST y ningún rol de la API las ejecuta | `has_function_privilege` de `anon`, `authenticated` y `service_role` da falso; `grep` en `infra/kestra/flows` |
+| `exigir_indice_valido` | Operación de índices (`private`), sin grant para ningún rol de la API | `has_function_privilege` |
+| `guardar_catalogo_tienda`, `guardar_tienda_identidad` | Sin grant para ningún rol de la API: solo las llama `publicar_tienda`, que ya validó la empresa | `has_function_privilege`; llamador único en `pg_proc` |
+| `abrir_contrarreembolso` | Nadie la llama ni la ejecuta ningún rol (código sin llamadores) | `has_function_privilege`; búsqueda de llamadores en `pg_proc` |
+| `clientes_identificadores_externos_organizacion`, `fijar_organizacion_proveedor_capacidad_cliente` | Disparadores de tablas que `authenticated` solo puede leer (`SELECT`): el error no es alcanzable con una escritura de PostgREST | `information_schema.role_table_grants` de `clientes_identificadores_externos` y `proveedor_capacidad_cliente` |
+| `marcar_conexion_oauth_invalida` | Solo `service_role`, y la llama un backend externo de un producto derivado (contrato en `specs/20260930-153545-conexiones-oauth-nango`) que no está en este repositorio: no se puede actualizar el consumidor | `grep` sin llamadores en el repositorio; grants |
+| `crear_consulta_pedido`, `entregar_a_bandeja`, `registrar_envio_tienda` | Los llaman funciones de `publico` llamables por `anon` dentro de un bloque `exception when others` que devuelve una respuesta genérica sin revelar nada: el código no llega a PostgREST (en `confirmar_newsletter` la empresa ya fue validada antes de llamarla) | cuerpo de cada función pública en `pg_proc` |
+
+Las dos funciones de `publico` que el pedido original daba por «llamables por `anon`» (`crear_consulta_publica`, `registrar_interes_whatsapp`) las
+ejecuta en realidad solo `service_role` (la que usa la tienda es `registrar_consulta_whatsapp`, que atrapa sus errores): se migraron con el mismo
+mensaje genérico, de modo que no revelan qué hosts existen.
+
+**Con esto la serie queda cerrada**: ninguna función alcanzable por PostgREST con un rechazo que el cliente pueda corregir responde ya con los
+códigos históricos. Lo que queda es deliberado y lo cuida el inventario exacto de `lote121_cierre_serie_errcodes_4xx.test.sql`.
+
+### Verificación contra un PostgREST real
+
+Toda la serie se apoya en que PostgREST traduce `PT404`, `PT409` y `PT412` a 404, 409 y 412 con el `message`, el `hint` y el `detail` intactos.
+Eso está probado en pgTAP (el código que lanza la base) pero **no estaba verificado contra un PostgREST real con un JWT**. El script
+`supabase/verificacion/postgrest_errcodes.sh` lo comprueba contra el DEV llamando con `curl` a `$SUPABASE_URL/rest/v1/rpc/<función>` con el JWT de
+un usuario de prueba. Solo pide recursos inexistentes (UUID al azar) y un cobro sobre una factura en borrador, que la base rechaza antes de
+escribir: no deja efectos secundarios.
+
+Uso (lo corre una persona con las claves del DEV; no lo ejecuta el CI):
+
+```
+SUPABASE_URL=https://<api-del-dev> SUPABASE_ANON_KEY=<clave anon> \
+TEST_USER_EMAIL=<administrador de prueba> TEST_USER_PASSWORD=<contraseña> \
+TEST_COMPROBANTE_BORRADOR_ID=<id de una factura en borrador de prueba> \
+bash supabase/verificacion/postgrest_errcodes.sh
+```
+
+Casos: 404 con `PT404` (`obtener_reparacion`, `cuentas_web_de_cliente` y `cancelar_invitacion` con un UUID inexistente), 412 con `PT412`
+(`exportar_clientes` con un cursor inexistente) y 409 con `PT409` (`registrar_cobro` sobre una factura en borrador; sin
+`TEST_COMPROBANTE_BORRADOR_ID` el caso se informa como omitido). Para cada uno exige el estado HTTP, el `code` y un `message` en el cuerpo. Termina
+con código 0 si todo lo verificado respondió lo esperado, 1 si algún caso falló y 2 si faltan variables o no se obtuvo el JWT. Si un código no
+llegara con el estado esperado, la serie entera deja de ser 4xx y hay que revisar la versión de PostgREST antes de seguir migrando.
 
 ## Funciones nuevas del lote 93: nacen con `PT404`, `PT409` y `PT412`
 

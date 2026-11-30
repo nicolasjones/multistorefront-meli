@@ -1,6 +1,6 @@
 import { supabaseClient } from './supabase'
 import { MENSAJE_CERRADO, mensajeDeErrorComprobante, type Comprobante } from './ventas'
-import { esCodigoDeEstado } from './mensajeErrorBase'
+import { esCodigoDeConflicto, esCodigoDeEstado } from './mensajeErrorBase'
 import { MENSAJE_LISTA_CAMBIO_COBRO, MENSAJE_PRECIOS_CAMBIARON_COBRO, hayFaltante, type LineaComprobante } from './ventasLineas'
 
 // Confirmación de la factura (F-VTA-07, MSF-317). La autoridad es la base: `confirmar_comprobante` descuenta el
@@ -37,15 +37,16 @@ export const esFaltanteDeStock = (error: unknown): boolean => {
   return e?.code === 'P0001' && e?.hint === 'stock'
 }
 
-// F-3 (FR-009): la base rechaza el cobro con 40001 y hint 'precios_cambiaron' si una promoción venció, empezó o cambió
-// de precio desde el último guardado de las líneas. 40001 también es el conflicto de edición (bloqueo optimista): lo
-// que los distingue es el hint, así que se reconoce ANTES del mapeo genérico, que lo trataría como conflicto.
+// F-3 (FR-009): la base rechaza el cobro con `PT412` (antes 40001) y hint 'precios_cambiaron' si una promoción venció, empezó o cambió
+// de precio desde el último guardado de las líneas. Ese código también es el conflicto de edición (bloqueo optimista): lo
+// que los distingue es el hint, así que se reconoce ANTES del mapeo genérico, que lo trataría como conflicto. Se aceptan los dos
+// códigos mientras migración y despliegue no son simultáneos.
 export const esPreciosCambiaron = (error: unknown): boolean => {
   const e = error as ErrorDeBase
-  return e?.code === '40001' && e?.hint === 'precios_cambiaron'
+  return esCodigoDeConflicto(e?.code) && e?.hint === 'precios_cambiaron'
 }
 
-// F-CLI-21: la misma señal (40001 + hint `precios_cambiaron`) trae `details = 'lista_precios'` si lo que cambió es la lista de precios del
+// F-CLI-21: la misma señal (`PT412`/40001 + hint `precios_cambiaron`) trae `details = 'lista_precios'` si lo que cambió es la lista de precios del
 // cliente (porcentaje, reasignación o bandera) en vez de una promoción. El contrato público no cambia: solo se agrega el detalle.
 export const esCambioDeLista = (error: unknown): boolean => esPreciosCambiaron(error) && (error as ErrorDeBase)?.details === 'lista_precios'
 

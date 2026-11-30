@@ -4,6 +4,7 @@
 // calcula el saldo y aplica el bloqueo optimista).
 // Contrato de las RPC: specs/20261024-150000-ventas-cobros-y-conciliacion/contracts/ventas-cobros-y-conciliacion.md
 import { supabaseClient } from '../supabase'
+import { esCodigoDeConflicto, esCodigoDeNoEncontrado } from '../mensajeErrorBase'
 
 // Fila del listado: lo que devuelve `public.listar_pagos`.
 export type Pago = {
@@ -26,7 +27,7 @@ export type Pago = {
   estado_reversion: 'revertido' | 'reversion' | null
   // Lo que le queda al cliente en el comprobante del pago (no el total de la factura).
   saldo: number
-  // La versión que viaja al conciliar: si el pago cambió, la base lo rechaza (40001).
+  // La versión que viaja al conciliar: si el pago cambió, la base lo rechaza (`PT412`, antes 40001).
   actualizado_en: string
 }
 
@@ -211,13 +212,13 @@ export function mensajeDeErrorPagos(error: unknown, porDefecto: string): string 
   const e = error as ErrorBase
   const code = e?.code
   console.error(porDefecto, code ?? 'sin código')
-  if (code === '40001') {
+  if (esCodigoDeConflicto(code)) {
     return 'El pago fue modificado por otra persona. Recargá la lista e intentá de nuevo.'
   }
   if (code === '42501') {
     return 'Tu rol no puede conciliar pagos en esta tienda. Puede que tu rol haya cambiado: recargá la página.'
   }
-  if (code === 'P0002') return 'Ese pago no existe o no pertenece a tu organización.'
+  if (esCodigoDeNoEncontrado(code)) return 'Ese pago no existe o no pertenece a tu organización.'
   // El mensaje de la base (22023) ya está en castellano y no nombra tablas ni columnas.
   if (code === '22023' && e?.message) return e.message
   return porDefecto

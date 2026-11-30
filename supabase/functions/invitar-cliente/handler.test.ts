@@ -155,12 +155,15 @@ describe('invitar-cliente · crear', () => {
     const panel = montar({ inviteError: true })
     const otraOrg = montar({ rpcError: { preparar_cuenta_cliente: { code: 'P0002', message: 'El cliente no pertenece a tu organización' } } })
     const noHabilitada = montar({ rpcError: { preparar_cuenta_cliente: { code: '22023', message: 'El cliente no está habilitado en esa tienda' } } })
-    const cuerpos = await Promise.all([panel, otraOrg, noHabilitada].map(async ({ deps }) => {
+    // Código nuevo (HTTP 404 en PostgREST): mismo contrato que el histórico `P0002`.
+    const otraOrgNuevo = montar({ rpcError: { preparar_cuenta_cliente: { code: 'PT404', message: 'El cliente no pertenece a tu organización' } } })
+    const cuerpos = await Promise.all([panel, otraOrg, noHabilitada, otraOrgNuevo].map(async ({ deps }) => {
       const respuesta = await manejar(pedido({ cliente_id: CLIENTE, empresa_id: EMPRESA }), deps)
       return { status: respuesta.status, cuerpo: await respuesta.json() }
     }))
     assert.deepEqual(cuerpos[1], cuerpos[0])
     assert.deepEqual(cuerpos[2], cuerpos[0])
+    assert.deepEqual(cuerpos[3], cuerpos[0])
     assert.equal(cuerpos[0].status, 409)
     assert.equal(panel.llamadas.admin.length, 0, 'no vincula si el correo ya era de otro usuario')
   })
