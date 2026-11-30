@@ -1,3 +1,5 @@
+import decimal
+import logging
 import os
 
 from superset.config import WTF_CSRF_EXEMPT_LIST as _WTF_CSRF_EXEMPT_LIST_BASE
@@ -120,8 +122,31 @@ LANGUAGES = {"es": {"flag": "es", "name": "Español"}}
 # _anteponer_bom_csv más abajo.
 # Las fórmulas (=, +, -, @) las neutraliza Superset al exportar
 # (superset.utils.csv.escape_value), ver docs/operar-superset.md.
+# Decimal (MSF-761): pandas aplica decimal="," solo a floats; las columnas NUMERIC de
+# Postgres (facturado, stock, márgenes) llegan como decimal.Decimal en una columna
+# object y salían con punto. _parchear_exportador_csv las pasa a float antes de
+# exportar (decisión delegada: parche en la configuración y no cast a float8 en las
+# vistas, que cambiaría el tipo del dinero para los dashboards). Limitación aceptada
+# para exportes de lectura: se pierden los ceros finales (6098,4 y no 6098,40) y más
+# de ~15 dígitos significativos pierden precisión.
 # Para revertir, quitar esta clave y FLASK_APP_MUTATOR.
 CSV_EXPORT = {"sep": ";", "decimal": ","}
+
+# Exportes grandes (MSF-761): con >= CSV_STREAMING_ROW_THRESHOLD filas (default 100000) Superset
+# usa el CSV por streaming (csv.writer de la stdlib), que NO pasa por df_to_escaped_csv: sin
+# ";", coma decimal ni escape de fórmulas. Defensa en capas: (1) el umbral se sube muy por
+# encima de los topes de filas, así la UI nunca pide el streaming; (2) _parchear_streaming_csv
+# hace que ChartDataRestApi._should_use_streaming devuelva siempre False (el umbral se compara
+# con el row_limit del cuerpo de la petición, que controla quien llama); (3) el before_request
+# de _bloquear_export_streaming responde 403 a /api/v1/sqllab/export_streaming/ (que no consulta
+# ningún umbral; la UI solo lo usa por encima del umbral). Con esto todo exporte pasa por el
+# exportador con escape y queda acotado por el tope de filas de la consulta: SQL_MAX_ROW, y
+# TABLE_VIZ_MAX_ROW_SERVER (500000 por defecto; con paginación en servidor apply_max_row_limit
+# usa ese) igualado a SQL_MAX_ROW. Se arma en memoria: ver la recomendación de mem_limit en
+# docs/operar-superset.md.
+SQL_MAX_ROW = 100000  # igual al default de la imagen 6.1.0, explícito para igualar el de abajo
+TABLE_VIZ_MAX_ROW_SERVER = SQL_MAX_ROW
+CSV_STREAMING_ROW_THRESHOLD = 10**9
 
 _BOM_UTF8 = b"\xef\xbb\xbf"
 
@@ -143,5 +168,149 @@ def _anteponer_bom_csv(respuesta):
     return respuesta
 
 
+_LOG = logging.getLogger(__name__)
+
+# Rango en el que float -> texto sale en notación decimal simple: pandas escribe los floats
+# con repr(), que pasa a notación científica (1e+16, 1e-05) fuera de [1e-4, 1e16).
+_DECIMAL_MIN_ABS = decimal.Decimal("0.0001")
+_DECIMAL_MAX_ABS = decimal.Decimal(10) ** 15
+
+
+def _decimal_convertible(v):
+    """True si v (Decimal) se puede pasar a float sin perder el dato ni salir en notación científica.
+
+    NaN silencioso cuenta como nulo (sale vacío). sNaN, Infinity, magnitudes >= 1e15 o
+    menores a 1e-4 (salvo el cero) NO son convertibles: la columna entera queda como estaba
+    (texto con punto) antes que salir `inf`, `1e+30` o `1e-05`.
+    """
+    if v.is_qnan():
+        return True
+    if not v.is_finite():
+        return False
+    return v == 0 or _DECIMAL_MIN_ABS <= abs(v) < _DECIMAL_MAX_ABS
+
+
+def _decimales_a_float(df):
+    """Devuelve df con las columnas object de solo Decimal (y nulos) pasadas a float.
+
+    Las columnas de texto, de otro tipo, mixtas (Decimal junto a otros valores no nulos) o con
+    algún Decimal no convertible (ver _decimal_convertible) no se tocan. No convierte a texto:
+    escape_value antepone apóstrofo a los textos que empiezan con "-" salvo `^-[0-9.]+$`, así
+    que "-5,0" saldría roto.
+    """
+    import pandas as pd
+
+    a_convertir = []
+    for i in range(df.shape[1]):
+        col = df.iloc[:, i]
+        if col.dtype != object:
+            continue
+        valores = [v for v in col.values if v is not None and not (isinstance(v, float) and v != v)]
+        if (
+            valores
+            and all(isinstance(v, decimal.Decimal) for v in valores)
+            and all(_decimal_convertible(v) for v in valores)
+        ):
+            a_convertir.append(i)
+    if not a_convertir:
+        return df
+    df = df.copy()
+    for i in a_convertir:
+        df.isetitem(i, pd.to_numeric(df.iloc[:, i], errors="coerce").astype(float))
+    return df
+
+
+def _parchear_exportador_csv():
+    """Envuelve superset.utils.csv.df_to_escaped_csv para convertir los Decimal (idempotente).
+
+    DEGRADA, no aborta (decisión delegada, MSF-761; descartado: fallar duro): si no se puede
+    parchear se registra un ERROR con «MSF-761» y Superset sigue arrancando con el exportador
+    original intacto (el escape de fórmulas se conserva; solo las columnas NUMERIC salen con
+    punto). Un detalle de formato no justifica un crash-loop de la analítica. El control de que
+    el parche está aplicado es verificar_csv_imagen.py y el chequeo post-redeploy de
+    docs/operar-superset.md. Tampoco rompe el exporte en runtime: si la conversión falla, sale
+    el DataFrame original (con punto) y se registra el error.
+    """
+    try:
+        import pandas as pd
+        from superset.utils import csv as csv_superset
+
+        original = csv_superset.df_to_escaped_csv
+        if not hasattr(pd.DataFrame, "isetitem"):
+            raise AttributeError("pandas sin DataFrame.isetitem")
+        if getattr(original, "_msf_decimal_a_float", False):
+            return
+
+        def df_to_escaped_csv(df, **kwargs):
+            try:
+                convertido = _decimales_a_float(df)
+            except Exception:
+                _LOG.error(
+                    "MSF-761: falló la conversión Decimal->float del CSV; se exporta sin convertir (con punto)",
+                    exc_info=True,
+                )
+                convertido = df
+            return original(convertido, **kwargs)
+
+        df_to_escaped_csv._msf_decimal_a_float = True
+        csv_superset.df_to_escaped_csv = df_to_escaped_csv
+    except Exception:
+        _LOG.error(
+            "MSF-761: NO se pudo parchear superset.utils.csv.df_to_escaped_csv; los CSV con columnas "
+            "NUMERIC saldrán con punto decimal. Revisar la versión de Superset/pandas.",
+            exc_info=True,
+        )
+
+
+def _parchear_streaming_csv():
+    """Desactiva el streaming de CSV de gráficos (idempotente; degrada con log ERROR «MSF-761»)."""
+    try:
+        from superset.charts.data.api import ChartDataRestApi
+
+        actual = ChartDataRestApi._should_use_streaming
+        if getattr(actual, "_msf_sin_streaming", False):
+            return
+
+        def _should_use_streaming(self, *args, **kwargs):
+            return False
+
+        _should_use_streaming._msf_sin_streaming = True
+        ChartDataRestApi._should_use_streaming = _should_use_streaming
+    except Exception:
+        _LOG.error(
+            "MSF-761: NO se pudo desactivar el streaming de CSV de gráficos; un POST a chart/data con "
+            "row_limit alto saldría sin escape de fórmulas. Revisar la versión de Superset.",
+            exc_info=True,
+        )
+
+
+_RUTA_EXPORT_STREAMING = "/api/v1/sqllab/export_streaming"
+
+
+def _bloquear_export_streaming(app):
+    """before_request idempotente: 403 JSON a /api/v1/sqllab/export_streaming/ (CSV sin escape)."""
+    if getattr(app, "_msf_bloqueo_export_streaming", False):
+        return
+    try:
+        from flask import jsonify, request
+
+        def _responder_403():
+            if request.path.rstrip("/") == _RUTA_EXPORT_STREAMING:
+                respuesta = jsonify(
+                    {"message": "Exportación por streaming deshabilitada: usar la descarga CSV normal (MSF-761)."}
+                )
+                respuesta.status_code = 403
+                return respuesta
+            return None
+
+        app.before_request(_responder_403)
+        app._msf_bloqueo_export_streaming = True
+    except Exception:
+        _LOG.error("MSF-761: NO se pudo bloquear /api/v1/sqllab/export_streaming/.", exc_info=True)
+
+
 def FLASK_APP_MUTATOR(app):
+    _parchear_exportador_csv()
+    _parchear_streaming_csv()
+    _bloquear_export_streaming(app)
     app.after_request(_anteponer_bom_csv)
