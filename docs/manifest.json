@@ -519,9 +519,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "349bbff63e4b4db68e9c87375d85423142948b46a6e07412c65a00c010a016b4",
-      "sourceHash": "8610eb1a681cc2107d1d14f178dce46dbc8a1d181d2d0fcc03149b8883328f1b",
-      "sourceAt": "056192c57",
+      "pageHash": "6e0cf6c2e0fef6fb232a69a7f4bcbc22282f53c7441e2633a722f971f2456bfc",
+      "sourceHash": "ffab26a2de01b78382bfb300d0acffa35f165596e990b35f53fcc73182f5a6b6",
+      "sourceAt": "226483b36",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -542,7 +542,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "056192c57"
+      "commit": "226483b36"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -722,9 +722,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "faee4973202bec2b6b168bfd233f1bdeeeb6d07eae94f1d721e56e327d4d9de1",
+      "pageHash": "9f0a08e255158bcaaffcb4e2114cb1affc4151bbf0400192d23363ee6be1887b",
       "sourceHash": "e25346aa0689d997f279273b4d6842eea5d056478e644b6e4782ecc7c0c8733f",
-      "sourceAt": "e0d338ce8",
+      "sourceAt": "c0cd3f989",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -740,7 +740,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "e0d338ce8"
+      "commit": "c0cd3f989"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1135,9 +1135,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "1805367ca1ed598de69e2d2320c1742511dca2ce9f5f186694fd311c2b192d5e",
-      "sourceHash": "41786cbf566f732f8187f61250d9b331bf47ecfc70f08d56c2161630909edf32",
-      "sourceAt": "0b7ccaa49",
+      "pageHash": "456bd584600f0837f67e0e73f82a522ffbb62d2c3baa11573b1a82fef12b2f20",
+      "sourceHash": "2bdd6440d6b76ee4c7fa8947e45917361eeefe13d5544580489e0583981c936e",
+      "sourceAt": "226483b36",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1165,6 +1165,8 @@
         "supabase/migrations/20270507490000_catalogo_presupuestos_conexiones_reportes_responden_404.sql",
         "supabase/migrations/20270507500000_migracion_organizaciones_y_otras_responden_4xx.sql",
         "supabase/migrations/20270518000000_service_avisos_enlaces_newsletter_y_entregas_responden_4xx.sql",
+        "supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql",
+        "apps/web/src/lib/exportarClientes.ts",
         "supabase/migrations/20270512000000_proveedores_condiciones_compra.sql",
         "supabase/migrations/20270512000100_productos_proveedores.sql",
         "supabase/migrations/20270512000200_listas_precios_asignacion_masiva.sql",
@@ -1200,7 +1202,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "0b7ccaa49"
+      "commit": "226483b36"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -4233,9 +4235,9 @@
     },
     "docs/tecnico/catalogo-variantes-y-relacionados.md": {
       "title": "Catálogo: variantes y relacionados (MSF-229), construcción interna",
-      "pageHash": "55ab773c9cb6f2c5a72c08fa7be0269749b7a5bc6d09b2d229363be205e31c6f",
+      "pageHash": "85b5b5c7528f8c814104b83695bafdc354ab03a1142480143c3828d31f73e0fb",
       "sourceHash": "5fbe15bcc327da1745cf09d84d5d7c42114d6e10b4b811e22651236f4e7f0e64",
-      "sourceAt": "8a933c4b5",
+      "sourceAt": "226483b36",
       "sources": [
         "specs/20270125-100000-catalogo-variantes",
         "supabase/migrations/20270220120100_catalogo_relacionados.sql",
@@ -4253,7 +4255,7 @@
         "apps/web/src/lib/productos-relacionados.ts"
       ],
       "owner": "tecnico",
-      "commit": "8a933c4b5"
+      "commit": "226483b36"
     },
     "docs/tecnico/cierre-de-tareas.md": {
       "title": "Cierre de tareas de las specs (MSF-914)",
@@ -4270,9 +4272,9 @@
     },
     "docs/tecnico/clientes.md": {
       "title": "Clientes: modelo, RPC y pantallas (MSF-180)",
-      "pageHash": "055b49b977fbdd9945487b58eb55a6e24b5a89311f1e3fd2d29680817a4dabcc",
-      "sourceHash": "e5a01230d463d448a3fca9a68db8119eccf6145bbf4f031ca9c8f3890e90fb20",
-      "sourceAt": "630511488",
+      "pageHash": "5c19f43ada33dccf641f208954a43bfbc2fafba4a4f5605c81111137fbb41995",
+      "sourceHash": "7b638da99f09b3655fdb4b937e02bcb158d1f012c5d3d9c2d1e7f5ab61a01ab8",
+      "sourceAt": "8219cbd54",
       "sources": [
         "specs/20261016-130000-clientes-alta-y-busqueda",
         "apps/web/src/lib/clientes.ts",
@@ -4303,10 +4305,11 @@
         "supabase/migrations/20270507170000_clientes_condicion_iva_via_de_carga.sql",
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql",
         "supabase/migrations/20270507180700_exportacion_total_identificadores_externos.sql",
-        "supabase/migrations/20270507200000_clientes_condicion_iva_largo_central.sql"
+        "supabase/migrations/20270507200000_clientes_condicion_iva_largo_central.sql",
+        "supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql"
       ],
       "owner": "tecnico",
-      "commit": "630511488"
+      "commit": "8219cbd54"
     },
     "docs/tecnico/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio",
@@ -6223,9 +6226,9 @@
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",
-      "pageHash": "c5b49851c381fe7033e488c539a99d8bb3b63fc1cab142eefb94da93135fc446",
+      "pageHash": "c1c1df3a5032e93ea35b62f279265940360148a638d1cbf8f44afbcb950b44ae",
       "sourceHash": "b37ee9058b41f81aab4e06e99782d4412190c5b7808094a680346c5218a5c9d2",
-      "sourceAt": "056192c57",
+      "sourceAt": "c0cd3f989",
       "sources": [
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",
@@ -6249,7 +6252,7 @@
         "supabase/migrations/20270201200103_lineas_descuento.sql"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "c0cd3f989"
     },
     "docs/tecnico/ventas-despacho-y-faltantes.md": {
       "title": "Ventas · despacho y faltantes (técnico, MSF-135)",
@@ -6683,9 +6686,9 @@
     },
     "docs/ventas-comprobantes.md": {
       "title": "Ventas · Comprobantes",
-      "pageHash": "765687d3662e257b979ff006b9338c99a7a5b04d62332735f4ac24276e620e2d",
+      "pageHash": "64a24b5aaa9dfeb9fa59345424bacf48da9e4bdae5c2c65c77b92306ac0677bb",
       "sourceHash": "0ff5748779e2544a1ae3dde2d53c4dea8bc31b69a3dd32926268ecfa1ec7a444",
-      "sourceAt": "056192c57",
+      "sourceAt": "c0cd3f989",
       "sources": [
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
@@ -6701,7 +6704,7 @@
         "supabase/migrations/20261203200200_accion_editar_precio.sql"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "c0cd3f989"
     },
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",

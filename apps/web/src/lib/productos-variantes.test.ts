@@ -156,6 +156,9 @@ describe('productos-variantes', () => {
     const silenciar = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     expect(mensajeErrorVariantes({ code: '40001' })).toMatch(/El producto fue modificado por otra persona/)
     expect(mensajeErrorVariantes({ code: '40001', message: 'El stock de la variante cambió mientras editabas (ahora hay 6, vos viste 5): recargá la ficha' })).toMatch(/El stock de la variante cambió/)
+    // Lote 120: el servidor responde PT412 (antes 40001) también para el stock; el cliente acepta los dos códigos con el mismo texto.
+    expect(mensajeErrorVariantes({ code: 'PT412', message: 'El producto fue modificado por otra persona' })).toMatch(/El producto fue modificado por otra persona/)
+    expect(mensajeErrorVariantes({ code: 'PT412', details: 'stock', message: 'El stock de la variante cambió mientras editabas (ahora hay 6, vos viste 5): recargá la ficha' })).toMatch(/El stock de la variante cambió/)
     expect(mensajeErrorVariantes({ code: '42501' })).toMatch(/No tenés permiso/)
     expect(mensajeErrorVariantes({ code: 'P0002' })).toBe('El producto ya no existe.')
     expect(mensajeErrorVariantes({ code: '23505', message: 'El código "X" ya lo usa otra variante' })).toBe('El código "X" ya lo usa otra variante')

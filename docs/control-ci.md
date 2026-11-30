@@ -269,8 +269,8 @@ así un fallo transitorio no queda fijado. La organización activa no se cachea:
     `DELETE FROM` sin `WHERE`; el marcador de reversión exige la palabra «Reversión» completa (no «reversible»), sin negar y con
     contenido. `DROP CONSTRAINT` no se marca a propósito (falso positivo comprobado: redefinir un check es seguro). Límites en
     `scripts/migraciones-reversion.mjs`.
-  - Lote 104: **borrar o solo renombrar un doc ya no cuenta como documentar** (detalle y bordes de la remoción de funcionalidad, el renombre R99 y las fuentes amplias en `docs/documentacion-cambios.md`) (`git rm`/`git mv docs/x.md` bastaba para pasar `docs:check` y para satisfacer la
-    correspondencia). Cuentan los docs con contenido nuevo (un renombre con edición sí). Excepción, la remoción de una funcionalidad:
+  - Lote 104: **borrar o solo renombrar un doc ya no cuenta como documentar** (`git rm`/`git mv docs/x.md` bastaba para pasar `docs:check` y para satisfacer la
+    correspondencia; detalle y bordes de la remoción de funcionalidad, el renombre R99 y las fuentes amplias en `docs/documentacion-cambios.md`). Cuentan los docs con contenido nuevo (un renombre con edición sí). Excepción, la remoción de una funcionalidad:
     el doc borrado declaraba en su `sources:` (leído de la base) código que el cambio también borra (con las reglas de fuentes de la correspondencia: sin fuentes amplias ni docs de más de 40 fuentes), y entre el código no trivial
     cambiado hay al menos tantos borrados como editados (lote 112): editar de paso un router no la invalida; borrar un doc ajeno o tests de relleno sí. Límite: solo `docs/*.md` con
     `sources:`. Lo prueban `verificar-documentacion-cambios.test.mjs` y `docs-correspondencia.test.mjs`.
