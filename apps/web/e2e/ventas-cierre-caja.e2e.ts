@@ -100,7 +100,7 @@ test.describe('Cierre de caja diario (MSF-349, F-VTA-33)', () => {
       await rest('usuarios_organizacion', [{ user_id: idUsuario, organizacion_id: org.id, rol_id: 'administrador' }])
       const [empresa] = await rest<{ id: string }>('empresas', { organizacion_id: org.id, nombre: `Tienda Caja ${sufijo}`, activa: true }, 'dominio')
       const [cliente] = await rest<{ id: string }>('clientes', {
-        organizacion_id: org.id, numero: 1, nombre: `Cliente Caja ${sufijo}`, tipo: 'minorista', archivado_en: null,
+        organizacion_id: org.id, nombre: `Cliente Caja ${sufijo}`, tipo: 'minorista', archivado_en: null,
       }, 'dominio')
       const [forma] = await rest<{ id: string }>('formas_pago', {
         organizacion_id: org.id, empresa_id: empresa.id, nombre: 'Efectivo', tipo: 'efectivo',
