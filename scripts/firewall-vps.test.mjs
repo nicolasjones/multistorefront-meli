@@ -36,7 +36,7 @@ exit 0`);
   await falso('iptables-save', 'echo "*filter"; echo ":DOCKER-USER - [0:0]"; echo "-A DOCKER-USER -j RETURN"; echo "COMMIT"');
   // iptables-restore y ip6tables-restore registran lo que reciben por stdin (la cadena se reemplaza de forma atómica por ahí).
   await falso('ip6tables-save', 'echo "*filter"; echo ":DOCKER-USER - [0:0]"; echo "-A DOCKER-USER -j RETURN"; echo "COMMIT"');
-  await falso('iptables-restore', `cat >> "${registro}"`);
+  await falso('iptables-restore', `cat >> "${registro}"\n[ -n "$IPT_RESTORE_FALLA" ] && exit 1\nexit 0`);
   await falso('ip6tables-restore', `cat >> "${registro}"`);
   // ufw falso con ESTADO, como el real: `prepend` inserta arriba (también con la lista vacía), `allow`/`deny` agregan al final y `status numbered` imprime las reglas numeradas
   // con el formato real (con duplicados `(v6)`). `ordenMalo` simula el desorden que reprodujo QA (las reglas de jobs quedan al revés).
@@ -393,7 +393,7 @@ test('MEDIA-B (QA): si el orden de ufw queda mal (como en el hallazgo) la verifi
 test('MEDIA-B: el ufw falso reproduce el desorden real si se usara `insert` con la lista vacía (documenta por qué se usa prepend)', async () => {
   const texto = await readFile(script, 'utf8');
   assert.ok(!/"\$UFW" insert|\$UFW insert/.test(texto), 'el script no usa `ufw insert`');
-  assert.match(texto, /"\$UFW" prepend/);
+  assert.match(texto, /ufw_c prepend/);
   assert.match(texto, /Invalid position/);
 });
 
@@ -686,14 +686,80 @@ test('C+S BAJO-2 (ronda 6): si falla el SEGUNDO -I de INPUT se revierte, sale 1 
   assert.ok(!(await llamadas(e)).some((x) => x.startsWith('ufw --force delete')), 'ufw no se tocó');
 });
 
-test('C+S BAJO-3/4 (ronda 6): LC_ALL=C forzado y los temporizadores de rollback viejos se cancelan al aplicar', async () => {
+test('C+S BAJO-3 (ronda 6 + lote 115): LC_ALL=C solo en las llamadas a ufw; no se exporta, así que no llega a --chequeo ni al temporizador', async () => {
   const texto = await readFile(script, 'utf8');
-  assert.match(texto, /^export LC_ALL=C$/m);
+  assert.match(texto, /^ufw_c\(\) \{ LC_ALL=C "\$UFW" "\$@"; \}$/m);
+  assert.ok(!/^export LC_ALL/m.test(texto), 'sin export global');
+  assert.ok(!/"\$UFW" (status|--force|default|prepend|allow|deny)/.test(texto), 'toda llamada a ufw pasa por ufw_c');
   const e = await entorno();
+  const marcaChequeo = path.join(e.dir, 'lc-del-chequeo.txt');
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback', '--chequeo', `printf '%s' "\${LC_ALL-vacio}" > '${marcaChequeo}'`]);
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(await readFile(marcaChequeo, 'utf8'), 'vacio', 'el --chequeo no hereda LC_ALL');
+});
+
+test('lote 115 (#1250 BAJO): con temporizador propio los viejos se cancelan DESPUÉS de armarlo (y el propio no); con --sin-rollback no se retira la red de seguridad previa', async () => {
+  const texto = await readFile(script, 'utf8');
+  assert.ok(texto.indexOf('setsid nohup') < texto.indexOf('touch "${viejo%.sh}.cancelado"'), 'se cancelan los viejos tras armar el nuevo');
+  const e = await entorno({ sleepFalso: true });
   await mkdir(e.respaldo, { recursive: true });
   await writeFile(path.join(e.respaldo, 'rollback-20250101-000000.sh'), '#!/bin/sh\n');
-  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback']);
-  assert.equal(r.status, 0, r.stderr);
+  const sin = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback']);
+  assert.equal(sin.status, 0, sin.stderr);
+  assert.ok(!(await readdir(e.respaldo)).some((f) => f.endsWith('.cancelado')), '--sin-rollback no toca los temporizadores previos');
+  const con = correr(e, ['--aplicar', '--interfaz-externa', 'eth0']);
+  assert.equal(con.status, 0, con.stderr);
   const archivos = await readdir(e.respaldo);
-  assert.ok(archivos.includes('rollback-20250101-000000.cancelado'));
+  const cancelados = archivos.filter((f) => f.endsWith('.cancelado'));
+  const scripts = archivos.filter((f) => /^rollback-.*\.sh$/.test(f));
+  assert.ok(cancelados.includes('rollback-20250101-000000.cancelado'));
+  assert.equal(cancelados.length, scripts.length - 1, 'se cancelan todos los viejos menos el nuevo (que no se cancela a sí mismo)');
+});
+
+test('lote 115 (#1250 BAJO): flock: una segunda ejecución concurrente se rechaza (código 2) sin cancelar nada ni tocar el firewall', async () => {
+  const e = await entorno({ sleepFalso: true });
+  await mkdir(e.respaldo, { recursive: true });
+  await writeFile(path.join(e.respaldo, 'rollback-20250101-000000.sh'), '#!/bin/sh\n');
+  const dueno = spawn('bash', ['-c', `exec 9> '${path.join(e.respaldo, '.aplicar.lock')}'; flock 9; sleep 4`], { stdio: 'ignore' });
+  await espera(500);
+  try {
+    const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0']);
+    assert.equal(r.status, 2, r.stderr);
+    assert.match(r.stderr, /otra ejecución de --aplicar está en curso/);
+    assert.ok(!(await readdir(e.respaldo)).some((f) => f.endsWith('.cancelado')));
+    assert.deepEqual(await llamadas(e), []);
+  } finally { dueno.kill(); }
+  await new Promise((resolve) => dueno.on('exit', resolve));
+  assert.equal(correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback']).status, 0, 'liberado el candado, aplica');
+});
+
+test('lote 115 (#1250 BAJO): el temporizador de rollback no hereda el candado (no bloquea la siguiente ejecución mientras duerme)', async () => {
+  const e = await entorno({ sleepFalso: true, confirmaEnSleep: false });
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--rollback-segundos', '600']);
+  assert.equal(r.status, 0, r.stderr);
+  const texto = await readFile(script, 'utf8');
+  assert.match(texto, /rollback-\$marca\.log" 2>&1 9>&- &/);
+});
+
+test('lote 115 (#1250 BAJO): al_salir no quita los DROP antes del rollback (el script de rollback ya los quita al final)', async () => {
+  const texto = await readFile(script, 'utf8');
+  const funcion = texto.match(/^al_salir\(\) \{.*\}$/m)[0];
+  assert.ok(!/quitar_drops_temporales/.test(funcion), funcion);
+  assert.match(funcion, /bash "\$script_rollback"/);
+});
+
+test('lote 115 (#1250 BAJO): terminado_ok se pone al FINAL: si iptables-restore de DOCKER-USER falla, el trap revierte y quita los DROP', async () => {
+  const texto = await readFile(script, 'utf8');
+  assert.ok(texto.lastIndexOf('terminado_ok=1') > texto.indexOf('reglas_docker_user 4 | "$IPTABLES_RESTORE"'));
+  const e = await entorno();
+  const r = correr(e, ['--aplicar', '--interfaz-externa', 'eth0', '--sin-rollback'], { env: { IPT_RESTORE_FALLA: '1' } });
+  assert.notEqual(r.status, 0);
+  assert.ok((await llamadas(e)).some((x) => x === 'ufw --force disable'), 'el trap corrió el rollback');
+  assert.deepEqual(await dropsActuales(e), []);
+});
+
+test('lote 115 (#1250 BAJO): la doc explica qué hacer tras kill -9 con --sin-rollback (DROP colgado)', async () => {
+  const doc = await readFile(path.resolve(path.dirname(script), '..', '..', 'docs', 'endurecimiento-infra.md'), 'utf8');
+  assert.match(doc, /iptables -D INPUT -i <puente> -j DROP/);
+  assert.match(doc, /`kill -9`[^\n]*`--sin-rollback`|`--sin-rollback`[^\n]*`kill -9`/);
 });
