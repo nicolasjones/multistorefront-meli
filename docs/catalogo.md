@@ -477,7 +477,7 @@ Revisión (authz-security) de `20270215100000_catalogo_edicion_masiva.sql`, sin 
 
 - **Sin tablas**: ninguna tabla nueva ni alterada (Principio VII); las RPC viven en `public` y los datos siguen en `dominio` con su RLS.
 - **Grants**: las tres RPC con `revoke … from public, anon` y `grant execute … to authenticated`; `anon` no ejecuta nada (lo verifica el test de grants de pgTAP).
-- **Authz**: `security invoker`; rigen la RLS y la sección `productos` en `edicion`. Productos o categoría de otra organización: `P0002` y nada cambia (atómica); empresa ajena o inexistente: `22023`. Tope de 100 ids **recibidos** (`22023`), medido antes de quitar repetidos (migración `20270215400000`).
+- **Authz**: `security invoker`; rigen la RLS y la sección `productos` en `edicion`. Productos o categoría inexistentes o de otra organización: «no existe» (código en [Errores de negocio de las RPC](errores-negocio-postgrest.md)) y nada cambia (atómica); empresa ajena o inexistente: `22023`. Tope de 100 ids **recibidos** (`22023`), medido antes de quitar repetidos (migración `20270215400000`).
 - **Concurrencia**: filas bloqueadas en orden de id para evitar interbloqueos entre dos ediciones masivas.
 - **Duplicar**: sin RPC ni contrato nuevos; `crear_producto` conserva sus validaciones y `duplicar_de` no llega al servidor.
 - **Verificación**: `supabase/tests/database/catalogo_edicion_masiva.test.sql` y `rls_en_toda_tabla`.

@@ -34,7 +34,7 @@ sección `consultas` (`lectura` ve, `edicion` escribe, `ninguno` no ve).
   no anonimizados. El intento duplicado devuelve `23505` con el id del existente y la pantalla ofrece vincular la consulta a él.
 - **Consentimiento**: obligatorio al crear; se guarda fecha, quién lo registró y una **copia** del texto vigente
   (`apps/web/src/lib/consentimientoContacto.ts`, «pendiente de aprobar» por el cliente: Decisión abierta 1).
-- **Edición**: bloqueo optimista por `updated_at` (`40001`).
+- **Edición**: bloqueo optimista por `updated_at`: si otra persona cambió el contacto, responde «conflicto de edición» (código en [Errores de negocio de las RPC](errores-negocio-postgrest.md)).
 - **Anonimizar** (irreversible): nombre, correo y teléfono del contacto y nombre, contacto y mensaje de sus consultas
   vinculadas pasan a texto neutro; se libera la clave de duplicado. No se borran filas ni se tocan las ventas. La nota
   interna de la consulta **no** se modifica (la spec no la incluye). No hay expiración automática por plazo.

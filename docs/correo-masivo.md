@@ -228,7 +228,7 @@ tienen campaña atribuida y no se cuentan.
 
 Exigen acceso `lectura` o `edicion` a `clientes` (`42501` si no); `anon` no ejecuta. Son `security definer` solo para leer
 el nombre del autor (`perfiles_usuario` es self-only); la organización sale de la sesión y nunca se devuelven los hashes
-de baja. Una campaña de otra organización responde `P0002`. El tamaño de página se acota a 100.
+de baja. Una campaña que no existe o es de otra organización responde «no existe» (código en [Errores de negocio de las RPC](errores-negocio-postgrest.md)). El tamaño de página se acota a 100.
 
 ## Empresa activa (Principio VIII)
 

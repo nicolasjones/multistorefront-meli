@@ -145,13 +145,13 @@ texto no reescribe contactos anteriores.
   consentimiento. Si recibe `p_consulta_id`, exige que la consulta sea de la misma empresa, no tenga
   contacto y la vincula en la misma transacción.
 - `actualizar_contacto` valida la misma regla de duplicados y usa `updated_at` como bloqueo optimista:
-  `40001` si otra persona cambió el contacto; no escribe si los datos son idénticos.
+  «conflicto de edición» si otra persona cambió el contacto (código en [Errores de negocio de las RPC](../errores-negocio-postgrest.md)); no escribe si los datos son idénticos.
 - `vincular_consulta_contacto` exige contacto y consulta activos, de la misma empresa y organización.
 - `vincular_comprobante_contacto` acepta `p_contacto_id = null` para desvincular; no toca importes,
   estados ni fechas del comprobante.
 - Ninguna RPC acepta un contacto anonimizado (`22023`).
 - Errores comunes: `42501` sin permiso o sin acceso, `22023` datos inválidos o contacto anonimizado,
-  `23505` duplicado, `40001` conflicto.
+  `23505` duplicado, «conflicto de edición» (código en [Errores de negocio de las RPC](../errores-negocio-postgrest.md)).
 
 ### Anonimización
 

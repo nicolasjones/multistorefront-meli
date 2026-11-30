@@ -75,7 +75,7 @@ encabezado:
 
 Todas hacen `revoke … from public, anon` y `grant execute … to authenticated`. Los códigos de error de cada
 función (y su respuesta HTTP) están en [Errores de negocio de las RPC](../errores-negocio-postgrest.md); en particular, «no hay cotización
-pendiente» (no hay, venció o ya se confirmó) usa hoy el código de ese documento y no `P0002`.
+pendiente» (no hay, venció o ya se confirmó) usa el código de ese documento.
 
 | RPC | Devuelve | Seguridad y reglas |
 |---|---|---|
