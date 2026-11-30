@@ -59,7 +59,7 @@ describe('tiendaCuenta · ingresarCliente (FR-020, FR-021)', () => {
   })
 
   it('FR-025: el bloqueo del template alcanza al correo del cliente (antes de Auth y al registrar el fallo)', async () => {
-    mocks.rpcPublica.mockImplementation(async (nombre: string) => ({ data: nombre === 'bloqueo_acceso_hasta' ? '2026-10-24T12:00:00Z' : null, error: null }))
+    mocks.rpcPublica.mockImplementation(async (nombre: string) => ({ data: nombre === 'bloqueo_acceso_cliente' ? '2026-10-24T12:00:00Z' : null, error: null }))
     expect(await ingresarCliente(HOST, 'cli@example.com', 'Clave-12345!')).toEqual({ ok: false, mensaje: mensajeIngresoBloqueado })
     expect(mocks.signInWithPassword).not.toHaveBeenCalled()
 

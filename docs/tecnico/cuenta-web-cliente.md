@@ -272,8 +272,8 @@ con `lazy` (MSF-167). Las nuevas:
 - **Encabezado:** `layout/AccesoCliente.tsx` muestra «Ingresar» o «Salir» según `useSesionCliente(host)`;
   mientras no se conoce el estado (carga o falla de red) no muestra ninguno.
 - **Sesión:** `lib/tiendaCuenta.ts` centraliza `ingresarCliente`, `salirCliente`, `sesionActivaEnTienda` y
-  `solicitarRecuperacionCliente`. El ingreso consulta primero `bloqueo_acceso_hasta` (mismo bloqueo del
-  template), luego `signInWithPassword` y por último `acceso_cliente_por_dominio`; cualquier estado distinto
+  `solicitarRecuperacionCliente`. El ingreso consulta primero `bloqueo_acceso_cliente` (contador del cliente del
+  template; no delata si el correo existe), luego `signInWithPassword` y por último `acceso_cliente_por_dominio`; cualquier estado distinto
   de `activa` cierra la sesión **local** (`scope: 'local'`, no afecta otras pestañas) y devuelve el mensaje
   genérico.
 - **Precios:** `lib/tiendaPreciosCliente.ts` y `hooks/usePreciosCliente.ts` hacen **una llamada por carga**
