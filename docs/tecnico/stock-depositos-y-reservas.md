@@ -300,3 +300,5 @@ En orden, en migraciones posteriores y exportando antes los datos (el libro y la
     dominio.movimientos_stock drop column deposito_id` (restaurando antes `registrar_movimiento_stock`).
 
 Los comandos exactos están en el encabezado de cada migración.
+
+> Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).

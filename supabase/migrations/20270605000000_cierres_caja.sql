@@ -68,7 +68,11 @@ create table if not exists dominio.cierres_caja_detalle (
 comment on table dominio.cierres_caja_detalle is
   'Resumen de un cierre de caja por forma de pago y cuenta de cobro (F-VTA-33).';
 
-create index if not exists cierres_caja_detalle_cierre_idx on dominio.cierres_caja_detalle (cierre_id);
+-- Un índice por clave foránea (prueba de higiene MSF-918): las FK compuestas llevan la organización.
+create index if not exists cierres_caja_detalle_cierre_org_idx on dominio.cierres_caja_detalle (cierre_id, organizacion_id);
+create index if not exists cierres_caja_detalle_forma_pago_idx on dominio.cierres_caja_detalle (forma_pago_id, organizacion_id);
+create index if not exists cierres_caja_detalle_cuenta_cobro_idx on dominio.cierres_caja_detalle (cuenta_cobro_id, organizacion_id);
+create index if not exists cierres_caja_detalle_organizacion_idx on dominio.cierres_caja_detalle (organizacion_id);
 
 -- ============================================================================
 -- RLS (FR-020): lectura por organización y empresa accesible; sin escritura directa

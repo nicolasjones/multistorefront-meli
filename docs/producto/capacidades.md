@@ -76,3 +76,5 @@ Invitar personas, darles un rol, suspenderlas, ajustar los permisos de cada rol 
 
 ## Carga inicial de datos
 Para empezar a usar el sistema con la información del panel anterior: [Migración inicial de datos](migracion-inicial-de-datos.md).
+
+> Nota: la entrada «Cierre de caja» del menú **Ventas** ya está disponible; guía en [Cierre de caja](ventas-cierre-caja.md).

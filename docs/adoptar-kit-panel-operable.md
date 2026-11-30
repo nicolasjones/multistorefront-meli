@@ -105,3 +105,5 @@ resolvió cada conflicto real.)_
 - ¿Ya tenía un Principio de constitución equivalente? Texto y versión: —
 - ¿Ya tenía una función equivalente a `contexto_panel_actual()`? Nombre y decisión: —
 - Estado de `actorEjecucion.ts`/`resolver_actores_ejecucion` en este fork: —
+
+> Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](tecnico/ventas-cierre-caja.md).

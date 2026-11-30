@@ -137,3 +137,5 @@ clave de `usuarios_organizacion`, autoservicio, facturación propia y pantallas 
 de la organización nueva las crea su administrador con la pantalla de Empresas existente.
 
 Ver también: [Alta de nuevas organizaciones (producto)](../alta-de-organizaciones.md).
+
+> Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).

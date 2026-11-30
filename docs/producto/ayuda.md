@@ -68,3 +68,5 @@ datos ni depende de la tienda con la que estés trabajando.
 - **No es una búsqueda**: el panel solo muestra la ayuda de la pantalla actual, no la de todas las pantallas.
 - **No cambia con la empresa activa** ni con el rol: la ayuda es la misma para todas las personas que ven esa
   pantalla. Si tu rol no tiene alguna acción, la propia pantalla te lo avisa.
+
+> Nota (lote 125, MSF-349): la pantalla «Cierre de caja»  tiene entrada de ayuda contextual y apunta a la página [Cierre de caja](ventas-cierre-caja.md); la cobertura de ayuda por destino del menú la sigue verificando.
