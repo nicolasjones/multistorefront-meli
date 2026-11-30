@@ -1,5 +1,5 @@
 -- F-CAT-15 (MSF-408, épica MSF-229), guardado y lectura. Cubre FR-008, FR-009, FR-012:
--- guardar_variantes_producto es idempotente, respeta el bloqueo optimista (40001), registra el evento solo con
+-- guardar_variantes_producto es idempotente, respeta el bloqueo optimista (PT412, antes 40001), registra el evento solo con
 -- cambio real y sin costo, valida permisos (productos / stock) y la regla de la primera variante con stock,
 -- y la vista no expone precio (el precio se resuelve por producto_id con Precios, sin cambios).
 begin;
@@ -98,7 +98,7 @@ select is(private.disponibilidad_producto('a1000000-0000-0000-0000-000000000001'
 reset role;
 select is((select count(*)::int from registro_actividad where tipo = 'producto.variantes_editadas'), 2, 'activar/desactivar suma un evento');
 
--- Bloqueo optimista (40001)
+-- Bloqueo optimista (PT412, antes 40001)
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.guardar_variantes_producto('a1000000-0000-0000-0000-000000000002', now() - interval '1 day', '[]'::jsonb)$$,
@@ -163,7 +163,7 @@ select throws_ok(
                         'stock', case when codigo = '5134a-N' then 9 else stock end,
                         'stock_leido', case when codigo = '5134a-N' then 5 else stock end) order by orden)
          from public.v_producto_variantes where producto_id = 'a1000000-0000-0000-0000-000000000001'))$$,
-  '40001', null, 'si el stock cambió desde que se leyó (vio 5, hay 6), el conteo se rechaza');
+  'PT412', null, 'si el stock cambió desde que se leyó (vio 5, hay 6), el conteo se rechaza (PT412, antes 40001; lote 120)');
 select is((select stock from public.v_producto_variantes where codigo = '5134a-N'), 6, 'y el stock que movió otra persona no se pisa');
 select lives_ok(
   $$select public.guardar_variantes_producto('a1000000-0000-0000-0000-000000000001', pg_temp.actualizado('a1000000-0000-0000-0000-000000000001'),

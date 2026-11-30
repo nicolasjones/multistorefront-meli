@@ -51,8 +51,8 @@
 # Variables de prueba: IPTABLES, IP6TABLES, IPTABLES_SAVE, IP6TABLES_SAVE, IPTABLES_RESTORE, IP6TABLES_RESTORE, UFW, SSHD, SS, UFW_DIR, UFW_DEFAULT,
 # ARCHIVO_CONFIRMACION, DIR_RESPALDO, CHEQUEO_TIMEOUT.
 set -euo pipefail
-# Las salidas de ufw se parsean (`status numbered`, `delete`): con LANG en español los textos cambiarían.
-export LC_ALL=C
+# Las salidas de ufw se parsean (`status numbered`, `delete`): con LANG en español los textos cambiarían. LC_ALL=C se acota a las llamadas a ufw (`ufw_c`): no se
+# exporta, para no heredarlo en los --chequeo (comandos del operador) ni en el temporizador de rollback.
 
 IPTABLES="${IPTABLES:-iptables}"
 IP6TABLES="${IP6TABLES:-ip6tables}"
@@ -61,6 +61,7 @@ IP6TABLES_SAVE="${IP6TABLES_SAVE:-ip6tables-save}"
 IPTABLES_RESTORE="${IPTABLES_RESTORE:-iptables-restore}"
 IP6TABLES_RESTORE="${IP6TABLES_RESTORE:-ip6tables-restore}"
 UFW="${UFW:-ufw}"
+ufw_c() { LC_ALL=C "$UFW" "$@"; }
 SSHD="${SSHD:-sshd}"
 SS="${SS:-ss}"
 UFW_DIR="${UFW_DIR:-/etc/ufw}"
@@ -267,7 +268,7 @@ ufw_reglas_jobs() {
 # puede quedar debajo del deny de ese mismo puente (quedaría inerte). Devuelve 0 si el orden es correcto.
 # LÍMITE DECLARADO: solo mira las reglas IPv4; las `(v6)` se ignoran. `prepend` ordena igual en v4 y v6 y las redes de jobs no tienen IPv6 (DOCKER-USER v6 descarta todo lo de los puentes).
 verificar_orden_ufw() {
-  "$UFW" status numbered 2>/dev/null | awk -v pr="$bridge_jobs_pr" -v dep="$bridge_jobs_deploy" '
+  ufw_c status numbered 2>/dev/null | awk -v pr="$bridge_jobs_pr" -v dep="$bridge_jobs_deploy" '
     /^\[ *[0-9]+\]/ && $0 !~ /\(v6\)/ {
       match($0, /\[ *[0-9]+\]/); n = substr($0, RSTART + 1, RLENGTH - 2) + 0
       if ($0 ~ ("on " pr " ") && $0 ~ /DENY IN/) { denypr = n }
@@ -306,14 +307,14 @@ plan() {
 borrar_regla_ufw() {
   local salida i
   for i in $(seq 1 20); do
-    salida="$("$UFW" --force delete "$@" 2>&1 || true)"
+    salida="$(ufw_c --force delete "$@" 2>&1 || true)"
     case "$salida" in *non-existent*|*"Could not delete"*) return 0 ;; esac
   done
 }
 
 # Puertos de los `allow in on <puente deploy>` IPv4 que ya existen en ufw.
 puertos_allow_deploy_existentes() {
-  "$UFW" status numbered 2>/dev/null | awk -v dep="$bridge_jobs_deploy" '
+  ufw_c status numbered 2>/dev/null | awk -v dep="$bridge_jobs_deploy" '
     /^\[ *[0-9]+\]/ && $0 !~ /\(v6\)/ && $0 ~ ("on " dep " ") && /ALLOW IN/ { l = $0; sub(/^\[ *[0-9]+\] */, "", l); split(l, a, " "); sub(/\/.*/, "", a[1]); print a[1] }'
 }
 
@@ -334,8 +335,8 @@ proteger_input_jobs() {
 }
 
 ejecutar_ufw() {
-  "$UFW" default deny incoming
-  "$UFW" default allow outgoing
+  ufw_c default deny incoming
+  ufw_c default allow outgoing
   local -a jobs=() partes=()
   local k p esperado
   mapfile -t jobs < <(ufw_reglas_jobs)
@@ -354,12 +355,12 @@ ejecutar_ufw() {
   done
   for ((k=${#jobs[@]}-1; k>=0; k--)); do
     read -r -a partes <<< "${jobs[$k]}"
-    "$UFW" prepend "${partes[@]}"
+    ufw_c prepend "${partes[@]}"
   done
-  for p in "${lista_publicos[@]}"; do "$UFW" allow "$p/tcp"; done
-  "$UFW" allow in on "$tailscale"
-  for s in "${lista_subredes[@]}"; do for p in "${lista_docker[@]}"; do "$UFW" allow from "$s" to any port "$p" proto tcp; done; done
-  "$UFW" --force enable
+  for p in "${lista_publicos[@]}"; do ufw_c allow "$p/tcp"; done
+  ufw_c allow in on "$tailscale"
+  for s in "${lista_subredes[@]}"; do for p in "${lista_docker[@]}"; do ufw_c allow from "$s" to any port "$p" proto tcp; done; done
+  ufw_c --force enable
 }
 
 if [ "$aplicar" = 0 ]; then
@@ -376,8 +377,10 @@ salida_ip="$(ip -4 -o addr show to "$ip_db_deploy" 2>/dev/null || true)"
 grep -qE "inet ${ip_db_deploy//./\\.}/" <<< "$salida_ip" || error "--ip-db-deploy $ip_db_deploy no es una IP local de este host (mirá \`ip -4 -o addr\`)"
 mkdir -p "$DIR_RESPALDO"
 chmod 700 "$DIR_RESPALDO"
-# Un temporizador de rollback de una ejecución anterior que siga dormido revertiría (y quitaría el DROP temporal) en medio de ESTA aplicación: se cancelan.
-for viejo in "$DIR_RESPALDO"/rollback-*.sh; do [ -e "$viejo" ] && touch "${viejo%.sh}.cancelado"; done
+# Una sola aplicación a la vez: sin el candado, dos ejecuciones concurrentes se cancelarían los temporizadores entre sí y mezclarían los DROP temporales. El descriptor 9 NO
+# lo hereda el temporizador de rollback (`9>&-` abajo): si no, el candado quedaría tomado hasta que venza el sleep.
+exec 9> "$DIR_RESPALDO/.aplicar.lock"
+flock -n 9 || error "otra ejecución de --aplicar está en curso (candado $DIR_RESPALDO/.aplicar.lock)"
 marca="$(date +%Y%m%d-%H%M%S)"
 respaldo_ipt="$DIR_RESPALDO/iptables-$marca.rules"
 respaldo_ip6="$DIR_RESPALDO/ip6tables-$marca.rules"
@@ -392,7 +395,7 @@ fi
 mkdir -p "$respaldo_ufw"
 if [ -d "$UFW_DIR" ]; then cp -a "$UFW_DIR/." "$respaldo_ufw/"; fi
 ufw_estaba_activo=0
-if "$UFW" status 2>/dev/null | grep -q "Status: active"; then ufw_estaba_activo=1; fi
+if ufw_c status 2>/dev/null | grep -q "Status: active"; then ufw_estaba_activo=1; fi
 rm -f "$ARCHIVO_CONFIRMACION"
 
 # Script de rollback: restaura SOLO DOCKER-USER (v4 y v6; no toca FORWARD/nat de Docker), /etc/ufw y el estado de ufw.
@@ -417,15 +420,22 @@ revertir_ahora() { revertido=1; touch "$cancelado"; bash "$script_rollback"; }
 
 if [ "$sin_rollback" = 0 ]; then
   # DESACOPLADO de la sesión: setsid + nohup (sobrevive a un SIGHUP) y sin heredar stdout/stderr (el ssh no queda bloqueado).
-  setsid nohup bash -c "sleep $rollback; [ -f '$cancelado' ] || [ -f '$ARCHIVO_CONFIRMACION' ] || bash '$script_rollback'" </dev/null >"$DIR_RESPALDO/rollback-$marca.log" 2>&1 &
+  setsid nohup bash -c "sleep $rollback; [ -f '$cancelado' ] || [ -f '$ARCHIVO_CONFIRMACION' ] || bash '$script_rollback'" </dev/null >"$DIR_RESPALDO/rollback-$marca.log" 2>&1 9>&- &
   echo "Rollback programado en ${rollback}s (pid $!). Respaldo: $respaldo_ipt, $respaldo_ip6 y $respaldo_ufw"
+  # Recién con el temporizador NUEVO armado se cancelan los de ejecuciones anteriores (revertirían, y quitarían el DROP temporal, en medio de ESTA aplicación): si el script muriera
+  # antes de armar el suyo, la red de seguridad previa seguiría en pie. Con --sin-rollback NO se cancelan: esa ejecución no deja temporizador propio y no debe retirar el de una
+  # aplicación previa sin confirmar (decisión tomada, delegada; alternativa descartada: cancelarlos siempre, que dejaba el host sin red de seguridad).
+  for viejo in "$DIR_RESPALDO"/rollback-*.sh; do
+    [ -e "$viejo" ] && [ "$viejo" != "$script_rollback" ] && touch "${viejo%.sh}.cancelado"
+  done
 fi
 
 # DROP temporal en INPUT por los puentes de jobs durante toda la reaplicación de ufw; si algo falla (también con --sin-rollback) se revierte al instante.
 # El trap cubre la muerte del script a mitad (SIGHUP/INT/TERM/EXIT: corte de SSH, kill): revierte y quita los DROP salvo que ya haya terminado bien. Con kill -9 no corre ningún trap:
 # la próxima ejecución borra las copias colgadas antes de insertar las suyas.
 terminado_ok=0
-al_salir() { if [ "$terminado_ok" = 0 ] && [ "$revertido" = 0 ]; then quitar_drops_temporales; bash "$script_rollback" || true; fi; }
+# El script de rollback ya quita todas las copias de los DROP al final: no se llama antes a `quitar_drops_temporales` (si el rollback muriera, los DROP seguirían protegiendo INPUT).
+al_salir() { if [ "$terminado_ok" = 0 ] && [ "$revertido" = 0 ]; then bash "$script_rollback" || true; fi; }
 trap al_salir EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
@@ -451,7 +461,6 @@ if ! verificar_orden_ufw; then
 fi
 # Orden verificado: el `deny in on <puente>` de ufw ya protege INPUT; se quitan TODAS las copias del DROP temporal.
 quitar_drops_temporales
-terminado_ok=1
 reglas_docker_user 4 | "$IPTABLES_RESTORE" --noflush
 if [ "$tiene_ip6" = 1 ]; then
   reglas_docker_user 6 | "$IP6TABLES_RESTORE" --noflush || echo "AVISO: no pude aplicar DOCKER-USER en IPv6." >&2
@@ -466,5 +475,7 @@ for c in "${chequeos[@]}"; do
     exit 1
   fi
 done
+# Recién ahora la aplicación terminó bien: si DOCKER-USER (iptables-restore) o un chequeo hubieran fallado o el script muriera antes, el trap revierte.
+terminado_ok=1
 
 if [ "$sin_rollback" = 0 ]; then echo "Reglas aplicadas. Desde OTRA sesión SSH comprobá el acceso y confirmá con: touch $ARCHIVO_CONFIRMACION"; else echo "Reglas aplicadas (sin rollback)."; fi

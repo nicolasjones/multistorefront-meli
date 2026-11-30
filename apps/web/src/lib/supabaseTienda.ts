@@ -120,7 +120,8 @@ async function errorDeRespuesta(r: Response): Promise<ErrorPostgrest> {
   } catch {
     // no es JSON: cae al texto
   }
-  return { message: texto || r.statusText || `HTTP ${r.status}` } as ErrorPostgrest
+  // Paridad con supabase-js 2.115: un cuerpo vacío da `message` vacío (no statusText).
+  return { message: texto } as ErrorPostgrest
 }
 
 function errorDeFetch(e: unknown): ErrorPostgrest {
@@ -137,7 +138,13 @@ export async function rpcAnonima(nombre: string, args: unknown, esquema?: string
     const r = await fetch(`${URL_SUPABASE}/rest/v1/rpc/${encodeURIComponent(nombre)}`, { method: 'POST', headers: cabeceras(esquema), body: JSON.stringify(args ?? {}) })
     if (!r.ok) return { data: null, error: await errorDeRespuesta(r), status: r.status }
     const texto = await r.text()
-    return { data: texto ? JSON.parse(texto) : null, error: null, status: r.status }
+    if (!texto) return { data: null, error: null, status: r.status }
+    // Un 200 que no es JSON (p. ej. text/plain) no es una falla de red: supabase-js 2.115 lo informa como `message: <texto>`.
+    try {
+      return { data: JSON.parse(texto), error: null, status: r.status }
+    } catch {
+      return { data: null, error: { message: texto } as ErrorPostgrest, status: r.status }
+    }
   } catch (e) {
     return { data: null, error: errorDeFetch(e), status: 0 }
   }
