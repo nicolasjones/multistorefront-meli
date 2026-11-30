@@ -16,7 +16,8 @@
 #   TEST_FORMA_PAGO_ID             id de una forma de pago cualquiera (por defecto, un UUID al azar: el rechazo de estado llega antes)
 #
 # Secretos: la contraseña y el JWT NUNCA van en los argumentos de curl (se verían en `ps`): se pasan por `curl --config -` (stdin) y no se
-# imprimen jamás. El JSON de login se arma con escape propio de `\` y `"` (sin printf crudo).
+# imprimen jamás. El JSON de login se arma con escape propio de `\`, `"`, \n, \r y \t; los valores que van tal cual al archivo de
+# configuración de curl (URL, clave anon, ids) no admiten saltos de línea (salida 2). Nada de esto se escribe a disco: curl lee la configuración por stdin.
 #
 # Código de salida: 0 si todo lo verificado respondió lo esperado; 1 si algún caso falló; 2 si faltan variables o no hubo JWT.
 # Se usa `set -u -o pipefail` y NO `set -e` a propósito: un caso que falla no debe cortar la corrida, porque hay que contar y mostrar todos.
@@ -28,8 +29,26 @@ done
 URL="${SUPABASE_URL%/}"
 
 uuid() { cat /proc/sys/kernel/random/uuid 2>/dev/null || uuidgen; }
-# Escape para un valor entre comillas dobles (JSON y archivo de configuración de curl): primero `\`, luego `"`.
-esc() { printf '%s' "$1" | sed -e 's/\\/\\\\/g' -e 's/"/\\"/g'; }
+NL=$'\n'; CR=$'\r'; TAB=$'\t'
+# Un valor que va TAL CUAL al archivo de configuración de curl (stdin) no puede tener saltos de línea: partiría la línea. Se rechaza con 2.
+sin_saltos() {
+  case "$2" in *"$NL"*|*"$CR"*) echo "$1 no puede contener saltos de línea." >&2; exit 2;; esac
+}
+for v in SUPABASE_URL SUPABASE_ANON_KEY TEST_COMPROBANTE_BORRADOR_ID TEST_FORMA_PAGO_ID; do sin_saltos "$v" "${!v:-}"; done
+# Escape para un valor entre comillas dobles del archivo de configuración de curl: primero `\`, luego `"`.
+esc() { local v="$1"; v="${v//\\/\\\\}"; v="${v//\"/\\\"}"; printf '%s' "$v"; }
+# Escape para una cadena JSON: `\`, `"`, \n, \r y \t (el resultado no tiene saltos de línea reales). Los demás caracteres de control se rechazan antes, con 2.
+json_esc() {
+  local v="$1"
+  v="${v//\\/\\\\}"; v="${v//\"/\\\"}"; v="${v//$NL/\\n}"; v="${v//$CR/\\r}"; v="${v//$TAB/\\t}"
+  printf '%s' "$v"
+}
+# Otro carácter de control (aparte de \n, \r y \t) en el correo o la contraseña no se puede escribir en JSON sin más: se rechaza con 2.
+# Se valida acá, en el cuerpo principal: un `exit` dentro de una sustitución de comando solo cortaría el subshell.
+for v in TEST_USER_EMAIL TEST_USER_PASSWORD; do
+  sin_ctrl="${!v//$NL/}"; sin_ctrl="${sin_ctrl//$CR/}"; sin_ctrl="${sin_ctrl//$TAB/}"
+  if [[ "$sin_ctrl" =~ [[:cntrl:]] ]]; then echo "$v contiene un carácter de control no admitido." >&2; exit 2; fi
+done
 
 # curl con la configuración por stdin. Uso: pedir <método> <url> <cuerpo-json> [<bearer>]; imprime «cuerpo\nestado».
 pedir() {
@@ -46,7 +65,7 @@ pedir() {
   } | curl --config -
 }
 
-LOGIN="$(printf '{"email":"%s","password":"%s"}' "$(esc "$TEST_USER_EMAIL")" "$(esc "$TEST_USER_PASSWORD")")"
+LOGIN="$(printf '{"email":"%s","password":"%s"}' "$(json_esc "$TEST_USER_EMAIL")" "$(json_esc "$TEST_USER_PASSWORD")")"
 SALIDA="$(pedir "$URL/auth/v1/token?grant_type=password" "$LOGIN")"
 HTTP_LOGIN="${SALIDA##*$'\n'}"
 if command -v jq >/dev/null 2>&1; then
@@ -56,6 +75,7 @@ else
 fi
 unset LOGIN SALIDA TEST_USER_PASSWORD
 if [ -z "$TOKEN" ]; then echo "No se pudo obtener el JWT del usuario de prueba (HTTP $HTTP_LOGIN)." >&2; exit 2; fi
+sin_saltos "El JWT" "$TOKEN"
 
 FALLOS=0; OK=0; OMITIDOS=0
 # caso <nombre> <función> <cuerpo JSON> <estado HTTP esperado> <code esperado>
@@ -81,7 +101,7 @@ caso 'PT412 exportar_clientes (cursor inexistente)' exportar_clientes "{\"p_desp
 # PT409 -> 409: cobro sobre una factura en borrador (la base rechaza antes de escribir).
 if [ -n "${TEST_COMPROBANTE_BORRADOR_ID:-}" ]; then
   caso 'PT409 registrar_cobro (factura en borrador)' registrar_cobro \
-    "{\"p_comprobante_id\":\"$(esc "$TEST_COMPROBANTE_BORRADOR_ID")\",\"p_importe\":1,\"p_forma_pago_id\":\"$(esc "${TEST_FORMA_PAGO_ID:-$(uuid)}")\"}" 409 PT409
+    "{\"p_comprobante_id\":\"$(json_esc "$TEST_COMPROBANTE_BORRADOR_ID")\",\"p_importe\":1,\"p_forma_pago_id\":\"$(json_esc "${TEST_FORMA_PAGO_ID:-$(uuid)}")\"}" 409 PT409
 else
   echo "OMITIDO  PT409 registrar_cobro: falta TEST_COMPROBANTE_BORRADOR_ID (id de una factura en borrador de prueba)"; OMITIDOS=$((OMITIDOS+1))
 fi
