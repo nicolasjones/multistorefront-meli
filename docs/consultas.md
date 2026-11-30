@@ -97,7 +97,7 @@ Cómo borrar a mano (no hay una pantalla para borrar consultas): una persona con
 por la FK) o, para todo un visitante, borra las consultas con ese contacto. Si se borra un **cliente**, sus pedidos **no se borran**: `cliente_id` queda en `null` (`on delete set null`) pero el nombre y el contacto
 de la consulta siguen; hay que borrarlos aparte. La baja de la organización se lleva todo en cascada.
 
-**Seguimiento trazado**: el plazo (24 meses) y la anonimización de consultas ya están («Retención») y la supresión a pedido del titular también («Supresión a pedido del titular»); queda el vaciado por plazo de la nota de los presupuestos de la tienda (**MSF-944**, historia 3). El manual de usuario está en `docs/producto/` (`consultas.md`, `tiendas-online.md`, `ventas-comprobantes.md`, `actividad.md`).
+**Seguimiento trazado**: el plazo (24 meses) y la anonimización de consultas ya están («Retención») y la supresión a pedido del titular también («Supresión a pedido del titular»); el vaciado por plazo de la nota de los presupuestos de la tienda también (**MSF-944**, historia 3: «Retención de la nota de los presupuestos de la tienda»). El manual de usuario está en `docs/producto/` (`consultas.md`, `tiendas-online.md`, `ventas-comprobantes.md`, `actividad.md`).
 
 ## Interés por WhatsApp (F-CON-02, MSF-226)
 
@@ -242,7 +242,21 @@ se **anonimizan** sus datos personales; no se borra la consulta.
   `sistema.consultas_anonimizadas` de `public.tipos_evento_actividad` y retirar el flow (`infra/kestra/flows-retirados.txt`).
 
 Los **pedidos de la tienda** (que suman los ítems y, con cuenta, el vínculo al cliente) están en esta misma tabla y siguen el mismo plazo; ver «[Retención de los pedidos](#retencion-de-los-pedidos-d-20)».
-La **supresión a pedido del titular** está en la sección siguiente. El vaciado por plazo de la nota de los presupuestos de la tienda sigue fuera de esta entrega (seguimiento MSF-944, historia 3).
+La **supresión a pedido del titular** está en la sección siguiente. El vaciado por plazo de la nota de los presupuestos de la tienda está en «[Retención de la nota de los presupuestos de la tienda](#retencion-de-la-nota-de-los-presupuestos-de-la-tienda)».
+
+## Retención de la nota de los presupuestos de la tienda
+
+**Decisión tomada (delegada, lote 117, MSF-944 historia 3):** la nota que escribe la persona al pedir un presupuesto desde la tienda se **vacía a los 24 meses** (mismo plazo que las consultas),
+contados desde el alta del presupuesto (`dominio.presupuestos_tienda.creado_en`: la nota se escribe al enviar y no se edita, así que no existe otra «última actividad»). *Alternativas
+descartadas*: borrar los presupuestos (rompe el vínculo con el comprobante de venta) y un plazo más corto (la decisión de producto vigente es 24 meses).
+
+- **La función**: `private.vaciar_notas_presupuestos_tienda_antiguos(p_meses int default 24)` (migración `20270532000000`): `security definer`, `search_path = ''`, sin acceso para `public`, `anon` ni
+  `authenticated` (`execute` solo para `service_role` y `kestra_orquestacion`). `p_meses` debe ser **12 o más** (`22023`). Vacía solo la columna `nota` de lo que supera el plazo estrictamente y todavía tiene nota:
+  es **idempotente** (una segunda corrida devuelve 0). **No borra filas y no toca el comprobante de venta** ni ninguna otra columna. Devuelve la cantidad y deja, por organización, un evento de Actividad
+  `sistema.notas_presupuestos_vaciadas` con la cantidad y sin datos personales.
+- **Quién la ejecuta**: la segunda tarea del flow mensual `anonimizar-consultas` (después de la anonimización de consultas; mismo rol, mismo plazo, mismo aviso si falla). A mano: `select private.vaciar_notas_presupuestos_tienda_antiguos();`.
+- **Pruebas**: pgTAP `vaciar_notas_presupuestos_tienda_antiguos.test.sql` (23, 24 y 25 meses, límite exacto, sin nota, idempotencia, parámetro inválido, privilegios, aislamiento por organización, comprobantes intactos, log sin datos personales) y `pnpm test:kestra:anonimizar-consultas`.
+- **Reversión** (migración posterior; lo ya vaciado no se recupera): `drop function private.vaciar_notas_presupuestos_tienda_antiguos(integer)`, borrar la fila `sistema.notas_presupuestos_vaciadas` de `public.tipos_evento_actividad` y quitar la segunda tarea del flow.
 
 ## Reversión
 

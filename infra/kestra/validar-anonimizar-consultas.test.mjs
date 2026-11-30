@@ -27,6 +27,14 @@ test('anonimizar-consultas invoca la función con el plazo de 24 meses y el rol 
   assert.doesNotMatch(content, /update\s+dominio\.consultas|delete\s+from/i, 'la base anonimiza; el flow no escribe SQL propio');
 });
 
+test('anonimizar-consultas vacía también la nota de los presupuestos de la tienda con el mismo plazo (MSF-944 US3)', async () => {
+  const content = await leer();
+  assert.match(content, /sql: select private\.vaciar_notas_presupuestos_tienda_antiguos\(CAST\(:meses AS integer\)\)/);
+  assert.equal((content.match(/meses: "\{\{ inputs\.meses \?\? 24 \}\}"/g) ?? []).length, 2, 'las dos tareas usan el mismo plazo');
+  assert.equal((content.match(/username: kestra_orquestacion/g) ?? []).length, 2);
+  assert.doesNotMatch(content, /update\s+dominio\.presupuestos_tienda|delete\s+from/i);
+});
+
 test('anonimizar-consultas advierte que cambiar los meses es solo para uso excepcional e irreversible', async () => {
   const content = await leer();
   assert.match(content, /SOLO PARA USO EXCEPCIONAL/);
