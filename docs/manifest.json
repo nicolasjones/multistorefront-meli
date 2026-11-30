@@ -1014,12 +1014,12 @@
     },
     "docs/drift-revision-2026-11-b.md": {
       "title": "Revisión página por página del drift de documentación (lote 119, MSF-991 punto 2 / MSF-862)",
-      "pageHash": "14f8517870e2cf4d765e054b7105bad785560fb867650ff7fa898f78c7474e51",
+      "pageHash": "70b308f44e81a690136192f97043b32deef9fe062a9c8ed7d88d9130cf8aa3d8",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "72ebfc2d1"
+      "commit": "0ada55b00"
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
@@ -6356,9 +6356,9 @@
     },
     "docs/tecnico/ventas-listado-estados-y-anulacion.md": {
       "title": "Ventas · listado, estados y anulación (técnico, MSF-177)",
-      "pageHash": "94b951ec744a5538389c44b116de83740cf97113130e6ee85923ee7d1a74121b",
+      "pageHash": "483f26c55606fe9f426fb96de74d4b480ef5c546b625bf94a6ef9043926c38b0",
       "sourceHash": "a01f46c9fe796fdfb7f8195d8964f4d7499f98397e5dc4c75717279db5a7ee22",
-      "sourceAt": "4a4fbf166",
+      "sourceAt": "0ada55b00",
       "sources": [
         "specs/20261024-130000-ventas-listado-estados-y-anulacion",
         "supabase/migrations/20261212120000_anulacion_nota_credito_base.sql",
@@ -6372,7 +6372,7 @@
         "apps/web/src/pages/ventas/comprobante.tsx"
       ],
       "owner": "tecnico",
-      "commit": "4a4fbf166"
+      "commit": "0ada55b00"
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
