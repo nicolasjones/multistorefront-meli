@@ -6,7 +6,7 @@
 - Tablas en migraciones: **219**
 - Variables de entorno: **114**
 - Specs: **160**
-- Páginas de documentación: **357**
+- Páginas de documentación: **358**
 
 ## Rutas del panel
 
