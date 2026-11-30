@@ -44,3 +44,9 @@ contra el sistema de diseño. El spec `apps/web/e2e/capturas/40-catalogo-tiendas
 1440 px en `docs/producto/img/rentabilidad/09-comparativo-<ancho>.png`; el manual no las enlaza, son solo para la revisión.
 `pnpm docs:capturas 40-catalogo-tiendas` las genera con el stack y el dataset demo levantados.
 Para una captura suelta de cualquier ruta a varios anchos: `PANTALLAS_APP_URL=<url> PANTALLAS_ESTADO=<estado.json> PANTALLAS_RUTAS=rentabilidad PANTALLAS_VIEWPORTS=320,768,1440 pnpm pantallas:capturar`.
+
+## Inicio en modo claro y oscuro (MSF-849)
+
+El spec `apps/web/e2e/capturas/15-inicio.capturas.ts` guarda el tablero de Inicio en modo claro y oscuro a 320, 768 y 1440 px en
+`docs/producto/img/inicio-y-alertas/01-tablero-modo-<claro|oscuro>-<ancho>.png`. Fija el modo con la clave de localStorage
+`msf-inicio-modo-oscuro` (la que escribe el interruptor «Modo oscuro»). `pnpm docs:capturas 15-inicio`.

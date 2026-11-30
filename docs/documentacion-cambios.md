@@ -245,7 +245,7 @@ y specs) está entregado (`pnpm docs:capturas`, `pnpm demo:dataset`, `apps/web/e
 las páginas del manual declaran `sources` salvo `glosario.md`, que es de términos y queda estática a propósito
 (`README`, `capacidades` y `ventas-cierre-caja` ahora enlazan sus fuentes); MSF-862 (wiki reconciliado) lo entregó
 c7860a7c y hoy `docs-check` pasa; MSF-570: el spec `40-catalogo-tiendas` suma la captura de «Rentabilidad · Comparativo» a 320,
-768 y 1440 px (`09-comparativo-<ancho>.png`), **pendiente de ejecutar** porque necesita el stack con el dataset demo y la
+768 y 1440 px (`09-comparativo-<ancho>.png`), **generadas en el lote 124** (build local de la rama contra el Supabase DEV con el dataset demo; quedan para la
 revisión visual lado a lado con el sistema de diseño en STG. MSF-644 se trata en el PR #1226. Además, el comentario de
 `playwright.capturas.config.ts` remite a `docs/capturas-documentacion.md`, que ahora existe.
 
