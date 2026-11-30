@@ -562,7 +562,7 @@ reset role;
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.conciliar_pago('b1000000-0000-0000-0000-000000000101', '2026-12-01 10:00:00+00')$$,
-  'P0002', null, 'otra organización no puede conciliar un pago ajeno'
+  'PT404', null, 'otra organización no puede conciliar un pago ajeno'
 );
 reset role;
 
@@ -674,7 +674,7 @@ select throws_ok(
   $$select public.conciliar_pago(
       'b1000000-0000-0000-0000-000000000102',
       '2026-12-01 10:00:00+00')$$,
-  '40001', null, 'una versión vieja del pago se rechaza (bloqueo optimista)'
+  'PT412', null, 'una versión vieja del pago se rechaza (bloqueo optimista)'
 );
 reset role;
 select is(

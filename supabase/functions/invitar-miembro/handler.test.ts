@@ -283,6 +283,12 @@ describe('invitar-miembro', () => {
     const inexistente = montar({ rpcError: { cancelar_invitacion: { message: 'Invitación inexistente o no pendiente', code: 'P0002' } } })
     const r3 = await leer(await manejar(pedir({ accion: 'cancelar', invitacion_id: 'x' }), inexistente.deps))
     assert.equal(r3.status, 404)
+
+    // Código nuevo (HTTP 404 en PostgREST): mismo contrato que el histórico `P0002`.
+    const inexistenteNuevo = montar({ rpcError: { cancelar_invitacion: { message: 'Invitación inexistente o no pendiente', code: 'PT404' } } })
+    const r4 = await leer(await manejar(pedir({ accion: 'cancelar', invitacion_id: 'x' }), inexistenteNuevo.deps))
+    assert.equal(r4.status, 404)
+    assert.equal(r4.cuerpo.error, 'La invitación no existe o ya no está pendiente.')
   })
 
   it('cuenta confirmada que nunca ingresó: 409 genérico, no se registra, no se vincula ni se borra', async () => {

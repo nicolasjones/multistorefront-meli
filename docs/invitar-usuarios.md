@@ -98,3 +98,5 @@ Migración posterior: eliminar las cinco RPC y la tabla `invitaciones_organizaci
 ## Renombre de migraciones por colisión de versión (merge de `dokploy`)
 
 Al integrar la base `dokploy` coincidieron seis versiones con migraciones propias de la épica MSF-125. Se renombraron las de la épica (+1 segundo; el contenido no cambió): `20261013130000_roles_basicos_permisos` → `20261013130002`, `…160000_invitaciones_aceptar_estricto` → `…160001`, `…170000_cambiar_rol_miembro_seis_roles` → `…170001`, `…180000_cancelar_invitacion_cuenta_abierta` → `…180001`, `…190000_invitaciones_cuenta_invitada` → `…190001`, `…200000_invitaciones_sin_alta_directa` → `…200001`.
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](errores-negocio-postgrest.md).
