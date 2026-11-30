@@ -407,14 +407,14 @@
     },
     "docs/auditoria-tracker-vs-repo-2026-11.md": {
       "title": "Auditoría del tracker contra el repo (noviembre 2026)",
-      "pageHash": "7661b46842fef617a58bec71877c571f2f4db328ce11d050db04675f058bb618",
-      "sourceHash": "7af55ed1efbbc823e78441d6994e91fbaa3c2c6b15a9bc401f0fc4105a599ef5",
-      "sourceAt": "676ba097e",
+      "pageHash": "546b64a72bb1c16fe324ff69db1a3bb8e344bd45917aa94e2be636ffb50d39e5",
+      "sourceHash": "27f61650790970c10c3e0749d2479fa23e60da19050676711c2d95766faed6fb",
+      "sourceAt": "002367610",
       "sources": [
         "scripts/verificar-tracker-vs-repo.mjs"
       ],
       "owner": "plataforma",
-      "commit": "676ba097e"
+      "commit": "002367610"
     },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
@@ -487,9 +487,9 @@
     },
     "docs/capturas-documentacion.md": {
       "title": "Capturas del manual de usuario",
-      "pageHash": "e2ba84c1144f6b7a2df31f5f0b85144389bd44f4aaf446d1e9ca6540fd76fbfe",
+      "pageHash": "6bcea79fbe20127206c200ce3b33318cc49b3d7148ff8d8b94fafedbc5e88ce2",
       "sourceHash": "589a6d36449e751594f7a9cf26acede7ad36793ac3505dc78663d87ecbfa3e38",
-      "sourceAt": "333f68570",
+      "sourceAt": "484909c11",
       "sources": [
         "apps/web/playwright.capturas.config.ts",
         "apps/web/e2e/capturas/lib.ts",
@@ -497,7 +497,7 @@
         "apps/web/scripts/capturar-pantallas.mjs"
       ],
       "owner": "plataforma",
-      "commit": "333f68570"
+      "commit": "484909c11"
     },
     "docs/catalogo-exportacion.md": {
       "title": "Catálogo · Exportar productos a CSV (F-CAT-11)",
@@ -733,9 +733,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "04b052d5656b1cb1dcbadece7bd3a5d38ae85ae5fa26166e79f18299e262956a",
-      "sourceHash": "0731d7d8b1b941f4ad4838d4751d30f6d68e5432aec5ced0e0d7b6155e7ef8c8",
-      "sourceAt": "676ba097e",
+      "pageHash": "62e3d0557e005283ed0e4f58be453dcaafea2f575d2a7d1627ac5bd2907346db",
+      "sourceHash": "3dbef53530ebfa9a59e5f952f765aa29d2e19f22504c1a80cba5b3eedadcceed",
+      "sourceAt": "f7eb9fcc7",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -752,7 +752,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "676ba097e"
+      "commit": "f7eb9fcc7"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -954,9 +954,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "e876db8e9a872a3c0f3fbfcadddd5cf93568f884c99c88325b065e89f2728778",
+      "pageHash": "988c312a4b7e234bd8e3deadc19c22adfdc1837021399b791de33328d5f9f164",
       "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": "5bc5440df",
+      "sourceAt": "484909c11",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -979,7 +979,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "5bc5440df"
+      "commit": "484909c11"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1026,12 +1026,12 @@
     },
     "docs/drift-revision-2026-11-b.md": {
       "title": "Revisión página por página del drift de documentación (lote 119, MSF-991 punto 2 / MSF-862)",
-      "pageHash": "6ed02f376b87be5c6e0bc0bcc3ce844973fd3112589607019e645ebf97c22d5d",
+      "pageHash": "bd9222e8b5c458175728d9ec68b9c5db2cf184e99f1f63ff288bbd1a74f07f76",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "3f42397c6"
+      "commit": "484909c11"
     },
     "docs/drift-revision-2026-11.md": {
       "title": "Revisión página por página de la deriva de documentación (MSF-991, MSF-862) · primera mitad",
@@ -1746,9 +1746,9 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "d24ef02b49326d2ca5452f90346b42b0016ea698d3340021147996dd9f379eab",
-      "sourceHash": "c4dc3bbee8b323823f4962418638f967ce13ba30fa62aa671e54f473cbc8d029",
-      "sourceAt": "1a7246061",
+      "pageHash": "93a73bd281780f3474004e3b6dcf3f6a3f43d557aadf262431cfbdb9a2805aa7",
+      "sourceHash": "844f48d6cd0f74ca0fe8ad15968f10a4ee6ddcfe0b24cad27fb7dd263dd2b895",
+      "sourceAt": "acb03312d",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
@@ -1763,7 +1763,7 @@
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "1a7246061"
+      "commit": "acb03312d"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -2222,14 +2222,14 @@
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
-      "pageHash": "1878f27d00d8af8201fc9cc16bb32e6075404029766a1af7c130e0444eac49a7",
+      "pageHash": "6cf28a6a45588f3eb29ca47149fa8b431c4e4f1e3fd792f0be78208d3af95b2e",
       "sourceHash": "0916f02d89f24af809a49bb64ad27d31c62c170909cdd8d1217269504874adcb",
-      "sourceAt": "528b92a99",
+      "sourceAt": "484909c11",
       "sources": [
         "apps/web/src/pages/inicio"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "484909c11"
     },
     "docs/producto/listados.md": {
       "title": "Cómo se muestran las listas",

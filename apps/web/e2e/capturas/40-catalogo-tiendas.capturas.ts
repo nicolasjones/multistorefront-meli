@@ -207,7 +207,15 @@ test('rentabilidad: Comparativo en 320, 768 y 1440 px', async ({ page }) => {
   for (const ancho of [320, 768, 1440]) {
     await page.setViewportSize({ width: ancho, height: 900 })
     await irA(page, '/rentabilidad/comparativo')
-    await page.waitForLoadState('networkidle'); await page.waitForTimeout(1000)
+    await page.waitForLoadState('networkidle')
+    // El panel embebido carga los filtros aparte: se espera a que desaparezca «Loading filter values».
+    // (vive dentro de un iframe: se mira en todos los frames).
+    await expect.poll(async () => {
+      let cargando = 0
+      for (const f of page.frames()) cargando += await f.getByText(/Loading filter values/i).count().catch(() => 0)
+      return cargando
+    }, { timeout: 60_000 }).toBe(0)
+    await page.waitForTimeout(15_000)
     await capturar(page, G4, `09-comparativo-${ancho}`)
   }
 })

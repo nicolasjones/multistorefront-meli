@@ -229,6 +229,20 @@ Límites:
 - Solo encontrás productos si tu rol puede ver la sección Productos; si no, la búsqueda no devuelve nada.
 - Los productos son del catálogo de la organización, por eso la búsqueda **no depende de la empresa activa**.
 
+## Modo claro y modo oscuro
+
+El interruptor **Modo oscuro**, arriba a la derecha del tablero, cambia los colores del contenido de Inicio; el resto del panel sigue claro. La preferencia queda guardada en el navegador.
+
+![Inicio en modo claro, a 1440 píxeles de ancho](img/inicio-y-alertas/01-tablero-modo-claro-1440.png)
+
+![Inicio en modo oscuro, a 1440 píxeles de ancho](img/inicio-y-alertas/01-tablero-modo-oscuro-1440.png)
+
+En una pantalla de tablet (768 px) y en un celular (320 px) se ve así:
+
+![Inicio en modo claro, a 768 píxeles](img/inicio-y-alertas/01-tablero-modo-claro-768.png) ![Inicio en modo oscuro, a 768 píxeles](img/inicio-y-alertas/01-tablero-modo-oscuro-768.png)
+
+![Inicio en modo claro, a 320 píxeles](img/inicio-y-alertas/01-tablero-modo-claro-320.png) ![Inicio en modo oscuro, a 320 píxeles](img/inicio-y-alertas/01-tablero-modo-oscuro-320.png)
+
 ## Si algo no sale
 
 | Mensaje | Qué significa y qué hacer |
@@ -259,4 +273,4 @@ Límites:
 
 Ver también: [Stock](stock-movimientos.md) · [Consultas](consultas.md) · [Cotización del dólar](precios-dolar.md) · [Rentabilidad](rentabilidad.md) · [Tu organización y tus empresas](organizacion-y-empresas.md) · [Reportes de ventas](ventas-reportes.md).
 
-<!-- TODO (dueño: documentación de producto): capturas de la pantalla de Inicio con el tablero — los tres filtros, «Ventas del período», «Stock hoy», el gráfico, «Resumen por tienda», «Salidas por depósito», «Actividad reciente», el listado «Movimientos por producto» y el cuadro «Cargar dólar del día» con su vista previa — en docs/producto/img/inicio-y-alertas/. No se pudieron generar porque la herramienta de capturas del manual (`pnpm docs:capturas` y `pnpm demo:dataset`) no existe en este repo y el código de la épica todavía no está en `main`; ver la página técnica. -->
+<!-- TODO (dueño: documentación de producto): capturas pendientes de la pantalla de Inicio (las de modo claro y oscuro ya están, MSF-849): el tablero — los tres filtros, «Ventas del período», «Stock hoy», el gráfico, «Resumen por tienda», «Salidas por depósito», «Actividad reciente», el listado «Movimientos por producto» y el cuadro «Cargar dólar del día» con su vista previa — en docs/producto/img/inicio-y-alertas/. No se pudieron generar porque la herramienta de capturas del manual (`pnpm docs:capturas` y `pnpm demo:dataset`) no existe en este repo y el código de la épica todavía no está en `main`; ver la página técnica. -->
