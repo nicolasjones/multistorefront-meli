@@ -120,6 +120,10 @@ staging y production siempre, y en dev solo con `VPS_ESTRICTO=1`: en dev el pref
 valores van en el `.env.<entorno>` (secret `VPS_DEPLOY_ENV`); el detalle y el paso a modo estricto están en [deployment.md](deployment.md). El
 servicio `superset` corre con `init: true` (tini como PID 1) para no acumular procesos zombi (`infra/superset/compose.yaml:78`).
 
+## Idioma de la interfaz (MSF-1005)
+
+Superset trae las traducciones apagadas (`LANGUAGES = {}`): sin configuración, los tableros embebidos muestran textos del propio Superset en inglés («Filters and controls», «1000 options»). `infra/superset/superset_config.py` fija `BABEL_DEFAULT_LOCALE = "es"` y `LANGUAGES = {"es": …}`; el selector de idioma de Superset resuelve a `es` también para el usuario invitado del guest token (probado leyendo el código de la imagen `apache/superset:6.1.0`, no contra una instancia levantada). La config va horneada en la imagen: **hay que reconstruir y recrear el contenedor** (`docker compose up -d --build`, un `docker restart` no alcanza) y reimportar el dataset `margen_comparativo_producto` (la columna «Margen % por empresa» ahora lleva «nombre:» antes del valor). Verificación: abrir «Rentabilidad · Comparativo» y comprobar que el panel de filtros dice «Filtros y controles» y el buscador no dice «1000 options». Para revertir, quitar esas dos claves de la config.
+
 ## Vencimiento y renovación del guest token (MSF-678)
 
 El tablero embebido ya no depende de un token estático. `superset_config.py` fija `GUEST_TOKEN_JWT_EXP_SECONDS` (600 s por defecto,

@@ -103,6 +103,7 @@ Pone el **mismo producto lado a lado en cada tienda**, para ver dónde ganás de
 
 - Solo entran productos con margen calculado en **dos o más** empresas.
 - Podés buscar por producto o SKU y ordenar por «Mayor diferencia primero» o «Menor diferencia primero».
+- En una pantalla angosta (celular o tablet) la tabla conserva su ancho y se desplaza hacia los costados **dentro de su recuadro** («Tablero Comparativo entre empresas»): tocá o hacé clic en el recuadro y usá las flechas del teclado, o deslizá con el dedo. La página no se corre.
 - Usa los valores de hoy. Para ver cómo cambió en el tiempo, usá **Historia**.
 
 ## Pestaña Historia

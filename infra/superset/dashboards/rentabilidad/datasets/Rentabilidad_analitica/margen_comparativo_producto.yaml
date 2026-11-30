@@ -15,7 +15,7 @@ sql: |-
       organizacion_id, producto_id, producto_nombre, sku, empresas_comparadas,
       margen_pct_mejor, margen_pct_peor, diferencia_pp, empresa_mejor, empresa_peor,
       string_agg(
-        '<div style="display:flex;justify-content:space-between;gap:16px;"><span>' || replace(replace(replace(replace(empresa_nombre, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;') || '</span><b style="color:' ||
+        '<div style="display:flex;justify-content:space-between;gap:16px;"><span>' || replace(replace(replace(replace(empresa_nombre, '&', '&amp;'), '<', '&lt;'), '>', '&gt;'), '"', '&quot;') || ':</span> <b style="color:' ||
         case when margen < 0 then '#C62828' else '#15181D' end || ';">' || replace(to_char(round(margen_pct * 100, 1), 'FM990.0'), '.', ',') || ' %' || '</b></div>',
         '' order by empresa_nombre, empresa_id
       ) as margenes_html
