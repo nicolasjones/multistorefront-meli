@@ -86,7 +86,7 @@ El aviso que ves es: «La caja de ese día está cerrada: reabrila para registra
 1. En la tabla, buscá la fila con estado **Cerrada** y hacé clic en **Reabrir**.
 2. Aparece un cuadro de confirmación: «Vas a reabrir la caja de <tienda> del <fecha>. Se podrán registrar
    y modificar cobros de ese día; al volver a cerrarla se rehace el resumen.»
-3. Escribí el **motivo de la reapertura** (obligatorio, hasta 300 caracteres): queda registrado en el cierre y en la actividad.
+3. Escribí el **motivo de la reapertura** (obligatorio, hasta 300 caracteres): queda registrado en el cierre y en la actividad, así que **no escribas datos personales de clientes** (nombres, documentos, teléfonos ni correos).
 4. Confirmá con **Reabrir**.
 5. Se ve el aviso «Caja reabierta · <tienda> · <fecha>» y la fila pasa a estado **Reabierta**.
 

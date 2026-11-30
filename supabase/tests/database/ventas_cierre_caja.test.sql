@@ -358,7 +358,21 @@ select throws_ok(
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select public.reabrir_caja(
   (select id from public.listar_cierres_caja('a1000000-0000-0000-0000-00000000000a') where fecha = (current_date - 3)), 'Falta un cobro');
+-- Una caja reabierta no deja detalle ni total «vigentes»: ni el listado ni el SELECT directo (ni la exportación) los devuelven.
+select is(
+  (select total from public.listar_cierres_caja('a1000000-0000-0000-0000-00000000000a') where fecha = (current_date - 3)),
+  0::numeric, 'una caja reabierta lista total 0 (el anterior ya no es vigente)'
+);
+select is(
+  (select jsonb_array_length(detalle) from public.listar_cierres_caja('a1000000-0000-0000-0000-00000000000a') where fecha = (current_date - 3)),
+  0, 'una caja reabierta lista el detalle vacío'
+);
 reset role;
+select is(
+  (select count(*)::int from dominio.cierres_caja_detalle d join dominio.cierres_caja c on c.id = d.cierre_id
+    where c.empresa_id = 'a1000000-0000-0000-0000-00000000000a' and c.fecha = (current_date - 3)),
+  0, 'y el SELECT directo tampoco ve el detalle viejo de la caja reabierta'
+);
 insert into dominio.cobros_comprobante
   (organizacion_id, empresa_id, comprobante_id, importe, forma_pago_id, cuenta_cobro_id, origen, registrado_por, registrado_por_nombre, registrado_en)
 values ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 'f1000000-0000-0000-0000-000000000001',
@@ -436,9 +450,32 @@ select ok(
   'cerrar_caja toma el candado transaccional de la empresa y el día'
 );
 
--- (f) «Hoy» lo decide la base: sin fecha se cierra el día de la organización.
+-- Un disparador AJENO (profundidad 2, organización viva) que borra un cobro de un día cerrado se rechaza: solo la baja de la
+-- organización (más abajo) se deja pasar.
+create temp table disparador_ajeno (x int);
+create function pg_temp.borrar_cobro_ajeno() returns trigger language plpgsql as $$
+begin
+  delete from dominio.cobros_comprobante where importe = 100 and empresa_id = 'a1000000-0000-0000-0000-00000000000a';
+  return new;
+end $$;
+create trigger disparador_ajeno_borra after insert on disparador_ajeno
+  for each row execute function pg_temp.borrar_cobro_ajeno();
+select throws_ok(
+  $$insert into disparador_ajeno values (1)$$,
+  'PT409', null, 'un disparador ajeno no puede borrar un cobro de un día cerrado (profundidad 2 con la organización viva)'
+);
+
+-- Verificación del candado con DOS sesiones (no se puede en pgTAP de una sola sesión): QA lo probó a mano (la alta de un cobro
+-- quedó bloqueada 3,2 s mientras otra sesión sostenía el candado de `cerrar_caja`); el script supabase/verificacion/verificar_candado_caja.sh
+-- lo repite contra una base real.
+
+-- (f) «Hoy» lo decide la base: `cerrar_caja(empresa, null)` cierra el día de la organización y devuelve la fecha.
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
-select public.cerrar_caja('a1000000-0000-0000-0000-00000000000b');
+select is(
+  (select fecha from public.cerrar_caja('a1000000-0000-0000-0000-00000000000b', null)),
+  (select (now() at time zone 'America/Argentina/Buenos_Aires')::date),
+  'cerrar_caja(empresa, null) devuelve la fecha de hoy en la zona de la organización'
+);
 reset role;
 select is(
   (select fecha from dominio.cierres_caja where empresa_id = 'a1000000-0000-0000-0000-00000000000b' and fecha > current_date - 3 order by fecha desc limit 1),

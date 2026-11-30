@@ -80,7 +80,7 @@ function Contenido({ accion, empresa, fecha, onCerrar, onConfirmar }: Omit<Props
             margin="normal"
             disabled={enCurso}
             error={errorMotivo !== null}
-            helperText={errorMotivo ?? `Queda registrado en el cierre y en la actividad. Hasta ${LARGO_MAXIMO_MOTIVO_REAPERTURA} caracteres.`}
+            helperText={errorMotivo ?? `Queda registrado en el cierre y en la actividad: no escribas datos personales de clientes. Hasta ${LARGO_MAXIMO_MOTIVO_REAPERTURA} caracteres.`}
             slotProps={{ htmlInput: { maxLength: LARGO_MAXIMO_MOTIVO_REAPERTURA } }}
           />
         )}

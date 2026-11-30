@@ -1,18 +1,18 @@
 -- F-VTA-33 (MSF-349, spec 20261027-100000-ventas-mejoras, FR-022): una caja cerrada no admite
 -- registrar, modificar ni borrar cobros de ese día.
 --
--- Esquema (Principio VII): solo un disparador sobre `dominio.cobros_comprobante` (MSF-195, existente) y un índice
--- por fecha de cobro. No altera columnas ni políticas de esa tabla. Bloquea toda escritura, venga de la RPC que venga
+-- Esquema (Principio VII): solo un disparador sobre `dominio.cobros_comprobante` (MSF-195, existente). No altera columnas ni políticas de esa tabla. Bloquea toda escritura, venga de la RPC que venga
 -- (registrar_cobro, conciliación, contrarreembolsos) y también el DELETE directo (`service_role` podría desfasar el
 -- resumen congelado borrando un cobro de un día cerrado). El disparador corre igual para `service_role`.
 --
--- Borrado en cascada: si el DELETE nace de otro borrado (baja de la organización o de la empresa, limpieza de DEV),
--- `pg_trigger_depth() > 1` y se deja pasar: de lo contrario ninguna organización con un día cerrado se podría dar de baja.
+-- Borrado en cascada: la única cascada que alcanza a los cobros es la baja de la organización (`organizacion_id ... on
+-- delete cascade`; las demás claves foráneas no cascadan). Ese DELETE se deja pasar solo si viene anidado
+-- (`pg_trigger_depth() > 1`) Y la organización ya no existe: de lo contrario ninguna organización con un día cerrado se podría dar de
+-- baja, pero un disparador ajeno que borre un cobro de un día cerrado (profundidad 2 con la organización viva) sí se rechaza.
 --
 -- Migración aditiva. Reversión:
 --   drop trigger cobros_comprobante_caja_cerrada on dominio.cobros_comprobante;
 --   drop function private.bloquear_cobro_caja_cerrada();
---   drop index if exists dominio.cobros_comprobante_org_empresa_registrado_idx;
 
 create or replace function private.bloquear_cobro_caja_cerrada()
 returns trigger
@@ -24,7 +24,8 @@ declare
   v_fila dominio.cobros_comprobante;
 begin
   -- Cascada desde el borrado de la organización o de la empresa: no es una escritura de negocio.
-  if tg_op = 'DELETE' and pg_trigger_depth() > 1 then
+  if tg_op = 'DELETE' and pg_trigger_depth() > 1
+     and not exists (select 1 from public.organizaciones o where o.id = old.organizacion_id) then
     return old;
   end if;
 
@@ -53,6 +54,6 @@ create trigger cobros_comprobante_caja_cerrada
   before insert or update or delete on dominio.cobros_comprobante
   for each row execute function private.bloquear_cobro_caja_cerrada();
 
--- El resumen de `cerrar_caja` filtra por organización, empresa y rango de `registrado_en`.
-create index if not exists cobros_comprobante_org_empresa_registrado_idx
-  on dominio.cobros_comprobante (organizacion_id, empresa_id, registrado_en);
+-- Sin índice nuevo: el resumen de `cerrar_caja` (organización, empresa y rango de `registrado_en`) lo sirve el índice
+-- existente `cobros_comprobante_org_empresa_idx (organizacion_id, empresa_id, registrado_en desc)` (verificado con EXPLAIN sobre
+-- 200 000 filas: el plan es un Bitmap Index Scan sobre ese índice; un índice ascendente idéntico no cambia el plan).

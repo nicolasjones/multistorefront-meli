@@ -10,7 +10,7 @@
 --   (así la pantalla no calcula el día: lo decide la base). Resume los cobros del día por forma de pago y
 --   cuenta, guarda cierre + detalle. Idempotente: si ya está cerrada devuelve el cierre existente;
 --   si estaba `reabierta`, la vuelve a cerrar rehaciendo el detalle.
--- · `public.reabrir_caja(cierre, motivo)`: Administrador, motivo obligatorio (hasta 300 caracteres, queda en el cierre y en
+-- · `public.reabrir_caja(cierre, motivo)`: Administrador, borra el detalle del cierre (ya no es vigente), motivo obligatorio (hasta 300 caracteres, queda en el cierre y en
 --   el registro de actividad). `cerrada` → `reabierta`; idempotente (reabrir una ya reabierta no pide ni cambia el motivo).
 -- · `public.listar_cierres_caja(empresa, página, tamaño)`: lectura de `ventas`.
 -- Eventos `caja.cerrada` / `caja.reabierta` en la misma transacción (FR-026).
@@ -224,6 +224,10 @@ begin
   if char_length(v_motivo) > 300 then
     raise exception 'El motivo admite hasta 300 caracteres' using errcode = '22023';
   end if;
+
+  -- El resumen anterior deja de ser vigente: se borra el detalle para que ni el listado, ni el SELECT directo, ni la exportación
+  -- total lo muestren «como vigente». Al volver a cerrar se rehace con los cobros de ese momento.
+  delete from dominio.cierres_caja_detalle where cierre_id = v_cierre.id;
 
   update dominio.cierres_caja
      set estado = 'reabierta', reabierto_por = v_actor, reabierto_en = now(), reabierto_motivo = v_motivo
