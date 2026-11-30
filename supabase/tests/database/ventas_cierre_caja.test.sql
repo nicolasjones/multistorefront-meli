@@ -499,7 +499,6 @@ values ('c1000000-0000-0000-0000-0000000000aa', '11111111-1111-1111-1111-1111111
 insert into dominio.cierres_caja_detalle (organizacion_id, cierre_id, forma_pago_id, total)
 select '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-0000000000aa', 'b1000000-0000-0000-0000-00000000000a', 999999999999.99
   from generate_series(1, 3);
-select set_config('lc_numeric', 'es_AR.UTF-8', true);
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select lives_ok(
   $$select public.reabrir_caja('c1000000-0000-0000-0000-0000000000aa', 'Total de 13 cifras')$$,
