@@ -69,6 +69,17 @@ export const ayudaVentas: AyudaPorDestino = {
       'Si lo marcaste por error, desactivalo para revertir la conciliación.',
     ],
   },
+  'ventas-cierre-caja': {
+    titulo: 'Cierre de caja',
+    resumen:
+      'Al final del día cerrás la caja de una tienda: se resume lo cobrado por forma de pago y por cuenta, y no se pueden registrar ni modificar cobros de ese día hasta reabrirla. Cualquier rol con acceso a Ventas ve los cierres; cerrar y reabrir es solo del Administrador, y reabrir pide un motivo. Una caja reabierta no tiene total vigente hasta que se vuelva a cerrar.',
+    pasos: [
+      'Elegí la tienda en la barra superior.',
+      'Tocá «Cerrar caja» y confirmá: queda el cierre del día con su detalle.',
+      'Para corregir un cobro de ese día, tocá «Reabrir», escribí el motivo (sin datos personales de clientes) y confirmá.',
+      'Cuando termines, volvé a cerrar la caja: el detalle se rehace con los cobros nuevos.',
+    ],
+  },
   'ventas-configuracion': {
     titulo: 'Configuración de ventas',
     resumen:

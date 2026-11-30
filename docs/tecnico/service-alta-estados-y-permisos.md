@@ -127,3 +127,5 @@ numeración concurrente, máscara de costos, `anon` sin ejecución, `rls_en_toda
 
 «Disponible en» por tienda, listado/ítems/impresión (MSF-199), avisos reales al cliente, matriz editable
 (enero) y migración de reparaciones históricas.
+
+> Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).

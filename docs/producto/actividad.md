@@ -115,7 +115,7 @@ El archivo se puede abrir con una planilla de cálculo.
 - **Empresas:** empresa actualizada, pausada o reactivada.
 - **Clientes:** cliente creado, editado, archivado o restaurado, y marca masiva de la aceptación de correo (hoy solo por la API: la pantalla todavía no tiene el botón).
 - **Productos, proveedores y stock:** altas, cambios, activaciones e ingresos o anulaciones de mercadería.
-- **Ventas y cobros:** comprobantes, presupuestos copiados, cobros registrados, cobros revertidos y cambios de estado.
+- **Ventas y cobros:** comprobantes, presupuestos copiados, cobros registrados, cobros revertidos, cambios de estado, y cierres y reaperturas de caja (con el motivo de la reapertura).
 - **Service técnico:** reparaciones creadas o editadas, y repuestos o mano de obra agregados o quitados.
 - **Soporte:** ingreso, salida y vencimiento del acceso del equipo de soporte a tu organización, con el motivo y hasta cuándo valía. Estos eventos los ve solo el Administrador.
 

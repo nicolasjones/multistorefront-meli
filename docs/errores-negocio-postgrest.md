@@ -579,3 +579,10 @@ falla, muestra «No pudimos cargar los comprobantes.» con «Reintentar». Sin c
 Hecho: el filtro Estado de Comprobantes ofrece **Borrador** y **Anulada**, tanto en la pantalla como en el prototipo
 (`VentasComprobantes.dc.html`) y su inventario. Pendiente: mostrar el estado de despacho en el listado, que cambia lo
 visible y exige actualizar primero el prototipo.
+
+## Cierre de caja (MSF-349)
+
+Las RPC del cierre de caja nacen con la convención nueva: «no existe» (el cierre o la tienda, sin revelar si es de otra organización) responde `PT404` y el
+bloqueo de cobros de un día cerrado responde `PT409`. Como `PT409` también significa «la factura no admite cobros» en otras pantallas, el cliente
+distingue la caja cerrada por el texto de la base (`esErrorDeCajaCerrada` en `lib/cierreCaja.ts`) en el registro de cobros, la conciliación y los
+contrarreembolsos. Detalle en [Cierre de caja (técnico)](tecnico/ventas-cierre-caja.md).

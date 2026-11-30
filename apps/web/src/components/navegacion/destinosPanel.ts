@@ -24,6 +24,7 @@ import PointOfSaleIcon from '@mui/icons-material/PointOfSale'
 import QrCodeScannerIcon from '@mui/icons-material/QrCodeScanner'
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance'
 import CreditCardIcon from '@mui/icons-material/CreditCard'
+import LockClockIcon from '@mui/icons-material/LockClock'
 import ReceiptLongIcon from '@mui/icons-material/ReceiptLong'
 import RequestQuoteIcon from '@mui/icons-material/RequestQuote'
 import AssignmentReturnIcon from '@mui/icons-material/AssignmentReturn'
@@ -127,6 +128,8 @@ export const SECCIONES_PANEL: SeccionPanel[] = [
       { id: 'transportes', etiqueta: 'Transportes', ruta: '/ventas/transportes', icono: DeliveryDiningIcon, audiencia: 'organizacion', seccionPermiso: 'ventas' },
       // F-VTA-13: conciliación de los pagos por transferencia o depósito (icono del prototipo).
       { id: 'ventas-pagos', etiqueta: 'Pagos', ruta: '/ventas/pagos', icono: CreditCardIcon, audiencia: 'organizacion', seccionPermiso: 'ventas' },
+      // F-VTA-33 (MSF-349): cierre de caja diario (lectura con `ventas`; cerrar/reabrir, Administrador).
+      { id: 'ventas-cierre-caja', etiqueta: 'Cierre de caja', ruta: '/ventas/cierre-caja', icono: LockClockIcon, audiencia: 'organizacion', seccionPermiso: 'ventas' },
       // F-VTA-01: catálogos del comprobante por empresa; las demás pantallas de Ventas se suman a este grupo.
       { id: 'ventas-configuracion', etiqueta: 'Configuración de ventas', ruta: '/ventas/configuracion', icono: PointOfSaleIcon, audiencia: 'organizacion', seccionPermiso: 'ventas' },
       // F-VTA-03: cuentas de cobro de la organización (lectura con `ventas`, edición solo Administrador).

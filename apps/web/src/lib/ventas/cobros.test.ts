@@ -131,6 +131,13 @@ describe('errores del cobro', () => {
     expect(mensajeDeErrorCobro({ code: '22023', message: 'Cuenta inactiva' }, 'x')).toBe('Cuenta inactiva')
   })
 
+  it('distingue la caja cerrada de la factura que no admite cobros (mismo código de estado)', () => {
+    const cajaCerrada = { code: 'PT409', message: 'La caja de ese día está cerrada; reabrila para registrar o modificar cobros' }
+    expect(mensajeDeErrorCobro(cajaCerrada, 'x')).toBe('La caja de ese día está cerrada: reabrila para registrar o modificar cobros.')
+    expect(mensajeDeErrorCobro({ ...cajaCerrada, code: '55000' }, 'x')).toBe('La caja de ese día está cerrada: reabrila para registrar o modificar cobros.')
+    expect(mensajeDeErrorCobro({ code: 'PT409', message: 'La factura está anulada' }, 'x')).toBe('Esta factura no admite cobros: está en borrador o anulada.')
+  })
+
   it('un 22023 sin mensaje y los códigos desconocidos usan el texto por defecto', () => {
     expect(mensajeDeErrorCobro({ code: '22023' }, 'por defecto')).toBe('por defecto')
     expect(mensajeDeErrorCobro({ code: 'XX000', message: 'relation "dominio.cobros" does not exist' }, 'por defecto')).toBe('por defecto')

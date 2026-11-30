@@ -346,3 +346,5 @@ Migraciones aditivas; la reversión de cada una está en su encabezado (drop de 
 - **Exportación total**: revertir el flow de Kestra y la imagen del worker; en la base, `drop function
   public.solicitar_exportacion_total()`, `drop policy exportaciones_organizacion_select on storage.objects` y vaciar
   y borrar el bucket desde la API de Storage. El proceso ya registrado en `procesos_masivos` queda como histórico.
+
+> Nota (lote 125, MSF-349): la pantalla «Cierre de caja» (`ventas-cierre-caja`) tiene entrada de ayuda contextual y apunta a la página del manual `ventas-cierre-caja`; la cobertura de ayuda por destino del menú la sigue verificando. Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](ventas-cierre-caja.md).

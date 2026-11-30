@@ -7,6 +7,7 @@ import { formatearImporteHistorial } from '../formatoHistorial'
 import { etiquetaCuentaCobro } from './cuentasCobro'
 import type { Comprobante } from '../ventas'
 import { esCodigoDeEstado } from '../mensajeErrorBase'
+import { esErrorDeCajaCerrada, MENSAJE_CAJA_CERRADA } from '../cierreCaja'
 
 // Fila del listado: lo que devuelve `public.cobros_de_comprobante`.
 export type Cobro = {
@@ -138,6 +139,7 @@ export function mensajeDeErrorCobro(error: unknown, porDefecto: string): string 
   }
   if (e?.code === 'P0002' || e?.code === 'PT404') return 'Ese comprobante no existe o no pertenece a tu organización.'
   if (e?.code === 'P0001') return 'El importe supera el saldo pendiente de la factura.'
+  if (esErrorDeCajaCerrada(error)) return MENSAJE_CAJA_CERRADA
   if (esCodigoDeEstado(e?.code)) return 'Esta factura no admite cobros: está en borrador o anulada.'
   // Los mensajes de validación de la base ya están en castellano y no nombran tablas ni columnas.
   if (e?.code === '22023' && e.message) return e.message

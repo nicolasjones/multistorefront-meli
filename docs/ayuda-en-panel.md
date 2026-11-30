@@ -113,3 +113,5 @@ Quitar `<PanelAyuda />` de `EncabezadoPanel` oculta la función. No hay migracio
 
 Los textos de ayuda se contrastaron contra el código de cada pantalla (botones, pestañas, filtros, permisos) con una verificación
 independiente; las afirmaciones no respaldadas se corrigieron antes del PR. Si cambia una pantalla, revisá su ayuda.
+
+> Nota (lote 125, MSF-349): la pantalla «Cierre de caja» (`ventas-cierre-caja`) tiene entrada de ayuda contextual y apunta a la página del manual `ventas-cierre-caja`; la cobertura de ayuda por destino del menú la sigue verificando.

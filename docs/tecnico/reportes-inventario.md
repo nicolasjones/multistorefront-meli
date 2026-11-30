@@ -279,3 +279,5 @@ Todo es aditivo y sin datos propios:
    (vuelve al formato por defecto de Superset).
 
 Para deshacer la spec completa: `git revert -m 1 <merge>`.
+
+> Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](ventas-cierre-caja.md).

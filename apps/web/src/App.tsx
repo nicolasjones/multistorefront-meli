@@ -155,6 +155,8 @@ const ReporteProductosStock = lazy(() => import('./pages/reportes/ProductosYStoc
 const TablerosAnaliticos = lazy(() => import('./pages/reportes/Tableros').then((modulo) => ({ default: modulo.TablerosAnaliticos })))
 const ReporteReposicion = lazy(() => import('./pages/reportes/Reposicion').then((modulo) => ({ default: modulo.Reposicion })))
 // F-VTA-13: conciliación de pagos por cuenta de cobro (MSF-401).
+// F-VTA-33: cierre de caja diario (MSF-349).
+const CierreCajaList = lazy(() => import('./pages/ventas/cierre-caja').then((modulo) => ({ default: modulo.CierreCajaList })))
 const PagosList = lazy(() => import('./pages/ventas/pagos/list').then((modulo) => ({ default: modulo.PagosList })))
 // Inicio (F-INI-01): reemplaza la portada de servicios del template.
 const InicioPage = lazy(() => import('./pages/inicio').then((modulo) => ({ default: modulo.InicioPage })))
@@ -881,6 +883,16 @@ function App() {
                     <RequiereOrganizacionActiva>
                       <RequiereAccesoSeccion seccion="ventas">
                         <Suspense fallback={<EstadoCargaPagina />}><PagosList /></Suspense>
+                      </RequiereAccesoSeccion>
+                    </RequiereOrganizacionActiva>
+                  }
+                />
+                <Route
+                  path="/ventas/cierre-caja"
+                  element={
+                    <RequiereOrganizacionActiva>
+                      <RequiereAccesoSeccion seccion="ventas">
+                        <Suspense fallback={<EstadoCargaPagina />}><CierreCajaList /></Suspense>
                       </RequiereAccesoSeccion>
                     </RequiereOrganizacionActiva>
                   }

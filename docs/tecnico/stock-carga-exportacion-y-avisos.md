@@ -303,3 +303,5 @@ Además: desactivar en Kestra los flows `avisos-reposicion-stock` y `avisos-falt
 `enviar-resumen-reposicion` y `enviar-aviso-faltante`, y quitar las pestañas y rutas `/stock/excel`,
 `/stock/faltantes` y `/stock/mas-vendidos`. Los **correos ya enviados no se pueden retirar**, y los ajustes ya
 aplicados se corrigen con un movimiento contrario, no se borran.
+
+> Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).

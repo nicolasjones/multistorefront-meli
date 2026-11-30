@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "fabe9292080853e5651a606e001a90d7b03354ea389dc8685b2f8c91557244da",
-      "sourceHash": "9ab88279eec866c4031648f9fa8c97010b3ff6ad7eef0eccaef4bd495972b1c9",
-      "sourceAt": "5b51d33f9",
+      "pageHash": "5942755d415f7c1b0d8511a3017a96f43e90efab4f0bef85a5c7486d982dd28d",
+      "sourceHash": "106d2c3dc10f0afffc9d9c003717bf9d27ba27aea434c9751fad29018353c738",
+      "sourceAt": "f9c62b1d5",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "5b51d33f9"
+      "commit": "f9c62b1d5"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -206,9 +206,9 @@
     },
     "docs/adoptar-kit-panel-operable.md": {
       "title": "Adoptar el kit de panel operable en un producto derivado",
-      "pageHash": "05846d6e7d5557b3768e5fe102a6a0be15fb82056bc136bf05fbbde7a08a64a9",
-      "sourceHash": "8dca8544fad24182ee557d16f1a0e855a3e3bd6609def982996fa08d62e89980",
-      "sourceAt": "333f68570",
+      "pageHash": "e82e12dd4ccc17c23071ea06ec082296c7091682dec874486544b1be882b61b7",
+      "sourceHash": "97a6e8a665ee89423b35ae041d5bc52b434b4bb7fc93d74b80f2dab9553277dc",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/018-kit-panel-operable",
         "supabase/migrations/20260922120000_contexto_panel_operativo.sql",
@@ -219,7 +219,7 @@
         "apps/web/src/components/identidad/IdentidadVisible.tsx"
       ],
       "owner": "plataforma",
-      "commit": "333f68570"
+      "commit": "7b86ffa33"
     },
     "docs/adoptar-runners-locales.md": {
       "title": "Adoptar los runners locales optimizados",
@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "90c627553067f50a4f73fb9c2aa6c8ab31fad58514adcae9a6bccc3bb0c5957e",
-      "sourceHash": "e4c49881f213fc29b2e66730d69c48a8ca25b8c1972f309a5ec635752976f177",
-      "sourceAt": "333f68570",
+      "pageHash": "49f30fc5e984bbabbd72cca19e6bcea251f66a8fe99c291cffa636cf7100dca3",
+      "sourceHash": "8264b3ffe310112c6e57c67cce99ec0324edc27fa5e4803c4edae2317d52d6d9",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "333f68570"
+      "commit": "7b86ffa33"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1165,9 +1165,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "f278dd2b690bc5fb6e5bf72275beecb0a9f8878feaef37ee0bd1c4c1c7986e26",
-      "sourceHash": "404f655d028db0e96f568acd67c3e08c2d5ef5210269b0e474daa85c53c8aa18",
-      "sourceAt": "5e3f784e8",
+      "pageHash": "5f2f8503173f89cb498ad1e9f5a12ba5998a4bf925a4399085fcf0194d64596a",
+      "sourceHash": "74d5d7e31cfaab57e92f964e3a7ccb7ebcf006ca166c288143e735f9cdc85802",
+      "sourceAt": "23b112617",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1241,7 +1241,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "5e3f784e8"
+      "commit": "23b112617"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -1905,14 +1905,14 @@
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
-      "pageHash": "0fc6290bd58a9cfcc65485777657f8e5b3c6fa159905adeb6fdc85f55295967d",
-      "sourceHash": "aeabeeb2f02885d03c5689f8c74f97e7441211925da42c350a2fb3b0c7f3ba52",
-      "sourceAt": "528b92a99",
+      "pageHash": "db0ca99e14e79d4cd457610276250da21970c14ab86a336212733347bb67c419",
+      "sourceHash": "bae194310a1426d6c09ac4d9eb7f608e9be9f49d38b8096ed00f055a67af8e8f",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/src/components/navegacion/destinosPanel.ts"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "7b86ffa33"
     },
     "docs/producto/acceso-y-sesion.md": {
       "title": "Ingresar, recuperar el acceso y pedir permisos",
@@ -1929,15 +1929,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "8945a0c01f020fdc954803c20f7fed2eee359a5eca7d6626a613a19c03f5c685",
-      "sourceHash": "fa340ec6d29355b766fe0c750f71b1ea7637fc6166848f86ffd21b2f7b5e3ab7",
-      "sourceAt": "5b51d33f9",
+      "pageHash": "cd107cec841cc97491be239c0a7ba119acb8e77b650b9a203525ca47c5018fe7",
+      "sourceHash": "3fea5d4f3067b85c9f4d32fd8a47e054e50a5358d6fd8a929d0a91b91c5c88e4",
+      "sourceAt": "3d7bf3ca8",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "5b51d33f9"
+      "commit": "3d7bf3ca8"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -1977,27 +1977,27 @@
     },
     "docs/producto/ayuda.md": {
       "title": "La ayuda dentro del panel",
-      "pageHash": "f2046752af1b520af7c475f175236367f0ec562f1b98649d88e5d8f486db4f21",
-      "sourceHash": "",
-      "sourceAt": "82f9ecd52",
+      "pageHash": "5c5119591cc5525b3b54c442cf029ee4bae13b5f6d944f507486ad9317ba21e6",
+      "sourceHash": "6329ffea4ccf1596bf63d2be6d036b8bf51b406457f55f61d6f8efa09d4a3da7",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/src/ayuda/manualPorDestino.ts",
         "apps/web/src/ayuda/manual.ts"
       ],
       "owner": "producto",
-      "commit": "82f9ecd52"
+      "commit": "7b86ffa33"
     },
     "docs/producto/capacidades.md": {
       "title": "Qué podés hacer con el sistema",
-      "pageHash": "92b23b7260e425bcc6171b8ada418c0dac99341761d424848d05d216d14d9e79",
-      "sourceHash": "f6ca8a11d1fc34fb2ae773a80f018e0bdbb4a8d16d6ef6b0e3befd931eebc551",
-      "sourceAt": "528b92a99",
+      "pageHash": "55843b29597ab4c47e7e5919083fa974558e761753e25e5c14f1d13870161cf8",
+      "sourceHash": "88f94155b80cd52e375d95775bab1c08d51532ce69b129f2ba8df5c66cc90352",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/src/components/navegacion/destinosPanel.ts",
         "template-capabilities.json"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "7b86ffa33"
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
@@ -2809,15 +2809,16 @@
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
-      "pageHash": "fec35360e45d3102df9069d5a078c25f178e4ea8ec34722c2d3a25481e4298f9",
-      "sourceHash": "d4409cd5d25050ff81c9880fe53729e2c25fcecdbff952372298f0ca467e880d",
-      "sourceAt": "85ab27635",
+      "pageHash": "4356b3615de52c8ee67f0358585a22454af45b1da3fba4ef04afd09437988922",
+      "sourceHash": "e66d9cd119d30364882dda7f4746f88a70aa840710afdb15f5ad89a3615618c8",
+      "sourceAt": "5f86ff102",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
+        "apps/web/src/pages/ventas/cierre-caja.tsx",
         "docs/tecnico/ventas-cierre-caja.md"
       ],
       "owner": "producto",
-      "commit": "85ab27635"
+      "commit": "5f86ff102"
     },
     "docs/producto/ventas-cobros-y-conciliacion.md": {
       "title": "Registrar cobros y controlar los pagos",
@@ -3572,9 +3573,9 @@
     },
     "docs/sistema-de-diseno.md": {
       "title": "Sistema de diseño — catálogo de componentes base (MSF-117)",
-      "pageHash": "393cb76eec653a90f775dfdfe9f2efcf70f1a169d03a4e803ff0bd314496cc1a",
-      "sourceHash": "fc05819eb0f8dd9bdba886e89d026ccdb0314379b9a0025a4ee37abfee8b77ba",
-      "sourceAt": "528b92a99",
+      "pageHash": "f90e8acaa45b2e79f7d39e5f28c8f8184b12bac82a07c89b90da7f5e70d51ebf",
+      "sourceHash": "4490ece3eb03362eb9962db24c021df96a4b838788eab45bba68d7ea2ef1875e",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20261012-130000-sistema-de-diseno",
         "specs/20261017-150000-paridad-visual-prototipo",
@@ -3591,7 +3592,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "7b86ffa33"
     },
     "docs/skills.md": {
       "title": "Cómo usar las skills del proyecto",
@@ -4071,7 +4072,7 @@
     },
     "docs/tecnico/api.md": {
       "title": "API y RPC",
-      "pageHash": "c6bb6da4921cbd50929b659687a65b063992676edb76e9f1e367ecca44efa58c",
+      "pageHash": "4439cdcc3b0f021f8d11cf4bc03e7bc022ee857e2a310b530465ca43ad51f3f5",
       "sourceHash": "e6c51992b1385431065a41865166b13461a2faa29e076413760d812a5f1deabb",
       "sourceAt": "b87f897e1",
       "sources": [
@@ -4544,7 +4545,7 @@
     },
     "docs/tecnico/datos.md": {
       "title": "Datos y DER",
-      "pageHash": "eb029f732d2ef384295c847eeb348297f7b0e92dfdb4031c720c216e92d8f954",
+      "pageHash": "ef321296bb9083217ef7fffe599eb4ebe16359237271076aa136d123caeb2d4a",
       "sourceHash": "e6c51992b1385431065a41865166b13461a2faa29e076413760d812a5f1deabb",
       "sourceAt": "b87f897e1",
       "sources": [
@@ -4931,9 +4932,9 @@
     },
     "docs/tecnico/notificaciones-ayuda-y-exportacion-total.md": {
       "title": "Notificaciones, ayuda y exportación total (MSF-224)",
-      "pageHash": "e3baa8d895f35a5c508393f062edc9f345114f0d89c210032e8aac345154331f",
-      "sourceHash": "d39febbb5e83ca2ae251a21ac816e3732a4ff745b56625c3b820bd531d132abe",
-      "sourceAt": "528b92a99",
+      "pageHash": "55816d16270680716ff7f444368732bc7884d2705e56f9867720f510a484ce59",
+      "sourceHash": "1f0628c0f60b54138939ba1d8cc6e5c12933c36b7501b1556548cc3a8b47fa49",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "apps/web/e2e/notificaciones.e2e.ts",
@@ -4968,7 +4969,7 @@
         "supabase/tests/database/notificaciones_panel.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/onboarding.md": {
       "title": "Onboarding técnico",
@@ -5031,9 +5032,9 @@
     },
     "docs/tecnico/organizaciones-nuevas.md": {
       "title": "Organizaciones nuevas: alta, contrato y pruebas (MSF-162)",
-      "pageHash": "1e2882f7a5965aaaf6790d8f79dc56b2a98db59ec96acd3b81bc4ff0b97f2eda",
-      "sourceHash": "7fae499afca175839dedd9a275ae347477c551d208daf52bb3977a7408b3eec7",
-      "sourceAt": "528b92a99",
+      "pageHash": "c074130c1de0f2179f0dfc012ca1b7be9235304b118e3f4c0c7947d9e69eda38",
+      "sourceHash": "4356ba2f3db9f79466481a26e269f5e282fc32e2657697267a90b989ab5a8f8d",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/src/pages/organizaciones",
         "apps/web/src/App.tsx",
@@ -5043,7 +5044,7 @@
         "specs/20261016-130000-organizaciones-nuevas"
       ],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/perfil-y-permisos.md": {
       "title": "Perfil y permisos avanzados (MSF-148)",
@@ -5102,9 +5103,9 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "42ff5de08397a476f83aadb5c769c747f8cad5f0dc22986d942db45c10fff975",
-      "sourceHash": "01329ae25d5dedc5c382846d4489c060199b45796d84ab71fd60d2751937fb8e",
-      "sourceAt": "2b9c406be",
+      "pageHash": "b61350bd0908231d3eceb8553dc4a212a385b4bacb343cd147e34e7cf177632c",
+      "sourceHash": "196246a1e848a8577c482c32009757e28bdf6738208bae1770eff2daa642a57c",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
         "apps/web/src/App.tsx",
@@ -5148,13 +5149,13 @@
         "supabase/tests/database/rls_en_toda_tabla.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "2b9c406be"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "60f246095a50ae1a50d0295f49f96fbbdf61a7a42c6ffe66cb1490127c447f52",
-      "sourceHash": "4c792b7692718edcb3104c4ceac133c30e381cdf56c43acecfb94cf80c2b03cb",
-      "sourceAt": "056192c57",
+      "pageHash": "9f5592ba4b37127f3afb3b0c2365242e1ff11939b67a2bd135b0fd0c18a8fe01",
+      "sourceHash": "836a1db0aae010a939b92c9325cad197731fad43b2b03e3fca02d180d4f9da4e",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5198,7 +5199,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",
@@ -5338,9 +5339,9 @@
     },
     "docs/tecnico/reportes-inventario.md": {
       "title": "Reportes de inventario y exportación (técnico, MSF-140)",
-      "pageHash": "e8b8b6d638bad796486811fa453b76b21cc5aed6bef63a996aefa0a8f7953fae",
-      "sourceHash": "6bc7216d1672f8af44e8522f057bc005cc8c3a61b45ac8a09ec0c08a575223d3",
-      "sourceAt": "408da936",
+      "pageHash": "d6d1c2544616bd94ef56fbdf2c5c628c30171d40f6597b031ca7ddd983fc5ca4",
+      "sourceHash": "568d94ea845b5e3f078bd102d11ce12442649e6dd29ee0645da964948073d70e",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20270201-100000-reportes-de-inventario-y-exportacion",
         "supabase/migrations/20270202201200_analitica_inventario_productos_stock.sql",
@@ -5357,7 +5358,7 @@
         "apps/web/e2e/reportes-inventario.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "408da936"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/runbooks/README.md": {
       "title": "Runbooks",
@@ -5457,9 +5458,9 @@
     },
     "docs/tecnico/service-alta-estados-y-permisos.md": {
       "title": "Service técnico: alta, estados y permisos (MSF-182)",
-      "pageHash": "ff6569fd3c0215c70af2d55f51a0f135dde6d29d796984d4378ca869dad8f35d",
-      "sourceHash": "faa6e131cbff3ac12f36b6985f2c2ec2959067457bf90080aacdb7462ff1e01e",
-      "sourceAt": "056192c57",
+      "pageHash": "e30ee0ffac915e91f7c46be1a740a4ef5f2afec1e52611c594e67d7f59ecd5ff",
+      "sourceHash": "1867b9f86765288b837663fdeff9b87bec03f40c0657887e62a5f3cf7cb17498",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20261020-100000-service-alta-estados-y-permisos",
         "supabase/migrations/20261020100100_modelos_equipo.sql",
@@ -5492,7 +5493,7 @@
         "apps/web/e2e/service-tecnico.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/service-cobro-y-avisos.md": {
       "title": "Service técnico: cobro, avisos y ficha del cliente (técnico, MSF-232)",
@@ -5562,9 +5563,9 @@
     },
     "docs/tecnico/service-listado-items-impresion.md": {
       "title": "Service técnico: listado, ítems e impresión (MSF-199)",
-      "pageHash": "08d7807bc9e76c9b2718fab323621235c1761e8b358e944574b55737038a5c5b",
-      "sourceHash": "bc95e76d2c45221f645f57df366b68409f317d23022fd27cc23260dd895dab87",
-      "sourceAt": "1dea27c88",
+      "pageHash": "87f4c39d580ea663b5c265215e00c211a9b87d945d9fcdc3961a351e8f889389",
+      "sourceHash": "a3adf8d9235acea37f92532d72c31ed3591096ddecf555ad3feff30fdacc8d77",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/e2e/service-recorrido.e2e.ts",
         "apps/web/src/App.tsx",
@@ -5601,7 +5602,7 @@
         "supabase/tests/database/service_listado_volumen.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "1dea27c88"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/service-repuestos-y-stock.md": {
       "title": "Service técnico: repuestos y stock (MSF-217)",
@@ -5688,9 +5689,9 @@
     },
     "docs/tecnico/stock-carga-exportacion-y-avisos.md": {
       "title": "Stock · carga inicial, exportación y avisos (MSF-368)",
-      "pageHash": "350f0964781f04dfa664e245cca73786f46c83c98cdb137909ceafec90eca78f",
-      "sourceHash": "b4f71145df5456a7308e7a8823a4b328dbadec9708f8bb9d695c4dbae24970e3",
-      "sourceAt": "528b92a99",
+      "pageHash": "8e6c7e7d974c946c14fc4921bdee07a72831de4466fe319e97343e8058de6abc",
+      "sourceHash": "1e24fdc9873aa4c604340b0b85cae74a43eff09a32a42ea889dd645f68e3d83f",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "supabase/migrations/20261212140000_stock_avisos_reposicion.sql",
@@ -5720,13 +5721,13 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/stock-depositos-y-reservas.md": {
       "title": "Stock · depósitos, traslados y reservas (MSF-292)",
-      "pageHash": "4fcc2f1a7ec1d8fe1ca47d5ad96feaaa2acdb00ae41fd279e09a769075852367",
-      "sourceHash": "758a754bfe464e15536875a78f4bd303c01a94597b73df4ad6f024cb19fc3a52",
-      "sourceAt": "07a6ae4a",
+      "pageHash": "e95aa4ddf63df524b57406460486159732aaba8e1653a536af54fd784a1950df",
+      "sourceHash": "37f8b9e19eb3930865fe0c548f49523e3ad56e0d3814d4bc8626e435623bb9e2",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
         "supabase/migrations/20261018180100_stock_evento_actualizado.sql",
@@ -5753,7 +5754,7 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "07a6ae4a"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/stock-lotes-e-inventario.md": {
       "title": "Stock · lotes e inventario (MSF-131)",
@@ -6142,9 +6143,9 @@
     },
     "docs/tecnico/usuarios-y-roles.md": {
       "title": "Usuarios y roles (MSF-125)",
-      "pageHash": "21c6726756f22958e82416213a092621b7cc05a0d4fff8569cd804df7684643b",
-      "sourceHash": "9a03ab3f479ea58ab1b68d41fe54a8adc2a7bb5f6149638001deebaf9c955854",
-      "sourceAt": "4cdc631a4",
+      "pageHash": "afbb935d1f5136d1ce9c4a0fc7c5c62b79ee1e306886fab0cf2cdf8232b13aa9",
+      "sourceHash": "6dfcb680a0203b5b9cec9aac0f174aa1c33320eaa171394dd93c7cd6ab8b77ca",
+      "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20261013-120000-usuarios-y-roles",
         "supabase/migrations/20261012140100_usuarios_organizacion_estado.sql",
@@ -6163,7 +6164,7 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "4cdc631a4"
+      "commit": "7b86ffa33"
     },
     "docs/tecnico/ventas-avisos-de-faltantes.md": {
       "title": "Ventas · avisos de faltantes (técnico, MSF-161)",
@@ -6222,20 +6223,25 @@
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
-      "pageHash": "55ec0299b051fc090f53e98f4da8e094ea4080a950ac5443813f668329433d84",
-      "sourceHash": "203421207434bc6f09f9460e44bfcc21e7ad71e23896683c825be53ab17ac06d",
-      "sourceAt": "5ac918aa",
+      "pageHash": "01e6ab0950eca5f83a2e06ed9c52bf68901b8ae73e62fe03f54c55cb9042a98b",
+      "sourceHash": "ed75e5246891a7b72d2f8919905e4e0fb1bea88738ec44e69ff681c82f0e1a4a",
+      "sourceAt": "f9c62b1d5",
       "sources": [
-        "specs/20261027-100000-ventas-mejoras"
+        "specs/20261027-100000-ventas-mejoras",
+        "apps/web/src/pages/ventas/cierre-caja.tsx",
+        "apps/web/src/lib/cierreCaja.ts",
+        "supabase/migrations/20270607000000_cierres_caja.sql",
+        "supabase/migrations/20270607000100_cierres_caja_rpc.sql",
+        "supabase/migrations/20270607000200_bloqueo_cobros_cerrados.sql"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa"
+      "commit": "f9c62b1d5"
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",
-      "pageHash": "805723095f39dd6eb05c97ceb23960a6dba9aff6fe0f90b7794e36fb24120510",
-      "sourceHash": "aa33084ae519d577c236dc650d66f1dd47b74ce2771b7bcf137c0b17244ea64e",
-      "sourceAt": "722df3204",
+      "pageHash": "fa545f272e2fea7ed5d9fae62eda3037f163d8871899604008ec92c5180584c7",
+      "sourceHash": "eed378bd6d429c231148592dc7ac11f7a93628d6740285d9d1795837fffdee15",
+      "sourceAt": "907ab3b04",
       "sources": [
         "specs/20261024-150000-ventas-cobros-y-conciliacion",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -6261,7 +6267,7 @@
         "apps/web/src/lib/ventas/contrarreembolsos.ts"
       ],
       "owner": "tecnico",
-      "commit": "722df3204"
+      "commit": "907ab3b04"
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",

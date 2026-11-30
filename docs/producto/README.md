@@ -74,3 +74,5 @@ Al hacer clic en la empresa activa se abre la lista de empresas a las que tenés
 - [La ayuda dentro del panel](ayuda.md): la explicación corta de cada pantalla.
 - [Glosario](glosario.md): los términos que ves en pantalla.
 - [Actividad](actividad.md): quién hizo qué y cuándo.
+
+> Nota: la entrada «Cierre de caja» del menú **Ventas** ya está disponible; guía en [Cierre de caja](ventas-cierre-caja.md).

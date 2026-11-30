@@ -212,6 +212,12 @@ describe('mensajeDeErrorPagos', () => {
       .toBe('Este cobro no tiene cuenta de cobro')
   })
 
+  it('avisa que la caja del día está cerrada al conciliar un cobro de ese día y acepta PT404', () => {
+    expect(mensajeDeErrorPagos({ code: 'PT409', message: 'La caja de ese día está cerrada; reabrila para registrar o modificar cobros' }, 'x'))
+      .toBe('La caja de ese día está cerrada: reabrila para registrar o modificar cobros.')
+    expect(mensajeDeErrorPagos({ code: 'PT404' }, 'x')).toBe('Ese pago no existe o no pertenece a tu organización.')
+  })
+
   it('con un error desconocido usa el texto por defecto', () => {
     expect(mensajeDeErrorPagos({ code: 'XX000' }, 'No pudimos conciliar el pago.')).toBe('No pudimos conciliar el pago.')
   })

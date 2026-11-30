@@ -273,3 +273,5 @@ Los precios ya aplicados **no se deshacen solos**: se corrigen con otra actualiz
 | 9 | **Permiso por tienda (aprobada 2026-11-12):** las promociones se leen y escriben por tienda; los precios masivos exigen edición en todas las tiendas activas (decisión 14). |
 | 10 | **Banderas de apagado (aprobada 2026-11-12, decisión 15):** `promociones_precio` y `precios_masivos`, apagadas por defecto y encendidas por SQL en cada entorno. |
 | 8 | **Editar y anular una promoción** no figuran literalmente en la épica; se asumen como parte de «programar» (sin ellas una carga equivocada no tiene salida). |
+
+> Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](ventas-cierre-caja.md).

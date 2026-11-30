@@ -43,3 +43,10 @@ describe('contenidos de ayuda (FR-024)', () => {
     }
   })
 })
+
+describe('ayuda del cierre de caja', () => {
+  it('avisa que el motivo de la reapertura no lleva datos personales', () => {
+    const ayuda = AYUDA_POR_DESTINO['ventas-cierre-caja']
+    expect(ayuda.pasos?.join(' ')).toMatch(/sin datos personales/)
+  })
+})
