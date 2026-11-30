@@ -24,6 +24,8 @@ df = pd.DataFrame(
         "cliente": ["=1+1", "+SUM(A1)", "-2+3", "@cmd", "Ñandú Pérez", "normal"],
         "total": [1.5, 2.25, 3, 4, 5, 6],
         # NUMERIC de Postgres llega como Decimal (MSF-761): debe salir con coma.
+        # Columna con un Decimal no convertible (1E+30): queda como estaba, sin `inf` ni pérdida de datos.
+        "grande": [Decimal("1E+30")] * 6,
         "monto": [Decimal("1234.5"), Decimal("6098.40"), Decimal("-5.00"), None, Decimal("0.5"), Decimal("7")],
     }
 )
@@ -39,19 +41,23 @@ def descargar():
 
 cuerpo = app.test_client().get("/csv").data
 errores = []
+from superset import config as base  # defaults de la imagen: tope real de filas por consulta
+
+if not config.CSV_STREAMING_ROW_THRESHOLD > max(base.SQL_MAX_ROW, base.ROW_LIMIT):
+    errores.append("CSV_STREAMING_ROW_THRESHOLD no supera SQL_MAX_ROW/ROW_LIMIT: el streaming sin escape se podría usar")
 if cuerpo[:3] != b"\xef\xbb\xbf":
     errores.append(f"el CSV no empieza con EF BB BF: {cuerpo[:3].hex(' ')}")
 if cuerpo[3:6] == b"\xef\xbb\xbf":
     errores.append("el BOM está duplicado")
 filas = cuerpo[3:].decode("utf-8").splitlines()
 esperadas = {
-    "cabecera": (filas[0], "cliente;total;monto"),
-    "=1+1": (filas[1], "'=1+1;1,5;1234,5"),
-    "+SUM": (filas[2], "'+SUM(A1);2,25;6098,4"),
-    "-2+3": (filas[3], "'-2+3;3,0;-5,0"),
-    "@cmd": (filas[4], "'@cmd;4,0;"),
-    "tildes": (filas[5], "Ñandú Pérez;5,0;0,5"),
-    "normal": (filas[6], "normal;6,0;7,0"),
+    "cabecera": (filas[0], "cliente;total;grande;monto"),
+    "=1+1": (filas[1], "'=1+1;1,5;1E+30;1234,5"),
+    "+SUM": (filas[2], "'+SUM(A1);2,25;1E+30;6098,4"),
+    "-2+3": (filas[3], "'-2+3;3,0;1E+30;-5,0"),
+    "@cmd": (filas[4], "'@cmd;4,0;1E+30;"),
+    "tildes": (filas[5], "Ñandú Pérez;5,0;1E+30;0,5"),
+    "normal": (filas[6], "normal;6,0;1E+30;7,0"),
 }
 for nombre, (real, esperada) in esperadas.items():
     if real != esperada:

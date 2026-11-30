@@ -223,18 +223,58 @@ class ExportadorCsvDecimal(unittest.TestCase):
             self.modulo._parchear_exportador_csv()
             self.assertIs(csv.df_to_escaped_csv, primero)
 
-    def test_falla_cerrado_si_superset_no_se_puede_parchear(self):
+    def test_degrada_con_log_de_error_si_superset_no_se_puede_parchear(self):
+        # Decisión delegada (MSF-761): no abortar el arranque; log ERROR con «MSF-761» y el exportador queda intacto.
         previos = {k: sys.modules.get(k) for k in ("superset", "superset.utils", "superset.utils.csv")}
         sys.modules.update({"superset.utils.csv": None})  # None en sys.modules fuerza ImportError
         try:
-            with self.assertRaisesRegex(RuntimeError, "MSF-761"):
-                self.modulo._parchear_exportador_csv()
+            with self.assertLogs(self.modulo._LOG, level="ERROR") as logs:
+                self.modulo._parchear_exportador_csv()  # no lanza
+            self.assertIn("MSF-761", logs.output[0])
         finally:
             for k, v in previos.items():
                 if v is None:
                     sys.modules.pop(k, None)
                 else:
                     sys.modules[k] = v
+
+    def test_degrada_ante_cualquier_excepcion_no_solo_import(self):
+        with SupersetCsvFalso() as csv:
+            del csv.df_to_escaped_csv  # AttributeError al leer el original
+            with self.assertLogs(self.modulo._LOG, level="ERROR"):
+                self.modulo._parchear_exportador_csv()
+
+    def test_si_la_conversion_falla_exporta_el_original_con_log(self):
+        from decimal import Decimal as D
+        df = self.pd.DataFrame({"t": ["a"], "n": [D("1.5")]})
+        self.modulo._decimales_a_float = lambda d: (_ for _ in ()).throw(ValueError("rara"))
+        with self.assertLogs(self.modulo._LOG, level="ERROR") as logs:
+            salida = self.exportar(df)
+        self.assertIn("MSF-761", logs.output[0])
+        self.assertEqual(salida.splitlines(), ["t;n", "a;1.5"])
+
+    def test_decimales_no_finitos_o_fuera_de_rango_dejan_la_columna_como_estaba(self):
+        from decimal import Decimal as D
+        for valor in ("Infinity", "-Infinity", "sNaN", "1E+400", "1E+30", "1E+15", "0.00001"):
+            df = self.pd.DataFrame({"t": ["a", "b"], "n": [D("1.5"), D(valor)]})
+            esperado = ["t;n", "a;1.5", "b;" + str(D(valor))]
+            self.assertEqual(self.exportar(df).splitlines(), esperado, valor)
+        # En el borde interior sí se convierte; el cero, el NaN silencioso y el nulo no impiden convertir.
+        df = self.pd.DataFrame({"t": list("abcde"), "n": [D("999999999999999.5"), D("0.0001"), D("0.000"), D("NaN"), None]})
+        self.assertEqual(
+            self.exportar(df).splitlines(),
+            ["t;n", "a;999999999999999,5", "b;0,0001", "c;0,0", "d;", "e;"],
+        )
+
+    def test_nombres_de_columna_duplicados(self):
+        from decimal import Decimal as D
+        df = self.pd.DataFrame([[D("1.5"), D("2.50")]], columns=["x", "x"])
+        self.assertEqual(self.exportar(df).splitlines(), ["x;x", "1,5;2,5"])
+        self.assertIsInstance(df.iloc[0, 0], D)
+
+    def test_el_streaming_de_exportes_grandes_queda_desactivado(self):
+        # Por encima de SQL_MAX_ROW (100000, tope real de filas), el streaming sin escape no se usa nunca.
+        self.assertGreaterEqual(self.modulo.CSV_STREAMING_ROW_THRESHOLD, 10**9)
 
 
 if __name__ == "__main__":

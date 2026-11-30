@@ -1,4 +1,5 @@
 import decimal
+import logging
 import os
 
 from superset.config import WTF_CSRF_EXEMPT_LIST as _WTF_CSRF_EXEMPT_LIST_BASE
@@ -123,6 +124,14 @@ CORS_OPTIONS = {
 # Para revertir, quitar esta clave y FLASK_APP_MUTATOR.
 CSV_EXPORT = {"sep": ";", "decimal": ","}
 
+# Exportes grandes (MSF-761): con >= CSV_STREAMING_ROW_THRESHOLD filas (default 100000) Superset
+# usa el CSV por streaming (csv.writer de la stdlib), que NO pasa por df_to_escaped_csv: sin
+# ";", coma decimal ni escape de fórmulas. Se sube el umbral muy por encima de ROW_LIMIT y
+# SQL_MAX_ROW (100000, tope de filas de toda consulta), así que nunca se usa el streaming y el
+# exporte siempre pasa por el exportador con escape. Costo: un exporte queda acotado a
+# SQL_MAX_ROW filas (como el resto de las consultas) y se arma en memoria.
+CSV_STREAMING_ROW_THRESHOLD = 10**9
+
 _BOM_UTF8 = b"\xef\xbb\xbf"
 
 
@@ -143,12 +152,35 @@ def _anteponer_bom_csv(respuesta):
     return respuesta
 
 
+_LOG = logging.getLogger(__name__)
+
+# Rango en el que float -> texto sale en notación decimal simple: pandas escribe los floats
+# con repr(), que pasa a notación científica (1e+16, 1e-05) fuera de [1e-4, 1e16).
+_DECIMAL_MIN_ABS = decimal.Decimal("0.0001")
+_DECIMAL_MAX_ABS = decimal.Decimal(10) ** 15
+
+
+def _decimal_convertible(v):
+    """True si v (Decimal) se puede pasar a float sin perder el dato ni salir en notación científica.
+
+    NaN silencioso cuenta como nulo (sale vacío). sNaN, Infinity, magnitudes >= 1e15 o
+    menores a 1e-4 (salvo el cero) NO son convertibles: la columna entera queda como estaba
+    (texto con punto) antes que salir `inf`, `1e+30` o `1e-05`.
+    """
+    if v.is_qnan():
+        return True
+    if not v.is_finite():
+        return False
+    return v == 0 or _DECIMAL_MIN_ABS <= abs(v) < _DECIMAL_MAX_ABS
+
+
 def _decimales_a_float(df):
     """Devuelve df con las columnas object de solo Decimal (y nulos) pasadas a float.
 
-    Las columnas de texto, de otro tipo o mixtas (Decimal junto a otros valores no
-    nulos) no se tocan. No convierte a texto: escape_value antepone apóstrofo a los
-    textos que empiezan con "-" salvo `^-[0-9.]+$`, así que "-5,0" saldría roto.
+    Las columnas de texto, de otro tipo, mixtas (Decimal junto a otros valores no nulos) o con
+    algún Decimal no convertible (ver _decimal_convertible) no se tocan. No convierte a texto:
+    escape_value antepone apóstrofo a los textos que empiezan con "-" salvo `^-[0-9.]+$`, así
+    que "-5,0" saldría roto.
     """
     import pandas as pd
 
@@ -158,7 +190,11 @@ def _decimales_a_float(df):
         if col.dtype != object:
             continue
         valores = [v for v in col.values if v is not None and not (isinstance(v, float) and v != v)]
-        if valores and all(isinstance(v, decimal.Decimal) for v in valores):
+        if (
+            valores
+            and all(isinstance(v, decimal.Decimal) for v in valores)
+            and all(_decimal_convertible(v) for v in valores)
+        ):
             a_convertir.append(i)
     if not a_convertir:
         return df
@@ -171,8 +207,13 @@ def _decimales_a_float(df):
 def _parchear_exportador_csv():
     """Envuelve superset.utils.csv.df_to_escaped_csv para convertir los Decimal (idempotente).
 
-    Falla cerrado: si Superset o pandas cambian y no se puede parchear, el arranque
-    aborta con un error claro en vez de exportar CSV con punto decimal en silencio.
+    DEGRADA, no aborta (decisión delegada, MSF-761; descartado: fallar duro): si no se puede
+    parchear se registra un ERROR con «MSF-761» y Superset sigue arrancando con el exportador
+    original intacto (el escape de fórmulas se conserva; solo las columnas NUMERIC salen con
+    punto). Un detalle de formato no justifica un crash-loop de la analítica. El control de que
+    el parche está aplicado es verificar_csv_imagen.py y el chequeo post-redeploy de
+    docs/operar-superset.md. Tampoco rompe el exporte en runtime: si la conversión falla, sale
+    el DataFrame original (con punto) y se registra el error.
     """
     try:
         import pandas as pd
@@ -181,19 +222,28 @@ def _parchear_exportador_csv():
         original = csv_superset.df_to_escaped_csv
         if not hasattr(pd.DataFrame, "isetitem"):
             raise AttributeError("pandas sin DataFrame.isetitem")
-    except (ImportError, AttributeError) as e:
-        raise RuntimeError(
-            "superset_config: no se puede parchear superset.utils.csv.df_to_escaped_csv "
-            f"(MSF-761, coma decimal en CSV): {e}. Revisar la versión de Superset/pandas."
-        ) from e
-    if getattr(original, "_msf_decimal_a_float", False):
-        return
+        if getattr(original, "_msf_decimal_a_float", False):
+            return
 
-    def df_to_escaped_csv(df, **kwargs):
-        return original(_decimales_a_float(df), **kwargs)
+        def df_to_escaped_csv(df, **kwargs):
+            try:
+                convertido = _decimales_a_float(df)
+            except Exception:
+                _LOG.error(
+                    "MSF-761: falló la conversión Decimal->float del CSV; se exporta sin convertir (con punto)",
+                    exc_info=True,
+                )
+                convertido = df
+            return original(convertido, **kwargs)
 
-    df_to_escaped_csv._msf_decimal_a_float = True
-    csv_superset.df_to_escaped_csv = df_to_escaped_csv
+        df_to_escaped_csv._msf_decimal_a_float = True
+        csv_superset.df_to_escaped_csv = df_to_escaped_csv
+    except Exception:
+        _LOG.error(
+            "MSF-761: NO se pudo parchear superset.utils.csv.df_to_escaped_csv; los CSV con columnas "
+            "NUMERIC saldrán con punto decimal. Revisar la versión de Superset/pandas.",
+            exc_info=True,
+        )
 
 
 def FLASK_APP_MUTATOR(app):
