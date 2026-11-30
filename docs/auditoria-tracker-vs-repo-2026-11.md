@@ -12,8 +12,8 @@ Resultado de los tickets MSF-662 («El tracker no refleja el repo») y MSF-912 (
 
 | Estado real | Ítems |
 | --- | --- |
-| ENTREGADO (con evidencia en dokploy) | 57 |
-| PARCIAL | 2 |
+| ENTREGADO (con evidencia en dokploy) | 56 |
+| PARCIAL | 3 |
 | NO ENTREGADO CON TRABAJO PENDIENTE | 7 |
 | NO VA A PASAR (propuesta de cierre administrativo) | 4 |
 | Total auditado ítem por ítem | 70 |
@@ -43,7 +43,7 @@ Hallazgo principal: **MSF-232 ya está en dokploy** (PR #559 y los de sus histor
 | MSF-437 | Review In DEV | ENTREGADO | Mergeado en dokploy: PR #360; 65731f852 feat(MSF-437): migración y pgTAP del contacto con formulario | Ninguna. |
 | MSF-441 | Review In DEV | ENTREGADO | Entregado por MSF-373 (PR #833, c8337d740 «sugiere el dólar oficial de una fuente pública»); useCotizacionSugerida y DialogoCargarDolar en dokploy; docs/precios.md §F-PRE-13. | Quitar la etiqueta sin-evidencia (la evidencia es MSF-373). |
 | MSF-442 | Review In DEV | ENTREGADO | Pantalla productos/listas-de-precios, migraciones 20270340000000_listas_precios y siguientes, docs/listas-de-precios.md en dokploy (épica de listas de precios, spec 20270327-100000). | Quitar la etiqueta sin-evidencia; la evidencia es la épica de listas de precios. |
-| MSF-473 | Review In DEV | ENTREGADO | Duplicado unificado (MSF-908, 7fb60ac1a: MSF-473 -> MSF-471); el bloqueo server-side está en dokploy (0ac7d1368, migración 20261014100000_bloqueo_acceso_en_servidor.sql). | Ninguna (ya cierre-administrativo). |
+| MSF-473 | Review In DEV | PARCIAL | Corrección del lote 126: duplicado unificado (MSF-908, 7fb60ac1a: MSF-473 -> MSF-471) y el bloqueo server-side está en dokploy (0ac7d1368, 20261014100000), pero el oráculo de enumeración de `/auth/v1/token` que pide el título sigue abierto (docs/acceso-ingreso.md:146; `bloqueo_acceso_hasta` ejecutable por `anon`): mismo hallazgo que MSF-478. | El trabajo pendiente se sigue en MSF-478 (Backlog); este ítem queda como duplicado con `cierre-administrativo`. |
 | MSF-474 | Review In DEV | ENTREGADO | Duplicado unificado (MSF-908: MSF-474 -> MSF-472); Auth Hook en dokploy (0ac7d1368, supabase/config.toml). | Ninguna (ya cierre-administrativo). |
 | MSF-476 | Review In DEV | ENTREGADO | Duplicado de MSF-477 (MSF-908); entrega: 0ac7d1368 «bloqueo de ingreso en el servidor con Auth Hook» y migración 20261014100000 en dokploy. | Ninguna (ya cierre-administrativo). |
 | MSF-503 | Review In DEV | NO VA A PASAR | Cero commits; el hallazgo está duplicado dos veces en el texto y solo pide registrar una relación de orden de merge de MSF-282 que ya está escrita en tasks.md. | Proponer cierre administrativo (lo decide Nicolás). |
@@ -105,7 +105,7 @@ Hallazgo principal: **MSF-232 ya está en dokploy** (PR #559 y los de sus histor
 
 ## Movimientos hechos en el tracker
 
-Lote 126: además se movieron a Backlog MSF-478, MSF-519 y MSF-931 (ver «Línea base auditada»). Regla aplicada: solo se movió un ítem en Review In DEV o Finalizada con estado real NO ENTREGADO y sin ningún trabajo (ni rama ni PR), y solo a `Backlog`. A esos cuatro además se les quitó la etiqueta `cierre-administrativo` (era lo único que los eximía del verificador; las demás etiquetas no se tocaron). Nunca se movió a una columna que active al poller ni hacia Finalizada; no se borró ni archivó nada. Cada ítem auditado recibió un comentario con el veredicto y la evidencia.
+Lote 126: además se movieron a Backlog MSF-478, MSF-519 y MSF-931 (ver «Línea base auditada»). Regla aplicada: solo se movió un ítem en Review In DEV o Finalizada con estado real NO ENTREGADO y sin ningún trabajo (ni rama ni PR), y solo a `Backlog` (si el ítem está en el Ciclo SDLC, además con la etiqueta `desarrollo-manual` 918; ver la observación en «Línea base auditada»). A esos cuatro además se les quitó la etiqueta `cierre-administrativo` (era lo único que los eximía del verificador; las demás etiquetas no se tocaron). Nunca se movió a una columna que active al poller ni hacia Finalizada; no se borró ni archivó nada. Cada ítem auditado recibió un comentario con el veredicto y la evidencia.
 
 | Ítem | Movimiento |
 | --- | --- |
@@ -140,7 +140,7 @@ Los 125 ítems en Review In DEV o Finalizada sin referencia `MSF-NNN` en dokploy
 | NO ENTREGADO | 4 |
 | NO VA A PASAR | 5 |
 
-Movidos a Backlog (NO ENTREGADO sin rama, PR ni commit): MSF-478, MSF-519, MSF-931, los tres desde Review In DEV. **Observación:** el poller del SDLC re-movió MSF-519 a Ready For Spec (columna que lo activa) porque está en el Ciclo SDLC con delegado; se lo devolvió a Backlog y se le agregó la etiqueta `desarrollo-manual` (918) para que el poller lo ignore. MSF-478 también está en el Ciclo SDLC: se le agregó la misma etiqueta; MSF-931 ya la tenía. Regla: los ítems que se muevan a Backlog dentro del Ciclo SDLC se marcan con `desarrollo-manual` (918) para que el poller no los vuelva a mover. MSF-780 es NO ENTREGADO pero tiene la rama `origin/fix/bug-MSF-780` sin mergear, así que no se movió.
+Movidos a Backlog (NO ENTREGADO sin rama, PR ni commit): MSF-478, MSF-519, MSF-931, los tres desde Review In DEV. **Observación:** el poller del SDLC re-movió MSF-519 a Ready For Spec (columna que lo activa) porque está en el Ciclo SDLC con delegado; se lo devolvió a Backlog y se le agregó la etiqueta `desarrollo-manual` (918). MSF-478 también está en el Ciclo SDLC: se le agregó la misma etiqueta; MSF-931 ya la tenía. La etiqueta se agrega para que el poller los ignore, pero no está verificado que ese bypass esté desplegado: **verificar en la próxima corrida del poller que MSF-478, 519 y 931 siguen en Backlog** (si no, devolverlos y revisar el despliegue del bypass). Regla: los ítems que se muevan a Backlog dentro del Ciclo SDLC se marcan con `desarrollo-manual` (918). **MSF-519 conserva las etiquetas `flagged` y `🔴`** aunque está en Backlog: quitarlas queda como acción para Nicolás (no están en el permiso de este lote).
 
 | Ítem | Columna al auditar | Estado real | Evidencia | Acción propuesta |
 | --- | --- | --- | --- | --- |
@@ -155,7 +155,7 @@ Movidos a Backlog (NO ENTREGADO sin rama, PR ni commit): MSF-478, MSF-519, MSF-9
 | MSF-393 | Review In DEV | ENTREGADO | Migración 20261021180200_ingresos_mercaderia_listar.sql y 20261201120000_archivo_ingresos_mercaderia.sql; commit edc4f8f62 (MSF-219, F-PRV-05) y marca 1f7f8fd70. | Ninguna. |
 | MSF-404 | Review In DEV | ENTREGADO | Migración 20261021180300_ingresos_mercaderia_anular.sql (+ 20261023120500); commit ddbc5dde1 (MSF-219, F-PRV-06) y marca cd65ecc2e. | Ninguna. |
 | MSF-453 | Review In DEV | ENTREGADO | Migración 20270348000100_motor_precio_lista_cliente.sql, pgTAP precio_lista_cliente.test.sql, hook useListaPrecioDeCliente; commits 8ac1e9c77, 56b825d5e, 7ca1b7c49 y 060d4883b (spec) en dokploy. | Ninguna. |
-| MSF-478 | Review In DEV | NO ENTREGADO | docs/acceso-ingreso.md:146 y docs/tecnico/acceso.md:315 siguen diciendo «Enumeración (abierta)»; la migración 20261014100000 documenta la limitación; no hay gateway ni Edge Function que cuente correos inexistentes. | Dejar abierto y priorizar; requiere componente aparte (gateway o Edge Function). |
+| MSF-478 | Review In DEV | NO ENTREGADO | docs/acceso-ingreso.md:146 y docs/tecnico/acceso.md:315 siguen diciendo «Enumeración (abierta)»; `bloqueo_acceso_hasta` sigue ejecutable por `anon` (20261012140200, sin migración que lo revoque); no hay gateway ni Edge Function que cuente correos inexistentes. La nota del 2026-11-17 «evidencia regularizada: entrega integrada por la épica MSF-138» es el mensaje automático de coherencia de cierre: MSF-138 entregó el bloqueo server-side (MSF-477, 0ac7d1368), no el cierre del oráculo; por eso el veredicto sigue siendo NO ENTREGADO. | Dejar abierto y priorizar; requiere componente aparte (gateway o Edge Function). |
 | MSF-501 | Review In DEV | ENTREGADO | Spec 20261016-120000-actividad-y-ambientes/tasks.md T020-T023 marcadas [x]; docs/actividad.md, permisos-por-rol.md y adoptar-cicd-staging-produccion.md existen; fila Implementado (PR #825) en docs/roadmap-template.md. | Ninguna. |
 | MSF-505 | Review In DEV | ENTREGADO | Migración 20270418000401_clientes_a_dominio.sql (MSF-882, e4aa75cda) y 775b35f04 (traslado en front, pruebas, seed y docs); hoy se usa dominio.clientes en pruebas y migraciones posteriores. | Ninguna; la etiqueta «descartada» del tracker es incorrecta: se hizo. |
 | MSF-512 | Review In DEV | ENTREGADO | tasks.md de organizaciones-nuevas T005-T007 marcadas [x]; commit f0f0f8dca (MSF-509, cierre de MSF-162, fila del roadmap) y 095a03663; docs/alta-de-organizaciones.md existe. | Ninguna. |
@@ -276,7 +276,8 @@ Movidos a Backlog (NO ENTREGADO sin rama, PR ni commit): MSF-478, MSF-519, MSF-9
 
 | Ítem | Estado real | Qué falta (evidencia) | Siguiente paso | Trabajo existente |
 | --- | --- | --- | --- | --- |
-| MSF-478 | NO ENTREGADO | docs/acceso-ingreso.md:146 y docs/tecnico/acceso.md:315 siguen diciendo «Enumeración (abierta)»; la migración 20261014100000 documenta la limitación; no hay gateway ni Edge Function que cuente correos inexistentes. | Dejar abierto y priorizar; requiere componente aparte (gateway o Edge Function). | ninguno |
+| MSF-473 | PARCIAL | El bloqueo server-side está, pero el oráculo de enumeración de `/auth/v1/token` sigue abierto (mismo hallazgo que MSF-478) | Se sigue en MSF-478; este ítem queda como duplicado con `cierre-administrativo` | ver MSF-478 |
+| MSF-478 | NO ENTREGADO | docs/acceso-ingreso.md:146 y docs/tecnico/acceso.md:315 siguen diciendo «Enumeración (abierta)»; `bloqueo_acceso_hasta` sigue ejecutable por `anon` (20261012140200, sin migración que lo revoque); no hay gateway ni Edge Function que cuente correos inexistentes. La nota del 2026-11-17 «evidencia regularizada: entrega integrada por la épica MSF-138» es el mensaje automático de coherencia de cierre: MSF-138 entregó el bloqueo server-side (MSF-477, 0ac7d1368), no el cierre del oráculo; por eso el veredicto sigue siendo NO ENTREGADO. | Dejar abierto y priorizar; requiere componente aparte (gateway o Edge Function). | ninguno |
 | MSF-519 | NO ENTREGADO | docs/simulacro-restauracion.md «Registro del simulacro» tiene todos los campos «_pendiente_» y la firma del propietario sin completar; requiere ejecución en staging con autorización. | Dejar abierto: acción humana (Nicolás) de ejecutar y firmar el simulacro en staging. | ninguno |
 | MSF-533 | PARCIAL | Decisión del 2026-11-17 (docs/decisiones-2026-11-17.md, MSF-681): no se activa inactivity_timeout; el vencimiento de 12 h es del cliente (lib/vencimientoSesion.ts). Sigue «pendiente confirmar plan hosted» para timebox en docs/tecnico/acceso.md:425 (T012). | Verificación humana pendiente: confirmar en Supabase hosted que el plan admite [auth.sessions] timebox; la parte de inactivity_timeout quedó obsoleta. | - |
 | MSF-584 | PARCIAL | knip.json existe con ignoreBinaries, ignore de supabase/functions y ignoreDependencies @playwright/test (MSF-991, 7f8b46961); renderPanel.tsx ya no existe. Siguen apps/web/src/hooks/useFeatureHabilitada.ts y no hay evidencia de limpieza de exports sin uso ni de los warnings oxlint set-state-in-effect. | Dejar parcial; abrir tarea para exports/tipos sin uso y warnings de oxlint. | - |
@@ -300,6 +301,10 @@ Movidos a Backlog (NO ENTREGADO sin rama, PR ni commit): MSF-478, MSF-519, MSF-9
 | MSF-976 | PARCIAL | Por tipo de cliente: 20270512000300_listas_precios_por_tipo_cliente.sql y docs/listas-de-precios.md:98,132; por tienda queda explícitamente fuera | Cerrar como resuelto por tipo de cliente; abrir ítem aparte solo si negocio pide lista por tienda | - |
 | MSF-993 | PARCIAL | Decisión en docs/decisiones-2026-11-17.md:108 y commit 3c13faedc: el diálogo Interés por WhatsApp lee las consultas de origen WhatsApp; registrar_interes_whatsapp solo service_role (20270507150100); sigue pendiente retirar dominio.intereses_whatsapp | Dejar como seguimiento: migración para retirar la tabla y ajustar el sembrado demo | - |
 
+### Reconciliación de MSF-478 (MSF-138 y el oráculo de enumeración)
+
+El tracker trae dos señales sobre MSF-478: el 2026-10-13 se lo comentó como «incidencia redundante, cubierta/seguida por MSF-471 y MSF-473», y el 2026-11-17 el flujo automático escribió «evidencia regularizada: entrega integrada por la épica MSF-138». Se verificó en `origin/dokploy`: MSF-138 integró el bloqueo de ingreso en el servidor (MSF-477, `0ac7d1368`, migración `20261014100000`), pero el hallazgo de MSF-478 —el oráculo de enumeración de correos— sigue abierto: `bloqueo_acceso_hasta` está concedida a `anon` (`20261012140200`), ninguna migración posterior la revoca y `docs/acceso-ingreso.md:146` y `docs/tecnico/acceso.md:315` lo declaran «abierto». **Veredicto final: NO ENTREGADO** (el ítem es el seguimiento único del hallazgo abierto; MSF-471/473 son sus duplicados). Por la misma razón se corrigió MSF-473 de ENTREGADO a PARCIAL.
+
 ## Cierre administrativo pendiente de autorización (MSF-503, 742, 752 y 935)
 
 Propuestos como NO VA A PASAR en la primera auditoría y con comentario de propuesta en el tracker. La convención del flujo es la etiqueta `cierre-administrativo` más un comentario, sin mover columna (así no se activa al poller; §3h del orquestador). El permiso para agregar esa etiqueta por API fue denegado a esta sesión y no se forzó ni se rodeó. Estado real leído por la API el 2026-11-30: MSF-503, 752 y 935 **ya tienen** `cierre-administrativo` (la agregó otra sesión o el flujo); **MSF-742 no la tiene** y sigue en Review In DEV con `flagged`, `escalado` y `escala-humano`: su cierre queda pendiente de autorización de Nicolás. Los cuatro están en el bloque `noentregados` (la etiqueta no los exime del verificador) y en las excepciones.
@@ -317,7 +322,7 @@ MSF-227 MSF-243 MSF-257 MSF-270 MSF-281 MSF-287 MSF-290 MSF-349 MSF-383 MSF-393 
 Lista que lee el verificador: los ítems auditados sin entrega (NO ENTREGADO, PARCIAL y NO VA A PASAR de las dos auditorías). Un rango de commits no los tapa (solo cuenta una cita directa de su número) y `cierre-administrativo` tampoco los exime: si están en Review In DEV o Finalizada y sin cita directa, se marcan (por eso están también en las excepciones). Hoy MSF-906, 943, 955, 956, 478, 519 y 931 están en Backlog y MSF-780 sigue en Review In DEV con su rama sin mergear.
 
 <!-- noentregados:inicio -->
-MSF-349 MSF-478 MSF-503 MSF-519 MSF-533 MSF-584 MSF-590 MSF-650 MSF-658 MSF-662 MSF-670 MSF-671 MSF-686 MSF-691 MSF-714 MSF-742 MSF-752 MSF-771 MSF-772 MSF-780 MSF-803 MSF-833 MSF-859 MSF-861 MSF-891 MSF-894 MSF-899 MSF-906 MSF-912 MSF-913 MSF-915 MSF-917 MSF-931 MSF-935 MSF-938 MSF-943 MSF-955 MSF-956 MSF-972 MSF-976 MSF-993
+MSF-349 MSF-473 MSF-478 MSF-503 MSF-519 MSF-533 MSF-584 MSF-590 MSF-650 MSF-658 MSF-662 MSF-670 MSF-671 MSF-686 MSF-691 MSF-714 MSF-742 MSF-752 MSF-771 MSF-772 MSF-780 MSF-803 MSF-833 MSF-859 MSF-861 MSF-891 MSF-894 MSF-899 MSF-906 MSF-912 MSF-913 MSF-915 MSF-917 MSF-931 MSF-935 MSF-938 MSF-943 MSF-955 MSF-956 MSF-972 MSF-976 MSF-993
 <!-- noentregados:fin -->
 
 ## Rangos de lote declarados
