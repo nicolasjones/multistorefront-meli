@@ -79,6 +79,7 @@ sources:
   - apps/web/src/pages/ventas/presupuestos.tsx
   - apps/web/src/pages/ventas/transportes/TransportesMotos.tsx
   - apps/web/src/pages/ventas/transportes/list.tsx
+revisada: 2026-11-29
 ---
 
 # Listados: carga infinita e imagen de producto (MSF-789)

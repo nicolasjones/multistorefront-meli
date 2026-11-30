@@ -5,6 +5,7 @@ sources:
   - infra/kestra/flows/purgar-api-llamadas.yml
   - supabase/migrations/20270224110204_api_suscripciones_entregas.sql
   - supabase/migrations/20261018180100_stock_evento_actualizado.sql
+revisada: 2026-11-29
 ---
 
 # Cola de eventos trabada
@@ -24,7 +25,7 @@ sources:
 ## Cola `stock.actualizado` (MSF-231)
 
 - Hay consumidor para los eventos que la API avisa (`stock.actualizado`, `precio.actualizado`, `venta.registrada`): el flow
-  `entregar-webhooks-api` (cada minuto, namespace `platform.api`) los reclama con `private.api_reclamar_eventos_api`
+  `entregar-webhooks-api` (cada minuto, namespace `platform.api`; tras una caída de Kestra no reproduce las corridas perdidas, `recoverMissedSchedules: NONE`, y la siguiente retoma lo pendiente) los reclama con `private.api_reclamar_eventos_api`
   (lease de 2700 s, 5 intentos), los reparte a las suscripciones activas en `public.api_entregas` y los confirma con
   `private.resolver_evento`. Una cola `pendiente` que crece con ese flow apagado o en rojo es una alerta; el reintento de cada aviso vive en
   `api_entregas` (5 intentos con espera de 60 s × 2^(intentos-1); estado final `agotada`), no en la cola de eventos. Un tipo de evento

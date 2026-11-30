@@ -6,6 +6,7 @@ sources:
   - apps/web/src/lib/procesosMasivos.ts
   - supabase/migrations/20270211100002_procesos_masivos_inicio.sql
   - supabase/migrations/20270218000001_procesos_masivos_robustez.sql
+revisada: 2026-11-29
 ---
 
 # Centro de importaciones y exportaciones (F-IMP-01 / MSF-354)

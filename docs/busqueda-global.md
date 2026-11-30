@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - specs/20261030-100000-inicio-y-alertas
+revisada: 2026-11-29
 ---
 
 # Búsqueda global de productos (F-INI-03, MSF-374)

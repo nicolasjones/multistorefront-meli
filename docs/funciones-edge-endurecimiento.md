@@ -47,6 +47,7 @@ sources:
   - supabase/functions/solicitar-acceso/handler.ts
   - supabase/functions/tienda-seo/handler.ts
   - supabase/functions/verificar-dominio-tienda/handler.ts
+revisada: 2026-11-29
 ---
 
 # Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)
@@ -235,7 +236,7 @@ override de organización que une el criterio histórico (sufijo `organizacion_i
 
 ## `baja-correo-masivo`: cupo por IP (lote 95, MSF-980)
 
-La función anónima de baja consume un cupo persistente de **60 pedidos por hora y visitante** (`public.consumir_cupo_baja_correo`, solo `service_role`; la base guarda el HMAC de la IP con el secreto `visitante_hmac` de Vault, nunca la IP) antes de leer el cuerpo. Sin cupo responde `429` con `Retry-After`; si no se puede contar, `503` (falla cerrada). La IP se toma de `x-forwarded-for` (último valor menos `BAJA_PROXY_SALTOS`, 0 por defecto, entero de 0 a 10; ver `supabase/functions/_shared/ip-cliente.ts`). Logs con `_shared/log-seguro.ts`. Detalle y límites en `docs/newsletter.md` («Rate limit de la baja»). Pruebas: `pnpm test:edge:baja-correo-masivo`.
+La función anónima de baja consume un cupo persistente de **60 pedidos por hora y visitante** (`public.consumir_cupo_baja_correo`, solo `service_role`; la base guarda el HMAC de la IP con el secreto `visitante_hmac` de Vault, nunca la IP) antes de leer el cuerpo. Sin cupo responde `429` con `Retry-After`; si no se puede contar, `503` (falla cerrada). La IP se toma de `x-forwarded-for` (último valor menos `BAJA_PROXY_SALTOS`, 0 por defecto, entero de 0 a 10; ver `supabase/functions/_shared/ip-cliente.ts`). Si `x-forwarded-for` no trae la cantidad de valores esperada (`BAJA_PROXY_SALTOS + 1`), la función avisa una sola vez por instancia, sin IP, porque las bajas compartirían el cupo `sin-ip` o la IP de un proxy. Logs con `_shared/log-seguro.ts`. Detalle y límites en `docs/newsletter.md` («Rate limit de la baja»). Pruebas: `pnpm test:edge:baja-correo-masivo`.
 
 ## Pendientes (requieren migración o una decisión de negocio)
 
@@ -250,7 +251,7 @@ La función anónima de baja consume un cupo persistente de **60 pedidos por hor
 | Lista negra de columnas secretas en `sanitizarDato` (MSF-730) | Es por nombre, ampliada pero no exhaustiva | La lista permitida por vista (`fuentes_chat_ia.columnas`, lote 89) es el control real; cargarla en cada fuente registrada |
 | Estado `indexando` en `versiones_documento` (MSF-728) | Migración y cambio de `activar_version_documento` | Ampliar el `check` de estado con `indexando` y que `activar_version_documento` lo acepte; con eso el candado deja de usar `motivo_error` (el índice único `(version_id, orden)` ya existe, lote 89) |
 | Wrapper SQL por acción del MCP que inyecte la organización desde la credencial (MSF-729) | Riesgo latente: no hay acciones registradas en `acciones_mcp`; decisión de modelo | Wrapper `private.ejecutar_accion_mcp(p_credencial_id, p_rpc, p_parametros)` que resuelva la organización por la credencial y llame a la RPC registrada; no registrar acciones hasta tenerlo (el `feature_id` único y el vencimiento en SQL ya están, lote 89) |
-| `invitar-miembro` recorre todos los usuarios de Auth (MSF-732) | Necesita una RPC sobre `auth.users` | `private.usuario_auth_por_correo(p_correo)` (`security definer`, solo `service_role`) con un índice por `lower(email)` |
+| ~~`invitar-miembro` recorre todos los usuarios de Auth (MSF-732)~~ | Resuelto en el lote 109 (migración `20270531000000`) | La función llama a `public.cuenta_auth_por_correo(p_correo)` (`security definer`, `search_path` vacío, solo `service_role`), una consulta por `email` que usa el índice parcial de GoTrue (excluye cuentas SSO), en lugar de recorrer `listUsers`. Limitación: un correo guardado con mayúsculas por SQL no se encuentra |
 | Cuarto pedido legítimo de `recuperar-clave-cliente` descartado durante 10 minutos (MSF-731) | Decisión de diseño del lote 91: NO se cambió el comportamiento | Quien conoce el correo de un cliente gasta los 3 envíos por correo y tienda cada 10 minutos. Un contador por IP no lo evita (el atacante usa otra IP, la IP de un anónimo viene de una cabecera falsificable y el contador sería por instancia) y subir el tope reabre la inundación de correos. La salida de fondo es un límite persistente por correo con aviso al cliente por otro canal, o un desafío (captcha) antes de enviar. Hoy la respuesta sigue siendo uniforme (sin enumerar cuentas) y el descarte queda en el log |
 | `Access-Control-Allow-Origin: *` en las funciones llamadas desde el navegador | Son llamadas por el panel | Restringir al origen del panel (`APP_URL`) cuando se decida el esquema de orígenes por ambiente |
 

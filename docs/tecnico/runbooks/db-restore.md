@@ -6,6 +6,7 @@ sources:
   - infra/kestra/flows/respaldo-postgres.yml
   - infra/kestra/flows/respaldo-imagenes.yml
   - .github/workflows/validate.yml
+revisada: 2026-11-29
 ---
 
 # Restaurar base de datos

@@ -20,6 +20,7 @@ sources:
   - .github/workflows/docs.yml
   - .github/workflows/validate.yml
   - apps/web/playwright.capturas.config.ts
+revisada: 2026-11-29
 ---
 
 # Documentación obligatoria de cambios
@@ -69,7 +70,7 @@ que **reutiliza el mapa que ya existe**: el `sources:` del front matter de cada 
   cambio también borra; el doc cuenta con las mismas reglas que la correspondencia (más de 40 fuentes no sirve y las fuentes amplias, como
   `scripts` o `infra/kestra`, no cubren nada); y (2) entre el código NO trivial cambiado (sin tests, fixtures, `.md`, migraciones) hay al menos
   tantos borrados como editados. Un borrado + una edición (50 %) pasa; borrar tests de relleno y editar código real no. Bordes que quedan a
-  propósito: se puede borrar un archivo real chico que el doc declaraba y editar otros tantos sin documentarlos (la correspondencia estricta sigue
+  propósito: se puede borrar un archivo real chico que el doc declaraba y editar tantos como se borraron sin documentarlos (editar más archivos que los borrados sí falla; la correspondencia estricta sigue
   exigiendo el doc de lo editado si otro doc lo declara). Límite: solo `docs/*.md` con `sources:` (leídos en el merge-base); borrar una spec no cuenta.
   Por qué no corre en `merge_group`: ver `docs/control-ci.md`.
 - **Excepción auditable (`Docs-no-aplica`):** un cambio de código que de verdad no altera nada documentable (renombre interno, formato, una

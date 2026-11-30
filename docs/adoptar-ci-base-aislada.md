@@ -7,6 +7,7 @@ sources:
   - .github/workflows/validate.yml
   - template-capabilities.json
   - .specify/bugs/ci-supabase-desarrollo-compartido
+revisada: 2026-11-29
 ---
 
 # Adoptar la base de datos del CI aislada

@@ -6,6 +6,7 @@ sources:
   - workers/importar-productos
   - supabase/migrations/20270206100001_catalogo_importaciones.sql
   - supabase/migrations/20270217200000_importacion_productos_robustez.sql
+revisada: 2026-11-29
 ---
 
 # Catálogo · Importación de productos desde CSV (F-CAT-10)
@@ -110,7 +111,7 @@ reintentable desde la pantalla de ejecuciones.
 
 **Falla (FR-111).** Si el worker agota los reintentos del flow o sale con 78, nadie llama a
 `cerrar_importacion_productos`. `private.reconciliar_importaciones_fallidas` (migración
-`20270121121307`) pasa a `fallida`, con `mensaje_fallo`, toda importación cuya orden de la outbox quedó
+`20270206100005`) pasa a `fallida`, con `mensaje_fallo`, toda importación cuya orden de la outbox quedó
 `agotada`, cuya ejecución se cerró sin terminarla o que superó el tiempo máximo de la capacidad, y cierra
 su ejecución para liberar el candado. La llaman `despachar_importacion_siguiente` y el sondeo
 `obtener_importacion_productos`, así la cola se libera sin un proceso extra.

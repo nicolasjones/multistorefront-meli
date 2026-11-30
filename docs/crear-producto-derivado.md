@@ -15,6 +15,7 @@ sources:
   - .specify/memory/constitution.md
   - specs/015-puertos-configurables
   - docs/adoptar-capacidades-template.md
+revisada: 2026-11-29
 ---
 
 # Crear un producto derivado

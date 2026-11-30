@@ -11,6 +11,7 @@ sources:
   - .github/workflows/validate.yml
   - .github/workflows/deploy-infraestructura-vps.yml
   - docs/monitoreo.md
+revisada: 2026-11-29
 ---
 
 # Arquitectura

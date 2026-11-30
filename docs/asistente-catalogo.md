@@ -7,6 +7,7 @@ sources:
   - supabase/migrations/20270224110100_ia_consulta_registro.sql
   - supabase/migrations/20270224110200_ia_consulta_tope_mcp.sql
   - supabase/functions/chat-ia-responder/limites.ts
+revisada: 2026-11-29
 ---
 
 # Asistente con IA sobre el catálogo (F-IA-01)
