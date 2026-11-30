@@ -10,7 +10,8 @@
 --   (así la pantalla no calcula el día: lo decide la base). Resume los cobros del día por forma de pago y
 --   cuenta, guarda cierre + detalle. Idempotente: si ya está cerrada devuelve el cierre existente;
 --   si estaba `reabierta`, la vuelve a cerrar rehaciendo el detalle.
--- · `public.reabrir_caja(cierre, motivo)`: Administrador, borra el detalle del cierre (ya no es vigente), motivo obligatorio (hasta 300 caracteres, queda en el cierre y en
+-- · `public.reabrir_caja(cierre, motivo)`: Administrador, borra el detalle del cierre (ya no es vigente; el total y la cantidad de líneas
+--   anteriores quedan en el evento de actividad), motivo obligatorio (hasta 300 caracteres, queda en el cierre y en
 --   el registro de actividad). `cerrada` → `reabierta`; idempotente (reabrir una ya reabierta no pide ni cambia el motivo).
 -- · `public.listar_cierres_caja(empresa, página, tamaño)`: lectura de `ventas`.
 -- Eventos `caja.cerrada` / `caja.reabierta` en la misma transacción (FR-026).
@@ -139,6 +140,8 @@ begin
        set estado = 'cerrada', cerrado_por = v_actor, cerrado_en = now()
      where id = v_cierre.id
      returning * into v_cierre;
+    -- Defensivo y redundante: `reabrir_caja` ya borra el detalle al reabrir, así que acá normalmente no hay nada que borrar;
+    -- se deja por si una caja `reabierta` conserva detalle (datos previos) y para que el re-cierre nunca duplique el resumen.
     delete from dominio.cierres_caja_detalle where cierre_id = v_cierre.id;
   else
     insert into dominio.cierres_caja (organizacion_id, empresa_id, fecha, estado, cerrado_por, cerrado_en)
@@ -189,6 +192,8 @@ declare
   v_actor uuid := (select auth.uid());
   v_cierre dominio.cierres_caja;
   v_motivo text := btrim(coalesce(p_motivo, ''));
+  v_total_anterior numeric;
+  v_lineas_anteriores integer;
 begin
   if v_org is null or v_actor is null then
     raise exception 'Necesitás una sesión con organización para reabrir la caja' using errcode = '42501';
@@ -227,6 +232,9 @@ begin
 
   -- El resumen anterior deja de ser vigente: se borra el detalle para que ni el listado, ni el SELECT directo, ni la exportación
   -- total lo muestren «como vigente». Al volver a cerrar se rehace con los cobros de ese momento.
+  -- El total y las líneas anteriores se leen ANTES de borrar y quedan en el evento de actividad (el único rastro del resumen).
+  select coalesce(sum(d.total), 0), count(*)::integer into v_total_anterior, v_lineas_anteriores
+    from dominio.cierres_caja_detalle d where d.cierre_id = v_cierre.id;
   delete from dominio.cierres_caja_detalle where cierre_id = v_cierre.id;
 
   update dominio.cierres_caja
@@ -236,7 +244,8 @@ begin
 
   perform private.registrar_actividad(
     'caja.reabierta',
-    format('Reabrió la caja del %s: %s', to_char(v_cierre.fecha, 'DD/MM/YYYY'), v_motivo),
+    format('Reabrió la caja del %s: %s (total anterior: %s en %s formas de pago o cuentas)',
+           to_char(v_cierre.fecha, 'DD/MM/YYYY'), v_motivo, to_char(v_total_anterior, 'FM999999999990.00'), v_lineas_anteriores),
     v_cierre.empresa_id
   );
 

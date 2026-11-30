@@ -3,8 +3,10 @@
 # (pgTAP corre en una sola sesión y no puede probarlo). La sesión A sostiene `private.candado_caja(empresa, día)` (el que toma
 # `cerrar_caja`); la sesión B intenta registrar un cobro de ese día y debe quedar BLOQUEADA (lock_timeout); un cobro de OTRO día no.
 #   CONFIRMO_BASE_DESCARTABLE=1 PSQL="psql -U postgres -d postgres" bash supabase/verificacion/verificar_candado_caja.sh
-# GUARDA: solo base LOCAL/DESCARTABLE (siembra y borra una organización de prueba con el fixture de
-# supabase/tests/database/ventas_cierre_caja.test.sql); se niega (exit 2) sin CONFIRMO_BASE_DESCARTABLE=1 o si el servidor no es local.
+# GUARDA: la guarda REAL es `CONFIRMO_BASE_DESCARTABLE=1` (siembra y borra una organización de prueba con el fixture de
+# supabase/tests/database/ventas_cierre_caja.test.sql): sin esa variable se niega (exit 2). Además solo acepta conexión por socket o
+# loopback; una red privada de Docker (172.16.0.0/12) NO cuenta como local (puede ser la base de otro entorno): usá `docker exec` o un puerto
+# publicado en 127.0.0.1. Es una comprobación de higiene, no una defensa: confirmar la variable es responsabilidad de quien lo corre.
 # Falla (exit 1) si B no se bloquea o si el cobro de otro día se bloquea. No es ejecutable en el CI público (necesita la base con
 # las migraciones aplicadas): se corre a mano tras el merge o en una base descartable.
 set -euo pipefail
@@ -16,8 +18,8 @@ rechazar() { echo "RECHAZADO: $1 (este script siembra y borra datos: solo base l
 [ "${CONFIRMO_BASE_DESCARTABLE:-}" = "1" ] || rechazar "falta CONFIRMO_BASE_DESCARTABLE=1"
 host=$(run -c "select coalesce(host(inet_server_addr()), 'socket')") || rechazar "no se pudo consultar la base"
 case "$host" in
-  socket|127.*|::1|172.1[6-9].*|172.2[0-9].*|172.3[01].*) ;;
-  *) rechazar "el servidor ($host) no es local ni una red privada de Docker" ;;
+  socket|127.*|::1) ;;
+  *) rechazar "el servidor ($host) no es local (solo socket o loopback)" ;;
 esac
 
 ORG=11111111-1111-1111-1111-111111111111

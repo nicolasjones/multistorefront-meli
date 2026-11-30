@@ -114,7 +114,7 @@ helpers viven en `private` y **no** son ejecutables por `authenticated`.
 - **Motivo obligatorio** (no vacío, hasta 300 caracteres), como el de `revertir_cobro`: se guarda en `reabierto_motivo` y va en el detalle del evento de actividad. Es texto libre que queda en el registro de actividad: **no debe llevar datos personales** (nombres, documentos, teléfonos ni correos de clientes); lo recuerdan el diálogo, la ayuda y esta página. La reapertura repetida de una caja ya reabierta no lo pide.
 - `cerrada` → `reabierta`, con `reabierto_por`/`reabierto_en`/`reabierto_motivo`. **Idempotente**: si ya está `reabierta`,
   la devuelve tal cual. **Decisión tomada (delegada):** al reabrir se **borra el detalle** del cierre (el resumen anterior ya no es vigente), así que el listado devuelve total 0 y detalle vacío, el `select` directo no lo ve y la **exportación total** de una caja reabierta trae el cierre sin detalle; se rehace al volver a cerrar. Alternativa descartada: conservar el detalle viejo y ocultarlo solo en la pantalla (la base, la exportación y el `select` directo lo seguirían mostrando como vigente). La pantalla lee «el total anterior ya no es vigente hasta el nuevo cierre».
-- **Actividad**: `caja.reabierta` («Reabrió la caja del DD/MM/YYYY: <motivo>») en la misma transacción.
+- **Actividad**: `caja.reabierta` («Reabrió la caja del DD/MM/YYYY: <motivo> (total anterior: X en N formas de pago o cuentas)») en la misma transacción: como el detalle se borra al reabrir, este evento es el único rastro del resumen anterior (el total y la cantidad de líneas se leen antes del borrado).
 
 ### `public.listar_cierres_caja(p_empresa_id uuid default null, p_pagina integer default 1, p_tamano integer default 10)`
 
@@ -176,7 +176,7 @@ Migración `20270607000200_bloqueo_cobros_cerrados.sql`: disparador
 | Evento | Detalle | Empresa |
 |---|---|---|
 | `caja.cerrada` | «Cerró la caja del DD/MM/YYYY» | la del cierre |
-| `caja.reabierta` | «Reabrió la caja del DD/MM/YYYY» | la del cierre |
+| `caja.reabierta` | «Reabrió la caja del DD/MM/YYYY: <motivo> (total anterior: X en N formas de pago o cuentas)» | la del cierre |
 
 Los dos se registran con `private.registrar_actividad` **en la misma transacción** que el cierre.
 

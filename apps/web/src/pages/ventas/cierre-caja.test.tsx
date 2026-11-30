@@ -116,6 +116,13 @@ describe('Cierre de caja (F-VTA-33)', () => {
     await waitFor(() => expect(mocks.reabrirCaja).toHaveBeenCalledWith('k-1', 'Cobro mal cargado'))
   })
 
+  it('el diálogo de reapertura avisa que el motivo no lleva datos personales', async () => {
+    render(<CierreCajaList />)
+    fireEvent.click(await screen.findByRole('button', { name: /Reabrir la caja de San Javucho/ }))
+    await screen.findByRole('dialog')
+    expect(screen.getByText(/no escribas datos personales de clientes/)).toBeTruthy()
+  })
+
   it('el doble clic en «Cerrar caja» no envía dos cierres', async () => {
     let terminar: () => void = () => undefined
     mocks.cerrarCaja.mockReturnValue(new Promise<{ fecha: string }>((resolver) => { terminar = () => resolver({ fecha: '2027-01-10' }) }))

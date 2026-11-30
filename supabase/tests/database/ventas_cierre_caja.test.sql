@@ -358,6 +358,13 @@ select throws_ok(
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select public.reabrir_caja(
   (select id from public.listar_cierres_caja('a1000000-0000-0000-0000-00000000000a') where fecha = (current_date - 3)), 'Falta un cobro');
+-- El evento de reapertura conserva el total y las líneas del resumen que se borró (800 = 300 efectivo + 500 transferencia, 2 líneas).
+reset role;
+select ok(
+  (select detalle like '%Falta un cobro%total anterior: 800.00 en 2 formas de pago o cuentas%' from public.registro_actividad where tipo = 'caja.reabierta' and detalle like '%Falta un cobro%'),
+  'caja.reabierta registra el total y la cantidad de líneas anteriores'
+);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 -- Una caja reabierta no deja detalle ni total «vigentes»: ni el listado ni el SELECT directo (ni la exportación) los devuelven.
 select is(
   (select total from public.listar_cierres_caja('a1000000-0000-0000-0000-00000000000a') where fecha = (current_date - 3)),
