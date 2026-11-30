@@ -6356,9 +6356,9 @@
     },
     "docs/tecnico/ventas-listado-estados-y-anulacion.md": {
       "title": "Ventas · listado, estados y anulación (técnico, MSF-177)",
-      "pageHash": "483f26c55606fe9f426fb96de74d4b480ef5c546b625bf94a6ef9043926c38b0",
+      "pageHash": "ebcdca9555f771c54976f419a6bd00b5fe9435e25747342374b9e485b7e3347d",
       "sourceHash": "a01f46c9fe796fdfb7f8195d8964f4d7499f98397e5dc4c75717279db5a7ee22",
-      "sourceAt": "0ada55b00",
+      "sourceAt": "931ec1430",
       "sources": [
         "specs/20261024-130000-ventas-listado-estados-y-anulacion",
         "supabase/migrations/20261212120000_anulacion_nota_credito_base.sql",
@@ -6372,7 +6372,7 @@
         "apps/web/src/pages/ventas/comprobante.tsx"
       ],
       "owner": "tecnico",
-      "commit": "0ada55b00"
+      "commit": "931ec1430"
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
