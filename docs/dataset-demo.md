@@ -2,7 +2,7 @@
 owner: producto
 sources:
   - scripts/demo-dataset
-revisada: 2026-11-29
+revisada: 2026-12-06
 ---
 
 # Dataset de demostración (San Javucho y Mundo JC)
@@ -242,3 +242,7 @@ mismo dataset sin envejecer.
 4. Que `--reset` siga funcionando: el reset borra por SQL todas las tablas con `organizacion_id` y limpia las hijas
    huérfanas, pero una tabla nueva con FK fuera de `public`/`dominio` hay que revisarla.
 5. Registrar acá lo que siembra.
+
+## Catálogo real del cliente y tiendas (actualización)
+
+El dataset puede cargar el **catálogo real** de San Javucho desde el CSV que exporta su panel (`DEMO_CSV_CLIENTE`) con sus fotos (`DEMO_IMAGENES_*`): más de 2.000 productos y un árbol de categorías de **tres niveles**. Sin CSV usa el catálogo ficticio de dos niveles. Las tiendas se configuran con el flujo vigente: `guardar_borrador_tienda` por área (identidad, contenido, catálogo) y `publicar_tienda`; las RPC `guardar_tienda_*` ya no las ejecuta el usuario. La cola histórica `consultas_avisos` ya no existe y no se siembra.

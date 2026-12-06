@@ -7,7 +7,10 @@ export const nombre = 'Tiendas online y consultas'
 // Camino anónimo, tal como lo usa el sitio: RPC del esquema `publico` con la anon key (sin sesión).
 // El visitante se identifica por la IP de `x-forwarded-for` (hash en la base) y el límite es de 5 envíos por hora
 // por visitante y empresa; por eso cada consulta sale con una IP de documentación (TEST-NET) distinta.
-async function rpcPublica(cfg, funcion, args, ip, clave = cfg.anon) {
+// `registrar_interes_whatsapp` solo la ejecuta service_role (la llama la función Edge de la tienda): se usa esa clave.
+const SOLO_SERVICIO = new Set(['registrar_interes_whatsapp'])
+async function rpcPublica(cfg, funcion, args, ip) {
+  const clave = SOLO_SERVICIO.has(funcion) ? cfg.servicio : cfg.anon
   const r = await fetch(`${cfg.url}/rest/v1/rpc/${funcion}`, {
     method: 'POST',
     headers: { apikey: clave, authorization: `Bearer ${clave}`, 'content-type': 'application/json', 'content-profile': 'publico', 'x-forwarded-for': ip },
@@ -60,15 +63,17 @@ export async function sembrar(ctx) {
   for (const [clave, t] of Object.entries(TIENDAS)) {
     const id = ctx.empresas[clave].id
     const i = t.identidad
-    await adm.rpc('guardar_tienda_identidad', {
-      p_empresa_id: id, p_color_primario: i.primario, p_color_primario_oscuro: i.oscuro, p_color_acento: i.acento, p_color_fondo: i.fondo,
-      p_tipografia_titulos: i.titulos, p_tipografia_texto: i.texto,
-    })
+    // Flujo vigente (FR-052): las RPC guardar_tienda_* ya no las ejecuta el usuario; se arma el borrador por área y se publica.
+    await adm.rpc('guardar_borrador_tienda', { p_empresa: id, p_area: 'identidad', p_datos: {
+      color_primario: i.primario, color_primario_oscuro: i.oscuro, color_acento: i.acento, color_fondo: i.fondo,
+      tipografia_titulos: i.titulos, tipografia_texto: i.texto,
+    } })
     const c = t.contenido
-    await adm.rpc('guardar_tienda_contenido', {
-      p_empresa_id: id, p_titulo: c.titulo, p_subtitulo: c.subtitulo, p_texto_boton: c.texto_boton, p_boton_destino: c.boton_destino,
-      p_bienvenida: c.bienvenida, p_pie: c.pie, p_aviso_ficha: c.aviso_ficha, p_texto_boton_contacto: c.texto_boton_contacto,
-    })
+    await adm.rpc('guardar_borrador_tienda', { p_empresa: id, p_area: 'contenido', p_datos: {
+      titulo: c.titulo, subtitulo: c.subtitulo, texto_boton: c.texto_boton, boton_destino: c.boton_destino,
+      bienvenida: c.bienvenida, pie: c.pie, aviso_ficha: c.aviso_ficha, texto_boton_contacto: c.texto_boton_contacto,
+    } })
+    await adm.rpc('publicar_tienda', { p_empresa: id })
   }
   log('identidad visual (San Javucho violeta/Barlow Condensed · Mundo JC naranja/Sora) y textos; Mundo JC con subtítulo, pie y avisos vacíos')
 
@@ -90,21 +95,32 @@ export async function sembrar(ctx) {
   // — 4. Catálogo publicado: qué categorías y productos se ven en cada tienda —
   // La visibilidad por defecto es «visible, no destacado»; se mandan solo los cambios. El árbol de categorías es de la
   // organización y lo comparten las dos tiendas, así que Belleza se oculta en San Javucho y Herramientas/Repuestos en Mundo JC.
+  // Con el catálogo real del cliente: se publica todo (son sus productos), se ocultan los que están sin stock
+  // (caso borde) y se destacan los que su panel marca como destacados.
+  const destacadosReales = ctx.catalogoReal
+    ? Object.values(ctx.productos).filter((p) => p.destacado).map((p) => p.sku)
+    : null
+  const ocultosReales = ctx.catalogoReal
+    ? Object.values(ctx.productos).filter((p) => !p.destacado && (p.stockLocal ?? 0) === 0 && (p.stockDeposito ?? 0) === 0).map((p) => p.sku)
+    : null
   for (const [clave, t] of Object.entries(TIENDAS)) {
     const emp = ctx.empresas[clave]
     const enTienda = (sku) => ctx.productos[sku] && ctx.categorias[ctx.productos[sku].categoria]?.def.empresas.includes(clave)
     const categorias = []
-    for (const raiz of t.categoriasOcultas) {
+    for (const raiz of ctx.catalogoReal ? [] : t.categoriasOcultas) {
       const def = ctx.categorias[raiz]
       categorias.push({ id: def.id, visible: false })
       for (const h of def.def.nombre === raiz ? def.def.hijas : []) categorias.push({ id: ctx.categorias[h].id, visible: false })
     }
     const productos = [
-      ...t.productosOcultos.filter(enTienda).map((sku) => ({ id: ctx.productos[sku].id, visible: false, destacado: false })),
-      ...t.destacados.filter(enTienda).map((sku) => ({ id: ctx.productos[sku].id, visible: true, destacado: true })),
+      ...(ocultosReales ?? t.productosOcultos).filter(enTienda).map((sku) => ({ id: ctx.productos[sku].id, visible: false, destacado: false })),
+      ...(destacadosReales ?? t.destacados).filter(enTienda).map((sku) => ({ id: ctx.productos[sku].id, visible: true, destacado: true })),
     ]
-    const r = await adm.rpc('guardar_catalogo_tienda', { p_empresa: emp.id, p_categorias: categorias, p_productos: productos })
-    log(`${emp.nombre}: ${categorias.length} categorías ocultas, ${t.productosOcultos.length} productos ocultos → ${r.visibles} visibles, ${r.destacados} destacados`)
+    // Flujo vigente (FR-052): borrador del área «catalogo» (un solo documento, aunque sean miles de productos) y publicación.
+    await adm.rpc('guardar_borrador_tienda', { p_empresa: emp.id, p_area: 'catalogo', p_datos: { categorias, productos } })
+    await adm.rpc('publicar_tienda', { p_empresa: emp.id })
+    const ocultos = (ocultosReales ?? t.productosOcultos).filter(enTienda).length
+    log(`${emp.nombre}: ${categorias.length} categorías ocultas, ${ocultos} productos ocultos, ${productos.filter((x) => x.destacado).length} destacados (publicado)`)
   }
 
   // — 5. Estados de consulta (lista configurable) y correo de avisos —
@@ -128,9 +144,13 @@ export async function sembrar(ctx) {
   for (const clave of Object.keys(TIENDAS)) {
     const host = conTienda[clave]
     const pub = CONSULTAS_PUBLICAS[clave]
+    // Las consultas por WhatsApp apuntan a un producto del catálogo: con el catálogo real, a uno con stock.
+    const skusWhatsapp = ctx.catalogoReal
+      ? Object.values(ctx.productos).filter((p) => (p.stockLocal ?? 0) + (p.stockDeposito ?? 0) > 0).slice(0, 2).map((p) => p.sku)
+      : pub.whatsapp
     const pedidos = [
       ...pub.formulario.map(([n, c, m]) => ['enviar_consulta_contacto', { host, nombre: n, contacto: c, mensaje: m, clave_envio: uuid() }]),
-      ...pub.whatsapp.map((sku) => ['registrar_consulta_whatsapp', { host, producto: ctx.productos[sku].id, clave_envio: uuid() }]),
+      ...skusWhatsapp.map((sku) => ['registrar_consulta_whatsapp', { host, producto: ctx.productos[sku].id, clave_envio: uuid() }]),
     ]
     for (const [funcion, args] of pedidos) {
       const r = await rpcPublica(cfg, funcion, args, ipNueva())
@@ -140,13 +160,15 @@ export async function sembrar(ctx) {
   }
   log(`${enviadas} consultas por el camino público (formulario y WhatsApp)`)
 
-  // — 7. Interés de WhatsApp —
-  // `registrar_interes_whatsapp` ya no es pública (la ejecuta solo la service-role, sin cuota anti-spam), por eso va con la clave
-  // de servicio y no con la anon key; la tienda real usa `registrar_consulta_whatsapp` (paso 6).
+  // — 7. Interés de WhatsApp por la RPC pública —
   let toques = 0
   for (const [clave, skus] of Object.entries(INTERES_PUBLICO)) {
-    for (const sku of skus) {
-      await rpcPublica(cfg, 'registrar_interes_whatsapp', { host: conTienda[clave], producto_id: ctx.productos[sku].id }, ipNueva(), cfg.servicio)
+    // Con el catálogo real, los toques son sobre productos del catálogo (con stock).
+    const skusInteres = ctx.catalogoReal
+      ? Object.values(ctx.productos).filter((p) => (p.stockLocal ?? 0) + (p.stockDeposito ?? 0) > 0).slice(0, 3).map((p) => p.sku)
+      : skus
+    for (const sku of skusInteres) {
+      await rpcPublica(cfg, 'registrar_interes_whatsapp', { host: conTienda[clave], producto_id: ctx.productos[sku].id }, ipNueva())
       toques += 1
     }
   }

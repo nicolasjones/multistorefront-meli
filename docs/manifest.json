@@ -530,9 +530,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "418493cd736a4fa690fa197e0b8c693fa79b1154230f77f26602f18e0c5dfe4c",
-      "sourceHash": "3d3b98b017c414d52b729298796d0595a289f182c94d3e11aac3e3b49ce855b5",
-      "sourceAt": "226483b36",
+      "pageHash": "79b442402d3c64497edb76117594a1811e360f80e721ed2666293e27b7761f5a",
+      "sourceHash": "c95e9ec58487f2f95d87346f248a52ff78adee6269d4b770e268fa568f31d66d",
+      "sourceAt": "ebd02c6d5",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -553,7 +553,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "226483b36"
+      "commit": "ebd02c6d5"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -899,14 +899,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "1266b52c140137daa73118de22632e406e0bf4796332ee9ad1ed553446cde6bc",
-      "sourceHash": "f47224a853e7049711f2d9d55a4ba609905f493947bb76b7c3a61a33758c7184",
-      "sourceAt": "247ee6547",
+      "pageHash": "1a412159daae45a2f857f64abefc27637c016d1a8725db6f764d8677bfe9a034",
+      "sourceHash": "1efc566a11fd3f4c8d8bede66f20362f6056efc92d6d67e6e2dddffafc8a9bce",
+      "sourceAt": "1c9a75402",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "247ee6547"
+      "commit": "1c9a75402"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -2052,7 +2052,7 @@
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
       "pageHash": "28fd75919e588c9ec5553b6bde4c1c4b38340f6d22098108fd08be0a65625d0b",
-      "sourceHash": "0ee922fa0ffd7de26e83c2a54c1aedc20d8225ad2e40e2ca8abe19ecf69be937",
+      "sourceHash": "efecc4ecbfb610d820bc7febb4a9a6f4c117e447921fca02fa62c2d629bd17b6",
       "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/categorias",
@@ -3920,7 +3920,7 @@
     "docs/system-design/roadmap.md": {
       "title": "Roadmap",
       "pageHash": "af6e9264f6c3f12eb9dcf72a8bac0a8ef51e6e274da05f4121215bac2366df17",
-      "sourceHash": "3725156c9c26616f8d546d807267f8e0e2ccf336f6b1bfd6a275f18633a6a477",
+      "sourceHash": "4fadfc5e9327b01bcf0f74a850b61f0400bae3674e865641e3544c7873f30af3",
       "sourceAt": "72ebfc2d1",
       "sources": [
         "specs"
@@ -4241,7 +4241,7 @@
     "docs/tecnico/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (técnico)",
       "pageHash": "586593d9e6905c4475dd8f49b90a032fab95fdf36885ad2efe395e7c93a1550e",
-      "sourceHash": "0080d19abf209ae9bcf5235b0de7decba618ab1925a5f0741979eb5c46187375",
+      "sourceHash": "73eb6db7c992da720b86ed16d70ba88700d07de04590cc0e543bc05224fc3d90",
       "sourceAt": "333f68570",
       "sources": [
         "specs",
@@ -4264,7 +4264,7 @@
     "docs/tecnico/catalogo-productividad.md": {
       "title": "Catálogo: productividad (edición masiva y duplicar)",
       "pageHash": "3ac954d1fb71e6c2945152811f274f81defe9f304a0eada3166fdc17b6bbfa5a",
-      "sourceHash": "0080d19abf209ae9bcf5235b0de7decba618ab1925a5f0741979eb5c46187375",
+      "sourceHash": "73eb6db7c992da720b86ed16d70ba88700d07de04590cc0e543bc05224fc3d90",
       "sourceAt": "247ee6547",
       "sources": [
         "specs",
@@ -4605,7 +4605,7 @@
     "docs/tecnico/flujos.md": {
       "title": "Flujos",
       "pageHash": "a6e8b37106b2c372c5de2ecda406e8fe7e934a963c3e95dd6f5c7683cfc27ce6",
-      "sourceHash": "3725156c9c26616f8d546d807267f8e0e2ccf336f6b1bfd6a275f18633a6a477",
+      "sourceHash": "4fadfc5e9327b01bcf0f74a850b61f0400bae3674e865641e3544c7873f30af3",
       "sourceAt": "b87f897e1",
       "sources": [
         "specs"
@@ -5103,9 +5103,9 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "e592f18d9dc1b6d3fedb9b8705a6f557dafd8322c3745daadd1c4b7125c86aa2",
-      "sourceHash": "196246a1e848a8577c482c32009757e28bdf6738208bae1770eff2daa642a57c",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "c485b5bb3f7148ee01bd008881df20a6c55cb37e8e21812019958cea69fe8418",
+      "sourceHash": "21417e10b866fbd672fb99954080c3c7289633df05a44c61416d805ac554bbee",
+      "sourceAt": "1c9a75402",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
         "apps/web/src/App.tsx",
@@ -5149,7 +5149,7 @@
         "supabase/tests/database/rls_en_toda_tabla.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "7b86ffa33"
+      "commit": "1c9a75402"
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
@@ -5235,9 +5235,9 @@
     },
     "docs/tecnico/ranking-avanzado-de-clientes.md": {
       "title": "Ranking avanzado de clientes: RPC y pantallas (MSF-171)",
-      "pageHash": "d530cb6599a1a70ee3917a48d0903907468449cc1194337fd0dcf99ba70c27e9",
-      "sourceHash": "bc9acada17fdff386ae524643c178f4498d2fd64505d9fef6248c7916fa9eeba",
-      "sourceAt": "630511488",
+      "pageHash": "1834c497061b6a7c86ae30f7cf2783175ac2e02a62d41d9046ac13d19be02631",
+      "sourceHash": "4440f45080d412f6dadd0172c22b474f70e2cd07c480a2fb042ef40e32d343ec",
+      "sourceAt": "40b4a5d2d",
       "sources": [
         "specs/20261028-100000-ranking-avanzado-de-clientes",
         "apps/web/src/components/clientes/ClientesInactivos.tsx",
@@ -5256,7 +5256,7 @@
         "supabase/migrations/20270201200126_ranking_clientes_por_dimension.sql"
       ],
       "owner": "tecnico",
-      "commit": "630511488"
+      "commit": "40b4a5d2d"
     },
     "docs/tecnico/ranking-de-clientes.md": {
       "title": "Ranking de clientes: contrato, RPC y pantallas (MSF-126)",
@@ -5818,9 +5818,9 @@
     },
     "docs/tecnico/tienda-catalogo-y-ficha.md": {
       "title": "Tienda pública: catálogo y ficha (MSF-167)",
-      "pageHash": "ddf7ef2ba8fa55abdb8b744578d7321a1e741dff3a1826e36fe1e469f0945379",
+      "pageHash": "b8696822124061a33f7f0f42e4f94dfbe33c97208f19a3bddcbee0751827aed3",
       "sourceHash": "449fbd67ee2d1bcb493ab14792b10421cb60311d74dd7e975c1f130ddc468e11",
-      "sourceAt": "650059a1b",
+      "sourceAt": "1c9a75402",
       "sources": [
         "specs/20261023-120000-tienda-catalogo-y-ficha",
         "supabase/migrations/20261023150000_tienda_categorias_publicas.sql",
@@ -5849,7 +5849,7 @@
         "apps/web/e2e/tienda-catalogo.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "1c9a75402"
     },
     "docs/tecnico/tienda-contenido-y-analitica.md": {
       "title": "Tienda pública: contenido, analítica y compartir (MSF-164)",
@@ -5886,9 +5886,9 @@
     },
     "docs/tecnico/tienda-demo-vs-prototipo.md": {
       "title": "Tienda pública: corrección de la demo frente al prototipo (MSF-825)",
-      "pageHash": "44ae96a8a79e9145c5d8b23d29feee9b2e7fe504399ba805393a28a52ab9836f",
+      "pageHash": "8cfaedabdf345a4cf1ba5570e3185ea20f76005e815647419232004b46b7fd19",
       "sourceHash": "cf728dc2c9f81e441db584a04197511dab7f97558778738cb0c54d7c4e7c4e0b",
-      "sourceAt": "650059a1b",
+      "sourceAt": "1c9a75402",
       "sources": [
         "supabase/migrations/20261023100300_tienda_catalogo_visible.sql",
         "supabase/migrations/20270228300400_tienda_publica_rendimiento_y_categorias.sql",
@@ -5908,7 +5908,7 @@
         "apps/web/src/pages/tienda-publica/secciones/CategoriasInicio.tsx"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "1c9a75402"
     },
     "docs/tecnico/tienda-diseno-del-prototipo.md": {
       "title": "Tienda pública: diseño del prototipo (MSF-841)",
@@ -6022,9 +6022,9 @@
     },
     "docs/tecnico/tienda-inicio-busqueda-movil.md": {
       "title": "Tienda pública: inicio, búsqueda y versión móvil (MSF-191)",
-      "pageHash": "93fbeabe0b205366c2a6656a39834c15ddf2a07cd9101bdc3472854b3d96a0b2",
+      "pageHash": "dad5b2e32d5a690df8b22ad9fc9d20395a096d61fb2a7cb2448af3a721ef6a84",
       "sourceHash": "e2dbe03387fda3cb92a450f34df7d630a302bb5295bf830a1388d3af42349786",
-      "sourceAt": "650059a1b",
+      "sourceAt": "1c9a75402",
       "sources": [
         "specs/20261024-120000-tienda-inicio-busqueda-movil",
         "apps/web/src/lib/tiendaInicio.ts",
@@ -6056,7 +6056,7 @@
         "supabase/migrations/20261203110300_tienda_busqueda_visitante_saltos.sql"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "1c9a75402"
     },
     "docs/tecnico/tienda-seo-legal-y-estados.md": {
       "title": "Tienda online: estados, relacionados, SEO y legal (MSF-149)",

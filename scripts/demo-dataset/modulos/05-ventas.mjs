@@ -16,6 +16,7 @@
 import { CASOS_FACTURA, CASOS_PRESUPUESTO, CONCEPTOS_NC, FRACCION_VENDIBLE, MOTIVOS_ANULACION_VENTA, MOTIVOS_RMA, NOTAS_CREDITO, OBSERVACIONES_RMA, PESO_RUBRO_MAYORISTA, PESO_RUBRO_MINORISTA, PREFIJO_GUIA, PRESUPUESTOS_COPIADOS, RMA_PLAN, CANALES_ENVIO, CANALES_RETIRO } from '../datos/ventas.mjs'
 import { A_CERO, BAJO_MINIMO, PEDIDO, SIN_CARGA } from '../datos/stock.mjs'
 import { fechaHaceDias, haceDias, iso } from '../lib/fechas.mjs'
+import { leerTodo } from '../lib/cliente.mjs'
 
 export const nombre = 'Ventas, cobros, despacho y RMA'
 
@@ -43,10 +44,33 @@ export async function sembrar(ctx) {
 
   // ───────────── Catálogo de venta: productos por empresa, depósitos por empresa y presupuesto de stock ─────────────
   const raizDe = (p) => ctx.categorias[p.categoria].def.nombre
+  // Con el catálogo real del cliente las raíces son otras: los pesos por rubro se reparten entre las que haya.
+  const pesosPorRubro = (base) => (ctx.catalogoReal
+    ? Object.fromEntries([...new Set(catalogo.map((p) => raizDe(p)))].map((r) => [r, 1]))
+    : base)
+  // Umbral de «producto caro» en dólares: los productos del cliente están en pesos.
+  const enDolares = (p) => (p.moneda === 'ARS' ? (p.lista ?? 0) / 1180 : (p.lista ?? 0))
   const vendeEn = (p) => ctx.categorias[p.categoria].def.empresas
-  const excluidos = new Set([...SIN_CARGA, ...A_CERO, ...BAJO_MINIMO, PEDIDO.sku])
-  const catalogo = Object.values(ctx.productos).filter((p) => !excluidos.has(p.sku))
+  // Con el catálogo real, el producto «a pedido» es el más caro con stock (no hay SKUs inventados).
+  const skuMayorista = ctx.catalogoReal
+    ? (Object.values(ctx.productos).filter((p) => (p.stockLocal ?? 0) + (p.stockDeposito ?? 0) > 0).sort((a2, b2) => (b2.lista ?? 0) - (a2.lista ?? 0))[0]?.sku ?? null)
+    : 'CON-NSW-OLED'
+  const pedidoReal = ctx.catalogoReal
+    ? (Object.values(ctx.productos).filter((p) => (p.stockLocal ?? 0) + (p.stockDeposito ?? 0) > 0).sort((a2, b2) => (b2.lista ?? 0) - (a2.lista ?? 0))[0]?.sku ?? PEDIDO.sku)
+    : PEDIDO.sku
   const skuDe = new Map(Object.values(ctx.productos).map((p) => [p.id, p.sku]))
+  // Las existencias: con el catálogo real, un producto sin unidades no se puede vender (las listas de ejemplo del
+  // catálogo ficticio no aplican).
+  const existencias = await leerTodo(adm, 'existencias_deposito?select=producto_id,deposito_id,cantidad,reservado')
+  const unidadesPorSku = new Map()
+  for (const f of existencias) {
+    const sku = skuDe.get(f.producto_id)
+    if (!sku) continue
+    unidadesPorSku.set(sku, (unidadesPorSku.get(sku) ?? 0) + Math.max(0, f.cantidad - f.reservado))
+  }
+  const sinStock = new Set(Object.keys(ctx.productos).filter((sku) => (unidadesPorSku.get(sku) ?? 0) <= 0))
+  const excluidos = new Set([...SIN_CARGA, ...A_CERO, ...BAJO_MINIMO, pedidoReal, ...sinStock])
+  const catalogo = Object.values(ctx.productos).filter((p) => !excluidos.has(p.sku))
   const depsEmpresa = { sanjavucho: [], mundojc: [] }
   for (const r of await adm.leer('depositos_empresas?select=deposito_id,empresa_id&limit=100', 'dominio')) {
     const clave = Object.keys(ctx.empresas).find((k) => ctx.empresas[k].id === r.empresa_id)
@@ -55,7 +79,7 @@ export async function sembrar(ctx) {
   }
   const depPorNombre = (n) => ctx.depositos.find((d) => d.nombre === n)?.id
   const disp = new Map() // `${sku}|${deposito}` → unidades que todavía se pueden vender en la siembra
-  for (const f of await adm.leer('existencias_deposito?select=producto_id,deposito_id,cantidad,reservado&limit=5000', 'dominio')) {
+  for (const f of existencias) {
     const sku = skuDe.get(f.producto_id)
     if (!sku || excluidos.has(sku)) continue
     const frac = FRACCION_VENDIBLE[raizDe(ctx.productos[sku])] ?? FRACCION_VENDIBLE.default
@@ -88,7 +112,7 @@ export async function sembrar(ctx) {
 
   // ───────────── Carrito: productos con stock disponible en un depósito de la empresa ─────────────
   function armarLineas(emp, tipo, nMax) {
-    const pesos = tipo === 'mayorista' ? PESO_RUBRO_MAYORISTA : PESO_RUBRO_MINORISTA
+    const pesos = pesosPorRubro(tipo === 'mayorista' ? PESO_RUBRO_MAYORISTA : PESO_RUBRO_MINORISTA)
     const pool = catalogo.filter((p) => vendeEn(p).includes(emp) && pesos[raizDe(p)])
     const lineas = []
     const n = azar.entero(1, nMax)
@@ -101,7 +125,7 @@ export async function sembrar(ctx) {
       if (tipo === 'mayorista') {
         const [mn, mx] = azar.ponderado([[[5, 9], 3], [[10, 49], 5], [[50, 60], 2]])
         cantidad = azar.entero(mn, mx)
-      } else cantidad = raizDe(p) === 'Consolas de juegos' || p.lista > 15 ? 1 : azar.ponderado([[1, 6], [2, 3], [3, 1]])
+      } else cantidad = raizDe(p) === 'Consolas de juegos' || enDolares(p) > 15 ? 1 : azar.ponderado([[1, 6], [2, 3], [3, 1]])
       // Mejor depósito: el que más presupuesto tenga (el principal desempata a favor).
       const deps = depsEmpresa[emp].map((d) => [d, presupuesto(p.sku, d)]).sort((a, b) => b[1] - a[1])
       const [d, hay] = deps[0]
@@ -259,9 +283,9 @@ export async function sembrar(ctx) {
     const fecha = fechaHaceDias(s.dia)
     const vend = s.cat === 'pedido' ? S.operador : vendedor(emp, canal)
     let lineas
-    if (s.cat === 'pedido') lineas = [{ sku: PEDIDO.sku, cantidad: 1, dep: depPorNombre(s.i === 0 ? 'Depósito principal' : 'Local Corrientes') }]
+    if (s.cat === 'pedido') lineas = [{ sku: pedidoReal, cantidad: 1, dep: depPorNombre(s.i === 0 ? 'Depósito principal' : 'Local Corrientes') }]
     else if (s.cat === 'borrador' && s.i < 2) lineas = []
-    else if (s.cat === 'borrador' && s.i === 5) lineas = [{ sku: 'CON-NSW-OLED', cantidad: 400, dep: depsEmpresa[emp][0] }]
+    else if (s.cat === 'borrador' && s.i === 5) lineas = [{ sku: skuMayorista ?? pedidoReal, cantidad: 400, dep: depsEmpresa[emp][0] }]
     else lineas = armarLineas(emp, tipo, tipo === 'mayorista' ? 3 : (['entregada_cobrada'].includes(s.cat) ? 3 : 2))
     if (!lineas.length && s.cat !== 'borrador') throw new Error(`sin stock para armar el carrito (${s.cat})`)
     // Los demás datos del cobro dependen del total, que sale del servidor.
@@ -511,7 +535,7 @@ export async function sembrar(ctx) {
   await rechazo('Mostrador no puede vender en Mundo JC', /no puede crear comprobantes/i, () => S.mostrador.rpc('crear_comprobante', { p_tipo: 'factura', p_empresa_id: ctx.empresas.mundojc.id, p_cliente_id: todos[0].id, p_canal: 'mostrador' }))
 
   // ───────────── Verificación final (solo lectura) ─────────────
-  const facs = await adm.leer('comprobantes_venta?select=id,numero,tipo,nc_tipo,estado,estado_despacho,total_sin_iva,total_con_iva,empresa_id&limit=5000', 'dominio')
+  const facs = await leerTodo(adm, 'comprobantes_venta?select=id,numero,tipo,nc_tipo,estado,estado_despacho,total_sin_iva,total_con_iva,empresa_id')
   const por = (lista, k) => lista.reduce((a, x) => ({ ...a, [x[k] ?? '—']: (a[x[k] ?? '—'] ?? 0) + 1 }), {})
   const e = (x) => Object.entries(x).map(([k, v]) => `${k} ${v}`).join(', ')
   log(`comprobantes en la base: ${facs.length} (${e(por(facs, 'tipo'))})`)
@@ -523,7 +547,7 @@ export async function sembrar(ctx) {
   const cobros = await adm.leer('cobros_comprobante?select=comprobante_id,importe&limit=10000', 'dominio')
   const cobrado = new Map()
   for (const c of cobros) cobrado.set(c.comprobante_id, (cobrado.get(c.comprobante_id) ?? 0) + cents(c.importe))
-  const lins = await adm.leer('comprobantes_venta_lineas?select=comprobante_id,subtotal_sin_iva,iva&limit=20000', 'dominio')
+  const lins = await leerTodo(adm, 'comprobantes_venta_lineas?select=comprobante_id,subtotal_sin_iva,iva')
   const sumaLin = new Map()
   for (const l of lins) { const a = sumaLin.get(l.comprobante_id) ?? [0, 0]; sumaLin.set(l.comprobante_id, [a[0] + cents(l.subtotal_sin_iva), a[1] + cents(l.iva)]) }
   let malTotal = 0, malCobro = 0, deudaTot = 0, cobradoTot = 0
@@ -537,7 +561,7 @@ export async function sembrar(ctx) {
     if (f.estado === 'deuda') { if (pagado >= cents(f.total_con_iva) || pagado === 0) { malCobro++; log(`ATENCIÓN · ${f.numero} en deuda con cobrado ${plata(pagado)}`) } deudaTot += cents(f.total_con_iva) - pagado }
   }
   log(`totales vs líneas: ${malTotal ? `${malTotal} con diferencia` : 'OK'}; cobrado + deuda vs total: ${malCobro ? `${malCobro} con diferencia` : 'OK'} (cobrado ${plata(cobradoTot).toLocaleString('es-AR')}, deuda abierta ${plata(deudaTot).toLocaleString('es-AR')})`)
-  const exis = await adm.leer('existencias_deposito?select=cantidad,reservado&limit=5000', 'dominio')
+  const exis = await leerTodo(adm, 'existencias_deposito?select=cantidad,reservado')
   const malStock = exis.filter((x) => x.cantidad < 0 || x.reservado < 0 || x.reservado > x.cantidad).length
   log(`stock: ${malStock ? `ATENCIÓN · ${malStock} filas con negativos o reservado > cantidad` : 'OK (sin negativos ni reservado > cantidad)'}`)
   if (falla.length) log(`ATENCIÓN · ${falla.length} comprobantes no se pudieron crear (ver arriba)`)
