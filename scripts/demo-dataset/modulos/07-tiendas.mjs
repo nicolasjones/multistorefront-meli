@@ -7,10 +7,13 @@ export const nombre = 'Tiendas online y consultas'
 // Camino anónimo, tal como lo usa el sitio: RPC del esquema `publico` con la anon key (sin sesión).
 // El visitante se identifica por la IP de `x-forwarded-for` (hash en la base) y el límite es de 5 envíos por hora
 // por visitante y empresa; por eso cada consulta sale con una IP de documentación (TEST-NET) distinta.
+// `registrar_interes_whatsapp` solo la ejecuta service_role (la llama la función Edge de la tienda): se usa esa clave.
+const SOLO_SERVICIO = new Set(['registrar_interes_whatsapp'])
 async function rpcPublica(cfg, funcion, args, ip) {
+  const clave = SOLO_SERVICIO.has(funcion) ? cfg.servicio : cfg.anon
   const r = await fetch(`${cfg.url}/rest/v1/rpc/${funcion}`, {
     method: 'POST',
-    headers: { apikey: cfg.anon, authorization: `Bearer ${cfg.anon}`, 'content-type': 'application/json', 'content-profile': 'publico', 'x-forwarded-for': ip },
+    headers: { apikey: clave, authorization: `Bearer ${clave}`, 'content-type': 'application/json', 'content-profile': 'publico', 'x-forwarded-for': ip },
     body: JSON.stringify(args),
   })
   const texto = await r.text()
