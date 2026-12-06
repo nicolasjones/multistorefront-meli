@@ -685,7 +685,7 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "b67dd4e392350b2d2ff1e41ba7a71d306c624d6cbece84080eb579d5608dbcdb",
+      "pageHash": "e8bbb2f03adf077191822f5d87ae50841c05b4a7860456b5bd28868d18fb0324",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
       "sourceAt": "5b51d33f9",
       "sources": [
@@ -756,8 +756,8 @@
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
-      "pageHash": "44ee6dbbb3440c23baa389acd45e724632f73ed4c8816ca472486a0ea7166704",
-      "sourceHash": "488fa4e457f1d6d77ea116a17d704ad0d05617fa14a8bf5592de2de29dc4c698",
+      "pageHash": "83ddbec8366e4d2f99a4526c55f959bee8a2657e29f1caea003a4a1228631c9e",
+      "sourceHash": "365db163d419acc9c7782365680a79e64c44c9158af0e94a9a76d68c3bac7ba4",
       "sourceAt": "6776fb4d3",
       "sources": [
         "specs/011-backups-postgres",

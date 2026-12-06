@@ -20,7 +20,7 @@ description: "Cada mes anonimiza las consultas con más de 24 meses sin activida
 inputs:
   - id: meses
     type: STRING
-    required: false
+    required: true
     defaults: "24"
     description: "Meses de retención de AMBAS tareas: consultas sin actividad y notas de presupuestos de la tienda desde su alta (por defecto 24; la base rechaza menos de 12). SOLO PARA USO EXCEPCIONAL: un valor menor que 24 anonimiza o vacía de forma IRREVERSIBLE datos que todavía están dentro del plazo de retención vigente; no lo cambies sin una decisión de producto."
 # Una sola corrida a la vez; si la anterior sigue en curso, la nueva se descarta.
