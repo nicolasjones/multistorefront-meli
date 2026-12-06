@@ -9,7 +9,7 @@
 -- El fixture corre como postgres (RLS no aplica) y las verificaciones como "authenticated".
 begin;
 
-select plan(87);
+select plan(92);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -545,23 +545,6 @@ select is(
 select throws_ok(
   $$select public.eliminar_categoria('a9000000-0000-0000-0000-000000000009')$$,
   'PT404', null, 'eliminar una categoría inexistente devuelve PT404'
-);
-
--- Con 3 niveles, una categoría con subcategorías puede colgar de una raíz (queda en el segundo nivel) pero no de
--- una subcategoría (quedaría en el tercero, y el tercero no puede tener subcategorías).
-select lives_ok(
-  $$select public.guardar_categoria(
-      (select id from dominio.categorias where nombre = 'Cableados' and padre_id is null),
-      'Cableados',
-      (select id from dominio.categorias where nombre = 'Fundas' and padre_id is null),
-      '{}'::uuid[])$$,
-  'una categoría con subcategorías puede pasar a ser subcategoría de una raíz'
-);
-select lives_ok(
-  $$select public.reordenar_categorias(jsonb_build_array(
-      jsonb_build_object('id', (select id from dominio.categorias where nombre = 'Cableados' and padre_id is not null),
-        'padre_id', (select id from dominio.categorias where nombre = 'Fundas' and padre_id is null), 'posicion', 0)))$$,
-  'reordenar: una categoría con subcategorías puede pasar a ser subcategoría de una raíz'
 );
 
 -- Con 3 niveles, una categoría con subcategorías puede colgar de una raíz (queda en el segundo nivel) pero no de

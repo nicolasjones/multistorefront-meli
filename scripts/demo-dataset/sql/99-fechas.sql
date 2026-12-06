@@ -853,9 +853,9 @@ update dominio.intereses_whatsapp i
 
 -- Actividad
 -- El registro de actividad es inalterable por trigger: solo para sembrar fechas de demo se desactivan los triggers de fila.
-select set_config('session_replication_role', 'replica', true) \gset
+alter table public.registro_actividad disable trigger registro_actividad_inalterable_fila;
 update public.registro_actividad a set creado_en = t.ts from _ts t where t.id = a.id;
-select set_config('session_replication_role', 'origin', true) \gset
+alter table public.registro_actividad enable always trigger registro_actividad_inalterable_fila;
 
 -- ============================ Fase C: restaurar triggers y verificar ============================
 do $$
