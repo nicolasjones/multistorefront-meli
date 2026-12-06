@@ -315,3 +315,5 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 | Integración en el lote a STG | La copia de `release/stg-lote` (commit `70184343`) **no** incluye el cableado en las pantallas de Catálogo que ya existían: el formulario de producto sigue sin los bloques «Precio y costo», «Precios por escala» e «IVA», y la pantalla Categorías sigue sin la columna ni el campo de IVA (`git diff epic/MSF-114-… release/stg-lote -- apps/web/src/components/productos apps/web/src/pages/productos apps/web/src/components/categorias`). Hay que reconectar esos archivos al integrar a `main`. **Dueño:** quien integra la épica a `main`; sin seguimiento en Jira todavía. |
 
 > Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).
+
+> **Categorías de 3 niveles (migración `20270608000000`):** el formulario de categorías admite categoría, subcategoría y sub subcategoría; la alícuota de IVA se sigue asignando por categoría y la ruta completa se muestra en el selector.
