@@ -97,6 +97,8 @@ on conflict (id) do nothing;
 
 -- Actividad del panel (registro_actividad) de lo que hizo el equipo: la deja la RPC `actualizar_consulta` al atender.
 -- Solo para las consultas que insertó este paso y todavía no tienen su rastro (idempotente por detalle + fecha).
+-- El registro de actividad es inalterable por trigger: solo para sembrar fechas de demo se apaga el trigger de fila hasta el final del bloque.
+alter table public.registro_actividad disable trigger registro_actividad_inalterable_fila;
 do $$
 declare r record; v_id uuid;
 begin
@@ -110,12 +112,10 @@ begin
   loop
     v_id := private.insertar_actividad(current_setting('demo.org')::uuid, r.responsable_id, 'consulta.estado_cambiado',
       format('Cambió el estado de una consulta de «%s» a «%s»', r.empresa, case r.estado when 'en_curso' then 'En curso' else 'Resuelta' end), r.empresa_id);
-    -- El registro de actividad es inalterable por trigger: solo para sembrar fechas de demo se apaga el trigger de fila un instante.
-    execute 'alter table public.registro_actividad disable trigger registro_actividad_inalterable_fila';
     update public.registro_actividad set creado_en = r.updated_at where id = v_id;
-    execute 'alter table public.registro_actividad enable always trigger registro_actividad_inalterable_fila';
   end loop;
 end $$;
+alter table public.registro_actividad enable always trigger registro_actividad_inalterable_fila;
 
 -- Interés por «Consultar por WhatsApp»: un registro por toque, sin datos personales, repartidos en 60 días.
 -- [empresa, sku, toques]; más toques en los productos estrella.
