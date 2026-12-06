@@ -1045,7 +1045,7 @@
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
       "pageHash": "fe1756b4d4d57e38b0143cdc43138460a82d4f3c0fe58bb5deb674688abd768e",
-      "sourceHash": "b24a173dc0258d1992c65ecbef6278334734b5205ff927e478139f6a70d11e94",
+      "sourceHash": "4b4ecc4c275899233aa4a78198792fbe9e84fc81eebda51793a0fcb818cde4f6",
       "sourceAt": "5b51d33f9",
       "sources": [
         "apps/web/playwright.config.ts",
@@ -2205,7 +2205,7 @@
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "f3ef1b960"
+      "commit": "4f6121b45"
     },
     "docs/producto/importaciones.md": {
       "title": "Importaciones y exportaciones: seguir las cargas y descargas masivas",
@@ -5431,7 +5431,7 @@
     "docs/tecnico/runbooks/supabase-caido.md": {
       "title": "Supabase caído",
       "pageHash": "081f07e748d4be9be9a95791ca104c73ce6fc5ff3104974e23665ba5ffd678bf",
-      "sourceHash": "f2a1e5be0fe15d1167f09653e58c81f6e79d6aadddee1eba347fe3608ebe657a",
+      "sourceHash": "0bf3609b0d688594d733ad6af923a2bf6caf70bda149c6574e551569a6b686bd",
       "sourceAt": "6776fb4d3",
       "sources": [
         ".github/workflows",
