@@ -30,6 +30,7 @@
 -- Validación de la profundidad del árbol
 -- ============================================================================
 
+
 create or replace function private.validar_categorias_tres_niveles()
 returns trigger
 language plpgsql
@@ -130,25 +131,38 @@ comment on function private.categorias_visibles_efectivas(uuid) is
 -- Catálogo efectivo de la tienda (la usa la gestión y las lecturas públicas)
 -- ============================================================================
 
-create or replace function private.catalogo_tienda_efectivo(p_empresa uuid)
-returns table (
-  producto_id uuid,
-  nombre text,
-  activo boolean,
-  moneda text,
-  precio numeric,
-  stock integer,
-  categoria_id uuid,
-  visible boolean,
-  destacado boolean,
-  efectivo boolean,
-  motivo text
-)
+-- Ruta completa de la categoría
+-- ============================================================================
+-- Ruta completa de la categoría (registro de actividad)
+-- ============================================================================
+
+create or replace function private.ruta_categoria(p_id uuid)
+returns text
 language sql
 stable
 security definer
 set search_path = ''
 as $$
+  with recursive ruta(id, nombre, padre_id, camino, nivel) as (
+    select c.id, c.nombre, c.padre_id, c.nombre, 1
+      from dominio.categorias c
+     where c.id = p_id
+    union all
+    select p.id, p.nombre, p.padre_id, p.nombre || ' > ' || r.camino, r.nivel + 1
+      from ruta r
+      join dominio.categorias p on p.id = r.padre_id
+     where r.nivel < 5
+  )
+  select camino from ruta order by nivel desc limit 1;
+$$;
+
+-- Lecturas de la tienda y del catálogo: visibilidad por todas las antecesoras (definiciones vigentes, solo cambia el filtro de visibilidad)
+CREATE OR REPLACE FUNCTION private.catalogo_tienda_efectivo(p_empresa uuid)
+ RETURNS TABLE(producto_id uuid, nombre text, activo boolean, moneda text, precio numeric, stock integer, categoria_id uuid, visible boolean, destacado boolean, efectivo boolean, motivo text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
   with cat as (
     -- Una categoría es visible si ella y todas sus antecesoras lo son.
     select v.categoria_id as id, v.visible
@@ -176,20 +190,12 @@ as $$
     from base b;
 $$;
 
-comment on function private.catalogo_tienda_efectivo(uuid) is
-  'MSF-312: productos de una tienda con su visibilidad efectiva y motivo. Interna: sin chequeo de permisos, la llaman las RPC que ya lo hacen.';
-
--- ============================================================================
--- Lectura anónima: catálogo y categorías visibles por host
--- ============================================================================
-
-create or replace function publico.catalogo_visible_por_dominio(host text)
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
+CREATE OR REPLACE FUNCTION publico.catalogo_visible_por_dominio(host text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
   with t as (
     select e.id as empresa_id, e.organizacion_id
       from dominio.tiendas ti
@@ -225,33 +231,57 @@ as $$
   ) end;
 $$;
 
-create or replace function publico.categorias_por_dominio(host text)
-returns jsonb
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  with t as (
+CREATE OR REPLACE FUNCTION publico.categorias_por_dominio(host text)
+ RETURNS jsonb
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+  with recursive t as (
     select e.id as empresa_id, e.organizacion_id
       from dominio.tiendas ti
       join dominio.empresas e on e.id = ti.empresa_id and e.organizacion_id = ti.organizacion_id
      where ti.dominio = private.normalizar_host(host) and e.activa
   ),
-  prod as (
-    select x.categoria_id
+  efectivos as materialized (
+    select x.producto_id, x.nombre, x.categoria_id
       from t, lateral private.catalogo_tienda_efectivo(t.empresa_id) x
      where x.efectivo and x.categoria_id is not null
   ),
-  conteo as (
-    select categoria_id, count(*) as n from prod group by categoria_id
+  conteo as materialized (
+    select e.categoria_id, count(*) as n
+      from efectivos e
+     group by e.categoria_id
   ),
-  cat as (
+  cat as materialized (
     select c.id, c.nombre, c.padre_id, c.posicion
       from t
       join dominio.categorias c on c.organizacion_id = t.organizacion_id
       join private.categorias_visibles_efectivas(t.empresa_id) v on v.categoria_id = c.id
      where v.visible
+  ),
+  arbol(raiz, id, nivel) as (
+    select c.id, c.id, 0 from cat c
+    union all
+    select a.raiz, c.id, a.nivel + 1 from arbol a join cat c on c.padre_id = a.id where a.nivel < 10
+  ),
+  total as (
+    select a.raiz as id, sum(k.n) as n
+      from arbol a join conteo k on k.categoria_id = a.id
+     group by a.raiz
+  ),
+  img_producto as materialized (
+    select distinct on (pi.producto_id) pi.producto_id, pi.ruta
+      from efectivos e
+      join dominio.producto_imagenes pi on pi.producto_id = e.producto_id
+     order by pi.producto_id, pi.posicion
+  ),
+  imagen as materialized (
+    select distinct on (a.raiz) a.raiz as id, ip.ruta
+      from arbol a
+      join efectivos e on e.categoria_id = a.id
+      join img_producto ip on ip.producto_id = e.producto_id
+     order by a.raiz, lower(e.nombre), e.producto_id
   )
   select case when not exists (select 1 from t) then null else jsonb_build_object(
     'categorias', coalesce((
@@ -259,20 +289,21 @@ as $$
                'id', c.id,
                'nombre', c.nombre,
                'padre_id', c.padre_id,
-               'productos', coalesce((select k.n from conteo k where k.categoria_id = c.id), 0)
+               'productos', tt.n,
+               'imagen', im.ruta
              ) order by (c.padre_id is not null), c.posicion, c.id)
-        from cat c), '[]'::jsonb)
+        from cat c
+        join total tt on tt.id = c.id
+        left join imagen im on im.id = c.id), '[]'::jsonb)
   ) end;
 $$;
 
--- La imagen pública de un producto exige que su categoría (y todas sus antecesoras) se vean en la tienda.
-create or replace function private.imagen_publica(p_ruta text)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
+CREATE OR REPLACE FUNCTION private.imagen_publica(p_ruta text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
   select exists (
     select 1
       from dominio.producto_imagenes i
@@ -281,11 +312,9 @@ as $$
       join dominio.tiendas ti on ti.empresa_id = pe.empresa_id and ti.organizacion_id = pe.organizacion_id
       join dominio.empresas e on e.id = ti.empresa_id and e.organizacion_id = ti.organizacion_id and e.activa
       left join dominio.productos_tienda pt on pt.empresa_id = e.id and pt.producto_id = p.id
-      left join dominio.categorias_tienda ct on ct.empresa_id = e.id and ct.categoria_id = p.categoria_id
      where i.ruta = p_ruta
        and p.activo
        and coalesce(pt.visible, true)
-       and coalesce(ct.visible, true)
        and not exists (
          select 1
            from private.categorias_visibles_efectivas(e.id) v
@@ -294,387 +323,52 @@ as $$
   );
 $$;
 
-comment on function private.imagen_publica(text) is
-  'F-TDA-12 (D1): true si la ruta del bucket productos-imagenes es una imagen de un producto efectivamente visible de una tienda activa. Respalda la política de lectura de anon; devuelve solo el booleano.';
-
--- ============================================================================
--- Ruta completa de la categoría (registro de actividad)
--- ============================================================================
-
-create or replace function private.ruta_categoria(p_id uuid)
-returns text
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  with recursive ruta(id, nombre, padre_id, camino, nivel) as (
-    select c.id, c.nombre, c.padre_id, c.nombre, 1
-      from dominio.categorias c
-     where c.id = p_id
-    union all
-    select p.id, p.nombre, p.padre_id, p.nombre || ' > ' || r.camino, r.nivel + 1
-      from ruta r
-      join dominio.categorias p on p.id = r.padre_id
-     where r.nivel < 5
-  )
-  select camino from ruta order by nivel desc limit 1;
-$$;
-
--- ============================================================================
--- RPC de categorías: el mismo comportamiento con 3 niveles
--- ============================================================================
-
-create or replace function public.guardar_categoria(
-  p_id uuid,
-  p_nombre text,
-  p_padre_id uuid,
-  p_empresa_ids uuid[]
-)
-returns uuid
-language plpgsql
-security invoker
-set search_path = ''
-as $$
-declare
-  v_org uuid := (select private.organizacion_id());
-  v_nombre text := btrim(coalesce(p_nombre, ''));
-  v_ids uuid[];
-  v_id uuid := p_id;
-  v_actual dominio.categorias;
-  v_posicion integer;
-  v_cambio_empresas boolean := false;
-begin
-  if v_org is null or (select private.nivel_seccion('categorias')) <> 'edicion' then
-    raise exception 'Tu rol no puede editar categorías' using errcode = '42501';
-  end if;
-  if v_nombre = '' then
-    raise exception 'El nombre es obligatorio' using errcode = '22023';
-  end if;
-  if length(v_nombre) > 100 then
-    raise exception 'El nombre admite hasta 100 caracteres' using errcode = '22023';
-  end if;
-
-  if exists (select 1 from unnest(coalesce(p_empresa_ids, '{}'::uuid[])) as x(id) where x.id is null) then
-    raise exception 'La lista de empresas tiene valores vacíos' using errcode = '22023';
-  end if;
-  select coalesce(array_agg(distinct x.id), '{}'::uuid[]) into v_ids
-    from unnest(coalesce(p_empresa_ids, '{}'::uuid[])) as x(id);
-  if exists (
-    select 1 from unnest(v_ids) as x(id)
-     where not exists (select 1 from dominio.empresas e where e.id = x.id and e.organizacion_id = v_org)
-  ) then
-    raise exception 'Alguna de las empresas no existe o no pertenece a tu organización' using errcode = '22023';
-  end if;
-
-  -- Serializa con cualquier otra escritura de categorías de la organización.
-  perform pg_advisory_xact_lock(hashtextextended('categorias:' || v_org::text, 0));
-
-  if p_padre_id is not null and not exists (
-    select 1 from dominio.categorias c where c.id = p_padre_id and c.organizacion_id = v_org
-  ) then
-    raise exception 'La categoría padre no existe' using errcode = 'P0002';
-  end if;
-
-  begin
-    if p_id is null then
-      select coalesce(max(c.posicion) + 1, 0) into v_posicion
-        from dominio.categorias c
-       where c.organizacion_id = v_org and c.padre_id is not distinct from p_padre_id;
-      insert into dominio.categorias (organizacion_id, nombre, padre_id, posicion)
-      values (v_org, v_nombre, p_padre_id, v_posicion)
-      returning id into v_id;
-      insert into dominio.categorias_empresa (categoria_id, empresa_id, organizacion_id)
-      select v_id, x.id, v_org from unnest(v_ids) as x(id);
-    else
-      select * into v_actual from dominio.categorias c where c.id = p_id and c.organizacion_id = v_org;
-      if not found then
-        raise exception 'La categoría no existe' using errcode = 'P0002';
-      end if;
-      v_posicion := v_actual.posicion;
-      if v_actual.padre_id is distinct from p_padre_id then
-        -- Cambia de nivel: va al final de su nuevo nivel.
-        select coalesce(max(c.posicion) + 1, 0) into v_posicion
-          from dominio.categorias c
-         where c.organizacion_id = v_org and c.padre_id is not distinct from p_padre_id;
-      end if;
-
-      -- Visibilidad: calcula el delta contra el estado actual (idempotente).
-      delete from dominio.categorias_empresa ce
-       where ce.categoria_id = p_id and ce.empresa_id <> all (v_ids);
-      if found then v_cambio_empresas := true; end if;
-      insert into dominio.categorias_empresa (categoria_id, empresa_id, organizacion_id)
-      select p_id, x.id, v_org from unnest(v_ids) as x(id)
-       where not exists (
-         select 1 from dominio.categorias_empresa ce where ce.categoria_id = p_id and ce.empresa_id = x.id
-       );
-      if found then v_cambio_empresas := true; end if;
-
-      if v_cambio_empresas then
-        perform set_config('catalogo.cat_visibilidad', p_id::text, true);
-      end if;
-      update dominio.categorias
-         set nombre = v_nombre, padre_id = p_padre_id, posicion = v_posicion
-       where id = p_id;
-      perform set_config('catalogo.cat_visibilidad', '', true);
-    end if;
-    -- Valida los 3 niveles ahora para fallar con el mensaje claro (no recién en el commit).
-    set constraints dominio.categorias_tres_niveles immediate;
-  exception when unique_violation then
-    raise exception 'Ya existe una categoría con ese nombre en ese nivel' using errcode = '23505';
-  end;
-
-  return v_id;
-end;
-$$;
-
-comment on function public.guardar_categoria(uuid, text, uuid, uuid[]) is
-  'F-CAT-08: crea (p_id nulo) o edita una categoría con su visibilidad por tienda. Exige edición en categorias; 22023 datos inválidos, P0002 inexistente, 23505 nombre repetido en el nivel, 23514 más de 3 niveles. Devuelve el id.';
-
-create or replace function public.reordenar_categorias(p_orden jsonb)
-returns integer
-language plpgsql
-security invoker
-set search_path = ''
-as $$
-declare
-  v_org uuid := (select private.organizacion_id());
-  v_cambios integer;
-  v_total integer;
-  v_distintos integer;
-  v_validos integer;
-begin
-  if v_org is null or (select private.nivel_seccion('categorias')) <> 'edicion' then
-    raise exception 'Tu rol no puede editar categorías' using errcode = '42501';
-  end if;
-  if p_orden is null or jsonb_typeof(p_orden) <> 'array' then
-    raise exception 'El orden debe ser una lista de categorías' using errcode = '22023';
-  end if;
-
-  perform pg_advisory_xact_lock(hashtextextended('categorias:' || v_org::text, 0));
-
-  begin
-    select count(*), count(distinct x.id),
-           count(*) filter (where x.id is not null and x.posicion is not null and x.posicion >= 0)
-      into v_total, v_distintos, v_validos
-      from jsonb_to_recordset(p_orden) as x(id uuid, padre_id uuid, posicion integer);
-  exception when invalid_text_representation or numeric_value_out_of_range or datatype_mismatch then
-    raise exception 'El orden tiene valores inválidos' using errcode = '22023';
-  end;
-  if v_total <> v_validos or v_total <> v_distintos then
-    raise exception 'El orden tiene categorías repetidas o valores inválidos' using errcode = '22023';
-  end if;
-
-  if exists (
-    select 1 from jsonb_to_recordset(p_orden) as x(id uuid, padre_id uuid, posicion integer)
-     where not exists (select 1 from dominio.categorias c where c.id = x.id and c.organizacion_id = v_org)
-        or (x.padre_id is not null
-            and not exists (select 1 from dominio.categorias c where c.id = x.padre_id and c.organizacion_id = v_org))
-  ) then
-    raise exception 'Alguna categoría no existe' using errcode = 'P0002';
-  end if;
-
-  begin
-    perform set_config('catalogo.cat_ctx', 'reordenar', true);
-    -- Una sola sentencia: un solo evento de Actividad y los 3 niveles se validan sobre el estado final.
-    update dominio.categorias c
-       set padre_id = x.padre_id, posicion = x.posicion
-      from jsonb_to_recordset(p_orden) as x(id uuid, padre_id uuid, posicion integer)
-     where c.id = x.id
-       and c.organizacion_id = v_org
-       and (c.padre_id is distinct from x.padre_id or c.posicion <> x.posicion);
-    get diagnostics v_cambios = row_count;
-    set constraints dominio.categorias_tres_niveles immediate;
-    perform set_config('catalogo.cat_ctx', '', true);
-  exception when unique_violation then
-    raise exception 'Ya existe una categoría con ese nombre en ese nivel' using errcode = '23505';
-  end;
-
-  return v_cambios;
-end;
-$$;
-
-comment on function public.reordenar_categorias(jsonb) is
-  'F-CAT-08: persiste padre y posición de las categorías ([{id, padre_id, posicion}]) de forma atómica, con candado por organización y validación de 3 niveles sobre el estado final. Devuelve cuántas cambiaron.';
-
-create or replace function public.eliminar_categoria(p_id uuid)
-returns jsonb
-language plpgsql
-security invoker
-set search_path = ''
-as $$
-declare
-  v_org uuid := (select private.organizacion_id());
-  v_actual dominio.categorias;
-  v_productos integer;
-  v_hijos integer;
-  v_base integer;
-begin
-  if v_org is null or (select private.nivel_seccion('categorias')) <> 'edicion' then
-    raise exception 'Tu rol no puede editar categorías' using errcode = '42501';
-  end if;
-
-  perform pg_advisory_xact_lock(hashtextextended('categorias:' || v_org::text, 0));
-
-  select * into v_actual from dominio.categorias c where c.id = p_id and c.organizacion_id = v_org;
-  if not found then
-    raise exception 'La categoría no existe' using errcode = 'P0002';
-  end if;
-
-  select count(*)::integer into v_productos from dominio.productos p
-   where p.categoria_id = p_id and p.organizacion_id = v_org;
-  select count(*)::integer into v_hijos from dominio.categorias c
-   where c.padre_id = p_id and c.organizacion_id = v_org;
-
-  -- Las subcategorías suben a raíz: no pueden chocar con el nombre de otra raíz.
-  if exists (
-    select 1
-      from dominio.categorias h
-      join dominio.categorias r
-        on r.organizacion_id = h.organizacion_id and r.padre_id is null and r.id <> p_id
-       and lower(btrim(r.nombre)) = lower(btrim(h.nombre))
-     where h.padre_id = p_id and h.organizacion_id = v_org
-  ) then
-    raise exception 'No se puede eliminar: una subcategoría tiene el mismo nombre que otra categoría raíz. Renombrala primero.'
-      using errcode = '23505';
-  end if;
-
-  perform set_config('catalogo.cat_ctx', 'eliminar', true);
-  perform set_config(
-    'catalogo.cat_eliminada_info',
-    format('%s sin categoría; %s a raíz',
-      case when v_productos = 1 then '1 producto quedó' else v_productos || ' productos quedaron' end,
-      case when v_hijos = 1 then '1 subcategoría subió' else v_hijos || ' subcategorías subieron' end),
-    true
-  );
-
-  select coalesce(max(c.posicion), -1) into v_base
-    from dominio.categorias c where c.organizacion_id = v_org and c.padre_id is null;
-  update dominio.categorias h
-     set padre_id = null, posicion = v_base + x.rn
-    from (
-      select c.id, row_number() over (order by c.posicion, lower(c.nombre), c.id)::integer as rn
-        from dominio.categorias c where c.padre_id = p_id and c.organizacion_id = v_org
-    ) x
-   where h.id = x.id;
-
-  -- Nota: el conteo de productos del evento se hace bajo el RLS de quien llama (sin lectura en
-  -- `productos` el resumen diría 0); la desasignación sí ocurre por la FK.
-  -- Los productos quedan sin categoría por `on delete set null (categoria_id)`.
-  delete from dominio.categorias where id = p_id and organizacion_id = v_org;
-  set constraints dominio.categorias_tres_niveles immediate;
-
-  perform set_config('catalogo.cat_ctx', '', true);
-  perform set_config('catalogo.cat_eliminada_info', '', true);
-
-  return jsonb_build_object('productos', v_productos, 'subcategorias', v_hijos);
-end;
-$$;
-
-comment on function public.eliminar_categoria(uuid) is
-  'F-CAT-08: elimina una categoría de forma atómica. Los productos quedan sin categoría y las subcategorías suben a raíz (23505 si el nombre choca con una raíz). Devuelve {productos, subcategorias}.';
-
--- ============================================================================
--- Listado de productos: la ruta de la categoría y la cadena de antecesoras
--- ============================================================================
--- `categoria_ruta` pasa a ser la ruta completa («Raíz > Sub > SubSub») y `categoria_ids` la cadena
--- [categoría, padre, abuelo], para que el filtro por una raíz siga incluyendo toda su rama.
-
 create or replace view public.v_productos_listado
 with (security_invoker = true) as
-with recursive cat as (
-  select c.id, c.organizacion_id, c.nombre, c.padre_id,
-         c.nombre::text as ruta,
-         array[c.id] as ids,
-         1 as nivel
-    from dominio.categorias c
-   where c.padre_id is null
-  union all
-  select p.id, p.organizacion_id, p.nombre, p.padre_id,
-         c.ruta || ' > ' || p.nombre,
-         array[p.id] || c.ids,
-         c.nivel + 1
-    from dominio.categorias p
-    join cat c on p.padre_id = c.id and p.organizacion_id = c.organizacion_id
-   where c.nivel < 3
-)
-select
-  p.id,
-  p.organizacion_id,
-  p.nombre,
-  p.sku,
-  p.activo,
-  (select i.ruta
-     from dominio.producto_imagenes i
-    where i.producto_id = p.id and i.organizacion_id = p.organizacion_id
-    order by i.posicion
-    limit 1) as imagen_ruta,
-  p.updated_at,
-  coalesce(
-    (select array_agg(pe.empresa_id order by pe.empresa_id)
-       from dominio.producto_empresa pe
-      where pe.producto_id = p.id and pe.organizacion_id = p.organizacion_id),
-    '{}'::uuid[]
-  ) as empresa_ids,
-  p.categoria_id,
-  (select c.ruta from cat c where c.id = p.categoria_id and c.organizacion_id = p.organizacion_id) as categoria_ruta,
-  (select c.ids from cat c where c.id = p.categoria_id and c.organizacion_id = p.organizacion_id) as categoria_ids,
-  -- F-CAT-17: misma regla que private.disponibilidad_producto(uuid), evaluada por lotes.
-  coalesce(
-    p.disponibilidad_manual,
-    case when p.id in (select private.productos_con_stock()) then 'stock' else 'sin_stock' end
-  ) as disponibilidad,
-  -- F-CAT-14: búsqueda por escaneo (coincidencia exacta de EAN-13 en el servidor).
-  p.codigo_barras
-from dominio.productos p;
-
-comment on view public.v_productos_listado is
-  'F-CAT-01/07/08/17/14: listado de productos (id, nombre, SKU, estado, imagen principal, empresa_ids, categoría (ruta y cadena de antecesoras), disponibilidad, código de barras). security_invoker: rige la RLS de las tablas base. Sin costo.';
+SELECT id,
+    organizacion_id,
+    nombre,
+    sku,
+    activo,
+    ( SELECT i.ruta
+           FROM dominio.producto_imagenes i
+          WHERE ((i.producto_id = p.id) AND (i.organizacion_id = p.organizacion_id))
+          ORDER BY i.posicion
+         LIMIT 1) AS imagen_ruta,
+    updated_at,
+    COALESCE(( SELECT array_agg(pe.empresa_id ORDER BY pe.empresa_id) AS array_agg
+           FROM dominio.producto_empresa pe
+          WHERE ((pe.producto_id = p.id) AND (pe.organizacion_id = p.organizacion_id))), '{}'::uuid[]) AS empresa_ids,
+    categoria_id,
+    private.ruta_categoria(p.categoria_id) AS categoria_ruta,
+    ( SELECT array_agg(a.id ORDER BY a.nivel)
+           FROM ( WITH RECURSIVE ca(id, padre_id, nivel) AS (
+                         SELECT c.id, c.padre_id, 1
+                           FROM dominio.categorias c
+                          WHERE c.id = p.categoria_id AND c.organizacion_id = p.organizacion_id
+                        UNION ALL
+                         SELECT c2.id, c2.padre_id, ca.nivel + 1
+                           FROM ca
+                             JOIN dominio.categorias c2 ON c2.id = ca.padre_id AND c2.organizacion_id = p.organizacion_id
+                          WHERE ca.nivel < 5
+                        )
+                 SELECT ca.id, ca.nivel FROM ca) a) AS categoria_ids,
+    COALESCE(disponibilidad_manual,
+        CASE
+            WHEN (id IN ( SELECT private.productos_con_stock() AS productos_con_stock)) THEN 'stock'::text
+            ELSE 'sin_stock'::text
+        END) AS disponibilidad,
+    codigo_barras,
+    compatible_con,
+    ( SELECT
+                CASE
+                    WHEN ((e.cantidad - e.reservado) <= 0) THEN 'sin_stock'::text
+                    WHEN ((e.cantidad - e.reservado) <= e.minimo) THEN 'stock_bajo'::text
+                    ELSE 'disponible'::text
+                END AS "case"
+           FROM dominio.existencias e
+          WHERE ((e.producto_id = p.id) AND (e.organizacion_id = p.organizacion_id))) AS estado_stock
+   FROM dominio.productos p;
 
 revoke all on public.v_productos_listado from public, anon;
 grant select on public.v_productos_listado to authenticated;
-
--- ============================================================================
--- Actividad de baja: la ruta completa de la categoría eliminada
--- ============================================================================
-
-create or replace function private.registrar_actividad_categoria_baja()
-returns trigger
-language plpgsql
-security definer
-set search_path = ''
-as $$
-declare
-  v_actor uuid := (select auth.uid());
-  v_info text := nullif(current_setting('catalogo.cat_eliminada_info', true), '');
-  v_fila record;
-begin
-  if v_actor is null then
-    return null;
-  end if;
-  for v_fila in
-    with recursive ruta as (
-      select o.organizacion_id, o.id, o.padre_id, o.nombre::text as camino, 1 as nivel
-        from viejas o
-      union all
-      select r.organizacion_id, p.id, p.padre_id, r.camino || ' > ' || p.nombre, r.nivel + 1
-        from ruta r
-        join dominio.categorias p on p.id = r.padre_id and p.organizacion_id = r.organizacion_id
-       where r.nivel < 3
-    )
-    select distinct on (organizacion_id, id) organizacion_id, id, camino
-      from ruta
-     order by organizacion_id, id, nivel desc
-  loop
-    perform private.insertar_actividad(
-      v_fila.organizacion_id, v_actor, 'categoria.eliminada',
-      format('Eliminó la categoría %s%s', v_fila.camino,
-        case when v_info is null then '' else ': ' || v_info end),
-      null
-    );
-  end loop;
-  return null;
-end;
-$$;
-
-revoke execute on function private.registrar_actividad_categoria_baja() from public, anon, authenticated;

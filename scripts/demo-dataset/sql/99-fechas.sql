@@ -409,7 +409,7 @@ create temp table _con on commit drop as
 select c.id, c.origen, c.empresa_id, c.nombre, c.contacto,
        (row_number() over (order by c.created_at, c.id) - 1)::int as k, (count(*) over ())::int as n
   from dominio.consultas c
- where c.organizacion_id = :'org_id'::uuid and not exists (select 1 from dominio.consultas_avisos a where a.consulta_id = c.id);
+ where c.organizacion_id = :'org_id'::uuid;
 alter table _con add column ts timestamptz;
 update _con c set ts = pg_temp.reparto(c.k, c.n, f.hoy - 45, f.hoy - 2) from _f f;
 
@@ -900,8 +900,7 @@ begin
       ('dominio','productos','updated_at','creado_en'), ('dominio','proveedores','updated_at','creado_en'), ('dominio','reparaciones','updated_at','creado_en'),
       ('dominio','reservas_stock','updated_at','creado_en'), ('dominio','rma','actualizado_en','creado_en'), ('dominio','tiendas','updated_at','created_at'),
       ('dominio','transportes','updated_at','creado_en'), ('dominio','cobros_comprobante','actualizado_en','registrado_en'), ('public','clientes','updated_at','created_at'),
-      ('dominio','tienda_identidad','updated_at','created_at'), ('dominio','tienda_contenido','updated_at','created_at'), ('dominio','consultas_configuracion','updated_at','created_at'),
-      ('dominio','consultas_avisos','updated_at','created_at')) as v(s, t, act, cre)
+      ('dominio','tienda_identidad','updated_at','created_at'), ('dominio','tienda_contenido','updated_at','created_at')) as v(s, t, act, cre)
   loop
     execute format('select count(*) from %I.%I where organizacion_id = $1 and %I < %I', r.s, r.t, r.act, r.cre) into v_n using v_org;
     if v_n > 0 then v_msg := v_msg || format(E'\n  actualizado < creado: %s.%s = %s', r.s, r.t, v_n); v_tot := v_tot + v_n; end if;
