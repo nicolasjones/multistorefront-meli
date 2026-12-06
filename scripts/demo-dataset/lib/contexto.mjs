@@ -45,7 +45,7 @@ export async function cargarBase(ctx) {
     if (d) ctx.cuentasCobro[d.clave] = { id: c.id, nombre: c.nombre, moneda: c.moneda, empresas: d.empresas }
   }
   ctx.clientes = {}
-  const filas = await adm.leer('clientes?select=id,numero,nombre,archivado_en,es_consumidor_final&limit=2000')
+  const filas = await adm.leer('clientes?select=id,numero,nombre,archivado_en,es_consumidor_final&limit=2000', 'dominio')
   for (const d of generarClientes(process.env.DEMO_SUFIJO ?? '')) {
     const f = filas.find((x) => x.nombre === d.nombre)
     if (f) ctx.clientes[d.clave] = { id: f.id, numero: f.numero, nombre: d.nombre, tipo: d.tipo, empresas: d.empresas, correo: d.correo, provincia: d.provincia, documento: d.documento, expreso_preferido: d.expreso_preferido, archivado: !!f.archivado_en, condicion_iva: d.condicion_iva }

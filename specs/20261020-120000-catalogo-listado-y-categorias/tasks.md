@@ -71,7 +71,7 @@
 Decisión 1 revisada (ver commit `feat/catalogo-real-cliente`): las categorías admiten **3 niveles** porque el
 catálogo real del cliente tiene árbol de tres niveles y hay que cargarlo tal cual.
 
-- [x] T034 [F-CAT-08] Migración `20270201200141_categorias_tres_niveles.sql`: disparador de 3 niveles (sin ciclos), visibilidad que mira todas las antecesoras, RPC de categorías y vista de productos con la ruta completa y la cadena de antecesoras (FR-016)
+- [x] T034 [F-CAT-08] Migración `20270608000000_categorias_tres_niveles.sql`: disparador de 3 niveles (sin ciclos), visibilidad que mira todas las antecesoras, RPC de categorías y vista de productos con la ruta completa y la cadena de antecesoras (FR-016)
 - [x] T035 [F-CAT-08] Front: árbol recursivo de 3 niveles, opciones de «Categoría padre» (raíces y subcategorías), reglas de movimiento y selector del producto con la ruta completa (FR-016, FR-020, FR-022)
 - [x] T036 [F-CAT-08] pgTAP `catalogo_categorias.test.sql` y Vitest actualizados a 3 niveles (SC-004)
 

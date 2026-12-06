@@ -850,11 +850,6 @@ update public.avisos_pendientes ap set creado_en = c.ts + interval '1 second'
 update dominio.intereses_whatsapp i
    set created_at = pg_temp.en_jornada(pg_temp.sin_domingo(f.hoy - 2 - floor(pg_temp.u(i.id::text, 'iw') * 28)::int), pg_temp.u(i.id::text, 'iwh'))
   from _f f where i.organizacion_id = :'org_id'::uuid and i.created_at >= now() - interval '1 day';
--- Las consultas de WhatsApp sembradas desde esos toques (90-consultas.sql) siguen la misma fecha que su toque.
-update dominio.consultas c
-   set created_at = i.created_at, updated_at = i.created_at
-  from dominio.intereses_whatsapp i
- where c.organizacion_id = :'org_id'::uuid and c.id = md5(:'org_id' || '|consulta-wa|' || i.id::text)::uuid;
 
 -- Actividad
 update public.registro_actividad a set creado_en = t.ts from _ts t where t.id = a.id;
@@ -961,9 +956,11 @@ begin
   if v_n > 0 then v_msg := v_msg || format(E'\n  evento de comprobante anterior a su comprobante = %s', v_n); v_tot := v_tot + v_n; end if;
   select count(*) into v_n from public.registro_actividad a join public.organizaciones o on o.id = a.organizacion_id where a.organizacion_id = v_org and a.creado_en < o.created_at;
   if v_n > 0 then v_msg := v_msg || format(E'\n  actividad anterior a la organización = %s', v_n); v_tot := v_tot + v_n; end if;
+  -- Por SKU y no por nombre: con el catálogo real hay productos con nombres casi iguales y el detalle los
+  -- distingue por su código.
   select count(*) into v_n from public.registro_actividad a where a.organizacion_id = v_org
      and a.tipo in ('producto.creado', 'producto.categoria_asignada', 'producto.empresas_actualizadas', 'producto.precio_actualizado')
-     and exists (select 1 from dominio.productos p where p.organizacion_id = v_org and a.detalle like '%' || p.nombre || '%' and a.creado_en < p.creado_en);
+     and exists (select 1 from dominio.productos p where p.organizacion_id = v_org and a.detalle like '%(SKU ' || p.sku || ')%' and a.creado_en < p.creado_en);
   if v_n > 0 then v_msg := v_msg || format(E'\n  evento de producto anterior al producto = %s', v_n); v_tot := v_tot + v_n; end if;
 
   raise notice 'verificación: % violaciones%', v_tot, v_msg;
