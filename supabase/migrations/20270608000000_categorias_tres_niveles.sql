@@ -340,7 +340,17 @@ SELECT id,
            FROM dominio.producto_empresa pe
           WHERE ((pe.producto_id = p.id) AND (pe.organizacion_id = p.organizacion_id))), '{}'::uuid[]) AS empresa_ids,
     categoria_id,
-    private.ruta_categoria(p.categoria_id) AS categoria_ruta,
+    ( WITH RECURSIVE r(id, nombre, padre_id, camino, nivel) AS (
+                 SELECT c.id, c.nombre, c.padre_id, c.nombre, 1
+                   FROM dominio.categorias c
+                  WHERE c.id = p.categoria_id AND c.organizacion_id = p.organizacion_id
+                UNION ALL
+                 SELECT q.id, q.nombre, q.padre_id, q.nombre || ' > ' || r.camino, r.nivel + 1
+                   FROM r
+                     JOIN dominio.categorias q ON q.id = r.padre_id AND q.organizacion_id = p.organizacion_id
+                  WHERE r.nivel < 5
+                )
+         SELECT r.camino FROM r ORDER BY r.nivel DESC LIMIT 1) AS categoria_ruta,
     ( SELECT array_agg(a.id ORDER BY a.nivel)
            FROM ( WITH RECURSIVE ca(id, padre_id, nivel) AS (
                          SELECT c.id, c.padre_id, 1

@@ -852,7 +852,10 @@ update dominio.intereses_whatsapp i
   from _f f where i.organizacion_id = :'org_id'::uuid and i.created_at >= now() - interval '1 day';
 
 -- Actividad
+-- El registro de actividad es inalterable por trigger: solo para sembrar fechas de demo se desactivan los triggers de fila.
+select set_config('session_replication_role', 'replica', true) \gset
 update public.registro_actividad a set creado_en = t.ts from _ts t where t.id = a.id;
+select set_config('session_replication_role', 'origin', true) \gset
 
 -- ============================ Fase C: restaurar triggers y verificar ============================
 do $$

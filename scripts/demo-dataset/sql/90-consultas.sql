@@ -110,7 +110,10 @@ begin
   loop
     v_id := private.insertar_actividad(current_setting('demo.org')::uuid, r.responsable_id, 'consulta.estado_cambiado',
       format('Cambió el estado de una consulta de «%s» a «%s»', r.empresa, case r.estado when 'en_curso' then 'En curso' else 'Resuelta' end), r.empresa_id);
+    -- El registro de actividad es inalterable por trigger: solo para sembrar fechas de demo se desactivan los triggers de fila.
+    perform set_config('session_replication_role', 'replica', true);
     update public.registro_actividad set creado_en = r.updated_at where id = v_id;
+    perform set_config('session_replication_role', 'origin', true);
   end loop;
 end $$;
 
