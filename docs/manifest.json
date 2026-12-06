@@ -356,7 +356,7 @@
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "5c67ce60a"
+      "commit": "15bb78300"
     },
     "docs/api/referencia.md": {
       "title": "Referencia de la API pública v1",
@@ -365,7 +365,7 @@
       "sourceAt": null,
       "sources": [],
       "owner": "tecnico",
-      "commit": "072a36783"
+      "commit": "15bb78300"
     },
     "docs/architecture.md": {
       "title": "Arquitectura",
@@ -685,9 +685,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "b67dd4e392350b2d2ff1e41ba7a71d306c624d6cbece84080eb579d5608dbcdb",
+      "pageHash": "e8bbb2f03adf077191822f5d87ae50841c05b4a7860456b5bd28868d18fb0324",
       "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
-      "sourceAt": "5b51d33f9",
+      "sourceAt": "1c4c37efa",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -698,7 +698,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "5b51d33f9"
+      "commit": "1c4c37efa"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -756,9 +756,9 @@
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
-      "pageHash": "44ee6dbbb3440c23baa389acd45e724632f73ed4c8816ca472486a0ea7166704",
-      "sourceHash": "488fa4e457f1d6d77ea116a17d704ad0d05617fa14a8bf5592de2de29dc4c698",
-      "sourceAt": "6776fb4d3",
+      "pageHash": "83ddbec8366e4d2f99a4526c55f959bee8a2657e29f1caea003a4a1228631c9e",
+      "sourceHash": "365db163d419acc9c7782365680a79e64c44c9158af0e94a9a76d68c3bac7ba4",
+      "sourceAt": "1c4c37efa",
       "sources": [
         "specs/011-backups-postgres",
         "specs/20261018-120000-operacion-copias-y-documentacion",
@@ -773,7 +773,7 @@
         "supabase/migrations/20270418000301_reaplica_privilegios_copias.sql"
       ],
       "owner": "operacion",
-      "commit": "6776fb4d3"
+      "commit": "1c4c37efa"
     },
     "docs/correo-masivo.md": {
       "title": "Correo masivo a clientes (MSF-155)",
@@ -2310,7 +2310,7 @@
     "docs/producto/operacion-copias-y-documentacion.md": {
       "title": "Plataforma · Operación, copias y documentación (MSF-457)",
       "pageHash": "64c4c13a864d0957477a8af6c505bf2098106968f4d02b7c816e067c48d8e89c",
-      "sourceHash": "275986540d6588ff36ad25f85d00a3c3767dad311c92f65ad888a4d1c0822ce6",
+      "sourceHash": "f68bd2126133470c8c37a829639eeb7cb4f9802d7380d07d952ca9f7edea34a7",
       "sourceAt": "85ab27635",
       "sources": [
         "specs/011-backups-postgres",
@@ -3631,7 +3631,7 @@
     "docs/stock-avisos-reposicion.md": {
       "title": "Stock · Avisos de reposición (F-STK-09)",
       "pageHash": "c64e162c50db0981bcbed8d3360a6f152e3b5ea10fc8e21692089ebbf3f45ee7",
-      "sourceHash": "96d73401fb51da6a22df764b18e05a80f5f692e3067e5bea4603d5bb76cea48d",
+      "sourceHash": "06e2d6ec2cc8f834e161181e1dc4b6ca15f9ca2a3ccbf084ca4dde7827f95123",
       "sourceAt": "528b92a99",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
@@ -4992,7 +4992,7 @@
     "docs/tecnico/operacion-copias-y-documentacion.md": {
       "title": "Operación, copias y documentación (MSF-457) · técnico",
       "pageHash": "0a7485de8c69e52cb43496264be732bfa2193e02c296612755c9f67d02d3df04",
-      "sourceHash": "23bd0648055599ba33ccf29bb40414f572b91aeb410c9a687e3b694bc2c14843",
+      "sourceHash": "2b68059634cc6c8b8e39c52b20e4f84255330fc11b80e778476b21d5e7f569ea",
       "sourceAt": "6776fb4d3",
       "sources": [
         "supabase/migrations/20260913140000_backups_postgres.sql",
@@ -5402,7 +5402,7 @@
     "docs/tecnico/runbooks/db-restore.md": {
       "title": "Restaurar base de datos",
       "pageHash": "30716a7df5a3d001c8d3d4ce05f4282c212db621147a39453bdf76b408b05bef",
-      "sourceHash": "450857feb540bff45b607d62604055f73add9f52cf9b588faa557e3a2f44d25a",
+      "sourceHash": "5d14b70b76e2fed42b3a7b8d1fade5fb4fc209326f264005ddf65dafd5c128f2",
       "sourceAt": "333f68570",
       "sources": [
         "supabase/migrations/20270418000301_reaplica_privilegios_copias.sql",
@@ -5431,7 +5431,7 @@
     "docs/tecnico/runbooks/supabase-caido.md": {
       "title": "Supabase caído",
       "pageHash": "081f07e748d4be9be9a95791ca104c73ce6fc5ff3104974e23665ba5ffd678bf",
-      "sourceHash": "0bf3609b0d688594d733ad6af923a2bf6caf70bda149c6574e551569a6b686bd",
+      "sourceHash": "a2cc0a6383c98920eeeb8c0fb09a08405171a89bb9477bfacff907d59c490af2",
       "sourceAt": "6776fb4d3",
       "sources": [
         ".github/workflows",

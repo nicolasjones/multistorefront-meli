@@ -235,7 +235,7 @@ se **anonimizan** sus datos personales; no se borra la consulta.
   una segunda corrida devuelve 0. Una corrida mensual usa el índice parcial `presupuestos_tienda_nota_creado_en_idx` (solo filas con nota). Devuelve la cantidad y deja, por organización, un evento de Actividad `sistema.consultas_anonimizadas` («Anonimizó N consultas sin
   actividad en los últimos 24 meses»), sin datos personales: es el log de la ejecución.
 - **Cómo ejecutarla a mano** (una persona con acceso administrativo a la base, con un rol de servicio): `select private.anonimizar_consultas_antiguas();` (24 meses) o
-  `select private.anonimizar_consultas_antiguas(36);`. Desde Kestra: ejecutar el flow `anonimizar-consultas` (entrada opcional `meses`).
+  `select private.anonimizar_consultas_antiguas(36);`. Desde Kestra: ejecutar el flow `anonimizar-consultas` (entrada `meses`, con 24 por defecto: Kestra 1.3.35 exige `required: true` en un input con valor por defecto, así que el flow la declara así y, si no se indica nada, se usa 24).
 - **Pruebas**: pgTAP `anonimizar_consultas_antiguas.test.sql` (23, 24 y 25 meses, el límite de fecha, ya anonimizadas, parámetro inválido, privilegios, log sin datos
   personales) y `pnpm test:kestra:anonimizar-consultas`.
 - **Reversión** (migración posterior; lo ya anonimizado **no se recupera**): `drop function private.anonimizar_consultas_antiguas(integer)`, borrar la fila
