@@ -39,8 +39,8 @@ test.describe('Acceso público', () => {
   test('[MSF-119:T020] un enlace vencido avisa y permite pedir uno nuevo', async ({ page }) => {
     await paso(page, 'Abre el enlace vencido', () => page.goto('/acceso/solicitar-recuperacion?enlace=vencido'))
     await paso(page, 'Verifica el aviso y el botón para pedir otro', async () => {
-      await expect(page.getByText('El enlace vencio o ya se uso')).toBeVisible()
-      await expect(page.getByRole('button', { name: 'Enviar enlace de recuperacion' })).toBeEnabled()
+      await expect(page.getByText('El enlace venció o ya se usó')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Enviar enlace de recuperación' })).toBeEnabled()
     })
   })
 

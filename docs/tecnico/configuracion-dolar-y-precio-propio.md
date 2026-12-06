@@ -1,12 +1,38 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - apps/web/e2e/configuracion-dolar-precio-propio.e2e.ts
+  - specs/20270105-100000-configuracion-dolar-y-precio-propio
+  - supabase/migrations/20270213100001_cotizacion_configuracion.sql
+  - supabase/migrations/20270213100002_cotizacion_alcance_empresa.sql
+  - supabase/migrations/20270213100003_cotizacion_cambio_alcance.sql
+  - supabase/migrations/20270213100004_cotizacion_usa_configuracion.sql
+  - supabase/migrations/20270213100005_precios_propios_empresa.sql
+  - supabase/migrations/20270213100006_precios_propios_calculo.sql
+  - supabase/migrations/20270213100007_alertas_inicio_respeta_aviso.sql
+  - supabase/migrations/20270213200001_simulador_precio_propio.sql
+  - supabase/migrations/20270213200002_precio_propio_tienda_y_lineas.sql
+  - supabase/migrations/20270213200003_margen_respeta_precio_propio.sql
+  - supabase/migrations/20270216400000_confirmar_comprobante_cotizacion_por_empresa.sql
+  - supabase/migrations/20270218500100_cotizacion_alcance_independiente_de_sesion.sql
+  - supabase/migrations/20270218500700_exportacion_total_precios_propios_historial.sql
+  - supabase/tests/database/cotizacion_alcance.test.sql
+  - supabase/tests/database/cotizacion_configuracion.test.sql
+  - supabase/tests/database/precios_propios_empresa.test.sql
+  - supabase/tests/database/simulador_precio_propio.test.sql
+  - apps/web/src/components/cotizacion/TarjetaConfiguracion.tsx
+  - apps/web/src/components/precios/PrecioPropioEmpresas.tsx
+  - apps/web/src/components/precios/TablaAsiQuedan.tsx
+  - apps/web/src/hooks/useConfiguracionCotizacion.ts
+  - apps/web/src/hooks/usePreciosPropios.ts
+  - apps/web/src/lib/preciosPropios.ts
+  - apps/web/src/pages/cotizacion/index.tsx
+  - apps/web/src/pages/empresas/precios.tsx
 ---
 
 # Configuración del dólar y precio propio
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../configuracion-dolar-y-precio-propio.md).
 
 **Épica:** MSF-352 · **Spec:** `specs/20270105-100000-configuracion-dolar-y-precio-propio/` (`spec.md`, `plan.md`, `tasks.md`, `contracts/`) · **Rama:** `epic/MSF-352-precios-y-dolar-configuracion-dolar-y-pr` (la épica está integrada en `dokploy` —PR #774 y las correcciones de su revisión, PR #799 y #801—; en `main` llega con la próxima promoción; las citas salen de `dokploy`) · **Alcance de entrega:** `refine` y `supabase`.
 
@@ -43,7 +69,7 @@ Contrato completo: `specs/20270105-100000-configuracion-dolar-y-precio-propio/co
 - `guardar_configuracion_cotizacion(redondeo, umbral, confirmacion, aviso)`: edición; no cambia el alcance; `42501` sin permiso, `22023` valor fuera de rango; idempotente; evento `cotizacion.configuracion_guardada`.
 - `previsualizar_cambio_alcance(alcance)` (solo lee) y `cambiar_alcance_cotizacion(alcance, confirmado)` (una transacción; `confirmado = false` da `22023`).
 - `previsualizar_cotizacion`, `confirmar_cotizacion`, `descartar_cotizacion`, `cotizacion_del_dia` reciben `p_empresa uuid default null` (obligatorio solo con alcance `empresa`, si no `22023`): compatibles hacia atrás.
-- `fijar_precio_propio(producto, empresa, moneda, importe)`, `quitar_precio_propio(producto, empresa)` y `leer_precios_propios(producto)`: sección `productos`; errores `42501`, `P0002` (ajeno), `22023`, `22003`/`23514`. Eventos `producto.precio_propio_fijado` y `producto.precio_propio_quitado`, sin importes.
+- `fijar_precio_propio(producto, empresa, moneda, importe)`, `quitar_precio_propio(producto, empresa)` y `leer_precios_propios(producto)`: sección `productos`; errores `42501`, producto o empresa ajenos («no existe», ver [errores de negocio](../errores-negocio-postgrest.md)), `22023`, `22003`/`23514`. Eventos `producto.precio_propio_fijado` y `producto.precio_propio_quitado`, sin importes.
 
 ## Reglas de cálculo
 

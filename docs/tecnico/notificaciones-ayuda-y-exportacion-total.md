@@ -2,16 +2,36 @@
 owner: tecnico
 sources:
   - specs/20270215-100000-notificaciones-ayuda-y-exportacion-total
-  - apps/web/src/components/navegacion
-  - apps/web/src/ayuda
-  - apps/web/src/pages/importaciones
+  - apps/web/e2e/notificaciones.e2e.ts
+  - apps/web/e2e/ayuda.e2e.ts
+  - apps/web/e2e/exportacion-total.e2e.ts
+  - apps/web/src/components/navegacion/CampanitaNotificaciones.tsx
+  - apps/web/src/components/navegacion/ListaNotificaciones.tsx
+  - apps/web/src/components/navegacion/PanelAyuda.tsx
+  - apps/web/src/components/navegacion/EncabezadoPanel.tsx
+  - apps/web/src/components/navegacion/notificaciones.ts
+  - apps/web/src/components/navegacion/useNotificaciones.ts
+  - apps/web/src/components/navegacion/destinosPanel.ts
+  - apps/web/src/ayuda/manual.ts
+  - apps/web/src/ayuda/manualPorDestino.ts
+  - apps/web/src/ayuda/resolverAyuda.ts
+  - apps/web/src/ayuda/tipos.ts
+  - apps/web/src/pages/importaciones/ExportacionTotal.tsx
   - apps/web/src/hooks/useExportacionTotal.ts
   - apps/web/src/lib/exportacionTotal.ts
-  - workers/exportar-organizacion
+  - workers/exportar-organizacion/src
+  - workers/exportar-organizacion/test/exportar.test.ts
   - infra/kestra/flows/exportar-organizacion.yml
-  - supabase/migrations
-  - supabase/tests/database
-  - apps/web/e2e
+  - supabase/migrations/20270217300001_notificaciones_leido.sql
+  - supabase/migrations/20270217300002_notificaciones_funciones.sql
+  - supabase/migrations/20270217300003_exportacion_total_conjuntos.sql
+  - supabase/migrations/20270217300004_exportacion_total_solicitud.sql
+  - supabase/migrations/20270217300005_notificaciones_contar_por_tipo.sql
+  - supabase/migrations/20270217300006_exportacion_total_solo_admin_propio.sql
+  - supabase/migrations/20270217300007_exportacion_total_conjuntos_nuevos.sql
+  - supabase/migrations/20270507180700_exportacion_total_identificadores_externos.sql
+  - supabase/tests/database/exportacion_total.test.sql
+  - supabase/tests/database/notificaciones_panel.test.sql
 ---
 
 # Notificaciones, ayuda y exportación total (MSF-224)
@@ -74,7 +94,7 @@ Las tres son `security definer` con `search_path = ''`; la persona y la organiza
 |---|---|---|
 | `public.listar_notificaciones(p_limite int default 20, p_antes_de timestamptz default null, p_antes_id uuid default null)` | `jsonb` `{ total, items[] }` con `id`, `tipo_nombre`, `datos`, `creado_en`, `leido_en`. Orden `creado_en desc, id desc`; cursor compuesto `(creado_en, id)`; `p_limite` acotado a 1..50 | `revoke … from public, anon`; `grant execute … to authenticated` |
 | `public.contar_notificaciones_sin_leer()` | `integer`: avisos propios sin leer con los mismos filtros | ídem |
-| `public.marcar_notificaciones_leidas(p_ids uuid[] default null)` | `integer`: cuántos marcó. `p_ids` nulo = todos los propios sin leer. Idempotente y **conserva el primer** `leido_en` | ídem |
+| `public.marcar_notificaciones_leidas(p_ids uuid[] default null, p_todas boolean default false)` | `integer`: cuántos marcó. «Todas» es **explícito** (`p_todas = true`, sin ids): sin ids y sin `p_todas`, o con ambos, falla (`PARAMETRO_REQUERIDO` / `PARAMETRO_AMBIGUO`; códigos en [errores-negocio-postgrest.md](../errores-negocio-postgrest.md)); un arreglo vacío marca 0 (MSF-817, `20270516000200`). Idempotente y **conserva el primer** `leido_en` | ídem |
 
 Filtros comunes: `estado <> 'descartado'`, `user_id = auth.uid()`, `organizacion_id = private.organizacion_id()` y el
 tipo de aviso debe seguir siendo visible (`private.nivel_seccion_de_usuario(...) <> 'ninguno'`). El acceso se evalúa
@@ -93,7 +113,7 @@ tipo de aviso debe seguir siendo visible (`private.nivel_seccion_de_usuario(...)
   (`document.visibilityState`). Un contador de generación descarta respuestas viejas: el punto rojo no reaparece
   por una respuesta que llega tarde.
 - `notificaciones.ts`: `LIMITE_TANDA = 20`, `MAXIMO_DETALLE = 140`.
-- «Marcar todas como leídas» llama `marcar_notificaciones_leidas` con `p_ids` nulo; el doble clic sobre un aviso no
+- «Marcar todas como leídas» llama `marcar_notificaciones_leidas` con `p_ids: null, p_todas: true`; el doble clic sobre un aviso no
   descuenta dos veces el contador.
 - `EncabezadoPanel.tsx`: el botón va entre `BusquedaGlobal` y `MenuCuenta`.
 
@@ -118,7 +138,7 @@ campanita no guarda su propia empresa ni duplica el selector.
 - **Brevedad**: `apps/web/src/ayuda/tipos.ts` fija `AYUDA_MAX_RESUMEN = 600`, `AYUDA_MAX_PASOS = 5` y
   `AYUDA_MAX_PASO = 140`.
 - **Cobertura**: `ayuda-cobertura.test.ts` falla si un destino de `SECCIONES_PANEL` no tiene entrada o si hay una
-  entrada sin destino (44 destinos hoy).
+  entrada sin destino (un destino por cada entrada del menú, incluida Service técnico → Comisiones).
 - **Enlace al manual de producto** (MSF-385, PR #816): al pie del panel, un `Link` abre en pestaña nueva
   (`target="_blank"`, `rel="noopener noreferrer"`) la página del manual de la pantalla («Ver el manual completo de esta
   pantalla») o el índice («Abrir el manual») si la pantalla no tiene página propia.
@@ -146,10 +166,9 @@ La ayuda no consulta datos: es contenido estático y es el mismo para todas las 
 authenticated`) devuelve `proceso_id, ejecucion_id, estado, reutilizado`:
 
 - **Permiso**: `private.es_administrador_propio_de(v_org)` desde `20270217300006`: la **membresía propia** de
-  administrador. Un superadmin con acceso de soporte a otra organización **no** exporta (error `42501`
-  `NO_AUTORIZADO`).
+  administrador. Un superadmin con acceso de soporte a otra organización **no** exporta (error `NO_AUTORIZADO`).
 - **Conexión**: la conexión `historial-ventas` de la organización (la misma que usa la exportación diferida de
-  comprobantes). Si no existe: `P0001` `SIN_CONEXION_EXPORTACION`.
+  comprobantes). Si no existe: `SIN_CONEXION_EXPORTACION`.
 - **Capacidad**: `exportar-organizacion-<organizacion_id>`, creada al primer uso con `tiempo_max_seg = 3600`.
 - **Proceso**: `public.iniciar_proceso_masivo(conexion, capacidad, 'exportacion', 'exportacion_total', …)`, **sin
   empresa**: el proceso es de la organización.
@@ -164,16 +183,19 @@ authenticated`) devuelve `proceso_id, ejecucion_id, estado, reutilizado`:
   intento.
 - **Worker**: `workers/exportar-organizacion` (`src/exportar.ts`, `csv.ts`, `zip.ts`, `infra.ts`).
   - Recorre los conjuntos con `private.conjuntos_exportacion_total()` y las filas con
-    `private.filas_exportacion_total(ejecucion, esquema, tabla, desde, limite)` en lotes de **2000** (`TAMANO_LOTE`).
+    `private.filas_exportacion_total(ejecucion, esquema, tabla, despues, limite)` en lotes de **2000** (`TAMANO_LOTE`), paginando por
+    *keyset* sobre la clave primaria: devuelve `{filas, siguiente}` y el worker pasa `siguiente` como `despues` (MSF-817).
   - Un CSV por conjunto, con nombre `<esquema>/<tabla>.csv`: separador `;`, BOM UTF-8, CRLF, comillas según RFC 4180
-    y neutralización de fórmulas (prefijo `'` ante `= + - @`).
+    y neutralización de fórmulas (prefijo `'` ante `= + - @`, salvo un texto que es solo un número con signo, como `-5.25` o
+    `+5491155551234`). `numeric` y `bigint` salen como texto exacto, sin pasar por `double`.
   - ZIP en streaming con `fflate`: cada trozo se escribe a un archivo temporal; tope de **200 MB**
     (`TOPE_BYTES`), que es una falla no reintentable (`TOPE_EXCEDIDO`, código 78).
   - Sube el ZIP a `exportaciones-organizacion/<organizacion_id>/<ejecucion_id>.zip` (idempotente, con `upsert`) y
     **borra el archivo anterior** de la organización: queda solo el último.
-  - Un `LEEME` dentro del ZIP lista los conjuntos y cuántas filas trae cada uno.
+  - Un `LEEME` dentro del ZIP lista los conjuntos y cuántas filas trae cada uno. También avisa que los textos que empiezan con `=`, `+`, `-` o `@` llevan un apóstrofo delante, para quitarlo al reimportar.
   - Cierra el proceso `completado` o `con_errores` (un error por conjunto fallido); una cancelación o una falla no
     publica un ZIP parcial.
+  - Revisa la cancelación otra vez **después de subir** el ZIP: si la persona canceló mientras se subía, borra el archivo del bucket (si no puede borrarlo falla con `BORRADO_CANCELADA_FALLIDO` para que el flow reintente) y cierra el proceso como `cancelado` (`workers/exportar-organizacion/src/exportar.ts`, `infra.ts`).
 - **Aislamiento**: las funciones de lectura solo las ejecuta un rol `worker_<org>` (miembro de
   `workers_orquestacion`) sobre una ejecución **en curso** de la capacidad `exportar-organizacion-*`; la organización
   sale de la ejecución, nunca de un parámetro, y el conjunto pedido se valida contra la lista permitida.
@@ -183,17 +205,18 @@ authenticated`) devuelve `proceso_id, ejecucion_id, estado, reutilizado`:
   `authenticated`: el worker escribe con la clave de servicio del servidor.
 - **Configuración**: `EXPORTAR_ORGANIZACION_IMAGEN` (`.env.example`; en Kestra, `ENV_EXPORTAR_ORGANIZACION_IMAGEN`
   por `infra/kestra/compose.yaml`).
+- **Robustez del flow**: corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), reclama como máximo 2 órdenes por corrida (las que el `ForEach` procesa a la vez: el lease de 3600 s corre desde el reclamo), la tarea SSH es **un solo intento** de hasta 55 minutos con un vigilante a los 54 (una falla técnica no se reintenta ahí: `liberar_despacho` devuelve la orden a pendiente y se reclama de nuevo, hasta 3 veces), las consultas SQL llevan `timeout: PT1M` y un fallo avisa al soporte por el subflow `platform.alertas/aviso-fallo-flujo`; el comando SSH exige una imagen por digest o tag de commit (ver el flow).
 
 ### Qué entra y qué no
 
 - **Lista permitida**: `private.conjuntos_exportacion_total()` — tablas de `public` y `dominio` con datos de negocio
-  de la organización. Las columnas salen del catálogo real de la base y **se omiten las que parecen secreto**
-  (`attname !~* '(secret|token|password|passwd|api_?key|vault|credencial|private_key)'`).
+  de la organización. Las columnas salen de una **lista blanca por columna** (`private.exportacion_total_columnas`, `exportar = true`):
+  una columna nueva sin decisión **no sale** y el pgTAP obliga a decidirla (MSF-817, `20270516000100`).
 - **Exclusiones**: `private.exclusiones_exportacion_total()`, cada una con su motivo (colas internas de avisos y
   correo, registros operativos y de monitoreo, procesos masivos, credenciales y conexiones, datos derivados).
 - **Completitud**: el pgTAP `exportacion_total.test.sql` falla si una tabla con `organizacion_id` de `public` o
   `dominio` no está en la lista permitida ni en las exclusiones. Por eso `20270217300007` suma
-  `dominio.cotizacion_configuracion` y `dominio.precios_propios_empresa`.
+  `dominio.cotizacion_configuracion` y `dominio.precios_propios_empresa`. Las épicas posteriores siguen el mismo patrón con migraciones propias que redefinen `private.conjuntos_exportacion_total()` o `private.exclusiones_exportacion_total()` (por ejemplo `20270320100500_exportacion_total_excluye_favoritos.sql`, `20270321100500_exportacion_total_consulta_items.sql` y `20270507180700_exportacion_total_identificadores_externos.sql`, que suma `public.clientes_identificadores_externos`).
 
 ### Empresa activa: no aplica
 
@@ -297,19 +320,21 @@ se citan por su tarea (T0xx).
 
 ## Límites y deuda
 
-- **Deuda trazada** en la historia **MSF-817** («Endurecer la exportación total y cerrar huecos de pruebas»): lista
-  negra de columnas secretas en vez de lista blanca por tabla; casos negativos del aislamiento del worker con un
-  worker real de otra organización; paginación por *keyset* en vez de `offset` sin snapshot; reintentos y candados del
-  flow de Kestra; caducidad del ZIP en el bucket; neutralización de fórmulas que altera teléfonos (`+549…`);
-  `marcar_notificaciones_leidas` con `p_ids` ausente equivale a «marcar todas»; desempate por `id` del cursor sin probar.
+- **Deuda de MSF-817 (lote 101)**: resuelta la lista blanca por columna, la paginación por *keyset*, el candado y los topes del
+  flow de Kestra, el vencimiento del ZIP (diario, ver abajo), la neutralización de fórmulas sobre números con signo, el
+  parámetro explícito de `marcar_notificaciones_leidas` y los pgTAP del cursor compuesto y del aislamiento. **Sigue pendiente**: el
+  aislamiento con un **worker real** de otra organización (el rol de conexión del CI no es superusuario y no puede iniciar sesión
+  como `worker_<org>`; se prueba con administrador de otra organización, un miembro sin rol y una sesión `authenticated`) y el
+  guard BUG-182 del Revisor (es del orquestador).
 - **Sin captura de pantalla** de la campanita, del panel de ayuda ni del bloque de exportación.
   `TODO (Documentación · Owner: agente Documentador)`: generarlas con `pnpm --filter @platform/web pantallas:capturar`
   contra una app levantada con datos de demostración y dejarlas en `docs/producto/img/notificaciones/`,
   `docs/producto/img/ayuda/` y `docs/producto/img/importaciones/`.
 - **Sin ERD interactivo (Archify)** de la épica: el grafo afectado es una sola columna alterada
   (`avisos_pendientes.leido_en`) y ninguna tabla nueva. `TODO (Documentación · Owner: agente Documentador)`.
-- La exportación total **no expira**: el archivo anterior se borra al completar la siguiente, pero no hay limpieza
-  programada (ver MSF-817, punto 5).
+- **Vencimiento del ZIP (MSF-817)**: al terminar bien, el worker borra los ZIP de **cualquier** organización con más de 7 días
+  (`VIGENCIA_ZIP_MS`, `limpiarVencidos`). Además corre **cada día** el flow `exportar-organizacion-vencimiento` (el mismo worker con `MODO=vencimiento`, solo Storage), así que el vencimiento
+  ya no depende de que alguien exporte: el detalle está en [Exportación total](../exportacion-total.md).
 
 ## Reversión
 
@@ -321,3 +346,5 @@ Migraciones aditivas; la reversión de cada una está en su encabezado (drop de 
 - **Exportación total**: revertir el flow de Kestra y la imagen del worker; en la base, `drop function
   public.solicitar_exportacion_total()`, `drop policy exportaciones_organizacion_select on storage.objects` y vaciar
   y borrar el bucket desde la API de Storage. El proceso ya registrado en `procesos_masivos` queda como histórico.
+
+> Nota (lote 125, MSF-349): la pantalla «Cierre de caja» (`ventas-cierre-caja`) tiene entrada de ayuda contextual y apunta a la página del manual `ventas-cierre-caja`; la cobertura de ayuda por destino del menú la sigue verificando. Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](ventas-cierre-caja.md).

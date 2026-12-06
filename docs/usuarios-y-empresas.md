@@ -1,7 +1,14 @@
 ---
 owner: producto
 sources:
-  - specs
+  - specs/20261016-140000-permisos-por-empresa
+  - supabase/migrations/20261016160100_asignar_empresas_usuario.sql
+  - supabase/migrations/20261017130000_cambiar_rol_miembro_lock_asignaciones.sql
+  - supabase/migrations/20270202202000_tecnico_invitable_y_por_empresa.sql
+  - apps/web/src/pages/usuarios/list.tsx
+  - apps/web/src/lib/asignacionesEmpresas.ts
+  - apps/web/src/lib/rolesUsuarios.ts
+  - supabase/functions/invitar-miembro/handler.ts
 ---
 
 # Usuarios y empresas (F-ROL-07)
@@ -27,7 +34,7 @@ limitado a una tienda. La matriz editable de roles es de MSF-125 y no se adminis
 - **Lista de Usuarios**: columna **Empresas** con una etiqueta «Tienda: Rol» por asignación. Un
   Administrador figura como «Todas las empresas»; quien no tiene asignaciones, «Sin asignar» (rige su
   rol de organización).
-- **Editar usuario**: el selector de **Rol** ofrece los seis roles (Administrador y los cinco por empresa).
+- **Editar usuario**: el selector de **Rol** ofrece los siete roles (Administrador, los cinco por empresa y Técnico).
   Debajo, un casillero por empresa con su selector «Rol en <empresa>». Elegir **Administrador** reemplaza
   la lista por el aviso «accede a todas las empresas» y, al guardar, quita sus asignaciones previas.
 - **Invitar usuario**: la misma lista de empresas y roles; con rol Administrador no se pide ni se envía.
@@ -40,7 +47,7 @@ limitado a una tienda. La matriz editable de roles es de MSF-125 y no se adminis
    membresías (Administrador) de la organización activa. **Reemplazo atómico** de las filas de
    `public.usuarios_empresas` del usuario (`[{"empresa_id": uuid, "rol_id": text}]`); si algo falla no
    cambia nada. Errores: `42501` sin permiso o empresa de otra organización; `22023` formato, rol
-   (`administrador`/`miembro` no valen por empresa), empresa repetida o destino Administrador; `P0002`
+   (`administrador`/`miembro` no valen por empresa), empresa repetida o destino Administrador; `PT404` (antes `P0002`)
    usuario fuera de la organización. Si el usuario no tiene empresa activa válida, la primera (por
    nombre) queda como activa. Quitar todas devuelve al usuario a su rol de organización. Registra
    `usuario.empresas_asignadas` (`docs/actividad.md`).
@@ -69,3 +76,5 @@ Todas: `revoke … from public, anon` + `grant … to authenticated` (los helper
 Sin tablas nuevas (Principio VII): `usuarios_empresas` y `usuario_empresa_activa` siguen en `public`,
 `dominio.empresas` solo se lee; la migración `20261016160100_asignar_empresas_usuario.sql` (renombrada desde `20261016160000` al integrar la épica de clientes) agrega la
 columna `invitaciones_organizacion.asignaciones` (aditiva). Reversión documentada en el encabezado de la migración.
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](errores-negocio-postgrest.md).

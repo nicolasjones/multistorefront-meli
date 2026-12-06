@@ -29,6 +29,7 @@ import {
   ETIQUETAS_NIVEL,
   ETIQUETAS_ROL,
   ROLES_MATRIZ,
+  ROLES_MATRIZ_FIJOS,
   SECCIONES_MATRIZ,
   guardarMatrizPermisos,
   restablecerMatrizPermisos,
@@ -298,9 +299,9 @@ export function RolesPermisos() {
               {ROLES_MATRIZ.map((rol) => (
                 <Paper key={rol} variant="outlined" sx={{ p: 1.5, minWidth: 180, flex: '1 1 180px' }}>
                   <Typography variant="t3" component="h2">{ETIQUETAS_ROL[rol]}</Typography>
-                  <Typography variant="xs">{descripciones[rol] ?? ''}</Typography>
+                  <Typography variant="xs" component="p">{descripciones[rol] ?? ''}</Typography>
                   {puedeEscribir && (
-                    <Typography variant="xs">{cantidades[rol] ?? 0} {(cantidades[rol] ?? 0) === 1 ? 'usuario' : 'usuarios'}</Typography>
+                    <Typography variant="xs" component="p">{cantidades[rol] ?? 0} {(cantidades[rol] ?? 0) === 1 ? 'usuario' : 'usuarios'}</Typography>
                   )}
                 </Paper>
               ))}
@@ -309,7 +310,7 @@ export function RolesPermisos() {
 
           <Box component="section" aria-label="Permisos por sección">
             <Typography variant="t3" component="h2" sx={{ mb: 1 }}>Acceso por sección</Typography>
-            <TableContainer component={Paper} variant="outlined">
+            <TableContainer tabIndex={0} role="region" aria-label="Matriz de permisos por sección (se desplaza)" component={Paper} variant="outlined">
               <Table size="small" aria-label="Matriz de permisos por sección">
                 <TableHead>
                   <TableRow>
@@ -323,7 +324,7 @@ export function RolesPermisos() {
                       <TableCell component="th" scope="row">{seccion.etiqueta}</TableCell>
                       {ROLES_MATRIZ.map((rol) => {
                         const nivel = borradorNiveles[claveNivel(rol, seccion.clave)] ?? 'ninguno'
-                        const bloqueado = rol === 'administrador'
+                        const bloqueado = ROLES_MATRIZ_FIJOS.includes(rol)
                         return (
                           <TableCell key={rol} align="center">
                             <Chip
@@ -361,7 +362,7 @@ export function RolesPermisos() {
                 <ToggleButton key={accion.clave} value={accion.clave}>{accion.etiqueta}</ToggleButton>
               ))}
             </ToggleButtonGroup>
-            <TableContainer component={Paper} variant="outlined">
+            <TableContainer tabIndex={0} role="region" aria-label="Matriz de permisos por acción (se desplaza)" component={Paper} variant="outlined">
               <Table size="small" aria-label="Matriz de permisos por acción">
                 <TableHead>
                   <TableRow>
@@ -370,12 +371,16 @@ export function RolesPermisos() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {SECCIONES_MATRIZ.map((seccion) => (
+                  {SECCIONES_MATRIZ.filter((seccion) => {
+                    // Una acción propia de una sección (ver comisiones) no se ofrece en las demás.
+                    const alcance = ACCIONES_MATRIZ.find((a) => a.clave === accionActiva)?.secciones
+                    return !alcance || alcance.includes(seccion.clave)
+                  }).map((seccion) => (
                     <TableRow key={seccion.clave}>
                       <TableCell component="th" scope="row">{seccion.etiqueta}</TableCell>
                       {ROLES_MATRIZ.map((rol) => {
                         // private.puede_accion ignora la acción si el nivel no alcanza:
-                        // eliminar exige Edición; exportar y ver costos, al menos Solo lectura.
+                        // eliminar exige Edición; exportar, ver costos y ver comisiones, al menos Solo lectura.
                         const nivel = borradorNiveles[claveNivel(rol, seccion.clave)] ?? 'ninguno'
                         const sinNivel = accionActiva === 'eliminar' ? nivel !== 'edicion' : nivel === 'ninguno'
                         const etiquetaAccion = ACCIONES_MATRIZ.find((a) => a.clave === accionActiva)?.etiqueta
@@ -384,7 +389,7 @@ export function RolesPermisos() {
                             <Checkbox
                               size="small"
                               checked={rol === 'administrador' || Boolean(borradorAcciones[claveAccion(rol, seccion.clave, accionActiva)])}
-                              disabled={rol === 'administrador' || !editable || sinNivel}
+                              disabled={ROLES_MATRIZ_FIJOS.includes(rol) || !editable || sinNivel}
                               onChange={() => alternarAccion(rol, seccion.clave)}
                               inputProps={{ 'aria-label': `${etiquetaAccion} en ${seccion.etiqueta}, ${ETIQUETAS_ROL[rol]}${sinNivel ? ' (el nivel de la sección no lo permite)' : ''}` }}
                             />

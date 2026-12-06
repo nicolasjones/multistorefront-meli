@@ -1,6 +1,18 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/lib/analiticaTienda.ts
+  - apps/web/src/lib/tiendaAnalitica.ts
+  - apps/web/src/lib/tiendaPaginas.ts
+  - apps/web/src/lib/consentimientoCookies.ts
+  - apps/web/src/lib/enlaceProducto.ts
+  - apps/web/src/hooks/usePaginaTienda.ts
+  - apps/web/src/hooks/useEnlacesPaginas.ts
+  - apps/web/src/pages/empresas/tienda/pestanas/analitica.tsx
+  - apps/web/src/pages/empresas/tienda/pestanas/paginas.tsx
+  - apps/web/src/pages/tienda-publica/layout/MedicionTienda.tsx
+  - apps/web/src/pages/tienda-publica/layout/PieInformacion.tsx
+  - apps/web/src/pages/tienda-publica/ficha/BotonCompartir.tsx
 ---
 
 # Páginas propias, medición de visitas y botón Compartir
@@ -96,3 +108,5 @@ El enlace es la dirección de la ficha en la tienda que se está viendo, sin dat
 | **No pudimos eliminar la página. Intentá de nuevo.** | Probá otra vez; si sigue, avisá al soporte. |
 
 <!-- TODO (dueño: documentación de producto): capturas de las pestañas Páginas y Analítica, de la columna Información y del botón Compartir en docs/producto/img/tienda-contenido-y-analitica/. No se pudieron generar con `pnpm docs:capturas` porque el código de la épica todavía no está en `main`; ver la página técnica. -->
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

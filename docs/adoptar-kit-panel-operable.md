@@ -1,7 +1,14 @@
 ---
 owner: plataforma
 sources:
-  - specs
+  - specs/018-kit-panel-operable
+  - supabase/migrations/20260922120000_contexto_panel_operativo.sql
+  - supabase/tests/database/panel_operativo.test.sql
+  - apps/web/src/components/navegacion/destinosPanel.ts
+  - apps/web/src/context/ContextoPanel.tsx
+  - apps/web/src/hooks/useContextoPanel.ts
+  - apps/web/src/components/identidad/IdentidadVisible.tsx
+revisada: 2026-11-29
 ---
 
 # Adoptar el kit de panel operable en un producto derivado
@@ -73,6 +80,10 @@ En el fork, relevar antes de mergear `git merge upstream/main`:
   `miembros`, `ia`); **no sirve para ningún fork real** — cada producto
   escribe el suyo con sus propios recursos y etiquetas de negocio, es
   trabajo de autoría, no de merge.
+  En este repositorio el array ya es el de un producto (secciones `inicio`,
+  `catalogo`, `stock`, `ventas`, `service`, `contactos`, `canales`,
+  `analisis`, `reportes`, `administracion` y `plataforma`), no el mínimo del
+  template.
 - **`apps/web/src/components/SiderConSeccionesSuperadmin.tsx`** (si el
   fork todavía lo tiene): retirarlo una vez que `App.tsx` ya no lo
   importe. No lo borra el merge solo.
@@ -94,3 +105,5 @@ resolvió cada conflicto real.)_
 - ¿Ya tenía un Principio de constitución equivalente? Texto y versión: —
 - ¿Ya tenía una función equivalente a `contexto_panel_actual()`? Nombre y decisión: —
 - Estado de `actorEjecucion.ts`/`resolver_actores_ejecucion` en este fork: —
+
+> Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](tecnico/ventas-cierre-caja.md).

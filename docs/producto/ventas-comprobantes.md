@@ -1,9 +1,14 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/ventas/comprobantes.tsx
+  - apps/web/src/pages/ventas/comprobante.tsx
+  - apps/web/src/pages/ventas/presupuestos.tsx
 ---
 
 # Crear un presupuesto o una factura
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../ventas-comprobantes.md).
 
 ## Para qué sirve
 
@@ -152,12 +157,14 @@ Al confirmar, la factura pasa a **Pendiente** y entra al circuito de cobro y de 
 
 En **Ventas → Presupuestos** ves todos los presupuestos con **Comprobante**, **Tienda**, **Fecha**, **Cliente**, **Operador**, **Válido hasta**, **Estado** y **Total**. Podés buscar por cliente o número y filtrar por estado.
 
+**Presupuestos pedidos desde la tienda.** Cuando un cliente con cuenta pide un presupuesto desde la tienda, aparece acá como cualquier otro: **Pendiente**, con la columna **Operador** en **Tienda online (cliente)** (no tiene operador). Al abrirlo ves el rótulo **Creado desde la tienda por el cliente**, el campo **Operador** con ese mismo texto y, si el cliente la escribió, la **Nota del cliente**. Lo podés modificar, aceptar o copiar con los flujos de siempre; la tienda no lo toca después de crearlo. Un presupuesto nunca se anula (ni este ni los demás): queda pendiente hasta que lo aceptás o lo convertís, y mientras el cliente tenga 10 abiertos no puede pedir otro.
+
 | Estado | Qué significa |
 |---|---|
 | **Pendiente** | Todavía no lo aceptó el cliente. |
 | **Aceptado** | El cliente lo aceptó. No reserva ni descuenta stock. |
 | **Vencido** | Estaba pendiente y pasó la fecha de «Válido hasta». Se marca solo. |
-| **Convertido en factura** | Existe como filtro de la lista, pero por ahora ningún botón convierte un presupuesto en factura. |
+| **Convertido en factura** | Ya se facturó: con **Facturar** se creó la factura y el presupuesto quedó vinculado a ella. Ya no se modifica ni se factura de nuevo; sí se puede copiar. |
 
 En cada fila tenés estos botones (según tu rol y el estado):
 
@@ -168,14 +175,14 @@ En cada fila tenés estos botones (según tu rol y el estado):
 
 ![Lista de presupuestos con el botón Copiar de la primera fila señalado](img/ventas-comprobantes/10-presupuesto-copiar.png)
 
-*Cada fila trae sus botones: Imprimir, Enviar por correo, Aceptar, Copiar y Modificar. «Copiar» hace un presupuesto nuevo a partir de este.*
+*Cada fila trae sus botones: Imprimir, Enviar por correo, Aceptar, Facturar, Copiar y Modificar. «Copiar» hace un presupuesto nuevo a partir de este.*
 
-Por ahora no hay un botón que convierta un presupuesto en factura. Para cobrar, cargá una factura nueva con los mismos productos (podés usar **Copiar** para tener los datos a mano).
+**Facturar**: en un presupuesto **Aceptado** y que no esté vencido, el botón **Facturar** (en la fila o dentro del presupuesto) crea la factura en **Borrador** con el mismo cliente, tienda y líneas, **al precio del presupuesto aceptado** (aunque la lista de precios haya cambiado después). El presupuesto pasa a **Convertido en factura** y se abre la factura, que confirmás como cualquier otra (ahí se controla el stock). Si hacés doble clic o reintentás, se abre la misma factura: un presupuesto se factura una sola vez. En la factura ves «Esta factura nació del presupuesto N» con el enlace, y en el presupuesto convertido ves la factura y un botón **Ver factura**. Si el presupuesto está pendiente, vencido, o un producto ya no está activo, el aviso te dice qué hacer. Para facturar con precios nuevos, **Copiá** el presupuesto.
 
 ### Presupuestos pedidos desde la tienda
 
 Hay una función nueva, todavía **apagada** en tu ambiente, por la que un cliente con cuenta en la tienda pide
-un presupuesto desde la propia tienda (ver [Pedidos y presupuesto desde la tienda](tienda-compra-y-cuentas.md)).
+un presupuesto desde la propia tienda (ver [Pedidos y presupuesto desde la tienda](../tienda-compra-y-cuentas.md)).
 Cuando llegue uno:
 
 - aparece en **Ventas → Presupuestos** con estado **Pendiente** y con la columna **Operador** que dice

@@ -1,6 +1,13 @@
 ---
 owner: producto
-sources: []
+sources:
+  - workers/importar-productos/src
+  - apps/web/src/pages/productos/carga.tsx
+  - apps/web/src/components/productos/FiltrosListado.tsx
+  - apps/web/src/components/productos/DialogoExportarProductos.tsx
+  - apps/web/src/lib/importacion-productos.ts
+  - apps/web/src/lib/exportarProductos.ts
+  - apps/web/src/hooks/useCompatibles.ts
 ---
 
 # Productos: filtrar por compatible, importar y exportar planillas
@@ -206,3 +213,5 @@ Qué tener en cuenta:
 
 !!! note "Capturas pendientes"
     Esta página todavía no trae capturas de pantalla de la carga masiva, del diálogo de exportar ni del filtro «Compatible con». Se agregan con el comando de capturas del repositorio cuando se pueda levantar la aplicación con datos de ejemplo.
+
+Al exportar «Lo filtrado», el filtro «Stock bajo» del listado de productos también se aplica al archivo.

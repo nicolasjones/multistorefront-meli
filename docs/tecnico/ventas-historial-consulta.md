@@ -1,11 +1,27 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
   - workers/historial-importador
-  - infra/kestra
+  - infra/kestra/flows/historial-importador.yml
+  - workers/egress-allowlists.json
+  - apps/web/src/lib/historial.ts
+  - apps/web/src/lib/formatoHistorial.ts
+  - apps/web/src/pages/historial/list.tsx
+  - apps/web/src/pages/historial/importar.tsx
+  - apps/web/src/pages/historial/CotizacionesTab.tsx
+  - apps/web/src/hooks/useHistorialVentasCobros.ts
+  - apps/web/src/hooks/useHistorialCotizaciones.ts
+  - specs/20261020-100000-ventas-historial-de-consulta
+  - supabase/migrations/20261020100001_historial_tablas.sql
+  - supabase/migrations/20261020100010_historial_bucket.sql
+  - supabase/migrations/20261020100020_historial_solicitar_importacion.sql
+  - supabase/migrations/20261020100030_historial_ultimo_numero.sql
+  - supabase/migrations/20261020100040_historial_funciones_worker.sql
+  - supabase/migrations/20261020100050_historial_reclamo_despachos.sql
+  - supabase/migrations/20261020100100_modelos_equipo.sql
+  - supabase/migrations/20261020100500_estados_reparacion_rpc.sql
+  - supabase/migrations/20261020110000_historial_listar_ventas_cobros.sql
+  - supabase/migrations/20261022110201_historial_listar_cotizaciones.sql
 ---
 
 # Ventas · historial de consulta (técnico, MSF-275)
@@ -30,6 +46,7 @@ de cotizaciones históricas del dólar (**F-VTA-39**, MSF-322). La vista de prod
   ser una pantalla transitoria de migración): se llega desde el botón **Ver ejecuciones** de la pantalla de
   ejecuciones. La pantalla además exige `private.puede_escribir()`: sin ese permiso muestra «Solo un
   administrador con una organización activa puede importar el historial».
+  La pantalla ofrece **«Descargar plantilla CSV»** del tipo elegido: un CSV con solo los encabezados que reconoce el importador (`ENCABEZADOS_PLANTILLA_HISTORIAL` en `lib/historial.ts`, que un test compara con `CAMPOS` de `workers/historial-importador/src/campos.ts`). Las cotizaciones se muestran con el formato de `lib/cotizacion.ts` y los importes con `formatearImporte`.
 - Archivos: `apps/web/src/pages/historial/list.tsx` (pestañas Ventas/Cobros y estructura),
   `apps/web/src/pages/historial/CotizacionesTab.tsx` (pestaña de cotizaciones),
   `apps/web/src/pages/historial/importar.tsx` (importación),
@@ -106,7 +123,7 @@ Claves naturales (idempotencia al reimportar, `on conflict do nothing`):
 `(organizacion_id, empresa_id, numero)` en comprobantes; `(organizacion_id, empresa_id, fecha desc, id)` y
 `(organizacion_id, empresa_id, comprobante_numero)` en cobros.
 
-El modelo completo y el DER están en [Datos y DER](datos.md#historial-de-ventas-importado-msf-275).
+El modelo completo y el DER están en [Datos y DER](datos.md).
 
 ## RLS, permisos y bucket
 
@@ -169,14 +186,14 @@ El detalle completo de la importación queda en `/ejecuciones/<id>`.
   `src/validar.ts` (validación todo-o-nada), `src/infra.ts` (puertos: Supabase y Postgres). Entrada:
   `ORGANIZACION_ID`, `EJECUCION_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `PG*` del servidor. **Códigos
   de salida**: `0` éxito, `78` no reintentable (validación, ejecución cerrada, configuración), `1` falla técnica
-  (la reintenta el flow).
+  (la reintenta el flow). El pool de Postgres del worker tiene topes configurables por entorno (`WORKER_PG_STATEMENT_TIMEOUT_MS`, `WORKER_PG_CONNECT_TIMEOUT_MS`, `WORKER_PG_IDLE_TIMEOUT_MS`; ver `workers/CONTRATO.md`).
 - **Flow** `infra/kestra/flows/historial-importador.yml` (namespace `producto.ventas`): un `Schedule` cada dos
   minutos reclama la outbox con `private.reclamar_despachos_capacidad('importar-historial-', 5, 3600)`, resuelve
   el servidor de la organización con `private.datos_despacho_conexion` y lanza el worker por SSH con Docker
   (`--read-only`, `--cap-drop=ALL`, red de egress `worker-egress-historial-ventas`, CPU/memoria acotados). La orden
   se resuelve con `private.resolver_despacho_ejecucion` (`confirmar`, `liberar` o `agotar`). Un código `78` se
   agota en el primer intento: reintentar repetiría la validación sobre una planilla que no va a cambiar. Una
-  falla técnica libera la orden y se reintenta hasta 3 reclamos.
+  falla técnica libera la orden y se reintenta hasta 3 reclamos. El flow corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`), no reproduce las corridas perdidas tras una caída de Kestra (`recoverMissedSchedules: NONE`), pone `timeout` a sus consultas, lanza el contenedor con `--init` y `--pids-limit` y, si falla, avisa al soporte con el subflow `aviso-fallo-flujo`.
 
 ### Flujo de una importación
 
@@ -245,11 +262,12 @@ es ficticia y solo habilita la conexión.
 3. En el host de despacho, `worker.env` debe definir, además de `PGHOST`, `PGPORT`, `PGDATABASE`, `PGUSER` y
    `PGPASSWORD`: `SUPABASE_URL`; `SUPABASE_SERVICE_ROLE_KEY` (solo en el servidor, nunca en el navegador); y
    `WORKER_NETWORK=worker-egress-historial-ventas`. La red debe permitir la salida hacia Supabase. El flow
-   rechaza cualquier otra red con «Red de egress no autorizada». `workers/egress-allowlists.json` no declara este
-   worker: la red se crea a mano en el host (paso manual, igual que el resto de los workers hoy, cuyo `workers`
-   está vacío).
+   rechaza cualquier otra red con «Red de egress no autorizada». `workers/egress-allowlists.json` declara esa red
+   (`historial-ventas`, `solo_supabase: true`, compartida con `exportar-comprobantes` y `exportar-organizacion`) y un gate de CI la
+   contrasta con el flow; la red Docker se crea en el host de despacho (paso manual).
 4. Publicar la imagen del worker con el workflow de imágenes y fijar `HISTORIAL_IMPORTADOR_IMAGEN` (en local,
-   `local/worker-historial-importador:latest`) en `infra/kestra/.env`.
+   `local/worker-historial-importador:latest`) en `infra/kestra/.env`. Fuera de local tiene que ser una referencia inmutable (digest
+   `@sha256:…` o tag de commit de 40 hex): el flow aborta (código 64) con un tag mutable.
 5. Desplegar el flow `producto.ventas/historial-importador`. El `Schedule` reclama la outbox cada dos minutos; no
    hay webhook ni URL de despacho en la base.
 
@@ -315,7 +333,7 @@ Revisión manual de lo entregado en F-VTA-37/38/39, con las lentes `authz-securi
   `importar.test.ts`).
 - `pnpm infra:config` valida el Compose de Kestra, no la sintaxis del flow.
 - **No hay E2E de esta épica**: los rótulos `[MSF-275:T0xx]` previstos están en
-  [Ventas · historial de consulta (producto)](../producto/ventas-historial-consulta.md#cómo-automatizarlo).
+  [Ventas · historial de consulta (producto)](../producto/ventas-historial-consulta.md).
 
 ## Reversión
 
@@ -353,7 +371,7 @@ tablas.
 
 - **[Ventas · historial de consulta (producto)](../producto/ventas-historial-consulta.md)** — qué resuelve, para
   quién y cómo se prueba a mano.
-- **[Datos y DER](datos.md#historial-de-ventas-importado-msf-275)** — el modelo y el ERD.
-- **[API y RPC](api.md#historial-de-ventas-msf-275)** — el contrato de las funciones.
-- **[Flujos](flujos.md#importación-del-historial-msf-275)** — el flujo de datos y los estados de la ejecución.
+- **[Datos y DER](datos.md)** — el modelo y el ERD.
+- **[API y RPC](api.md)** — el contrato de las funciones.
+- **[Flujos](flujos.md#importacion-del-historial-msf-275)** — el flujo de datos y los estados de la ejecución.
 - **[Dólar y recálculo](dolar-y-recalculo.md)** — la cotización **vigente** (no es el historial).

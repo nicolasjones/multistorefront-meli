@@ -1,6 +1,18 @@
 ---
 owner: producto
-sources: []
+sources:
+  - supabase/functions/invitar-cliente
+  - supabase/functions/recuperar-clave-cliente
+  - apps/web/src/lib/cuentasCliente.ts
+  - apps/web/src/lib/tiendaCuenta.ts
+  - apps/web/src/lib/tiendaPreciosCliente.ts
+  - apps/web/src/pages/clientes/create.tsx
+  - apps/web/src/pages/clientes/edit.tsx
+  - apps/web/src/hooks/useSesionCliente.ts
+  - apps/web/src/hooks/usePreciosCliente.ts
+  - apps/web/src/pages/tienda-publica/rutas/ingresar.tsx
+  - apps/web/src/pages/tienda-publica/rutas/definir-contrasena.tsx
+  - apps/web/src/pages/tienda-publica/rutas/recuperar-contrasena.tsx
 ---
 
 # La cuenta web de un cliente
@@ -106,10 +118,6 @@ En la ficha también ves el **Correo de acceso** y el **Último ingreso** del cl
 
 Quien no tiene cuenta, o la tiene suspendida, sigue viendo los precios públicos de la tienda. La tienda no cobra ni tiene carrito: la cuenta sirve para ver los precios que le corresponden.
 
-Cuando la función de pedidos esté habilitada (hoy está **apagada**), el cliente que tiene cuenta activa además
-ve **Mi cuenta** en el encabezado de la tienda: ahí están sus compras y presupuestos de esa tienda y sus
-productos guardados como favoritos. Ver [Pedidos y presupuesto desde la tienda](tienda-compra-y-cuentas.md).
-
 ## Casos comunes
 
 - **Un cliente dice que no puede ingresar.** Revisá en su ficha que esté **Habilitado en la tienda**, que la cuenta esté **Activa** (no **Suspendida**) y que el correo de acceso sea el que usa. Si dudás, usá **Restablecer clave**.
@@ -127,6 +135,10 @@ productos guardados como favoritos. Ver [Pedidos y presupuesto desde la tienda](
 | **No pudimos completar la operación.** | Probá de nuevo. Si el correo ya está en uso por un usuario del sistema, la invitación no se puede enviar: usá otro correo. |
 | **Cliente creado · no se pudo crear la cuenta web en N tiendas** | El cliente quedó guardado pero falló la cuenta. Abrí su ficha y usá **Crear cuenta web** en esa tienda. |
 
-Por ahora, el cliente no puede cambiar su correo desde la tienda. Con la función de pedidos habilitada puede
-ver su historial de compras y presupuestos de esa tienda y guardar favoritos, pero **no** puede comprar ni
-pagar: el pedido y el presupuesto se coordinan con vos por fuera del sistema.
+Por ahora, el cliente no puede ver su historial de compras ni cambiar su correo desde la tienda.
+
+Si una cuenta hace demasiadas consultas seguidas a la tienda (más de 240 por minuto), la tienda le muestra el precio público o pide reintentar unos segundos después. Una sesión ya iniciada no se cierra; si pasa justo al ingresar, tenés que volver a ingresar.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
+
+> Nota: los rechazos de negocio de esta pantalla (por ejemplo, algo que ya no existe o que está en otro estado) se muestran como avisos claros y no cambian lo que ve la persona.

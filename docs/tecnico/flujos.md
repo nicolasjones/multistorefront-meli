@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - specs
+revisada: 2026-11-29
 ---
 
 # Flujos
@@ -48,7 +49,7 @@ flowchart TD
   L -- "Sí" --> M["Imprimir remito (sin costos internos)"]
 ```
 
-La compuerta de ítems rechaza reparaciones anuladas, entregadas o con estado que cierra (`55000`); el remito
+La compuerta de ítems rechaza reparaciones anuladas, entregadas o con estado que cierra (rechazo por estado; código en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)); el remito
 solo está disponible para reparaciones entregadas y no anuladas. Detalle:
 [Service técnico: listado, ítems e impresión](service-listado-items-impresion.md).
 
@@ -204,7 +205,7 @@ stateDiagram-v2
 ## Consultas (MSF-122)
 
 Alta pública → consulta `nueva` + aviso encolado → barrido de Kestra → correo → bandeja → atención manual.
-Los tres estados son fijos y las transiciones son manuales; asignar o anotar no cambia el estado.
+Los tres estados de base son fijos y el Administrador puede sumar otros (una consulta puede quedar en cualquier estado activo de su organización, MSF-595); las transiciones son manuales; asignar o anotar no cambia el estado.
 
 ```mermaid
 stateDiagram-v2
@@ -231,7 +232,7 @@ flowchart LR
 Desde MSF-189 el aviso respeta la preferencia de cada persona, la agrupación de 15 minutos y el acceso a la
 empresa de la consulta. `dominio.consultas_avisos` y el flow `avisos-consultas` quedan solo para drenar lo
 que ya estaba encolado por el camino anterior. La lista `dominio.estados_consulta` se administra, pero la
-bandeja todavía usa los tres estados fijos: conectarlos es seguimiento.
+bandeja y el detalle usan esa lista (MSF-595): `consultas.estado` guarda la clave del estado.
 
 Detalle: [Consultas: modelo, RPC y aviso](consultas.md) y [Avisos y listas](avisos-y-listas.md). Dueños:
 FR-002 (alta), FR-003 (edición y actividad), FR-005…FR-008 (bandeja y empresa activa), FR-011…FR-013 (cola,
@@ -599,7 +600,8 @@ stateDiagram-v2
   reabierta --> cerrada: cerrar_caja de nuevo (rehace el resumen)
   note right of cerrada
     Toda escritura sobre los cobros de ese día se rechaza
-    con 55000: el disparador cobros_comprobante_caja_cerrada.
+    con 55000: el disparador cobros_comprobante_caja_cerrada
+    (disparador de la épica MSF-193; todavía no está en el árbol principal).
   end note
 ```
 
@@ -806,7 +808,7 @@ sequenceDiagram
 
 ## Acceso y sesión (MSF-119)
 
-Ingreso → `bloqueo_acceso_hasta` → Auth (hook `verificar_intento_acceso` cuenta fallos) → consulta de `estado` (suspendido: rechazo y cierre) → sesión (`localStorage` con «Mantener», `sessionStorage` sin ella) → vence a 12 h de inactividad o por `timebox` de 30 días. Recuperación: aviso neutro → enlace de 1 h y un solo uso → definir contraseña. Dueño: spec `20261012-140000-acceso-y-organizacion`; tests: Vitest, pgTAP (`estado_usuario`, `bloqueo_servidor`, `rls_en_toda_tabla`, `aislamiento_organizaciones`, `cortar_sesiones_suspendido`) y `scripts/e2e-acceso.e2e.mjs`.
+Ingreso → `bloqueo_acceso_cliente` → Auth (hook `verificar_intento_acceso` cuenta fallos) → consulta de `estado` (suspendido: rechazo y cierre) → sesión (`localStorage` con «Mantener», `sessionStorage` sin ella) → vence a 12 h de inactividad o por `timebox` de 30 días. Recuperación: aviso neutro → enlace de 1 h y un solo uso → definir contraseña. Dueño: spec `20261012-140000-acceso-y-organizacion`; tests: Vitest, pgTAP (`estado_usuario`, `bloqueo_servidor`, `rls_en_toda_tabla`, `aislamiento_organizaciones`, `cortar_sesiones_suspendido`) y `scripts/e2e-acceso.e2e.mjs`.
 
 ```mermaid
 stateDiagram-v2
@@ -1038,6 +1040,43 @@ stateDiagram-v2
     correo y teléfono de la ficha.
   end note
 ```
+
+## Newsletter de la tienda (MSF-468)
+
+Dos flujos distintos sobre el **mismo motor de envío** (el del correo masivo a clientes): el de
+**confirmaciones** (una suscripción por tienda) y el de **envíos** (una campaña del newsletter). El
+cupo diario por organización, el reclamo con vencimiento y la baja por hash son los del correo masivo: el
+newsletter no tiene un segundo motor ni un segundo proveedor.
+
+```mermaid
+sequenceDiagram
+  autonumber
+  participant V as Visitante
+  participant DB as Supabase
+  participant K as Kestra (newsletter-confirmaciones)
+  participant S as SMTP
+  participant A as Administrador
+  V->>DB: suscribirse_newsletter (correo, consentimiento, clave, trampa)
+  DB-->>V: ok (idéntico exista o no la dirección)
+  DB->>DB: límite 5/h por visitante + 3 por dirección + 200 por tienda y hora
+  K->>DB: reclamar_confirmaciones_newsletter(lote, 900)
+  DB-->>K: token nuevo (solo su SHA-256), vence en 48 h
+  K->>S: correo de confirmación con el enlace
+  V->>DB: confirmar_newsletter(host, token)
+  DB-->>V: confirmado
+  A->>DB: enviar_newsletter(id, version, clave)
+  DB->>DB: foto del contenido + confirmados de la tienda
+  DB->>DB: campaña tipo newsletter (cupo diario compartido)
+  K->>DB: reclamar_lote_correo_masivo
+  DB-->>K: cuerpo_html, remitente, tienda, token de baja
+  K->>S: correo con el pie y el enlace de baja
+  V->>DB: dar de baja (un clic) → baja, conserva el correo
+```
+
+Los envíos salen **al menos una vez**: si Kestra se corta entre enviar y cerrar, el reclamo vence y el
+correo puede salir de nuevo. La función está **apagada por defecto** (bandera `newsletter` + interruptor
+por tienda): apagada, no sale ningún correo. Detalle de tablas, RPC, flags y pruebas:
+[Newsletter de la tienda](newsletter.md). Dueños: RF-NL-1…RF-NL-27 (MSF-468).
 
 ## Convención
 

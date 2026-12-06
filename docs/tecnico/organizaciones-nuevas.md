@@ -21,11 +21,12 @@ pgTAP).
 | Pieza | Rol | Archivo |
 |---|---|---|
 | Listado `/organizaciones` | Lista las organizaciones y permite «Ingresar» como superadmin | `apps/web/src/pages/organizaciones/list.tsx` |
+| «Ingresar» pide el motivo | Antes de entrar abre `DialogoMotivoSoporte` y envía `p_motivo` (F-OPS-04, FR-014/FR-018): sin motivo no se entra. Con `?acceso=vencido` muestra el aviso «El acceso de soporte venció…» | `list.tsx:12`, `list.tsx:33`, `list.tsx:108` |
 | Alta `/organizaciones/create` | Formulario nombre + correo del fundador; invoca la Edge Function | `apps/web/src/pages/organizaciones/create.tsx` |
 | Gate de UI | Oculta las pantallas a quien no es superadmin (la seguridad real está en la función/RPC) | `apps/web/src/hooks/useIsSuperadmin.ts` |
 | Edge Function `crear-organizacion` | Única vía de alta; usa la service-role key del lado servidor | `supabase/functions/crear-organizacion/index.ts` |
 | Lógica de la función | Validaciones, alta, invitación, membresía y reversión | `supabase/functions/crear-organizacion/handler.ts` |
-| Rutas y recurso | Registra `organizaciones` como recurso y las rutas de listado/alta | `apps/web/src/App.tsx:183` |
+| Rutas y recurso | Registra `organizaciones` como recurso y las rutas de listado/alta | `apps/web/src/App.tsx:187` |
 
 El listado usa `public.entrar_a_organizacion(org_id)` para que un superadmin entre a una
 organización y navega a `/clientes` (`list.tsx`). Esa RPC es del template
@@ -59,8 +60,11 @@ organización y navega a `/clientes` (`list.tsx`). Esa RPC es del template
    (`inviteUserByEmail`) la invitación del fundador.
 4. Con el usuario invitado, inserta la membresía en `usuarios_organizacion` con
    `rol_id = 'administrador'`.
-5. Si la invitación o la membresía fallan, **borra la organización recién creada** y responde el
-   motivo; no queda una organización huérfana.
+5. Si la invitación o la membresía fallan, **borra la organización recién creada** y responde un texto
+   genérico (el detalle de la base o de Auth va solo al log de la función, nunca en la respuesta; un cuerpo
+   que no es texto es un 400, no un 500). Si falla la membresía, además **borra al usuario invitado** (ya se creó y el
+   correo salió) para que un reintento con el mismo correo no dé 422. Si la reversión misma falla, lo deja en el log: no
+   es silenciosa. No queda una organización huérfana.
 
 ```mermaid
 sequenceDiagram
@@ -133,3 +137,5 @@ clave de `usuarios_organizacion`, autoservicio, facturación propia y pantallas 
 de la organización nueva las crea su administrador con la pantalla de Empresas existente.
 
 Ver también: [Alta de nuevas organizaciones (producto)](../alta-de-organizaciones.md).
+
+> Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).

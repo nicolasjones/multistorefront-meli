@@ -3,6 +3,7 @@
 // Corre con `node --test` (`pnpm test:edge:solicitar-acceso`); el handler no importa nada de Deno.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { ERROR_BASE_HOSTIL, capturarLog, errorHostil } from '../_shared/capturar-log.ts'
 import { manejar, type Deps, type ResultadoRpc } from './handler.ts'
 
 type Opciones = {
@@ -52,7 +53,7 @@ describe('solicitar-acceso', () => {
     const res = await pedir(deps)
 
     assert.equal(res.status, 200)
-    assert.deepEqual(await res.json(), { resultado: 'solicitud_enviada', nuevo: true })
+    assert.deepEqual(await res.json(), { resultado: 'solicitud_enviada', nuevo: true, enviado: true })
     assert.deepEqual(estado.rpc, [['solicitar_acceso', { p_seccion: 'rentabilidad' }]])
     assert.equal(estado.enviados.length, 1)
     assert.deepEqual(estado.enviados[0].para, ['admin1@example.com', 'admin2@example.com'])
@@ -65,17 +66,19 @@ describe('solicitar-acceso', () => {
     const res = await pedir(deps)
 
     assert.equal(res.status, 200)
-    assert.deepEqual(await res.json(), { resultado: 'solicitud_enviada', nuevo: false })
+    assert.deepEqual(await res.json(), { resultado: 'solicitud_enviada', nuevo: false, enviado: false })
     assert.equal(estado.enviados.length, 0)
     assert.equal(estado.reclamos, 0)
   })
 
-  it('doble clic concurrente: quien pierde el reclamo no envía', async () => {
+  it('doble clic concurrente: quien pierde el reclamo no envía y lo dice', async () => {
     const { deps, estado } = montar({ reclamoPerdido: true })
     const res = await pedir(deps)
 
     assert.equal(res.status, 200)
     assert.equal(estado.enviados.length, 0)
+    // `enviado: false` es lo que le permite al guion de verificación no atribuirse un envío ajeno (MSF-532).
+    assert.deepEqual(await res.json(), { resultado: 'solicitud_enviada', nuevo: true, enviado: false })
   })
 
   it('si falla el envío, el pedido queda, responde error reintentable y libera el envío', async () => {
@@ -93,6 +96,9 @@ describe('solicitar-acceso', () => {
 
     assert.equal(res.status, 200)
     assert.equal(estado.enviados.length, 1)
+    // El aviso SALE en esta corrida aunque el pedido del día ya existiera: `enviado` lo distingue de «no se
+    // envió nada» (MSF-532).
+    assert.deepEqual(await res.json(), { resultado: 'solicitud_enviada', nuevo: false, enviado: true })
   })
 
   it('organización sin administrador activo: informa y no pierde el registro', async () => {
@@ -100,7 +106,7 @@ describe('solicitar-acceso', () => {
     const res = await pedir(deps)
 
     assert.equal(res.status, 200)
-    assert.equal((await res.json() as { resultado: string }).resultado, 'sin_administradores')
+    assert.deepEqual(await res.json(), { resultado: 'sin_administradores', nuevo: true, enviado: false })
     assert.equal(estado.enviados.length, 0)
     assert.equal(estado.liberaciones, 1)
   })
@@ -148,5 +154,16 @@ describe('solicitar-acceso', () => {
 
     assert.equal((await pedir(deps, { metodo: 'GET' })).status, 405)
     assert.equal((await pedir(deps, { metodo: 'OPTIONS' })).status, 200)
+  })
+})
+
+describe('logs sin texto crudo (lote 92)', () => {
+  it('un fallo de SMTP o de la liberación deja solo el nombre del error', async () => {
+    const { deps } = montar()
+    deps.enviar = async () => { throw errorHostil() }
+    deps.datos.liberarEnvio = async () => { throw errorHostil() }
+    const { resultado, lineas } = await capturarLog(() => pedir(deps))
+    assert.equal(resultado.status, 502)
+    assert.deepEqual(lineas, ['solicitar-acceso: no se pudo enviar el aviso Error', 'solicitar-acceso: no se pudo liberar el envío sol-1 Error'])
   })
 })

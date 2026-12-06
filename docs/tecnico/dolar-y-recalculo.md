@@ -1,12 +1,36 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - apps/web/e2e/cotizacion-recalculo.e2e.ts
+  - specs/20261023-120000-dolar-y-recalculo
+  - supabase/migrations/20261022110201_historial_listar_cotizaciones.sql
+  - supabase/migrations/20261022121001_precios_conversion_central.sql
+  - supabase/migrations/20261023140000_cotizacion_tablas.sql
+  - supabase/migrations/20261023140100_cotizacion_cargar_estado.sql
+  - supabase/migrations/20261023140200_cotizacion_previsualizar.sql
+  - supabase/migrations/20261023140300_cotizacion_confirmar_recalculo.sql
+  - supabase/migrations/20261023140400_cotizacion_historial.sql
+  - supabase/migrations/20261023140500_cotizacion_aviso.sql
+  - supabase/tests/database/cotizacion_aviso.test.sql
+  - supabase/tests/database/cotizacion_carga.test.sql
+  - supabase/tests/database/cotizacion_historial.test.sql
+  - supabase/tests/database/cotizacion_recalculo.test.sql
+  - apps/web/src/pages/cotizacion/index.tsx
+  - apps/web/src/components/cotizacion/DialogoCargarDolar.tsx
+  - apps/web/src/components/cotizacion/BloqueQueVaACambiar.tsx
+  - apps/web/src/components/cotizacion/AvisoCotizacion.tsx
+  - apps/web/src/components/cotizacion/TablaHistorial.tsx
+  - apps/web/src/components/cotizacion/TarjetaVigente.tsx
+  - apps/web/src/hooks/useCotizacion.ts
+  - apps/web/src/hooks/useCotizacionDelDia.ts
+  - apps/web/src/hooks/useHistorialCargasCotizacion.ts
+  - apps/web/src/hooks/usePrevisualizarCotizacion.ts
+revisada: 2026-11-29
 ---
 
 # Dólar y recálculo: modelo, RPC y operación
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../dolar-y-recalculo.md).
 
 **Épica:** MSF-116 · **Spec:** `specs/20261023-120000-dolar-y-recalculo/` (plan y contrato en la misma
 carpeta) · **Rama:** `epic/MSF-116-precios-y-dolar-dolar-y-recalculo`, merge `872f09a` (PR #304),
@@ -26,7 +50,7 @@ esa fila de forma atómica. El vencimiento de la cotización pendiente (24 h) se
 ## Modelo de datos (Principio VII)
 
 Todo es dato de negocio → esquema `dominio`; las RPC viven en `public` y no almacenan datos. Ver el
-[DER en Datos y DER](datos.md#precios-y-dólar-msf-116).
+[DER en Datos y DER](datos.md#precios-y-dolar-msf-116).
 
 | Objeto | Esquema | Naturaleza y acceso |
 |---|---|---|
@@ -49,9 +73,9 @@ encabezado:
 
 ## RPC (`public`)
 
-Todas hacen `revoke … from public, anon` y `grant execute … to authenticated`. Errores: `42501` sin
-permiso, `23514` valor inválido, `22003` fuera de rango, `P0002` `sin_cotizacion_pendiente` (no hay, venció
-o ya se confirmó), `22023` cursor inválido.
+Todas hacen `revoke … from public, anon` y `grant execute … to authenticated`. Los códigos de error de cada
+función (y su respuesta HTTP) están en [Errores de negocio de las RPC](../errores-negocio-postgrest.md); en particular, «no hay cotización
+pendiente» (no hay, venció o ya se confirmó) usa el código de ese documento.
 
 | RPC | Devuelve | Seguridad y reglas |
 |---|---|---|
@@ -71,6 +95,8 @@ No confundir `listar_cotizaciones` (historial de esta épica) con
 
 > MSF-352: umbral, confirmación, redondeo, aviso y alcance (sistema o empresa) pasan a ser configurables; ver [Configuración del dólar y precio propio](configuracion-dolar-y-precio-propio.md). Lo que sigue describe los valores por defecto.
 
+> Inicio también permite cargar el dólar con un diálogo que muestra el impacto antes de guardar (`previsualizar_impacto_dolar`, solo lectura) y aplica la carga y la confirmación en una sola transacción (`aplicar_cotizacion`); el detalle está en [Inicio: tablero completo](inicio-tablero.md).
+
 - **Umbral fijo de 1 %**, en valor absoluto, medido contra la **cotización vigente** (última confirmada o,
   sin ninguna, `cotizacion_inicial`). Con |variación| ≥ 1 % se recalcula; con menos, **solo se registra**
   en el historial y `cotizacion_aplicada` no se mueve. Sin cotización previa siempre se aplica. La línea
@@ -82,7 +108,7 @@ No confundir `listar_cotizaciones` (historial de esta épica) con
   `cotizacion_aplicada` de la organización en la misma transacción, así que todas las empresas cambian
   juntas. «Precios recalculados» = productos activos en USD × empresas activas (el número del mosaico).
 - **Concurrencia:** `pg_advisory_xact_lock` por organización más `select … for update` de la pendiente.
-  Ante doble clic o dos administradores, una confirmación gana y la otra recibe `P0002`, sin duplicar el
+  Ante doble clic o dos administradores, una confirmación gana y la otra recibe el error «sin cotización pendiente», sin duplicar el
   historial. Cualquier falla revierte historial, cotización aplicada, pendiente y eventos: todo o nada.
 
 ## Permisos

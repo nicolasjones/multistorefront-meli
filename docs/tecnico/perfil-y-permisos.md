@@ -1,12 +1,20 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - apps/web/src/pages/cuenta
-  - apps/web/src/pages/acceso-restringido
-  - apps/web/src/lib
-  - supabase/migrations
-  - supabase/functions
+  - specs/20261016-130000-perfil-y-permisos-avanzados
+  - apps/web/src/pages/cuenta/perfil.tsx
+  - apps/web/src/pages/cuenta/cambiar-contrasena.tsx
+  - apps/web/src/pages/acceso-restringido/AccesoRestringido.tsx
+  - apps/web/src/components/RequiereAccesoSeccion.tsx
+  - apps/web/src/lib/solicitarAcceso.ts
+  - apps/web/src/lib/passwordPolicy.ts
+  - supabase/functions/solicitar-acceso/handler.ts
+  - supabase/functions/solicitar-acceso/index.ts
+  - supabase/functions/_shared/correo.ts
+  - supabase/migrations/20261017100000_solicitudes_acceso.sql
+  - supabase/migrations/20261017100001_rpc_solicitar_acceso.sql
+  - supabase/tests/database/solicitudes_acceso.test.sql
+  - scripts/verificar-salida-correo.mjs
 ---
 
 # Perfil y permisos avanzados (MSF-148)
@@ -133,7 +141,10 @@ dependencias inyectadas). La invoca el panel por
    avisar al administrador. Intentá de nuevo.»; la pantalla muestra el error compartido con «Reintentar» y
    el reintento reutiliza el registro del día.
 
-La respuesta `{ resultado: 'solicitud_enviada', nuevo }` es la que consume el panel. La confirmación en
+La respuesta `{ resultado: 'solicitud_enviada', nuevo, enviado }` es la que consume el panel. `nuevo` dice si
+el pedido del día se creó en esa corrida y `enviado` si **esa** corrida envió el aviso y el SMTP lo aceptó
+(`false` si el aviso ya salió hoy o si otra invocación ganó el reclamo del envío: es lo que le permite al
+guion de verificación no afirmar un envío que no ocurrió). La confirmación en
 pantalla es «Solicitud enviada al administrador». La función usa la service-role sólo en el servidor; el
 navegador nunca la recibe.
 
@@ -149,20 +160,29 @@ su SMTP. Por eso la función reutiliza **el mismo SMTP de Auth**, sin proveedor 
 | Self-hosted (STG/PROD) | El relay configurado para Auth (`GOTRUE_SMTP_*`): host, puerto, TLS y credenciales reales fuera de Git. Si no hay SMTP configurado, el correo no sale. |
 
 Variables de la función (nombres en `supabase/functions/.env.example`; los valores reales son secretos de
-la función, nunca llegan al navegador ni a Git): `SMTP_HOST`, `SMTP_PORT` (default 587), `SMTP_TLS`,
+la función, nunca llegan al navegador ni a Git): `SMTP_HOST`, `SMTP_PORT` (default 465, TLS implícito; 587/STARTTLS no funciona con `denomailer` 1.6.0), `SMTP_TLS`,
 `SMTP_USER`, `SMTP_PASS` y `SMTP_FROM` (obligatorio junto con el host). El nombre del remitente y el asunto
 se limpian de saltos de línea antes de ir a las cabeceras.
 
 **Verificación de salida (FR-012):** `scripts/verificar-salida-correo.mjs`, ejecutable como
-`pnpm correo:verificar-salida`. Es manual y opt-in: **no** corre en `pnpm test` ni en el CI.
+`pnpm correo:verificar-salida`. Es manual y opt-in: **no** corre en `pnpm test` ni en el CI (la **suite**
+que lo prueba sí corre en el CI: `pnpm test:correo:verificar-salida`).
 
 - **Local:** inicia sesión como una persona sin acceso, invoca la función real y consulta la API de Mailpit
   (`MAILPIT_URL`) hasta encontrar el mensaje.
 - **Servidor:** sin `MAILPIT_URL`; el administrador de la organización de prueba debe tener como correo
-  `CORREO_PRUEBA` y se confirma a mano que el mensaje llegó a esa casilla. Requiere `AUTH_URL`,
-  `FUNCTIONS_URL`, `SUPABASE_ANON_KEY`, `ACCESO_EMAIL`, `ACCESO_PASSWORD` y, opcionalmente, `SECCION`.
+  `CORREO_PRUEBA` (obligatoria en ese modo) y se confirma a mano que el mensaje llegó a esa casilla.
+  Requiere `AUTH_URL`, `FUNCTIONS_URL`, `SUPABASE_ANON_KEY`, `ACCESO_EMAIL`, `ACCESO_PASSWORD` y, opcionalmente, `SECCION`.
+- **Códigos de salida:** la tabla de códigos y el registro de corridas están en
+  [Verificación de salida del correo](../verificacion-salida-correo.md) (única definición; acá no se
+  repiten); en el servidor el guion **nunca** devuelve `0`: no puede dar un verde falso por una entrega que
+  nadie comprobó.
+- **Qué decide:** el campo `enviado` de la respuesta de `solicitar-acceso` (`{resultado, nuevo, enviado}`):
+  sólo vale como evidencia si la corrida **envió** el aviso. Un `0` exige además el mensaje en Mailpit.
 - La entregabilidad (SPF/DKIM del remitente) es infraestructura; si el relay del servidor no está
-  configurado, se documenta el hallazgo y se traza como seguimiento.
+  configurado, se documenta el hallazgo y se traza como seguimiento. Hoy esa corrida **no se ejecutó**:
+  está registrada (en «pendiente») en [Verificación de salida del correo](../verificacion-salida-correo.md).
+  **MSF-532** es la historia que entregó el guion (cerrada); la corrida real es una tarea hija aún sin clave.
 
 ## Pantallas
 
@@ -188,7 +208,7 @@ de la sección denegada; sin clave, la pantalla mantiene sólo «Volver al inici
 - `apps/web/src/pages/cuenta/perfil.tsx` lee `usuarios_organizacion` (organización y rol),
   `perfiles_usuario` (nombre, apellido y `foto_path`) y las últimas 20 filas de
   `eventos_seguridad_usuario`; muestra la foto con una URL firmada del bucket `fotos-perfil`. Nombre y
-  apellido son obligatorios; la foto acepta JPG, PNG o WebP de hasta 2 MiB. Antes de reemplazar o borrar la
+  apellido son obligatorios; la foto acepta JPG, PNG o WebP de hasta 15 MB de origen; el navegador la optimiza (`optimizarImagen`, WebP, lado largo 512 px; ruta fija `<user_id>/avatar` sin extensión, el bucket admite webp) y el tope de 2 MiB del bucket se valida sobre el archivo ya optimizado. El botón queda bloqueado mientras se optimiza. Si la optimización falla, el mensaje depende de la causa: «La foto tiene demasiados píxeles…» solo para `ImagenDemasiadoGrandeError`; cualquier otra falla muestra «No pudimos optimizar la foto. Intentá nuevamente.». Antes de reemplazar o borrar la
   foto se descarga la anterior y se restaura si falla el upsert del perfil.
 - `apps/web/src/pages/cuenta/cambiar-contrasena.tsx` valida la contraseña nueva con
   `apps/web/src/lib/passwordPolicy.ts` (mínimo 12 caracteres, mayúscula, minúscula, número y símbolo) y la

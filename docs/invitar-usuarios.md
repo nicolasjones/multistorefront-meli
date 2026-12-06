@@ -1,7 +1,21 @@
 ---
 owner: producto
 sources:
-  - specs
+  - specs/20261013-120000-usuarios-y-roles
+  - supabase/functions/invitar-miembro/handler.ts
+  - supabase/functions/invitar-miembro/handler.test.ts
+  - apps/web/src/lib/rolesUsuarios.ts
+  - apps/web/src/pages/usuarios/list.tsx
+  - apps/web/src/pages/usuarios/list.test.tsx
+  - supabase/migrations/20261013150000_invitaciones_endurecer.sql
+  - supabase/migrations/20261013210000_puede_invitar.sql
+  - supabase/migrations/20270531000000_cuenta_auth_por_correo.sql
+  - supabase/migrations/20261013170001_cambiar_rol_miembro_seis_roles.sql
+  - supabase/migrations/20270202202000_tecnico_invitable_y_por_empresa.sql
+  - supabase/migrations/20261016120000_registro_actividad.sql
+  - supabase/tests/database/invitaciones_usuarios.test.sql
+  - supabase/tests/database/invitaciones_usuarios_endurecimiento.test.sql
+  - supabase/config.toml
 ---
 
 # Invitar usuarios (F-USR-01, MSF-211)
@@ -19,7 +33,7 @@ Contrato del flujo de invitación de la épica MSF-125 (spec `20261013-120000-us
 
 | Función | Quién | Qué hace |
 |---|---|---|
-| `registrar_invitacion(email, rol)` | Administrador | Valida rol (los seis), correo, que la persona no pertenezca a otra organización; crea o renueva la pendiente. |
+| `registrar_invitacion(email, rol)` | Administrador | Valida rol (los siete de negocio, incluido Técnico: `20270202202000_tecnico_invitable_y_por_empresa.sql`), correo, que la persona no pertenezca a otra organización; crea o renueva la pendiente. |
 | `vincular_invitacion(id, user_id, accion)` | Administrador (vía Edge Function) | Asocia la cuenta de Auth y emite el evento en `eventos_membresia`. |
 | `cancelar_invitacion(id)` | Administrador | Marca `cancelada`; devuelve la cuenta de Auth sin uso para que la Edge Function la borre y el enlace deje de servir. |
 | `mi_invitacion()` | Persona invitada | Rol y vigencia para «Fuiste invitado como <rol>». |
@@ -29,13 +43,15 @@ Todas verifican el rol en la base (no solo en la interfaz): un no-Administrador 
 
 ## Edge Function `invitar-miembro`
 
-Antes de resolver la cuenta de Auth (service-role), la función llama al RPC `puede_invitar()` (migración `20261013210000`, sin tablas nuevas; reversión: `drop function public.puede_invitar()`): devuelve la organización del llamador solo si gestiona membresías, si no 403. Así un no-administrador no dispara el barrido de `listUsers` ni distingue un correo con cuenta de uno libre (FR-009), y la comprobación de cuenta vinculada se acota a esa organización.
+Antes de resolver la cuenta de Auth (service-role), la función llama al RPC `puede_invitar()` (migración `20261013210000`, sin tablas nuevas; reversión: `drop function public.puede_invitar()`): devuelve la organización del llamador solo si gestiona membresías, si no 403. Así un no-administrador no dispara la búsqueda de la cuenta ni distingue un correo con cuenta de uno libre (FR-009), y la comprobación de cuenta vinculada se acota a esa organización.
+
+**Resolución de la cuenta (MSF-732).** La cuenta de Auth del correo se busca con `public.cuenta_auth_por_correo(p_correo)` (migración `20270531000000`, solo `service_role`, `security definer` con `search_path` vacío; reversión: `drop function public.cuenta_auth_por_correo(text)`): una consulta indexada por correo en minúsculas. Antes se recorría `listUsers` de 1000 en 1000 en cada invitación y, como cada cuenta web de cliente es un usuario de Auth, la latencia crecía con los clientes. Supuesto: GoTrue guarda el correo en minúsculas (lo hace al crear la cuenta); una cuenta importada con mayúsculas por SQL no se encontraría. Un error de la consulta responde 502 antes de registrar nada.
 
 `POST { accion: 'invitar', email, rol }` (también reenvía) o `{ accion: 'cancelar', invitacion_id }`. Para un correo cuya cuenta creó ESTA invitación (aunque ya haya abierto el enlace sin definir contraseña) o que nunca confirmó el correo, reemplaza la cuenta para emitir un enlace nuevo: reenviar nunca agrega sin que la persona acepte. `cancelar_invitacion` devuelve para borrar esa misma cuenta (creada por la invitación, sin membresía ni otra invitación pendiente), haya ingresado o no. La cuenta «creada por la invitación» se reconoce por `auth.users.invited_at` (lo fija Auth solo en `inviteUserByEmail`): `vincular_invitacion` la exige para enviar o reenviar el enlace y `cancelar_invitacion` solo devuelve para borrar cuentas con `invited_at`, así una persona registrada por su cuenta nunca se borra. Un correo con una cuenta preexistente (no creada por esta invitación) que ya ingresó, confirmó el correo y no tiene organización se agrega directo (`miembro_agregado`); esa decisión (FR-009 no la exige ni la prohíbe) queda para confirmar con el CTO. Riesgo conocido: la diferencia entre 201 (`miembro_agregado`) y 409 permite inferir si un correo tiene una cuenta que ya ingresó.
 
 ## Eventos (FR-012)
 
-Hasta F-AUD-01 se reutiliza `eventos_membresia`: `usuario.invitado` = `invitacion_enviada` (y `invitacion_reenviada`); además `invitacion_cancelada` y `miembro_agregado` (solo al aceptar la invitación). La migración `20261013150000_invitaciones_endurecer.sql` cambia `target_user_id` a `on delete set null` y agrega `target_email`: al cancelar o reemplazar la cuenta de Auth los eventos **se conservan**, con el correo como identidad.
+Se registran en `eventos_membresia` y, además, el trigger `private.registrar_actividad_membresia` (`20261016120000_registro_actividad.sql`) los copia a [Actividad](actividad.md) como `invitacion.enviada`, `invitacion.reenviada`, `invitacion.cancelada` y `usuario.agregado`. En `eventos_membresia`: `usuario.invitado` = `invitacion_enviada` (y `invitacion_reenviada`); además `invitacion_cancelada` y `miembro_agregado` (solo al aceptar la invitación). La migración `20261013150000_invitaciones_endurecer.sql` cambia `target_user_id` a `on delete set null` y agrega `target_email`: al cancelar o reemplazar la cuenta de Auth los eventos **se conservan**, con el correo como identidad.
 
 ## Seguridad de la vinculación
 
@@ -76,9 +92,11 @@ Migración posterior: eliminar las cinco RPC y la tabla `invitaciones_organizaci
 
 ## Pendiente
 
-- «Ver permisos de este rol →» está oculto (`PERMISOS_POR_ROL_DISPONIBLE` en `lib/rolesUsuarios.ts`) porque `/roles` no existe; se activa con F-ROL-02.
+- «Ver permisos de este rol →» ya está disponible (`PERMISOS_POR_ROL_DISPONIBLE = true` en `lib/rolesUsuarios.ts`) y lleva a la matriz de `/roles` (F-ROL-02).
 - E2E de invitar y definir contraseña (T028) requiere el stack local con Docker.
 
 ## Renombre de migraciones por colisión de versión (merge de `dokploy`)
 
 Al integrar la base `dokploy` coincidieron seis versiones con migraciones propias de la épica MSF-125. Se renombraron las de la épica (+1 segundo; el contenido no cambió): `20261013130000_roles_basicos_permisos` → `20261013130002`, `…160000_invitaciones_aceptar_estricto` → `…160001`, `…170000_cambiar_rol_miembro_seis_roles` → `…170001`, `…180000_cancelar_invitacion_cuenta_abierta` → `…180001`, `…190000_invitaciones_cuenta_invitada` → `…190001`, `…200000_invitaciones_sin_alta_directa` → `…200001`.
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](errores-negocio-postgrest.md).

@@ -1,6 +1,18 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/main.tsx
+  - apps/web/src/lib/tienda.ts
+  - apps/web/src/lib/tiendaIdentidad.ts
+  - apps/web/src/lib/tiendaContenido.ts
+  - apps/web/src/lib/tiendaCatalogo.ts
+  - apps/web/src/hooks/useCatalogoTienda.ts
+  - apps/web/src/pages/empresas/tienda
+  - apps/web/src/lib/arranqueSesion.ts
+  - apps/web/src/pages/empresas/tienda/GestionTienda.tsx
+  - apps/web/src/pages/empresas/tienda/EncabezadoTienda.tsx
+  - apps/web/src/pages/empresas/tienda/pestanas.ts
+  - apps/web/src/pages/tienda-publica/PaginaTienda.tsx
 ---
 
 # Identidad, textos y dirección de la tienda
@@ -43,7 +55,7 @@ En la pestaña **Identidad visual** hay cuatro bloques y, a la derecha, una **Vi
 ### Logo
 
 1. En el bloque **Logo** hacé clic en **Subir** (o **Reemplazar**, si ya hay uno).
-2. Elegí un archivo **PNG o SVG** de hasta 1 MB. Usá un logo con **fondo transparente**: en el pie de la tienda se muestra en blanco y, si el archivo tiene fondo sólido, se ve un recuadro. Se usa en el encabezado, el pie y las redes.
+2. Elegí un archivo **PNG o SVG** de hasta 1 MB (el logo no se recomprime: se sube tal cual). Usá un logo con **colores que se vean sobre fondo blanco**: en el pie de la tienda se muestra con sus colores sobre un recuadro blanco redondeado (sirve con fondo transparente o sólido). Un logo blanco o muy claro no se vería en el pie. Se usa en el encabezado, el pie y las redes.
 3. Con **Quitar** sacás el logo actual. Si la tienda no tiene logo, el encabezado y el pie muestran el nombre de la empresa en texto.
 
 ### Colores
@@ -60,8 +72,8 @@ En **Tipografía** elegís una letra para los **Títulos** y otra para el **Text
 
 ### Banner e imágenes principales
 
-- **Banner principal**: PNG, JPG o WebP, hasta 3 MB. Medidas sugeridas: 1440×440 píxeles.
-- **Banner móvil**: la versión para celulares. PNG, JPG o WebP, hasta 3 MB. Medidas sugeridas: 390×300 píxeles.
+- **Banner principal**: PNG, JPG o WebP, hasta 15 MB; se optimiza solo (WebP, lado largo de 1920 px) y el resultado no puede superar 3 MB. Medidas sugeridas: 1440×440 píxeles.
+- **Banner móvil**: la versión para celulares. PNG, JPG o WebP, hasta 15 MB; se optimiza solo (WebP, lado largo de 1200 px) y el resultado no puede superar 3 MB. Medidas sugeridas: 390×300 píxeles.
 
 ### Guardar
 
@@ -134,7 +146,7 @@ Cada tienda toma sus propios colores, tipografías, logo, eslogan y textos. La b
 - **Cambié el color y la tienda sigue igual.** Guardar deja el cambio **sin publicar**: publicá desde la pestaña **Dominio y publicación**. Si ya publicaste, recargá la tienda en el navegador.
 - **Quiero sacar la barra de bienvenida.** Dejá vacío el **Mensaje de bienvenida**, guardá y publicá. Si además cargaste un **Eslogan**, la barra superior lo sigue mostrando.
 - **No sé qué color pinta la barra de arriba y el pie.** Es el color **Barra superior y pie**, el quinto del bloque **Colores**.
-- **Mi logo se ve mal sobre el encabezado o en el pie.** Usá un PNG o SVG con fondo transparente: en el pie el logo se muestra en blanco.
+- **Mi logo se ve mal sobre el encabezado o en el pie.** Usá un PNG o SVG con colores visibles sobre fondo blanco: en el pie el logo va a color sobre un recuadro blanco, así que un logo blanco o muy claro no se vería.
 
 ## Si algo no sale
 
@@ -147,3 +159,7 @@ Cada tienda toma sus propios colores, tipografías, logo, eslogan y textos. La b
 | **No pudimos subir el logo / el banner… no se guardó nada y la imagen anterior se conserva.** | Revisá tu conexión y probá de nuevo. |
 | **… no puede superar los N caracteres.** | Acortá el texto. |
 | **No pudimos cargar la identidad visual.** | Usá **Reintentar**. |
+
+> **Carga más rápida (MSF-1002):** al abrir una tienda, el navegador empieza a descargar la pantalla pedida mientras se resuelve la tienda por su dominio; no cambia lo que ve la persona, solo cuánto tarda.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

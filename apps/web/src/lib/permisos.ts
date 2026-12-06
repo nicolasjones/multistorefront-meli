@@ -1,7 +1,7 @@
 import { supabaseClient } from './supabase'
 
 export type NivelSeccion = 'edicion' | 'lectura' | 'ninguno'
-export type AccionPermiso = 'eliminar' | 'exportar' | 'ver_costos'
+export type AccionPermiso = 'eliminar' | 'exportar' | 'ver_costos' | 'ver_comisiones'
 
 export type PermisoSeccion = {
   seccion: string
@@ -9,6 +9,9 @@ export type PermisoSeccion = {
   eliminar: boolean
   exportar: boolean
   ver_costos: boolean
+  // MSF-957: ver las comisiones de todos los técnicos (independiente de ver_costos). Solo existe en service_tecnico.
+  // Opcional: una base que todavía no aplicó 20270515000000 no la devuelve (se toma como `false`).
+  ver_comisiones?: boolean
 }
 
 // Recurso de Refine → sección de la matriz de permisos (F-ROL-01, FR-005).
@@ -18,11 +21,26 @@ export type PermisoSeccion = {
 // matriz y conservan su control actual.
 export const SECCION_POR_RECURSO: Readonly<Record<string, string>> = {
   clientes: 'clientes',
+  proveedores: 'proveedores',
   productos: 'productos',
+  categorias: 'categorias',
   stock: 'stock',
+  historial: 'ventas',
+  consultas: 'consultas',
+  contactos: 'consultas',
   usuarios: 'usuarios_permisos',
   roles: 'usuarios_permisos',
   actividad: 'actividad',
+  cotizacion: 'cotizacion_dolar',
+  rentabilidad: 'rentabilidad',
+  'service-tecnico-reparaciones': 'service_tecnico',
+  'service-tecnico-modelos': 'service_tecnico',
+  'service-tecnico-estados': 'service_tecnico',
+  'service-tecnico-reportes': 'service_tecnico',
+  'service-tecnico-comisiones': 'service_tecnico',
+  'ventas-comprobantes': 'ventas',
+  'ventas-presupuestos': 'ventas',
+  'ventas-devoluciones': 'ventas',
 }
 
 // Etiqueta visible de cada rol básico (roles_organizacion, migración
@@ -36,6 +54,7 @@ export const ETIQUETA_ROL: Readonly<Record<string, string>> = {
   mostrador: 'Mostrador',
   deposito: 'Depósito',
   administracion: 'Administración',
+  tecnico: 'Técnico',
 }
 
 // Recursos cuya RLS de escritura sigue en private.puede_escribir() (solo
@@ -101,7 +120,11 @@ export function invalidarCachePermisos(): void {
 
 // --- Edición de la matriz por rol (F-ROL-02, FR-013…FR-015) ---------------
 
-export const ROLES_MATRIZ = ['administrador', 'operador', 'consulta', 'mostrador', 'deposito', 'administracion'] as const
+export const ROLES_MATRIZ = ['administrador', 'operador', 'consulta', 'mostrador', 'deposito', 'administracion', 'tecnico'] as const
+
+// Roles cuya columna de la matriz es fija (sin edición): el servidor rechaza modificarlos.
+// Administrador no se restringe; Técnico tiene matriz fija en el lanzamiento (MSF-182, FR-042).
+export const ROLES_MATRIZ_FIJOS: ReadonlyArray<RolMatriz> = ['administrador', 'tecnico']
 export type RolMatriz = (typeof ROLES_MATRIZ)[number]
 
 export const ETIQUETAS_ROL: Readonly<Record<RolMatriz, string>> = {
@@ -111,6 +134,7 @@ export const ETIQUETAS_ROL: Readonly<Record<RolMatriz, string>> = {
   mostrador: 'Mostrador',
   deposito: 'Depósito',
   administracion: 'Administración',
+  tecnico: 'Técnico',
 }
 
 // Orden de Roles.dc.html. La clave es la de private.matriz_inicial().
@@ -130,13 +154,15 @@ export const SECCIONES_MATRIZ: ReadonlyArray<{ clave: string; etiqueta: string }
   { clave: 'clientes', etiqueta: 'Clientes' },
   { clave: 'proveedores', etiqueta: 'Proveedores' },
   { clave: 'reportes', etiqueta: 'Reportes' },
-  { clave: 'service_tecnico', etiqueta: 'Service técnico' },
+  { clave: 'service_tecnico', etiqueta: 'Servicio técnico' },
 ]
 
-export const ACCIONES_MATRIZ: ReadonlyArray<{ clave: AccionPermiso; etiqueta: string }> = [
+// `secciones`: la acción solo existe en esas secciones (la base solo la siembra ahí); sin ella, vale en toda sección.
+export const ACCIONES_MATRIZ: ReadonlyArray<{ clave: AccionPermiso; etiqueta: string; secciones?: readonly string[] }> = [
   { clave: 'eliminar', etiqueta: 'Eliminar' },
   { clave: 'exportar', etiqueta: 'Exportar' },
   { clave: 'ver_costos', etiqueta: 'Ver costos' },
+  { clave: 'ver_comisiones', etiqueta: 'Ver comisiones', secciones: ['service_tecnico'] },
 ]
 
 export const ETIQUETAS_NIVEL: Readonly<Record<NivelSeccion, string>> = {

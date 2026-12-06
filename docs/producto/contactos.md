@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/contactos
 ---
 
 # Contactos: la libreta de personas
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../contactos.md).
 
 ## Para qué sirve
 

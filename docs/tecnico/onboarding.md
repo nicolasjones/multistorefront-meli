@@ -3,6 +3,12 @@ owner: tecnico
 sources:
   - package.json
   - apps/web/package.json
+  - apps/web/e2e/fixture.ts
+  - apps/web/e2e/evidencia.e2e.ts
+  - apps/web/playwright.capturas.config.ts
+  - scripts/docs-drift.mjs
+  - scripts/cobertura-e2e.mjs
+  - scripts/armar-video-evidencia.mjs
 ---
 
 # Onboarding técnico
@@ -41,7 +47,8 @@ Sin Docker/Supabase, el panel arranca pero las pantallas con datos no funcionan.
 2. Creá la rama `feat/story-<KEY>` (o `fix/bug-<KEY>`).
 3. Implementá con tests; actualizá docs/DER si tocás datos o contratos.
 4. Abrí el PR con evidencia (tests, capturas, diagramas).
-5. El CI corre `docs:check`, lint, tests y e2e; el Revisor revisa QA + técnica. Para docs, `pnpm docs:wiki:check` valida inventario, `docs/manifest.json` y drift de fuentes antes de commitear. El drift compara contra `sourceAt` (el commit donde se calculó el hash de la página): sumar una spec nueva no marca como vieja a toda página que declara `specs` como fuente; editar o borrar un archivo que ya existía, sí.
+5. El CI corre `docs:check`, lint, tests y e2e; el Revisor revisa QA + técnica. Para docs, `pnpm docs:wiki:check` valida inventario, `docs/manifest.json` y drift de fuentes antes de commitear. El drift compara contra `sourceAt` (el commit donde se calculó el hash de la página): sumar una spec nueva no marca como vieja a toda página que declara `specs` como fuente; editar o borrar un archivo que ya existía, sí. `sourceAt` es el último commit propio de la página (`git log --no-merges`), no HEAD: en el CI HEAD es el merge efímero del PR y haría cambiar el manifest sin que cambie nada (MSF-950).
+   Si el PR cambia una pantalla, rehacé también las capturas del manual de usuario con `pnpm docs:capturas` (`package.json:65`, que delega en `apps/web/package.json:13`: `playwright test -c playwright.capturas.config.ts`); `pnpm demo:dataset` (`package.json:66`) carga el dataset demo.
 
 ## 6. Evidencia E2E (video por historia)
 
@@ -61,6 +68,7 @@ atado a la historia:
   pnpm armar-video:e2e -- --manifiesto cobertura-e2e.json --videos apps/web/test-results --out videos [--epica MSF-136]
   ITSAPLAN_API_KEY=… pnpm armar-video:e2e -- … --publicar   # adjunta el MP4 a la historia en It's a Plan
   ```
+- El manifiesto de `cobertura:e2e` también reporta lo que el runner no puede resolver en silencio: `items_sin_descripcion` (ítems de `tasks.md` cuya descripción no alcanza para derivar sus criterios) e `historias_ambiguas` (un mismo código de historia declarado por dos historias de la spec). El código de historia puede ir en cualquier posición del encabezado de la historia y un video sin criterios se publica marcado «sin criterios».
 - `apps/web/e2e/evidencia.e2e.ts` es el **test de referencia** (MSF-119: ingreso → recuperación → enlace
   vencido → ruta protegida) con `expect` en cada paso.
 - Lo que no tiene pantalla (RLS, concurrencia, escritura directa) se prueba en **pgTAP** y no necesita video.

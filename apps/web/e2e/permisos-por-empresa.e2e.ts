@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixture'
 import { rotulo } from './visible'
+import { altaUsuario, borrar, borrarUsuario, cabeceras, rest, serviceKey, url } from './soporte/fixtures'
 
 // Cierre de MSF-121 (T022, SC-002): asignar empresas y rol desde Usuarios,
 // cambiar de empresa activa y comprobar que el nivel de edición resuelto
@@ -9,54 +10,28 @@ import { rotulo } from './visible'
 // servida; siembra con la API admin desde Node (la service-role key nunca llega
 // al navegador). Sin SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY el archivo se
 // omite (no entra al CI público): ver docs/e2e-app.md.
-const url = process.env.SUPABASE_URL
-const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY
+
 const password = 'Correcta-12345!'
 
-const cabeceras = (extra: Record<string, string> = {}) => ({
-  apikey: serviceKey ?? '',
-  authorization: `Bearer ${serviceKey}`,
-  'content-type': 'application/json',
-  ...extra,
-})
-
-async function rest<T>(ruta: string, cuerpo: unknown, esquema = 'public'): Promise<T[]> {
-  const r = await fetch(`${url}/rest/v1/${ruta}`, {
+// `service_role` no tiene permisos sobre `public.perfiles_usuario` (mínimo privilegio por tabla): el perfil lo
+// crea la propia persona, con su sesión, como lo permite la política `perfiles_usuario_insert_titular`.
+const claveAnonima =
+  process.env.VITE_SUPABASE_PUBLISHABLE_KEY ?? process.env.SUPABASE_ANON_KEY ?? process.env.VITE_SUPABASE_ANON_KEY
+async function crearPerfilComoTitular(correo: string, perfil: Record<string, unknown>) {
+  if (!claveAnonima) throw new Error('Falta la clave anónima (VITE_SUPABASE_PUBLISHABLE_KEY)')
+  const sesion = await fetch(`${url}/auth/v1/token?grant_type=password`, {
     method: 'POST',
-    headers: cabeceras({
-      prefer: 'return=representation',
-      'content-profile': esquema,
-    }),
-    body: JSON.stringify(cuerpo),
+    headers: { apikey: claveAnonima, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: correo, password }),
   })
-  if (!r.ok) throw new Error(`REST ${ruta}: ${r.status} ${await r.text()}`)
-  return (await r.json()) as T[]
-}
-
-async function altaUsuario(correo: string): Promise<string> {
-  const r = await fetch(`${url}/auth/v1/admin/users`, {
+  if (!sesion.ok) throw new Error(`Login de ${correo}: ${sesion.status} ${await sesion.text()}`)
+  const { access_token: token } = (await sesion.json()) as { access_token: string }
+  const r = await fetch(`${url}/rest/v1/perfiles_usuario`, {
     method: 'POST',
-    headers: cabeceras(),
-    body: JSON.stringify({ email: correo, password, email_confirm: true }),
+    headers: { apikey: claveAnonima, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(perfil),
   })
-  if (!r.ok) throw new Error(`alta de ${correo}: ${r.status} ${await r.text()}`)
-  return ((await r.json()) as { id: string }).id
-}
-
-async function borrar(ruta: string, esquema = 'public') {
-  const r = await fetch(`${url}/rest/v1/${ruta}`, {
-    method: 'DELETE',
-    headers: cabeceras({ 'content-profile': esquema }),
-  })
-  if (!r.ok) console.warn(`limpieza E2E: DELETE ${ruta} → ${r.status}`)
-}
-
-async function borrarUsuario(id: string) {
-  const r = await fetch(`${url}/auth/v1/admin/users/${id}`, {
-    method: 'DELETE',
-    headers: cabeceras(),
-  })
-  if (!r.ok) console.warn(`limpieza E2E: baja de usuario ${id} → ${r.status}`)
+  if (!r.ok) throw new Error(`REST perfiles_usuario: ${r.status} ${await r.text()}`)
 }
 
 async function ingresar(page: Page, correo: string) {
@@ -115,6 +90,8 @@ test.describe('Permisos por empresa (F-ROL-04/06/07)', () => {
       const idAdmin = await altaUsuario(correoAdmin)
       ids.push(idAdmin)
       const idPersona = await altaUsuario(correoPersona)
+      // El listado de Usuarios muestra el nombre del perfil (sin perfil dice «Perfil sin completar», no el correo): se le da uno.
+      await crearPerfilComoTitular(correoPersona, { user_id: idPersona, nombre: `Persona ${sufijo}`, apellido: 'Empresas' })
       ids.push(idPersona)
       await rest('usuarios_organizacion', [
         { user_id: idAdmin, organizacion_id: org.id, rol_id: 'administrador' },
@@ -128,11 +105,10 @@ test.describe('Permisos por empresa (F-ROL-04/06/07)', () => {
       await ingresar(page, correoAdmin)
       await rotulo(page, 'Abre Usuarios')
       await page.goto('/usuarios')
-      // La fila ya no muestra el email (dice «Perfil sin completar»): se ubica
-      // a la persona por su estado inicial (rol Consulta, sin empresas).
+      // La fila ya no muestra el email (dice «Perfil sin completar»): se ubica por el nombre del perfil sembrado.
       await rotulo(page, 'Abre el editor de la persona')
       await page
-        .getByRole('row', { name: /Sin asignar/ })
+        .getByRole('row', { name: new RegExp(`Persona ${sufijo} Empresas`) })
         .getByRole('button', { name: 'Editar' })
         .click()
       const dialogo = page.getByRole('dialog', { name: 'Editar usuario' })

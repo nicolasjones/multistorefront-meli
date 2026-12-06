@@ -1,7 +1,13 @@
 ---
 owner: producto
 sources:
-  - specs
+  - specs/20261103-100000-catalogo-productividad
+  - apps/web/src/pages/productos/list.tsx
+  - apps/web/src/pages/productos/create.tsx
+  - apps/web/src/components/productos/BarraSeleccion.tsx
+  - apps/web/src/components/productos/MoverCategoriaDialog.tsx
+  - apps/web/src/components/productos/CambiarEstadoDialog.tsx
+  - apps/web/src/components/productos/CambiarEmpresasDialog.tsx
 ---
 
 # Catálogo: cambios masivos y duplicar productos
@@ -79,7 +85,8 @@ Qué se copia y qué no:
 ## Lo que todavía no se puede
 
 - **Borrar productos:** no se borran, se desactivan (usá «Cambiar estado → Desactivar»).
-- **Marcar destacado** y **enviar al newsletter** de a varios.
+- **Marcar destacado** y **enviar al newsletter** de a varios. El newsletter de la tienda tiene su propia
+  guía: [Newsletter de la tienda](newsletter.md).
 - **Cambiar SKU, código de barras, precio o costo** de varios productos a la vez.
 - **Seleccionar todos los resultados** de una búsqueda o filtro: la casilla del encabezado marca solo los productos que
   ya se ven en la lista.

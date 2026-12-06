@@ -1,7 +1,26 @@
 ---
 owner: producto
 sources:
-  - specs
+  - specs/20261017-120000-stock-movimientos
+  - specs/20261022-180000-stock-depositos-y-reservas
+  - specs/20261024-130000-stock-carga-exportacion-y-avisos
+  - apps/web/src/pages/stock/movimientos.tsx
+  - apps/web/src/pages/stock/list.tsx
+  - apps/web/src/pages/stock/motivos.tsx
+  - apps/web/src/pages/stock/NuevoMovimientoDialog.tsx
+  - apps/web/src/pages/stock/EditarMinimoDialog.tsx
+  - apps/web/src/lib/stock.ts
+  - apps/web/src/lib/useExistenciasRealtime.ts
+  - apps/web/e2e/stock-movimientos.e2e.ts
+  - supabase/migrations/20261017140100_stock_registrar_movimiento.sql
+  - supabase/migrations/20261017150000_stock_historial_inmutable.sql
+  - supabase/migrations/20261017160000_stock_minimo_y_estados.sql
+  - supabase/migrations/20261017170000_stock_sin_negativos.sql
+  - supabase/migrations/20261018190000_stock_existencias_realtime.sql
+  - supabase/migrations/20270220120400_catalogo_variantes_movimientos.sql
+  - supabase/migrations/20270220180000_registrar_movimiento_stock_sin_firmas_viejas.sql
+  - supabase/tests/database/stock_movimientos.test.sql
+  - supabase/tests/database/stock_historial.test.sql
 ---
 
 # Stock · movimientos, alertas e historial (MSF-136 y MSF-231)
@@ -47,7 +66,7 @@ Los contratos técnicos (tablas, RPC, RLS, inmutabilidad, pruebas y reversión) 
 |-------|----------|-----------|
 | `dominio.existencias` | Cantidad vigente por producto (stock único por organización, compartido entre empresas). Nace en 0 al crear el producto (disparador `productos_crear_existencias`) y se rellena para los productos existentes. | Solo la RPC. |
 | `dominio.movimientos_stock` | Libro de solo agregado: tipo, cantidad informada, `diferencia` con signo, `saldo`, motivo, nota (≤ 500), fecha, responsable (`actor_id`, `actor_nombre`). | Solo la RPC. |
-| `dominio.motivos_movimiento` | Motivos por organización (nombre único sin distinguir mayúsculas, tipos a los que aplica, activo). Se siembran 6 por organización: Compra a proveedor, Venta en local, Conteo de inventario, Devolución, Rotura o pérdida y Anulación de ingreso de mercadería (MSF-219). | Solo Administrador (`private.puede_escribir()`); sin DELETE, se desactivan. Desde MSF-189 también se edita en **Administración → Listas configurables**: es la misma tabla, sin copia. |
+| `dominio.motivos_movimiento` | Motivos por organización (nombre único sin distinguir mayúsculas, tipos a los que aplica, activo). Se siembran 6 por organización: Compra a proveedor, Venta en local, Conteo de inventario, Devolución, Rotura o pérdida y Anulación de ingreso de mercadería (F-PRV-06). | Solo Administrador (`private.puede_escribir()`); sin DELETE, se desactivan. |
 
 Las tres tienen RLS por `organizacion_id` y `private.nivel_seccion('stock')` (`lectura`/`edicion` leen), y `anon` no
 recibe ningún privilegio.
@@ -67,10 +86,17 @@ recibe ningún privilegio.
   conocido; el diálogo limita la fecha máxima al día local.
 - Organización y responsable salen de la sesión, nunca de parámetros.
 
+### Variantes (F-CAT-15, MSF-229)
+
+`registrar_movimiento_stock` pasó de 8 a **9 parámetros** (`p_variante uuid default null`, migración `20270220120400`): los llamadores existentes siguen válidos **para productos sin variantes** (los llamadores posicionales resuelven a la firma de 9 con el valor por defecto). En un producto con variantes ninguno de ellos funciona (ingreso de mercadería, toma de inventario, carga inicial, RMA, lotes: fallan con 22023 y, al ser todo-o-nada, abortan el ingreso o la toma completa; ver «Avisos de límites» en `docs/catalogo.md`). En un producto con variantes la variante es obligatoria y el movimiento queda en el libro con `variante_id`; sin variantes debe ser nula. El stock de un producto con variantes es la **suma de las variantes activas** (`dominio.existencias_variante`). Ver `docs/catalogo.md`.
+
+**Firmas viejas (20270220180000):** la función debe tener UNA sola firma (la de 9 parámetros). Una base de dev quedó con la de 6 parámetros de la época de `20261017140100` y toda llamada de 6 argumentos fallaba con «function … is not unique» (la de 9 tiene valores por defecto, así que las dos aplican). La migración `20270220180000_registrar_movimiento_stock_sin_firmas_viejas.sql` borra las firmas de 6, 7 y 8 parámetros si existen; en una base armada desde cero no hace nada. Para detectar un resto parecido en otra función: `select proname, count(*) from pg_proc where pronamespace = 'public'::regnamespace group by 1 having count(*) > 1`.
+
 ## Interfaz (`apps/web`)
 
 - Ítem **Stock** en la navegación (sección `stock`) y recurso `stock`; rutas `/stock` y `/stock/motivos`, ambas con
-  carga diferida.
+  carga diferida. `/stock/motivos` está envuelta en `RequiereAdministrador`: quien no es administrador ve «Solo para
+  administradores» (la autorización real es la RLS de `dominio.motivos_movimiento`: escribe solo `puede_escribir()`).
 - `/stock`: producto, SKU y cantidad, con «Nuevo movimiento» (general y por fila) solo para quien edita. El diálogo
   muestra el stock resultante antes de confirmar, el responsable, deshabilita el doble envío y confirma «Movimiento
   registrado».
@@ -131,29 +157,30 @@ Migración `20261017170000_stock_sin_negativos.sql` (aditiva, sin tablas nuevas;
 - Reversión (migración posterior): `drop trigger existencias_sin_negativos on dominio.existencias; drop function
   private.rechazar_stock_negativo(); alter table dominio.existencias drop constraint existencias_cantidad_no_negativa;`
 
-## Stock único y alertas (MSF-231)
+## Stock actual en vivo (F-STK-01, MSF-268)
 
-Dos historias de la épica MSF-231, implementadas en la rama `epic/MSF-231-stock-stock-unico-y-alertas`
-(integrada al lote de STG en `112250fd`; pendiente de promoción a `main`):
+`/stock` se actualiza solo cuando otra sesión cambia las existencias, sin pantalla nueva.
 
-- **Stock único y consistente entre canales (F-STK-04 · MSF-249):** la cantidad sigue siendo única por
-  producto y organización en `dominio.existencias` y solo se escribe por `registrar_movimiento_stock`.
-  Cada movimiento aceptado emite `stock.actualizado` a la cola durable `public.cola_eventos`, en la misma
-  transacción, con reclamo exclusivo, lease y reintentos. En el Hito 2 no hay consumidor: los eventos
-  quedan `pendiente` sin bloquear el stock.
-- **Stock actual con alertas de reposición (F-STK-01 · MSF-268):** `/stock` se refresca solo cuando otra
-  sesión mueve existencias (Supabase Realtime sobre `dominio.existencias`), conservando búsqueda, filtro,
-  página y foco. Si el canal falla, el listado sigue usable. El resumen «N productos sin stock y M con
-  stock bajo», «Ver solo alertas», la búsqueda y los filtros siguen siendo los de MSF-136 (F-STK-05).
-
-- Producto: [Stock único y alertas](producto/stock-unico-y-alertas.md).
-- Técnica: [Stock único y alertas](tecnico/stock-unico-y-alertas.md).
-- Spec: `specs/20261018-180000-stock-unico-y-alertas/`.
+- **Publicación**: la migración `20261018190000_stock_existencias_realtime.sql` agrega `dominio.existencias` a la
+  publicación `supabase_realtime` (Supabase self-hosted, sin Cloud). Es idempotente y no altera la tabla. Realtime
+  aplica a cada suscriptor la RLS de la tabla, así que otra organización no recibe sus cambios (pgTAP
+  `stock_realtime.test.sql`).
+- **Suscripción**: el hook `apps/web/src/lib/useExistenciasRealtime.ts` escucha `postgres_changes` sobre
+  `dominio.existencias` filtrado por la organización activa, agrupa ráfagas (300 ms: una tanda de avisos, un solo
+  refresco) y cierra el canal al desmontar o cambiar de organización.
+- **Qué se conserva al refrescar**: `list.tsx` vuelve a pedir listado y resumen con la búsqueda, el filtro de estado
+  y la página actuales; la tabla no se vacía, así que el foco no se mueve.
+- **Sin conexión en vivo**: si el canal falla (`CHANNEL_ERROR` / `TIMED_OUT`) o no se puede crear, queda un aviso en
+  consola y el listado sigue usable por consulta normal (recargando o tras registrar un movimiento).
+- **Reversión**: `alter publication supabase_realtime drop table dominio.existencias;` en una migración posterior.
+  El listado vuelve a cargar solo por consulta.
+- **Pruebas**: Vitest `useExistenciasRealtime.test.tsx` y `pages/stock/list.test.tsx`; E2E de dos sesiones
+  `apps/web/e2e/stock-actual-vivo.e2e.ts` (requiere el stack local, ver `docs/e2e-app.md`).
 
 ## Reversión
 
 Migraciones aditivas. Para deshacer (en una migración posterior; exportar antes los datos): `drop function
-public.registrar_movimiento_stock(uuid, text, integer, uuid, text, date)`, los disparadores
+public.registrar_movimiento_stock(uuid, text, integer, uuid, text, date)` (firma de 8; la de 9 con `p_variante` la reemplaza, ver «Variantes»), los disparadores
 `organizaciones_sembrar_motivos_movimiento` y `productos_crear_existencias` con sus funciones, y
 `drop table dominio.movimientos_stock, dominio.motivos_movimiento, dominio.existencias`. El detalle está en el
 encabezado de cada migración.
@@ -187,116 +214,93 @@ solo lectura para todos). Migración `20261017150000_stock_historial_inmutable.s
 - **Reversión** (migración posterior): quitar la función `public.listar_movimientos_stock(uuid, integer, integer)`, los
   disparadores (fila, truncate y sentencia `movimientos_stock_inmutable_sentencia`, que rechaza con 42501 aunque la RLS oculte las filas; deja pasar solo la cascada de organización) y las funciones `private.rechazar_*_movimiento_stock()`; el encabezado de la migración trae los comandos.
 
+## Eventos de stock (F-STK-04, MSF-249)
+
+Cada movimiento aceptado emite un evento `stock.actualizado` a la cola `public.cola_eventos`. Contrato, cola, reclamo y reversión en `docs/stock-eventos.md`.
+
+## Disponibilidad del producto (F-CAT-17, MSF-335)
+
+Catálogo deriva la etiqueta de disponibilidad (`stock` / `sin_stock`) de `dominio.existencias.cantidad` con `private.disponibilidad_producto(uuid)` y `private.productos_con_stock()`. **Contrato para MSF-292** (depósitos y reservas): al llegar, solo cambia el cuerpo de esas funciones (disponible = cantidad − reservado, sumando depósitos); consumidores, vista y filtro no cambian. Detalle en `docs/catalogo.md` («Disponibilidad del producto»).
+
+La tienda online consume esta misma regla a través de `private.disponible_publico` (solo «Disponible» / «Sin stock», sin cantidades); al llegar depósitos y reservas solo cambia esa función. Ver [`tiendas-online.md`](./tiendas-online.md) («Disponibilidad visible»).
+
 ## Depósitos, traslados y reservas (épica MSF-292)
 
-Implementado en la rama de la épica `epic/MSF-292-stock-stock-depositos-y-reservas` (pendiente de merge a `main`).
-Agrega un nivel **depósito** debajo del stock único, sin cambiar su contrato externo:
+Spec: `specs/20261022-180000-stock-depositos-y-reservas/`. El stock pasa a ser **por depósito** y el disponible es
+`cantidad − reservado`. Tres guías, una por historia:
 
-- **Depósitos y existencias por depósito** (F-STK-14 · MSF-316): el administrador define los depósitos
-  (`dominio.depositos`), qué empresas venden desde cada uno (`dominio.depositos_empresas`) y cómo se reparte el
-  stock (`dominio.existencias_deposito`). `dominio.existencias.cantidad` sigue siendo el **total único** (suma de
-  los depósitos) y gana `reservado`. El movimiento de stock elige depósito (`p_deposito`); la pantalla
-  **Depósitos de mercadería** (`/stock/depositos`) es del Administrador y se filtra por la empresa activa según
-  «Venden desde acá».
-- **Traslado entre depósitos** (F-STK-15 · MSF-353): `public.trasladar_stock` deja una salida en el origen y una
-  entrada en el destino, vinculadas por `traslado_id`, en una transacción. El total no cambia y **no** emite
-  `stock.actualizado`.
-- **Reserva y descuento de productos a pedido** (F-STK-16 · MSF-337): `dominio.reservas_stock` y las RPC
-  `reservar_stock`, `liberar_reserva` y `descontar_reserva` (contrato para el formulario de venta, que es de otra
-  épica). Reservar sube el reservado; descontar baja la cantidad y deja la salida en el libro.
-- **Disponible = cantidad − reservado**, por depósito y en total: es la barrera contra negativos.
+| Guía | Historia | Contenido |
+|------|----------|-----------|
+| [`stock-depositos.md`](./stock-depositos.md) | F-STK-14 | Depósitos, existencias por depósito, `p_deposito` en los movimientos |
+| [`stock-traslados.md`](./stock-traslados.md) | F-STK-15 | `trasladar_stock`, movimientos vinculados, motivo de sistema |
+| [`stock-reservas.md`](./stock-reservas.md) | F-STK-16 | `reservar_stock` / `liberar_reserva` / `descontar_reserva` para productos «A pedido» |
 
-- Producto: [Stock · depósitos y reservas](producto/stock-depositos-y-reservas.md).
-- Técnica: [Stock · depósitos y reservas](tecnico/stock-depositos-y-reservas.md).
-- Spec: `specs/20261022-180000-stock-depositos-y-reservas/`.
+Recorrido E2E de cierre (SC-008) y concurrencia mixta traslado + reserva + salida (SC-003):
+`apps/web/e2e/stock-depositos-reservas.e2e.ts` (requiere el stack local, ver `docs/e2e-app.md`). Eventos:
+`docs/stock-eventos.md`.
 
-## Carga inicial, exportación y avisos (épica MSF-368)
+## Toma de inventario (F-STK-11, MSF-415)
 
-Implementado en la rama de la épica `epic/MSF-368-stock-stock-carga-exportacion-y-avisos` (pendiente de merge a
-`main`). Agrega cinco historias sobre el stock ya existente, sin cambiar su contrato:
+Contar una categoría y corregir diferencias con ajustes (`confirmar_toma_inventario`): ver
+[`stock-toma-inventario.md`](./stock-toma-inventario.md).
 
-- **Carga inicial y masiva por planilla** (F-STK-07 · MSF-380): la pestaña **«Actualizar por Excel»**
-  (`/stock/excel`, solo con `edicion`) sube un `.xlsx` con las columnas `sku`, `cantidad` y `motivo`, muestra la
-  vista previa por fila (Stock actual · En planilla · Quedará · Diferencia · Validación) y aplica **solo las filas
-  válidas**, cada diferencia como un movimiento de tipo **Ajuste** en el depósito elegido. **Un producto admite una
-  sola carga inicial**: después se corrige con movimientos.
-- **Exportar stock y movimientos** (F-STK-08 · MSF-388): botón **«Exportar»** en `/stock` y en
-  `/stock/movimientos`. Descarga un **CSV** (UTF-8 con BOM, separador `;`) con **todas las filas del filtro activo**
-  y **las mismas columnas visibles** que la tabla; los valores que empiezan con `=`, `+`, `-` o `@` se neutralizan
-  para que no se ejecuten como fórmula.
-- **Avisos de reposición** (F-STK-09 · MSF-394): un barrido **diario** manda por correo el resumen de los productos
-  que **entraron en alerta** (stock bajo o sin stock). Sin novedades no se manda nada, y los productos se marcan
-  como avisados **solo después de una entrega exitosa**.
-- **Faltantes con aviso** (F-STK-17 · MSF-405): la pestaña **«Faltantes»** (`/stock/faltantes`) lista las líneas
-  «A pedido» de facturas confirmadas con reserva activa —se cierran solas cuando la reserva se descuenta o se
-  libera— y permite avisar por correo al cliente cuando el producto vuelve a tener stock (un correo por cliente).
-- **Productos más vendidos** (F-STK-18 · MSF-414): la pestaña **«Más vendidos»** (`/stock/mas-vendidos`) rankea las
-  unidades vendidas en un período; presupuestos, borradores y anuladas no suman.
+## Carga, exportación y avisos (épica MSF-368)
 
-- Producto: [Stock · carga inicial, exportación y avisos](producto/stock-carga-exportacion-y-avisos.md).
-- Técnica: [Stock · carga inicial, exportación y avisos](tecnico/stock-carga-exportacion-y-avisos.md).
-- Spec: `specs/20261024-130000-stock-carga-exportacion-y-avisos/`.
+Spec: `specs/20261024-130000-stock-carga-exportacion-y-avisos/`. Cinco historias sobre el Stock ya
+entregado (MSF-136/MSF-231/MSF-292) y las ventas de MSF-159; una guía por historia:
 
-## Lotes e inventario (épica MSF-131)
+| Guía | Historia | Contenido |
+|------|----------|-----------|
+| [`stock-carga-excel.md`](./stock-carga-excel.md) | F-STK-07 (MSF-380) | Carga inicial y masiva por planilla (`/stock/excel`): plantilla `stock.xlsx`, vista previa fila por fila y aplicación de **solo las filas válidas** (una carga inicial por producto) |
+| [`stock-exportacion.md`](./stock-exportacion.md) | F-STK-08 (MSF-388) | Botón «Exportar» en Stock actual y Movimientos: CSV con los filtros y las columnas visibles de la pantalla |
+| [`stock-avisos-reposicion.md`](./stock-avisos-reposicion.md) | F-STK-09 (MSF-394) | Resumen por correo de los productos que **entraron en alerta** de reposición, sin duplicar y sin pantalla nueva |
+| [`stock-faltantes.md`](./stock-faltantes.md) | F-STK-17 (MSF-405) | Pestaña «Faltantes» (`/stock/faltantes`): líneas «A pedido» de facturas confirmadas y aviso al cliente cuando el producto vuelve a tener stock |
+| [`stock-mas-vendidos.md`](./stock-mas-vendidos.md) | F-STK-18 (MSF-414) | Reporte de unidades vendidas por producto en un período (`/stock/mas-vendidos`), con filtro por tienda que sigue a la empresa activa |
 
-Dos pestañas nuevas dentro de Stock, implementadas en la rama de la épica `epic/MSF-131-stock-stock-lotes-e-inventario`
-(pendiente de merge a `main`):
-
-- **Carga en lote** (`/stock/lote`, F-STK-10 · MSF-407): un remito completo con varios productos bajo un mismo número
-  de lote, en una sola transacción e idempotente. Agrega `dominio.lotes_stock` y `movimientos_stock.lote_id`, y
-  extiende `registrar_movimiento_stock` con `p_lote uuid default null` al final (de 7 a 8 parámetros, aditivo).
-- **Toma de inventario** (`/stock/toma-inventario`, F-STK-11 · MSF-415): conteo por categoría que corrige diferencias
-  con movimientos `ajuste` y el motivo de sistema «Toma de inventario» (aplica a `ajuste`; se suma a los motivos
-  iniciales de la tabla de arriba). No crea tablas: la toma no se persiste.
-
-Con `lectura` se ven el historial de lotes y la toma, pero no el formulario ni «Confirmar»; con `edicion` se opera.
-La base rechaza la escritura sin `edicion` (`42501`) y `anon` no ejecuta las RPC. Ninguna de las dos pantallas consulta
-por empresa: el stock es único por organización y la toma usa el depósito por defecto.
-
-- Producto: [Stock · lotes e inventario](producto/stock-lotes-e-inventario.md).
-- Técnica: [Stock · lotes e inventario](tecnico/stock-lotes-e-inventario.md).
-- Spec: `specs/20261024-120000-stock-lotes-e-inventario/`.
-## Disponibilidad en la tienda pública (MSF-167)
-
-La tienda muestra solo «Disponible» o «Sin stock», nunca cantidades. `private.disponible_publico(producto)`
-devuelve un booleano con el mismo criterio que `private.productos_con_stock()`; la elección manual `a_pedido` /
-`stock_entrante` se ignora. Con MSF-292 ese criterio pasa a ser el **disponible** (`cantidad − reservado > 0`), así
-que el stock reservado ya no se muestra como disponible. Detalle:
-[Tienda pública: catálogo y ficha](tecnico/tienda-catalogo-y-ficha.md#disponibilidad).
+Guía de cierre de la épica MSF-131 (lotes e inventario): [`stock-lotes-e-inventario.md`](./stock-lotes-e-inventario.md).
 
 ## Salidas desde Service técnico (épica MSF-217)
 
-Implementado en la rama de la épica `epic/MSF-217-service-tecnico-service-repuestos-y-stoc` (pendiente de merge a
-`main`). Los repuestos de una reparación mueven el stock del depósito elegido:
+Los repuestos de una reparación registran movimientos con `origen = 'service'` y `reparacion_id` sobre el depósito
+elegido, con la misma barrera de disponible por depósito. Ver `docs/service-repuestos-stock.md`,
+`docs/service-repuestos-devolucion.md` y `docs/service-repuestos-pendiente.md`.
 
-- **Salida al agregar** (F-SVC-10 · MSF-390): el repuesto del catálogo descuenta del depósito elegido **al cargar
-  el ítem**, en la misma transacción. El movimiento va al libro con `origen = 'service'`, `reparacion_id` y una
-  `referencia` única. La barrera es el **disponible** del depósito (cantidad − reservado): «No hay stock
-  suficiente» (`23514`) y no queda ítem ni movimiento.
-- **Entrada al quitar o anular** (F-SVC-11 · MSF-402): lo descontado vuelve al depósito original, una sola vez
-  (la `referencia` única lo impide). Al anular, se puede marcar cada repuesto como «Consumido, no se devuelve».
-- **Pendiente de stock** (F-SVC-12 · MSF-412): sin stock suficiente, el repuesto se puede cargar igual, **sin
-  descontar**, y queda pendiente (con indicador en el listado de reparaciones).
+## Listados con carga infinita e imagen del producto
 
-El técnico **no** necesita permiso de Stock: el movimiento lo hace una función interna de la base. Los movimientos
-siguen siendo de solo agregado y `movimientos_stock.saldo` sigue siendo el total único de la organización.
+Los listados de Stock siguen la regla de [`listados.md`](./listados.md): sin paginación numerada, cada tanda de 25 se suma
+a lo ya mostrado (`useListadoAcumulado` + `CargaInfinita`, «Cargar más» como alternativa con teclado) y el producto lleva
+su imagen principal como miniatura con zoom (`MiniaturaProducto`). La capa de datos de cada pantalla no cambió: sigue
+pidiendo «la página N». Contador, filtros, orden y exportaciones (que usan los filtros, no la tanda visible) se conservan.
 
-- Producto: [Service técnico: repuestos y stock](producto/service-repuestos-y-stock.md).
-- Técnica: [Service técnico: repuestos y stock](tecnico/service-repuestos-y-stock.md).
-- Spec: `specs/20261028-100000-service-repuestos-y-stock/`.
+| Pantalla | Reinicia a la tanda 1 cuando cambia | Miniatura |
+|---|---|---|
+| Stock actual (`/stock`) | búsqueda, estado, depósito; un aviso en vivo o un movimiento nuevo recargan desde la tanda 1 (las cifras por depósito se acumulan por tanda) | sí |
+| Movimientos (`/stock/movimientos`) | filtro de producto | sí |
+| Faltantes (`/stock/faltantes`) | empresa/organización; tras avisar se recarga desde la tanda 1; «seleccionar todos» abarca las filas cargadas | sí (la vista `faltantes_listado` ya exponía `producto_id`) |
+| Más vendidos (`/stock/mas-vendidos`) | tienda, organización y período | sí |
+| Historial de ingresos | fechas, proveedor, empresa, producto, operador; un ingreso nuevo o una anulación recargan desde la tanda 1 | sí |
+| Archivo anterior al sistema | sin filtros | no aplica: el archivo guarda el producto como texto, sin `producto_id` |
+| Toma de inventario | no pagina (carga la categoría completa, con tope) | sí |
 
-## Disponibilidad del producto en el panel (F-CAT-17, MSF-179)
+`HistorialLotes` («Ver más» por cursor) y el detalle de movimientos de un lote (solo nombre y SKU) quedan como estaban.
 
-Catálogo (MSF-179) deriva la etiqueta de disponibilidad del producto —`stock`, `sin_stock`, `a_pedido`,
-`stock_entrante`— de `dominio.existencias.cantidad` con `private.disponibilidad_producto(uuid)` y
-`private.productos_con_stock()` (rama `epic/MSF-179-catalogo-catalogo-costo-y-disponibilidad`, merge
-`a485805f`, pendiente de merge a `main`).
+## Enlaces desde Inicio (MSF-820)
 
-**Contrato para MSF-292** (depósitos y reservas): al llegar cambian **solo el cuerpo** de esas dos funciones
-(disponible = cantidad − reservado, sumando depósitos); deben seguir dando el mismo resultado entre sí. MSF-292 ya lo
-aplicó (migración `20261023130200`, ver [Stock: depósitos y reservas](tecnico/stock-depositos-y-reservas.md)). Los
-consumidores —la columna `disponibilidad` de `public.v_productos_listado`, el filtro del listado y la pantalla—
-no cambian. La función `private.disponible_publico` de la tienda (MSF-167) sigue aparte: ignora la elección
-manual.
+La lista de Stock lee `?filtro=sin_stock|stock_bajo` y `?deposito=<uuid>` al abrir (valores fuera de esa lista se ignoran y un depósito inexistente o inactivo vuelve a «todos»), para que los indicadores del tablero de Inicio lleven al listado ya filtrado. Detalle y diferencias de cálculo entre el indicador y la lista en [`inicio-y-alertas.md`](./inicio-y-alertas.md).
 
-Detalle: [Catálogo: costo y disponibilidad (técnico)](tecnico/catalogo-costo-y-disponibilidad.md).
+## Órdenes de compra a proveedores (F-PRV-09, MSF-454)
+
+Pestaña «Órdenes de compra» (`/stock/ordenes-compra`): el pedido de mercadería que la organización le
+hace a un proveedor, armado desde el listado de reposición (los productos en alerta de ese proveedor).
+Estados `emitida` / `recibida` / `anulada`; recibir no mueve stock (la mercadería entra por «Ingreso de
+mercadería»). Guía: [`ordenes-compra.md`](./ordenes-compra.md).
+
+## Textos de Movimientos y Faltantes
+
+La nota de un movimiento de una reserva «A pedido» muestra el número del comprobante («Reserva FAC-0005») en lugar de su referencia interna: `public.listar_movimientos_stock` lo busca con los permisos de quien consulta y en la misma organización (MSF-621, migración `20270507290000`; la referencia se reconoce sin distinguir mayúsculas y aunque tenga una letra acentuada pegada antes, igual que en la pantalla; la base usa una clase de caracteres explícita para no depender del idioma de la base; una referencia pegada a una letra ASCII, un dígito o un guion bajo, como en `precomprobante:`, no se reemplaza, y una letra acentuada u otro carácter no ASCII delante cuenta como separador). Si la persona no ve el comprobante o ya no existe, la pantalla muestra «el comprobante». La función pagina primero y cruza solo las filas de la página. Medición del autor (pg15 descartable, máquina cargada): una página de 25 sobre 50.000 movimientos tardó entre 109 y 189 ms como `authenticated` (con RLS). Para reproducirla, correr `supabase/tests/perf/movimientos_nota_comprobante.perf.sql`; el encabezado del script describe las variantes y lo observado. La ayuda de Faltantes dice que se cierra al entregar el pedido o al liberar la reserva; ingresar mercadería no lo cierra solo.
+
+## Toma de inventario: depósito, «Sin categoría» y rol Depósito (lote 34)
+
+- La pestaña muestra el **depósito** sobre el que opera (el principal, solo lectura): la RPC `confirmar_toma_inventario` ajusta siempre el depósito por defecto. Elegir otro depósito necesita un parámetro nuevo en la RPC (pendiente del lote de SQL).
+- El selector ofrece **«Sin categoría»**: los productos activos sin categoría (`categoria_id is null`).
+- El rol **Depósito** (edita Stock, sin la sección `categorias`) ve las categorías en el selector gracias a la política de lectura adicional en `dominio.categorias` que trae el PR #1136 (lote 32, dependencia de base); este lote no toca SQL.

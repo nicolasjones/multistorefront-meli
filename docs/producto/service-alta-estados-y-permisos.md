@@ -1,8 +1,11 @@
 ---
 owner: producto
 sources:
-  - specs
-  - design/pantallas
+  - apps/web/src/pages/service-tecnico/modelos.tsx
+  - apps/web/src/pages/service-tecnico/estados.tsx
+  - specs/20261020-100000-service-alta-estados-y-permisos
+  - design/pantallas/ServicioModelos.dc.html
+  - design/pantallas/ServicioEstados.dc.html
 ---
 
 # Service técnico: alta, estados y permisos (MSF-182)
@@ -52,8 +55,9 @@ empresa). `service_tecnico` es una sección a nivel organización.
 - «Disponible en» (modelos por tienda): fuera de alcance; los modelos son de la organización.
 - **Listado de reparaciones** con filtros, ítems e impresión: MSF-199. Aquí la pestaña Reparaciones solo ofrece
   «Nueva reparación».
-- **Avisos reales al cliente:** los indicadores «Avisa al cliente» y «Cierra la reparación» se guardan y se muestran,
-  pero esta épica **no envía ningún aviso**.
+- **Avisos al cliente:** los indicadores «Avisa al cliente» y «Cierra la reparación» se guardan y se muestran. Al
+  cambiar una reparación a un estado con «Avisa al cliente», se avisa al cliente sin tocar la casilla
+  «Avisar al cliente» (se puede tildar o destildar). Los estados que cierran la reparación (entrega) no avisan.
 - **Matriz de permisos editable:** enero (MSF-121 / F-ROL-02).
 - Migración de reparaciones históricas del panel actual y apagado del panel (31/12): no se especifican aquí
   (TODO dueño: Nicolás, decisión de negocio).

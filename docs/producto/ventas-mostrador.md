@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/ventas/mostrador.tsx
 ---
 
 # Venta de mostrador
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../ventas-mostrador.md).
 
 ## Para qué sirve
 
@@ -65,6 +68,15 @@ Abajo de la tabla se leen tres renglones, como en cualquier factura:
 - **Total**: lo que hay que cobrar.
 
 El precio de cada línea se muestra **sin IVA**.
+
+Si el cliente tiene una **lista de precios** (o su tipo de cliente la tiene) y la línea no tiene precio manual, debajo del nombre se ve la marca «Lista: nombre ±N %».
+
+### Si los precios cambian con la venta abierta
+
+El mostrador queda abierto todo el día, así que los precios pueden cambiar mientras armás una venta:
+
+- Si al cobrar el sistema detecta que cambiaron los precios, recalcula la venta y te avisa para que revises el total y cobres de nuevo. Si lo que cambió fue el precio de la lista del cliente, el aviso dice «El precio de la lista cambió: revisá el total y cobrá de nuevo.»
+- Si las **promociones de precio** se activan o se desactivan con la venta abierta, aparece un aviso arriba: al activarse, revisá los precios y volvé a guardar las líneas (si al confirmar aparece «los precios cambiaron», es lo esperado); al desactivarse, las líneas conservan su precio promocional hasta que se vuelvan a guardar, así que revisá los precios antes de cobrar. Podés cerrar el aviso.
 
 ## Cobrar
 

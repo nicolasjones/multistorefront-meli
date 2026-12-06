@@ -1,9 +1,18 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - specs/20261110-100000-ventas-avisos-de-faltantes
+  - infra/kestra/flows/avisos-faltantes.yml
+  - supabase/functions/enviar-aviso-faltante/handler.ts
+  - supabase/functions/_shared/token.ts
+  - supabase/migrations/20270112130100_faltantes_tabla.sql
+  - supabase/migrations/20270226100100_faltantes_aviso_cola.sql
+  - supabase/migrations/20270226110300_listar_faltantes_para_avisar.sql
+  - supabase/migrations/20270306120000_faltantes_avisos_hallazgos_revision.sql
+  - supabase/migrations/20270306130000_faltantes_avisos_revision_pr915.sql
+  - apps/web/src/lib/ventasFaltantes.ts
+  - apps/web/src/pages/ventas/faltantes.tsx
+  - apps/web/src/hooks/useListarFaltantes.ts
 ---
 
 # Ventas · avisos de faltantes (técnico, MSF-161)
@@ -52,7 +61,7 @@ F-VTA-27 se construyen sobre `dominio.faltantes_venta` y `/ventas/faltantes`**. 
   (`_shared/correo.ts`), el reintento (tope 5, reserva de 2 minutos), «un correo por cliente», el saneamiento de
   errores y las tres RPC de `service_role` (`faltantes_avisos_pendientes`, `tomar_aviso_faltante`,
   `cerrar_aviso_faltante`).
-- El **flow `infra/kestra/flows/avisos-faltantes.yml`**: sin cambios (barrido cada minuto).
+- El **flow `infra/kestra/flows/avisos-faltantes.yml`**: sin cambios (barrido cada minuto). Con posterioridad a esta historia el flow ganó una sola ejecución a la vez (`concurrency: limit 1, behavior CANCEL`) y un aviso al soporte si falla (subflow `aviso-fallo-flujo`); y el token `x-aviso-token` se compara por SHA-256 en tiempo constante, con un mínimo de 32 caracteres (`supabase/functions/_shared/token.ts`, `tokenValido`; en el entorno local el token de ejemplo solo se acepta con la marca explícita de entorno local, `esEntornoLocalExplicito`). El flow tampoco reproduce las corridas perdidas tras una caída de Kestra (`recoverMissedSchedules: NONE`): la siguiente retoma lo pendiente. La pantalla se titula «Faltantes de despacho» (antes «Faltantes») y enlaza a «Faltantes de stock» (`/stock/faltantes`) para las líneas «A pedido» con reserva. Los códigos de error de las RPC están en `docs/errores-negocio-postgrest.md`.
 - `private.nivel_ventas_en_empresa`, `private.puede_leer_faltantes_empresa`, `private.registrar_actividad`,
   `FiltroEmpresa`, `useFiltroPorEmpresaActiva`, `useListadoAcumulado`, `CargaInfinita`, `ContenidoAdaptable`,
   `EtiquetaEstado` y el patrón de diálogo de `pages/stock/faltantes.tsx`.
@@ -103,7 +112,7 @@ No se crea ninguna tabla: se **alteran** dos de `dominio` y se **leen** varias m
 | `dominio.ingresos_mercaderia_lineas` | existente | Solo se le agrega un disparador de lectura de la línea nueva; no se altera la tabla. |
 | `dominio.ingresos_mercaderia` | existente | Sin cambio: solo se referencia (FK). |
 | `dominio.comprobantes_venta`, `dominio.comprobantes_venta_lineas` | existentes | Sin cambio: solo se leen (el enlace línea ↔ faltante). |
-| `dominio.productos`, `dominio.empresas`, `public.clientes`, `public.stock_estados` | existentes | Sin cambio: solo se leen (nombre de producto, tienda, correo del cliente, stock de hoy). |
+| `dominio.productos`, `dominio.empresas`, `dominio.clientes`, `public.stock_estados` | existentes | Sin cambio: solo se leen (nombre de producto, tienda, correo del cliente, stock de hoy). |
 | `public.registro_actividad` | existente | Sin cambio: auditoría transversal de `private.registrar_actividad`. |
 
 - Detalle del DER en [Datos y DER](datos.md#ventas-avisos-de-faltantes-msf-161).
@@ -166,8 +175,8 @@ parámetros siguen resolviendo.
 | Con un envío en curso (`pendiente`) | `en_cola`: **nunca** se reenvía |
 | Faltante de una tienda donde no hay `ventas` en `edicion` (pero sí en `lectura`) | `sin_permiso` |
 | Faltante inexistente, de otra organización, ya resuelto o de una tienda que ni se puede leer | `no_abierto`: **la misma respuesta para todos**, no delata que el faltante existe |
-| Sin sesión, sin organización o sin `ventas` en `edicion` (el rol Consulta incluido) | Excepción `42501` («No tenés permiso para avisar faltantes») |
-| Lista vacía o de más de 200 ids, o `p_mensaje` de más de 1.000 | Excepción `22023` («Elegí entre 1 y 200 faltantes» / «El texto del aviso no puede pasar de 1.000 caracteres») |
+| Sin sesión, sin organización o sin `ventas` en `edicion` (el rol Consulta incluido) | Se rechaza («No tenés permiso para avisar faltantes») |
+| Lista vacía o de más de 200 ids, o `p_mensaje` de más de 1.000 | Se rechaza («Elegí entre 1 y 200 faltantes» / «El texto del aviso no puede pasar de 1.000 caracteres») |
 
 El envío de verdad lo hace la Edge Function `enviar-aviso-faltante` (una corrida del flow `avisos-faltantes` por
 minuto): **un correo por cliente** con todos sus productos. Si el faltante se cerró antes de que salga el correo,
@@ -232,7 +241,7 @@ Ejemplos de cobertura (de los contratos de la spec): ingreso de 10 → faltantes
 ## Permisos
 
 - **Avisar** exige `ventas` en `edicion` **en la tienda del faltante** (no en la empresa activa):
-  `private.nivel_ventas_en_empresa(empresa_id)`. El rol Consulta es rechazado por el servidor (`42501`).
+  `private.nivel_ventas_en_empresa(empresa_id)`. El rol Consulta es rechazado por el servidor.
 - **Ver la pantalla** (y la lista) exige Ventas al menos en `lectura` en la tienda del faltante
   (`private.puede_leer_faltantes_empresa`), igual que en F-VTA-18.
 - **Marcar «Para avisar»** no lo decide ningún permiso del usuario: lo hace el disparador del ingreso
@@ -268,7 +277,7 @@ Detalle de la matriz: [Permisos por rol](../permisos-por-rol.md).
 1. **Preparar un faltante.** En **Ventas → Comprobantes**, abrí una factura confirmada, ponela en **Incompleto** y
    registrale un faltante de un producto (así lo hace el despacho; ver
    [Ventas · despacho y faltantes](ventas-despacho-y-faltantes.md)).
-2. **Ver la columna Aviso.** En **Ventas → Faltantes**, la fila del faltante muestra **Sin avisar**. Rótulo
+2. **Ver la columna Aviso.** En **Ventas → Faltantes de despacho**, la fila del faltante muestra **Sin avisar**. Rótulo
    `[MSF-161:T003]`.
 3. **Avisar a mano.** Marcá la fila, hacé clic en **Avisar a los seleccionados (1)**, editá el **Texto del aviso** y
    confirmá con **Enviar avisos**: aparece «Avisos enviados.» y la fila pasa a **Avisado · dd/mm/aaaa**. En SQL, la
@@ -282,7 +291,7 @@ Detalle de la matriz: [Permisos por rol](../permisos-por-rol.md).
 6. **Tope y texto.** Marcá más de 200 filas: el pie avisa el tope y el botón queda deshabilitado. Escribí más de
    1.000 caracteres: el campo no lo admite. Rótulo `[MSF-161:T002]`.
 7. **Permiso.** Entrá con un rol **Consulta**: no hay casillas ni botón. Llamá la RPC a mano:
-   `select public.avisar_faltantes_venta(array[…], null, false)` → `42501`. Rótulo `[MSF-161:T005]`.
+   `select public.avisar_faltantes_venta(array[…], null, false)` → rechazada. Rótulo `[MSF-161:T005]`.
 8. **Empresa activa.** Con el diálogo abierto, cambiá la empresa en la barra superior: el diálogo se cierra con
    aviso y la selección se descarta; no queda ninguna fila de la tienda anterior. Rótulo `[MSF-161:T008]` y
    `[MSF-161:T009]`.
@@ -290,7 +299,7 @@ Detalle de la matriz: [Permisos por rol](../permisos-por-rol.md).
    unidades cada uno: los dos más antiguos pasan a **Para avisar** y el tercero sigue **Sin avisar**. En SQL, las
    filas tienen `para_avisar_en` y `para_avisar_ingreso_id`; **no** hay filas nuevas en `dominio.faltantes_avisos`.
    Rótulo `[MSF-161:T012]` y `[MSF-161:T018]`.
-10. **Filtro y orden.** En **Ventas → Faltantes**, elegí **Para avisar**: la lista va del más antiguo al más nuevo y
+10. **Filtro y orden.** En **Ventas → Faltantes de despacho**, elegí **Para avisar**: la lista va del más antiguo al más nuevo y
     aparece el aviso «Son faltantes de productos que ya ingresaron mercadería…». Rótulo `[MSF-161:T013]` y
     `[MSF-161:T016]`.
 11. **Un ingreso que no rompe.** Con el disparador de ingresos, el ingreso nunca falla: si la marca falla, queda un
@@ -314,7 +323,7 @@ pnpm --filter @platform/web test:e2e ventas-faltantes
   y el texto que editó.
 - Dado un cliente sin correo, cuando el operador intenta avisarlo, entonces se informa «El cliente no tiene
   correo» y el faltante **no** queda marcado.
-- Dado un rol sin ventas en edición, cuando llama a la RPC, entonces el servidor la rechaza (`42501`) y la pantalla
+- Dado un rol sin ventas en edición, cuando llama a la RPC, entonces el servidor la rechaza y la pantalla
   no ofrece casillas ni botón.
 - Dado un ingreso de mercadería, cuando se registra, entonces los faltantes abiertos del producto que cubre quedan
   «Para avisar» (del más antiguo al más nuevo, hasta agotar la cantidad) y **no se envía ningún correo**.
@@ -329,7 +338,7 @@ pnpm --filter @platform/web test:e2e ventas-faltantes
 | `[MSF-161:T002]` | pgTAP `faltantes_avisos_venta.test.sql` (encola con mensaje, un correo por cliente, idempotente, conteos y detalle, ya avisado omitido sin `p_reavisar`, reavisa con él, en cola nunca se reenvía, tienda sin `edicion` omitida, sin correo no marca) + Vitest `apps/web/src/pages/ventas/faltantes.test.tsx` (confirmación de reaviso, «Avisos enviados» con lo omitido, «El cliente no tiene correo») | — |
 | `[MSF-161:T003]` | pgTAP `supabase/tests/database/faltantes.test.sql` (columnas `aviso`/`aviso_en`, filtro `p_aviso`, firma nueva) | — |
 | `[MSF-161:T004]` | `node --test supabase/functions/enviar-aviso-faltante/handler.test.ts` (mensaje saneado, texto por defecto intacto) + `pnpm infra:config` (el flow no cambia) | — |
-| `[MSF-161:T005]` | pgTAP `faltantes_avisos_venta.test.sql` (Consulta `42501`, `anon` sin ejecución, otra organización → `no_abierto`) | — |
+| `[MSF-161:T005]` | pgTAP `faltantes_avisos_venta.test.sql` (Consulta rechazada, `anon` sin ejecución, otra organización → `no_abierto`) | — |
 | `[MSF-161:T008]` | Vitest `apps/web/src/pages/ventas/faltantes.test.tsx` (casillas y «seleccionar todo», pie, botón deshabilitado con 0, diálogo con texto editable y reaviso, «Avisos enviados» con lo omitido, «El cliente no tiene correo», `lectura` sin casillas ni botón, doble clic) | — |
 | `[MSF-161:T009]` | Vitest `apps/web/src/pages/ventas/faltantes.empresa.test.tsx` (selección descartada, diálogo cerrado con aviso, sin filas de la empresa anterior) | — |
 | `[MSF-161:T010]` | E2E `apps/web/e2e/ventas-faltantes-avisos.e2e.ts` — rótulos del E2E `[MSF-257:CA-VTA-26-1]` (dos faltantes con correo, texto editado, ambos «Avisado» con fecha), `[MSF-257:CA-VTA-26-2]` (cliente sin correo) y `[MSF-257:SC-001]` (axe sin violaciones y sin desborde a 320/768/1440 px, operable con teclado, sin identificadores técnicos) | — |

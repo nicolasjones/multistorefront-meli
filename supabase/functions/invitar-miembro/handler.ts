@@ -1,9 +1,10 @@
 // Lógica de `invitar-miembro` con dependencias inyectadas para poder probarla sin Deno ni Supabase
 // (handler.test.ts). `index.ts` solo cablea los clientes reales.
+import { registrarErrorDeBase, textoDeError } from '../_shared/log-seguro.ts'
 
 const corsHeaders = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' }
 const response = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } })
-const ROLES = ['administrador', 'operador', 'consulta', 'mostrador', 'deposito', 'administracion']
+const ROLES = ['administrador', 'operador', 'consulta', 'mostrador', 'deposito', 'administracion', 'tecnico']
 
 type DbError = { message: string; code?: string }
 type Resultado<T = unknown> = Promise<{ data: T; error: DbError | null }>
@@ -16,13 +17,14 @@ export type Deps = {
     auth: {
       getUser(jwt: string): Resultado<{ user: { id: string } | null }>
       admin: {
-        listUsers(params: { page: number; perPage: number }): Resultado<{ users: Cuenta[] }>
         deleteUser(id: string): Resultado<unknown>
         inviteUserByEmail(email: string, options: { redirectTo: string }): Resultado<{ user: { id: string } | null }>
       }
     }
     // deno-lint-ignore no-explicit-any
     from(tabla: string): any
+    // Solo service_role: `cuenta_auth_por_correo` busca la cuenta de Auth por correo con una consulta indexada (MSF-732).
+    rpc(nombre: string, args: Record<string, unknown>): Resultado<Cuenta[] | null>
   }
   // deno-lint-ignore no-explicit-any
   caller(jwt: string): { rpc(nombre: string, args: Record<string, unknown>): Resultado<any> }
@@ -38,7 +40,8 @@ const rpcError = (error: DbError) => {
   if (error.code === '22023' && (error.message === 'Rol inválido' || error.message === 'Correo inválido')) return response({ error: error.message }, 400)
   if (error.code === '22023' && /asignaci|empresa|Administrador accede/i.test(error.message)) return response({ error: 'Las empresas o roles elegidos no son válidos.' }, 400)
   if (error.code === '22023') return response({ error: 'No se puede invitar a ese correo.' }, 409)
-  if (error.code === 'P0002') return response({ error: 'La invitación no existe o ya no está pendiente.' }, 404)
+  // `PT404` (HTTP 404) es el código nuevo de «no existe o ya no está pendiente»; `P0002` el histórico: se aceptan los dos.
+  if (error.code === 'P0002' || error.code === 'PT404') return response({ error: 'La invitación no existe o ya no está pendiente.' }, 404)
   return response({ error: 'No se pudo completar la operación.' }, 400)
 }
 
@@ -61,7 +64,7 @@ export async function manejar(req: Request, { appUrl, admin, caller }: Deps): Pr
     if (borrar) {
       const { error: deleteError } = await admin.auth.admin.deleteUser(borrar as string)
       if (deleteError) {
-        console.error('invitar-miembro: no se pudo borrar la cuenta de la invitación cancelada', deleteError.message)
+        console.error('invitar-miembro: no se pudo borrar la cuenta de la invitación cancelada', textoDeError(deleteError))
         return response({ error: 'La invitación se canceló, pero no pudimos invalidar el enlace ya enviado. Ese enlace no da acceso a la organización.' }, 502)
       }
     }
@@ -78,13 +81,10 @@ export async function manejar(req: Request, { appUrl, admin, caller }: Deps): Pr
   // dispara el barrido de Auth.
   const { data: organizacionId, error: permisoError } = await rpc.rpc('puede_invitar', {})
   if (permisoError) return rpcError(permisoError)
-  let existing: Cuenta | undefined
-  for (let page = 1; !existing; page += 1) {
-    const { data, error } = await admin.auth.admin.listUsers({ page, perPage: 1000 })
-    if (error) return response({ error: 'No se pudo resolver la cuenta.' }, 502)
-    existing = data.users.find((user) => user.email?.toLowerCase() === email)
-    if (data.users.length < 1000) break
-  }
+  // Búsqueda por correo indexada (antes se recorría `listUsers` de 1000 en 1000 en cada invitación, MSF-732).
+  const { data: cuentas, error: cuentaError } = await admin.rpc('cuenta_auth_por_correo', { p_correo: email })
+  if (cuentaError) return response({ error: 'No se pudo resolver la cuenta.' }, 502)
+  let existing: Cuenta | undefined = cuentas?.[0]
   // Cuenta sin uso creada por una invitación (invited_at): es la única que se puede reemplazar. Una
   // auto-registración pendiente de confirmar (sin invited_at) es de la persona y no se borra.
   const sinUso = (cuenta: Cuenta) => Boolean(cuenta.invited_at) && !cuenta.last_sign_in_at && !cuenta.email_confirmed_at
@@ -112,7 +112,7 @@ export async function manejar(req: Request, { appUrl, admin, caller }: Deps): Pr
     const { error } = nueva
       ? await tabla.delete().eq('id', reg.id)
       : soltarCuenta ? await tabla.update({ auth_user_id: null }).eq('id', reg.id) : { error: null }
-    if (error) console.error('invitar-miembro: no se pudo compensar la invitación', reg.id, error.message)
+    if (error) registrarErrorDeBase(`invitar-miembro: no se pudo compensar la invitación ${reg.id}`, error)
   }
 
   let cuentaSoltada = false
@@ -160,7 +160,7 @@ export async function manejar(req: Request, { appUrl, admin, caller }: Deps): Pr
   if (error) {
     if (usuarioInvitadoId) {
       const { error: borradoError } = await admin.auth.admin.deleteUser(usuarioInvitadoId)
-      if (borradoError) console.error('invitar-miembro: cuenta huérfana tras vincular_invitacion', usuarioInvitadoId, borradoError.message)
+      if (borradoError) console.error('invitar-miembro: cuenta huérfana tras vincular_invitacion', usuarioInvitadoId, textoDeError(borradoError))
     }
     await deshacer(Boolean(usuarioInvitadoId))
     return rpcError(error)

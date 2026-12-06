@@ -2,12 +2,33 @@
 owner: tecnico
 sources:
   - specs/20261020-100000-ventas-catalogos-de-cobro-y-envio
-  - supabase/migrations
-  - supabase/tests/database
-  - apps/web/src
+  - apps/web/src/lib/ventas/cbu.ts
+  - apps/web/src/lib/ventas/cuentasCobro.ts
+  - apps/web/src/lib/ventas/formasEnvio.ts
+  - apps/web/src/lib/ventas/formasPago.ts
+  - apps/web/src/lib/ventas/transportes.ts
+  - apps/web/src/pages/ventas/cuentas-cobro/list.tsx
+  - apps/web/src/pages/ventas/transportes/list.tsx
+  - apps/web/src/pages/ventas/configuracion/index.tsx
+  - supabase/tests/database/cuentas_cobro.test.sql
+  - supabase/tests/database/formas_envio.test.sql
+  - supabase/tests/database/formas_pago.test.sql
+  - supabase/tests/database/transportes.test.sql
+  - supabase/migrations/20261022120400_cuentas_cobro_validacion.sql
+  - supabase/migrations/20261020100000_formas_pago.sql
+  - supabase/migrations/20261022120000_formas_pago_rpc.sql
+  - supabase/migrations/20261022120100_formas_envio.sql
+  - supabase/migrations/20261022120200_formas_envio_rpc.sql
+  - supabase/migrations/20261022120300_cuentas_cobro.sql
+  - supabase/migrations/20261022120500_cuentas_cobro_rpc.sql
+  - supabase/migrations/20261022120600_cuentas_cobro_actividad.sql
+  - supabase/migrations/20261022120700_transportes.sql
+  - supabase/migrations/20261022120800_transportes_rpc.sql
 ---
 
 # Ventas · catálogos de cobro y envío (técnico, MSF-139)
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../ventas-catalogos.md).
 
 Implementación de la épica **MSF-139 · Ventas y despacho · Ventas catálogos de cobro y envío**
 (spec `20261020-100000-ventas-catalogos-de-cobro-y-envio`). Historias: F-VTA-01 (MSF-210, formas de
@@ -67,7 +88,7 @@ renumeraron al reconstruir la épica sobre `main`; los nombres de archivo son la
 - La **organización sale de la sesión** (`private.organizacion_id()`); el llamador no la fija.
 - **Nombre único**: `(empresa_id, lower(nombre))` en pago y envío; `(organizacion_id,
   lower(btrim(nombre)))` en transportes (incluye inactivos).
-- **`updated_at`** avanza solo ante un cambio real y sostiene el bloqueo optimista (`40001`). Un cambio
+- **`updated_at`** avanza solo ante un cambio real y sostiene el bloqueo optimista (código `PT4xx`; ver [errores de negocio](../errores-negocio-postgrest.md)). Un cambio
   solo de empresas habilitadas también lo avanza.
 - **No hay DELETE** de catálogos: se desactivan. La única tabla con política y grant DELETE es
   `transportes_empresas` (su RPC reemplaza el conjunto); `cuentas_cobro_empresas` también se reemplaza,
@@ -93,7 +114,7 @@ acciones; la autoridad es la base. La sección `ventas` se resuelve por la empre
 
 Todas en `public`, `security invoker` salvo los ayudantes indicados, `search_path = ''` y grants
 explícitos. Errores: `42501` permiso · `22023`/`23514` validación (`hint` no usado en estas RPC) ·
-`P0002` no existe · `40001` conflicto · `23505` nombre repetido.
+`23505` nombre repetido. Los errores de «no existe» y de conflicto de edición usan códigos `PT4xx`; ver [errores de negocio](../errores-negocio-postgrest.md).
 
 | RPC | Contrato |
 |---|---|
@@ -101,7 +122,7 @@ explícitos. Errores: `42501` permiso · `22023`/`23514` validación (`hint` no 
 | `actualizar_forma_pago(p_id, p_actualizado_en, …)` | Edición por fila con bloqueo optimista; la empresa no se cambia. |
 | `cambiar_estado_forma_pago(p_id, p_activo)` | Activa/desactiva sin tocar datos; idempotente. |
 | `crear_forma_envio(p_empresa_ids, p_nombre, p_tipo, p_exige_transporte_guia, p_costo_defecto, p_estado_despacho_inicial, p_orden, p_activo)` | Ídem para envío; costo nulo o `0 ≤ costo < 10.000.000.000`. |
-| `actualizar_forma_envio(p_id, p_actualizado_en, …)` / `cambiar_estado_forma_envio(p_id, p_activo)` | Edición con conflicto `40001` y estado idempotente. |
+| `actualizar_forma_envio(p_id, p_actualizado_en, …)` / `cambiar_estado_forma_envio(p_id, p_activo)` | Edición con bloqueo optimista y estado idempotente. |
 | `crear_cuenta_cobro(p_nombre, p_titular, p_cuit, p_banco, p_alias, p_cbu, p_tipo, p_moneda, p_orden, p_activa, p_notas, p_empresa_ids)` | Alta con CBU/CUIT obligatorios y validados; habilitación por empresa en la misma transacción. |
 | `actualizar_cuenta_cobro(p_id, p_actualizado_en, …)` | Edición con bloqueo optimista; la habilitación por empresa se reemplaza en la misma transacción. |
 | `cambiar_estado_cuenta_cobro(p_id, p_activa)` | «No usar»/reactivar idempotente; conserva datos e historial. |

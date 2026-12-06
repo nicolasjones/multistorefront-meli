@@ -1,6 +1,8 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/usuarios
+  - apps/web/src/pages/roles
 ---
 
 # Usuarios y roles: quién puede qué
@@ -62,19 +64,20 @@ Algunas pantallas son solo del Administrador aunque otro rol tenga acceso a la s
 
 ### Acciones con permiso propio
 
-Dentro de una pantalla, algunas acciones se habilitan por separado. En **Roles y permisos → Acciones sensibles** podés ajustar tres: **Eliminar**, **Exportar** y **Ver costos**. Elegí la acción arriba y la tabla muestra, sección por sección, qué roles la tienen tildada.
+Dentro de una pantalla, algunas acciones se habilitan por separado. En **Roles y permisos → Acciones sensibles** podés ajustar cuatro: **Eliminar**, **Exportar**, **Ver costos** y **Ver comisiones**. Elegí la acción arriba y la tabla muestra, sección por sección, qué roles la tienen tildada (**Ver comisiones** solo existe en Servicio técnico, y se edita aparte de Ver costos).
 
-![Sección Acciones sensibles con las acciones Eliminar, Exportar y Ver costos, y la tabla de casillas por sección y por rol](img/usuarios-y-roles/06-acciones-sensibles.png)
+![Sección Acciones sensibles con las acciones Eliminar, Exportar, Ver costos y Ver comisiones, y la tabla de casillas por sección y por rol](img/usuarios-y-roles/06-acciones-sensibles.png)
 
 *Acciones sensibles: con Exportar elegido se ven los roles que pueden exportar en cada sección.*
 
-Estas son las acciones con permiso propio y quiénes las tienen al empezar (las que no están entre las tres anteriores dependen del rol y no se ajustan en esa pantalla):
+Estas son las acciones con permiso propio y quiénes las tienen al empezar (las que no están entre las cuatro anteriores dependen del rol y no se ajustan en esa pantalla):
 
 | Acción | Quiénes pueden hacerla (valores iniciales) |
 |---|---|
 | Eliminar | Administrador |
 | Exportar | Administrador, Operador, Administración |
-| Ver costos | Administrador, Administración |
+| Ver costos | Administrador, Administración (y Operador, solo en Stock) |
+| Ver comisiones (Servicio técnico) | Administrador, Administración |
 | Modificar el precio de una línea de venta | Administrador, Operador |
 | Anular un comprobante | Administrador, Administración |
 | Emitir una nota de crédito | Administrador, Administración |
@@ -140,7 +143,7 @@ Siempre tiene que quedar al menos un Administrador: si intentás suspender o qui
 
 | Columna | Qué es |
 |---|---|
-| **Usuario** | Foto y nombre. |
+| **Usuario** | Foto y nombre. Quien no cargó foto muestra la inicial de su nombre. |
 | **Rol** | Su rol. |
 | **Empresas** | A qué empresas accede y con qué rol («San Javucho: Operador»). El Administrador figura con «Todas las empresas». |
 | **Último acceso** | Cuándo entró por última vez («Nunca» si todavía no ingresó). |

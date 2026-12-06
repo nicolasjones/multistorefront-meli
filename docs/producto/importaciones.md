@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/importaciones
 ---
 
 # Importaciones y exportaciones: seguir las cargas y descargas masivas
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../importaciones.md).
 
 ## Para qué sirve
 

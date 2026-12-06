@@ -3,10 +3,14 @@ name: Worker images
 # Orquestación de workers multi-organización (spec 013): publica la imagen de
 # cada worker de integración en ghcr.io usando el GITHUB_TOKEN ya disponible
 # en el runner self-hosted — sin credencial nueva que gestionar. El comando
-# SSH de despacho (infra/kestra/flows/plantilla-*.yml) hace `docker pull`
-# antes de `docker run`, así que una actualización de versión no requiere
-# ningún paso de despliegue activo hacia cada servidor de organización: el
-# próximo disparo de Kestra ya trae la imagen vigente.
+# SSH de despacho (infra/kestra/flows/plantilla-*.yml) hace `docker image inspect X ||
+# docker pull X` y luego `docker run`: con un tag mutable (`:latest`) el `inspect` tiene
+# éxito apenas la imagen existe y el `pull` NUNCA corre (MSF-712). Por eso las imágenes se
+# referencian por DIGEST (`imagen@sha256:...`), que cambia con cada build, y la política de
+# actualización es explícita: este job publica el digest nuevo en el resumen del run
+# (`scripts/resumen-imagenes-workers.mjs`) y quien despliega lo carga en `*_IMAGEN` del
+# `.env` del ambiente (secret VPS_DEPLOY_ENV); el preflight del deploy rechaza `:latest`.
+# Ver docs/endurecimiento-infra.md, «Imágenes de workers: digest y política de actualización».
 #
 # Corre solo en push a main que toque workers/ (no en cada PR: publicar una
 # imagen por cada intento de PR no aporta y consume minutos/almacenamiento de
@@ -30,20 +34,22 @@ on:
       - "scripts/smoke-imagenes-workers.mjs"
       - ".github/worker-vulnerability-exceptions.json"
       - ".github/workflows/worker-images.yml"
+      - "scripts/resumen-imagenes-workers.mjs"
+      - "scripts/preflight-deploy-vps.mjs"
       - ".github/worker-release-policy.yml"
 
 permissions:
   contents: read
   packages: write
-  id-token: write
 
 jobs:
   build-and-publish:
-    runs-on: [self-hosted, platform-local]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON_DEPLOY || '["self-hosted","platform-local"]') }}
+    # MSF-926: tope explícito (el default de GitHub son 360 min: un job colgado ocuparía el runner self-hosted horas).
+    timeout-minutes: 60
     environment: worker-images-production
     steps:
-      - uses: actions/checkout@v4
-
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - name: Construir, escanear y publicar workers
         env:
           REGISTRY: ghcr.io
@@ -56,7 +62,22 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # MSF-712: las credenciales de Docker (ghcr.io y Docker Hub) viven solo en un DOCKER_CONFIG TEMPORAL de este job y se borran al
+          # terminar (también si falla): ni `~/.docker/config.json` ni las imágenes locales `:$SHA`/`:test` quedan en el runner para el job siguiente.
+          export DOCKER_CONFIG="$(mktemp -d)"
+          chmod 700 "$DOCKER_CONFIG"
+          # Los plugins (buildx, scout) viven en el directorio del sistema; si un runner viejo los tiene en el HOME, se reutilizan.
+          if [ -d "$HOME/.docker/cli-plugins" ]; then ln -s "$HOME/.docker/cli-plugins" "$DOCKER_CONFIG/cli-plugins"; fi
+          imagenes_locales=()
+          limpiar() {
+            docker logout "$REGISTRY" >/dev/null 2>&1 || true
+            docker logout >/dev/null 2>&1 || true
+            for imagen in "${imagenes_locales[@]}"; do docker rmi -f "$imagen" >/dev/null 2>&1 || true; done
+            rm -rf "$DOCKER_CONFIG"
+          }
+          trap limpiar EXIT
           node scripts/validar-egress-workers.mjs
+          : > "$RUNNER_TEMP/worker-imagenes.txt"
 
           # descubrir-workers.mjs termina con error (stderr, stdout vacío) si
           # no hay ningún worker todavía — se captura antes de exigir
@@ -99,6 +120,7 @@ jobs:
               --build-arg REPO_URL="https://github.com/${REPOSITORY}" \
               --tag "local/worker-$worker:$SHA" \
               --load .
+            imagenes_locales+=("local/worker-$worker:$SHA" "local/worker-$worker:test")
 
             report=$(mktemp)
             # --format json no existe en docker scout (CLI v1.26.0): el
@@ -124,5 +146,19 @@ jobs:
               --sbom=true \
               --push .
             docker buildx imagetools inspect "$image:$SHA" >/dev/null
+            # MSF-712: el servidor hace `docker image inspect || docker pull`: un tag mutable (`:latest`) nunca se actualiza si la
+            # imagen ya está. Se publica la referencia INMUTABLE (digest) y se verifica que `:latest` y `:SHA` apunten a lo mismo.
+            digest=$(docker buildx imagetools inspect "$image:$SHA" --format '{{ .Manifest.Digest }}')
+            digest_latest=$(docker buildx imagetools inspect "$image:latest" --format '{{ .Manifest.Digest }}')
+            case "$digest" in sha256:????????????????????????????????????????????????????????????????) ;; *) echo "No se pudo leer el digest de $image:$SHA ($digest)" >&2; exit 1 ;; esac
+            if [ "$digest" != "$digest_latest" ]; then
+              echo "$image:latest ($digest_latest) no coincide con $image:$SHA ($digest)" >&2
+              exit 1
+            fi
+            docker buildx imagetools inspect "$image@$digest" >/dev/null
+            echo "$image@$digest" >> "$RUNNER_TEMP/worker-imagenes.txt"
             rm -f "$report"
           done <<< "$workers"
+
+          # Valida el formato (referencias inmutables) y arma el resumen; el formato se prueba en cada PR (scripts/resumen-imagenes-workers.test.mjs).
+          node scripts/resumen-imagenes-workers.mjs "$RUNNER_TEMP/worker-imagenes.txt" >> "$GITHUB_STEP_SUMMARY"

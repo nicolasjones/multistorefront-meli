@@ -1,9 +1,31 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - specs/20261023-120000-tienda-catalogo-y-ficha
+  - supabase/migrations/20261023150000_tienda_categorias_publicas.sql
+  - supabase/migrations/20261023150100_tienda_disponibilidad_publica.sql
+  - supabase/migrations/20261023150200_tienda_catalogo_publico.sql
+  - supabase/migrations/20261023150300_tienda_ficha_publica.sql
+  - supabase/migrations/20270228300400_tienda_publica_rendimiento_y_categorias.sql
+  - supabase/migrations/20270303400000_tienda_categorias_imagen.sql
+  - supabase/migrations/20270218500600_precio_final_publico_sin_escala_x1.sql
+  - supabase/migrations/20270507180200_aplicar_iva_al_centavo.sql
+  - apps/web/src/lib/tiendaListado.ts
+  - apps/web/src/lib/tiendaFicha.ts
+  - apps/web/src/lib/tiendaCategorias.ts
+  - apps/web/src/lib/imagenProducto.ts
+  - apps/web/src/hooks/useCatalogoPublico.ts
+  - apps/web/src/hooks/useFichaProducto.ts
+  - apps/web/src/hooks/useCategoriasTienda.ts
+  - apps/web/src/pages/tienda-publica/catalogo
+  - apps/web/src/pages/tienda-publica/ficha
+  - apps/web/src/pages/tienda-publica/rutas/catalogo.tsx
+  - apps/web/src/pages/tienda-publica/rutas/categoria.tsx
+  - apps/web/src/pages/tienda-publica/rutas/producto.tsx
+  - apps/web/src/components/pagina/CargaInfinita.tsx
+  - supabase/tests/database/tienda_catalogo_publico.test.sql
+  - supabase/tests/database/tienda_categorias_publicas.test.sql
+  - apps/web/e2e/tienda-catalogo.e2e.ts
 ---
 
 # Tienda pública: catálogo y ficha (MSF-167)
@@ -54,7 +76,7 @@ Tablas existentes que participan del grafo de lectura: `dominio.tiendas`, `domin
 `dominio.productos_tienda`, `dominio.producto_imagenes`, `dominio.existencias`,
 `dominio.precios_empresa`, `dominio.producto_precios_escala` y `dominio.alicuotas_iva`.
 No hay ERD nuevo porque no hay cambio de esquema; el modelo del catálogo está en
-[Datos y DER](datos.md#modelo-del-catálogo-msf-160) y su [ERD interactivo](../diagrams/msf-160-erd.html).
+[Datos y DER](datos.md#modelo-del-catalogo-msf-160) y su [ERD interactivo](../diagrams/msf-160-erd.html).
 
 ### Visibilidad efectiva
 
@@ -97,8 +119,9 @@ Cada una hace `revoke execute … from public` y `grant execute … to anon, aut
 
 `private.precio_final_publico(producto, empresa)` compone las fórmulas únicas de Precios:
 `private.a_pesos` → `private.aplicar_regla_precio` → `private.aplicar_iva`. Respeta el interruptor
-`dominio.precios_empresa.mostrar_con_iva`: con IVA devuelve el `final` de `private.precio_para`; sin IVA,
-el `neto`. La alícuota se resuelve **inline** (la propia del producto o, si no, la de su categoría) porque
+`dominio.precios_empresa.mostrar_con_iva`: con IVA devuelve el `final` de `private.precio_para`, redondeado
+**al centavo** (`round(…, 2)` en `private.aplicar_iva`, migración `20270507180200_aplicar_iva_al_centavo.sql`;
+antes era al peso entero, ver [IVA y precio final](../iva-precio-final.md)); sin IVA, el `neto`. La alícuota se resuelve **inline** (la propia del producto o, si no, la de su categoría) porque
 `private.alicuota_producto` se acota a la sesión y bajo `anon` no devolvería nada; el pgTAP de paridad con
 `private.precio_para` evita la deriva. Si el precio no es calculable (USD sin cotización), devuelve
 `null`: la tarjeta y la ficha no muestran precio, el producto queda al final en los órdenes por precio y
@@ -341,14 +364,21 @@ pnpm --filter @platform/web test:e2e tienda-disponibilidad
 
 ## Límites y deuda
 
-- **Rendimiento móvil no medido.** El entorno de cierre no tenía Docker, así que no hubo stack local con
-  el seed ni cifras. Queda trazado en **MSF-552** (seguimiento). Protocolo: build y preview con las dos
-  tiendas del seed, Lighthouse móvil sobre `/catalogo` y `/producto/:id`, y medición de
-  `publico.catalogo_pagina_por_dominio` con un catálogo de cientos de productos.
-- **Techo de diseño (resuelto por MSF-825):** la RPC calculaba precio y disponibilidad para todo el
+- **Rendimiento móvil: medido y NO cumple el objetivo (24/11/2026).** Con el stack local del CI (seed + 500
+  productos por tienda) y Lighthouse en perfil móvil (390×844, CPU ×4, «4G lento», 3 corridas), el LCP del
+  catálogo y de la ficha de las dos tiendas queda entre **10,5 s y 10,9 s** contra el objetivo de 3 s. Antes de
+  que `apps/web/src/main.tsx` cargara el panel con `lazy`, la tienda pública lo descargaba entero en el chunk
+  de entrada y el LCP era de 15,6 a 16,0 s; un test (`main.guard.test.ts`) impide volver a la importación
+  estática. La causa del resto no es la base (el servidor responde en 8 ms) sino el JavaScript del primer pintado.
+  La RPC cumple: `publico.catalogo_pagina_por_dominio` tarda 19 ms con orden por relevancia y 121 ms ordenando
+  por precio, con 24 productos por página y 500 productos visibles (D3 no se ajusta). Cifras, entorno y fuente:
+  [Rendimiento en celular (T071, SC-010)](../tiendas-online.md#rendimiento-en-celular-t071-sc-010) y el resumen
+  del job `medir` del nightly.
+- **Techo de diseño (resuelto por MSF-825):** la RPC calculaba el precio y la disponibilidad para todo el
   catálogo efectivo antes de filtrar y paginar. Con el volumen real de la demo (2.204 productos por
   tienda) eso daba 44 s y un *timeout* bajo `anon`: la función ahora calcula el precio solo para la
-  página salvo que el orden o el tope de precio lo necesiten. Ver
+  página salvo que el orden o el tope de precio lo necesiten (la disponibilidad se sigue calculando para
+  todo el catálogo efectivo). Ver
   [MSF-825](tienda-demo-vs-prototipo.md#causa-raiz).
 - **URLs firmadas de una hora:** una pestaña abierta más de una hora ve «Sin imagen» hasta recargar.
 - **Carga infinita sin virtualización (MSF-845):** se acumulan las tarjetas en el DOM; el diseño asume
@@ -376,3 +406,7 @@ pnpm --filter @platform/web test:e2e tienda-disponibilidad
 - El buscador del encabezado es de MSF-191: ver
   [Tienda pública: inicio, búsqueda y móvil](tienda-inicio-busqueda-movil.md).
 - Los estados vacíos y la 404 se dibujan con los componentes del kit, no copiando el HTML del prototipo.
+
+**Prioridad de imágenes (MSF-1002).** `TarjetaProducto` recibe `prioridad` (`prioridadDeTarjeta`, `catalogo/prioridadImagen.ts`): las dos primeras tarjetas de una grilla cargan sin `loading="lazy"` y la primera con `fetchpriority="high"` (candidata a LCP); el resto sigue diferido. La imagen principal de la ficha (`Galeria`) también pide `fetchpriority="high"`.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

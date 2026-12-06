@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/ventas/devoluciones.tsx
 ---
 
 # Registrar y resolver devoluciones y reclamos (RMA)
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../ventas-rma-devoluciones.md).
 
 ## Para qué sirve
 

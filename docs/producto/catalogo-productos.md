@@ -1,6 +1,9 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/productos/list.tsx
+  - apps/web/src/pages/productos/create.tsx
+  - apps/web/src/pages/productos/edit.tsx
 ---
 
 # Productos y categorías
@@ -45,7 +48,7 @@ En el menú de la izquierda: **Catálogo → Productos** y **Catálogo → Categ
 | **Ordenar por** | Producto, SKU o Estado. El botón **Ascendente / Descendente** invierte el orden. |
 | **Limpiar filtros** | Aparece cuando hay algún filtro puesto y vuelve al listado completo. |
 
-Los botones **Stock bajo** y **Sin vincular a ML** se ven apagados: por ahora no se pueden usar.
+El botón **Stock bajo** deja solo los productos que están por debajo del mínimo que configuraste (sin llegar a cero; los que ya no tienen stock se ven con el filtro de disponibilidad). Solo lo ves si tu rol tiene acceso a Stock. Se puede combinar con la búsqueda y con los demás filtros.
 
 ![Listado de Productos con la palabra «joystick» escrita en el buscador y los productos que coinciden](img/catalogo-productos/01-busqueda.png)
 
@@ -60,9 +63,9 @@ Arriba a la derecha de los filtros ves cuántos productos hay (por ejemplo, «99
 | Columna | Qué muestra |
 |---|---|
 | **Producto** | Foto en miniatura, nombre y SKU (el código interno del producto). |
-| **Precio** | Por ahora se ve «—». El precio se carga y se consulta en la ficha del producto. |
+| **Precio** | El precio de lista siempre en pesos. Si el producto está en dólares, se muestra el equivalente en pesos con la última cotización y los dólares entre paréntesis; si falta la cotización dice «(sin cotización)». Si el producto no tiene precio, se ve «—». |
 | **Costo** | Lo que te cuesta el producto, en la moneda en que lo cargaste. Solo aparece si tu rol puede ver costos. |
-| **Margen** | Por ahora se ve «—». Para ver márgenes usá [Rentabilidad](rentabilidad.md). |
+| **Margen** | Margen estimado: (precio de lista − costo) / precio de lista, en pesos; no incluye impuestos ni descuentos (al pasar el cursor lo aclara). Se ve «—» si falta el precio o el costo. Solo aparece si tu rol tiene acceso a Rentabilidad, porque el margen permite deducir el costo. Para márgenes reales de ventas usá [Rentabilidad](rentabilidad.md). |
 | **Stock** | La disponibilidad del producto (ver más abajo). |
 | **Categoría** | La categoría y, si tiene, la subcategoría (por ejemplo, «Herramientas > Limpieza»). |
 | **Visible en** | Una etiqueta por tienda: **rellena** si el producto se vende ahí, **con contorno** si no. |
@@ -123,7 +126,7 @@ Cuando elegís «A pedido» o «Stock entrante en breve» en un producto, esa el
 
 *Pasos 4 a 7: precios por escala, disponibilidad, categoría e IVA.*
 
-8. En **Imágenes** hacé clic en **Agregar imágenes**: hasta 4 fotos JPG, PNG o WebP de hasta 2 MB cada una. La primera es la principal. Las fotos se suben al guardar.
+8. En **Imágenes** hacé clic en **Agregar imágenes**: hasta 4 fotos JPG, PNG o WebP de hasta 15 MB cada una; se optimizan solas (se achican y pasan a WebP, típicamente a un peso mucho menor) y no hace falta reducirlas antes. La primera es la principal. Las fotos se suben al guardar.
 9. En **Empresas que lo venden**, activá el interruptor de cada tienda donde querés vender el producto. Debajo se lee en qué tiendas va a estar visible («Visible en San Javucho y Mundo JC»). Si no activás ninguna, el producto no aparece en ninguna tienda online.
 10. Hacé clic en **Crear producto**. Vas a ver «Producto creado» y la opción **Cargar otro producto**.
 
@@ -141,6 +144,8 @@ Si salís del formulario con datos sin guardar, el sistema pregunta «Descartar 
 ![Formulario de edición de un producto existente con precio de lista, costo, margen y las cuatro escalas de precio cargadas](img/catalogo-productos/09-edicion-precios-escalas.png)
 
 *Al editar un producto que ya tiene precios por escala, ves cada escala con su margen.*
+
+Al editar también ves la sección **Proveedores del producto**: todos los proveedores con su código y su costo, uno de ellos principal (su costo es el costo del producto). Esos cambios se guardan al instante; el detalle está en [Proveedores](proveedores.md).
 
 3. Hacé clic en **Guardar cambios**. Vas a ver «Producto guardado» y podés **Seguir editando**.
 
@@ -223,7 +228,7 @@ Para agregar una subcategoría directamente, usá el ícono «Agregar subcategor
 | **El código de barras debe tener 13 dígitos** | Corregí el número o escanealo de nuevo. |
 | **Un importe es demasiado grande** | Revisá el precio y el costo. |
 | **Otra persona modificó este producto mientras lo editabas** | No se guardó nada tuyo. Hacé clic en **Recargar producto** para ver los cambios de la otra persona y volvé a cargar los tuyos. |
-| **«…» pesa más de 2 MB** o **Ya hay 4 imágenes** | Usá una foto más liviana o quitá una de las que ya están. |
+| **«…» pesa más de 15 MB**, **«…» tiene demasiados píxeles**, **«…» sigue pesando más de 2 MB aun optimizada** o **Ya hay 4 imágenes** | Usá una foto más chica o quitá una de las que ya están. |
 | **No pudimos subir las imágenes** | El producto quedó guardado. Usá **Reintentar subida**. |
 | **No pudimos guardar las empresas / la categoría / el IVA / los precios por escala** | El producto se guardó pero ese dato no. Usá el botón **Reintentar** que aparece junto al aviso. |
 | **No tenés permiso para esta acción** | Tu rol no puede hacerlo. Pedile al Administrador que revise tus permisos. |

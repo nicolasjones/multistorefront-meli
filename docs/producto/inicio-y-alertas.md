@@ -6,6 +6,8 @@ sources:
 
 # Inicio: el tablero, las alertas y la búsqueda de productos
 
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../inicio-y-alertas.md).
+
 ## Para qué sirve
 
 Inicio es la primera pantalla que ves al entrar. En pocos segundos te muestra lo que tu rol puede resolver hoy: el estado de tus empresas, el stock, las consultas nuevas y el dólar, junto con una lista de alertas que te llevan directo a la pantalla donde se arreglan. Debajo, un **tablero** con las ventas y el stock del período que elegiste, un resumen de cómo rinde cada tienda, de qué depósito salió la mercadería, los últimos movimientos que hizo el equipo y un listado de movimientos por producto. Además, desde cualquier pantalla podés buscar un producto con el campo de búsqueda de la barra superior.
@@ -49,6 +51,8 @@ Cosas para tener en cuenta:
 El tablero aparece debajo de las alertas. Es un resumen del negocio que podés filtrar por período, tienda y depósito, sin entrar a Reportes.
 
 Solo se muestra si tu rol tiene al menos una de estas secciones: **Ventas**, **Stock** o **Actividad**. Cada bloque se muestra por separado: si no tenés Ventas no ves las cifras de ventas, si no tenés Stock no ves el stock ni el listado de movimientos, y si solo tenés Actividad ves únicamente la actividad reciente.
+
+Arriba a la derecha del tablero hay un interruptor **Modo oscuro**: cambia los colores solo del contenido de Inicio (el resto del panel sigue claro). Se recuerda en este navegador; si el navegador no permite guardarlo (por ejemplo, en una ventana privada), Inicio arranca en claro y funciona igual.
 
 ### Los filtros
 
@@ -137,6 +141,8 @@ Una fila por tienda con la cantidad de **unidades vendidas** en el período y un
 Una fila por depósito con las **unidades que salieron** en el período y el **stock actual** de ese depósito. Si elegiste un depósito en el filtro, aparece solo ese.
 
 ![Bloque «Salidas por depósito» con las unidades que salieron de cada depósito y su stock actual](img/inicio/06-salidas-por-deposito.png)
+
+«Resumen por tienda» y «Salidas por depósito» se cargan por separado: cada una tiene su propio estado de carga, su error y su **Reintentar**; si falla una, la otra sigue visible.
 
 ### Actividad reciente
 
@@ -244,6 +250,8 @@ La tarjeta **Qué hacer hoy** ocupa todo el ancho de Inicio y lista lo que está
 | Consultas sin atender | Hay consultas nuevas que nadie tomó. | Consultas |
 | Dólar sin cargar | Hoy todavía no se confirmó la cotización del dólar. | Cotización del dólar |
 | Margen negativo | Hay productos que se venden con margen negativo. Aparece solo si Rentabilidad está disponible en tu sistema. | Rentabilidad |
+| Cobros pendientes | Hay facturas confirmadas con saldo por cobrar (el total menos los cobros y las notas de crédito). Se ve con acceso de lectura a Ventas. | Comprobantes de Ventas |
+| Faltantes | Hay faltantes con aviso de reposición pendiente o enviado y todavía abiertos. Se ve con acceso de lectura a Stock. | Faltantes de Stock |
 
 - **Solo ves las alertas de secciones que tu rol puede ver.** Y, si trabajás con una empresa, las de esa empresa más las de toda la organización.
 - Las alertas **no se actualizan al instante**: el sistema las recalcula cada 15 minutos. Si pasó más de una hora desde el último cálculo, te lo avisa: «Las alertas se calcularon por última vez a las HH:MM y pueden estar desactualizadas». Si nunca se calcularon, dice «Todavía no se calcularon las alertas».
@@ -264,6 +272,20 @@ Límites:
 - Busca **solo productos**. Clientes y comprobantes no se buscan desde acá.
 - Solo encontrás productos si tu rol puede ver la sección Productos; si no, la búsqueda no devuelve nada.
 - Los productos son del catálogo de la organización, por eso la búsqueda **no depende de la empresa activa**.
+
+## Modo claro y modo oscuro
+
+El interruptor **Modo oscuro**, arriba a la derecha del tablero, cambia los colores del contenido de Inicio; el resto del panel sigue claro. La preferencia queda guardada en el navegador.
+
+![Inicio en modo claro, a 1440 píxeles de ancho](img/inicio-y-alertas/01-tablero-modo-claro-1440.png)
+
+![Inicio en modo oscuro, a 1440 píxeles de ancho](img/inicio-y-alertas/01-tablero-modo-oscuro-1440.png)
+
+En una pantalla de tablet (768 px) y en un celular (320 px) se ve así:
+
+![Inicio en modo claro, a 768 píxeles](img/inicio-y-alertas/01-tablero-modo-claro-768.png) ![Inicio en modo oscuro, a 768 píxeles](img/inicio-y-alertas/01-tablero-modo-oscuro-768.png)
+
+![Inicio en modo claro, a 320 píxeles](img/inicio-y-alertas/01-tablero-modo-claro-320.png) ![Inicio en modo oscuro, a 320 píxeles](img/inicio-y-alertas/01-tablero-modo-oscuro-320.png)
 
 ## Si algo no sale
 

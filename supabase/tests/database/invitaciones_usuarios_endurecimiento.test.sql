@@ -114,7 +114,7 @@ insert into public.invitaciones_organizacion (organizacion_id, email, rol_id, au
 values ('11111111-1111-1111-1111-111111111111', 'mismatch@example.com', 'administrador',
         'd9000000-0000-0000-0000-000000000003');
 select pg_temp.como('d9000000-0000-0000-0000-000000000003');
-select throws_ok($$select public.aceptar_invitacion()$$, 'P0002', null, 'una cuenta con otro correo no puede aceptar la invitación');
+select throws_ok($$select public.aceptar_invitacion()$$, 'PT404', null, 'una cuenta con otro correo no puede aceptar la invitación');
 select is((select count(*)::int from public.mi_invitacion()), 0, 'una cuenta con otro correo no ve la invitación');
 
 -- Una cuenta de Auth pertenece a una sola invitación pendiente.

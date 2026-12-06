@@ -1,12 +1,28 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - supabase/tests/database
-  - workers/importar-productos
-  - infra/kestra/flows
-  - apps/web/src
+  - specs/20270125-100000-catalogo-compatibilidad-y-planillas
+  - supabase/migrations/20270205110210_exportar_productos.sql
+  - supabase/migrations/20270206100001_catalogo_importaciones.sql
+  - supabase/migrations/20270206100002_validar_importacion_productos.sql
+  - supabase/migrations/20270206100003_solicitar_importacion_productos.sql
+  - supabase/migrations/20270206100004_importacion_rpc_worker.sql
+  - supabase/migrations/20270206100005_importacion_cierre_fallida.sql
+  - supabase/migrations/20270206100101_catalogo_compatible_filtro.sql
+  - supabase/migrations/20270206100102_listar_compatibles.sql
+  - supabase/migrations/20270217200000_importacion_productos_robustez.sql
+  - supabase/migrations/20270217200001_exportar_productos_cursor.sql
+  - supabase/tests/database/catalogo_compatible_filtro.test.sql
+  - supabase/tests/database/catalogo_importacion.test.sql
+  - supabase/tests/database/catalogo_exportar.test.sql
+  - workers/importar-productos/src
+  - infra/kestra/flows/importar-productos.yml
+  - apps/web/src/pages/productos/carga.tsx
+  - apps/web/src/components/productos/FiltrosListado.tsx
+  - apps/web/src/components/productos/DialogoExportarProductos.tsx
+  - apps/web/src/lib/importacion-productos.ts
+  - apps/web/src/lib/exportarProductos.ts
+  - apps/web/src/hooks/useCompatibles.ts
 ---
 
 # Catálogo: compatibilidad y planillas — filtro, importación y exportación (MSF-202)
@@ -184,7 +200,7 @@ sequenceDiagram
 - **Importes:** `normalizarImporte` acepta `1200`, `1200,50` y `1.200,50`, quita espacios y `$`, y deja `1200.50`. Lo que no reconoce lo deja como vino para que el servidor lo marque como error.
 - **Imágenes:** ZIP (hasta 50 MB, `MAX_BYTES_ZIP`) o sueltas; JPG, PNG o WebP de hasta 2 MB (`MAX_BYTES_IMAGEN_IMPORTACION`); hasta 500 por importación (`MAX_IMAGENES_CARGA`). Los topes de 500 entradas y 100 MB descomprimidos por carga (todos los ZIP de la misma selección) se comprueban en streaming (fflate `Unzip`, rebanadas de 16 KB) con los bytes reales de cada entrada y del total, porque la cabecera del ZIP puede mentir; al pasar un tope se termina la entrada y, si es el total, se deja de leer el ZIP (lo transitorio queda acotado a ~16 MB). Nombres repetidos: gana siempre la primera (carpetas de un ZIP, archivos de una selección y selecciones sucesivas); `leerImagenes(archivos, limites?)` acepta los topes como último argumento. ZIP ilegible: «No pudimos abrir «x.zip»» cuando no emitió entradas y no trae el registro final (`PK\x05\x06` en los últimos 66 KB) o dejó entradas sin terminar; un ZIP vacío válido, con solo carpetas o sin imágenes no da error. Limitación: un ZIP truncado justo después de su última entrada completa (sin directorio central) no se detecta, pero no se pierde nada porque todas las entradas llegaron enteras. Se suben a `productos-importaciones/<organización>/<clave>/<archivo>` con `upsert`. «Cancelar» las elimina (`descartarImagenes`).
 - **Clave de idempotencia:** `crypto.randomUUID()` por importación; se regenera con «Importar otro archivo».
-- **Seguimiento en la URL:** la importación en curso vive en `?importacion=<id>` (`PARAMETRO_IMPORTACION`); al volver o recargar se rehidrata con `obtener_importacion_productos`. Un id que no es UUID se ignora y uno inexistente (`P0002`) limpia la URL. Al abrir, `importacion_productos_habilitada()` avisa si falta la conexión y deshabilita la elección de archivos antes de pedir el CSV.
+- **Seguimiento en la URL:** la importación en curso vive en `?importacion=<id>` (`PARAMETRO_IMPORTACION`); al volver o recargar se rehidrata con `obtener_importacion_productos`. Un id que no es UUID se ignora y uno inexistente (`PT404`, o `P0002` en una base sin migrar) limpia la URL. Al abrir, `importacion_productos_habilitada()` avisa si falta la conexión y deshabilita la elección de archivos antes de pedir el CSV.
 - **Sondeo:** `ESPERA_SONDEO_MS = 3000` sobre `obtener_importacion_productos` hasta `terminada` o `fallida`.
 - **Reporte de errores:** `armarReporteErrores` arma `errores-importacion-productos.csv` (`fila,sku,motivo`, BOM, CRLF) con las celdas neutralizadas contra fórmulas.
 - **Errores de red/RPC** (`mensajeDeErrorImportacion`): `42501` → «No tenés permiso para importar productos. Puede que tu rol haya cambiado: recargá la página.»; `22023` → el mensaje del servidor sin su prefijo; `SIN_CONEXION_IMPORTACION` → «Tu organización todavía no tiene habilitada la importación de productos. Un Administrador tiene que crear la conexión «importar-productos» (servidor y credencial).»
@@ -198,7 +214,7 @@ Todas en `public`, `security definer`, `search_path = ''`; organización y actor
 |---|---|---|
 | `validar_importacion_productos(p_filas jsonb, p_clave uuid default null)` | `table (fila, sku, accion, estado, mensaje)` | `42501` no es Administrador · `22023` `FILAS_INVALIDAS` (no es lista, vacía o más de 2000) |
 | `solicitar_importacion_productos(p_filas jsonb, p_clave uuid default gen_random_uuid())` | `jsonb { importacion_id, estado, importables, omitidas, reutilizada }` | `42501` · `22023` `CLAVE_INVALIDA`, `FILAS_INVALIDAS` (fuera de 1…2000 o «ninguna fila se puede importar») · `P0001` `SIN_CONEXION_IMPORTACION` |
-| `obtener_importacion_productos(p_importacion_id uuid)` | `jsonb { estado, procesadas, omitidas, omitidas_temporales, sin_imagenes, errores[{fila, sku, mensaje}], mensaje_fallo }` (`sin_imagenes`: productos aplicados cuyas imágenes no se adjuntaron, también en una importación `fallida`; la pantalla lo avisa) | `42501` · `P0002` «La importación no existe» |
+| `obtener_importacion_productos(p_importacion_id uuid)` | `jsonb { estado, procesadas, omitidas, omitidas_temporales, sin_imagenes, errores[{fila, sku, mensaje}], mensaje_fallo }` (`sin_imagenes`: productos aplicados cuyas imágenes no se adjuntaron, también en una importación `fallida`; la pantalla lo avisa) | `42501` · `PT404` «La importación no existe» |
 
 Comportamiento de `solicitar_importacion_productos`:
 
@@ -223,7 +239,7 @@ Comportamiento de `solicitar_importacion_productos`:
 
 ### Flow de Kestra y worker
 
-- **Flow** `producto.catalogo.importar-productos` (`infra/kestra/flows/importar-productos.yml`): `private.reclamar_despachos_capacidad('importar-productos', 5, 3600)`; por cada despacho (concurrencia 2) resuelve la conexión (`private.datos_despacho_conexion`) y lanza por SSH la imagen `importar_productos_imagen` (`IMPORTAR_PRODUCTOS_IMAGEN`) con `timeout: PT30M` y reintentos exponenciales (3 intentos, 30 s a 2 min). Una falla con código 78 (no reintentable) se agota en el primer intento.
+- **Flow** `producto.catalogo.importar-productos` (`infra/kestra/flows/importar-productos.yml`): `private.reclamar_despachos_capacidad('importar-productos', 5, 3600)`; por cada despacho (concurrencia 2) resuelve la conexión (`private.datos_despacho_conexion`) y lanza por SSH la imagen `importar_productos_imagen` (`IMPORTAR_PRODUCTOS_IMAGEN`) con `timeout: PT30M` y reintentos exponenciales (3 intentos, 30 s a 2 min). Una falla con código 78 (no reintentable) se agota en el primer intento. El flow corre de a una ejecución (`concurrency: limit 1, behavior CANCEL`: si la anterior sigue en curso, la nueva se descarta), las consultas SQL llevan `timeout: PT1M`, el comando SSH rechaza con código 64 una imagen que no vaya por digest (`@sha256:`) o tag de commit de 40 hexadecimales (salvo `local/*`), y un fallo del flow avisa al soporte mediante el subflow `platform.alertas/aviso-fallo-flujo` (solo con el nombre de la tarea que falló).
 - **Worker** `@workers/importar-productos` (`workers/importar-productos/src/{index,importar,infra,imagen}.ts`), contrato `workers/CONTRATO.md`. Variables: `ORGANIZACION_ID`, `EJECUCION_ID`, `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` y `PG*`; la clave de servicio **solo** vive en el servidor. Códigos de salida: `0` éxito, `78` no reintentable (p. ej. `EJECUCION_NO_EN_CURSO`), `1` falla técnica (el flow reintenta).
 - **Imágenes** (`imagen.ts`): se comprueban los **bytes** (firma JPG/PNG/WebP), no el tipo declarado por el navegador; la extensión debe coincidir con el contenido; máximo 2 MB. Una imagen que no pasa se omite y la fila se importa igual. La ruta final es determinista por nombre, así que reintentar reescribe el mismo objeto y no duplica.
 
@@ -372,3 +388,5 @@ Revertir el merge del PR de la épica con `git revert -m 1` deshace el código; 
 - [Catálogo: listado y categorías](catalogo-listado-y-categorias.md)
 - [Catálogo: costo y disponibilidad](catalogo-costo-y-disponibilidad.md)
 - [Datos](datos.md)
+
+- **Filtro «Stock bajo» (MSF-611):** `exportar_productos` acepta `p_filtros.stock_bajo` (columna `estado_stock` de `v_productos_listado`, migración `20270510000100`); `filtrosExportacion` lo envía solo cuando está activo.

@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/productos/precios-masivos.tsx
 ---
 
 # Actualizar precios en bloque
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../precios-masivos.md).
 
 ## Para qué sirve
 

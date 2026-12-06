@@ -1,0 +1,110 @@
+# Envío de avisos por correo configurables (épica MSF-189, F-NOT-01, FR-008/FR-010).
+#
+# Cada minuto reclama los grupos de avisos con la ventana de agrupación vencida
+# (private.reclamar_avisos_listos: sin doble toma, re-verifica preferencia, actividad
+# y acceso), envía UN correo por grupo y registra el resultado: marcar enviado
+# (idempotente) o fallo con reintento de espera creciente (private.registrar_fallo_aviso).
+# Si Kestra se cae a mitad de un envío, el reclamo vence y el grupo vuelve a estar
+# disponible (docs/avisos-por-correo.md).
+#
+# Rol de base: kestra_orquestacion (único rol de servicio de Kestra), que solo recibe
+# EXECUTE sobre las tres funciones de avisos. SMTP genérico por KESTRA_SMTP_*
+# (infra/kestra/.env.example), igual que aviso-fallo-copias. Sin secretos en Git.
+id: enviar-avisos
+namespace: platform.avisos
+labels:
+  capa: core
+  dominio: plataforma
+  componente: avisos
+
+description: "Reclama los grupos de avisos vencidos y envía un correo por grupo por SMTP, con reintentos."
+
+# MSF-710: una sola corrida a la vez; si la anterior sigue en curso, la nueva se descarta (no se apilan ni
+# compiten por los mismos reclamos).
+concurrency:
+  limit: 1
+  behavior: CANCEL
+tasks:
+  - id: reclamar
+    type: io.kestra.plugin.jdbc.postgresql.Query
+    url: "{{ envs.kestra_orquestacion_db_url }}"
+    username: kestra_orquestacion
+    password: "{{ envs.kestra_orquestacion_db_password }}"
+    fetchType: FETCH
+    # El detalle viaja como texto: se parsea con fromJson al armar el correo.
+    sql: |
+      select grupo_id, destinatario, tipo, nombre, cantidad, detalle::text as detalle
+      from private.reclamar_avisos_listos(50);
+    timeout: PT1M
+
+  - id: enviar_grupos
+    type: io.kestra.plugin.core.flow.ForEach
+    values: "{{ outputs.reclamar.rows }}"
+    concurrencyLimit: 5
+    tasks:
+      - id: enviar_grupo
+        type: io.kestra.plugin.core.flow.Sequential
+        tasks:
+          # Los valores vienen de datos de negocio (consultas de clientes): se escapan
+          # para el cuerpo HTML.
+          - id: enviar_correo
+            type: io.kestra.plugin.notifications.mail.MailSend
+            host: "{{ envs.kestra_smtp_host }}"
+            port: "{{ envs.kestra_smtp_port }}"
+            username: "{{ envs.kestra_smtp_username }}"
+            password: "{{ envs.kestra_smtp_password }}"
+            transportStrategy: "{{ envs.kestra_smtp_transporte }}"
+            from: "{{ envs.kestra_smtp_from }}"
+            to: "{{ fromJson(parent.taskrun.value).destinatario }}"
+            subject: "{% if fromJson(parent.taskrun.value).cantidad > 1 %}{{ fromJson(parent.taskrun.value).cantidad }} avisos: {% else %}Aviso: {% endif %}{{ fromJson(parent.taskrun.value).nombre }}"
+            htmlTextContent: |
+              <p><strong>{{ fromJson(parent.taskrun.value).nombre | escape }}</strong>: {{ fromJson(parent.taskrun.value).cantidad }} {% if fromJson(parent.taskrun.value).cantidad > 1 %}avisos{% else %}aviso{% endif %}.</p>
+              <ul>
+              {% for aviso in fromJson(fromJson(parent.taskrun.value).detalle) %}
+                <li>{% for clave, valor in aviso %}<strong>{{ clave | escape }}:</strong> {{ valor | escape }} {% endfor %}</li>
+              {% endfor %}
+              </ul>
+              <p>Podés elegir qué avisos recibir en «Avisos por correo», dentro del menú de tu cuenta.</p>
+            timeout: PT2M
+          - id: marcar_enviado
+            type: io.kestra.plugin.jdbc.postgresql.Query
+            url: "{{ envs.kestra_orquestacion_db_url }}"
+            username: kestra_orquestacion
+            password: "{{ envs.kestra_orquestacion_db_password }}"
+            sql: select private.marcar_aviso_enviado(CAST(:grupo_id AS uuid));
+            parameters:
+              grupo_id: "{{ fromJson(parent.taskrun.value).grupo_id }}"
+            timeout: PT1M
+        errors:
+          # Un grupo que falla no frena a los demás: se reprograma con espera creciente
+          # o queda fallido con el error útil al agotar los reintentos.
+          - id: registrar_fallo
+            type: io.kestra.plugin.jdbc.postgresql.Query
+            url: "{{ envs.kestra_orquestacion_db_url }}"
+            username: kestra_orquestacion
+            password: "{{ envs.kestra_orquestacion_db_password }}"
+            sql: select * from private.registrar_fallo_aviso(CAST(:grupo_id AS uuid), :motivo);
+            parameters:
+              grupo_id: "{{ fromJson(parent.taskrun.value).grupo_id }}"
+              motivo: "{{ errorLogs()[0]['message'] }}"
+            timeout: PT1M
+
+# MSF-709: un fallo del flow avisa al soporte (antes quedaba solo en la UI de Kestra).
+errors:
+  - id: avisar_fallo
+    type: io.kestra.plugin.core.flow.Subflow
+    namespace: platform.alertas
+    flowId: aviso-fallo-flujo
+    wait: true
+    transmitFailed: false
+    inputs:
+      flujo: enviar-avisos
+      ejecucion: "{{ execution.id }}"
+      # Solo la tarea que falló: el mensaje del error puede traer hosts, tokens o datos de personas (el detalle está en la ejecución).
+      motivo: "Falló la tarea {{ tasksWithState('FAILED')[0]['taskId'] }} (detalle en la ejecución de Kestra)"
+triggers:
+  - id: cada_minuto
+    type: io.kestra.plugin.core.trigger.Schedule
+    cron: "* * * * *"
+    # Sondeo frecuente e idempotente: tras una caída de Kestra no se reproducen las corridas perdidas (la siguiente retoma lo pendiente).
+    recoverMissedSchedules: NONE

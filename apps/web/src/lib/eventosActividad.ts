@@ -16,14 +16,31 @@ type DestinoActividad = (evento: EventoActividad) => void | Promise<void>
 
 let destino: DestinoActividad | null = null
 
+// El destino real se carga de forma diferida (MSF-1002: `destinoActividad` trae supabase-js y la tienda no lo baja): entre el
+// arranque y la llegada de ese chunk, los eventos se encolan en vez de descartarse y salen al registrar el destino.
+let esperando = false
+let pendientes: EventoActividad[] = []
+const MAXIMO_PENDIENTES = 50
+
+export function esperarDestinoActividad() {
+  esperando = true
+}
+
 export function registrarDestinoActividad(nuevoDestino: DestinoActividad | null) {
   destino = nuevoDestino
+  esperando = false
+  const cola = pendientes
+  pendientes = []
+  if (nuevoDestino) for (const evento of cola) void emitirEventoActividad(evento)
 }
 
 // La actividad es secundaria al guardado: un destino que falle no debe romper
 // ni revertir la edición ya persistida.
 export async function emitirEventoActividad(evento: EventoActividad) {
-  if (!destino) return
+  if (!destino) {
+    if (esperando && pendientes.length < MAXIMO_PENDIENTES) pendientes.push(evento)
+    return
+  }
   try {
     await destino(evento)
   } catch (excepcion) {

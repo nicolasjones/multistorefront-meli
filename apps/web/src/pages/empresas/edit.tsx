@@ -1,9 +1,10 @@
+import { CampoDominioEmpresa } from '../../components/empresas/CampoDominioEmpresa'
 import { type ChangeEvent, type FormEvent, type ReactNode, useEffect, useState } from 'react'
 import { Link as RouterLink, useParams } from 'react-router'
 import { useWarnAboutChange } from '@refinedev/core'
-import { Box, Button, Stack, TextField, Typography } from '@mui/material'
+import { Alert, Box, Button, Stack, TextField, Typography } from '@mui/material'
 import { useEmpresa, type DatosGeneralesEmpresa } from '../../hooks/useEmpresa'
-import { usePuedeEscribir } from '../../hooks/usePuedeEscribir'
+import { usePuedeEditarEmpresas } from '../../hooks/usePuedeEditarEmpresas'
 import { supabaseClient } from '../../lib/supabase'
 import { calcularCambios, emitirEventoActividad, type EventoActividad } from '../../lib/eventosActividad'
 import { EstadoCargaPagina, EstadoError, EstadoExito } from '../../components/estados/EstadosPagina'
@@ -11,9 +12,26 @@ import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 import { EtiquetaEstado } from '../../components/base/EtiquetaEstado'
+import { normalizarCuit, validarCuit } from '../../lib/cuit'
+import { mensajeDeErrorBase } from '../../lib/mensajeErrorBase'
+import { avisoFormatoWhatsapp } from '../../lib/whatsapp'
+import { PestanasEmpresa } from './PestanasEmpresa'
+import { CorreoAvisosConsultas } from './CorreoAvisosConsultas'
 
-type Formulario = { nombre: string; whatsapp: string; correo: string; instagram: string; direccion: string }
-type Errores = Partial<Record<'nombre' | 'correo', string>>
+type Formulario = {
+  nombre: string
+  whatsapp: string
+  correo: string
+  instagram: string
+  direccion: string
+  horarios: string
+  razon_social: string
+  cuit: string
+}
+type Errores = Partial<Record<'nombre' | 'correo' | 'horarios' | 'cuit' | 'razon_social', string>>
+
+// Tope de «Horarios de atención» (F-TDA-16, FR-014): el mismo que el check de dominio.empresas.horarios.
+const MAX_HORARIOS = 200
 
 const CORREO_VALIDO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -23,6 +41,9 @@ const aFormulario = (datos: DatosGeneralesEmpresa): Formulario => ({
   correo: datos.correo ?? '',
   instagram: datos.instagram ?? '',
   direccion: datos.direccion ?? '',
+  horarios: datos.horarios ?? '',
+  razon_social: datos.razon_social ?? '',
+  cuit: datos.cuit ?? '',
 })
 
 // Los opcionales vacíos se guardan como null, no como cadena vacía.
@@ -34,6 +55,10 @@ const aDatos = (formulario: Formulario): DatosGeneralesEmpresa => {
     correo: opcional(formulario.correo),
     instagram: opcional(formulario.instagram),
     direccion: opcional(formulario.direccion),
+    horarios: opcional(formulario.horarios),
+    razon_social: opcional(formulario.razon_social),
+    // Solo dígitos: la base exige 11 sin guiones.
+    cuit: opcional(normalizarCuit(formulario.cuit)),
   }
 }
 
@@ -42,16 +67,28 @@ function validar(formulario: Formulario): Errores {
   if (formulario.nombre.trim() === '') errores.nombre = 'El nombre comercial es obligatorio.'
   const correo = formulario.correo.trim()
   if (correo !== '' && !CORREO_VALIDO.test(correo)) errores.correo = 'Ingresá un correo con formato válido.'
+  if (formulario.horarios.trim().length > MAX_HORARIOS) errores.horarios = `Los horarios admiten hasta ${MAX_HORARIOS} caracteres.`
+  const cuit = normalizarCuit(formulario.cuit)
+  if (cuit !== '') {
+    const resultado = validarCuit(cuit)
+    if (!resultado.valido) errores.cuit = resultado.motivo
+  }
+  if (formulario.razon_social.trim().length > 200) errores.razon_social = 'La razón social admite hasta 200 caracteres.'
   return errores
 }
 
-// General de la empresa (F-EMP-02). Solo administrador: para quien llega por
-// URL directa se muestra solo lectura; RLS (empresas_update ->
-// puede_escribir) rechaza igual cualquier guardado. Idioma y moneda son
-// constantes del producto; el dominio se administra desde Tiendas online.
+// General de la empresa (F-EMP-02). Edita quien tiene la sección Empresas en edición; quien llega por URL
+// directa sin ese nivel ve la pantalla en solo lectura. La RLS es la autoridad: desde 20270507240000 la política
+// `empresas_update` exige `nivel_seccion('empresas') = 'edicion'` y rechaza igual cualquier guardado. Idioma y
+// moneda son constantes del producto; el dominio se administra desde Tiendas online.
+// El hook lanza dos clases de error: los propios, con texto pensado para la persona (sin `code`), y los de Supabase
+// (con `code`), cuyo `message` puede nombrar políticas o restricciones: esos se mapean por código.
+const mensajeDeExcepcion = (excepcion: unknown, porDefecto: string): string =>
+  excepcion instanceof Error && !('code' in excepcion) ? excepcion.message : mensajeDeErrorBase(excepcion, porDefecto)
+
 export function EmpresaEdit() {
   const { id } = useParams()
-  const { puedeEscribir, isLoading: verificandoPermiso } = usePuedeEscribir()
+  const { puedeEditar, isLoading: verificandoPermiso } = usePuedeEditarEmpresas()
   const { empresa, isLoading, isError, noEncontrada, refetch, actualizar, cambiarEstado, esVigente } = useEmpresa(id)
   const { setWarnWhen } = useWarnAboutChange()
 
@@ -88,6 +125,7 @@ export function EmpresaEdit() {
       titulo={empresa?.nombre ?? 'Empresa'}
       contexto={<ContextoOrganizacionActiva />}
       accion={<Button component={RouterLink} to="/empresas">Volver al listado</Button>}
+      pestanas={id ? <PestanasEmpresa empresaId={id} activa="general" /> : undefined}
     />
   )
   const envolver = (contenido: ReactNode) => (
@@ -97,13 +135,13 @@ export function EmpresaEdit() {
     </Box>
   )
 
-  if (verificandoPermiso || puedeEscribir === null || isLoading) return envolver(<EstadoCargaPagina />)
+  if (verificandoPermiso || puedeEditar === null || isLoading) return envolver(<EstadoCargaPagina />)
   if (isError) return envolver(<EstadoError descripcion="No pudimos cargar la empresa." reintentar={() => void refetch()} />)
   if (noEncontrada || !empresa || !formulario) {
     return envolver(<EstadoError titulo="Empresa no encontrada" descripcion="No existe o no pertenece a tu organización." />)
   }
 
-  const soloLectura = !puedeEscribir
+  const soloLectura = !puedeEditar
   const cambiar = (campo: keyof Formulario) => (event: ChangeEvent<HTMLInputElement>) => {
     setFormulario({ ...formulario, [campo]: event.target.value })
     setExito(false)
@@ -133,7 +171,7 @@ export function EmpresaEdit() {
         console.warn('No se pudo guardar la empresa anterior', excepcion)
         return
       }
-      setErrorGuardado(excepcion instanceof Error ? excepcion.message : 'No pudimos guardar los cambios.')
+      setErrorGuardado(mensajeDeExcepcion(excepcion, 'No pudimos guardar los cambios.'))
       setGuardando(false)
       return
     }
@@ -156,7 +194,7 @@ export function EmpresaEdit() {
         console.warn('No se pudo cambiar el estado de la empresa anterior', excepcion)
         return
       }
-      setErrorEstado(excepcion instanceof Error ? excepcion.message : 'No pudimos cambiar el estado de la tienda.')
+      setErrorEstado(mensajeDeExcepcion(excepcion, 'No pudimos cambiar el estado de la tienda.'))
       setCambiandoEstado(false)
       return
     }
@@ -169,61 +207,108 @@ export function EmpresaEdit() {
   }
 
   return envolver(
-    <Box component="form" onSubmit={guardar} noValidate sx={{ maxWidth: 560 }}>
-      <Stack spacing={2}>
-        {soloLectura ? <EstadoError titulo="Solo lectura" descripcion="Solo los administradores pueden editar los datos de la empresa." /> : null}
-        {exito ? <EstadoExito titulo="Cambios guardados." /> : null}
-        {errorGuardado ? <EstadoError titulo="No se guardaron los cambios." descripcion={errorGuardado} /> : null}
-        <TextField
-          label="Nombre comercial"
-          value={formulario.nombre}
-          onChange={cambiar('nombre')}
-          error={Boolean(errores.nombre)}
-          helperText={errores.nombre}
-          required
-          disabled={soloLectura}
-          fullWidth
-        />
-        <Box component="section" aria-labelledby="estado-tienda-titulo">
-          <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
-            <Typography id="estado-tienda-titulo" component="h2" variant="subtitle1">Estado de la tienda</Typography>
-            <Box role="status">
-              <EtiquetaEstado texto={empresa.activa ? 'Activa' : 'Pausada'} variante={empresa.activa ? 'exito' : 'aviso'} />
-            </Box>
-          </Stack>
-          <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-            Si la desactivás, el dominio muestra un aviso de “Volvemos pronto”.
-          </Typography>
-          {errorEstado ? <EstadoError titulo="No se cambió el estado." descripcion={errorEstado} reintentar={() => void alternarEstado()} /> : null}
+    <>
+      <Box component="form" onSubmit={guardar} noValidate sx={{ maxWidth: 560 }}>
+        <Stack spacing={2}>
+          {soloLectura ? <Alert severity="info" role="note">Solo lectura: necesitás la sección Empresas en edición para modificar los datos de la empresa.</Alert> : null}
+          {exito ? <EstadoExito titulo="Cambios guardados." /> : null}
+          {errorGuardado ? <EstadoError titulo="No se guardaron los cambios." descripcion={errorGuardado} /> : null}
+          <TextField
+            label="Nombre comercial"
+            value={formulario.nombre}
+            onChange={cambiar('nombre')}
+            error={Boolean(errores.nombre)}
+            helperText={errores.nombre}
+            required
+            disabled={soloLectura}
+            fullWidth
+          />
+          <Box component="section" aria-labelledby="estado-tienda-titulo">
+            <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 0.5 }}>
+              <Typography id="estado-tienda-titulo" component="h2" variant="subtitle1">Estado de la tienda</Typography>
+              <Box role="status">
+                <EtiquetaEstado texto={empresa.activa ? 'Activa' : 'Pausada'} variante={empresa.activa ? 'exito' : 'aviso'} />
+              </Box>
+            </Stack>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+              Si la desactivás, el dominio muestra un aviso de “Volvemos pronto”.
+            </Typography>
+            {errorEstado ? <EstadoError titulo="No se cambió el estado." descripcion={errorEstado} reintentar={() => void alternarEstado()} /> : null}
+            {soloLectura ? null : (
+              <Button variant="outlined" color={empresa.activa ? 'warning' : 'primary'} onClick={() => void alternarEstado()} disabled={cambiandoEstado || guardando}>
+                {cambiandoEstado ? 'Cambiando estado…' : empresa.activa ? 'Pausar tienda' : 'Reactivar tienda'}
+              </Button>
+            )}
+          </Box>
+          <CampoDominioEmpresa empresaId={empresa.id} />
+          <TextField label="Idioma" value="Español (Argentina)" disabled fullWidth />
+          <TextField label="Moneda" value="ARS · Peso argentino" disabled fullWidth />
+          <TextField
+            label="WhatsApp"
+            value={formulario.whatsapp}
+            onChange={cambiar('whatsapp')}
+            helperText={avisoFormatoWhatsapp(formulario.whatsapp) ?? 'Con código de área, por ejemplo +54 9 11 1234-5678.'}
+            slotProps={{ formHelperText: { role: avisoFormatoWhatsapp(formulario.whatsapp) ? 'status' : undefined } }}
+            disabled={soloLectura}
+            fullWidth
+          />
+          <TextField
+            label="Correo"
+            type="email"
+            value={formulario.correo}
+            onChange={cambiar('correo')}
+            error={Boolean(errores.correo)}
+            helperText={errores.correo}
+            disabled={soloLectura}
+            fullWidth
+          />
+          <TextField label="Instagram" value={formulario.instagram} onChange={cambiar('instagram')} disabled={soloLectura} fullWidth />
+          <TextField label="Dirección (opcional)" value={formulario.direccion} onChange={cambiar('direccion')} disabled={soloLectura} fullWidth />
+          <TextField
+            label="Horarios de atención"
+            placeholder="Lunes a viernes de 10 a 19 h"
+            helperText={errores.horarios ?? 'Se muestran en la página de Contacto de la tienda.'}
+            error={Boolean(errores.horarios)}
+            value={formulario.horarios}
+            onChange={cambiar('horarios')}
+            disabled={soloLectura}
+            fullWidth
+          />
+          <TextField
+            label="Razón social"
+            value={formulario.razon_social}
+            onChange={cambiar('razon_social')}
+            error={Boolean(errores.razon_social)}
+            helperText={errores.razon_social ?? 'Se imprime en la factura y el remito.'}
+            disabled={soloLectura}
+            fullWidth
+          />
+          <TextField
+            label="CUIT"
+            value={formulario.cuit}
+            onChange={cambiar('cuit')}
+            error={Boolean(errores.cuit)}
+            helperText={errores.cuit ?? '11 dígitos, con o sin guiones. Se imprime en la factura y el remito.'}
+            disabled={soloLectura}
+            slotProps={{ htmlInput: { inputMode: 'numeric' } }}
+            fullWidth
+          />
           {soloLectura ? null : (
-            <Button variant="outlined" color={empresa.activa ? 'warning' : 'primary'} onClick={() => void alternarEstado()} disabled={cambiandoEstado || guardando}>
-              {cambiandoEstado ? 'Cambiando estado…' : empresa.activa ? 'Pausar tienda' : 'Reactivar tienda'}
+            <Button type="submit" variant="contained" disabled={guardando || cambiandoEstado}>
+              {guardando ? 'Guardando…' : 'Guardar cambios'}
             </Button>
           )}
-        </Box>
-        <TextField label="Dominio" value="Sin configurar" helperText="Se administra desde «Dominio y publicación»." disabled fullWidth />
-        <TextField label="Idioma" value="Español (Argentina)" disabled fullWidth />
-        <TextField label="Moneda" value="ARS · Peso argentino" disabled fullWidth />
-        <TextField label="WhatsApp" value={formulario.whatsapp} onChange={cambiar('whatsapp')} disabled={soloLectura} fullWidth />
-        <TextField
-          label="Correo"
-          type="email"
-          value={formulario.correo}
-          onChange={cambiar('correo')}
-          error={Boolean(errores.correo)}
-          helperText={errores.correo}
-          disabled={soloLectura}
-          fullWidth
+        </Stack>
+      </Box>
+      <Box sx={{ maxWidth: 560, mt: 4 }}>
+        <CorreoAvisosConsultas
+          key={empresa.id}
+          empresaId={empresa.id}
+          correoContacto={empresa.correo}
+          soloLectura={soloLectura}
         />
-        <TextField label="Instagram" value={formulario.instagram} onChange={cambiar('instagram')} disabled={soloLectura} fullWidth />
-        <TextField label="Dirección (opcional)" value={formulario.direccion} onChange={cambiar('direccion')} disabled={soloLectura} fullWidth />
-        {soloLectura ? null : (
-          <Button type="submit" variant="contained" disabled={guardando || cambiandoEstado}>
-            {guardando ? 'Guardando…' : 'Guardar cambios'}
-          </Button>
-        )}
-      </Stack>
-    </Box>,
+      </Box>
+    </>,
   )
 }
 

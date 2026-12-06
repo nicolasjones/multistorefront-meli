@@ -1,6 +1,9 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/service-tecnico/reparaciones.tsx
+  - apps/web/src/pages/service-tecnico/reparacion.tsx
+  - apps/web/src/components/service/ItemsReparacion.tsx
 ---
 
 # Service técnico: registrar y seguir las reparaciones
@@ -100,6 +103,8 @@ Los campos **Cliente**, **Consola o equipo** y **Modelo** son obligatorios. Para
 
 *La ficha reúne el estado, el historial, los datos del equipo, el técnico y, más abajo, los ítems.*
 
+La ficha también muestra cómo se reparte la **comisión de los técnicos** de esa reparación (sin importes): ver [Service técnico: comisiones](service-comisiones.md). Al pasar de una reparación a otra (por ejemplo, tras un reingreso por garantía) la ficha arranca limpia: no arrastra casillas, diálogos ni mensajes de la anterior.
+
 ## Cargar mano de obra y repuestos
 
 En la ficha, la sección **Mano de obra y repuestos** tiene dos tablas. Allí armás lo que se le cobra al cliente.
@@ -126,7 +131,7 @@ En la ficha, la sección **Mano de obra y repuestos** tiene dos tablas. Allí ar
 
 *El diálogo de repuesto con un producto del catálogo elegido.*
 
-Los importes se cargan en pesos, sin IVA. Abajo de las tablas ves **Mano de obra**, **Repuestos** y **Total al cliente**. Podés seleccionar ese total con un clic para copiarlo: el cobro de la reparación se registra a mano desde Ventas.
+Si todavía no hay ítems, cada tabla dice «Todavía no cargaste mano de obra.» o «Todavía no cargaste repuestos.»; si tu rol solo puede mirar, dice «Sin mano de obra cargada.» o «Sin repuestos cargados.». Los importes se cargan en pesos, sin IVA. Abajo de las tablas ves **Mano de obra**, **Repuestos** y **Total al cliente**. Podés seleccionar ese total con un clic para copiarlo: el cobro de la reparación se registra a mano desde Ventas.
 
 Si cargaste algo por error, hacé clic en el tachito de esa fila y confirmá en **Quitar**. Los totales se recalculan. Los ítems no se editan: se quitan y se vuelven a cargar. Para saber cómo se relacionan los repuestos con tu stock, mirá [Repuestos, stock y costos](service-repuestos-y-stock.md).
 
@@ -154,7 +159,7 @@ Los estados que vienen cargados son: Recibido, En diagnóstico, Esperando repues
 *El cuadro de entrega, antes de confirmar.*
 
 
-Una reparación entregada queda cerrada: ya no admite cambios de estado ni de ítems. En la ficha ves la **Entrega real**.
+Una reparación entregada queda cerrada: ya no admite cambios de estado ni de ítems, y en la ficha ya no aparecen los botones **Anular** ni **Guardar**. En la ficha ves la **Entrega real**.
 
 ![Ficha de una reparación entregada con el selector de estado bloqueado](img/service-tecnico/15-reparacion-entregada.png)
 
@@ -162,6 +167,8 @@ Una reparación entregada queda cerrada: ya no admite cambios de estado ni de í
 
 
 ## Anular una reparación
+
+Solo se puede anular una reparación que todavía no fue entregada: en una entregada el botón **Anular** no aparece.
 
 1. En la ficha, hacé clic en **Anular**.
 2. Escribí el **Motivo de la anulación** (es obligatorio).
@@ -178,7 +185,7 @@ La anulación no se puede deshacer: la reparación queda marcada como anulada y 
 
 Desde la ficha:
 
-- **Imprimir orden**: la orden de ingreso, para darle al cliente cuando deja el equipo. Lleva la tienda, el número, la fecha de ingreso, el cliente, el equipo, el número de serie, los accesorios, la falla informada, el técnico, la entrega prevista y las condiciones. No muestra importes. Está disponible siempre. Si todavía no se cargaron las condiciones del servicio, el documento dice «Condiciones del servicio: pendiente de confirmar.».
+- **Imprimir orden**: la orden de ingreso, para darle al cliente cuando deja el equipo. Lleva la tienda, el número, la fecha de ingreso, el cliente, el equipo, el número de serie, los accesorios, la falla informada, el técnico y la entrega prevista. No muestra importes ni texto provisional: las condiciones del servicio no se imprimen hasta que el cliente las defina. Está disponible siempre.
 - **Imprimir remito**: el remito de entrega. Aparece solo cuando la reparación ya fue entregada y no está anulada. Muestra la mano de obra y los repuestos con sus subtotales, el total sin IVA y los datos de la entrega. Nunca muestra costos internos ni ganancia.
 
 ![Remito de entrega con mano de obra, repuestos y total sin IVA](img/service-tecnico/16-remito-de-entrega.png)
@@ -190,6 +197,28 @@ Desde la ficha:
 *La orden de ingreso que se le da al cliente cuando deja el equipo.*
 
 Cada botón abre el documento en formato A4; hacé clic en **Imprimir** para mandarlo a la impresora. Con **← Volver a la reparación** regresás a la ficha.
+
+### Imprimir una etiqueta con código QR para pegar en el equipo
+
+Cuando hay muchos equipos en los estantes, buscar por número lleva tiempo. Con **Imprimir etiqueta** (en la ficha, al lado de «Imprimir orden») armás una etiqueta chica con un código QR para pegar en el equipo. Al escanearlo con la cámara del celular se abre esa reparación en el panel.
+
+1. En la ficha de la reparación, tocá **Imprimir etiqueta**. No aparece si la reparación está anulada: en ese caso la pantalla dice «La reparación está anulada: no se imprime etiqueta.».
+2. Elegí el **tamaño de la etiqueta**: Chica (40 × 25 mm), Mediana (50 × 30 mm, la que viene elegida), Grande (70 × 40 mm) o Personalizada (ancho de 25 a 100 mm y alto de 15 a 100 mm). El sistema se acuerda de tu elección en esta computadora.
+3. Indicá la **cantidad de etiquetas** (de 1 a 10). Salen todas iguales, una por página.
+4. Tocá **Imprimir**. En el cuadro de impresión del navegador elegí tu impresora de etiquetas, dejá la **escala en 100 %** y los **márgenes en «Ninguno»**.
+5. Pegá la etiqueta en el equipo.
+
+Usá **Chrome o Edge** para imprimir etiquetas: respetan el tamaño que elegiste. En Firefox o Safari el navegador puede ignorar el tamaño de la etiqueta; si pasa, elegí a mano el tamaño de papel de tu etiqueta en el cuadro de impresión y probá con una antes de imprimir varias.
+
+La etiqueta muestra el código de la reparación en letra grande (por ejemplo «R-0238»), la tienda, el equipo y la fecha de ingreso. **No lleva el nombre ni el teléfono del cliente, ni la falla, ni el número de serie, ni importes**: cualquiera que vea la etiqueta no accede a datos personales. Para abrir la reparación al escanear hay que **tener sesión en el panel** y permiso en Servicio técnico; si no tenés sesión, el sistema te pide iniciarla y después te lleva a la reparación.
+
+Avisos que te puede mostrar la pantalla:
+
+- «Con este tamaño el código QR queda demasiado chico para leerse. Probá con una etiqueta más grande.»: el botón Imprimir queda deshabilitado hasta que elijas un tamaño mayor.
+- «La dirección del panel es demasiado larga para el código QR.»: la dirección con la que abriste el panel no entra en el código. Avisale a quien administra el sistema.
+- «Estás en un entorno de prueba: el QR apunta a esta dirección y no va a funcionar en otros equipos.»: abriste el panel desde una dirección de prueba; no pegues esas etiquetas.
+
+**Antes de pegar una etiqueta, escaneala una vez y verificá que la dirección que muestra el celular empiece con el dominio de tu panel.** Si el panel cambia de dirección, las etiquetas ya pegadas siguen llevando la dirección vieja: hay que reimprimirlas (o pedir que se mantenga la redirección de la dirección anterior).
 
 ## Modelos y estados configurables
 
@@ -226,7 +255,7 @@ Cada botón abre el documento en formato A4; hacé clic en **Imprimir** para man
 - **Editar** y el interruptor **Activo** sirven para renombrar o desactivar.
 - La columna **Cierra la reparación** indica qué estados dan por terminado el trabajo y piden los datos de entrega.
 
-Por ahora el sistema no envía avisos al cliente al cambiar de estado: la marca «Avisa al cliente» solo queda registrada.
+Al cambiar de estado, se avisa al cliente sin tocar la casilla «Avisar al cliente» si el estado nuevo tiene «Avisa al cliente» (no los estados que cierran); podés tildarla o destildarla para decidir vos.
 
 ## Si algo no sale
 

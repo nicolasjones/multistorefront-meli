@@ -34,6 +34,7 @@ Thumbs.db
 # Salidas de Playwright (suite E2E de apps/web)
 apps/web/playwright-report/
 apps/web/test-results/
+apps/web/resultado-e2e.json
 
 # Capturas para comparar contra el prototipo (herramienta, no se versiona)
 apps/web/pantallas-capturas/
@@ -52,3 +53,10 @@ __pycache__/
 # videos de evidencia E2E (se generan, no se versionan)
 videos/
 cobertura-e2e.json
+
+# Reportes de Playwright de corridas locales (el CI los regenera)
+apps/web/e2e-report.json
+
+# Informe de la calidad determinista: lo genera `pnpm calidad` y el CI lo sube como artifact
+# `calidad-reporte`; no se versiona (MSF-843).
+reports/

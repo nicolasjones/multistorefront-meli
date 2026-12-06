@@ -36,13 +36,8 @@ services:
     command:
       - >-
         superset db upgrade &&
-        (superset fab create-admin
-        --username "$$SUPERSET_ADMIN_USERNAME"
-        --firstname Local
-        --lastname Admin
-        --email "$$SUPERSET_ADMIN_EMAIL"
-        --password "$$SUPERSET_ADMIN_PASSWORD" || true) &&
         superset init &&
+        echo "exec(open('/app/pythonpath/asegurar_cuenta_admin.py').read())" | superset shell &&
         echo "exec(open('/app/pythonpath/crear_cuenta_servicio_guest_token.py').read())" | superset shell &&
         echo "exec(open('/app/pythonpath/configurar_embebido.py').read())" | superset shell
     environment: &superset-environment
@@ -74,6 +69,8 @@ services:
     restart: "no"
 
   superset:
+    # MSF-736: tini como PID 1 cosecha los procesos zombi (ver infra/runner/compose.yaml).
+    init: true
     image: multistorefront-meli/superset:6.1.0
     build:
       context: .

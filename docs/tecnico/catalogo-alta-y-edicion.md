@@ -1,8 +1,22 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase
+  - specs/20261017-120000-catalogo-alta-y-edicion
+  - supabase/migrations/20261017120100_catalogo_productos_y_costos.sql
+  - supabase/migrations/20261017120200_catalogo_crear_producto.sql
+  - supabase/migrations/20261017120300_catalogo_sku_unico.sql
+  - supabase/migrations/20261017120400_catalogo_actualizar_producto.sql
+  - supabase/migrations/20261017120500_catalogo_producto_imagenes.sql
+  - supabase/migrations/20261017120600_catalogo_cambiar_estado.sql
+  - apps/web/src/lib/productoImagenes.ts
+  - apps/web/src/lib/optimizarImagen.ts
+  - apps/web/src/pages/cuenta/perfil.tsx
+  - apps/web/src/pages/organizacion/edit.tsx
+  - apps/web/src/lib/tiendaIdentidad.ts
+  - apps/web/src/components/productos/FormularioProducto.tsx
+  - apps/web/src/components/productos/DialogoProducto.tsx
+  - apps/web/src/pages/productos/create.tsx
+  - apps/web/src/pages/productos/edit.tsx
 ---
 
 # Catálogo: alta y edición (MSF-456), construcción interna
@@ -50,7 +64,7 @@ DER general en [Datos](datos.md). Se ubican en `dominio` por ser negocio del pro
 | RPC | Migración | Reglas |
 |---|---|---|
 | `crear_producto` | `20261017120200` | `edicion` en `productos`; costo exige `edicion` en `rentabilidad` (si no, `42501`); precio > 0, 2 decimales; no recibe stock. |
-| `actualizar_producto` | `20261017120400` | Bloqueo optimista con `p_actualizado_en` (`40001` si cambió, `P0002` si no existe); `p_costo` nulo no toca el costo. |
+| `actualizar_producto` | `20261017120400` | Bloqueo optimista con `p_actualizado_en` (conflicto de edición si cambió, «no existe» si no existe; códigos en [errores de negocio](../errores-negocio-postgrest.md)); `p_costo` nulo no toca el costo. |
 | `cambiar_estado_producto` | `20261017120600` | Solo escribe `activo`; idempotente. |
 
 SKU único (`20261017120300`): índice `dominio.productos_org_sku_uidx` sobre `(organizacion_id, lower(btrim(sku)))`
@@ -63,6 +77,36 @@ Políticas en `storage.objects` por `edicion`/`lectura` en `productos`. El tope 
 `producto_imagenes_tope` (`23514`). El cliente sube al guardar y usa URLs firmadas de 5 minutos
 (`apps/web/src/lib/productoImagenes.ts`, `components/productos/ImagenesProducto.tsx`).
 
+**Optimización al subir** (`apps/web/src/lib/optimizarImagen.ts`): al elegir cada archivo el navegador lo decodifica
+(`createImageBitmap` con `imageOrientation: 'from-image'`, respeta EXIF), lo achica a un lado largo máximo de 1600 px
+(nunca agranda) y lo recodifica a WebP con calidad 0,82 (conserva transparencia); el `File` resultante se llama
+`<base>.webp`. Si no queda más chico que el original, o el entorno no puede decodificar/codificar, se conserva el
+original (degradación segura). Primero se optimiza y después se valida: el origen admite hasta **15 MB** en el
+navegador, pero el límite contra el bucket sigue siendo **2 MB sobre el archivo optimizado** (el bucket no cambia);
+si aun optimizado pasa de 2 MB se rechaza con mensaje claro. Una foto de celular de 2–5 MB queda típicamente en un
+peso mucho menor. No cambian las rutas (`<organizacion_id>/<producto_id>/<uuid>.<ext>`) ni las posiciones 1–4.
+Antes de decodificar se lee el encabezado (PNG, JPEG, WebP) y se rechaza lo que pase de 100 megapíxeles («tiene
+demasiados píxeles»), para que una imagen muy comprimida pero enorme no tumbe la pestaña; si el encabezado no se puede
+leer se sigue con la degradación segura. Mientras se optimiza se ve «Optimizando imágenes…», se deshabilitan «Agregar
+imágenes» y «Quitar» y el formulario no guarda hasta que termina; el resultado se aplica sobre el estado actual (el
+tope de 4 se recalcula al aplicarlo). Las imágenes ya subidas no se recomprimen y la importación por planilla/ZIP queda fuera. Otras subidas: ver «Optimización en otras subidas» más abajo.
+
+### Optimización en otras subidas
+
+`optimizarImagen(archivo, ladoMaximo = 1600)` acepta el lado largo según el uso y solo toca JPG, PNG y WebP (SVG, ICO y
+cualquier otro tipo se devuelven sin cambios). Cada subida se revisó contra su contrato (bucket, tipos, tope, ruta);
+en todas se optimiza primero y el tope existente se valida sobre el resultado, con degradación segura y control bloqueado
+mientras se optimiza:
+
+| Subida | Decisión | Parámetros y motivo |
+|---|---|---|
+| Producto | Optimiza (sin cambios) | 1600 px, WebP; tope 2 MB sobre el resultado |
+| Foto de perfil (`fotos-perfil`) | Optimiza | 512 px, WebP; origen 15 MB; tope 2 MiB sobre el resultado. Ruta fija sin extensión y bucket con jpeg/png/webp: el tipo de salida no rompe nada |
+| Logo de la organización (`logos-organizacion`) | Optimiza | 1024 px, WebP; origen 15 MB; tope 1 MB sobre el resultado. El bucket admite webp y la extensión de la ruta sale del tipo de salida |
+| Banner y banner móvil de la tienda (`tienda-identidad`) | Optimiza | 1920 px y 1200 px, WebP; origen 15 MB; tope 3 MB sobre el resultado. Las medidas 1440×440 y 390×300 son sugeridas, no exactas, y la ruta toma la extensión del tipo (`webp` ya admitido) |
+| Logo de la tienda (`tienda-identidad`) | NO se optimiza | Admite solo PNG o SVG y lo leen el PDF de comprobantes (`workers/comprobantes-pdf`, que no decodifica WebP) y la imagen para redes (`og:image`); recodificarlo a WebP los rompería, y mantener PNG sin cambiar el contrato no ahorra de forma garantizada. Ya tiene tope de 1 MB |
+| Favicon | No existe subida | La web no sube favicon; si se agrega, no se redimensiona (tamaños exactos) ni se convierte (ICO/SVG) |
+
 ## Actividad
 
 Disparadores en la misma transacción, solo con sesión: `producto.creado`, `producto.editado` (solo con cambio real,
@@ -73,7 +117,9 @@ Los detalles nunca llevan costo, precio ni ruta.
 
 Rutas en `apps/web/src/App.tsx`: `/productos` (`pages/productos/list.tsx`), `/productos/create` (`create.tsx`) y
 `/productos/:id/edit` (`edit.tsx`), con guard de sección `productos`; formulario común
-`components/productos/FormularioProducto.tsx`; mensajes de error en `lib/productos.ts` (`mensajeDeError`).
+`components/productos/FormularioProducto.tsx`. Desde el listado, «Nuevo producto» y «Editar» se abren en un popup
+(`components/productos/DialogoProducto.tsx`, que monta `AltaProducto` y `EdicionProducto`); las rutas siguen
+disponibles para el acceso directo; mensajes de error en `lib/productos.ts` (`mensajeDeError`).
 
 ## Pruebas
 
@@ -87,3 +133,5 @@ pgTAP en `supabase/tests/database/`: `catalogo_productos`, `catalogo_sku_unico`,
 Migraciones aditivas; la reversión (posterior, no en el mismo PR) está en [Catálogo de productos](../catalogo.md).
 Límite conocido: el tipo de imagen se valida por `file.type`; un archivo huérfano en el bucket no se barre
 automáticamente.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

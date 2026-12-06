@@ -17,6 +17,8 @@ services:
     restart: unless-stopped
 
   kestra:
+    # MSF-736: tini como PID 1 cosecha los procesos zombi (ver infra/runner/compose.yaml).
+    init: true
     image: kestra/kestra:v1.3.35
     user: root
     command: server standalone --worker-thread=32
@@ -29,6 +31,10 @@ services:
             username: kestra
             password: ${KESTRA_DB_PASSWORD:-kestra-local}
         kestra:
+          # Explícito (MSF-468): el HTML del newsletter se muestra con `| raw` y datos de personas pasan por `to`/`from`/`subject`; el
+          # renderizado recursivo volvería a evaluar como plantilla lo que ya salió de otra plantilla. Debe quedar en false.
+          templating:
+            recursive-rendering: false
           repository:
             type: postgres
           storage:
@@ -45,6 +51,13 @@ services:
               enabled: true
               username: ${KESTRA_BASIC_AUTH_USERNAME:-admin@local.test}
               password: ${KESTRA_BASIC_AUTH_PASSWORD:-change-me-local}
+          # Copias (épica MSF-457): los flows de copias montan el directorio
+          # dedicado del host en los contenedores de rclone.
+          plugins:
+            configurations:
+              - type: io.kestra.plugin.scripts.runner.docker.Docker
+                values:
+                  volume-enabled: true
       # Leídas por el flow infra/kestra/flows/respaldo-postgres.yml (spec 011)
       # vía {{ envs.kestra_backups_db_password }} / {{ envs.kestra_backups_db_url }} /
       # {{ envs.kestra_backups_pgdump_url }}.
@@ -55,6 +68,47 @@ services:
       ENV_KESTRA_BACKUPS_DB_PASSWORD: ${KESTRA_BACKUPS_DB_PASSWORD:-change-me-local}
       ENV_KESTRA_BACKUPS_DB_URL: ${KESTRA_BACKUPS_DB_URL:-jdbc:postgresql://host.docker.internal:${SUPABASE_DB_PORT:-7634}/postgres}
       ENV_KESTRA_BACKUPS_PGDUMP_URL: ${KESTRA_BACKUPS_PGDUMP_URL:-postgres://postgres:postgres@host.docker.internal:${SUPABASE_DB_PORT:-7634}/postgres}
+      # Copias de seguridad (épica MSF-457, F-OPS-01). Las leen los flows
+      # respaldo-postgres, respaldo-imagenes, retencion-copias,
+      # verificar-restauracion y aviso-fallo-copias vía {{ envs.respaldos_* }},
+      # {{ envs.kestra_smtp_* }} y {{ envs.soporte_correo }} (estas dos últimas las
+      # usa también aviso-fallo-api, de la API pública, MSF-837). Destino: remoto
+      # rclone `respaldos`; por defecto un directorio del host montado en
+      # /respaldos. Para mover las copias fuera del servidor se cambian solo
+      # estas variables (docs/copias-y-restauracion.md). Los valores reales
+      # viven solo en infra/kestra/.env.
+      ENV_RESPALDOS_DIR_HOST: ${RESPALDOS_DIR_HOST:-/var/lib/automation-platform/respaldos}
+      ENV_RESPALDOS_RUTA: ${RESPALDOS_RUTA:-/respaldos}
+      ENV_RESPALDOS_RCLONE_TIPO: ${RESPALDOS_RCLONE_TIPO:-local}
+      ENV_RESPALDOS_RCLONE_PROVIDER: ${RESPALDOS_RCLONE_PROVIDER:-}
+      ENV_RESPALDOS_RCLONE_ENDPOINT: ${RESPALDOS_RCLONE_ENDPOINT:-}
+      ENV_RESPALDOS_RCLONE_REGION: ${RESPALDOS_RCLONE_REGION:-}
+      ENV_RESPALDOS_RCLONE_ACCESS_KEY_ID: ${RESPALDOS_RCLONE_ACCESS_KEY_ID:-}
+      ENV_RESPALDOS_RCLONE_SECRET_ACCESS_KEY: ${RESPALDOS_RCLONE_SECRET_ACCESS_KEY:-}
+      ENV_RESPALDOS_RCLONE_HOST: ${RESPALDOS_RCLONE_HOST:-}
+      ENV_RESPALDOS_RCLONE_USER: ${RESPALDOS_RCLONE_USER:-}
+      ENV_RESPALDOS_RCLONE_PASS: ${RESPALDOS_RCLONE_PASS:-}
+      # Retención por días (MSF-714); RESPALDOS_RETENCION_DIARIAS (nombre anterior, por cantidad) se acepta como respaldo.
+      ENV_RESPALDOS_RETENCION_DIAS: ${RESPALDOS_RETENCION_DIAS:-${RESPALDOS_RETENCION_DIARIAS:-30}}
+      ENV_RESPALDOS_RETENCION_MENSUALES: ${RESPALDOS_RETENCION_MENSUALES:-12}
+      ENV_RESPALDOS_IMAGENES_RETENCION_DIAS: ${RESPALDOS_IMAGENES_RETENCION_DIAS:-7}
+      ENV_RESPALDOS_IMAGENES_RETENCION_MENSUALES: ${RESPALDOS_IMAGENES_RETENCION_MENSUALES:-2}
+      ENV_RESPALDOS_IMAGENES_MAX_COPIAS: ${RESPALDOS_IMAGENES_MAX_COPIAS:-7}
+      ENV_RESPALDOS_AUSENCIA_HORAS: ${RESPALDOS_AUSENCIA_HORAS:-30}
+      # Purga de ejecuciones y archivos internos de Kestra (MSF-707, flow purgar-almacenamiento-kestra).
+      ENV_KESTRA_RETENCION_EJECUCIONES_DIAS: ${KESTRA_RETENCION_EJECUCIONES_DIAS:-7}
+      ENV_RESPALDOS_VERIFICAR_TABLAS: ${RESPALDOS_VERIFICAR_TABLAS:-public.respaldos,public.organizaciones}
+      ENV_RESPALDOS_STORAGE_ENDPOINT: ${RESPALDOS_STORAGE_ENDPOINT:-http://host.docker.internal:${SUPABASE_API_PORT:-9300}/storage/v1/s3}
+      ENV_RESPALDOS_STORAGE_REGION: ${RESPALDOS_STORAGE_REGION:-local}
+      ENV_RESPALDOS_STORAGE_ACCESS_KEY_ID: ${RESPALDOS_STORAGE_ACCESS_KEY_ID:-change-me-local}
+      ENV_RESPALDOS_STORAGE_SECRET_ACCESS_KEY: ${RESPALDOS_STORAGE_SECRET_ACCESS_KEY:-change-me-local}
+      ENV_KESTRA_SMTP_HOST: ${KESTRA_SMTP_HOST:-host.docker.internal}
+      ENV_KESTRA_SMTP_PORT: ${KESTRA_SMTP_PORT:-587}
+      ENV_KESTRA_SMTP_TRANSPORTE: ${KESTRA_SMTP_TRANSPORTE:-SMTP_TLS}
+      ENV_KESTRA_SMTP_USERNAME: ${KESTRA_SMTP_USERNAME:-}
+      ENV_KESTRA_SMTP_PASSWORD: ${KESTRA_SMTP_PASSWORD:-}
+      ENV_KESTRA_SMTP_FROM: ${KESTRA_SMTP_FROM:-copias@example.com}
+      ENV_SOPORTE_CORREO: ${SOPORTE_CORREO:-soporte@example.com}
       # Leídas por infra/kestra/flows/plantilla-generico.yml/plantilla-dedicado.yml
       # (spec 013) vía {{ envs.kestra_orquestacion_db_password }} /
       # {{ envs.kestra_orquestacion_db_url }} — mismo motivo de prefijo ENV_
@@ -62,6 +116,36 @@ services:
       ENV_KESTRA_ORQUESTACION_DB_PASSWORD: ${KESTRA_ORQUESTACION_DB_PASSWORD:-change-me-local}
       ENV_KESTRA_ORQUESTACION_DB_URL: ${KESTRA_ORQUESTACION_DB_URL:-jdbc:postgresql://host.docker.internal:${SUPABASE_DB_PORT:-7634}/postgres}
       ENV_KESTRA_ORQUESTACION_CONCURRENCIA: ${KESTRA_ORQUESTACION_CONCURRENCIA:-10}
+      # Imagen del worker que consume la outbox del historial (MSF-293). El flow
+      # `historial-importador.yml` la referencia vía
+      # {{ envs.historial_importador_imagen }}; en producción se publica por
+      # digest, igual que el resto de los workers.
+      ENV_HISTORIAL_IMPORTADOR_IMAGEN: ${HISTORIAL_IMPORTADOR_IMAGEN:-local/worker-historial-importador:latest}
+      # Imagen del worker que aplica las importaciones de productos desde CSV
+      # (MSF-375); flow `importar-productos.yml`.
+      ENV_IMPORTAR_PRODUCTOS_IMAGEN: ${IMPORTAR_PRODUCTOS_IMAGEN:-local/worker-importar-productos:latest}
+      # Imagen del worker de exportación diferida de comprobantes (MSF-346); flow
+      # `exportar-comprobantes.yml`.
+      ENV_EXPORTAR_COMPROBANTES_IMAGEN: ${EXPORTAR_COMPROBANTES_IMAGEN:-local/worker-exportar-comprobantes:latest}
+      # Imagen del worker de la exportación total de datos (MSF-396); flow
+      # `exportar-organizacion.yml`.
+      ENV_EXPORTAR_ORGANIZACION_IMAGEN: ${EXPORTAR_ORGANIZACION_IMAGEN:-local/worker-exportar-organizacion:latest}
+      # Imagen del worker que genera el PDF de factura y remito (MSF-230); la lee
+      # `comprobantes-documentos.yml` vía {{ envs.comprobantes_pdf_imagen }}.
+      ENV_COMPROBANTES_PDF_IMAGEN: ${COMPROBANTES_PDF_IMAGEN:-local/worker-comprobantes-pdf:latest}
+      # Base de la API de Supabase desde la que `comprobantes-correo.yml` baja el PDF del presupuesto
+      # ({{ envs.comprobantes_storage_url }}); la clave va como secreto (SECRET_COMPROBANTES_STORAGE_KEY).
+      ENV_COMPROBANTES_STORAGE_URL: ${COMPROBANTES_STORAGE_URL:-http://host.docker.internal:${SUPABASE_API_PORT:-9300}}
+      # Correo masivo a clientes (MSF-370, flow correo-masivo): lote, cupo diario por organización y origen público
+      # del panel donde vive el enlace de baja (`/baja-correo/:token`).
+      ENV_CORREO_MASIVO_LOTE: ${CORREO_MASIVO_LOTE:-50}
+      ENV_CORREO_MASIVO_LIMITE_DIARIO: ${CORREO_MASIVO_LIMITE_DIARIO:-500}
+      ENV_CORREO_MASIVO_URL_BAJA: ${CORREO_MASIVO_URL_BAJA:-http://localhost:5173}
+      # Solo desarrollo local: permite que el enlace de baja sea http/localhost. En un ambiente real queda `false` y el flow
+      # `correo-masivo` se niega a enviar con un enlace de baja que apunte a localhost (MSF-711).
+      ENV_CORREO_MASIVO_PERMITIR_LOCAL: ${CORREO_MASIVO_PERMITIR_LOCAL:-false}
+      # Newsletter de la tienda (MSF-468, flow newsletter-confirmaciones): confirmaciones por ciclo.
+      ENV_NEWSLETTER_CONFIRMACION_LOTE: ${NEWSLETTER_CONFIRMACION_LOTE:-20}
       # Observabilidad de workers (spec 20260925-133820): evidencia visual
       # deshabilitada por defecto, retención de capturas en días y base de la
       # carpeta transitoria en cada host de despacho. Las leen las plantillas
@@ -76,6 +160,53 @@ services:
       # Router HTTP centralizado de alertas (spec 013). La URL real vive solo
       # en infra/kestra/.env; no se versiona ningun token de proveedor.
       ENV_KESTRA_ALERTAS_WEBHOOK_URL: ${KESTRA_ALERTAS_WEBHOOK_URL:-http://host.docker.internal:8098/alertas}
+      # Resumen de reposición de stock (MSF-394, flow avisos-reposicion-stock.yml): URL de la Edge
+      # Function `enviar-resumen-reposicion`, clave pública (anon) para pasar el gateway de Supabase y
+      # el token compartido con la función (secreto: solo infra/kestra/.env, nunca en Git). Como todo
+      # SECRET_*, Kestra espera el valor en base64 y `secret()` lo decodifica.
+      ENV_AVISOS_REPOSICION_URL: ${AVISOS_REPOSICION_URL:-http://host.docker.internal:${SUPABASE_API_PORT:-9300}/functions/v1/enviar-resumen-reposicion}
+      ENV_AVISOS_REPOSICION_APIKEY: ${AVISOS_REPOSICION_APIKEY:-change-me-local}
+      SECRET_AVISOS_REPOSICION_TOKEN: ${SECRET_AVISOS_REPOSICION_TOKEN:-}
+      # Resumen semanal por correo (MSF-265, flow resumen-semanal.yml): misma mecánica, contra la Edge Function
+      # `enviar-resumen-semanal`. El token es un SECRET_* (base64) que solo vive en infra/kestra/.env.
+      ENV_RESUMEN_SEMANAL_URL: ${RESUMEN_SEMANAL_URL:-http://host.docker.internal:${SUPABASE_API_PORT:-9300}/functions/v1/enviar-resumen-semanal}
+      ENV_RESUMEN_SEMANAL_APIKEY: ${RESUMEN_SEMANAL_APIKEY:-change-me-local}
+      SECRET_RESUMEN_SEMANAL_TOKEN: ${SECRET_RESUMEN_SEMANAL_TOKEN:-}
+      # Alertas de Inicio (MSF-361, flow alertas-inicio.yml): misma mecánica, contra la Edge Function
+      # `recalcular-alertas-inicio`. El token es un SECRET_* (base64) que solo vive en infra/kestra/.env.
+      ENV_ALERTAS_INICIO_URL: ${ALERTAS_INICIO_URL:-http://host.docker.internal:${SUPABASE_API_PORT:-9300}/functions/v1/recalcular-alertas-inicio}
+      ENV_ALERTAS_INICIO_APIKEY: ${ALERTAS_INICIO_APIKEY:-change-me-local}
+      SECRET_ALERTAS_INICIO_TOKEN: ${SECRET_ALERTAS_INICIO_TOKEN:-}
+      # Monitoreo de errores de la aplicación (MSF-369, flow monitoreo-errores-aplicacion.yml). El token de lectura
+      # de GlitchTip es un SECRET_* (base64) que solo vive en infra/kestra/.env.
+      ENV_ERRORES_APP_URL: ${ERRORES_APP_URL:-}
+      ENV_ERRORES_APP_ORGANIZACION: ${ERRORES_APP_ORGANIZACION:-plataforma}
+      ENV_ERRORES_APP_PROYECTO: ${ERRORES_APP_PROYECTO:-aplicacion}
+      SECRET_ERRORES_APP_TOKEN: ${SECRET_ERRORES_APP_TOKEN:-}
+      # Avisos de faltantes (MSF-405, flow avisos-faltantes.yml): mismas reglas, contra la Edge Function
+      # `enviar-aviso-faltante`. El token es un SECRET_* (base64) que solo vive en infra/kestra/.env.
+      ENV_AVISOS_FALTANTES_URL: ${AVISOS_FALTANTES_URL:-http://host.docker.internal:${SUPABASE_API_PORT:-9300}/functions/v1/enviar-aviso-faltante}
+      ENV_AVISOS_FALTANTES_APIKEY: ${AVISOS_FALTANTES_APIKEY:-change-me-local}
+      SECRET_AVISOS_FALTANTES_TOKEN: ${SECRET_AVISOS_FALTANTES_TOKEN:-}
+      # Clave de servicio de Storage con la que comprobantes-correo.yml lee el bucket privado
+      # `comprobantes-documentos` (EN BASE64, como todo SECRET_*). Solo Kestra la ve.
+      SECRET_COMPROBANTES_STORAGE_KEY: ${SECRET_COMPROBANTES_STORAGE_KEY:-}
+      # Avisos de la API (MSF-403, flow entregar-webhooks-api.yml): el flow llama a la Edge Function
+      # `entregar-webhook`, que lee el secreto de firma de cada suscripción. Por eso usa la clave de
+      # SERVICIO de Supabase (no la pública): va EN BASE64 como SECRET_* y solo vive en
+      # infra/kestra/.env.
+      ENV_ENTREGAR_WEBHOOK_URL: ${ENTREGAR_WEBHOOK_URL:-http://host.docker.internal:${SUPABASE_API_PORT:-9300}/functions/v1/entregar-webhook}
+      SECRET_ENTREGAR_WEBHOOK_APIKEY: ${SECRET_ENTREGAR_WEBHOOK_APIKEY:-}
+      # Eventos y entregas por corrida del flow de avisos de la API.
+      ENV_API_WEBHOOKS_LOTE: ${API_WEBHOOKS_LOTE:-20}
+      # Retención (días) de la auditoría de llamadas de la API (flow purgar-api-llamadas.yml).
+      ENV_API_AUDITORIA_RETENCION_DIAS: ${API_AUDITORIA_RETENCION_DIAS:-90}
+      # Envío de WhatsApp al cliente (MSF-952, flow reparaciones-aviso-whatsapp): URL del proveedor de mensajería,
+      # nombre de la plantilla aprobada y token del proveedor. El proveedor concreto lo elige y lo contrata el
+      # cliente (MSF-118, D-1): hasta entonces quedan vacíos y los avisos se cierran como fallidos.
+      ENV_WHATSAPP_API_URL: ${WHATSAPP_API_URL:-}
+      ENV_WHATSAPP_PLANTILLA: ${WHATSAPP_PLANTILLA:-}
+      SECRET_WHATSAPP_TOKEN: ${SECRET_WHATSAPP_TOKEN:-}
     ports:
       # Puerto host configurable (spec 015); el 8080 es el puerto interno fijo
       # de Kestra, no necesita variar.

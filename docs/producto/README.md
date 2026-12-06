@@ -1,6 +1,7 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/components/navegacion/destinosPanel.ts
 ---
 
 # Bienvenida: qué es MSF y por dónde empezar
@@ -23,11 +24,12 @@ El menú de la izquierda agrupa las pantallas por tema. Hacé clic en el nombre 
 | **Catálogo** | Productos, categorías y promociones. | [Productos](catalogo-productos.md) · [Precios por escala](precios-e-iva.md) · [Actualizar precios en bloque](precios-masivos.md) · [Promociones de precio](promociones.md) |
 | **Stock** | Existencias, movimientos, ingreso de mercadería y depósitos. | [Stock](stock-movimientos.md) · [Ingreso de mercadería](ingreso-de-mercaderia.md) · [Depósitos y reservas](stock-depositos-y-reservas.md) |
 | **Ventas** | Comprobantes, presupuestos, devoluciones, pagos, despacho, venta de mostrador, cierre de caja, transportes y reportes. | [Venta de mostrador](ventas-mostrador.md) · [Comprobantes](ventas-comprobantes.md) · [Cobros](ventas-cobros-y-conciliacion.md) · [Cierre de caja](ventas-cierre-caja.md) · [Despacho](ventas-despacho-y-faltantes.md) · [Avisos de faltantes](ventas-avisos-de-faltantes.md) · [Devoluciones](ventas-rma-devoluciones.md) · [Reportes de ventas](ventas-reportes.md) |
-| **Servicio técnico** | Reparaciones de equipos. | [Service técnico](service-listado-items-impresion.md) |
+| **Servicio técnico** | Reparaciones de equipos, estados de reparación, reportes y comisiones. | [Service técnico](service-listado-items-impresion.md) · [Estados y permisos](service-alta-estados-y-permisos.md) · [Seguimiento y reportes](service-seguimiento-y-reportes.md) · [Comisiones](service-comisiones.md) |
 | **Contactos** | Clientes y proveedores. | [Clientes](clientes.md) · [Proveedores](proveedores.md) |
-| **Canales** | Consultas que llegan desde las tiendas, la libreta de contactos y las empresas (tiendas). | [Consultas](consultas.md) · [Contactos (libreta)](contactos.md) · [Tiendas online](tiendas-online.md) · [Dominio y publicación](tienda-dominio-y-publicacion.md) · [Estados, relacionados, Google y legales](tienda-seo-legal-y-estados.md) · [Pedidos y presupuesto desde la tienda](tienda-compra-y-cuentas.md) · [Opiniones de clientes (próximamente)](opiniones-de-clientes.md) |
+| **Canales** | Consultas que llegan desde las tiendas, la libreta de contactos y las empresas (tiendas). | [Consultas](consultas.md) · [Contactos (libreta)](contactos.md) · [Opiniones](opiniones.md) · [Newsletter](newsletter.md) · [Tiendas online](tiendas-online.md) · [Dominio y publicación](tienda-dominio-y-publicacion.md) · [Estados, relacionados, Google y legales](tienda-seo-legal-y-estados.md) |
 | **Análisis** | Rentabilidad real de los productos, costos adicionales y márgenes; tableros ya armados para cruzar ventas, tiendas y margen, y el resumen semanal por correo. | [Rentabilidad](rentabilidad.md) · [Tableros analíticos](tableros-analiticos.md) |
-| **Administración** | Organización, cotización del dólar, gastos de cada tienda, actividad, usuarios, permisos y conexión con otros sistemas. | [Precios y dólar](precios-dolar.md) · [Gastos de cada tienda](gastos.md) · [Actividad](actividad.md) · [Importaciones](importaciones.md) · [Usuarios y roles](usuarios-y-roles.md) · [API y avisos](api-y-avisos.md) · [Asistente con IA](asistente.md) |
+| **Reportes** | Valor del inventario y productos a reponer, con descarga a planilla. | [Reportes de inventario](reportes-de-inventario.md) |
+| **Administración** | Organización, cotización del dólar, actividad, usuarios, permisos y conexión con otros sistemas. | [Precios y dólar](precios-dolar.md) · [Actividad](actividad.md) · [Importaciones](importaciones.md) · [Usuarios y roles](usuarios-y-roles.md) · [API y avisos](api-y-avisos.md) · [Asistente con IA](asistente.md) |
 
 Arriba, junto al menú, está el selector de **empresa activa** (1: con qué tienda estás trabajando) y, a la derecha, el menú con tu nombre (2: perfil, contraseña, cerrar sesión). Ver [Tu organización y tus empresas](organizacion-y-empresas.md) y [Tu perfil](perfil-propio.md).
 
@@ -53,7 +55,7 @@ Al hacer clic en la empresa activa se abre la lista de empresas a las que tenés
 | **Operador** | [Productos](catalogo-productos.md), [Comprobantes](ventas-comprobantes.md) y [Clientes](clientes.md). |
 | **Mostrador** | [Venta de mostrador](ventas-mostrador.md), [Comprobantes](ventas-comprobantes.md), [Cobros](ventas-cobros-y-conciliacion.md) e [Impresión](ventas-impresion.md). |
 | **Depósito** | [Stock](stock-movimientos.md), [Ingreso de mercadería](ingreso-de-mercaderia.md) y [Despacho](ventas-despacho-y-faltantes.md). |
-| **Administración** | [Cobros y conciliación](ventas-cobros-y-conciliacion.md), [Cierre de caja](ventas-cierre-caja.md), [Gastos de cada tienda](gastos.md), [Proveedores](proveedores.md) y [Rentabilidad](rentabilidad.md). |
+| **Administración** | [Cobros y conciliación](ventas-cobros-y-conciliacion.md), [Cierre de caja](ventas-cierre-caja.md), [Proveedores](proveedores.md) y [Rentabilidad](rentabilidad.md). |
 | **Técnico** | [Service técnico](service-listado-items-impresion.md) y [repuestos](service-repuestos-y-stock.md). |
 | **Consulta** | Las pantallas que tu rol permita ver; consultá [Usuarios y roles](usuarios-y-roles.md). |
 
@@ -72,3 +74,5 @@ Al hacer clic en la empresa activa se abre la lista de empresas a las que tenés
 - [La ayuda dentro del panel](ayuda.md): la explicación corta de cada pantalla.
 - [Glosario](glosario.md): los términos que ves en pantalla.
 - [Actividad](actividad.md): quién hizo qué y cuándo.
+
+> Nota: la entrada «Cierre de caja» del menú **Ventas** ya está disponible; guía en [Cierre de caja](ventas-cierre-caja.md).

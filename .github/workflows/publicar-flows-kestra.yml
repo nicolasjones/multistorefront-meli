@@ -10,6 +10,12 @@ name: Publicar flows Kestra
 # necesitara en el futuro, este loop genérico no la resuelve por sí solo y
 # habría que agregar un caso especial para ese flow puntual.
 #
+# Retiro (MSF-853): publicar no borra nada, así que un flow que sale del repo
+# seguiría disparando en los entornos donde ya estaba publicado. Por eso el
+# mismo workflow borra los flows de infra/kestra/flows-retirados.txt
+# (desplegar-flow.mjs --retirar). La Edge Function que esos flows llamaban se
+# baja aparte, con el runbook de docs/deployment.md.
+#
 # Gate: `staging` dispara solo en push (automático); `production` solo se
 # dispara manualmente desde la pestaña Actions ("Run workflow" →
 # workflow_dispatch) — alternativa sin costo a GitHub Environment +
@@ -34,6 +40,7 @@ on:
     branches: [main]
     paths:
       - "infra/kestra/flows/**"
+      - "infra/kestra/flows-retirados.txt"
       - ".github/workflows/publicar-flows-kestra.yml"
   workflow_dispatch: {}
   workflow_call: {}
@@ -45,14 +52,16 @@ permissions:
 jobs:
   staging:
     if: github.event_name == 'push'
-    runs-on: [self-hosted, platform-local]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON_DEPLOY || '["self-hosted","platform-local"]') }}
+    # MSF-926: tope explícito (el default de GitHub son 360 min: un job colgado ocuparía el runner self-hosted horas).
+    timeout-minutes: 15
     environment: publicar-flows-kestra-staging
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 11.19.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile
@@ -69,17 +78,21 @@ jobs:
             echo "Publicando $namespace/$id ($file)"
             node infra/kestra/desplegar-flow.mjs --source "$file" --namespace "$namespace" --flow-id "$id" --kestra-url "$KESTRA_URL"
           done
+          # Flows retirados del repo (MSF-853): si no se borran acá siguen disparando en el entorno.
+          node infra/kestra/desplegar-flow.mjs --retirar --manifiesto infra/kestra/flows-retirados.txt --kestra-url "$KESTRA_URL"
 
   production:
     if: github.event_name == 'workflow_dispatch' || github.event_name == 'workflow_call'
-    runs-on: [self-hosted, platform-local]
+    runs-on: ${{ fromJSON(vars.CI_RUNS_ON_DEPLOY || '["self-hosted","platform-local"]') }}
+    # MSF-926: tope explícito (el default de GitHub son 360 min: un job colgado ocuparía el runner self-hosted horas).
+    timeout-minutes: 15
     environment: publicar-flows-kestra-production
     steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/action-setup@b906affcce14559ad1aafd4ab0e942779e9f58b1 # v4
         with:
           version: 11.19.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 24
       - run: pnpm install --frozen-lockfile
@@ -100,3 +113,5 @@ jobs:
             echo "Publicando $namespace/$id ($file)"
             node infra/kestra/desplegar-flow.mjs --source "$file" --namespace "$namespace" --flow-id "$id" --kestra-url "$KESTRA_URL"
           done
+          # Flows retirados del repo (MSF-853): también hay que borrarlos de producción.
+          node infra/kestra/desplegar-flow.mjs --retirar --manifiesto infra/kestra/flows-retirados.txt --kestra-url "$KESTRA_URL"

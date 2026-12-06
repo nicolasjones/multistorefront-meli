@@ -10,7 +10,7 @@ sources:
 
 | Esquema | Qué guarda |
 |---|---|
-| `public` | Plataforma: organizaciones, usuarios, roles, permisos, actividad, ejecuciones, imports, procesos masivos y monitoreo. También `clientes`, por la excepción documentada al Principio VII (ver «Clientes (MSF-180)») |
+| `public` | Plataforma: organizaciones, usuarios, roles, permisos, actividad, ejecuciones, imports, procesos masivos y monitoreo. Los clientes **ya no** están acá: viven en `dominio.clientes` desde MSF-882 (ver «Clientes (MSF-180)»); quedan en `public` solo `clientes_empresas` y `clientes_identificadores_externos` |
 | `dominio` | Negocio: empresas, productos, categorías, stock, ingresos de mercadería, comprobantes, reparaciones, ítems de reparación, contactos, respuestas rápidas, historial |
 | `publico` | **Solo funciones** `security definer` de lectura anónima de la tienda online; **sin tablas** |
 
@@ -18,17 +18,19 @@ Toda tabla expuesta tiene **RLS** por organización. Las secciones por empresa r
 
 ## Clientes (MSF-180)
 
-La épica **no crea tablas**: extiende `public.clientes`, que ya existía como esqueleto del template
+La épica **no crea tablas**: extiende `clientes`, que ya existía como esqueleto del template
 (`id`, `organizacion_id`, `nombre`, `created_at`; creada en `20260908172920_fundacion_multitenant.sql`).
-La tabla queda en **`public`** por **excepción documentada** al Principio VII: es preexistente y
-expuesta, y moverla a `dominio` no es aditivo ni rompe `clientes_identificadores_externos` ni el control
-positivo de las pruebas de aislamiento. El traslado quedó trazado como seguimiento: [MSF-505].
+La tabla vive en **`dominio.clientes`**: la excepción que la dejaba en `public` se cerró con MSF-882
+(`20270418000401_clientes_a_dominio.sql`, deuda [MSF-505]). Se movió sin reescribir políticas ni datos;
+`public.clientes_empresas` y `public.clientes_identificadores_externos` siguen en `public` y su FK sigue
+apuntando al cliente. La API pide la tabla con el perfil de esquema `dominio` (`Accept-Profile` /
+`Content-Profile`, `.schema('dominio')` en supabase-js): PostgREST **no** usa el `extra_search_path`.
 Migraciones `20261016130000`–`20261016160000`, ya integradas en `main`; reversión en el encabezado de
 cada una y consolidada en [Clientes: modelo, RPC y pantallas](clientes.md#reversion).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
-| `public.clientes` | **alterada** | Gana `numero integer not null` (correlativo por organización), `documento`, `correo`, `telefono`, `celular`, `direccion`, `codigo_postal`, `localidad`, `provincia`, `archivado_en timestamptz`, `updated_at timestamptz not null default now()`, `tipo text not null default 'minorista'` y `es_consumidor_final boolean not null default false`. |
+| `dominio.clientes` | **alterada** | Gana `numero integer not null` (correlativo por organización), `documento`, `correo`, `telefono`, `celular`, `direccion`, `codigo_postal`, `localidad`, `provincia`, `archivado_en timestamptz`, `updated_at timestamptz not null default now()`, `tipo text not null default 'minorista'` y `es_consumidor_final boolean not null default false`. |
 | `public.organizaciones` | existente | Recibe el disparador `organizaciones_crear_consumidor_final`: cada organización nueva nace con su «Consumidor final». Sin cambios de esquema. |
 | `public.registro_actividad` | existente | Recibe `cliente.creado`, `cliente.editado`, `cliente.archivado` y `cliente.restaurado`. Sin cambios de esquema. |
 | `public.clientes_identificadores_externos` | existente | FK a `clientes(id)`; sin cambios. El mapeo de identificadores sigue válido (la numeración se asigna sola). |
@@ -111,7 +113,7 @@ erDiagram
 Una tabla nueva en `dominio`, dos columnas aditivas en `dominio.productos` y una vista de superficie en
 `public`. Migraciones `20261018190001`–`20261018190700` en la rama de la épica, todavía sin promover a
 `main`; reversión en el encabezado de cada una y consolidada en
-[Proveedores: modelo, RPC y pantallas](proveedores.md#reversión). El proveedor pertenece a la
+[Proveedores: modelo, RPC y pantallas](proveedores.md#reversion). El proveedor pertenece a la
 **organización** y se comparte entre empresas (no hay `empresa_id`).
 
 | Tabla | Estado | Cambio |
@@ -219,7 +221,7 @@ No hay borrador ni versiones: cada cambio se aplica al guardar.
 | Tabla | Estado | Cambio |
 |---|---|---|
 | `dominio.tiendas` | **nueva** | Una tienda por empresa (`empresa_id` único) con `dominio` único y normalizado; FK compuesta a `dominio.empresas`. |
-| `dominio.tienda_identidad` | **nueva** (alterada por MSF-841) | Identidad visual por `empresa_id` (PK): cinco colores `#RRGGBB` (el quinto, `color_barra`, es de MSF-841), dos tipografías de la lista cerrada de DS-04 (nueve familias desde MSF-841) y rutas de logo/banner/banner móvil. |
+| `dominio.tienda_identidad` | **nueva** (alterada por MSF-841) | Identidad visual por `empresa_id` (PK): cinco colores `#RRGGBB` (el quinto, `color_barra`, es de MSF-841), dos tipografías de la lista cerrada de DS-04 (nueve familias desde MSF-841) y rutas de logo/banner/banner móvil, `estilo_heroe` (`oscuro` | `claro`) y `titulos_mayusculas` (MSF-848). |
 | `dominio.tienda_contenido` | **nueva** (alterada por MSF-841) | Textos comerciales por `empresa_id` (PK), recortados, con límites y destino del botón en lista cerrada. MSF-841 agrega `eslogan` (máx. 80). |
 | `dominio.categorias_tienda` | **nueva** | Visibilidad de categorías por `(empresa_id, categoria_id)`; sin fila = visible. |
 | `dominio.productos_tienda` | **nueva** | Visibilidad y destacado por `(empresa_id, producto_id)`; sin fila = visible y no destacado. |
@@ -257,6 +259,8 @@ erDiagram
     text logo_ruta
     text banner_ruta
     text banner_movil_ruta
+    text estilo_heroe "nueva: oscuro o claro (MSF-848)"
+    boolean titulos_mayusculas "nueva: default true (MSF-848)"
     timestamptz updated_at }
   TIENDA_CONTENIDO { uuid empresa_id PK
     uuid organizacion_id FK
@@ -401,7 +405,7 @@ erDiagram
 Tres tablas nuevas en `dominio` y una columna nueva, sin cambios en las tablas existentes. Migraciones aditivas
 `20261017140000_stock_existencias_y_movimientos.sql` a `20261017180000_stock_historial_inmutable_sentencia.sql`;
 reversión en el encabezado de cada una y consolidada en
-[Stock · movimientos, historial y estados](stock-movimientos.md#reversión). El stock es único por organización y
+[Stock · movimientos, historial y estados](stock-movimientos.md#reversion). El stock es único por organización y
 compartido entre empresas.
 
 | Tabla | Estado | Cambio |
@@ -466,7 +470,7 @@ Dos tablas nuevas en `dominio`, sin cambios de columnas en las tablas existentes
 `20261021180000_ingresos_mercaderia_tablas.sql`, `…180100_ingresos_mercaderia_registrar.sql`,
 `…180200_ingresos_mercaderia_listar.sql` y `…180300_ingresos_mercaderia_anular.sql` en la rama de la
 épica, pendiente de promoción a `main`; reversión en el encabezado de cada una y consolidada en
-[Ingreso de mercadería: modelo, RPC y flujos](ingreso-de-mercaderia.md#reversión).
+[Ingreso de mercadería: modelo, RPC y flujos](ingreso-de-mercaderia.md#reversion).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
@@ -595,7 +599,7 @@ erDiagram
 | `auth.sessions` | existente | El trigger `cortar_sesiones_suspendido` (`20261012150000`) borra sus filas al suspender; sin cambios de esquema. |
 
 - `public.usuarios_organizacion.estado` (`activo` | `suspendido`, default `activo`): migración aditiva `20261012140100`. Las funciones `private.organizacion_id()` y `private.puede_escribir()` excluyen a los suspendidos (más `20261012140300` para las de administración). El trigger `cortar_sesiones_suspendido` (`20261012150000`) borra `auth.sessions` al suspender.
-- `public.intentos_acceso`: contador de fallos por correo en hash HMAC (clave `acceso_hmac` en Vault). RLS activado y sin policies: el acceso es solo por RPC (`bloqueo_acceso_hasta`, `registrar_fallo_acceso`, `limpiar_intentos_acceso`) y por el hook `verificar_intento_acceso` (`20261014100000`); `anon` y `authenticated` no tienen privilegios de tabla. Es plataforma/auth, por eso vive en `public`. Cada migración lleva su reversión en el encabezado.
+- `public.intentos_acceso`: contador de fallos por correo en hash HMAC (clave `acceso_hmac` en Vault). RLS activado y sin policies: el acceso es solo por RPC (`bloqueo_acceso_cliente`, `registrar_fallo_acceso`, `limpiar_intentos_acceso`; `bloqueo_acceso_hasta` está cerrada a la API) con dos contadores por correo: el del hook (HMAC del correo) y el del cliente (HMAC de `cliente` + `chr(1)` + correo) y por el hook `verificar_intento_acceso` (`20261014100000`); `anon` y `authenticated` no tienen privilegios de tabla. Es plataforma/auth, por eso vive en `public`. Cada migración lleva su reversión en el encabezado.
 - Una persona pertenece a una sola organización (`user_id` PK de `usuarios_organizacion`, spec 003).
 - El alta de organizaciones nuevas (MSF-162) no cambia el modelo: sin migraciones ni tablas nuevas. La Edge Function `crear-organizacion` escribe con `service_role` en `public.organizaciones` y `public.usuarios_organizacion` (fundador con `rol_id = 'administrador'`); `authenticated` y `anon` no tienen `INSERT` sobre `organizaciones`. `user_id` sigue siendo PK (un usuario, una organización). Detalle: [Organizaciones nuevas](organizaciones-nuevas.md).
 
@@ -970,7 +974,7 @@ Se agrega un nivel **depósito** debajo del stock único: cuatro tablas nuevas e
 existentes. Migraciones aditivas `20261023120000_depositos_tablas.sql` a `20261023130400_stock_motivo_traslado_reservado.sql`
 en la rama de la épica `epic/MSF-292-stock-stock-depositos-y-reservas`, pendiente de promoción a `main`; reversión en
 el encabezado de cada una y consolidada en
-[Stock · depósitos y reservas](stock-depositos-y-reservas.md#reversión).
+[Stock · depósitos y reservas](stock-depositos-y-reservas.md#reversion).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
@@ -1096,14 +1100,14 @@ Ninguna tabla nueva admite escritura directa de `authenticated`: escriben solo l
 exclusivas de `service_role`. Migraciones aditivas `20261212140000_stock_avisos_reposicion.sql` a
 `20261213100500_productos_mas_vendidos.sql` en la rama de la épica
 `epic/MSF-368-stock-stock-carga-exportacion-y-avisos`, pendiente de promoción a `main`; reversión en el encabezado de
-cada una y consolidada en [Stock · carga inicial, exportación y avisos](stock-carga-exportacion-y-avisos.md#reversión).
+cada una y consolidada en [Stock · carga inicial, exportación y avisos](stock-carga-exportacion-y-avisos.md#reversion).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
 | `dominio.cargas_iniciales_stock` | **nueva** | Una fila por producto que ya tuvo su carga inicial por planilla: `deposito_id`, `movimiento_id`, `cantidad`, `clave_idempotencia`, responsable. `unique (organizacion_id, producto_id)`: impide una segunda carga inicial, incluso simultánea. Solo de agregado (disparador de inmutabilidad). |
 | `dominio.stock_avisos_reposicion` | **nueva** | Un resumen de reposición por organización: `generado_en`, `estado` (`pendiente`/`enviado`/`fallido`/`sin_destinatario`), `intentos`, `ultimo_error`, `enviado_en`, `productos jsonb` (foto de los incluidos), `sin_stock`, `stock_bajo`, `updated_at` (reserva de 2 minutos). |
 | `dominio.stock_alertas_avisadas` | **nueva** | Marca por producto del estado con el que ya se avisó (`stock_bajo`/`sin_stock`): define qué es «nuevo en alerta». |
-| `dominio.faltantes_avisos` | **nueva** | Cola de avisos de reposición, **una fila por línea faltante**: `empresa_id`, `cliente_id`, `estado` (`pendiente`/`enviado`/`agotado`), `intentos`, `ultimo_error`, `enviado_en`. FK compuestas a `dominio.empresas` y `public.clientes`: el aviso no puede apuntar a otra organización. |
+| `dominio.faltantes_avisos` | **nueva** | Cola de avisos de reposición, **una fila por línea faltante**: `empresa_id`, `cliente_id`, `estado` (`pendiente`/`enviado`/`agotado`), `intentos`, `ultimo_error`, `enviado_en`. FK compuestas a `dominio.empresas` y `dominio.clientes`: el aviso no puede apuntar a otra organización. |
 | `public.faltantes_listado` (vista) | **nueva** | Lectura de los faltantes abiertos (`security_invoker`): una fila por línea «A pedido» de factura confirmada con reserva activa. No crea datos. |
 | `dominio.existencias` | existente | La cantidad sigue siendo el total único; la escribe `registrar_movimiento_stock` desde la RPC de carga. Sin cambios de esquema. |
 | `dominio.movimientos_stock` | existente | Recibe un movimiento `ajuste` por diferencia de la carga inicial (motivo de sistema «Carga inicial de stock»). Sin cambios de esquema. |
@@ -1114,7 +1118,7 @@ cada una y consolidada en [Stock · carga inicial, exportación y avisos](stock-
 | `dominio.comprobantes_venta_lineas` | existente | Se leen (`a_pedido = true`) y son la FK de `faltantes_avisos.linea_id`. Sin cambios de esquema. |
 | `dominio.reservas_stock` | existente | Se leen: la reserva activa (`referencia = 'comprobante:<id>:linea:<orden>'`) define el faltante y su cierre automático. Sin cambios de esquema. |
 | `dominio.empresas` | existente | Se referencia en `faltantes_avisos` (tienda del aviso) y en el filtro por ventas de la vista. Sin cambios de esquema. |
-| `public.clientes` | existente | Se lee el correo del cliente para saber a quién se avisa. Sin cambios de esquema. |
+| `dominio.clientes` | existente | Se lee el correo del cliente para saber a quién se avisa. Sin cambios de esquema. |
 | `public.organizaciones` | existente | Dueña de las tablas nuevas (FK `on delete cascade`). Sin cambios de esquema. |
 
 ```mermaid
@@ -1389,7 +1393,7 @@ pendiente de merge a `main`.
 | `dominio.comprobantes_venta_lineas` | **alterada** | `sin_stock boolean not null default false`: la línea **no mueve stock** (ni salida, ni reserva, ni devolución). Solo esas líneas admiten `producto_id`, `deposito_id` y `escala` nulos; las líneas de catálogo quedan igual. |
 | `dominio.reparacion_avisos` | **nueva** | Historial de avisos al cliente de una reparación: estado avisado (id y nombre copiados), `destinatario` (correo al pedir el aviso), `estado_envio` (`pendiente`\|`enviado`\|`fallido`), `intentos`, `error` (motivo corto, ≤ 500), `solicitado_por`, `solicitado_en`, `enviado_en`, `ejecucion_id`. FK compuestas por organización hacia la reparación, el estado y la tienda; índice único parcial `reparacion_avisos_pendiente_uq` sobre `(reparacion_id, estado_id) where estado_envio = 'pendiente'` (**un aviso pendiente por reparación y estado**). |
 | `dominio.reparaciones`, `dominio.reparacion_items`, `dominio.estados_reparacion` | existentes | Solo se leen (ítems, cliente, tienda, estado y su descripción). |
-| `public.clientes` | existente | Solo se lee el `correo` del cliente. |
+| `dominio.clientes` | existente | Solo se lee el `correo` del cliente. |
 | `public.capacidades_ejecucion`, `public.ejecuciones_worker`, `public.despachos_ejecucion` | existentes | La outbox de plataforma: solo inserta filas la RPC `avisar_cliente_reparacion` (capacidad `enviar-aviso-reparacion-<aviso>`). |
 
 ```mermaid
@@ -1426,6 +1430,8 @@ erDiagram
     text estado_nombre "nueva: copia del estado avisado"
     text destinatario "nueva: correo usado al pedirlo"
     text estado_envio "nueva: pendiente|enviado|fallido"
+    text canal "alterada: nueva, correo|whatsapp (MSF-952)"
+    uuid clave_envio "alterada: nueva, idempotencia del envío (MSF-952)"
     int intentos
     text error "nueva: motivo corto, <= 500"
     uuid solicitado_por FK
@@ -1476,6 +1482,12 @@ erDiagram
 - **`origen_id` no es FK**: el origen vive en otra tabla de `dominio` y el tipo puede crecer; la RPC valida el vínculo.
 - **Idempotencia**: `for update` sobre la reparación + el índice único parcial del origen (comprobante) y
   `reparacion_avisos_pendiente_uq` (aviso): el doble clic y dos personas a la vez no crean duplicados.
+- **MSF-952 (WhatsApp desde el servidor)**: `dominio.reparacion_avisos` suma `canal` (`correo`|`whatsapp`) y
+  `clave_envio`; el único parcial `reparacion_avisos_pendiente_uq` pasa a incluir `canal` (el WhatsApp pendiente no
+  bloquea el correo) y se agrega `reparacion_avisos_whatsapp_clave_uq`. `dominio.clientes` suma `acepta_whatsapp` y
+  `acepta_whatsapp_en` (consentimiento). RPC `public.avisar_cliente_whatsapp` y flow
+  `reparaciones-aviso-whatsapp`. Migración `20270418000403_reparacion_avisos_whatsapp_envio.sql` (aditiva). Detalle:
+  [Service técnico: avisos al cliente](../service-avisos.md#whatsapp-el-aviso-que-manda-el-servidor-msf-952--s-1-de-msf-118).
 - Detalle de RPC, flow, pantallas y reversión: [Service técnico: cobro, avisos y ficha del cliente
   (técnico)](service-cobro-y-avisos.md).
 
@@ -1535,7 +1547,7 @@ erDiagram
 
 ## Consultas: interés por WhatsApp y respuesta desde el panel (MSF-130)
 
-Una tabla nueva en `dominio` y dos superficies de lectura: la RPC en `publico` (la llama la tienda) y la
+Una tabla nueva en `dominio` y dos superficies de lectura: la RPC en `publico` (originalmente la llamaba la tienda; desde MSF-657 es solo `service_role`) y la
 vista en `public`. Migraciones aditivas `20261214100000_intereses_whatsapp.sql`,
 `20261214100100_registrar_interes_whatsapp.sql` y `20261214100200_interes_whatsapp_por_producto.sql` (rama
 `epic/MSF-130-consultas-y-ventas-consultas-seguimiento`, pendiente de merge a `main`; reversión en el
@@ -1545,7 +1557,7 @@ nada**: reusa `public.actualizar_consulta` de MSF-122.
 
 | Tabla | Estado | Cambio |
 |---|---|---|
-| `dominio.intereses_whatsapp` | **nueva** | Un registro por cada toque en «Consultar por WhatsApp» de un producto de una tienda: `id`, `organizacion_id`, `empresa_id`, `producto_id`, `created_at`. FK compuestas a `dominio.empresas` y `dominio.productos` (`on delete cascade`). **Sin datos personales**: ni nombre, ni teléfono, ni correo, ni IP, ni mensaje. RLS por organización, empresa accesible y `consultas` ≥ lectura; **sin políticas de escritura** (el alta es solo la RPC) y `anon` sin privilegios. |
+| `dominio.intereses_whatsapp` | **nueva** | Un registro por cada toque en «Consultar por WhatsApp» de un producto de una tienda (hoy solo el sembrado demo la alimenta; ver MSF-657): `id`, `organizacion_id`, `empresa_id`, `producto_id`, `created_at`. FK compuestas a `dominio.empresas` y `dominio.productos` (`on delete cascade`). **Sin datos personales**: ni nombre, ni teléfono, ni correo, ni IP, ni mensaje. RLS por organización, empresa accesible y `consultas` ≥ lectura; **sin políticas de escritura** (el alta es solo la RPC, interna desde MSF-657: solo `service_role`; hoy solo el sembrado demo la usa) y `anon` sin privilegios. |
 | `public.interes_whatsapp_por_producto` (vista) | **nueva** | Lectura agrupada por empresa y producto: `organizacion_id`, `empresa_id`, `empresa_nombre`, `producto_id`, `producto_nombre`, `sku`, `total`, `ultimo_interes_at`. `security_invoker`: aplica la RLS de la tabla, de `dominio.empresas` y de `dominio.productos`. No almacena datos. |
 | `dominio.empresas` | existente | Solo se referencia con FK compuesta; no cambia. |
 | `dominio.productos` | existente | Solo se referencia con FK compuesta; no cambia. |
@@ -1597,10 +1609,10 @@ erDiagram
     text sku }
 ```
 
-- **La tabla no tiene columnas personales:** la RPC `publico.registrar_interes_whatsapp(host, producto_id)`
+- **La tabla no tiene columnas personales:** la RPC `publico.registrar_interes_whatsapp(host, producto_id)` (solo `service_role` desde MSF-657)
   recibe solo el host y el producto; la empresa sale del dominio (`dominio.tiendas`).
-- Cada toque es una fila: **no hay deduplicación** (identificar al visitante exigiría guardar datos) y el
-  anti-spam es de la tienda (MSF-212).
+- Cada toque es una fila (hoy solo el sembrado demo la alimenta; ver MSF-657): **no hay deduplicación** (identificar al visitante exigiría guardar datos) y la
+  función no tiene límite propio (por eso desde MSF-657 ya no es pública; las RPC públicas de la tienda sí aplican cuota).
 - La vista es el **contrato de lectura** de la pantalla de Consultas y del reporte de productos más
   consultados (F-REP-04).
 - **[ERD interactivo (Archify)](../diagrams/msf-130-erd.html)** — columnas, PK/FK y cardinalidad.
@@ -1671,7 +1683,7 @@ erDiagram
 - La app **no escribe** en `dominio.contactos` ni en `dominio.respuestas_rapidas`: solo por RPC
   `security definer`.
 - El contacto es por **empresa**; el mismo correo puede existir como contacto en dos tiendas.
-- Contacto y cliente (`public.clientes`) son **entidades separadas**, sin FK entre ellas.
+- Contacto y cliente (`dominio.clientes`) son **entidades separadas**, sin FK entre ellas.
 - Detalle de RPC, RLS, anonimización, pantallas y pruebas:
   [Contactos y respuestas rápidas](contactos.md).
 - TODO (dueño: Documentador): ERD Archify interactivo de MSF-144. Por ahora el DER vive en Mermaid en
@@ -1827,7 +1839,7 @@ historial en `dominio` y una columna en `dominio.proveedores`. Migraciones:
 | `public.organizaciones` | existente | Dueña de las cargas y del archivo; no cambia. |
 | `public.migracion_cargas` | nueva | Cabecera de cada ejecución (entidad, archivo, filas, estado, contadores, actor). RLS de lectura solo Administrador. |
 | `public.migracion_filas` | nueva | Resultado por fila; única por `(carga_id, fila)`. RLS de lectura solo Administrador. |
-| `public.clientes` | existente | Destino de la carga de clientes; sin cambios de esquema. Los nuevos se habilitan en todas las tiendas. |
+| `dominio.clientes` | existente | Destino de la carga de clientes; sin cambios de esquema. Los nuevos se habilitan en todas las tiendas. |
 | `public.clientes_identificadores_externos` | existente | Clave de conciliación con `sistema = 'panel_actual'`; sin cambios de esquema. |
 | `public.clientes_empresas` | existente | Relación cliente ↔ tienda que rellena el alta de la migración; sin cambios de esquema. |
 | `dominio.empresas` | existente | Tiendas donde se habilitan los clientes nuevos; sin cambios de esquema. |
@@ -2050,7 +2062,7 @@ de cada una y consolidada en [Ventas · comprobantes (técnico)](ventas-comproba
 | `dominio.comprobantes_venta_lineas` | nueva | Producto, cantidad, precio sin IVA, escala, IVA, depósito de salida, «A pedido» y totales de la línea. |
 | `dominio.comprobantes_venta_numeracion` | nueva | Contador `(organización, empresa, tipo) → último`; sin acceso directo. |
 | `dominio.empresas`, `dominio.productos`, `dominio.depositos`, `dominio.existencias_deposito`, `dominio.reservas_stock` | existentes | Solo se leen al armar líneas y confirmar; la confirmación escribe movimientos y reservas con el motor de stock. |
-| `public.clientes`, `public.permisos_rol_accion` | existentes | Sin cambio de esquema; `editar_precio` es un dato nuevo en la matriz de acciones de Ventas. |
+| `dominio.clientes`, `public.permisos_rol_accion` | existentes | Sin cambio de esquema; `editar_precio` es un dato nuevo en la matriz de acciones de Ventas. |
 
 ```mermaid
 erDiagram
@@ -2142,7 +2154,7 @@ Listado con filtros y exportación de comprobantes, matriz de estados por rol y 
 Todo en `dominio` (una tabla nueva, dos alteradas de forma aditiva) más el bucket de Storage
 `exportaciones-ventas` (no es tabla). Migraciones: `20261212100500` … `20261212120600` (aditivas; reversión en
 el encabezado de cada una y consolidada en
-[Ventas · listado, estados y anulación (técnico)](ventas-listado-estados-y-anulacion.md#reversión)).
+[Ventas · listado, estados y anulación (técnico)](ventas-listado-estados-y-anulacion.md#reversion)).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
@@ -2151,7 +2163,7 @@ el encabezado de cada una y consolidada en
 | `dominio.comprobantes_venta_numeracion` | **alterada** | Solo el `check` de `tipo`: la nota de crédito lleva correlativo propio por organización y empresa. |
 | `dominio.comprobantes_venta_lineas` | existente | Sin cambio de estructura: las líneas de una nota «Devolución de productos» reutilizan la tabla con el mismo `orden` que la línea acreditada. |
 | `dominio.empresas`, `dominio.formas_pago`, `dominio.formas_envio`, `dominio.existencias_deposito`, `dominio.reservas_stock`, `dominio.movimientos_stock` | existentes | Solo se leen o escriben por el motor de stock (`private.aplicar_movimiento_deposito`) al anular o devolver mercadería. |
-| `public.clientes`, `public.perfiles_usuario`, `public.registro_actividad` | existentes | Sin cambio de esquema; el historial del comprobante sale de `registro_actividad`. |
+| `dominio.clientes`, `public.perfiles_usuario`, `public.registro_actividad` | existentes | Sin cambio de esquema; el historial del comprobante sale de `registro_actividad`. |
 | `public.permisos_rol_accion` | existente | Sin cambio de esquema; `exportar`, `anular` y `emitir_nota_credito` son datos nuevos de la matriz de acciones de Ventas. |
 
 ```mermaid
@@ -2261,7 +2273,7 @@ en el encabezado de cada una y consolidada en
 | `dominio.comprobantes_venta` | existente | Solo se lee (`tipo`, `estado`, `fecha`, `empresa_id`, `cliente_id`, `total_con_iva`); el signo y el predicado los aplica la lectura. |
 | `dominio.comprobantes_venta_lineas` | existente | Solo se lee (`producto_id`, `deposito_id`, `cantidad`, `subtotal_sin_iva`, `iva`). |
 | `dominio.productos`, `dominio.categorias`, `dominio.depositos`, `dominio.empresas` | existentes | Solo se leen (nombre, SKU, categoría, depósito y tienda de cada línea). |
-| `public.clientes` | existente | Solo se lee (`numero`, `nombre`, `tipo`, `es_consumidor_final`). |
+| `dominio.clientes` | existente | Solo se lee (`numero`, `nombre`, `tipo`, `es_consumidor_final`). |
 | `public.stock_estados` | existente | Solo se lee (`cantidad`, `estado`): el stock vigente del producto y su estado. |
 
 ```mermaid
@@ -2357,7 +2369,7 @@ erDiagram
 - **La épica no crea tablas**: las dos vistas viven en `analitica` (superficie de lectura de Superset, cerrada
   para `anon` y `authenticated`, leída solo por el rol `superset_analitica`) y las dos RPC en `public`
   (superficie de ejecución, sin datos propios). El dato de dominio sigue en
-  `dominio.comprobantes_venta*` y `public.clientes`, con su RLS por organización.
+  `dominio.comprobantes_venta*` y `dominio.clientes`, con su RLS por organización.
 - **El cálculo no se reimplementa**: las vistas llaman a `private.comprobante_cuenta_como_facturado`
   (factura o nota de crédito; no borrador ni anulada) y a `private.signo_comprobante` (nota de crédito = −1)
   a través de envoltorios `security definer` en `analitica`, porque el rol de Superset no tiene acceso a
@@ -2389,11 +2401,11 @@ cada una y consolidada en [Rentabilidad (técnico)](rentabilidad.md#reversion) y
 | `dominio.comprobantes_venta_lineas` | **alterada** | Columnas `costo_unitario numeric(14,2)` y `cotizacion numeric(14,4)`, nullable, guardadas al confirmar; ocultas para `authenticated`. |
 | `analitica.margen_producto_canal` | **alterada (vista)** | Suma `costos_adicionales` y los descuenta de `margen` y `margen_pct`. Sin costos activos conserva los valores de MSF-120. |
 | `analitica.rentabilidad_ventas_real` | **nueva (vista)** | Margen de lo efectivamente vendido: costo y cotización guardados en la línea; grano empresa × producto × fecha. |
-| `analitica.consultas_producto_mas_consultado` | **nueva (vista)** | Toques en «Consultar por WhatsApp»: grano empresa × producto × fecha, con `consultas` y `ultima_consulta`. |
+| `analitica.consultas_producto_mas_consultado` | **nueva (vista)** | Toques en «Consultar por WhatsApp» (hoy solo del sembrado demo, ver MSF-657): grano empresa × producto × fecha, con `consultas` y `ultima_consulta`. |
 | `analitica.ventas_periodo_canal` | **nueva (vista)** | Comprobantes, unidades y facturado con IVA: grano empresa × fecha (la tienda es el canal). |
 | `public.consultas_reportes_conteo` | **nueva (RPC)** | Conteo de consultas del período para el estado vacío de «Productos más consultados». |
 | `dominio.comprobantes_venta` | existente | Solo se lee (`tipo`, `estado`, `fecha`, `empresa_id`, `total_con_iva`). |
-| `dominio.intereses_whatsapp` | existente | Solo se lee (`organizacion_id`, `empresa_id`, `producto_id`, `created_at`): un registro = un toque. |
+| `dominio.intereses_whatsapp` | existente | Solo se lee (`organizacion_id`, `empresa_id`, `producto_id`, `created_at`): un registro = un toque (hoy solo el sembrado demo los carga, ver MSF-657). |
 | `dominio.empresas`, `dominio.productos`, `dominio.producto_costos` | existentes | Nombre/SKU/estado, costo del producto y tienda de cada fila. |
 | `dominio.rentabilidad_config` | existente | Umbral de margen bajo usado por `estado` en las dos vistas de rentabilidad. |
 | `public.organizaciones` | existente | Dueña de los datos y del aislamiento. |
@@ -2670,7 +2682,7 @@ Migraciones `20270226100100` … `20270226110300` (aditivas; reversión en el en
 | `dominio.ingresos_mercaderia_lineas` | existente | Sin cambio de esquema: se le agrega el disparador `ingresos_mercaderia_lineas_marcar_faltantes` (`AFTER INSERT FOR EACH ROW`). |
 | `dominio.ingresos_mercaderia` | existente | Sin cambio: solo se referencia (FK de `para_avisar_ingreso_id`). |
 | `dominio.comprobantes_venta_lineas` | existente | Sin cambio: solo se lee (enlace `linea_id` ↔ `(comprobante_id, linea_orden)` del faltante, y lectura de la cola). |
-| `public.clientes` | existente | Sin cambio: solo se lee el **correo** del cliente (si no tiene, el faltante no se marca). |
+| `dominio.clientes` | existente | Sin cambio: solo se lee el **correo** del cliente (si no tiene, el faltante no se marca). |
 | `public.registro_actividad` | existente | Sin cambio: auditoría transversal de `private.registrar_actividad` (`ventas.faltantes_avisados`, `ventas.faltantes_para_avisar`). |
 
 ```mermaid
@@ -2878,7 +2890,7 @@ y el que el transporte retiene) y **sin cambios** en las tablas que ya existían
 que habilita la FK compuesta de la forma de pago. Migraciones: `20261215100000`–`20261215100400`
 (F-VTA-12), `20261216100000`–`20261216100300` (F-VTA-13) y `20261217100000`–`20261217100200` (F-VTA-14),
 aditivas; reversión en el encabezado de cada una y consolidada en
-[Ventas · cobros y conciliación (técnico)](ventas-cobros-y-conciliacion.md#reversión).
+[Ventas · cobros y conciliación (técnico)](ventas-cobros-y-conciliacion.md#reversion).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
@@ -3001,20 +3013,20 @@ cliente (F-VTA-32 / MSF-340) y el cierre de caja diario (F-VTA-33 / MSF-349). Do
 `dominio` (el cierre de caja), **dos columnas nuevas** (el descuento del cliente y el descuento aplicado
 a la línea) y **sin cambios** en las tablas que ya existían, salvo el disparador de bloqueo que se le
 agrega al libro de cobros. Migraciones aditivas `20270201200102`–`20270201200103` (F-VTA-32),
-`20270202200400` (F-VTA-31) y `20270202201100`–`20270202201102` (F-VTA-33), en las ramas
-`epic/MSF-193-ventas-mejoras` y `dokploy`, pendientes de merge a `main`; reversión en el encabezado de
+`20270202200400` (F-VTA-31, solo en `dokploy`) y `20270607000000`–`20270607000200` (F-VTA-33, portadas a
+`dokploy` en el lote 125); todas pendientes de merge a `main`; reversión en el encabezado de
 cada una y consolidada en
-[Venta de mostrador (técnico)](ventas-mostrador.md#reversión),
-[Precios especiales por cliente (técnico)](ventas-precios-especiales.md#reversión) y
-[Cierre de caja (técnico)](ventas-cierre-caja.md#reversión).
+[Venta de mostrador (técnico)](ventas-mostrador.md#reversion),
+[Precios especiales por cliente (técnico)](ventas-precios-especiales.md#reversion) y
+[Cierre de caja (técnico)](ventas-cierre-caja.md#reversion).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
 | `dominio.cierres_caja` | **nueva** | Cierre del día de una tienda: `organizacion_id`, `empresa_id`, `fecha`, `estado` (`cerrada`/`reabierta`), `cerrado_por`, `cerrado_en`, `reabierto_por`, `reabierto_en`. Índice único (organización, empresa, fecha): un cierre por día y empresa. RLS de solo lectura; sin escritura directa. |
 | `dominio.cierres_caja_detalle` | **nueva** | Resumen del cierre por forma de pago y cuenta de cobro (`cuenta_cobro_id` nula para el efectivo). FK compuestas contra el cierre, la forma de pago y la cuenta. RLS de solo lectura; sin escritura directa. |
-| `public.clientes` | **alterada** | Gana `descuento numeric(5,2)` (porcentaje 0..100, `null` = sin descuento) con `check (descuento is null or (descuento >= 0 and descuento <= 100))` y `grant update` acotado a la columna. |
+| `dominio.clientes` | **alterada** | Gana `descuento numeric(5,2)` (porcentaje 0..100, `null` = sin descuento) con `check (descuento is null or (descuento >= 0 and descuento <= 100))` y `grant update` acotado a la columna. |
 | `dominio.comprobantes_venta_lineas` | **alterada** | Gana `descuento_pct numeric(5,2) not null default 0` con `check (descuento_pct >= 0 and descuento_pct <= 100)`: el descuento que se aplicó a esa línea (0 si el precio es manual). |
-| `dominio.cobros_comprobante` | existente | Sin cambio de columnas ni de políticas (MSF-195): recibe el disparador `cobros_comprobante_caja_cerrada`, que bloquea la escritura de los cobros de un día cerrado. |
+| `dominio.cobros_comprobante` | existente | Sin cambio de columnas ni de políticas (MSF-195): recibe el disparador `cobros_comprobante_caja_cerrada` (disparador de la épica MSF-193; todavía no está en el árbol principal), que bloquea la escritura de los cobros de un día cerrado. |
 | `dominio.comprobantes_venta` | existente | Sin cambio: la venta de mostrador reutiliza la factura `borrador` y el total los calcula la base. |
 | `dominio.productos` | existente | Sin cambio: de ahí sale el EAN-13 (`codigo_barras`, índice único `productos_org_codigo_barras_uidx`) que resuelve la venta de mostrador. |
 | `dominio.formas_pago`, `dominio.cuentas_cobro` | existentes | Sin cambio: son los catálogos que el cierre resume. |
@@ -3119,8 +3131,8 @@ erDiagram
 - Las **FK son compuestas contra `organizacion_id`**: un cierre o una línea de detalle no puede apuntar
   a una forma de pago, una cuenta o un cobro de otra organización.
 - **`anon` sin privilegios** y `authenticated` con solo lectura: la escritura llega por RPC.
-- El **descuento del cliente** es una columna de `public.clientes` (la tabla vive en `public` por la
-  excepción documentada al Principio VII, ver «Clientes (MSF-180)»): 0..100, `null` = sin descuento, y
+- El **descuento del cliente** es una columna de `dominio.clientes` (la tabla vive en `dominio` desde
+  MSF-882, ver «Clientes (MSF-180)»): 0..100, `null` = sin descuento, y
   **solo el Administrador** lo cambia (disparador `clientes_descuento_solo_admin`).
 - El **descuento de la línea** (`descuento_pct`) es una foto: guarda el descuento que se aplicó, para
   que cambiar después la ficha del cliente **no altere lo ya vendido**.
@@ -3140,7 +3152,7 @@ Tres tablas nuevas en `public` (plataforma/transversal), una en `dominio` (estad
 alteración de `dominio.motivos_movimiento`. Migraciones aditivas `20261210120000`–`20261210120600` (avisos) y
 `20261210130000`–`20261210130300` (listas y emisión desde Consultas), en la rama de la épica, pendiente de
 merge a `main`; reversión en el encabezado de cada una y consolidada en
-[Avisos y listas](avisos-y-listas.md#reversión). Los detalles de RPC, flow y operación están en
+[Avisos y listas](avisos-y-listas.md#reversion). Los detalles de RPC, flow y operación están en
 [Avisos y listas: modelo, RPC y flujos](avisos-y-listas.md).
 
 | Tabla | Estado | Cambio |
@@ -3148,7 +3160,7 @@ merge a `main`; reversión en el encabezado de cada una y consolidada en
 | `public.tipos_aviso` | **nueva** | Catálogo de tipos (clave, nombre, sección de permisos); siembra `consulta_nueva`. RLS con `select` para `authenticated`, sin escritura desde la app. |
 | `public.preferencias_aviso` | **nueva** | Preferencia por `(user_id, tipo_aviso)`; sin fila = encendido. Cada usuario lee y escribe solo las suyas; sin delete. |
 | `public.avisos_pendientes` | **nueva** | Cola durable de correos con `grupo_id`, `datos`, estado, ventana, intentos, reclamo, `enviado_en` y `error`. RLS activa sin políticas para `authenticated`; solo `security definer` y el rol de Kestra. |
-| `dominio.estados_consulta` | **nueva** | Lista de estados por organización (`nombre` ≤ 80, `activo`, `orden`), nombre único sin distinguir mayúsculas. RLS: lectura con `consultas`, escritura solo Administrador; sin delete. **Todavía no alimenta la bandeja de Consultas.** |
+| `dominio.estados_consulta` | **nueva** | Lista de estados por organización (`nombre` ≤ 80, `activo`, `orden`), nombre único sin distinguir mayúsculas. RLS: lectura con `consultas`, escritura solo Administrador; sin delete. Desde MSF-595 (`20270510000000`) suma `clave` (valor estable que guarda `consultas.estado`) y se siembran los tres estados de base por organización como de sistema. |
 | `dominio.motivos_movimiento` | existente | **Sin cambio de tabla ni de RLS**; se edita también desde `/configuracion/listas` con el mismo editor de `/stock/motivos`. |
 | `dominio.consultas` | existente | **Sin cambio de tabla**; el disparador de aviso ahora emite por `private.emitir_aviso` en lugar de encolar en `dominio.consultas_avisos`. |
 | `public.organizaciones`, `public.usuarios_organizacion`, `auth.users` | existente | Solo se referencian con FK; no cambian. |
@@ -3195,8 +3207,8 @@ erDiagram
 - `tipos_aviso` es un catálogo global (sin `organizacion_id`); cada componente registra sus claves por
   migración.
 - `avisos_pendientes` agrupa por `grupo_id`: varias filas con el mismo grupo salen en un solo correo.
-- `estados_consulta` no tiene FK desde `dominio.consultas.estado` en esta entrega; los estados de la bandeja
-  siguen siendo los tres fijos de MSF-122. Conectarlos y migrar los valores es una historia de seguimiento.
+- `estados_consulta` no tiene FK desde `dominio.consultas.estado`: la columna guarda la `clave` del estado y `actualizar_consulta`
+  valida que exista y esté activo (MSF-595, migración `20270510000000`).
 - `motivos_movimiento` mantiene la forma de F-STK-02 (tipos a los que aplica y activo); la pantalla de listas
   no agrega columnas.
 
@@ -3233,10 +3245,12 @@ ficha) **no crea ni altera tablas**: agrega funciones de lectura en `publico` y 
   `dominio.tienda_identidad`, `eslogan` a `dominio.tienda_contenido` y `imagen` a la salida de
   `publico.categorias_por_dominio`; no crea tablas. Detalle:
   [Tienda pública: diseño del prototipo](tienda-diseno-del-prototipo.md).
+- **MSF-848** (migración `20270311100000`) agrega `estilo_heroe` y `titulos_mayusculas` a `dominio.tienda_identidad`;
+  no crea tablas. Detalle: [Tienda online: dominio, identidad y catálogo visible](tienda-dominio-e-identidad.md).
 - Detalle de contratos, seguridad y operación: [Tienda online: dominio, identidad y catálogo
   visible](tienda-dominio-e-identidad.md), [Tienda pública: catálogo y ficha](tienda-catalogo-y-ficha.md) y
   [Tienda online: dominio, publicación y versiones](tienda-dominio-y-publicacion.md).
-  Modelo del catálogo y ERD vigente: [MSF-160](#modelo-del-catálogo-msf-160).
+  Modelo del catálogo y ERD vigente: [MSF-160](#modelo-del-catalogo-msf-160).
 
 ## Inicio, búsqueda y móvil (MSF-191)
 
@@ -3388,8 +3402,9 @@ erDiagram
   Las filas de más de 24 h se podan en la misma función.
 - La **idempotencia** es la restricción `unique (empresa_id, clave_envio)`: un reintento o un doble clic
   no entrega dos veces ni gasta otro cupo.
-- El visitante es anónimo: `private.visitante_hash` es el hash sha256 de la IP del cliente (según
-  `private.saltos_proxy_confiables`, de MSF-191) más la empresa. La IP **no se guarda**; sin cabecera
+- El visitante es anónimo: `private.visitante_hash` es el HMAC-SHA256 de la IP del cliente (según
+  `private.saltos_proxy_confiables`, de MSF-191) más la empresa, con el secreto `visitante_hmac` de Vault (MSF-945; antes
+  era un sha256 sin clave). `tienda_envios_select` exige edición en Empresas y empresa accesible. La IP **no se guarda**; sin cabecera
   `x-forwarded-for` todos caen en un único cupo «sin-ip» (falla cerrada).
 - La tabla de consultas (`dominio.consultas`) y su RPC pública son de **MSF-122**: ver
   [Consultas (MSF-122)](#consultas-msf-122).
@@ -3397,8 +3412,7 @@ erDiagram
 
 ## Cuenta web del cliente (MSF-237)
 
-Una tabla nueva en `public` (plataforma/autenticación, atada a `public.clientes` por la excepción
-documentada) y funciones de lectura en `publico`/`private`; `publico` sigue **sin tablas**. Migraciones
+Una tabla nueva en `public` (plataforma/autenticación, atada a `dominio.clientes`) y funciones de lectura en `publico`/`private`; `publico` sigue **sin tablas**. Migraciones
 aditivas `20261206100000`–`20261206110100` (rama de la épica, pendiente de merge a `main`; reversión en
 el encabezado de cada una y consolidada en [Cuenta web del cliente](cuenta-web-cliente.md#alcance-de-entrega)).
 Detalle de RLS, RPC y operación: [Cuenta web del cliente](cuenta-web-cliente.md).
@@ -3406,7 +3420,7 @@ Detalle de RLS, RPC y operación: [Cuenta web del cliente](cuenta-web-cliente.md
 | Tabla | Estado | Cambio |
 |---|---|---|
 | `public.cuentas_cliente` | **nueva** | Cuenta web por `(cliente, tienda)`: `id`, `organizacion_id`, `cliente_id`, `empresa_id`, `auth_user_id`, `estado` (`activa` \| `suspendida`), `created_at`; única `(cliente_id, empresa_id)`; FK en cascada a organización, cliente, empresa y `auth.users`. |
-| `public.clientes` | existente | Solo se referencia; el correo de acceso sale de `clientes.correo` y el tipo define la escala. |
+| `dominio.clientes` | existente | Solo se referencia; el correo de acceso sale de `clientes.correo` y el tipo define la escala. |
 | `public.clientes_empresas` | existente | Determina «Habilitado en»; su ausencia deriva «No habilitado». |
 | `public.organizaciones` | existente | Dueña y límite de aislamiento. |
 | `dominio.empresas` / `dominio.tiendas` | existentes | Empresa de la cuenta y dominio para el enlace de Auth. |
@@ -3546,7 +3560,7 @@ Tres tablas nuevas en `dominio` (Principio VII), una por organización y con RLS
 organización**, no de una empresa. La cuarta, `cotizacion_inicial`, ya existe (MSF-114) y queda como
 respaldo. Migraciones aditivas `20261023140000`–`20261023140500` (rama de la épica, pendiente de merge a
 `main`; reversión en el encabezado de cada una y consolidada en
-[Dólar y recálculo](dolar-y-recalculo.md#reversión)).
+[Dólar y recálculo](dolar-y-recalculo.md#reversion)).
 
 ```mermaid
 erDiagram
@@ -3690,6 +3704,109 @@ erDiagram
 - Escritura únicamente vía `private.registrar_actividad` (misma transacción que la operación de origen) y la RPC acotada `public.registrar_actividad`; lectura vía `public.listar_actividad` y `public.opciones_actividad`.
 - Reversión: ver sección «Reversión» de [Actividad e historial](../actividad.md).
 
+## Reportes de inventario y exportación (MSF-140)
+
+Épica **MSF-140** (spec `20270201-100000-reportes-de-inventario-y-exportacion`). **No crea tablas**:
+agrega tres **vistas** en el esquema `analitica` (solo vistas y funciones de apoyo) y tres filas en
+`public.reportes` por `reportes.json`. Migraciones `20270202201200` y `20270202201201` (las dos vistas) y
+`20270438000000` (vista de solo cantidades y las columnas `reportes.accion_requerida` y
+`reportes.datasets_permitidos`); aditivas, con la reversión en el encabezado de cada una y consolidada en
+[Reportes de inventario (técnico)](reportes-inventario.md#reversion).
+
+| Tabla | Estado | Cambio |
+|---|---|---|
+| `analitica.inventario_productos_stock` | **nueva (vista)** | Una fila por producto activo con cantidad, mínimo, estado, costo en su moneda, costo en pesos (cotización vigente) y valor en pesos. |
+| `analitica.inventario_reposicion` | **nueva (vista)** | Una fila por producto activo sin stock o con stock bajo, con proveedor, código de proveedor y faltante sugerido. |
+| `analitica.inventario_productos_stock_cantidades` | **nueva (vista)** | Lo mismo que la de stock sin costo ni valor, para los roles sin la acción `ver_costos`; no lee `dominio.producto_costos`. |
+| `public.reportes` | existente | Tres filas nuevas: `seccion = 'stock'` y `filtro_empresa = false`; la del tablero con costos lleva `accion_requerida = 'ver_costos'`. Columnas nuevas (`20270438000000`): `accion_requerida` y `datasets_permitidos`. |
+| `dominio.productos` | existente | Solo se lee (`nombre`, `sku`, `categoria_id`, `moneda`, `proveedor_id`, `codigo_proveedor`, `activo`). |
+| `dominio.existencias` | existente | Solo se lee (`cantidad`, `minimo`). |
+| `dominio.categorias` | existente | Solo se lee (`nombre`). |
+| `dominio.proveedores` | existente | Solo se lee (`razon_social`). |
+| `dominio.producto_costos` | existente | Solo se lee (`costo`) para el reporte de stock. |
+
+```mermaid
+erDiagram
+  ORGANIZACIONES ||--o{ PRODUCTOS : "tiene"
+  ORGANIZACIONES ||--o{ REPORTES : "catálogo"
+  CATEGORIAS ||--o{ PRODUCTOS : "clasifica"
+  PROVEEDORES ||--o{ PRODUCTOS : "provee"
+  PRODUCTOS ||--|| EXISTENCIAS : "stock"
+  PRODUCTOS ||--o| PRODUCTO_COSTOS : "costo"
+  PRODUCTOS ||--o{ INVENTARIO_PRODUCTOS_STOCK : "aparece en"
+  PRODUCTOS ||--o{ INVENTARIO_REPOSICION : "aparece en"
+  EXISTENCIAS ||--o{ INVENTARIO_PRODUCTOS_STOCK : "alimenta"
+  EXISTENCIAS ||--o{ INVENTARIO_REPOSICION : "alimenta"
+
+  REPORTES { uuid id PK
+    uuid superset_dashboard_uuid UK
+    text nombre
+    text seccion
+    boolean filtro_empresa
+    text accion_requerida "nueva: ver_costos en el tablero con costos"
+    text_array datasets_permitidos "nueva: allowlist del tablero" }
+  PRODUCTOS { uuid id PK
+    uuid organizacion_id FK
+    text nombre
+    text sku
+    uuid categoria_id FK
+    uuid proveedor_id FK
+    text codigo_proveedor
+    text moneda
+    boolean activo }
+  EXISTENCIAS { uuid organizacion_id
+    uuid producto_id FK
+    integer cantidad
+    integer minimo }
+  CATEGORIAS { uuid id PK
+    uuid organizacion_id FK
+    text nombre }
+  PROVEEDORES { uuid id PK
+    uuid organizacion_id FK
+    text razon_social }
+  PRODUCTO_COSTOS { uuid organizacion_id
+    uuid producto_id FK
+    numeric costo }
+  ORGANIZACIONES { uuid id PK
+    text nombre }
+  INVENTARIO_PRODUCTOS_STOCK { uuid organizacion_id "nueva: columna del rls"
+    uuid producto_id "nueva"
+    text producto_nombre "nueva"
+    text sku "nueva"
+    text categoria "nueva"
+    integer cantidad "nueva"
+    integer minimo "nueva"
+    text estado "nueva: sin_stock|stock_bajo|disponible"
+    text moneda_costo "nueva"
+    numeric costo "nueva"
+    numeric costo_ars "nueva: cotización vigente"
+    numeric valor_ars "nueva: cantidad × costo_ars" }
+  INVENTARIO_REPOSICION { uuid organizacion_id "nueva: columna del rls"
+    uuid producto_id "nueva"
+    text producto_nombre "nueva"
+    text sku "nueva"
+    text categoria "nueva"
+    text proveedor "nueva"
+    text codigo_proveedor "nueva"
+    integer cantidad "nueva"
+    integer minimo "nueva"
+    text estado "nueva: sin_stock|stock_bajo"
+    integer faltante_sugerido "nueva: máximo(mínimo − cantidad, 0)" }
+```
+
+- **No se crean tablas ni entidades nuevas**: las vistas viven en `analitica` (superficie de lectura de
+  Superset, cerrada para `anon` y `authenticated`, leída solo por el rol `superset_analitica`) y no guardan
+  datos. El dato de dominio sigue en `dominio.productos`, `dominio.existencias`, `dominio.categorias`,
+  `dominio.proveedores` y `dominio.producto_costos`.
+- **El cálculo no se reimplementa**: `analitica.a_pesos` convierte el costo a pesos con la cotización
+  vigente (la misma función que usa Rentabilidad). El estado usa la misma regla que `public.stock_estados`.
+- **El aislamiento** lo fuerza la cláusula `rls` del guest token (`organizacion_id`): por eso las
+  vistas exponen esa columna. No hay `empresa_id`: el inventario es por organización (Principio VIII no
+  aplica).
+- **La épica no agrega un ERD propio**: al no haber tablas nuevas, el grafo es el de stock y catálogo
+  (arriba). Detalle de pantallas, tableros, exportación y pruebas:
+  [Reportes de inventario (técnico)](reportes-inventario.md).
+
 ## Datos vivos vs. archivo
 
 - **Vivos:** comprobantes, cobros, stock, reparaciones. Afectan estados, saldos y reportes.
@@ -3717,7 +3834,7 @@ Detalle y reversión en [Correo masivo a clientes](correo-masivo-a-clientes.md).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
-| `public.clientes` | **alterada** | Columna `acepta_correo_masivo boolean not null default false`. |
+| `dominio.clientes` | **alterada** | Columna `acepta_correo_masivo boolean not null default false`. |
 | `dominio.campanas_correo` | **nueva** | Campaña: asunto, mensaje, empresa, clave de idempotencia. |
 | `dominio.campana_correo_destinatarios` | **nueva** | Foto de destinatarios, estado, hashes de baja (sin `grant select`) y `baja_en`. |
 | `dominio.correo_masivo_pruebas` | **nueva** | Pedidos de prueba al autor; sin acceso por API. |
@@ -3769,7 +3886,7 @@ erDiagram
 - **Inalterabilidad:** `update`, `delete` y `truncate` fallan con `42501` para cualquier rol. Únicas excepciones: el borrado en cascada de la organización y `private.depurar_registro_actividad` (retención de 24 meses, solo roles de servicio).
 - **Valores antes/después:** obligatorios en los tipos marcados `sensible` (alta → anterior `{}`; baja → nuevo `{}`); sin ellos o con más de 8 KB, `22023` y la operación de origen se revierte.
 - **Vigencia del soporte:** `vence_en` a 4 horas; `private.organizacion_id()` y los demás helpers leen `private.superadmin_contexto_vigente`, así que un acceso vencido no ve ni escribe filas.
-- **Reversión:** cada migración la documenta en su encabezado; los eventos ya escritos se conservan. Detalle en [Auditoría avanzada y soporte](auditoria-y-soporte.md#reversion).
+- **Reversión:** cada migración la documenta en su encabezado; los eventos ya escritos se conservan. Detalle en [Auditoría avanzada y soporte](auditoria-y-soporte.md).
 
 ## Mejoras de clientes y proveedores (MSF-445)
 
@@ -3781,7 +3898,7 @@ renumeraron al integrar `dokploy`, antes `20270115…`).
 |---|---|---|
 | `dominio.proveedores_contactos` | **nueva** | Contactos del proveedor: `nombre` (obligatorio), `rol`, `correo`, `telefono`, `principal`; FK compuesta `(proveedor_id, organizacion_id)` contra `dominio.proveedores`. |
 | `dominio.ingresos_mercaderia_lineas` | **alterada** | `costo_unitario_usd` deja de ser `not null`: nulo significa «sin costo», no cero. |
-| `public.clientes` | existente | La fusión solo escribe `archivado_en` del descartado. Sin cambios de esquema. |
+| `dominio.clientes` | existente | La fusión solo escribe `archivado_en` del descartado. Sin cambios de esquema. |
 | `public.cuentas_cliente` | existente | La fusión reasigna `cliente_id` y da de baja la cuenta no elegida. Sin cambios de esquema. |
 | `dominio.comprobantes_venta` | existente | La fusión reasigna `cliente_id`. Sin cambios de esquema. |
 | `public.clientes_empresas` | existente | La fusión habilita en el conservado las tiendas de la cuenta reasignada. Sin cambios de esquema. |
@@ -4196,380 +4313,39 @@ erDiagram
   (sin datos que conservar).
 
 
-## Tienda compra y cuentas (MSF-176)
+## Newsletter de la tienda (MSF-468)
 
-Tres tablas nuevas en `dominio` y dos alteradas, detrás de la bandera `tienda_pedidos`. Migraciones aditivas
-`20270320100000`–`20270320100500` (A), `20270321100000`–`20270321100500` (B1) y `20270322100000`–
-`20270322100700` (B2); la reversión está en el encabezado de cada una. Detalle de contratos, RPC y
-operación: [Tienda online: lista de pedido, presupuesto y «Mi cuenta»](tienda-compra-y-cuentas.md).
-
-| Tabla | Estado | Cambio |
-|---|---|---|
-| `dominio.favoritos_cliente` | **nueva** | Favoritos de una cuenta web por tienda: `id`, `organizacion_id`, `empresa_id`, `cuenta_cliente_id`, `producto_id`, `creado_en`; única `(cuenta_cliente_id, producto_id)`. RLS activada **sin políticas** y **sin privilegios** para `anon`, `authenticated` ni `public`: solo las RPC `publico.*` la tocan. |
-| `dominio.consulta_items` | **nueva** | Líneas de una consulta de pedido: `descripcion` y `sku` copiados del producto, `cantidad` (1 a 9.999) y `precio_referencia` calculado por el servidor. RLS por organización, empresa accesible y `consultas` ≥ lectura; `select` solo para `authenticated`. |
-| `dominio.presupuestos_tienda` | **nueva** | Vínculo entre un presupuesto y la cuenta que lo pidió desde la tienda: `id`, `organizacion_id`, `empresa_id`, `cuenta_cliente_id`, `cliente_id`, `comprobante_id`, `clave_envio`, `nota`, `creado_en`; únicas `(cuenta_cliente_id, clave_envio)` y `(comprobante_id)`. RLS por organización, empresa accesible y `ventas` ≥ lectura; `select` solo para `authenticated`. |
-| `dominio.consultas` | **alterada** | `origen` suma `pedido`; `cliente_id` nullable (FK compuesta a `public.clientes`) que fija solo el servidor con una cuenta activa; `consultas_mensaje_requerido` exime a `pedido`. |
-| `dominio.tienda_envios` | **alterada** | `origen` suma `pedido` y `presupuesto`: el cupo por visitante es el mismo del formulario y de WhatsApp. |
-| `public.cuentas_cliente` | existente | Identidad de la cuenta web (una por cliente y tienda). |
-| `public.clientes` | existente | Cliente (tipo, descuento, archivado). |
-| `public.clientes_empresas` | existente | Tiendas donde el cliente está habilitado. |
-| `dominio.empresas` / `dominio.tiendas` | existentes | Empresa de la tienda y su dominio (de ahí sale la empresa). |
-| `dominio.productos` | existente | Catálogo. |
-| `dominio.comprobantes_venta` | existente | Cabecera del presupuesto (canal `tienda_online`, `operador_id` nulo). |
-| `dominio.comprobantes_venta_lineas` | existente | Líneas del presupuesto (con `precio_referencia` y `promocion_id` de MSF-816). |
-| `dominio.comprobantes_venta_numeracion` | existente | Contador correlativo por empresa y tipo. |
-| `dominio.depositos` | existente | Depósito por defecto que vende la tienda. |
-| `dominio.promociones_precio` | existente | Promoción vigente que lee el cálculo de precio. |
-| `public.registro_actividad` | existente | Auditoría (evento `presupuesto.creado_desde_tienda`, actor nulo). |
-| `public.banderas_plataforma` | existente | Bandera `tienda_pedidos` (fila nueva, apagada por defecto). |
-
-```mermaid
-erDiagram
-  EMPRESAS ||--|| TIENDAS : "dominio de la tienda"
-  EMPRESAS ||--o{ CUENTAS_CLIENTE : "una por cliente y tienda"
-  CLIENTES ||--o{ CUENTAS_CLIENTE : "tiene"
-  CLIENTES ||--o{ CLIENTES_EMPRESAS : "habilitado en"
-  EMPRESAS ||--o{ CLIENTES_EMPRESAS : "habilita"
-  CUENTAS_CLIENTE ||--o{ FAVORITOS_CLIENTE : "guarda"
-  PRODUCTOS ||--o{ FAVORITOS_CLIENTE : "es favorito de"
-  EMPRESAS ||--o{ CONSULTAS : "recibe"
-  CLIENTES |o--o{ CONSULTAS : "pidio (si hay cuenta activa)"
-  CONSULTAS ||--o{ CONSULTA_ITEMS : "tiene lineas"
-  PRODUCTOS |o--o{ CONSULTA_ITEMS : "copia del producto"
-  EMPRESAS ||--o{ TIENDA_ENVIOS : "limite por visitante"
-  EMPRESAS ||--o{ COMPROBANTES_VENTA : "emite"
-  CLIENTES ||--o{ COMPROBANTES_VENTA : "a nombre de"
-  COMPROBANTES_VENTA ||--o{ COMPROBANTES_VENTA_LINEAS : "tiene"
-  PRODUCTOS ||--o{ COMPROBANTES_VENTA_LINEAS : "se vende"
-  DEPOSITOS ||--o{ COMPROBANTES_VENTA_LINEAS : "sale de"
-  CUENTAS_CLIENTE ||--o{ PRESUPUESTOS_TIENDA : "pidio desde la tienda"
-  COMPROBANTES_VENTA ||--|| PRESUPUESTOS_TIENDA : "vinculo 1 a 1"
-
-  FAVORITOS_CLIENTE { uuid id PK
-    uuid organizacion_id FK
-    uuid empresa_id FK
-    uuid cuenta_cliente_id FK
-    uuid producto_id FK
-    timestamptz creado_en }
-  CONSULTA_ITEMS { uuid id PK
-    uuid organizacion_id FK
-    uuid empresa_id FK
-    uuid consulta_id FK
-    int orden
-    uuid producto_id FK "on delete set null"
-    text descripcion "copia del nombre"
-    text sku
-    int cantidad "1 a 9999"
-    numeric precio_referencia "lo calcula el servidor" }
-  PRESUPUESTOS_TIENDA { uuid id PK
-    uuid organizacion_id FK
-    uuid empresa_id FK
-    uuid cuenta_cliente_id FK
-    uuid cliente_id FK
-    uuid comprobante_id FK "unico"
-    uuid clave_envio "unico con la cuenta"
-    text nota
-    timestamptz creado_en }
-  CONSULTAS { uuid id PK
-    uuid organizacion_id FK
-    uuid empresa_id FK
-    text origen "formulario|whatsapp|pedido"
-    uuid cliente_id FK "nullable; lo fija el servidor"
-    text nombre
-    text contacto
-    text mensaje "opcional en pedido"
-    uuid producto_id FK }
-  TIENDA_ENVIOS { uuid id PK
-    uuid empresa_id FK
-    text visitante "hash de la IP"
-    uuid clave_envio
-    text origen "formulario|whatsapp|pedido|presupuesto" }
-  CUENTAS_CLIENTE { uuid id PK
-    uuid cliente_id FK
-    uuid empresa_id FK
-    uuid auth_user_id
-    text estado "activa|suspendida" }
-  CLIENTES { uuid id PK
-    uuid organizacion_id FK
-    text tipo
-    numeric descuento
-    timestamptz archivado_en }
-  CLIENTES_EMPRESAS { uuid cliente_id PK
-    uuid empresa_id PK
-    uuid organizacion_id FK }
-  EMPRESAS { uuid id PK
-    uuid organizacion_id FK
-    boolean activa }
-  TIENDAS { uuid id PK
-    uuid empresa_id FK
-    text dominio }
-  PRODUCTOS { uuid id PK
-    uuid organizacion_id FK
-    text nombre
-    text sku
-    boolean activo }
-  COMPROBANTES_VENTA { uuid id PK
-    uuid organizacion_id FK
-    uuid empresa_id FK
-    uuid cliente_id FK
-    text tipo "presupuesto"
-    text estado "pendiente"
-    text canal "tienda_online"
-    uuid operador_id "nullable: nulo en los de la tienda"
-    date valido_hasta "nullable"
-    numeric total_con_iva }
-  COMPROBANTES_VENTA_LINEAS { uuid id PK
-    uuid comprobante_id FK
-    uuid producto_id FK
-    numeric precio_unitario
-    numeric precio_referencia
-    uuid promocion_id FK
-    uuid deposito_id FK }
-  DEPOSITOS { uuid id PK
-    boolean por_defecto
-    boolean activo }
-```
-
-- **Sin filas nuevas en `publico`**: el esquema `publico` sigue siendo **solo de funciones**. Las diez RPC
-  nuevas viven ahí y en `private`; la única vista nueva es `public.consulta_items_bandeja`
-  (`security_invoker`).
-- **La bandera** `tienda_pedidos` es una fila de `public.banderas_plataforma`, **apagada por defecto**; solo
-  se enciende en dev con `scripts/tienda-pedidos-dev.mjs`.
-- **Reversión**: `drop function` de cada RPC, `drop view public.consulta_items_bandeja`, `drop table` de las
-  tres tablas (exportando antes los datos personales) y `alter table dominio.consultas drop column cliente_id`;
-  los presupuestos ya creados son comprobantes de Ventas y **se anulan** con el flujo normal, no se borran.
-
-## Analítica avanzada y resumen semanal (MSF-265)
-
-Épica **MSF-265** (spec `20261114-100000-analitica-avanzada-y-resumen-por-correo`), rama
-`epic/MSF-265-analitica-y-resumen-por-correo` (aún sin promover a `main`). Dos tablas nuevas en `public`
-(plataforma), una fila nueva en `public.tipos_aviso`, dos filas nuevas en `public.reportes` y **dos vistas** en
-`analitica` (las vistas no son tablas y no cambian la RLS del esquema). Migraciones aditivas `20270324100000`
-(vistas), `20270324100100` (catálogo de tableros), `20270324100200` (resumen semanal) y `20270324100300`
-(exclusión de las dos tablas nuevas de la exportación total); la reversión está en el encabezado de cada una.
-Detalle de contratos, RPC, flow y operación: [Analítica avanzada](analitica-avanzada.md) y
-[Resumen semanal por correo](resumen-semanal-correo.md).
+Épica **MSF-468** (spec `20270328-100000-newsletter-de-la-tienda`), rama de integración `dokploy` (aún sin
+promover a `main`: en `main` no hay ninguna migración de newsletter). Tres tablas nuevas en `dominio`, cuatro
+alteradas (las tres del correo masivo de MSF-155 y `dominio.tienda_envios`) y una fila nueva en
+`public.banderas_plataforma`. Migraciones aditivas `20270342000000`–`20270342000300` y
+`20270420000000`–`20270420000600`; la reversión está en el encabezado de cada una. Detalle de contratos,
+RPC, flows, empresa activa y pruebas: [Newsletter de la tienda](newsletter.md).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
-| `public.resumen_semanal_config` | **nueva** | Configuración por organización del resumen semanal: `organizacion_id` (PK, FK a `public.organizaciones`), `activo` (sin fila = activo), `actualizado_por` y `actualizado_en`. RLS activada **sin políticas** y **sin privilegios** para `anon`, `authenticated` ni `public`: solo la escriben las RPC `security definer` de administrador. |
-| `public.resumen_semanal_envios` | **nueva** | Un resumen por organización y semana (`unique (organizacion_id, semana_desde)`): `semana_desde`/`semana_hasta` (7 días), `estado` (`pendiente`, `enviado`, `fallido`, `sin_destinatario`, `pausado`, `vencido`), `intentos`, `ultimo_error` (≤ 500 caracteres, sin host, IP ni correo), `contenido` (agregados congelados en `jsonb`), `destinatarios_cantidad` y marcas de tiempo. RLS activada **sin políticas** y **sin privilegios** para `anon`, `authenticated` ni `public`: solo las RPC del barrido (exclusivas de `service_role`). |
-| `public.tipos_aviso` | **alterada** | Solo una **fila** nueva: `resumen_semanal` («Resumen semanal de la organización», sección `usuarios_permisos`). Sin cambio de estructura ni de RLS: es la baja personal desde `/cuenta/avisos`. |
-| `public.preferencias_aviso` | existente | Solo se lee (baja personal): sin fila = recibe el resumen. |
-| `public.organizaciones`, `public.usuarios_organizacion` | existentes | Dueña de la configuración y de los envíos; los administradores activos son los destinatarios. |
-| `public.registro_actividad` | existente | Recibe `resumen_semanal.pausado` y `resumen_semanal.reanudado`, solo ante un cambio real. |
-| `public.reportes` | **alterada** (dato) | Dos filas: «Analítica · Ventas por tienda y categoría» (sección `reportes`) y «Analítica · Margen real por tienda, categoría y producto» (sección `rentabilidad`). Sin columnas nuevas. |
-| `public.reportes_organizaciones`, `public.reportes_roles_default`, `public.reportes_organizaciones_roles` | existentes | Reciben las asignaciones y los roles por defecto (`administracion`) de los dos tableros nuevos; la RLS vigente de la spec 007 no cambia. |
-| `analitica.ventas_empresa_categoria` | **nueva** (vista) | Cruce venta × tienda × categoría: expone `organizacion_id`, `empresa_id`, `empresa_nombre`, categoría, facturado con IVA y unidades. Sin costo ni datos de clientes. `select` solo para `superset_analitica`. |
-| `analitica.margen_real_categoria` | **nueva** (vista) | Reutiliza `analitica.rentabilidad_ventas_real` (un único cálculo del margen) y le suma la categoría: expone vendido, costo y margen por tienda, categoría y producto. `select` solo para `superset_analitica`. |
+| `dominio.newsletter_configuracion` | **nueva** | Una fila por tienda: `empresa_id` (PK), `organizacion_id` (FK), `activo boolean not null default false` (interruptor «Mostrar suscripción en el pie de la tienda») y `actualizado_en`. RLS por organización y tienda accesible; `authenticated` solo `select`. |
+| `dominio.newsletter_suscriptores` | **nueva** | Suscriptor de **una** tienda: `correo` (recortado, en minúsculas, ≤ 254, forma estricta y sin llaves), `estado` (`pendiente` \| `confirmado` \| `baja`), `origen` (`formulario`), `version_consentimiento`, `consentimiento_en`, `confirmacion_hash` (SHA-256; el token en claro nunca se guarda), `confirmacion_vence`, `confirmacion_solicitada_en`, `confirmacion_enviada_en`, `confirmacion_reclamada_hasta`, `confirmacion_intentos`, `confirmaciones_24h`, `confirmaciones_desde`, `confirmado_en`, `baja_en` y `creado_en`. Único `(empresa_id, lower(correo))`. RLS por organización y tienda accesible; `grant select` **por columna**, sin `confirmacion_hash`; `anon` sin privilegios. |
+| `dominio.newsletters` | **nueva** | Borrador o envío de una tienda: `nombre_interno` (≤ 100), `asunto` (≤ 200, sin saltos de línea), `mensaje` (≤ 10 000, texto plano), `incluir_destacados`, `incluir_promociones`, `contenido_enviado` (jsonb: la foto del contenido), `campana_id` (FK a `dominio.campanas_correo`), `enviada_en`, `cancelada_en`, `version` (bloqueo optimista), `creada_por`, `creada_en` y `actualizada_en`. RLS por organización y tienda accesible; se escribe solo por RPC `security definer`. |
+| `dominio.campanas_correo` | **alterada** | Columnas `tipo text not null default 'clientes'` (check `clientes` \| `newsletter`), `newsletter_id uuid` (FK a `dominio.newsletters`) y `bloques jsonb` (la foto del contenido). |
+| `dominio.campana_correo_destinatarios` | **alterada** | `cliente_id` pasa a admitir nulo y se suma `suscriptor_id uuid` (FK a `dominio.newsletter_suscriptores`), con `check (num_nonnulls(cliente_id, suscriptor_id) <= 1)` y único `(campana_id, suscriptor_id)`. |
+| `dominio.correo_masivo_pruebas` | **alterada** | Columnas `bloques jsonb` (contenido de la prueba) y `empresa_id uuid` (la tienda de la prueba). |
+| `dominio.tienda_envios` | **alterada** | Solo el `check` de `origen` suma `newsletter` (el límite de 5 por hora por visitante que comparte con el contacto y WhatsApp). |
+| `public.banderas_plataforma` | **alterada** | Solo una **fila** nueva: `newsletter`, **apagada**. Se enciende por SQL, nunca por migración. |
+| `dominio.empresas`, `dominio.tiendas` | existentes | Dueña del newsletter y del dominio público que arma los enlaces de confirmación y baja. |
+| `public.clientes` | existente | Sin cambios: **no** se enlaza con los suscriptores (otra lista y otro consentimiento). |
+| `dominio.productos_tienda`, `dominio.productos`, `dominio.promociones_precio` | existentes | Fuente de la foto del contenido (hasta 6 destacados y 6 promociones vigentes, con el precio público de la tienda). |
+| `public.registro_actividad` | existente | Recibe los eventos `newsletter.*` (sin correos, mensajes ni cuerpo). |
+| `public.organizaciones` | existente | Dueña de todo. |
 
-```mermaid
-erDiagram
-  ORGANIZACIONES ||--o| RESUMEN_SEMANAL_CONFIG : "se pausa por organización"
-  ORGANIZACIONES ||--o{ RESUMEN_SEMANAL_ENVIOS : "un resumen por semana"
-  ORGANIZACIONES ||--o{ USUARIOS_ORGANIZACION : "administradores activos"
-  ORGANIZACIONES ||--o{ REGISTRO_ACTIVIDAD : "pausa y reanudación"
-  ORGANIZACIONES ||--o{ REPORTES_ORGANIZACIONES : "tableros asignados"
-  USUARIOS_ORGANIZACION }o--o{ PREFERENCIAS_AVISO : "baja personal"
-  TIPOS_AVISO ||--o{ PREFERENCIAS_AVISO : "tipo resumen_semanal"
-  REPORTES ||--o{ REPORTES_ORGANIZACIONES : asigna
-  REPORTES ||--o{ REPORTES_ROLES_DEFAULT : "roles por defecto"
-  REPORTES_ORGANIZACIONES ||--o{ REPORTES_ORGANIZACIONES_ROLES : "roles efectivos"
-  ORGANIZACIONES ||--o{ EMPRESAS : tiene
-  EMPRESAS ||--o{ COMPROBANTES_VENTA : vende
-  COMPROBANTES_VENTA ||--o{ COMPROBANTES_VENTA_LINEAS : detalla
-  PRODUCTOS ||--o{ COMPROBANTES_VENTA_LINEAS : "se vende en"
-  CATEGORIAS ||--o{ PRODUCTOS : clasifica
-  PRODUCTOS ||--o{ EXISTENCIAS : "stock"
-  PRODUCTOS ||--o{ FALTANTES_VENTA : "falta"
-  COMPROBANTES_VENTA ||--o{ FALTANTES_VENTA : origen
-
-  RESUMEN_SEMANAL_CONFIG { uuid organizacion_id PK
-    boolean activo "sin fila = activo"
-    uuid actualizado_por
-    timestamptz actualizado_en }
-  RESUMEN_SEMANAL_ENVIOS { uuid id PK
-    uuid organizacion_id FK
-    date semana_desde "lunes; unique con la organización"
-    date semana_hasta "domingo"
-    text estado "pendiente|enviado|fallido|sin_destinatario|pausado|vencido"
-    integer intentos
-    text ultimo_error "sin host, IP ni correo"
-    jsonb contenido "agregados congelados"
-    integer destinatarios_cantidad
-    timestamptz generado_en
-    timestamptz enviado_en }
-  TIPOS_AVISO { text clave PK "nueva: resumen_semanal"
-    text nombre
-    text seccion }
-  PREFERENCIAS_AVISO { uuid user_id PK
-    text tipo_aviso PK
-    boolean activo }
-  USUARIOS_ORGANIZACION { uuid user_id PK
-    uuid organizacion_id
-    text rol_id
-    text estado }
-  REGISTRO_ACTIVIDAD { uuid id PK
-    text tipo "resumen_semanal.pausado|reanudado" }
-  REPORTES { uuid id PK
-    text nombre
-    text seccion }
-  REPORTES_ORGANIZACIONES { uuid reporte_id PK
-    uuid organizacion_id PK }
-  REPORTES_ROLES_DEFAULT { uuid reporte_id PK
-    text rol_id PK }
-  REPORTES_ORGANIZACIONES_ROLES { uuid reporte_id PK
-    uuid organizacion_id PK
-    text rol_id PK }
-  ORGANIZACIONES { uuid id PK }
-  EMPRESAS { uuid id PK
-    text nombre }
-  COMPROBANTES_VENTA { uuid id PK
-    date fecha }
-  COMPROBANTES_VENTA_LINEAS { uuid id PK
-    numeric costo_unitario }
-  PRODUCTOS { uuid id PK
-    uuid categoria_id FK }
-  CATEGORIAS { uuid id PK
-    text nombre }
-  EXISTENCIAS { uuid producto_id PK
-    integer cantidad }
-  FALTANTES_VENTA { uuid id PK
-    text estado }
-```
-
-- **`analitica` no tiene tablas**: `rls_en_toda_tabla` (que recorre `public` y `dominio`) sigue verde. Las dos vistas
-  se leen solo con el rol `superset_analitica`; el aislamiento por organización y por empresa lo fuerza la cláusula
-  `rls` del guest token que arma `emitir-acceso-reporte` en el servidor.
-- **Las dos tablas nuevas no son dato de negocio**: `private.exclusiones_exportacion_total()` las excluye (migración
-  `20270324100300`).
-- **El prefijo «Analítica · »** marca los tableros que la migración `20270324100100` asigna a **todas** las
-  organizaciones (existentes y nuevas) mediante tres disparadores; registrar un reporte solo puede el superadmin o el
-  importador del lado del servidor.
-- **Reversión**: `drop view` de las dos vistas de `analitica`, `drop trigger`/`drop function` de los disparadores de
-  `20270324100100` y `delete from public.reportes where nombre like 'Analítica · %'` (arrastra asignaciones y roles);
-  `drop table` de las dos tablas del resumen, borrado de la fila `resumen_semanal` de `tipos_aviso` y de las
-  preferencias, y redefinición de `private.exclusiones_exportacion_total()`.
-
-## Gastos de la empresa y margen después de costos fijos (MSF-469)
-
-Épica **MSF-469** (spec `20270328-100000-gastos-de-la-empresa`), rama `dokploy` (aún sin promover a `main`). Una
-tabla nueva en `dominio` (`dominio.gastos`), cinco RPC de superficie en `public` (`guardar_gasto`, `anular_gasto`,
-`listar_gastos`, `resumen_gastos`, `exportar_gastos`) y **cuatro vistas** en `analitica` más la función
-`analitica.bandera_activa(text)` para la medida «margen después de costos fijos», detrás de la bandera
-`margen_costos_fijos` (apagada por defecto). Migraciones aditivas `20270349000000` (tabla), `20270349000100`
-(RPC de escritura), `20270349000200` (exportación total), `20270349000300` (RPC de consulta y exportación),
-`20270421000000` (bandera y vistas de apoyo) y `20270421000100` (medida); más
-`20270421000200_actividad_por_empresa_accesible.sql` (MSF-968). La reversión está en el encabezado de cada una.
-Detalle de contratos, pantalla, fórmula y operación: [Gastos de la empresa](gastos.md) y
-[Revisión de seguridad de gastos](revision-seguridad-gastos.md).
-
-| Tabla | Estado | Cambio |
-|---|---|---|
-| `dominio.gastos` | **nueva** | Un gasto general de **una** empresa: `fecha` (define el mes de imputación), `categoria` (catálogo cerrado de 7), `tipo_costo` (`fijo`/`variable`), `detalle` (opcional, ≤ 200), `importe` (> 0, en la moneda original), `moneda` (`ARS`/`USD`), `cotizacion_usada` (null si ARS; > 0 si USD) e `importe_pesos` **congelados al guardar**, `recurrente` (marca informativa), `anulado_en`/`anulado_por`/`motivo_anulacion` y `updated_at` como bloqueo optimista. Dos `check`: uno liga moneda, cotización e importe en pesos; otro exige el motivo **si y solo si** el gasto está anulado. FK compuesta `(empresa_id, organizacion_id)` a `dominio.empresas`. RLS activada: `select` solo para `authenticated` con la sección `rentabilidad` (lectura o edición), organización y empresa accesible. **Sin** política ni privilegio de `insert`, `update` ni `delete` para los roles de la aplicación: no hay borrado físico, se anula con motivo. `anon` sin privilegios. |
-| `dominio.empresas` | existente | Tienda dueña del gasto; define el alcance de la cotización y del acceso. Sin cambios de esquema. |
-| `dominio.cotizaciones` | existente | Historial del dólar del que sale la cotización congelada de un gasto en USD. Sin cambios de esquema. |
-| `dominio.comprobantes_venta`, `dominio.comprobantes_venta_lineas` | existentes | Ventas netas del mes de la empresa (denominador del prorrateo) y base del margen real. Sin cambios de esquema. |
-| `dominio.productos`, `dominio.categorias` | existentes | Producto vendido y su categoría (corte por categoría). Sin cambios de esquema. |
-| `dominio.costos_adicionales_canal` | existente | Costos variables del canal que el margen real ya descuenta (por eso los gastos variables no se prorratean). Sin cambios de esquema. |
-| `public.banderas_plataforma` | **alterada** (dato) | Una fila: `margen_costos_fijos`, `activa = false` por omisión (`on conflict do nothing`: reaplicar la migración no la pisa). La cambia el equipo técnico por SQL. |
-| `public.registro_actividad` | existente | Recibe `gasto.creado`, `gasto.editado`, `gasto.anulado` y `gasto.exportado`. Los eventos **no llevan importes**: guardan concepto, nombre de la empresa y los nombres de los campos modificados. |
-| `public.reportes` | **alterada** (dato) | Una fila: «Rentabilidad · Después de costos fijos», sección `rentabilidad`, con `filtro_empresa = true` (el token lleva `empresa_id`). La registra el importador de tableros desde `infra/superset/dashboards/rentabilidad/reportes.json`, no una migración. |
-
-```mermaid
-erDiagram
-  organizaciones ||--o{ gastos : "tiene"
-  empresas ||--o{ gastos : "gasta"
-  organizaciones ||--o{ cotizaciones : "dólar"
-  empresas ||--o{ comprobantes_venta : "vende"
-  comprobantes_venta ||--o{ comprobantes_venta_lineas : detalla
-  productos ||--o{ comprobantes_venta_lineas : "se vende en"
-  categorias ||--o{ productos : clasifica
-  empresas ||--o{ costos_adicionales_canal : "costos del canal"
-  organizaciones ||--o| rentabilidad_config : "umbral"
-  organizaciones ||--o{ registro_actividad : actividad
-
-  gastos {
-    uuid id PK "nueva"
-    uuid organizacion_id FK "nueva"
-    uuid empresa_id FK "nueva: una sola empresa por gasto"
-    date fecha "nueva: define el mes de imputación"
-    text categoria "nueva: Alquiler, Servicios, Sueldos, Fletes, Insumos, Impuestos u Otros"
-    text tipo_costo "nueva: fijo o variable; solo el fijo se prorratea"
-    text detalle "nueva: opcional, hasta 200"
-    numeric importe "nueva: mayor que 0, en la moneda original"
-    text moneda "nueva: ARS o USD"
-    numeric cotizacion_usada "nueva: dólar de la empresa congelado, null si ARS"
-    numeric importe_pesos "nueva: importe en pesos congelado"
-    boolean recurrente "nueva: marca informativa mensual"
-    timestamptz anulado_en "nueva: null = vigente"
-    uuid anulado_por "nueva"
-    text motivo_anulacion "nueva: obligatorio al anular"
-    uuid creado_por "nueva"
-    timestamptz created_at "nueva"
-    timestamptz updated_at "nueva: bloqueo optimista"
-  }
-  empresas {
-    uuid id PK
-    uuid organizacion_id FK
-    text nombre
-  }
-  organizaciones {
-    uuid id PK
-  }
-  cotizaciones {
-    uuid id PK
-    uuid organizacion_id FK
-    numeric valor
-    timestamptz cargada_en
-  }
-  comprobantes_venta {
-    uuid id PK
-    uuid organizacion_id FK
-    uuid empresa_id FK
-    text tipo
-    text estado
-    date fecha
-  }
-  comprobantes_venta_lineas {
-    uuid id PK
-    uuid comprobante_id FK
-    uuid producto_id FK
-    integer cantidad
-    numeric subtotal_sin_iva
-    numeric costo_unitario
-  }
-  productos {
-    uuid id PK
-    uuid categoria_id FK
-    text nombre
-  }
-  categorias {
-    uuid id PK
-    text nombre
-  }
-  costos_adicionales_canal {
-    uuid id PK
-    uuid empresa_id FK
-    text tipo
-    numeric valor
-  }
-  rentabilidad_config {
-    uuid organizacion_id PK
-    numeric umbral_margen_bajo
-  }
-  registro_actividad {
-    uuid id PK
-    text tipo
-  }
-```
-
-- **`analitica` no tiene tablas**: las cuatro vistas (`costos_fijos_empresa_mes`, `ventas_netas_empresa_mes`,
-  `margen_despues_costos_fijos`, `margen_costos_fijos_empresa_mes`) y `bandera_activa` no tienen privilegios para
-  `PUBLIC`, `anon`, `authenticated` ni `service_role`: las lee solo `superset_analitica`, y el aislamiento por
-  organización y por empresa lo fuerza la cláusula `rls` del guest token.
-- **Ninguna vista existente se redefinió**: `analitica.margen_real_categoria` y `analitica.rentabilidad_ventas_real`
-  siguen igual y la medida nueva se apoya en ellas (`margen_costos_fijos_paridad.test.sql`).
-- **Reversión**: `drop view` de las cuatro vistas y `drop function` de `analitica.bandera_activa`; para la tabla,
-  `drop table dominio.gastos` **exportando antes los datos**, en una migración posterior (no en el mismo PR que la
-  crea). La medida se apaga al instante con `activa = false`.
+- **La capacidad nace apagada**: con la bandera `newsletter` apagada o el interruptor de la tienda apagado,
+  el pie no muestra el formulario, las RPC de escritura responden `55000` y el flow no envía. La baja y el
+  borrado de datos funcionan siempre.
+- **Exportación total**: las tres tablas nuevas entran en la allow-list `private.conjuntos_exportacion_total()`,
+  pero `confirmacion_hash` (SHA-256 del token de confirmación) queda **fuera** del volcado: con el dump no se
+  puede confirmar ninguna suscripción.
+- **El esquema `publico` no tiene tablas**: las tres funciones anónimas (`newsletter_por_dominio`,
+  `suscribirse_newsletter`, `confirmar_newsletter`) viven en el esquema `publico` y no devuelven ids, hash ni
+  la IP.
+- **Reversión**: apagar la bandera es inmediato y sin código; el resto está en el encabezado de cada
+  migración (ver [Newsletter de la tienda](newsletter.md#reversion)).

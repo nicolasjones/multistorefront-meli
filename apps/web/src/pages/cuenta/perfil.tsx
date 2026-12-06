@@ -1,7 +1,9 @@
-import { type FormEvent, useEffect, useState } from 'react'
+import { ETIQUETAS_ROL, type RolMatriz } from '../../lib/permisos'
+import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { Alert, Avatar, Box, Button, Card, CardContent, CircularProgress, Divider, Stack, TextField, Typography } from '@mui/material'
 import { Link as RouterLink, Navigate } from 'react-router'
 import { supabaseClient } from '../../lib/supabase'
+import { optimizarImagen } from '../../lib/optimizarImagen'
 import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 
 type Perfil = { nombre: string | null; apellido: string | null; foto_path: string | null }
@@ -9,6 +11,9 @@ type Membresia = { rol_id: string; organizaciones: { nombre: string } | null }
 type EventoSeguridad = { id: number; tipo: 'inicio_sesion' | 'contrasena_modificada' | 'correo_modificado'; created_at: string }
 type EstadoSesion = 'verificando' | 'lista' | 'ausente'
 const FOTO_MAX_BYTES = 2 * 1024 * 1024
+// La foto se optimiza en el navegador (WebP, lado largo 512 px) antes de validar el tope del bucket.
+const FOTO_MAX_ORIGEN_BYTES = 15 * 1024 * 1024
+const FOTO_LADO_MAXIMO_PX = 512
 const TIPOS_FOTO = ['image/jpeg', 'image/png', 'image/webp']
 
 export function PerfilPage() {
@@ -23,6 +28,7 @@ export function PerfilPage() {
   const [fotoUrl, setFotoUrl] = useState<string | null>(null)
   const [tieneFoto, setTieneFoto] = useState(false)
   const [subiendoFoto, setSubiendoFoto] = useState(false)
+  const enProceso = useRef(false)
   const [cuenta, setCuenta] = useState<{ creadoEn: string | null; rol: string | null; organizacion: string | null }>({ creadoEn: null, rol: null, organizacion: null })
   const [eventosSeguridad, setEventosSeguridad] = useState<EventoSeguridad[]>([])
 
@@ -60,17 +66,19 @@ export function PerfilPage() {
       ])
       if (!activa) return
       if (membresia) setCuenta((actual) => ({ ...actual, rol: membresia.rol_id, organizacion: membresia.organizaciones?.nombre ?? null }))
-      if (errorPerfil) setError('No pudimos cargar tus datos personales. Intenta nuevamente.')
+      if (errorPerfil) setError('No pudimos cargar tus datos personales. Intentá nuevamente.')
       else if (perfil) {
         setNombre(perfil.nombre ?? '')
         setApellido(perfil.apellido ?? '')
         setTieneFoto(Boolean(perfil.foto_path))
         if (perfil.foto_path) {
-          const { data } = await supabaseClient.storage.from('fotos-perfil').createSignedUrl(perfil.foto_path, 60)
-          if (activa) setFotoUrl(data?.signedUrl ?? null)
+          // Una foto que ya no existe en el almacenamiento (NoSuchKey) se ve como «sin foto»: no es un error de la pantalla.
+          const firmada = await supabaseClient.storage.from('fotos-perfil').createSignedUrl(perfil.foto_path, 60)
+            .then(({ data }) => data, () => null)
+          if (activa) setFotoUrl(firmada?.signedUrl ?? null)
         }
       }
-      if (errorEventos) setError('No pudimos cargar tus avisos de seguridad. Intenta nuevamente.')
+      if (errorEventos) setError('No pudimos cargar tus avisos de seguridad. Intentá nuevamente.')
       else setEventosSeguridad(eventos ?? [])
       setEstadoSesion('lista')
     })
@@ -83,20 +91,45 @@ export function PerfilPage() {
       setError('La foto debe ser JPG, PNG o WebP.')
       return
     }
-    if (archivo.size > FOTO_MAX_BYTES) {
-      setError('La foto no puede superar 2 MiB.')
+    if (archivo.size > FOTO_MAX_ORIGEN_BYTES) {
+      setError('La foto no puede superar 15 MB.')
       return
     }
+    // El botón queda bloqueado (subiendoFoto) desde acá: no se puede elegir otra foto mientras se optimiza.
+    if (enProceso.current) return
+    enProceso.current = true
     setSubiendoFoto(true)
     setError(null)
     setMensaje(null)
+    try {
+      await subirFoto(archivo)
+    } finally {
+      enProceso.current = false
+      setSubiendoFoto(false)
+    }
+  }
+
+  const subirFoto = async (original: File) => {
+    let archivo: File
+    try {
+      archivo = await optimizarImagen(original, FOTO_LADO_MAXIMO_PX)
+    } catch (error) {
+      setError((error as { name?: string } | null)?.name === 'ImagenDemasiadoGrandeError'
+        ? 'La foto tiene demasiados píxeles: usá una imagen de menor resolución.'
+        : 'No pudimos optimizar la foto. Intentá nuevamente.')
+      return
+    }
+    if (archivo.size > FOTO_MAX_BYTES) {
+      setError('La foto no puede superar 2 MiB aun optimizada.')
+      return
+    }
     const path = `${userId}/avatar`
     // Si ya hay una foto, se respalda antes de sobrescribirla para poder
     // restaurarla si el upsert de perfil falla después de la carga.
     const respaldo = tieneFoto ? (await supabaseClient.storage.from('fotos-perfil').download(path)).data : null
     const { error: errorCarga } = await supabaseClient.storage.from('fotos-perfil').upload(path, archivo, { upsert: true, contentType: archivo.type })
     if (errorCarga) {
-      setError('No pudimos cargar tu foto. Intenta nuevamente.')
+      setError('No pudimos cargar tu foto. Intentá nuevamente.')
     } else {
       const { error: errorPerfil } = await supabaseClient.from('perfiles_usuario').upsert({ user_id: userId, foto_path: path }, { onConflict: 'user_id' })
       if (errorPerfil) {
@@ -110,7 +143,6 @@ export function PerfilPage() {
         setMensaje('Tu foto de perfil fue actualizada.')
       }
     }
-    setSubiendoFoto(false)
   }
 
   const eliminarFoto = async () => {
@@ -123,12 +155,12 @@ export function PerfilPage() {
     // upsert de perfil falla después de la eliminación.
     const { data: respaldo, error: errorRespaldo } = await supabaseClient.storage.from('fotos-perfil').download(path)
     if (errorRespaldo) {
-      setError('No pudimos eliminar tu foto. Intenta nuevamente.')
+      setError('No pudimos eliminar tu foto. Intentá nuevamente.')
       setSubiendoFoto(false)
       return
     }
     const { error: errorEliminacion } = await supabaseClient.storage.from('fotos-perfil').remove([path])
-    if (errorEliminacion) setError('No pudimos eliminar tu foto. Intenta nuevamente.')
+    if (errorEliminacion) setError('No pudimos eliminar tu foto. Intentá nuevamente.')
     else {
       const { error: errorPerfil } = await supabaseClient.from('perfiles_usuario').upsert({ user_id: userId, foto_path: null }, { onConflict: 'user_id' })
       if (errorPerfil) {
@@ -159,7 +191,7 @@ export function PerfilPage() {
     const { error: errorGuardado } = await supabaseClient
       .from('perfiles_usuario')
       .upsert({ user_id: userId, nombre: nombreLimpio, apellido: apellidoLimpio }, { onConflict: 'user_id' })
-    if (errorGuardado) setError('No pudimos guardar tus datos personales. Intenta nuevamente.')
+    if (errorGuardado) setError('No pudimos guardar tus datos personales. Intentá nuevamente.')
     else {
       setNombre(nombreLimpio)
       setApellido(apellidoLimpio)
@@ -168,7 +200,7 @@ export function PerfilPage() {
     setGuardando(false)
   }
 
-  if (estadoSesion === 'verificando') return <CircularProgress aria-label="Verificando sesion" sx={{ m: 4 }} />
+  if (estadoSesion === 'verificando') return <CircularProgress aria-label="Verificando sesión" sx={{ m: 4 }} />
   if (estadoSesion === 'ausente') return <Navigate to="/login" replace />
 
   const inicial = (nombre || correoActual || '?').charAt(0).toUpperCase()
@@ -176,7 +208,7 @@ export function PerfilPage() {
     { etiqueta: 'Correo', valor: correoActual ?? 'No disponible' },
     { etiqueta: 'Fecha de creación', valor: cuenta.creadoEn ? new Date(cuenta.creadoEn).toLocaleDateString() : 'No disponible' },
     { etiqueta: 'Organización', valor: cuenta.organizacion ?? 'Sin organización activa' },
-    { etiqueta: 'Rol', valor: cuenta.rol ?? 'Sin rol asignado' },
+    { etiqueta: 'Rol', valor: cuenta.rol ? (ETIQUETAS_ROL[cuenta.rol as RolMatriz] ?? cuenta.rol) : 'Sin rol asignado' },
   ]
 
   return (
@@ -210,7 +242,7 @@ export function PerfilPage() {
                   <input hidden type="file" accept="image/jpeg,image/png,image/webp" onChange={(event) => void cargarFoto(event.target.files?.[0])} />
                 </Button>
                 {tieneFoto && <Button color="error" size="small" onClick={() => void eliminarFoto()} disabled={subiendoFoto} aria-busy={subiendoFoto}>Quitar foto</Button>}
-                <Typography variant="xs" color="text.secondary" textAlign="center">JPG, PNG o WebP de hasta 2 MiB.</Typography>
+                <Typography variant="xs" color="text.secondary" textAlign="center">JPG, PNG o WebP de hasta 15 MB; se optimiza automáticamente.</Typography>
               </Stack>
               <Stack component="form" spacing={2} onSubmit={guardarPerfil} noValidate sx={{ flex: 1 }}>
                 <TextField label="Nombre" value={nombre} onChange={(event) => setNombre(event.target.value)} autoComplete="given-name" required fullWidth />

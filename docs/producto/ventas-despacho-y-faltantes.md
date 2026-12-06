@@ -1,6 +1,7 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/ventas/despacho.tsx
 ---
 
 # Armar, controlar y entregar pedidos, y registrar faltantes
@@ -26,7 +27,7 @@ Si tu rol no puede avanzar el despacho, la tarjeta te lo dice: «Podés ver el e
 
 - **Ventas → Despacho**: el tablero con todas las facturas por armar, controlar y entregar.
 - En el detalle de cada factura confirmada (**Ventas → Comprobantes**): las tarjetas **Responsables** y **Envío y transporte**.
-- **Ventas → Faltantes**: las líneas que quedaron sin stock.
+- **Ventas → Faltantes de despacho**: las líneas que quedaron sin stock.
 - **Ventas → Transportes**: las empresas de transporte.
 
 ## La pantalla Despacho
@@ -42,7 +43,7 @@ Los botones de arriba filtran por estado y muestran cuántas facturas hay en cad
 | Estado | Qué significa |
 |---|---|
 | **Sin armar** | La factura está confirmada y todavía no se empezó a armar. |
-| **Armando** | Se está armando el pedido en el depósito. El stock sigue reservado. |
+| **Armando** | Se está armando el pedido en el depósito. El stock ya se descontó al confirmar la factura (solo los productos «A pedido» siguen reservados hasta la entrega). |
 | **Incompleto** | Faltan productos: el armado quedó incompleto. |
 | **Listo para despachar** | El pedido está controlado y listo para salir. |
 | **Entregado** | El pedido salió. |
@@ -135,7 +136,7 @@ Si al armar un pedido no hay todos los productos, registrá lo que falta:
 
 *Pasos 2 y 3: escribí la cantidad faltante de cada línea y confirmá con «Registrar faltantes».*
 
-La factura pasa a **Incompleto** y los faltantes quedan listados en **Ventas → Faltantes**. Es todo o nada: si algo falla no se guarda nada. Cada línea admite un faltante abierto; si volvés a registrar, se actualiza la cantidad.
+La factura pasa a **Incompleto** y los faltantes quedan listados en **Ventas → Faltantes de despacho**. Es todo o nada: si algo falla no se guarda nada. Cada línea admite un faltante abierto; si volvés a registrar, se actualiza la cantidad.
 
 ### Cómo se resuelven
 
@@ -143,11 +144,11 @@ Cuando llega la mercadería y se puede seguir armando, abrí la factura y hacé 
 
 ### La pantalla Faltantes
 
-**Ventas → Faltantes** («Líneas vendidas o pedidas sin stock») muestra **Tienda**, **Cliente**, **Producto**, **Pedido**, **Comprobante**, **Desde**, **Stock hoy** y **Aviso**, para saber qué reponer y a quién hay que avisarle.
+**Ventas → Faltantes de despacho** («Líneas vendidas o pedidas sin stock») muestra **Tienda**, **Cliente**, **Producto**, **Pedido**, **Comprobante**, **Desde**, **Stock hoy** y **Aviso**, para saber qué reponer y a quién hay que avisarle.
 
 ![Pantalla Faltantes con una línea sin stock, su cliente, producto, cantidad pedida, comprobante y stock actual](img/ventas-despacho-y-faltantes/05-faltantes.png)
 
-*Ventas → Faltantes: lo que quedó sin stock y cuánto hay hoy de cada producto.*
+*Ventas → Faltantes de despacho: lo que quedó sin stock y cuánto hay hoy de cada producto.*
 
 La columna **Aviso** dice si a ese cliente ya se le avisó (**Avisado**, con la fecha), si el pedido ya se puede cubrir
 (**Para avisar**) o si todavía no se le avisó (**Sin avisar**). Para avisarle a los clientes, ver

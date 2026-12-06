@@ -3,6 +3,7 @@
 // (`pnpm test:edge:invitar-miembro`); el handler no importa nada de Deno ni de Supabase.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
+import { ERROR_BASE_HOSTIL, capturarLog, errorHostil } from '../_shared/capturar-log.ts'
 import { manejar, type Deps } from './handler.ts'
 
 type Opciones = {
@@ -22,14 +23,13 @@ const NUEVA = { id: 'inv-1', created_at: AHORA, updated_at: AHORA, auth_user_id:
 const RENOVADA = { id: 'inv-1', created_at: AHORA, updated_at: '2026-10-13T13:00:00.000Z', auth_user_id: 'cuenta-vieja' }
 
 function montar(opciones: Opciones = {}) {
-  const llamadas: { rpc: [string, Record<string, unknown>][]; borradas: string[]; invitados: string[]; tabla: [string, string][]; filtros: [string, unknown][] } = { rpc: [], borradas: [], invitados: [], tabla: [], filtros: [] }
+  const llamadas: { rpc: [string, Record<string, unknown>][]; rpcAdmin: [string, Record<string, unknown>][]; borradas: string[]; invitados: string[]; tabla: [string, string][]; filtros: [string, unknown][] } = { rpc: [], rpcAdmin: [], borradas: [], invitados: [], tabla: [], filtros: [] }
   const deps: Deps = {
     appUrl: 'https://app.example.com',
     admin: {
       auth: {
         getUser: async (jwt) => jwt === 'valido' ? { data: { user: { id: 'admin' } }, error: null } : { data: { user: null }, error: { message: 'x' } },
         admin: {
-          listUsers: async () => opciones.listError ? { data: { users: [] }, error: { message: 'boom' } } : { data: { users: opciones.cuentas ?? [] }, error: null },
           deleteUser: async (id) => {
             llamadas.borradas.push(id)
             return { data: null, error: opciones.deleteUserError ? { message: 'no se pudo' } : null }
@@ -39,6 +39,12 @@ function montar(opciones: Opciones = {}) {
             return opciones.inviteError ? { data: { user: null }, error: { message: 'smtp' } } : { data: { user: { id: 'cuenta-nueva' } }, error: null }
           },
         },
+      },
+      rpc: async (nombre: string, args: Record<string, unknown>) => {
+        llamadas.rpcAdmin.push([nombre, args])
+        if (opciones.listError) return { data: null, error: { message: 'boom' } }
+        const cuentas = (opciones.cuentas ?? []).filter((cuenta) => cuenta.email === args.p_correo)
+        return { data: cuentas, error: null }
       },
       from: (_tabla: string) => ({
         select: () => ({
@@ -88,6 +94,14 @@ describe('invitar-miembro', () => {
     assert.equal(cuerpo.resultado, 'invitacion_enviada')
     assert.deepEqual(llamadas.invitados, ['persona@example.com'])
     assert.deepEqual(llamadas.rpc[2], ['vincular_invitacion', { p_invitacion_id: 'inv-1', p_user_id: 'cuenta-nueva', p_accion: 'invitacion_enviada' }])
+  })
+
+  it('[MSF-606] acepta el rol tecnico y lo registra en la invitación', async () => {
+    const { deps, llamadas } = montar()
+    const { status } = await leer(await manejar(pedir({ ...invitar, rol: 'tecnico' }), deps))
+
+    assert.equal(status, 201)
+    assert.deepEqual(llamadas.rpc.find(([nombre]) => nombre === 'registrar_invitacion'), ['registrar_invitacion', { p_email: 'persona@example.com', p_rol_id: 'tecnico' }])
   })
 
   it('una cuenta existente que ya ingresó no se agrega directo: responde el mismo 409 genérico y no deja invitación', async () => {
@@ -190,14 +204,22 @@ describe('invitar-miembro', () => {
     assert.deepEqual(llamadas.tabla, [['update:{"auth_user_id":null}', 'inv-1']])
   })
 
-  it('si no se puede listar las cuentas, responde 502 antes de registrar nada', async () => {
+  it('si no se puede resolver la cuenta por correo, responde 502 antes de registrar nada', async () => {
     const { deps, llamadas } = montar({ listError: true })
     const { status } = await leer(await manejar(pedir(invitar), deps))
 
     assert.equal(status, 502)
+    assert.deepEqual(llamadas.rpcAdmin, [['cuenta_auth_por_correo', { p_correo: 'persona@example.com' }]])
     assert.deepEqual(llamadas.rpc.map(([nombre]) => nombre), ['puede_invitar'])
     assert.deepEqual(llamadas.tabla, [])
     assert.deepEqual(llamadas.invitados, [])
+  })
+
+  it('resuelve la cuenta con UNA consulta por el correo normalizado, sin recorrer usuarios (MSF-732)', async () => {
+    const { deps, llamadas } = montar({ cuentas: [{ id: 'c1', email: 'persona@example.com', last_sign_in_at: null, invited_at: AHORA }] })
+    await manejar(pedir({ ...invitar, email: '  Persona@Example.COM ' }), deps)
+
+    assert.deepEqual(llamadas.rpcAdmin, [['cuenta_auth_por_correo', { p_correo: 'persona@example.com' }]])
   })
 
   it('si vincular falla, borra la cuenta recién creada, compensa y mapea el código', async () => {
@@ -214,16 +236,13 @@ describe('invitar-miembro', () => {
     const rpcError = { puede_invitar: { message: 'No puede gestionar', code: '42501' } }
     const libre = montar({ rpcError })
     const existente = montar({ rpcError, cuentas: [{ id: 'cuenta-x', email: 'persona@example.com', last_sign_in_at: AHORA, email_confirmed_at: AHORA }] })
-    let listados = 0
-    const original = existente.deps.admin.auth.admin.listUsers
-    existente.deps.admin.auth.admin.listUsers = async (params) => { listados += 1; return original(params) }
 
     const r1 = await leer(await manejar(pedir(invitar), libre.deps))
     const r2 = await leer(await manejar(pedir(invitar), existente.deps))
 
     assert.equal(r1.status, 403)
     assert.deepEqual(r2, r1)
-    assert.equal(listados, 0)
+    assert.deepEqual(existente.llamadas.rpcAdmin, [], 'ni siquiera busca la cuenta')
     assert.deepEqual(existente.llamadas.rpc.map(([nombre]) => nombre), ['puede_invitar'])
     assert.deepEqual(existente.llamadas.borradas, [])
   })
@@ -264,6 +283,12 @@ describe('invitar-miembro', () => {
     const inexistente = montar({ rpcError: { cancelar_invitacion: { message: 'Invitación inexistente o no pendiente', code: 'P0002' } } })
     const r3 = await leer(await manejar(pedir({ accion: 'cancelar', invitacion_id: 'x' }), inexistente.deps))
     assert.equal(r3.status, 404)
+
+    // Código nuevo (HTTP 404 en PostgREST): mismo contrato que el histórico `P0002`.
+    const inexistenteNuevo = montar({ rpcError: { cancelar_invitacion: { message: 'Invitación inexistente o no pendiente', code: 'PT404' } } })
+    const r4 = await leer(await manejar(pedir({ accion: 'cancelar', invitacion_id: 'x' }), inexistenteNuevo.deps))
+    assert.equal(r4.status, 404)
+    assert.equal(r4.cuerpo.error, 'La invitación no existe o ya no está pendiente.')
   })
 
   it('cuenta confirmada que nunca ingresó: 409 genérico, no se registra, no se vincula ni se borra', async () => {
@@ -347,5 +372,29 @@ describe('invitar-miembro', () => {
 
     assert.equal(status, 400)
     assert.ok(!llamadas.rpc.some(([nombre]) => nombre === 'registrar_invitacion'))
+  })
+})
+
+describe('logs sin texto crudo (lote 92)', () => {
+  const sinCorreo = /sk-secreta|db\.example\.com|persona@example\.com/
+
+  it('si no puede borrar la cuenta de la invitación cancelada deja solo el nombre y el código del error de Auth', async () => {
+    const { deps } = montar({ rpcData: { cancelar_invitacion: 'cuenta-sin-uso' } })
+    deps.admin.auth.admin.deleteUser = async () => ({ data: null, error: errorHostil() })
+    const { resultado, lineas } = await capturarLog(() => manejar(pedir({ accion: 'cancelar', invitacion_id: 'inv-1' }), deps))
+    assert.equal(resultado.status, 502)
+    assert.deepEqual(lineas, ['invitar-miembro: no se pudo borrar la cuenta de la invitación cancelada Error'])
+  })
+
+  it('si falla la compensación o el borrado tras vincular, deja el código y no el mensaje', async () => {
+    const { deps } = montar({ rpcError: { vincular_invitacion: { message: 'detalle', code: '23505' } } })
+    deps.admin.auth.admin.deleteUser = async () => ({ data: null, error: errorHostil() })
+    deps.admin.from = () => ({ delete: () => ({ eq: async () => ({ error: ERROR_BASE_HOSTIL }) }) }) as never
+    const { resultado, lineas } = await capturarLog(() => manejar(pedir(invitar), deps))
+    assert.equal(resultado.status, 409)
+    assert.equal(lineas.length, 2)
+    assert.equal(lineas[0], 'invitar-miembro: cuenta huérfana tras vincular_invitacion cuenta-nueva Error')
+    assert.match(lineas[1], /^invitar-miembro: no se pudo compensar la invitación inv-1 42501 /)
+    assert.doesNotMatch(lineas.join('\n'), sinCorreo)
   })
 })

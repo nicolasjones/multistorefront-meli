@@ -1,9 +1,16 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - specs/20261024-130000-ventas-listado-estados-y-anulacion
+  - supabase/migrations/20261212120000_anulacion_nota_credito_base.sql
+  - supabase/migrations/20261212120200_anular_comprobante.sql
+  - supabase/migrations/20261212120600_lectura_anulacion_notas.sql
+  - supabase/migrations/20270201200129_lineas_sin_stock.sql
+  - supabase/migrations/20270227140000_saldo_comprobante_resta_notas_credito.sql
+  - supabase/migrations/20270507180000_anular_comprobante_rechaza_entregada_y_con_cobros.sql
+  - apps/web/src/lib/notaCredito.ts
+  - apps/web/src/lib/anularComprobante.ts
+  - apps/web/src/pages/ventas/comprobante.tsx
 ---
 
 # Ventas · listado, estados y anulación (técnico, MSF-177)
@@ -47,20 +54,20 @@ MSF-159, de la que se parte, en [Ventas · comprobantes (técnico)](ventas-compr
 | Estado | Etiqueta | Tono | Nota |
 |---|---|---|---|
 | `borrador` | Borrador | neutral | No descuenta ni reserva stock. |
-| `confirmada` | **Pendiente** | neutral | Traducción: no se altera `confirmar_comprobante` de MSF-159. |
-| `pendiente` | Pendiente | neutral | Estado de un presupuesto. |
+| `confirmada` | **Pendiente** | neutral | Traducción: no se altera `confirmar_comprobante` de MSF-159. La ayuda aclara que el stock ya se descontó al confirmar y que solo los productos «A pedido» quedan reservados y se descuentan al entregarlos (`estadosComprobante.ts`). |
+| `pendiente` | Pendiente | neutral | Estado de un presupuesto (misma ayuda de stock que `confirmada` en el catálogo). |
 | `aceptado` | Aceptado | contorno | |
 | `cobrado` | Cobrado | éxito | Estado de cobro (MSF-195). |
 | `en_proceso` | En proceso | info | |
 | `deuda` | Deuda | error | Estado de cobro (MSF-195). |
-| `armando` | Armando | primario | |
-| `incompleto` | Incompleto | aviso | |
+| `armando` | Armando | primario | Ayuda: el stock ya se descontó al confirmar la factura. |
+| `incompleto` | Incompleto | aviso | Ayuda: los faltantes se registran con «Registrar faltantes» y son los de Ventas · Faltantes. |
 | `anulada` | Anulada | contorno | El documento dejó de valer. |
 
 `ESTADOS_DE_LA_TARJETA` es el orden del prototipo (sin `borrador`, `pendiente` ni `anulada`).
 `motivoDeshabilitado()` calcula por qué un chip está deshabilitado: el estado actual, `borrador`, `anulada`,
 los estados de cobro («Se actualiza solo con el cobro del comprobante.») o «Tu rol no puede pasar de X a Y».
-«Entregado» (MSF-135) no existe en el catálogo.
+«Entregado» (MSF-135) no existe en el catálogo. `definicionEstado()` (`estadosComprobante.ts:53`) resuelve con `Object.hasOwn`: un estado desconocido (p. ej. `constructor`) cae a su etiqueta cruda con tono neutral, sin heredar propiedades del prototipo.
 
 ## Modelo de datos
 
@@ -126,7 +133,7 @@ la empresa del comprobante** (`private.nivel_ventas_en_empresa`).
 
 | RPC | Qué hace | Seguridad |
 |---|---|---|
-| `cambiar_estado_comprobante(p_id uuid, p_estado text, p_actualizado_en timestamptz)` | Cambia el estado de una factura si la transición existe para el **rol del actor en la empresa del comprobante**. Idempotente (mismo estado = devuelve el actual, sin evento). Rechaza `borrador`/`anulada` (`55000`), presupuestos y estados inválidos (`22023`) y `cobrado`/`deuda` (`42501`). Bloqueo optimista por `updated_at` (`40001`) y fila `for update`. Registra `comprobante.estado_cambiado`. | `security definer` |
+| `cambiar_estado_comprobante(p_id uuid, p_estado text, p_actualizado_en timestamptz)` | Cambia el estado de una factura si la transición existe para el **rol del actor en la empresa del comprobante**. Idempotente (mismo estado = devuelve el actual, sin evento). Rechaza `borrador`/`anulada` (error de negocio, ver [errores de negocio](../errores-negocio-postgrest.md)), presupuestos y estados inválidos (`22023`) y `cobrado`/`deuda` (`42501`). Bloqueo optimista por `updated_at` (ver [errores de negocio](../errores-negocio-postgrest.md)) y fila `for update`. Registra `comprobante.estado_cambiado`. | `security definer` |
 | `transiciones_permitidas_comprobante(p_id uuid)` | `text[]` con los estados a los que el rol de la sesión puede pasar hoy. **Informativa**: la autoridad es `cambiar_estado_comprobante`. | `security definer` |
 | `historial_comprobante(p_id uuid)` | `table (cuando timestamptz, accion text, quien text, empresa_id uuid, empresa text)`: los eventos del comprobante, más recientes primero. | `security definer` |
 | `private.marcar_estado_cobro_comprobante(p_id uuid, p_estado text)` | Pasa a `cobrado`/`deuda` con actor `sistema`. **Sin `grant` a `authenticated`**: es el punto de entrada de MSF-195 (F-VTA-12), que ya lo dispara con `private.registrar_cobro_interno`. | `security definer`, sin grant |
@@ -149,7 +156,7 @@ palabra, no prefijo). En `comprobante.estado_cambiado` se quita el sufijo « in 
 | `operadores_de_comprobantes(p_empresa_id uuid)` | `(id, nombre)` con las opciones del filtro Operador, acotadas por tienda. | `security invoker` |
 | `exportar_comprobantes(p_tipo text, p_busqueda, p_estado, p_pago_id, p_envio_id, p_operador_id, p_empresa_id)` | Todas las filas del filtro (no la página), hasta **10.000**; `p_tipo` ∈ `comprobantes` | `presupuestos`. Exige la acción `exportar` de Ventas. | `security invoker` |
 | `solicitar_exportacion_comprobantes(p_tipo text, p_filtros jsonb)` | Registra la exportación **diferida** (más de 10.000 filas) en el ciclo de ejecuciones y devuelve el id de la ejecución. Idempotente con los mismos filtros; bloquea otra simultánea del mismo usuario (`YA_EN_CURSO`). | `security definer` |
-| `archivo_exportacion_comprobantes(p_ejecucion_id uuid)` | `(estado text, archivo text)`: el estado de la ejecución y la ruta del CSV **solo si** terminó `exitosa`. Solo el solicitante, con `exportar` (`42501`/`P0002` si no). | `security definer` |
+| `archivo_exportacion_comprobantes(p_ejecucion_id uuid)` | `(estado text, archivo text)`: el estado de la ejecución y la ruta del CSV **solo si** terminó `exitosa`. Solo el solicitante, con `exportar` (`42501`/`PT404` si no). | `security definer` |
 | `private.comprobantes_consulta(...)` / `private.comprobantes_consulta_sesion(...)` | Consulta **única** compartida por el listado, la exportación y el worker, para que lo que se ve y lo que se exporta nunca difieran. La sesión deriva organización y empresas del JWT; `private.comprobantes_consulta` no tiene grant a `authenticated`. | `security definer` |
 
 Reglas del listado:
@@ -175,8 +182,8 @@ Reglas del listado:
 | `private.devolver_stock_nota_credito(p_nota_id uuid)` | Entrada al depósito de origen (solo «Devolución de productos»). Sin grant. | `security definer` |
 | `private.signo_comprobante(p_tipo text)` / `private.comprobante_cuenta_como_facturado(p_tipo text, p_estado text)` | **BREAKING interno**: la nota emitida cuenta como facturado **con signo negativo** en las sumas (la segunda ahora devuelve verdadero para `nota_credito`). | `immutable`, sin grant |
 
-Errores: `42501` permiso · `22023` dato inválido (`hint` = campo) · `P0002` inexistente o ajeno ·
-`55000` estado no válido · `40001` conflicto de edición · `P0001` con `hint = 'tope'` (excede lo acreditable) y
+Errores: `42501` permiso · `22023` dato inválido (`hint` = campo) ·
+estado no válido, «no existe» y conflicto de edición (el código de cada función está en [errores de negocio](../errores-negocio-postgrest.md), fuente única) · `P0001` con `hint = 'tope'` (excede lo acreditable) y
 `P0001` con `hint = 'stock'` (falta stock). Los mensajes de las RPC están en castellano.
 
 ## Reglas de negocio
@@ -186,7 +193,18 @@ Errores: `42501` permiso · `22023` dato inválido (`hint` = campo) · `P0002` i
 - Solo una **`factura` confirmada** y no anulada, en cualquier estado operativo **salvo Cobrado**. Un
   borrador no se anula (no movió nada), y un presupuesto o una nota de crédito tampoco.
 - **Motivo obligatorio** (≤ 300 caracteres).
-- Con una **nota de crédito emitida** o **ya cobrada** se rechaza (`55000`): se corrige con nota de crédito.
+- Con una **nota de crédito emitida** o **ya cobrada** se rechaza (error de negocio, ver [errores de negocio](../errores-negocio-postgrest.md)): se corrige con nota de crédito.
+- Desde `20270507180000_anular_comprobante_rechaza_entregada_y_con_cobros.sql` se rechaza (error de negocio) también una factura **ya
+  entregada** (`estado_despacho = 'entregado'`: «La factura ya fue entregada: corregí con nota de crédito o RMA») y una con **cobros
+  registrados** (cobrado neto de reversiones mayor que 0, medido con `private.saldo_comprobante`: «La factura tiene cobros registrados:
+  revertí el cobro o corregila con una nota de crédito»). Una vez revertido el cobro (neto 0) la factura se puede anular. El orden de
+  las guardas es: anulada (idempotente) → motivo → borrador → cobrada → entregada → cobros → nota emitida → bloqueo optimista.
+- `detalle_anulacion_nota_credito.puede_anular` **no** incorpora las dos guardas nuevas (`20270201200129_lineas_sin_stock.sql` solo
+  mira estado operativo, no cobrada, sin notas y permiso): la pantalla puede ofrecer «Anular» y la base responder con ese mensaje.
+- El diálogo de anulación (`apps/web/src/lib/anularComprobante.ts`, `mensajeDeAnulacion`) solo muestra tal cual los mensajes de la RPC
+  cuyo prefijo está en `PREFIJOS_MENSAJE_DE_LA_RPC`; las dos guardas nuevas **no están en esa lista**, así que hoy la pantalla muestra el
+  genérico «No pudimos anular la factura. No se devolvió nada: probá de nuevo.» (el error de negocio no se pierde en la base, solo en el texto).
+  Es una brecha de la capa web, pendiente.
 - **Idempotente**: una factura ya anulada devuelve el comprobante sin tocar el stock ni duplicar el evento.
 - **Todo o nada**: la reversión corre en la misma transacción; si algo falla, no queda ningún movimiento
   parcial. Dos anulaciones simultáneas no revierten dos veces (fila `for update`).
@@ -202,7 +220,7 @@ Errores: `42501` permiso · `22023` dato inválido (`hint` = campo) · `P0002` i
 
 ### Nota de crédito (FR-043, FR-044, FR-047)
 
-- Solo sobre una **`factura` confirmada y no anulada** (borrador, anulada, presupuesto o nota: `55000`/`22023`).
+- Solo sobre una **`factura` confirmada y no anulada** (borrador, anulada, presupuesto o nota: se rechaza; códigos en [errores-negocio-postgrest.md](../errores-negocio-postgrest.md)).
 - **No excede lo acreditable**: por línea en «Devolución de productos» (cantidad facturada − devuelta en notas
   previas) y por importe en los otros dos (total sin IVA y con IVA de la factura − notas previas). Se admiten
   notas **parciales**; el error `P0001` dice cuánto queda por acreditar.
@@ -310,7 +328,7 @@ Alcance: migraciones `20261212*`, worker, flow de Kestra y bucket. Resultado: **
 |---|---|
 | RPC de `public` | Las 11 RPC nuevas llevan `revoke … from public, anon` y `grant execute … to authenticated` explícitos. |
 | `security definer` | Todas con `set search_path = ''`; los ayudantes de `private` no se otorgan a `authenticated`, salvo los usados como política o desde RPC `invoker`. |
-| Concurrencia de stock | Factura y existencias `for update` en anulación, nota y reversión; bloqueo optimista por `updated_at` (`40001`); `pg_advisory_xact_lock` por usuario en la exportación. |
+| Concurrencia de stock | Factura y existencias `for update` en anulación, nota y reversión; bloqueo optimista por `updated_at` (ver [errores de negocio](../errores-negocio-postgrest.md)); `pg_advisory_xact_lock` por usuario en la exportación. |
 | Bucket | `exportaciones-ventas` privado, solo `text/csv`, tope 100 MB; lectura limitada a `<org>/<usuario>/…` del propio usuario con `exportar`. |
 | Worker / secretos | La `SUPABASE_SERVICE_ROLE_KEY` solo existe en el servidor; nunca llega al navegador ni a Git. |
 | Pendiente menor | `private.comprobante_cuenta_como_facturado` y `private.matriz_acciones_iniciales` son puras (`immutable`) y no tienen `revoke` explícito. Sin impacto: no exponen datos ni están en un esquema expuesto. |

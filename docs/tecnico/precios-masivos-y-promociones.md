@@ -1,9 +1,46 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - apps/web/e2e/precios-masivos.e2e.ts
+  - apps/web/e2e/tienda-promocion.e2e.ts
+  - apps/web/src/App.tsx
+  - apps/web/src/ayuda/contenidos/catalogo.ts
+  - apps/web/src/components/navegacion/destinosPanel.ts
+  - apps/web/src/components/promociones/FormularioPromocion.tsx
+  - apps/web/src/hooks/useCapacidadesPrecios.ts
+  - apps/web/src/lib/capacidadesPrecios.ts
+  - apps/web/src/lib/migracionCsv.ts
+  - apps/web/src/lib/preciosMasivos.ts
+  - apps/web/src/lib/promociones.ts
+  - apps/web/src/pages/productos/list.tsx
+  - apps/web/src/pages/productos/precios-masivos.tsx
+  - apps/web/src/pages/productos/promociones.tsx
+  - apps/web/src/pages/tienda-publica/catalogo/PrecioTachado.tsx
+  - specs/20261104-103000-precios-masivos-y-promociones
+  - supabase/migrations/20270221100001_promociones_precio.sql
+  - supabase/migrations/20270221100002_promociones_precio_rpc.sql
+  - supabase/migrations/20270221100003_promociones_precio_vigente.sql
+  - supabase/migrations/20270221100004_tienda_precio_anterior.sql
+  - supabase/migrations/20270221100005_tienda_precio_anterior_home_busqueda.sql
+  - supabase/migrations/20270221100006_actualizaciones_precio.sql
+  - supabase/migrations/20270221100007_precios_masivos_previsualizar.sql
+  - supabase/migrations/20270221100008_precios_masivos_aplicar.sql
+  - supabase/migrations/20270221100009_exportacion_total_precios_masivos_y_promociones.sql
+  - supabase/migrations/20270223200000_promociones_precio_permisos_por_tienda.sql
+  - supabase/migrations/20270223200100_precios_masivos_previsualizar_costos.sql
+  - supabase/migrations/20270225100000_promociones_precio_permiso_antes_del_lock.sql
+  - supabase/migrations/20270228300000_banderas_plataforma.sql
+  - supabase/migrations/20270228300100_promociones_precio_bandera.sql
+  - supabase/migrations/20270228300200_precios_masivos_por_tienda_y_bandera.sql
+  - supabase/migrations/20270228300300_capacidades_precios.sql
+  - supabase/migrations/20270228300400_tienda_publica_rendimiento_y_categorias.sql
+  - supabase/migrations/20270431000000_guarda_promocion_sobre_precio_normal.sql
+  - supabase/migrations/20270433000000_promocion_precio_no_menor_al_normal.sql
+  - supabase/migrations/20270507000200_precios_cliente_promociones.sql
+  - supabase/migrations/20270507120000_promocion_aviso_bajo_el_costo.sql
+  - supabase/migrations/20270507180200_aplicar_iva_al_centavo.sql
+  - supabase/tests/database/precios_masivos.test.sql
+  - supabase/tests/database/promociones_precio.test.sql
 ---
 
 # Precios masivos y promociones
@@ -55,7 +92,7 @@ Contrato completo: `specs/20261104-103000-precios-masivos-y-promociones/contract
 | RPC | Qué hace | Errores |
 |---|---|---|
 | `public.previsualizar_actualizacion_precios(p_modo text, p_parametros jsonb)` | **Solo lee.** Devuelve `{ afectados, sin_cambio, con_error, filas[] }`; cada fila trae `sku`, `nombre`, `moneda`, `lista_antes`/`lista_despues`, `costo_antes`/`costo_despues` (solo con `rentabilidad`), `actualizado` (el `updated_at` que se usa para el conflicto) y `error`. Es **la misma fórmula** que aplica la confirmación. | `55000` con la bandera `precios_masivos` apagada · `42501` sin `productos` = edición **en todas las tiendas activas**, o si el cambio toca costos sin `rentabilidad` = edición · `22023` datos inválidos · `54000` más de 5.000 productos |
-| `public.aplicar_actualizacion_precios(p_modo text, p_parametros jsonb, p_clave uuid)` | **Aplica**: revalida todo en el servidor (no confía en la vista previa), escribe en **una sola transacción, todo o nada**, registra el lote en `actualizaciones_precio` y devuelve `{ lote_id, aplicados, repetido }`. `p_parametros.versiones` = `{ producto_id: updated_at }` de la vista previa. | `55000` bandera apagada (también en un reintento con la misma clave) · `42501` sin permiso en todas las tiendas (o sin `rentabilidad` = edición si el pedido toca costos) · `40001` conflicto · `22023` filas con error (van en `DETAIL`) o sin cambios · `54000` tope |
+| `public.aplicar_actualizacion_precios(p_modo text, p_parametros jsonb, p_clave uuid)` | **Aplica**: revalida todo en el servidor (no confía en la vista previa), escribe en **una sola transacción, todo o nada**, registra el lote en `actualizaciones_precio` y devuelve `{ lote_id, aplicados, repetido }`. `p_parametros.versiones` = `{ producto_id: updated_at }` de la vista previa. | `55000` bandera apagada (también en un reintento con la misma clave) · `42501` sin permiso en todas las tiendas (o sin `rentabilidad` = edición si el pedido toca costos) · «conflicto de edición» · `22023` filas con error (van en `DETAIL`) o sin cambios · `54000` tope |
 
 Parámetros:
 
@@ -66,9 +103,12 @@ Parámetros:
 
 | RPC | Qué hace | Errores |
 |---|---|---|
-| `public.guardar_promocion_precio(p_id, p_empresa, p_producto, p_precio, p_desde, p_hasta, p_actualizado)` | Crea (`p_id` nulo) o edita. Exige `productos` = edición **en la tienda de la promoción**; con la bandera `promociones_precio` apagada responde `55000`; valida que empresa y producto sean de la organización; bloqueo optimista por `updated_at`; idempotente; **no edita** una promoción vencida ni anulada; no cambia empresa ni producto. Registra `promocion_precio.programada` / `.actualizada`. | `42501` · `P0002` · `22023` · `23P01` (solape) · `40001` · `22003` |
-| `public.anular_promocion_precio(p_id, p_actualizado)` | Anula (programada o vigente), también con la bandera apagada (apagar no impide limpiar). Exige `productos` = edición en la tienda de la promoción. Idempotente; una vencida no se anula. Registra `promocion_precio.anulada`. | `42501` · `P0002` · `22023` · `40001` |
+| `public.guardar_promocion_precio(p_id, p_empresa, p_producto, p_precio, p_desde, p_hasta, p_actualizado)` | Crea (`p_id` nulo) o edita. Exige `productos` = edición **en la tienda de la promoción**; con la bandera `promociones_precio` apagada responde `55000`; valida que empresa y producto sean de la organización; bloqueo optimista por `updated_at`; idempotente; **no edita** una promoción vencida ni anulada; no cambia empresa ni producto. Registra `promocion_precio.programada` / `.actualizada`. | `42501` · `22023` · `23P01` (solape) · `22003` · «no existe» y conflicto de edición (ver [errores de negocio](../errores-negocio-postgrest.md)) |
+| `public.anular_promocion_precio(p_id, p_actualizado)` | Anula (programada o vigente), también con la bandera apagada (apagar no impide limpiar). Exige `productos` = edición en la tienda de la promoción. Idempotente; una vencida no se anula. Registra `promocion_precio.anulada`. | `42501` · `22023` · «no existe» y conflicto de edición (ver [errores de negocio](../errores-negocio-postgrest.md)) |
 | `public.promociones_precio_estado` (vista, `security_invoker`) | Cada promoción con `estado` derivado (`programada`, `vigente`, `vencida`, `anulada`), `precio_normal` y `precio_vigente` de la empresa. | — |
+
+
+Avisos del resultado de `guardar_promocion_precio` (se guarda igual, no bloquea): `aviso_codigo = 'promocion_no_menor_al_normal'` (migración `20270433000000`, MSF-936: el precio promocional no es menor al normal de la tienda, y esa promoción no se aplica mientras no baje) y `aviso_costo_codigo = 'promocion_bajo_el_costo'` (migración `20270507120000`, MSF-958: el precio queda bajo el costo; solo se informa a quien tiene la sección `rentabilidad`). El cliente web los traduce en `guardarPromocion` (`apps/web/src/lib/promociones.ts`: `CODIGO_AVISO_NO_MENOR`, `CODIGO_AVISO_BAJO_COSTO`) y `promociones.tsx` los muestra como aviso `warning` junto al éxito. La guarda de confirmación que rechaza una promoción que dejó de ser estrictamente menor al normal es de `20270431000000` (ver [Ventas · comprobantes](../ventas-comprobantes.md)).
 
 ## Banderas de plataforma y permiso por tienda
 
@@ -96,7 +136,7 @@ Antes se pedía `productos` = edición **global** (el nivel más alto entre las 
 ## Reglas de cálculo
 
 1. **No se guarda ningún precio en pesos.** El precio de lista y el costo son los únicos importes que se escriben; el neto por empresa y el final se calculan al leer (modelo de MSF-114). Por eso, al cambiar lista y costo, **todas las empresas pasan al valor nuevo en la misma transacción**, sin tabla derivada que quede desactualizada.
-2. **La promoción se superpone al neto por empresa**, después de la regla de la empresa y antes del IVA: `precio_neto_empresa` → (si rige una promoción) precio promocional → alícuota → interruptor «Precios que ve el cliente» de la empresa. El precio promocional es un valor **fijo** en pesos sin IVA: no se mueve con el dólar ni con una actualización masiva posterior.
+2. **La promoción se superpone al neto por empresa**, después de la regla de la empresa y antes del IVA: `precio_neto_empresa` → (si rige una promoción) precio promocional → alícuota → interruptor «Precios que ve el cliente» de la empresa. El precio promocional es un valor **fijo** en pesos sin IVA: no se mueve con el dólar ni con una actualización masiva posterior. El IVA lo agrega `private.aplicar_iva` (ver `20270221100003_promociones_precio_vigente.sql`), que redondea al centavo desde `20270507180200_aplicar_iva_al_centavo.sql`.
 3. **El precio normal** (el que ve el cliente sin promoción) sale de `private.precio_final_publico` —el mismo que ya mostraba la tienda—, así que **sin promoción el resultado es idéntico al actual** y `precio_anterior` es lo que el cliente veía antes. Si el precio normal no es calculable (producto no asignado a la empresa, USD sin cotización), el resultado es `null`: no se inventa un precio.
 4. **Los estados no se guardan**: `programada`, `vigente` y `vencida` se derivan de `desde`/`hasta` y la hora actual al consultar (Decisión 1 de la spec). Solo `anulada_at` es un dato. No hay Kestra ni worker: **no hay ventana en la que un precio quede vencido por una tarea caída**.
 5. El porcentaje se aplica sobre el **precio de lista ya guardado** (en la moneda del producto) y se redondea a 2 decimales; el porcentaje tiene que ser mayor a −100 %. En modo planilla, el importe viene cargado y se acepta tal cual (con el redondeo de la base).
@@ -208,15 +248,15 @@ Los precios ya aplicados **no se deshacen solos**: se corrigen con otra actualiz
 
 ## Fuera de alcance y pendientes
 
-- **Carrito, comprobantes, POS y Mercado Libre no cobran el precio promocional** (Decisión 6 de la spec): solo se muestra en la tienda. Nicolás aprobó el 2026-11-12 que el carrito, los comprobantes y el POS lo cobren, pero **no hay migración ni código de eso en `dokploy`** (los cálculos de `private.precio_vigente_empresa` solo los usan las funciones públicas de la tienda): hasta que llegue, el riesgo de cobrar distinto de lo mostrado sigue vigente.
-- **El precio por escala y los precios de cliente por dominio no se adoptan** (Decisión 7): siguen usando el precio sin promoción. Seguimiento **MSF-816**.
+- **Decisión 6 implementada (MSF-816, 2026-11-14):** el mostrador (POS) y los comprobantes **cobran el precio promocional** de la tienda del comprobante (`private.precio_linea_venta`, gana el más bajo sin acumular; el precio manual manda), con la bandera `promociones_precio`. Mercado Libre, el carrito y el checkout (no existen) siguen fuera. Detalle, comportamiento conocido y seguimientos S1…S7 (MSF-932…MSF-938): `docs/ventas-comprobantes.md`.
+- **El precio por escala y los precios de cliente por dominio**: la Decisión 7 los dejó sin promoción; el seguimiento **S1 = MSF-932** (hecho, migración `20270507000200`) alineó `publico.precios_cliente_por_dominio`: la promoción reemplaza al precio de la escala solo si es menor (gana el más bajo, sin acumular) y la escala suma `precio_anterior` (MSF-816 es la épica del POS).
 - **Las escalas de precio (F-PRE-15) no se actualizan** con la masiva: subir el precio de lista puede dejar el precio de una escala (x5, x10, x50) por debajo del precio de lista nuevo (Decisión 5). Actualizarlas es otra historia.
 - **Los precios propios por empresa (F-PRE-08, MSF-352) quedan excluidos** de la actualización masiva cuando existen (Decisión 2); la promoción sí se superpone al neto que ya incluye el precio propio.
 - **Las promociones de Mercado Libre** se gestionan en Mercado Libre; el sistema solo las detecta (F-MLS-07, Etapa 2). Nada de eso está aquí.
 - **El plan de F-PRE-10 no usa el Centro de importaciones** (F-IMP-01, Etapa 2): reutiliza `lib/migracionCsv.ts` en el navegador (Decisión 3). Si F-IMP-01 llega después, puede reemplazar solo la carga del archivo; la RPC no cambia.
 - **E2E sin ejecutar**: `precios-masivos.e2e.ts` y `tienda-promocion.e2e.ts` quedaron escritos pero no corridos en la máquina de la épica (sin Supabase local). Los valida el CI.
 - **TODO (dueño: Documentador, tras el merge de la épica):** generar las capturas del manual con `pnpm docs:capturas` para la pantalla **Actualizar precios** (los dos modos, la vista previa y el cuadro de confirmación), para la pantalla **Promociones** (lista, formulario y anulación) y para una ficha de la tienda con el precio anterior tachado. La herramienta de capturas del manual (`pnpm docs:capturas`, `apps/web/e2e/capturas/` y `pnpm demo:dataset`) **no existe en este repo**: lo más cercano es `pnpm --filter @platform/web pantallas:capturar`, que renderiza el prototipo y, con `PANTALLAS_APP_URL` y un `storageState` de Playwright, también las rutas de la app. Hasta entonces las páginas de producto describen el comportamiento **sin imágenes nuevas**: no se inventó ninguna.
-- **Pendiente de implementación:** que el carrito, los comprobantes y la venta de mostrador cobren el precio promocional (aprobado el 2026-11-12, Decisión 6; sin código todavía en `dokploy`).
+- **Implementado:** el cobro del precio promocional en el mostrador y los comprobantes (MSF-816, Decisión 6). El carrito y el checkout no existen todavía.
 - **Límite de filas de PostgREST:** `supabase/config.toml` fija `max_rows = 1000` y recorta cada respuesta sin avisar. Por eso la pantalla **Promociones** lee la lista por tandas de 500 con `.range()` y busca el producto del diálogo en el servidor (nombre o SKU) en vez de bajar todos los activos.
 
 ## Decisiones de la spec
@@ -228,8 +268,10 @@ Los precios ya aplicados **no se deshacen solos**: se corrigen con otra actualiz
 | 3 | **Planilla: lector CSV existente, no el Centro de importaciones** (F-IMP-01 está en Etapa 2). |
 | 4 | **Alcance del porcentaje:** «todos los activos» o «una categoría» (con sus subcategorías). Otros filtros (proveedor, marca) quedan fuera. |
 | 5 | **Escalas de precio:** la masiva no las cambia. |
-| 6 | **Ventas y pedidos:** el precio promocional se muestra en la tienda; que el carrito, los comprobantes y el POS cobren el promocional fue aprobado el 2026-11-12 pero aún no está implementado. |
-| 7 | **Superficies de la tienda:** catálogo, ficha, inicio/destacados y búsqueda muestran el mismo precio vigente y `precio_anterior`. Quedan fuera el precio por escala y los precios de cliente por dominio (seguimiento MSF-816). |
+| 6 | **Ventas y pedidos:** el precio promocional se muestra en la tienda y, desde MSF-816, lo cobran el mostrador y los comprobantes (implementada el 2026-11-14); el carrito y el checkout no existen. |
+| 7 | **Superficies de la tienda:** catálogo, ficha, inicio/destacados y búsqueda muestran el mismo precio vigente y `precio_anterior`. Los precios de cliente por dominio (escalas del cliente con sesión) se alinearon con S1 = MSF-932 (migración `20270507000200`). |
 | 9 | **Permiso por tienda (aprobada 2026-11-12):** las promociones se leen y escriben por tienda; los precios masivos exigen edición en todas las tiendas activas (decisión 14). |
 | 10 | **Banderas de apagado (aprobada 2026-11-12, decisión 15):** `promociones_precio` y `precios_masivos`, apagadas por defecto y encendidas por SQL en cada entorno. |
 | 8 | **Editar y anular una promoción** no figuran literalmente en la épica; se asumen como parte de «programar» (sin ellas una carga equivocada no tiene salida). |
+
+> Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](ventas-cierre-caja.md).

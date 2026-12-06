@@ -1,12 +1,31 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - specs/20261029-120000-contactos-y-respuestas-rapidas
+  - apps/web/src/pages/contactos/list.tsx
+  - apps/web/src/pages/contactos/ficha.tsx
+  - apps/web/src/pages/contactos/AnonimizarContactoDialog.tsx
+  - apps/web/src/pages/contactos/VincularComprobanteDialog.tsx
+  - apps/web/src/pages/consultas/ContactoConsulta.tsx
+  - apps/web/src/pages/consultas/CrearContactoDialog.tsx
+  - apps/web/src/pages/consultas/RespuestasRapidasDialog.tsx
+  - apps/web/src/lib/consentimientoContacto.ts
+  - apps/web/src/lib/respuestasRapidas.ts
+  - apps/web/src/lib/textoInicialConsulta.ts
+  - supabase/migrations/20270201100000_contactos.sql
+  - supabase/migrations/20270201100100_contactos_vinculos.sql
+  - supabase/migrations/20270201100200_contactos_crear_actualizar.sql
+  - supabase/migrations/20270201100300_contactos_vincular.sql
+  - supabase/migrations/20270201100400_contactos_lectura.sql
+  - supabase/migrations/20270201100500_anonimizar_contacto.sql
+  - supabase/migrations/20270201200000_respuestas_rapidas.sql
+  - supabase/migrations/20270201200100_respuestas_rapidas_rpc.sql
+revisada: 2026-11-29
 ---
 
 # Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../contactos.md).
 
 **Épica:** MSF-144 — Consultas y ventas · Contactos y respuestas rápidas.
 **Historias:** F-CON-05 Libreta de contactos (MSF-260) y F-CON-06 Respuestas rápidas (MSF-274).
@@ -126,13 +145,13 @@ texto no reescribe contactos anteriores.
   consentimiento. Si recibe `p_consulta_id`, exige que la consulta sea de la misma empresa, no tenga
   contacto y la vincula en la misma transacción.
 - `actualizar_contacto` valida la misma regla de duplicados y usa `updated_at` como bloqueo optimista:
-  `40001` si otra persona cambió el contacto; no escribe si los datos son idénticos.
+  «conflicto de edición» si otra persona cambió el contacto (código en [Errores de negocio de las RPC](../errores-negocio-postgrest.md)); no escribe si los datos son idénticos.
 - `vincular_consulta_contacto` exige contacto y consulta activos, de la misma empresa y organización.
 - `vincular_comprobante_contacto` acepta `p_contacto_id = null` para desvincular; no toca importes,
   estados ni fechas del comprobante.
 - Ninguna RPC acepta un contacto anonimizado (`22023`).
 - Errores comunes: `42501` sin permiso o sin acceso, `22023` datos inválidos o contacto anonimizado,
-  `23505` duplicado, `40001` conflicto.
+  `23505` duplicado, «conflicto de edición» (código en [Errores de negocio de las RPC](../errores-negocio-postgrest.md)).
 
 ### Anonimización
 
@@ -329,7 +348,7 @@ Git: `git revert -m 1 e57118a0`.
 1. **Texto de consentimiento y plazo de conservación**: el texto definitivo y el plazo los define el
    cliente. Hoy el texto es una constante versionada marcada `v1-pendiente` y **no hay expiración
    automática**: solo anonimización manual. Dueño: producto/cliente.
-2. **Contacto y cliente**: son entidades separadas, sin FK entre `dominio.contactos` y `public.clientes`.
+2. **Contacto y cliente**: son entidades separadas, sin FK entre `dominio.contactos` y `dominio.clientes`.
    Si deben unificarse, se decide antes de que MSF-154 consuma contactos. Dueño: producto.
 3. **Vínculo de compras**: es manual desde la ficha porque el alta de ventas (MSF-159) no pide un
    contacto. Dueño: producto/Ventas.

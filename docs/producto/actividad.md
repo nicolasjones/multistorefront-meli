@@ -1,15 +1,19 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/actividad/list.tsx
+  - apps/web/src/lib/actividad.ts
 ---
 
 # Consultar la actividad: quién hizo qué y cuándo
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../actividad.md).
 
 ## Para qué sirve
 
 **Actividad** es el historial de lo que pasó en el sistema: altas y cambios de productos, clientes, ventas y cobros, movimientos de usuarios y permisos, cambios en las tiendas. Sirve para saber quién hizo algo, cuándo y en qué tienda, y para aclarar dudas sin tener que preguntarle a todo el equipo.
 
-Es solo de consulta: nadie, ni el Administrador, puede editar ni borrar lo registrado, y desde acá no se puede deshacer un cambio. Cada fila se puede abrir para ver el antes y el después de lo que cambió, y el historial con los filtros que elijas se puede descargar.
+Es solo de consulta: nadie, ni el Administrador, puede editar ni borrar lo registrado, y desde acá no se puede deshacer un cambio. Cada fila se puede abrir para ver el antes y el después de lo que cambió, y el historial con los filtros que elijas se puede descargar. El historial se conserva **24 meses** (plazo confirmado); lo más viejo se depura solo.
 
 ## Quién puede verla
 
@@ -66,10 +70,10 @@ Si ningún evento coincide, ves «No hay actividad con esos filtros». Probá co
 | Columna | Qué muestra |
 |---|---|
 | **Cuándo** | Fecha y hora, en horario de Buenos Aires. |
-| **Tipo** | Qué clase de evento fue. |
+| **Tipo** | Qué clase de evento fue, con un nombre legible («Categoría creada», «Cobro registrado», «Reparación creada»). |
 | **Tienda** | La tienda a la que pertenece. Dice **Compartido** si el evento no es de una tienda en particular (por ejemplo, un cambio en el catálogo o el stock compartido, que se ven siempre). |
-| **Detalle** | Una frase que cuenta qué pasó, como «Creó la reparación R-0029». |
-| **Quién** | La persona que lo hizo. Dice **Sistema** cuando lo hizo el propio sistema (por ejemplo, al cambiar un estado de forma automática). |
+| **Detalle** | Una frase que cuenta qué pasó, como «Creó la reparación R-0029». Cuando el evento tiene plata, el importe sale con su moneda: «Cobro de $ 40.000,00 por Transferencia en la factura 0001-00000001». |
+| **Quién** | La persona que lo hizo. Dice **Sistema** cuando lo hizo el propio sistema (por ejemplo, al cambiar un estado de forma automática o al vaciar por plazo la nota de los presupuestos de la tienda, evento «Notas de presupuestos de la tienda vaciadas por plazo») y **Tienda online** cuando un cliente pidió un presupuesto desde la tienda (el cliente figura en el detalle del evento: «Presupuesto 00000012 pedido desde la tienda Tienda A por el cliente Nº 910 · Ana»). |
 
 ## Ver el detalle de un cambio
 
@@ -107,11 +111,11 @@ El archivo se puede abrir con una planilla de cálculo.
 
 ## Qué tipos de eventos hay
 
-- **Usuarios y permisos:** usuario agregado, cambio de rol, usuario suspendido, reactivado o removido, empresas asignadas, invitaciones enviadas, reenviadas o canceladas, permisos modificados o restablecidos, cambio de empresa activa.
+- **Usuarios y permisos:** usuario agregado, cambio de rol, usuario suspendido, reactivado o removido, empresas asignadas, invitaciones enviadas, reenviadas o canceladas, permisos modificados o restablecidos, cambio de empresa activa. El cambio de empresa activa **queda registrado**, pero no aparece en la lista: no es un cambio de negocio y llenaba el historial. Si lo necesitás, elegí **Tipo → Cambio de empresa activa**.
 - **Empresas:** empresa actualizada, pausada o reactivada.
-- **Clientes:** cliente creado, editado, archivado o restaurado.
+- **Clientes:** cliente creado, editado, archivado o restaurado, y marca masiva de la aceptación de correo (hoy solo por la API: la pantalla todavía no tiene el botón).
 - **Productos, proveedores y stock:** altas, cambios, activaciones e ingresos o anulaciones de mercadería.
-- **Ventas y cobros:** comprobantes, presupuestos copiados, cobros registrados y cambios de estado.
+- **Ventas y cobros:** comprobantes, presupuestos copiados, cobros registrados, cobros revertidos, cambios de estado, y cierres y reaperturas de caja (con el motivo de la reapertura).
 - **Service técnico:** reparaciones creadas o editadas, y repuestos o mano de obra agregados o quitados.
 - **Soporte:** ingreso, salida y vencimiento del acceso del equipo de soporte a tu organización, con el motivo y hasta cuándo valía. Estos eventos los ve solo el Administrador.
 
@@ -121,9 +125,13 @@ El detalle de los eventos nunca incluye costos ni importes de los productos ni d
 
 **¿Por qué no veo un cambio que hice hace meses?** Elegí **Todo el historial** en **Período**. El registro empieza cuando se activó el sistema.
 
+**¿Por qué no veo los cambios de empresa activa?** No son un cambio de negocio: quedan registrados, pero no ocupan la lista. Elegí **Tipo → Cambio de empresa activa** para verlos.
+
 **¿Los datos del panel anterior aparecen acá?** No. Esos datos se consultan en **Ventas → Historial**.
 
 **¿Cambia con la empresa activa?** Sí: con una tienda elegida arriba ves los eventos de esa tienda y los compartidos; con **Todas mis empresas** ves todo. Ver [Tu organización y tus empresas](organizacion-y-empresas.md).
+
+**¿Qué es «Datos de un titular suprimidos a su pedido»?** Es el registro de que el equipo técnico suprimió los datos personales de una persona que lo pidió (consultas, productos de sus pedidos y notas de sus presupuestos de la tienda). Solo trae cantidades, nunca sus datos.
 
 **¿Puedo deshacer un cambio desde el detalle?** No. El detalle solo muestra el antes y el después; no hay forma de revertir un cambio desde Actividad.
 

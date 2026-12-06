@@ -1,10 +1,39 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
-  - design/pantallas
+  - apps/web/e2e/service-recorrido.e2e.ts
+  - apps/web/src/App.tsx
+  - apps/web/src/components/service/AgregarItemDialog.tsx
+  - apps/web/src/components/service/AgregarManoObraDialog.tsx
+  - apps/web/src/components/service/AgregarRepuestoDialog.tsx
+  - apps/web/src/components/service/DocumentoA4.tsx
+  - apps/web/src/components/service/EtiquetaReparacion.tsx
+  - apps/web/src/components/service/FiltrosReparaciones.tsx
+  - apps/web/src/components/service/ItemsReparacion.tsx
+  - apps/web/src/components/service/RequiereServiceTecnico.tsx
+  - apps/web/src/lib/documentosReparacion.ts
+  - apps/web/src/lib/etiquetaReparacion.ts
+  - apps/web/src/lib/qr/qr.ts
+  - apps/web/src/lib/qr/svg.ts
+  - apps/web/src/lib/reparacionItems.ts
+  - apps/web/src/lib/reparacionesListado.ts
+  - apps/web/src/pages/service-tecnico/etiqueta.tsx
+  - apps/web/src/pages/service-tecnico/orden-ingreso.tsx
+  - apps/web/src/pages/service-tecnico/remito-entrega.tsx
+  - apps/web/src/pages/service-tecnico/reparaciones.tsx
+  - design/pantallas/AdminHeader.dc.html
+  - specs/20261022-100000-service-listado-items-e-impresion
+  - supabase/migrations/20261022100100_reparacion_items.sql
+  - supabase/migrations/20261022100200_reparaciones_totales.sql
+  - supabase/migrations/20261022100300_reparacion_item_agregar.sql
+  - supabase/migrations/20261022100400_reparacion_item_quitar.sql
+  - supabase/migrations/20261022100500_reparaciones_leer_items.sql
+  - supabase/migrations/20261022100600_reparacion_items_actividad.sql
+  - supabase/migrations/20261022110100_reparaciones_listado_indices.sql
+  - supabase/migrations/20261022110200_reparaciones_listar.sql
+  - supabase/tests/database/service_items.test.sql
+  - supabase/tests/database/service_listado.test.sql
+  - supabase/tests/database/service_listado_volumen.test.sql
 ---
 
 # Service técnico: listado, ítems e impresión (MSF-199)
@@ -122,8 +151,8 @@ MSF-182. Tienen `grant select` por columna a `authenticated` y **sin** grant de 
 
 Todas las RPC de la épica son `security definer` con `search_path = ''`, `revoke execute … from public, anon`
 y `grant execute … to authenticated`. La organización y el actor salen de la sesión, nunca del llamador.
-Errores: `22023` con el campo afectado en `hint`, `42501` sin permiso, `P0002` inexistente o tienda no
-accesible, `55000` reparación anulada/entregada o cerrada.
+Errores: `22023` con el campo afectado en `hint`, `42501` sin permiso, «no existe» (inexistente o tienda no
+accesible), «estado» (reparación anulada, entregada o cerrada); códigos en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md).
 
 | RPC | Qué hace |
 |---|---|
@@ -147,7 +176,7 @@ empresa_id, empresa, cliente, equipo, modelo, numero_serie, estado, estado_tono,
 entrega_prevista, total_cliente`.
 
 **Desvío de la spec**: el requisito pedía `security invoker`, pero la función es `security definer`, igual que
-`obtener_reparacion`. El cliente vive en `public.clientes`, cuya RLS exige la sección *Clientes*; un rol de
+`obtener_reparacion`. El cliente vive en `dominio.clientes`, cuya RLS exige la sección *Clientes*; un rol de
 Service sin esa sección vería el listado vacío. La función aplica a mano el mismo límite de la RLS de
 `reparaciones`: organización del llamador, al menos `lectura` en `service_tecnico` y tiendas de
 `private.empresas_accesibles()`.
@@ -194,7 +223,7 @@ dejara de alcanzar, se evalúa un índice trigram en una migración aditiva.
 - `AgregarManoObraDialog.tsx`, `AgregarRepuestoDialog.tsx` y el cuerpo común `AgregarItemDialog.tsx`: campos
   del prototipo, «Subtotal:» en vivo, validación antes de enviar y errores de la base en el campo.
 - `apps/web/src/lib/reparacionItems.ts`: validación, subtotal en vivo, llamadas a las RPC y mapeo de errores
-  `22023`/`42501`/`55000`/`P0002` a mensajes claros.
+  `22023`/`42501` y los rechazos «estado» y «no existe» a mensajes claros.
 
 ### Empresa activa
 
@@ -212,10 +241,15 @@ La tienda del listado es la **empresa activa** de la barra superior, no un filtr
 |---|---|---|
 | Orden de ingreso | `/service-tecnico/reparaciones/:id/orden` | Toda reparación. |
 | Remito de entrega | `/service-tecnico/reparaciones/:id/remito` | Solo reparaciones **entregadas** y no anuladas; si no, «Remito no disponible». |
+| Etiqueta con código QR | `/service-tecnico/reparaciones/:id/etiqueta` | Toda reparación no anulada (con anulada, la pantalla avisa que no se imprime etiqueta). |
 
 - `apps/web/src/pages/service-tecnico/orden-ingreso.tsx` y `remito-entrega.tsx` cargan de forma diferida y
   están dentro de `RequiereServiceTecnico`: exigen `lectura` en `service_tecnico`; sin permiso muestran «Acceso
-  restringido».
+  restringido». Si la persona tiene permiso pero la funcionalidad no está habilitada para la organización, la guarda
+  muestra «Servicio técnico no está habilitado para tu organización» sin hablar del rol (`FuncionalidadNoHabilitada`
+  en `components/service/RequiereServiceTecnico.tsx`): a un superadmin le indica Plataforma · Funcionalidades; a quien
+  puede escribir, que la activa el soporte de la plataforma; al resto, que se lo pida a un administrador.
+- **Etiqueta con QR** (`pages/service-tecnico/etiqueta.tsx`, `components/service/EtiquetaReparacion.tsx`, `lib/etiquetaReparacion.ts`, `lib/qr/`): solo lee con `obtener_reparacion`, sin rutas ni RPC nuevas. El QR apunta a `<origen del panel>/service-tecnico/reparaciones/<id>`: la URL se arma con una lista blanca de forma y nunca lleva datos del cliente, serie, falla ni el token público de seguimiento. Tamaños Chica 40 × 25 mm, Mediana 50 × 30 mm (por defecto), Grande 70 × 40 mm y Personalizada (ancho 25 a 100 mm, alto 15 a 100 mm); de 1 a 10 copias; la impresión es la del navegador con `@page` del tamaño de la etiqueta y sin márgenes; el tamaño elegido se recuerda en el navegador (`msf.service.etiqueta`). En `localhost` o loopback la pantalla advierte que es un entorno de prueba, porque otros equipos no alcanzarían ese QR.
 - `apps/web/src/lib/documentosReparacion.ts` arma ambos documentos con lo que devuelve `obtener_reparacion`,
   los datos de la tienda (`dominio.empresas`: nombre, dirección, WhatsApp y correo; lo no cargado se omite) y
   el nombre del técnico. No lee `costo_mano_obra`, `costo_repuestos` ni `ganancia_estimada`.
@@ -224,7 +258,8 @@ La tienda del listado es la **empresa activa** de la barra superior, no un filtr
 - Rótulos fijos: «Documento no fiscal» e «Importes sin IVA».
 - **No hay PDF de servidor** ni mecanismo compartido con Ventas (MSF-213): es una vista propia de Service.
 - **CUIT y domicilio fiscal** no existen hoy en `dominio.empresas`: no se imprimen. El **texto de condiciones**
-  es una constante provisoria (`CONDICIONES_PENDIENTES`), pendiente de confirmar con el negocio.
+  es hoy `CONDICIONES_SERVICIO = null` (`apps/web/src/lib/documentosReparacion.ts`, MSF-614): el negocio no lo definió y,
+  mientras sea `null`, la orden no imprime la línea (nunca se muestra un texto provisional al cliente).
 
 ## Actividad
 
@@ -270,3 +305,5 @@ posterior, no en el mismo PR, y se exportan los datos antes.
 Orden inverso: listado → índices → actividad → lectura → quitar → agregar → totales → tabla.
 
 > **Revisión de fuentes:** 2026-10-25 — se sincronizó el prototipo `design/pantallas/AdminHeader.dc.html`; esta página se revisó y su contenido no cambia.
+
+> Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).

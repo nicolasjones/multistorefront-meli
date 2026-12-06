@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { Link as RouterLink } from 'react-router'
 import { Box, Button, Stack, Typography } from '@mui/material'
 import { useEmpresas, type Empresa } from '../../hooks/useEmpresas'
+import { useResumenEmpresas, type ResumenEmpresa } from '../../hooks/useResumenEmpresas'
+import { usePuedeEditarEmpresas } from '../../hooks/usePuedeEditarEmpresas'
 import { usePuedeEscribir } from '../../hooks/usePuedeEscribir'
 import { EstadoCargaPagina, EstadoError, EstadoExito, EstadoVacio } from '../../components/estados/EstadosPagina'
 import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
@@ -10,6 +12,7 @@ import { ContenidoAdaptable, type ColumnaAdaptable } from '../../components/pagi
 import { BarraHerramientas } from '../../components/pagina/BarraHerramientas'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 import { DialogoNuevaEmpresa } from '../../components/empresas/DialogoNuevaEmpresa'
+import { AccesoRestringido } from '../acceso-restringido/AccesoRestringido'
 import { EtiquetaEstado } from '../../components/base/EtiquetaEstado'
 import { tokens } from '../../tema/tokens'
 
@@ -20,10 +23,23 @@ const SIN_CONFIGURAR = 'Sin configurar'
 const iniciales = (nombre: string) =>
   nombre.split(/\s+/).filter(Boolean).slice(0, 2).map((parte) => parte.charAt(0).toUpperCase()).join('')
 
-// Tienda web, Mercado Libre, precio y productos visibles los alimentan otras
-// épicas; hasta entonces el listado dice «Sin configurar». La moneda es
-// constante del producto (ARS), no una columna.
-const columnas: ColumnaAdaptable<Empresa>[] = [
+const NO_DISPONIBLE = 'No disponible'
+const CARGANDO = '…'
+
+type FilaEmpresa = Empresa & { resumen?: ResumenEmpresa }
+
+const textoPrecio = (resumen?: ResumenEmpresa) => {
+  if (!resumen) return CARGANDO
+  if (!resumen.regla) return NO_DISPONIBLE
+  const { base, ajustePct } = resumen.regla
+  if (base === 'central' || ajustePct === 0) return 'Igual al central'
+  return `Central ${ajustePct > 0 ? '+' : '−'}${Math.abs(ajustePct)} %`
+}
+
+// Tienda web, precio y productos visibles salen de los datos reales de cada empresa. Mercado Libre todavía no tiene
+// integración que consultar (llega con sus épicas): ahí «Sin configurar» es el estado real. La moneda es constante
+// del producto (ARS), no una columna.
+const columnas: ColumnaAdaptable<FilaEmpresa>[] = [
   {
     clave: 'nombre',
     encabezado: 'Empresa',
@@ -54,22 +70,36 @@ const columnas: ColumnaAdaptable<Empresa>[] = [
       </Stack>
     ),
   },
-  { clave: 'tienda-web', encabezado: 'Tienda web', render: () => SIN_CONFIGURAR },
+  {
+    clave: 'tienda-web',
+    encabezado: 'Tienda web',
+    render: ({ resumen }) => (!resumen ? CARGANDO : resumen.dominioTienda === undefined ? NO_DISPONIBLE : resumen.dominioTienda ?? SIN_CONFIGURAR),
+  },
   { clave: 'mercado-libre', encabezado: 'Mercado Libre', render: () => SIN_CONFIGURAR },
-  { clave: 'precio', encabezado: 'Precio', render: () => SIN_CONFIGURAR },
+  { clave: 'precio', encabezado: 'Precio', render: ({ resumen }) => textoPrecio(resumen) },
   { clave: 'moneda', encabezado: 'Moneda', render: () => 'ARS' },
-  { clave: 'productos-visibles', encabezado: 'Productos visibles', render: () => SIN_CONFIGURAR },
+  {
+    clave: 'productos-visibles',
+    encabezado: 'Productos visibles',
+    render: ({ resumen }) => (!resumen ? CARGANDO : resumen.productosVisibles === null ? NO_DISPONIBLE : String(resumen.productosVisibles)),
+  },
 ]
 
-// Solo administrador (FR-004): el destino del sider ya se oculta al miembro;
+// Solo con la sección Empresas en edición (FR-004): el destino del sider ya se oculta al miembro;
 // acá, para quien llega por URL directa, no se consulta nada y se muestra
 // acceso restringido. Es una restricción de UI: `empresas_select` deja leer a
 // todo miembro de la organización por diseño (el selector de empresa lo
 // necesitará); RLS garantiza el aislamiento por organización y la escritura
-// solo de administradores. «Editar» lleva a General (F-EMP-02).
+// de quien tiene la sección Empresas en edición. «Editar» lleva a General (F-EMP-02).
 export function EmpresaList() {
-  const { puedeEscribir, isLoading: verificandoPermiso } = usePuedeEscribir()
-  const { empresas, isLoading, isError, refetch } = useEmpresas({ habilitado: puedeEscribir === true })
+  // La pantalla se gatea por la sección Empresas en edición (el criterio de la RLS de `dominio.empresas`); el alta, en cambio,
+  // es de quien `puede_escribir` (la RPC `crear_empresa` lo exige), así que el botón sigue ese permiso.
+  const { puedeEditar, isLoading: verificandoPermiso } = usePuedeEditarEmpresas()
+  const { puedeEscribir } = usePuedeEscribir()
+  const { empresas, isLoading, isError, refetch } = useEmpresas({ habilitado: puedeEditar === true })
+
+  const resumenes = useResumenEmpresas(empresas.map((empresa) => empresa.id))
+  const filas: FilaEmpresa[] = empresas.map((empresa) => ({ ...empresa, resumen: resumenes[empresa.id] }))
 
   const [dialogoAbierto, setDialogoAbierto] = useState(false)
   const [creada, setCreada] = useState(false)
@@ -80,9 +110,9 @@ export function EmpresaList() {
     void refetch()
   }
 
-  // El alta (F-EMP-03) solo se ofrece a quien puede escribir; esta pantalla ya
-  // es solo de administradores, y la RPC rechaza igual a cualquier otro.
-  const botonNueva = puedeEscribir === true ? (
+  // El alta (F-EMP-03) solo se ofrece a quien además `puede_escribir` (administrador activo): la RPC `crear_empresa` exige
+  // ese permiso y no el nivel de la sección, así que un rol con Empresas en edición ve la lista pero no este botón.
+  const botonNueva = puedeEditar === true && puedeEscribir === true ? (
     <Button variant="contained" disabled={isLoading || isError} onClick={() => { setCreada(false); setDialogoAbierto(true) }}>Nueva empresa</Button>
   ) : undefined
   const encabezado = <EncabezadoPagina
@@ -93,7 +123,7 @@ export function EmpresaList() {
   />
 
 
-  if (verificandoPermiso || puedeEscribir === null) {
+  if (verificandoPermiso || puedeEditar === null) {
     return (
       <Box>
         {encabezado}
@@ -102,22 +132,15 @@ export function EmpresaList() {
     )
   }
 
-  if (!puedeEscribir) {
-    return (
-      <Box>
-        {encabezado}
-        <ContenedorSeccion>
-          <EstadoError titulo="Acceso restringido" descripcion="Solo los administradores pueden ver las empresas de la organización." />
-        </ContenedorSeccion>
-      </Box>
-    )
+  if (!puedeEditar) {
+    return <AccesoRestringido rol="actual" seccion="Empresas" />
   }
 
   return (
     <Box>
       {encabezado}
       <ContenedorSeccion>
-        {creada ? <Box sx={{ mb: 2 }}><EstadoExito titulo="Empresa creada como borrador" /></Box> : null}
+        {creada ? <Box sx={{ mb: 2 }}><EstadoExito titulo="Empresa creada. Todavía está sin configurar." /></Box> : null}
         {isLoading ? (
           <EstadoCargaPagina />
         ) : isError ? (
@@ -131,14 +154,19 @@ export function EmpresaList() {
             ayuda="El catálogo es compartido: cada empresa tiene su precio, su tienda web y sus cuentas de Mercado Libre."
           />
           <ContenidoAdaptable
-            items={empresas}
+            items={filas}
             columnas={columnas}
             obtenerClave={(empresa) => empresa.id}
             etiquetaTabla="Empresas"
             acciones={(empresa) => (
-              <Button component={RouterLink} to={`/empresas/edit/${empresa.id}`} size="small" aria-label={`Editar ${empresa.nombre}`}>
-                Editar
-              </Button>
+              <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap">
+                <Button component={RouterLink} to={`/empresas/edit/${empresa.id}`} size="small" aria-label={`Editar ${empresa.nombre}`}>
+                  Editar
+                </Button>
+                <Button component={RouterLink} to={`/empresas/${empresa.id}/tienda/identidad`} size="small" aria-label={`Abrir la tienda de ${empresa.nombre}`}>
+                  Tienda
+                </Button>
+              </Stack>
             )}
           />
           <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} sx={{ mt: 2 }}>

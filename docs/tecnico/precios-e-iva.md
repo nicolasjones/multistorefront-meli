@@ -1,9 +1,46 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - apps/web/e2e/precios-iva.e2e.ts
+  - apps/web/src/App.tsx
+  - apps/web/src/components/categorias/FormularioCategoria.tsx
+  - apps/web/src/components/precios/EscalasPrecio.tsx
+  - apps/web/src/components/precios/IvaProducto.tsx
+  - apps/web/src/components/precios/MargenEstimado.tsx
+  - apps/web/src/components/precios/PrecioCostoBloque.tsx
+  - apps/web/src/components/precios/ReglaPrecioEmpresa.tsx
+  - apps/web/src/components/precios/TablaAsiQuedan.tsx
+  - apps/web/src/components/productos/FormularioProducto.tsx
+  - apps/web/src/hooks/useAlicuotas.ts
+  - apps/web/src/hooks/useCotizacionInicial.ts
+  - apps/web/src/hooks/usePreciosEmpresa.ts
+  - apps/web/src/lib/escalas.ts
+  - apps/web/src/lib/iva.ts
+  - apps/web/src/lib/precios.ts
+  - apps/web/src/pages/categorias/list.tsx
+  - apps/web/src/pages/empresas/PestanasEmpresa.tsx
+  - apps/web/src/pages/empresas/precios.tsx
+  - apps/web/src/pages/productos/create.tsx
+  - specs/20261022-120000-precios-e-iva
+  - supabase/migrations/20261022120901_precios_cotizacion_inicial.sql
+  - supabase/migrations/20261022121001_precios_conversion_central.sql
+  - supabase/migrations/20261022121100_precios_costo_margen.sql
+  - supabase/migrations/20261022121200_precios_actividad_producto.sql
+  - supabase/migrations/20261022130000_precios_empresa.sql
+  - supabase/migrations/20261022130100_precios_empresa_rpc.sql
+  - supabase/migrations/20261022130200_precios_empresa_calculo.sql
+  - supabase/migrations/20261022140000_alicuotas_iva.sql
+  - supabase/migrations/20261022140100_categorias_productos_alicuota.sql
+  - supabase/migrations/20261022140200_precios_empresa_iva.sql
+  - supabase/migrations/20261022150000_producto_precios_escala.sql
+  - supabase/migrations/20261022150100_precio_para.sql
+  - supabase/migrations/20261203200300_lineas_rpc.sql
+  - supabase/migrations/20270507180200_aplicar_iva_al_centavo.sql
+  - supabase/tests/database/precios_cotizacion_conversion.test.sql
+  - supabase/tests/database/precios_empresa.test.sql
+  - supabase/tests/database/precios_escala.test.sql
+  - supabase/tests/database/precios_iva.test.sql
+  - supabase/tests/database/rls_en_toda_tabla.test.sql
 ---
 
 # Precios e IVA: modelo, RPC y cálculo
@@ -20,8 +57,9 @@ IVA y precio final, F-PRE-15 (MSF-220) escalas. Resumen de producto:
 
 **El precio se calcula al leer.** No hay columna de precio en pesos en ninguna tabla: el precio central,
 el neto por empresa, el final con IVA y el visible salen de funciones y vistas de Postgres. La única
-conversión a pesos es `private.a_pesos`, que lee `dominio.cotizacion_inicial`; cuando MSF-116 llegue,
-cambia **esa** función y nada queda desactualizado.
+conversión a pesos es `private.a_pesos`; en esta épica leía `dominio.cotizacion_inicial` y desde la carga del dólar
+lee la cotización aplicada (con la inicial como respaldo; ver [Dólar y recálculo](dolar-y-recalculo.md)), de modo que
+cambió **esa** función y nada queda desactualizado.
 
 Por eso la épica **no usa worker ni Kestra** (alcance de entrega: `refine` + `supabase`) y no hay
 proceso de recálculo masivo propio: el recálculo del dólar es una transacción de base de MSF-116.
@@ -47,7 +85,7 @@ expuestas viven en `public` (superficie de lectura/ejecución, **no almacenan da
 | `empresas` | `dominio` | **Alterada**: `unique (id, organizacion_id)` (constraint `empresas_id_organizacion_key`), para que la FK compuesta de `precios_empresa` no pueda apuntar a otra organización. |
 | `productos_precio_costo` | `public` | **Vista** `security_invoker`: precio central en pesos, costo en pesos y margen. El costo entra por `LEFT JOIN` con `dominio.producto_costos`, cuya RLS exige la sección `rentabilidad`: sin ella `costo_ars` y `margen` llegan en `null`. |
 | `precios_empresa_neto` | `public` | **Vista** `security_invoker`: central y neto en pesos (sin IVA) por producto y empresa. Devuelve filas solo a quien tiene `empresas` ≥ lectura: sin ver la regla el cálculo parecería «Igual al central». |
-| `precios_empresa_final` | `public` | **Vista** `security_invoker` sobre la anterior: alícuota efectiva, **precio final** (neto + IVA, al peso entero) y **precio visible** según el interruptor de la empresa. |
+| `precios_empresa_final` | `public` | **Vista** `security_invoker` sobre la anterior: alícuota efectiva, **precio final** (neto + IVA, al centavo) y **precio visible** según el interruptor de la empresa. |
 | `a_pesos`, `precio_central_ars`, `aplicar_regla_precio`, `precio_neto_empresa`, `alicuota_producto`, `aplicar_iva`, `precio_para` | `private` | **Funciones de cálculo.** `a_pesos` es el **único** punto de lectura de la cotización. `alicuota_producto` es `security definer` (resuelve la categoría aunque quien llama no tenga `categorias`) y está acotada a la organización del llamador. |
 
 `anon` no tiene privilegios en ninguna de las cuatro tablas nuevas; cada RPC de `public` lleva
@@ -79,23 +117,24 @@ expuestas viven en `public` (superficie de lectura/ejecución, **no almacenan da
 2. **Neto de la empresa** (`private.aplicar_regla_precio`): base `central` (o empresa sin regla) →
    `central`; base `central_ajuste` → `round(central × (1 + ajuste/100) / 10) × 10` («Al $ 10 más
    cercano»).
-3. **Precio final** (`private.aplicar_iva`): `round(neto × (1 + porcentaje/100))` al peso entero;
+3. **Precio final** (`private.aplicar_iva`): `round(neto × (1 + porcentaje/100), 2)`, **al centavo** (desde `20270507180200_aplicar_iva_al_centavo.sql`, igual que el total con IVA del comprobante; antes era al peso entero y no se recalcularon los comprobantes ya emitidos);
    **Exento ⇒ final = neto**. La alícuota es la del producto o, si no tiene, la de su categoría
    (`private.alicuota_producto`). Sin alícuota resoluble el final es `null`.
 4. **Precio visible**: `mostrar_con_iva ? final : neto`.
 5. **Margen**: `(neto − costo en pesos) / neto`, redondeado a 4 decimales. **Siempre sobre el neto**: el
-   interruptor de IVA no lo cambia.
+   interruptor de IVA no lo cambia. El formulario de producto muestra el texto `Margen = (Precio − Costo) / Precio;
+   no incluye la comisión del canal.`: la vista de Rentabilidad resta la comisión (`analitica.margen_producto_canal`, hoy con comisión 0).
 
 Ejemplo de verificación (E2E de cierre): lista USD 20, costo USD 12, dólar 1.465 → central $ 29.300,
 costo $ 17.580, margen 40 %; empresa con «Central con ajuste +10 %» → neto $ 32.230 y con 21 % de IVA
-$ 38.998.
+$ 38.998,30 (con la regla vigente al centavo; el ejemplo original, al peso entero, daba $ 38.998).
 
 ## RPC y vistas (`public`)
 
 | RPC | Devuelve | Seguridad y reglas |
 |---|---|---|
 | `fijar_cotizacion_inicial(p_valor numeric)` | `dominio.cotizacion_inicial` | `security invoker`. Exige `empresas` = edición. Valida `> 0` y hasta 4 decimales. `upsert` por organización. |
-| `guardar_regla_precio_empresa(p_empresa, p_base, p_ajuste_pct, p_updated_at, p_mostrar_con_iva)` | `dominio.precios_empresa` | `security invoker`. Exige `empresas` = edición. `p_mostrar_con_iva` nulo = sin cambio (en el primer guardado de una empresa sin regla, nulo = «Sin IVA»). **Bloqueo optimista** por `updated_at`: el llamador manda el que leyó; si la fila cambió, `40001`. Idempotente: pedir lo ya guardado devuelve la fila sin conflicto, sin tocar `updated_at` ni generar evento. |
+| `guardar_regla_precio_empresa(p_empresa, p_base, p_ajuste_pct, p_updated_at, p_mostrar_con_iva)` | `dominio.precios_empresa` | `security invoker`. Exige `empresas` = edición. `p_mostrar_con_iva` nulo = sin cambio (en el primer guardado de una empresa sin regla, nulo = «Sin IVA»). **Bloqueo optimista** por `updated_at`: el llamador manda el que leyó; si la fila cambió, conflicto de edición (código en [errores de negocio](../errores-negocio-postgrest.md)). Idempotente: pedir lo ya guardado devuelve la fila sin conflicto, sin tocar `updated_at` ni generar evento. |
 | `previsualizar_precios_empresa(p_empresa, p_base, p_ajuste_pct, p_muestra default 6)` | tabla `{ producto_id, nombre, sku, moneda, central_ars, neto_ars, final_ars }` | `security invoker`, `stable`. Exige `empresas` ≥ lectura. Muestra de productos **activos** de la organización (los primeros por nombre), con tope de 20. La muestra se recorta **antes** de resolver el IVA. |
 | `guardar_alicuota_categoria(p_categoria, p_alicuota)` | `uuid` | `security invoker`. Exige `categorias` = edición. Idempotente. |
 | `asignar_alicuota_producto(p_producto, p_alicuota)` | `uuid` | `security invoker`. Exige `productos` = edición. `p_alicuota` nulo = el producto **hereda** la de su categoría. Idempotente. |
@@ -103,8 +142,8 @@ $ 38.998.
 
 Códigos de error que devuelve la base y la UI traduce: `42501` (sin permiso), `23514` (valor inválido:
 ajuste ≤ −100 %, más de 3 decimales, alícuota inactiva, precio negativo, cotización ≤ 0), `22003` (fuera de
-rango), `P0002` (producto, categoría, alícuota o empresa inexistente o ajena), `40001` (conflicto de
-edición) y `22023` (escala inexistente).
+rango), «no existe» (producto, categoría, alícuota o empresa inexistente o ajena), conflicto de
+edición (los dos últimos con el código que indica [errores de negocio](../errores-negocio-postgrest.md)) y `22023` (escala inexistente).
 
 Las vistas `productos_precio_costo`, `precios_empresa_neto` y `precios_empresa_final` son `security_invoker`
 y heredan la RLS de las tablas base.
@@ -113,9 +152,9 @@ y heredan la RLS de las tablas base.
 
 `private.tocar_precios_empresa` (trigger `BEFORE UPDATE`) hace que `updated_at` avance **solo ante un
 cambio real** de `(base, ajuste_pct, redondeo_pesos, mostrar_con_iva)`. Eso permite que la RPC compare el
-`updated_at` que envía el cliente con el de la fila: si no coinciden, devuelve `40001` y la UI pide
-recargar. Si la empresa todavía no tiene regla y el cliente manda un `updated_at`, también es conflicto
-(`40001`): la regla la creó otra persona.
+`updated_at` que envía el cliente con el de la fila: si no coinciden, devuelve el conflicto de edición y la UI pide
+recargar. Si la empresa todavía no tiene regla y el cliente manda un `updated_at`, también es conflicto:
+la regla la creó otra persona (código en [errores de negocio](../errores-negocio-postgrest.md)).
 
 ## IVA por categoría y por producto
 
@@ -182,7 +221,7 @@ el precio propio correctos.
 - Producto o empresa de **otra organización** respecto de la sesión: antes devolvía el neto sin alícuota ni
   precio propio (el mismo fallo silencioso); ahora devuelve vacío. Ningún llamador real lo usa.
 
-Detalle de la épica: [Tienda online: lista de pedido, presupuesto y «Mi cuenta»](tienda-compra-y-cuentas.md).
+Detalle de la épica: [Tienda online: lista de pedido, presupuesto y «Mi cuenta»](../tienda-compra-y-cuentas.md).
 
 ## Permisos
 
@@ -223,6 +262,7 @@ Guardar lo mismo **no** deja evento: los triggers comparan antes/después.
 | Tabla «Así quedan los precios» (muestra la **miniatura del producto** en su columna) | `apps/web/src/components/precios/TablaAsiQuedan.tsx` |
 | Bloque «Precio y costo» del formulario de producto | `apps/web/src/components/precios/PrecioCostoBloque.tsx` |
 | «Margen estimado (escala x1)» | `apps/web/src/components/precios/MargenEstimado.tsx` |
+| Enlace «Cotización →» del bloque (solo con la sección `cotizacion_dolar` en lectura o edición; abre `/cotizacion` en pestaña nueva con `useHref`, respetando el basename del router) | `EnlaceCotizacion` en `apps/web/src/components/precios/PrecioCostoBloque.tsx` |
 | Bloque «Precios por escala · sin IVA» | `apps/web/src/components/precios/EscalasPrecio.tsx` |
 | Campo «IVA» del producto | `apps/web/src/components/precios/IvaProducto.tsx` |
 | Fórmulas espejadas, formato de importes y mensajes de error | `apps/web/src/lib/precios.ts`, `lib/iva.ts`, `lib/escalas.ts` |
@@ -273,3 +313,5 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 | Tipos de cliente: «descuento adicional» y «condición de pago» | Fuera de alcance: no están en ninguna historia de la épica. |
 | `docs/schema.html` | No se regeneró (necesita el Supabase local corriendo y expone `public`); las tablas de `dominio` quedan documentadas en las migraciones y en el [DER](datos.md#precios-e-iva-msf-114). |
 | Integración en el lote a STG | La copia de `release/stg-lote` (commit `70184343`) **no** incluye el cableado en las pantallas de Catálogo que ya existían: el formulario de producto sigue sin los bloques «Precio y costo», «Precios por escala» e «IVA», y la pantalla Categorías sigue sin la columna ni el campo de IVA (`git diff epic/MSF-114-… release/stg-lote -- apps/web/src/components/productos apps/web/src/pages/productos apps/web/src/components/categorias`). Hay que reconectar esos archivos al integrar a `main`. **Dueño:** quien integra la épica a `main`; sin seguimiento en Jira todavía. |
+
+> Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).

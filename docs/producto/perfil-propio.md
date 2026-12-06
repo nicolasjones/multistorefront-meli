@@ -1,6 +1,7 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/cuenta
 ---
 
 # Tu perfil: nombre, foto, contraseña y correo
@@ -31,13 +32,13 @@ Arriba a la derecha, hacé clic en tu nombre. Se abre un menú con:
 
 1. Abrí el menú con tu nombre y elegí **Perfil**.
 2. Para el nombre, editá **Nombre** y **Apellido** (los dos son obligatorios) y hacé clic en **Guardar datos personales**. Vas a ver «Tus datos personales fueron guardados».
-3. Para la foto, hacé clic en **Cargar o reemplazar foto** y elegí una imagen JPG, PNG o WebP de hasta 2 MiB. Si no querés foto, usá **Quitar foto**: se muestra la inicial de tu nombre.
+3. Para la foto, hacé clic en **Cargar o reemplazar foto** y elegí una imagen JPG, PNG o WebP de hasta 15 MB; se optimiza sola (WebP, lado largo de 512 px) antes de subirla y el resultado no puede superar 2 MiB. Si no querés foto, usá **Quitar foto**: se muestra la inicial de tu nombre.
 
 ![Pantalla Mi perfil con nombre, apellido, foto, datos de cuenta y botones de seguridad](img/perfil-propio/02-perfil.png)
 
 *Mi perfil: editás tu nombre y tu foto; los datos de cuenta son de solo lectura.*
 
-En la misma pantalla ves, solo para lectura, tu correo, la fecha de creación de tu cuenta, tu organización y tu rol, y una lista con tus últimas acciones de seguridad (inicios de sesión, cambios de contraseña o de correo).
+En la misma pantalla ves, solo para lectura, tu correo, la fecha de creación de tu cuenta, tu organización y tu rol (con su nombre habitual, por ejemplo «Administrador» u «Operador»; «Sin rol asignado» si no tenés), y una lista con tus últimas acciones de seguridad (inicios de sesión, cambios de contraseña o de correo).
 
 ## Cambiar tu contraseña
 

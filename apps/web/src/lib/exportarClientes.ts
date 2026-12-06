@@ -1,5 +1,8 @@
+import { esCodigoDeConflicto } from './mensajeErrorBase'
+import { hoyEnOrganizacion } from './periodosRanking'
 import { supabaseClient } from './supabase'
 import type { TipoCliente } from './clientes'
+import { leerListasDeClientesParaExportar } from './listasPrecios'
 
 // Exportación de clientes a .xlsx (F-CLI-04, FR-011/FR-012). Los lotes salen de
 // `public.exportar_clientes` (security definer: la base exige la acción
@@ -12,6 +15,10 @@ export type FiltrosExportacion = {
   texto: string
   tipo: TipoCliente | null
   archivados: boolean
+  /** Tienda (empresa) por la que se filtra la exportación (F-CLI-11); null = todas. */
+  empresaId: string | null
+  /** «Con cuenta web»: mismos clientes que el filtro del listado (FR-014). */
+  conCuentaWeb: boolean
 }
 
 export type FilaExportacion = {
@@ -30,6 +37,8 @@ export type FilaExportacion = {
   expreso_preferido: string | null
   archivado_en: string | null
   total: number | string
+  /** Lista de precios del cliente (la propia o la de su tipo); la completa `exportarClientes` por cada tanda (MSF-974). */
+  lista_precios?: string | null
 }
 
 export type ProgresoExportacion = { descargados: number; total: number }
@@ -63,6 +72,7 @@ const COLUMNAS: ReadonlyArray<{ encabezado: string; valor: (fila: FilaExportacio
   { encabezado: 'Localidad', valor: (f) => f.localidad, ancho: 20 },
   { encabezado: 'Provincia', valor: (f) => f.provincia, ancho: 20 },
   { encabezado: 'Expreso preferido', valor: (f) => f.expreso_preferido, ancho: 22 },
+  { encabezado: 'Lista de precios', valor: (f) => f.lista_precios ?? null, ancho: 24 },
   { encabezado: 'Estado', valor: (f) => (f.archivado_en ? 'Archivado' : 'Activo'), ancho: 12 },
 ]
 
@@ -91,16 +101,38 @@ async function pedirLote(filtros: FiltrosExportacion, despuesDe: string | null):
     p_archivados: filtros.archivados,
     p_despues_de: despuesDe,
     p_limite: TAMANO_LOTE_EXPORTACION,
+    p_empresa_id: filtros.empresaId,
+    p_con_cuenta_web: filtros.conCuentaWeb,
   })
   if (error) {
-    const { code } = error as { code?: string }
+    const { code, hint } = error as { code?: string; hint?: string }
+    // Dos 54000 distintos: el acumulado por persona (ventana de 10 minutos o diario) y el de un solo archivo demasiado grande.
+    if (code === '54000' && (hint === 'tope_acumulado' || hint === 'tope_diario')) {
+      throw new ErrorExportacion(
+        hint === 'tope_diario'
+          ? 'Llegaste al máximo diario de clientes exportados. Volvé a intentar mañana.'
+          : 'Exportaste muchos clientes en poco tiempo: esperá unos minutos antes de volver a exportar.',
+        code,
+      )
+    }
     if (code === '54000') throw new ErrorExportacion('Son demasiados clientes para un solo archivo. Afiná la búsqueda e intentá de nuevo.', code)
     if (code === '42501') throw new ErrorExportacion('No tenés permiso para exportar clientes.', code)
-    if (code === '40001') throw new ErrorExportacion('Los clientes cambiaron mientras se exportaba. Intentá de nuevo.', code)
+    // `PT412` (HTTP 412) desde 20270602000000; `40001` es el código histórico y se acepta mientras migración y despliegue no son simultáneos.
+    if (esCodigoDeConflicto(code)) throw new ErrorExportacion('Los clientes cambiaron mientras se exportaba. Intentá de nuevo.', code)
     console.error('exportar_clientes falló', error)
     throw new ErrorExportacion('No pudimos exportar los clientes. Intentá de nuevo.', code)
   }
   return (data ?? []) as FilaExportacion[]
+}
+
+// Lista de precios de los clientes de una tanda (MSF-974): una consulta por tanda, con el mismo permiso que la exportación.
+async function pedirListas(ids: readonly string[]): Promise<Map<string, string>> {
+  try {
+    return await leerListasDeClientesParaExportar(supabaseClient, ids)
+  } catch (error) {
+    console.error('listas_de_clientes_para_exportar falló', (error as { code?: string } | null)?.code ?? 'sin código')
+    throw new ErrorExportacion('No pudimos incluir la lista de precios de los clientes. Intentá de nuevo.', (error as { code?: string } | null)?.code)
+  }
 }
 
 // Descarga todos los lotes (keyset) y arma el .xlsx. La librería de planillas
@@ -118,7 +150,9 @@ export async function exportarClientes(
     if (signal?.aborted) throw new ExportacionCancelada()
     if (lote.length === 0) break
     if (despuesDe === null) total = Number(lote[0].total)
-    filas.push(...lote)
+    const listas = await pedirListas(lote.map((fila) => fila.id))
+    if (signal?.aborted) throw new ExportacionCancelada()
+    filas.push(...lote.map((fila) => ({ ...fila, lista_precios: listas.get(fila.id) ?? null })))
     despuesDe = lote[lote.length - 1].id
     alProgresar?.({ descargados: filas.length, total })
     if (lote.length < TAMANO_LOTE_EXPORTACION) break
@@ -142,7 +176,7 @@ export async function exportarClientes(
 }
 
 export function nombreArchivoExportacion(fecha: Date = new Date()): string {
-  return `clientes-${fecha.toISOString().slice(0, 10)}.xlsx`
+  return `clientes-${hoyEnOrganizacion(fecha)}.xlsx`
 }
 
 export function descargarArchivo(blob: Blob, nombre: string): void {

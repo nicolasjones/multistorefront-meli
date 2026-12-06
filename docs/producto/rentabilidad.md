@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/rentabilidad
 ---
 
 # Ver la rentabilidad: costos y márgenes
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../rentabilidad.md).
 
 ## Para qué sirve
 
@@ -100,6 +103,7 @@ Pone el **mismo producto lado a lado en cada tienda**, para ver dónde ganás de
 
 - Solo entran productos con margen calculado en **dos o más** empresas.
 - Podés buscar por producto o SKU y ordenar por «Mayor diferencia primero» o «Menor diferencia primero».
+- En una pantalla angosta (celular o tablet) la tabla conserva su ancho y se desplaza hacia los costados **dentro de su recuadro** («Tablero Comparativo entre empresas»): tocá o hacé clic en el recuadro y usá las flechas del teclado, o deslizá con el dedo. La página no se corre.
 - Usa los valores de hoy. Para ver cómo cambió en el tiempo, usá **Historia**.
 
 ## Pestaña Historia
@@ -181,7 +185,7 @@ proporción a lo que vendió cada uno en el mes**. La idea es ver si lo que vend
 | Mensaje | Qué significa y qué hacer |
 |---|---|
 | **No pudimos cargar esta información.** | Usá el botón **Reintentar**, si aparece. Si sigue fallando, avisá al equipo de soporte. |
-| **El tablero de Rentabilidad todavía no está disponible para tu organización.** | Pedíselo al equipo de soporte. |
+| **El tablero de Rentabilidad todavía no está disponible: falta importarlo en este entorno.** | Pedile al administrador de la plataforma que importe los tableros y volvé a intentar. |
 | **Ingresá un porcentaje mayor a 0 y hasta 100, por ejemplo 10 o 12,5.** | Corregí el umbral. |
 | **Otra persona cambió el umbral mientras lo editabas.** | Cerrá el cuadro y volvé a abrirlo. |
 | **Tu rol no puede cambiar el umbral de margen bajo.** | Solo lo cambia el Administrador. |
@@ -194,6 +198,6 @@ proporción a lo que vendió cada uno en el mes**. La idea es ver si lo que vend
 
 ![Pantalla Rentabilidad con el aviso No pudimos cargar esta información y la tarjeta Cómo se calcula](img/rentabilidad/01-resumen.png)
 
-*Si el tablero todavía no está disponible para tu organización, ves este aviso; la tarjeta «Cómo se calcula» se muestra igual.*
+*Si el tablero todavía no está importado en este entorno, ves este aviso; la tarjeta «Cómo se calcula» se muestra igual.*
 
 Por ahora no se incluyen las publicaciones de Mercado Libre.

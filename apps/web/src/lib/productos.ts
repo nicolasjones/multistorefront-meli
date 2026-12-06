@@ -3,12 +3,37 @@
 // 20261017120200_catalogo_crear_producto.sql; acá se espejan solo para validar
 // en el formulario antes de viajar (la autoridad es la base).
 
+import { esCodigoDeConflicto } from './mensajeErrorBase'
+
 export type Moneda = 'USD' | 'ARS'
 
 export const MONEDAS: ReadonlyArray<{ valor: Moneda; etiqueta: string }> = [
   { valor: 'USD', etiqueta: 'USD · dólares' },
   { valor: 'ARS', etiqueta: 'ARS · pesos' },
 ]
+
+// F-CAT-17: disponibilidad del producto. «stock» y «sin_stock» se derivan de las existencias en la
+// base (private.disponibilidad_producto); «a_pedido» y «stock_entrante» son elección manual.
+export type Disponibilidad = 'stock' | 'sin_stock' | 'a_pedido' | 'stock_entrante'
+export type DisponibilidadManual = 'a_pedido' | 'stock_entrante'
+
+export const DISPONIBILIDADES: ReadonlyArray<{
+  valor: Disponibilidad
+  etiqueta: string
+  ayuda: string
+  variante: 'exito' | 'error' | 'info' | 'primario'
+  manual: boolean
+}> = [
+  { valor: 'stock', etiqueta: 'Stock', ayuda: 'Se vende mientras haya unidades en Local o Depósito.', variante: 'exito', manual: false },
+  { valor: 'sin_stock', etiqueta: 'Sin stock', ayuda: 'Sin unidades; las tiendas lo muestran agotado.', variante: 'error', manual: false },
+  // La ayuda no afirma que «A pedido» no descuenta stock: esa regla es de Stock/Ventas (spec, Decisión 2).
+  { valor: 'a_pedido', etiqueta: 'A pedido', ayuda: 'Se consigue bajo pedido.', variante: 'info', manual: true },
+  { valor: 'stock_entrante', etiqueta: 'Stock entrante en breve', ayuda: 'Llega pronto; se puede avisar al cliente.', variante: 'primario', manual: true },
+]
+
+export function infoDisponibilidad(valor: string | null | undefined) {
+  return DISPONIBILIDADES.find((d) => d.valor === valor) ?? null
+}
 
 export type FormularioProducto = {
   nombre: string
@@ -19,6 +44,13 @@ export type FormularioProducto = {
   moneda: Moneda
   precio_lista: string
   costo: string
+  // F-PRV-03: proveedor (id; '' = sin proveedor) y código con el que el proveedor lo conoce.
+  proveedor_id: string
+  codigo_proveedor: string
+  // MSF-529: EAN-13 opcional (13 dígitos, único por organización).
+  codigo_barras: string
+  // F-CAT-17: '' = sin elección manual (se deriva de las existencias).
+  disponibilidad_manual: '' | DisponibilidadManual
 }
 
 export type CampoProducto = keyof FormularioProducto
@@ -26,17 +58,19 @@ export type ErroresProducto = Partial<Record<CampoProducto, string>>
 
 export const FORMULARIO_PRODUCTO_VACIO: FormularioProducto = {
   nombre: '', descripcion: '', sku: '', compatible_con: '', moneda: 'USD', precio_lista: '', costo: '',
+  proveedor_id: '', codigo_proveedor: '', codigo_barras: '', disponibilidad_manual: '',
 }
 
 export const LARGO_MAXIMO: Readonly<Partial<Record<CampoProducto, number>>> = {
-  nombre: 200, descripcion: 4000, sku: 80,
+  nombre: 200, descripcion: 4000, sku: 80, codigo_proveedor: 80,
 }
 
 export const AVISO_FALTAN_DATOS = 'Faltan datos obligatorios'
-export const PRECIO_EN_PESOS_NO_DISPONIBLE = 'No disponible'
 export const MENSAJE_SKU_REPETIDO = 'Ese SKU ya existe'
+export const MENSAJE_CODIGO_BARRAS_REPETIDO = 'Ese código de barras ya existe'
 export const AYUDA_SKU = 'Se genera solo si lo dejás vacío'
 
+const CODIGO_BARRAS_VALIDO = /^\d{13}$/
 const MAX_COMPATIBLES = 50
 const MAX_LARGO_COMPATIBLE = 100
 
@@ -60,7 +94,11 @@ export function separarCompatibles(texto: string): string[] {
   return [...vistos]
 }
 
-export function validarProducto(formulario: FormularioProducto, { conCosto }: { conCosto: boolean }): ErroresProducto {
+// Con `costoInicial` (la ficha de un producto que ya tiene costo) un costo vaciado se rechaza: la RPC `actualizar_producto`
+// lee un costo vacío como «sin cambio», así que el costo viejo seguiría en la base aunque la pantalla dijera «Producto guardado».
+export const MENSAJE_COSTO_VACIADO = 'El costo no se puede borrar: ingresá 0 si el producto no tiene costo.'
+
+export function validarProducto(formulario: FormularioProducto, { conCosto, costoInicial = '' }: { conCosto: boolean; costoInicial?: string }): ErroresProducto {
   const errores: ErroresProducto = {}
   if (formulario.nombre.trim() === '') {
     errores.nombre = 'Ingresá el nombre del producto.'
@@ -73,12 +111,20 @@ export function validarProducto(formulario: FormularioProducto, { conCosto }: { 
   }
   if (conCosto && formulario.costo.trim() !== '' && parsearImporte(formulario.costo) === null) {
     errores.costo = 'Ingresá un costo de cero o más, con hasta 12 enteros y 2 decimales.'
+  } else if (conCosto && formulario.costo.trim() === '' && costoInicial.trim() !== '') {
+    errores.costo = MENSAJE_COSTO_VACIADO
   }
-  for (const campo of ['nombre', 'descripcion', 'sku'] as const) {
+  for (const campo of ['nombre', 'descripcion', 'sku', 'codigo_proveedor'] as const) {
     const maximo = LARGO_MAXIMO[campo] ?? 0
     if (!errores[campo] && formulario[campo].trim().length > maximo) {
       errores[campo] = `Máximo ${maximo} caracteres.`
     }
+  }
+  if (!errores.codigo_proveedor && formulario.proveedor_id === '' && formulario.codigo_proveedor.trim() !== '') {
+    errores.codigo_proveedor = 'Elegí un proveedor para cargar su código.'
+  }
+  if (formulario.codigo_barras.trim() !== '' && !CODIGO_BARRAS_VALIDO.test(formulario.codigo_barras.trim())) {
+    errores.codigo_barras = 'Ingresá 13 dígitos, sin espacios ni guiones.'
   }
   const compatibles = separarCompatibles(formulario.compatible_con)
   if (compatibles.length > MAX_COMPATIBLES || compatibles.some((valor) => valor.length > MAX_LARGO_COMPATIBLE)) {
@@ -97,6 +143,13 @@ export type ParametrosCrearProducto = {
   p_moneda: Moneda
   p_precio_lista: number
   p_costo: number | null
+  // F-PRV-03: opcionales; sin proveedor no hay código (la base lo exige igual).
+  p_proveedor_id: string | null
+  p_codigo_proveedor: string | null
+  // MSF-529: vacío viaja nulo.
+  p_codigo_barras: string | null
+  // F-CAT-17: nulo = sin elección manual.
+  p_disponibilidad_manual: DisponibilidadManual | null
 }
 
 export function aParametrosCrear(formulario: FormularioProducto, { conCosto }: { conCosto: boolean }): ParametrosCrearProducto {
@@ -109,6 +162,10 @@ export function aParametrosCrear(formulario: FormularioProducto, { conCosto }: {
     p_moneda: formulario.moneda,
     p_precio_lista: parsearImporte(formulario.precio_lista) ?? 0,
     p_costo: costo,
+    p_proveedor_id: formulario.proveedor_id === '' ? null : formulario.proveedor_id,
+    p_codigo_proveedor: formulario.proveedor_id === '' || formulario.codigo_proveedor.trim() === '' ? null : formulario.codigo_proveedor.trim(),
+    p_codigo_barras: formulario.codigo_barras.trim() === '' ? null : formulario.codigo_barras.trim(),
+    p_disponibilidad_manual: formulario.disponibilidad_manual === '' ? null : formulario.disponibilidad_manual,
   }
 }
 
@@ -124,6 +181,10 @@ export type Producto = {
   precio_lista: number | string
   activo: boolean
   updated_at: string
+  proveedor_id: string | null
+  codigo_proveedor: string | null
+  codigo_barras: string | null
+  disponibilidad_manual: DisponibilidadManual | null
 }
 
 export function aFormulario(producto: Producto, costo: number | string | null): FormularioProducto {
@@ -135,21 +196,34 @@ export function aFormulario(producto: Producto, costo: number | string | null): 
     moneda: producto.moneda,
     precio_lista: String(producto.precio_lista),
     costo: costo === null ? '' : String(costo),
+    proveedor_id: producto.proveedor_id ?? '',
+    codigo_proveedor: producto.codigo_proveedor ?? '',
+    codigo_barras: producto.codigo_barras ?? '',
+    disponibilidad_manual: producto.disponibilidad_manual ?? '',
   }
 }
 
 // Parámetros de public.actualizar_producto (M4): `p_actualizado_en` es el updated_at
-// leído al abrir la ficha (bloqueo optimista). Un costo vacío viaja nulo = sin cambio.
+// leído al abrir la ficha (bloqueo optimista). Un costo vacío de quien puede editarlo viaja con `p_borrar_costo` = true
+// y la base lo BORRA (nulo solo = «no se envió», sin cambio); sin permiso de costo nunca se borra.
 export type ParametrosActualizarProducto = ParametrosCrearProducto & {
   p_id: string
   p_actualizado_en: string
+  // La RPC conserva el proveedor salvo que se pida cambiarlo; el formulario siempre lo reenvía.
+  p_cambiar_proveedor: true
+  // Igual que el proveedor: el formulario siempre reenvía el código de barras (nulo = sin código).
+  p_cambiar_codigo_barras: true
+  // F-CAT-17: igual; el formulario reenvía la elección (nulo = quitarla).
+  p_cambiar_disponibilidad: true
+  // MSF-723: vaciar el costo lo borra; con false (o sin el permiso) el costo no se toca.
+  p_borrar_costo: boolean
 }
 
 export function aParametrosActualizar(
   formulario: FormularioProducto,
   { conCosto, id, actualizadoEn }: { conCosto: boolean; id: string; actualizadoEn: string },
 ): ParametrosActualizarProducto {
-  return { p_id: id, p_actualizado_en: actualizadoEn, ...aParametrosCrear(formulario, { conCosto }) }
+  return { p_id: id, p_actualizado_en: actualizadoEn, p_cambiar_proveedor: true, p_cambiar_codigo_barras: true, p_cambiar_disponibilidad: true, p_borrar_costo: conCosto && formulario.costo.trim() === '', ...aParametrosCrear(formulario, { conCosto }) }
 }
 
 // ¿Hay algo cargado que se perdería al salir? (diálogo «Descartar cambios»).
@@ -163,23 +237,49 @@ export function esSkuRepetido(error: unknown): boolean {
   return e?.code === '23505' && (e.message ?? '').includes('productos_org_sku_uidx')
 }
 
+// ¿El 23505 es del índice único de código de barras?
+export function esCodigoBarrasRepetido(error: unknown): boolean {
+  const e = error as { code?: string; message?: string } | null
+  return e?.code === '23505' && (e.message ?? '').includes('productos_org_codigo_barras_uidx')
+}
+
 export const MENSAJE_CONFLICTO =
   'Otra persona modificó este producto mientras lo editabas. Recargá para ver sus cambios; no se guardó nada tuyo.'
 
 export function esConflicto(error: unknown): boolean {
-  return (error as { code?: string } | null)?.code === '40001'
+  return esCodigoDeConflicto((error as { code?: string } | null)?.code)
 }
 
 // El mensaje crudo de Postgres/PostgREST puede nombrar políticas, restricciones o
 // columnas: al usuario va solo el texto en castellano y el detalle queda en consola.
+// El costo efectivo sale del proveedor principal (migración 20270512000100): la base distingue estos dos rechazos por `details`.
+export const MENSAJE_COSTO_POR_RENTABILIDAD =
+  'Ese proveedor tiene otro costo: cambiar el proveedor principal modifica el costo del producto y necesitás edición en Rentabilidad.'
+export const MENSAJE_COSTO_Y_PROVEEDOR =
+  'No se puede cambiar el proveedor principal y el costo a la vez si el proveedor ya tiene otro costo: guardá primero el proveedor y después el costo.'
+
+export const esRechazoPorRentabilidad = (error: unknown): boolean => {
+  const e = error as { code?: string; details?: string } | null
+  return e?.code === 'PT409' && e.details === 'rentabilidad'
+}
+
 export function mensajeDeError(error: unknown, porDefecto: string): string {
   console.error(porDefecto, error)
   const code = (error as { code?: string } | null)?.code
-  if (code === '40001') return MENSAJE_CONFLICTO
-  if (code === 'P0002') return 'El producto ya no existe o no pertenece a tu organización.'
+  if (esCodigoDeConflicto(code)) return MENSAJE_CONFLICTO
+  if (code === 'P0002' || code === 'PT404') return 'El producto ya no existe o no pertenece a tu organización.'
   if (code === '42501') return 'No tenés permiso para esta acción. Puede que tu rol haya cambiado: recargá la página.'
   // F-CAT-03: el índice único de SKU (alta o edición, también ante carreras).
   if (esSkuRepetido(error)) return MENSAJE_SKU_REPETIDO
+  if (esCodigoBarrasRepetido(error)) return MENSAJE_CODIGO_BARRAS_REPETIDO
+  if (esRechazoPorRentabilidad(error)) return MENSAJE_COSTO_POR_RENTABILIDAD
+  if (code === '22023' && (error as { details?: string }).details === 'costo_y_proveedor') return MENSAJE_COSTO_Y_PROVEEDOR
+  if (code === '22023' && /^El proveedor no existe/.test((error as { message?: string }).message ?? '')) {
+    return 'Ese proveedor no está disponible. Elegí otro activo o dejá el campo vacío.'
+  }
+  if (code === '22023' && /^El código de barras/.test((error as { message?: string }).message ?? '')) {
+    return 'El código de barras debe tener 13 dígitos.'
+  }
   if (code === '22023') return 'Algún dato no es válido. Revisá el formulario e intentá de nuevo.'
   if (code === '22003') return 'Un importe es demasiado grande. Revisá el precio y el costo.'
   return porDefecto

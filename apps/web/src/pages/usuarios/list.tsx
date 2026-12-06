@@ -33,6 +33,7 @@ import { SelectorAsignacionesEmpresa } from '../../components/usuarios/SelectorA
 import { DialogoInvitarUsuario } from '../../components/usuarios/DialogoInvitarUsuario'
 import { InvitacionesPendientes } from '../../components/usuarios/InvitacionesPendientes'
 import { TituloDialogo } from '../../components/base/TituloDialogo'
+import { mensajeDeErrorBase } from '../../lib/mensajeErrorBase'
 
 type Usuario = {
   user_id: string
@@ -47,8 +48,8 @@ type Usuario = {
 }
 type Dialogo = { tipo: 'editar' | 'suspender' | 'remover'; usuario: Usuario }
 
-// Los seis roles de negocio; `miembro` (rol del template) solo se muestra si la persona ya lo tiene.
-const ROLES_EDITABLES = ['administrador', 'operador', 'consulta', 'mostrador', 'deposito', 'administracion'] as const
+// Los roles de negocio asignables (seis de la épica de roles + Técnico de Service técnico); `miembro` (rol del template) solo se muestra si la persona ya lo tiene.
+const ROLES_EDITABLES = ['administrador', 'operador', 'consulta', 'mostrador', 'deposito', 'administracion', 'tecnico'] as const
 
 // El alt nunca lleva el user_id crudo -- usa el mismo nombre_visible que la celda de identidad.
 function FotoMiembro({ url, nombreVisible }: { url?: string; nombreVisible: string }) {
@@ -87,7 +88,7 @@ export function UsuarioList() {
     const { data, error: rpcError } = await supabaseClient.rpc('listar_usuarios_organizacion')
 
     if (rpcError) {
-      setErrorCarga(rpcError.message)
+      setErrorCarga(mensajeDeErrorBase(rpcError, 'No pudimos cargar los usuarios. Reintentá en unos minutos.'))
       setCargando(false)
       return
     }
@@ -107,10 +108,13 @@ export function UsuarioList() {
     // autorizada; nunca se consulta perfiles_usuario.
     if (filas.length === 0) return
     const rutas = filas.map((fila) => `${fila.user_id}/avatar`)
-    const { data: firmadas } = await supabaseClient.storage.from('fotos-perfil').createSignedUrls(rutas, 60)
+    // Quien no cargó foto no tiene objeto: la firma responde NoSuchKey para esa ruta. No es un fallo de la pantalla: se
+    // muestra la inicial, sin `console.error` ni aviso; tampoco rompe la lista si la firma entera falla.
+    const firmadas = await supabaseClient.storage.from('fotos-perfil').createSignedUrls(rutas, 60)
+      .then(({ data }) => data, () => null)
     const porUsuario: Record<string, string> = {}
     for (const firmada of firmadas ?? []) {
-      if (firmada.signedUrl && firmada.path) porUsuario[firmada.path.replace(/\/avatar$/, '')] = firmada.signedUrl
+      if (!firmada.error && firmada.signedUrl && firmada.path) porUsuario[firmada.path.replace(/\/avatar$/, '')] = firmada.signedUrl
     }
     setFotos(porUsuario)
   }, [])
@@ -129,7 +133,9 @@ export function UsuarioList() {
     setProcesando(null)
 
     if (rpcError) {
-      setErrorAccion(rpcError.message)
+      setErrorAccion(mensajeDeErrorBase(rpcError, 'No pudimos completar la acción. Reintentá en unos minutos.', {
+        '23514': 'La organización debe conservar al menos un administrador.',
+      }))
       return false
     }
 

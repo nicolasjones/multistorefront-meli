@@ -4,7 +4,7 @@
   "capabilities": [
     {
       "id": "cloud-migrations-gate",
-      "version": "1.3.0",
+      "version": "1.3.2",
       "title": "CI de migraciones de Supabase cloud con gate staging-producción",
       "paths": [
         "scripts/migrar-supabase-cloud.mjs",
@@ -18,7 +18,7 @@
     },
     {
       "id": "superset-dashboard-import",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "title": "Mecanismo genérico de import de dashboards de Superset",
       "paths": [
         "infra/superset/importar-dashboards.mjs",
@@ -27,7 +27,7 @@
     },
     {
       "id": "vps-deploy-gate",
-      "version": "1.2.0",
+      "version": "1.2.3",
       "title": "CI de deploy de infraestructura del VPS con gate staging-producción",
       "paths": [
         ".github/workflows/deploy-infraestructura-vps.yml",
@@ -73,7 +73,7 @@
     },
     {
       "id": "worker-image-security",
-      "version": "1.0.7",
+      "version": "1.0.8",
       "title": "Construcción y runtime seguro de workers",
       "paths": [
         "workers/Dockerfile",
@@ -86,7 +86,7 @@
     },
     {
       "id": "operable-refine-panel",
-      "version": "1.9.0",
+      "version": "1.10.1",
       "title": "Kit operable y extensible del panel",
       "paths": [
         "apps/web/src/components/navegacion/",
@@ -100,7 +100,7 @@
     },
     {
       "id": "governed-ai-core",
-      "version": "1.8.0",
+      "version": "1.9.0",
       "title": "Capacidad de IA gobernada",
       "paths": [
         "packages/ia/",
@@ -110,7 +110,7 @@
     },
     {
       "id": "mcp-server-mechanism",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "title": "Servidor MCP genérico",
       "paths": [
         "packages/mcp-server/",
@@ -120,6 +120,7 @@
         "supabase/migrations/20261003232000_mcp_credenciales_rpc.sql",
         "supabase/migrations/20261003233000_mcp_lectura_centralizada.sql",
         "supabase/migrations/20261003234000_mcp_listar_credenciales.sql",
+        "supabase/migrations/20270507800000_endurecer_rag_mcp_y_chat_columnas.sql",
         "apps/web/src/pages/ia/capacidades-mcp.tsx"
       ]
     },
@@ -133,7 +134,7 @@
     },
     {
       "id": "portable-typescript-tooling",
-      "version": "1.2.4",
+      "version": "1.2.6",
       "title": "Tooling operativo portable en Node ESM",
       "paths": [
         "infra/kestra/renderizar-flow.mjs",
@@ -146,7 +147,7 @@
     },
     {
       "id": "safe-kestra-flow-publication",
-      "version": "1.3.0",
+      "version": "1.3.1",
       "title": "Publicación segura de flows de Kestra",
       "paths": [
         "infra/kestra/desplegar-flow.mjs",
@@ -174,7 +175,7 @@
     },
     {
       "id": "embedded-analytics-runtime",
-      "version": "1.1.0",
+      "version": "1.1.3",
       "title": "Analítica embebida de Superset reproducible al recrear contenedores",
       "paths": [
         "infra/superset/compose.yaml",
@@ -182,25 +183,32 @@
         "infra/superset/configurar_embebido.py",
         "infra/superset/Dockerfile",
         "supabase/functions/emitir-acceso-reporte/index.ts",
+        "supabase/functions/emitir-acceso-reporte/handler.ts",
+        "supabase/functions/_shared/log-seguro.ts",
         "scripts/verificar-superset-embebido.mjs"
       ]
     },
     {
       "id": "isolated-ci-database",
-      "version": "1.0.0",
+      "version": "1.0.2",
       "title": "Base de datos del CI aislada de los stacks de desarrollo",
       "paths": [
         "scripts/supabase-ci.mjs",
         "scripts/supabase-ci.test.mjs",
-        "scripts/reset-db-ci.mjs"
+        "scripts/reset-db-ci.mjs",
+        "scripts/reset-db-ci-sql.mjs",
+        "scripts/reset-db-ci-sql.test.mjs"
       ]
     },
     {
       "id": "local-ci-runners",
-      "version": "1.0.1",
-      "title": "Runners self-hosted locales con store de pnpm compartido y topes",
+      "version": "1.1.0",
+      "title": "Runners self-hosted locales endurecidos (no root, efímeros, sin socket del host, store propio) con topes",
       "paths": [
-        "infra/runner/compose.yaml"
+        "infra/runner/compose.yaml",
+        "infra/runner/compose.deploy.yaml",
+        "infra/runner/config-runner.mjs",
+        "infra/runner/supervisor.mjs"
       ]
     },
     {
@@ -223,7 +231,7 @@
     },
     {
       "id": "oauth-connections-nango",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "title": "Conexiones OAuth de plataforma vía Nango",
       "paths": [
         "infra/nango/compose.yaml",
@@ -233,6 +241,7 @@
         "supabase/migrations/20260930203338_nango_connection_id_real.sql",
         "supabase/tests/database/conexiones_oauth.test.sql",
         "supabase/functions/iniciar-sesion-oauth/index.ts",
+        "supabase/functions/iniciar-sesion-oauth/handler.ts",
         "apps/web/src/pages/conexiones-oauth/list.tsx",
         "apps/web/src/pages/integraciones-oauth/administrar.tsx",
         "apps/web/src/providers/nango/index.ts",
@@ -241,14 +250,24 @@
     },
     {
       "id": "chat-companion-mechanism",
-      "version": "1.0.1",
+      "version": "1.2.2",
       "title": "Chat companion con acceso a funcionalidades registradas",
       "paths": [
         "supabase/migrations/20261005000000_chat_companion_mechanism.sql",
         "supabase/migrations/20261005000500_chat_companion_ejecucion.sql",
         "supabase/migrations/20261005001000_chat_companion_capacidades_rpc.sql",
+        "supabase/migrations/20270507800000_endurecer_rag_mcp_y_chat_columnas.sql",
+        "supabase/migrations/20270507900000_cupo_persistente_de_ia_por_usuario_y_hora.sql",
         "supabase/functions/chat-ia-responder/index.ts",
+        "supabase/functions/chat-ia-responder/handler.ts",
+        "supabase/functions/chat-ia-responder/guardas.ts",
+        "supabase/functions/chat-ia-responder/limites.ts",
         "supabase/functions/_shared/ia/",
+        "supabase/functions/_shared/fetch-ia.ts",
+        "supabase/functions/_shared/acceso-ia.ts",
+        "supabase/functions/_shared/cupo-ia.ts",
+        "supabase/functions/_shared/log-seguro.ts",
+        "supabase/tests/database/lote90_cupo_persistente_de_ia.test.sql",
         "scripts/sincronizar-ia-edge-functions.mjs",
         "scripts/sincronizar-ia-edge-functions.test.mjs",
         "apps/web/src/components/ia/ChatFlotante.tsx",
@@ -260,13 +279,32 @@
     },
     {
       "id": "document-rag-mechanism",
-      "version": "1.0.1",
+      "version": "1.3.0",
       "title": "Búsqueda documental genérica con IA (RAG)",
       "paths": [
-        "supabase/migrations/20261005000000_rag_busqueda_documental.sql",
+        "supabase/migrations/20261005000001_rag_busqueda_documental.sql",
+        "supabase/migrations/20270507200100_borrar_fragmentos_si_dueno.sql",
+        "supabase/migrations/20270507260000_insertar_fragmentos_si_dueno.sql",
+        "supabase/migrations/20270507800000_endurecer_rag_mcp_y_chat_columnas.sql",
+        "supabase/migrations/20270507900000_cupo_persistente_de_ia_por_usuario_y_hora.sql",
         "supabase/tests/database/rag_busqueda_documental.test.sql",
+        "supabase/tests/database/lote89_endurecer_rag_mcp_y_chat_columnas.test.sql",
+        "supabase/tests/database/lote89b_indice_invalido.test.sql",
+        "supabase/tests/database/lote90_cupo_persistente_de_ia.test.sql",
         "supabase/functions/indexar-documento/index.ts",
+        "supabase/functions/indexar-documento/handler.ts",
+        "supabase/functions/indexar-documento/consultas.ts",
+        "supabase/functions/indexar-documento/cupo.ts",
+        "supabase/functions/indexar-documento/fragmentos.ts",
+        "supabase/functions/indexar-documento/reglas.ts",
         "supabase/functions/preguntar-documentos/index.ts",
+        "supabase/functions/preguntar-documentos/handler.ts",
+        "supabase/functions/preguntar-documentos/contexto.ts",
+        "supabase/functions/_shared/ia/",
+        "supabase/functions/_shared/fetch-ia.ts",
+        "supabase/functions/_shared/acceso-ia.ts",
+        "supabase/functions/_shared/cupo-ia.ts",
+        "supabase/functions/_shared/log-seguro.ts",
         "supabase/functions/_shared/embeddings.ts",
         "apps/web/src/pages/ia/documentos.tsx"
       ]

@@ -1,11 +1,35 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - supabase/functions
-  - supabase/tests/database
-  - apps/web/src
+  - specs/20270125-100000-tienda-dominio-y-publicacion
+  - supabase/functions/verificar-dominio-tienda/index.ts
+  - supabase/functions/verificar-dominio-tienda/handler.ts
+  - supabase/functions/verificar-dominio-tienda/tls.ts
+  - openapi/verificar-dominio-tienda.json
+  - supabase/tests/database/tienda_borrador.test.sql
+  - supabase/tests/database/tienda_dominio_verificacion.test.sql
+  - supabase/tests/database/tienda_versiones.test.sql
+  - supabase/migrations/20270323100000_tienda_identidad_borrado_sin_referencias.sql
+  - supabase/migrations/20270323100100_tienda_dns_ip_publica_publica.sql
+  - supabase/migrations/20270323100300_rutas_tienda_sin_referencia_usa_funcion.sql
+  - supabase/migrations/20270311100000_tienda_estilo_heroe_mayusculas.sql
+  - apps/web/src/pages/empresas/tienda/pestanas.ts
+  - apps/web/src/pages/empresas/tienda/pestanas/publicacion/Dominio.tsx
+  - apps/web/src/pages/empresas/tienda/pestanas/publicacion/Publicacion.tsx
+  - apps/web/src/pages/empresas/tienda/pestanas/publicacion/Versiones.tsx
+  - apps/web/src/pages/empresas/tienda/pestanas/publicacion/VistaPrevia.tsx
+  - apps/web/src/pages/empresas/tienda/VistaPreviaTienda.tsx
+  - apps/web/src/lib/tiendaDominio.ts
+  - apps/web/src/lib/tiendaBorrador.ts
+  - apps/web/src/lib/fuenteTienda.tsx
+  - apps/web/src/hooks/useDominioTienda.ts
+  - apps/web/src/hooks/useVersionesTienda.ts
+  - apps/web/src/hooks/useBorradorTienda.ts
+  - apps/web/src/pages/tienda-publica/index.tsx
+  - apps/web/e2e/tienda-publicacion.e2e.ts
+  - supabase/migrations/20270205110000_tienda_dominio_verificacion.sql
+  - supabase/migrations/20270205110100_tienda_borrador_publicacion.sql
+  - supabase/migrations/20270205110200_tienda_versiones.sql
 ---
 
 # Tienda online: dominio, publicación y versiones (MSF-133)
@@ -32,9 +56,9 @@ Resumen de producto y límites: [Dominio, publicación y versiones de la tienda]
 
 | Historia | Issue | Migración | Contenido | Reversión |
 |---|---|---|---|---|
-| F-TDA-05 | MSF-198 | `supabase/migrations/20270203130000_tienda_dominio_verificacion.sql` | Columnas nuevas de `dominio.tiendas`, `dominio.tienda_registros_dns`, `public.tienda_dns_plataforma`, `configurar_dominio_tienda`, `obtener_dominio_tienda`, `preparar_verificacion_tienda`, `registrar_verificacion_dns`, `private.promover_dominio_pendiente`, `publico.redireccion_por_dominio` | `drop` de funciones y tablas nuevas; `alter table dominio.tiendas drop column …` de las nueve columnas nuevas |
-| F-TDA-06 | MSF-216 | `supabase/migrations/20270203130100_tienda_borrador_publicacion.sql` | `dominio.tienda_borrador`, `dominio.tienda_versiones` (con backfill de la versión 1), `private.validar_tienda_*`, `guardar_borrador_tienda`, `obtener_borrador_tienda`, `descartar_borrador_tienda`, `publicar_tienda`, `vista_previa_tienda`, `rutas_tienda_sin_referencia` y `revoke` de las tres `guardar_*` | reponer el `grant execute` de las tres `guardar_*` a `authenticated`; `drop` de funciones y las dos tablas |
-| F-TDA-07 | MSF-235 | `supabase/migrations/20270203130200_tienda_versiones.sql` | `listar_versiones_tienda` y `restaurar_version_tienda` (**sin tablas nuevas**) | `drop function public.restaurar_version_tienda(uuid, integer); drop function public.listar_versiones_tienda(uuid);` |
+| F-TDA-05 | MSF-198 | `supabase/migrations/20270205110000_tienda_dominio_verificacion.sql` | Columnas nuevas de `dominio.tiendas`, `dominio.tienda_registros_dns`, `public.tienda_dns_plataforma`, `configurar_dominio_tienda`, `obtener_dominio_tienda`, `preparar_verificacion_tienda`, `registrar_verificacion_dns`, `private.promover_dominio_pendiente`, `publico.redireccion_por_dominio` | `drop` de funciones y tablas nuevas; `alter table dominio.tiendas drop column …` de las nueve columnas nuevas |
+| F-TDA-06 | MSF-216 | `supabase/migrations/20270205110100_tienda_borrador_publicacion.sql` | `dominio.tienda_borrador`, `dominio.tienda_versiones` (con backfill de la versión 1), `private.validar_tienda_*`, `guardar_borrador_tienda`, `obtener_borrador_tienda`, `descartar_borrador_tienda`, `publicar_tienda`, `vista_previa_tienda`, `rutas_tienda_sin_referencia` y `revoke` de las tres `guardar_*` | reponer el `grant execute` de las tres `guardar_*` a `authenticated`; `drop` de funciones y las dos tablas |
+| F-TDA-07 | MSF-235 | `supabase/migrations/20270205110200_tienda_versiones.sql` | `listar_versiones_tienda` y `restaurar_version_tienda` (**sin tablas nuevas**) | `drop function public.restaurar_version_tienda(uuid, integer); drop function public.listar_versiones_tienda(uuid);` |
 
 La reversión completa está en el encabezado de cada migración. **Orden de reversión:** versiones → borrador y
 publicación → dominio.
@@ -93,17 +117,20 @@ Cuatro tablas nuevas y una alterada. El DER completo (con leyenda y Mermaid) est
   solo las invoca `public.publicar_tienda` (`security definer`). Así todo cambio visible pasa por una versión.
   **MSF-841** agrega `p_color_barra text default null` a `guardar_tienda_identidad` y `p_eslogan text default null`
   a `guardar_tienda_contenido`, al final y sin cambiar la regla de ejecución (ver
-  [Diseño del prototipo](tienda-diseno-del-prototipo.md)).
+  [Diseño del prototipo](tienda-diseno-del-prototipo.md)). **MSF-848** agrega `p_estilo_heroe text default null` y
+  `p_titulos_mayusculas boolean default null` a `guardar_tienda_identidad` (al final; sin cambiar la regla de
+  ejecución) y recrea `publicar_tienda`.
 - **El resumen de cambios lo arma la base** (`private.detalle_cambios_tienda` y `private.resumen_cambios_tienda`)
   con etiquetas legibles: `colores`, `tipografías`, `logo`, `banner`, `banner móvil`, `texto del banner`,
   `botón del banner`, `mensaje de bienvenida`, `eslogan`, `pie de página`, `aviso de la ficha`,
-  `botón de contacto`, `N categorías`, `N productos visibles` y `N destacados`. El color de la barra
+  `botón de contacto`, `estilo del encabezado`, `mayúsculas de los títulos` (MSF-848), `N categorías`, `N productos visibles` y `N destacados`. El color de la barra
   (`color_barra`) cuenta dentro de `colores`. El número del aviso («N cambios sin publicar») cuenta
   esas etiquetas, no los campos individuales: el texto lo arma `textoAvisoCambios` en
   `apps/web/src/lib/tiendaBorrador.ts`.
 - La versión 1 «Configuración inicial» de las tiendas ya existentes la crea la migración de F-TDA-06 (backfill
   aditivo, no hay script de arranque).
-- Los archivos del bucket `tienda-identidad` referenciados por el borrador o por alguna versión **no se borran**.
+- Los archivos del bucket `tienda-identidad` referenciados por la identidad publicada, el borrador o alguna versión **no se borran**: desde MSF-796 lo
+  impone la política de borrado de `storage.objects` en la base (`private.ruta_identidad_referenciada`); `rutas_tienda_sin_referencia` es solo el filtro previo.
 
 ### Versiones (F-TDA-07)
 
@@ -125,6 +152,7 @@ POST /verificar-dominio-tienda   { "empresa_id": "<uuid>" }   Authorization: Bea
 400 { error: "solicitud_invalida" | "sin_dominio" }
 401 { error: "no_autenticado" }   403 { error: "sin_permiso" }
 429 { error: "demasiado_pronto" }  502 { error: "dns_no_disponible" }
+503 { error: "plataforma_no_configurada" }   (la IP de tienda_dns_plataforma no es pública; MSF-797)
 ```
 
 - Autentica con el JWT de la persona y llama `public.preparar_verificacion_tienda` (permiso + límite de 10 s).
@@ -193,7 +221,8 @@ nunca valores): `tienda.dominio_configurado` (ya existía; también al guardar e
 ## Operación
 
 - **DNS por entorno.** `public.tienda_dns_plataforma` es la fila única que dice a dónde debe apuntar cualquier
-  tienda. La migración siembra valores de documentación; el equipo técnico carga los reales por SQL:
+  tienda. La migración siembra valores de documentación; el equipo técnico carga los reales por SQL. La IP debe ser **IPv4 pública**
+  (CHECK `tienda_dns_plataforma_ip_publica`, MSF-797; se admiten los rangos de documentación TEST-NET-2/3 del seed):
 
   ```sql
   update public.tienda_dns_plataforma
@@ -211,9 +240,12 @@ nunca valores): `tienda.dominio_configurado` (ya existía; también al guardar e
 - **Edge Function.** Requiere `Deno.resolveDns`, `Deno.connect` y `Deno.startTls` en el runtime de Edge
   Functions self-hosted. Validarlo al desplegar; si no estuvieran, la verificación debe moverse a un worker en
   `workers/` con el mismo contrato.
+  Limitación conocida de la comprobación TLS (`supabase/functions/verificar-dominio-tienda/tls.ts`, sin verificar en un Deno real): `Deno.startTls` consume la conexión TCP,
+  de modo que si el handshake queda colgado el cierre es de mejor esfuerzo; el impacto está acotado a una conexión a la IP de la plataforma
+  y a una verificación cada 10 s por tienda.
 - **`publico` expuesto en la API.** La redirección nueva está en el mismo esquema que el resto: si `publico` no
   está en `PGRST_DB_SCHEMAS` / `SUPABASE_API_SCHEMAS` (ni en `supabase/config.toml` en local), no resuelve.
-- **Migraciones.** Aplicar en orden (`20270203130000`, `…130100`, `…130200`). Son aditivas; la reversión está
+- **Migraciones.** Aplicar en orden (`20270205110000`, `…110100`, `…110200`). Son aditivas; la reversión está
   en el encabezado de cada archivo.
 - **Sin caché** de las respuestas públicas.
 
@@ -351,13 +383,12 @@ El E2E se omite sin el stack local (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
 
 - **Certificado sin proveedor confirmado (D1).** Mientras no se sepa quién emite el SSL, el estado del
   certificado es el que deduce la comprobación TLS; si el proveedor no emite todavía, queda «pendiente».
-- **`public.tienda_dns_plataforma.ip_publica` solo valida el formato** (admite loopback, privadas u octetos
-  > 255). La carga el equipo técnico por SQL. Trazado como **MSF-797**.
-- **El timeout de 5 s de la comprobación TLS no cierra el socket colgado** (acotado por el límite de una
-  verificación cada 10 s). Trazado como **MSF-797**.
-- **La política de borrado del bucket `tienda-identidad` deja a un editor borrar objetos que una versión
-  restaurable todavía referencia**; `public.rutas_tienda_sin_referencia` es solo el filtro del servidor y la
-  limpieza del cliente es un consejo. Trazado como **MSF-796**.
+- **Resuelto (MSF-797):** `public.tienda_dns_plataforma.ip_publica` tiene un CHECK (`private.ip_publica_valida`) contra rangos no públicos
+  y octetos fuera de 0–255; se admiten TEST-NET-2/3 porque el seed las usa. `preparar_verificacion_tienda` responde `plataforma_no_configurada`
+  (la Edge Function, 503) si la fila no es pública. La carga sigue siendo del equipo técnico por SQL.
+- **Resuelto (MSF-797):** la comprobación TLS (`tls.ts`) cierra siempre la conexión, también la que llega tras el timeout de 5 s.
+- **Resuelto (MSF-796):** la política de borrado del bucket `tienda-identidad` no deja borrar un objeto referenciado por la identidad
+  publicada, el borrador o alguna versión.
 - **Bucket de lectura pública:** los logos y banners de un borrador o de una versión vieja son legibles por
   quien conozca la ruta (lleva UUID, no adivinable). Aceptado y documentado: no son confidenciales a nivel de
   almacenamiento.
@@ -391,3 +422,7 @@ El E2E se omite sin el stack local (`SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`,
   código de MSF-133 no está en `main`). Cuando existan, van en
   `docs/producto/img/tienda-dominio-y-publicacion/` y se referencian desde
   [Dominio, publicación y versiones de la tienda](../producto/tienda-dominio-y-publicacion.md). **Sin video.**
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
+
+> Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](../errores-negocio-postgrest.md).

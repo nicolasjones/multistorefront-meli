@@ -1,9 +1,28 @@
 ---
 owner: tecnico
 sources:
-  - supabase/migrations
-  - apps/web/src
-  - specs
+  - specs/20261018-190000-proveedores-y-productos
+  - apps/web/src/components/proveedores/ProductosDelProveedor.tsx
+  - apps/web/src/components/proveedores/ProveedorFormDialog.tsx
+  - apps/web/src/hooks/useListarProveedores.ts
+  - apps/web/src/hooks/useProductosDeProveedor.ts
+  - apps/web/src/hooks/useProveedoresBasico.ts
+  - apps/web/src/lib/cuit.ts
+  - apps/web/src/lib/proveedores.ts
+  - apps/web/src/pages/proveedores/list.tsx
+  - apps/web/src/pages/proveedores/show.tsx
+  - supabase/migrations/20261018190001_proveedores_tabla.sql
+  - supabase/migrations/20261018190100_proveedores_rpc.sql
+  - supabase/migrations/20261018190200_proveedores_actividad.sql
+  - supabase/migrations/20261018190300_proveedores_listar.sql
+  - supabase/migrations/20261018190400_productos_proveedor.sql
+  - supabase/migrations/20261018190500_proveedores_basico.sql
+  - supabase/migrations/20261018190600_productos_proveedor_rpc.sql
+  - supabase/migrations/20261018190700_productos_de_proveedor.sql
+  - supabase/migrations/20270512000000_proveedores_condiciones_compra.sql
+  - supabase/migrations/20270512000100_productos_proveedores.sql
+  - apps/web/src/lib/condicionesCompra.ts
+  - apps/web/src/lib/productosProveedores.ts
 ---
 
 # Proveedores: modelo, RPC y pantallas (MSF-205)
@@ -47,6 +66,7 @@ Migraciones, en orden:
 | `20261018190500_proveedores_basico.sql` | Vista `public.proveedores_basico`. |
 | `20261018190600_productos_proveedor_rpc.sql` | Reemplazo de `crear_producto` y `actualizar_producto` con proveedor y código. |
 | `20261018190700_productos_de_proveedor.sql` | `productos_de_proveedor` para la ficha. |
+| `20270507400000_proveedores_numero_y_exportar.sql` | Columna `numero` con backfill y disparador (MSF-527), `listar_proveedores` con `numero` y `exportar_proveedores` (MSF-526). |
 
 ```mermaid
 erDiagram
@@ -120,10 +140,13 @@ La organización sale de la sesión, nunca del llamador.
 | RPC | Contrato |
 |---|---|
 | `public.crear_proveedor(p_razon_social, p_cuit, p_persona_contacto, p_correo, p_telefono, p_direccion, p_observaciones)` | Exige `edicion` en `proveedores`; delega normalización y unicidad en la tabla; devuelve la fila creada. |
-| `public.actualizar_proveedor(p_id, p_actualizado_en, …)` | **Bloqueo optimista** por `updated_at`: si la fila cambió, `40001` y no se pisa nada; `P0002` si no existe o es de otra organización. |
+| `public.actualizar_proveedor(p_id, p_actualizado_en, …)` | **Bloqueo optimista** por `updated_at`: si la fila cambió, se rechaza como conflicto de edición y no se pisa nada; «no existe» si no existe o es de otra organización (códigos en [errores de negocio](../errores-negocio-postgrest.md)). |
 | `public.cambiar_estado_proveedor(p_id, p_activo)` | Desactiva o reactiva sin tocar los datos; **idempotente** (mismo estado = no-op). No hay borrado. |
-| `public.listar_proveedores(p_busqueda, p_estado, p_pagina, p_tamano)` | Búsqueda y paginación en servidor. `p_estado` = `activos` (default), `inactivos` o `todos`; 25 por página, tope 200; devuelve `total_filas`. |
+| `public.listar_proveedores(p_busqueda, p_estado, p_pagina, p_tamano, p_empresa_id)` | Búsqueda y paginación en servidor. `p_estado` = `activos` (default), `inactivos` o `todos`; 25 por página, tope 200; devuelve `numero`, `empresas` y `total_filas`. |
+| `public.exportar_proveedores(p_texto, p_estado, p_empresa_id, p_despues_de, p_limite)` | Exportación por lotes con los filtros del listado. `security definer`: exige la acción `exportar` en Proveedores y acota a la organización de la sesión; keyset por razón social e `id`; tope de 50000 filas (`54000`); cursor ajeno o inexistente `PT412` (antes `40001`); registra `proveedores.exportados`. |
 | `public.productos_de_proveedor(p_proveedor_id, p_pagina, p_tamano)` | Productos del proveedor (`nombre`, `codigo_proveedor`, `activo`), ordenados por nombre; 10 por página, tope 100; exige `proveedores` **y** `productos`; `42501` si falta alguno. |
+
+`dominio.proveedores.numero` (MSF-527) es el correlativo por organización: lo asigna `proveedores_asignar_numero` con un lock advisory por organización, no es editable por la API y los ya cargados se numeraron por orden de alta (`creado_en`, `id`).
 
 `listar_proveedores` busca por razón social parcial sin mayúsculas ni tildes (`translate(lower(...),
 'áéíóúü', 'aeiouu')` + índice GIN `proveedores_razon_social_trgm_idx`) o por CUIT con o sin guiones
@@ -192,9 +215,9 @@ reversión restaura esas dos funciones.
 | Código | Caso | Mensaje |
 |---|---|---|
 | `23505` | CUIT repetido (incluye desactivados) | «Ya existe un proveedor con ese CUIT en tu organización (también si está desactivado).» |
-| `40001` | Edición simultánea del mismo proveedor | Conflicto: recargar y no se guardó nada. |
+| Conflicto de edición | Edición simultánea del mismo proveedor | Conflicto: recargar y no se guardó nada. |
 | `42501` | Sin `edicion` o sin `lectura` | «No tenés permiso para esta acción…». |
-| `P0002` | Proveedor inexistente o de otra organización | «El proveedor ya no existe o no pertenece a tu organización.» |
+| No existe | Proveedor inexistente o de otra organización | «El proveedor ya no existe o no pertenece a tu organización.» |
 | `22023` / `23514` | Dato inválido (CUIT, correo, largo) | Revisar el formulario. |
 
 ## Contactos y evolución del costo (MSF-445)
@@ -244,7 +267,8 @@ antes los datos):
 3. `drop view public.proveedores_basico;`
 4. Quitar de `dominio.productos` el disparador `productos_proveedor_valido`, la función
    `private.validar_proveedor_producto` y las columnas `proveedor_id` y `codigo_proveedor`.
-5. `drop function public.listar_proveedores(...)` y los índices GIN
+5. `drop function public.exportar_proveedores(...)`, el disparador `proveedores_asignar_numero`, su función, el índice
+   `proveedores_org_numero_uq` y la columna `numero`; luego `drop function public.listar_proveedores(...)` y los índices GIN
    `proveedores_razon_social_trgm_idx` y `proveedores_cuit_trgm_idx`.
 6. Quitar los disparadores y funciones de actividad, `private.normalizar_proveedor`,
    `private.cuit_valido`, las tres RPC de proveedor y la tabla `dominio.proveedores`.
@@ -259,3 +283,17 @@ Cada archivo lleva los pasos exactos en su encabezado.
 - **[Datos y DER](datos.md)** — modelo completo, tablas y demás épicas.
 - **[Ingreso de mercadería](ingreso-de-mercaderia.md)** — consumo de `proveedores_basico`.
 - **[API y RPC](api.md)** — catálogo de funciones públicas.
+
+## Condiciones de compra y varios proveedores por producto (lote 93)
+
+Ampliación posterior a la épica, sin spec propia (seguimientos MSF-523 y MSF-530). La referencia completa (tablas, RPC, decisiones,
+compatibilidad del espejo `productos.proveedor_id` y costo efectivo) está en [Proveedores](../proveedores.md#condiciones-de-compra-msf-523-seguimiento-de-msf-205).
+
+| Migración | Qué hace |
+|---|---|
+| `20270512000000_proveedores_condiciones_compra.sql` | Tabla `dominio.proveedores_condiciones_compra` (una fila por proveedor) y las RPC de lectura y guardado con control de concurrencia. |
+| `20270512000100_productos_proveedores.sql` | Tabla `dominio.productos_proveedores` (varios proveedores, uno principal, código y costo por vínculo), disparadores de sincronización con `productos` y `producto_costos`, RPC para listar, asignar, quitar y marcar principal, y `productos_de_proveedor` leyendo los vínculos. |
+
+Pantallas: `CondicionesDeCompra.tsx` (ficha del proveedor) y `ProveedoresDelProducto.tsx` (edición del producto), con sus librerías
+`lib/condicionesCompra.ts` y `lib/productosProveedores.ts`. Pruebas: pgTAP `lote93_proveedores_condiciones_compra` y
+`lote93_productos_proveedores`; Vitest de las librerías y de las dos secciones, con axe a 320, 768 y 1440 px.

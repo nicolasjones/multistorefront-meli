@@ -1,15 +1,21 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/empresas/tienda
+  - apps/web/src/pages/tienda-publica/index.tsx
+  - apps/web/src/lib/tienda.ts
+  - apps/web/src/lib/tiendaCatalogo.ts
 ---
 
 # Las tiendas online de tu negocio
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../tiendas-online.md).
 
 ## Para qué sirve
 
 Cada empresa del negocio (por ejemplo, San Javucho y Mundo JC) tiene su propia tienda online, con su dirección web, su aspecto y sus precios. Esta guía te cuenta qué ve la gente cuando entra a una tienda y qué podés manejar vos desde el sistema: qué productos y categorías se publican, cuáles se destacan y cómo pausar la tienda.
 
-En las tiendas **no se puede comprar ni pagar**: el visitante mira el catálogo, consulta por WhatsApp o escribe un mensaje, y esas consultas te llegan a [Consultas](consultas.md). Hay una función nueva, todavía **apagada** en tu ambiente, para que el visitante arme una lista de pedido o pida un presupuesto sin pagar: ver [Pedidos y presupuesto desde la tienda](tienda-compra-y-cuentas.md).
+En las tiendas **no se puede comprar ni pagar**: el visitante mira el catálogo, consulta por WhatsApp o escribe un mensaje, y esas consultas te llegan a [Consultas](consultas.md).
 
 ## Quién puede hacerlo
 
@@ -137,10 +143,21 @@ La disponibilidad que ve el visitante es solo «Disponible» o «Sin stock», se
 *El menú desplegado en el celular.*
 
 - Los clientes con cuenta pueden **Ingresar** y ver los precios que les corresponden. Ver [Cuenta web del cliente](cuenta-web-cliente.md).
-- Con la función de pedidos habilitada, el encabezado suma **Mi lista** y **Mi cuenta** (sus compras, presupuestos y favoritos de esa tienda). Ver [Pedidos y presupuesto desde la tienda](tienda-compra-y-cuentas.md).
 - Si la tienda está pausada o todavía no tiene dirección web, se ve la página «Volvemos pronto».
 - Una dirección que no existe muestra «No encontramos esta página».
 - Cada tienda puede tener sus propias páginas de texto, medir visitas con Google Analytics y Meta Pixel, y ofrecer el botón **Compartir** en las fichas. Ver [Páginas propias, medición de visitas y botón Compartir](tienda-contenido-y-analitica.md).
+
+### La lista de pedido
+
+Cuando el equipo técnico activa la función para tu tienda, quien visita la tienda puede armar una **lista de pedido** sin pagar:
+
+- En la ficha de cada producto aparece **Agregar a la lista** (cada toque suma una unidad; también se puede agregar un producto sin stock) y, debajo, «Ya tenés 2 en tu lista · Ver lista».
+- Arriba, junto a «Ingresar», aparece **Mi lista (3)** con la cantidad de productos distintos que tiene la lista.
+- En **Mi lista** la persona revisa los productos, cambia las cantidades o quita alguno, ve el **precio de referencia** de cada uno y el total, y completa su nombre y un correo o teléfono (si entró con su cuenta, no hace falta). Al tocar **Enviar pedido** ve «Recibimos tu pedido… No se cobró nada.»
+
+**Pedir presupuesto (solo con cuenta activa).** Si la persona entró con su cuenta, en **Mi lista** aparece **Pedir presupuesto** (el botón principal; **Enviar pedido** pasa a secundario). Al tocarlo se abre **Tu presupuesto** con el **precio que le corresponde** (su escala por cantidad, su descuento y las promociones vigentes, con IVA), el subtotal, el IVA y el total. Si algún producto ya no está disponible o no tiene precio, se avisa por su nombre y no se puede confirmar hasta quitarlo. Al tocar **Confirmar presupuesto** queda un **presupuesto pendiente** en **Ventas → Presupuestos** y la persona ve «Pedimos tu presupuesto Nº…» con su total y un enlace a **Mi cuenta**. **No reserva stock ni cobra nada**: el equipo lo acepta, lo modifica o lo copia como cualquier presupuesto. Cada cuenta puede pedir hasta **5 por día** y tener **10 abiertos** a la vez; si repite el pedido (por un corte de conexión) no se duplica.
+
+El pedido llega a **Consultas** como un pedido con todos sus productos (ver [Consultas](consultas.md#atender-un-pedido-de-la-tienda)). Los precios son de referencia y se confirman al responder. La lista se guarda en el navegador de la persona: no se comparte entre dispositivos.
 
 ## Qué se publica y cómo se oculta
 
@@ -223,7 +240,6 @@ En **Canales → Empresas → Editar** completá **WhatsApp**, **Correo**, **Ins
 | **¿Cambiar de empresa?** | Aparece si cambiás de tienda con cambios sin guardar: **Seguir acá** los conserva y **Cambiar igual** los descarta. |
 | **No se cambió el estado.** | No se pudo pausar o reactivar. Probá de nuevo con el botón **Reintentar**. |
 
-Por ahora las tiendas no tienen formas de envío ni carrito: no hay nada para configurar en ese sentido. Hay una
-lista de pedido nueva que vive **en el navegador del visitante** (no se configura y no se guarda en el
-sistema), pero sigue sin haber forma de cobrar: ver
-[Pedidos y presupuesto desde la tienda](tienda-compra-y-cuentas.md).
+Por ahora las tiendas no tienen formas de envío ni carrito: no hay nada para configurar en ese sentido.
+
+> **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).

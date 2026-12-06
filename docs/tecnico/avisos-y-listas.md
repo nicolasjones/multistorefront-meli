@@ -1,8 +1,25 @@
 ---
 owner: tecnico
 sources:
-  - supabase/migrations
-  - infra/kestra/flows
+  - specs/20261024-120000-avisos-y-listas-configurables
+  - infra/kestra/flows/enviar-avisos.yml
+  - apps/web/src/lib/avisos.ts
+  - apps/web/src/lib/listas.ts
+  - apps/web/src/hooks/usePreferenciasAviso.ts
+  - apps/web/src/hooks/useEstadosConsulta.ts
+  - apps/web/src/pages/cuenta/avisos.tsx
+  - apps/web/src/pages/configuracion/listas.tsx
+  - apps/web/src/pages/configuracion/PanelEstadosConsulta.tsx
+  - apps/web/src/pages/stock/motivos.tsx
+  - supabase/migrations/20261205200100_consultas_avisos.sql
+  - supabase/migrations/20261210120000_avisos_catalogo.sql
+  - supabase/migrations/20261210120100_avisos_preferencias.sql
+  - supabase/migrations/20261210120300_avisos_cola.sql
+  - supabase/migrations/20261210120400_avisos_agrupacion.sql
+  - supabase/migrations/20261210130000_estados_consulta_lista.sql
+  - supabase/migrations/20261210130300_consultas_aviso_emitir.sql
+  - supabase/migrations/20270507000400_estados_consulta_de_sistema.sql
+  - supabase/migrations/20270510000000_estados_consulta_conectados_a_consultas.sql
 ---
 
 # Avisos y listas: modelo, RPC y flujos (MSF-189)
@@ -72,9 +89,9 @@ erDiagram
     timestamptz creado_en }
 ```
 
-La relación con `dominio.consultas` es **solo por lógica** en esta entrega: `consultas.estado` sigue siendo
-texto con `nueva|en_curso|resuelta` y `estados_consulta` todavía no tiene FK ni alimenta la bandeja (ver
-[Límites](#límites-y-deuda)). El diagrama completo y el detalle de las tablas existentes están en
+La relación con `dominio.consultas` es **por clave, sin FK** (MSF-595, migración `20270510000000`): `consultas.estado` guarda
+la `clave` del estado (`nueva`, `en_curso`, `resuelta` para los de base; el id del estado para los propios) y la bandeja
+lee la lista. Detalle en [Listas configurables](../listas-configurables.md#estados-configurables-y-consultasestado-msf-595). El diagrama completo y el detalle de las tablas existentes están en
 [Datos y DER](datos.md#avisos-y-listas-configurables-msf-189).
 
 ## Permisos y RLS
@@ -86,6 +103,8 @@ texto con `nueva|en_curso|resuelta` y `estados_consulta` todavía no tiene FK ni
 - `public.avisos_pendientes`: RLS activa **sin políticas** para `authenticated`; `revoke all` de `public`,
   `anon` y `authenticated`. Solo la tocan funciones `security definer` y las tres funciones que ejecuta
   Kestra.
+- El flow `enviar-avisos` corre una sola vez a la vez (`concurrency` límite 1, `CANCEL`), con `timeout` por tarea y aviso al
+  soporte si falla (subflow `aviso-fallo-flujo`, solo con la tarea que falló).
 - `dominio.estados_consulta`: `select` con organización activa y `private.nivel_seccion('consultas')` en
   `lectura` o `edicion`; `insert`/`update` solo con `private.puede_escribir()` (Administrador); **sin
   delete** y `anon` sin privilegios.
@@ -102,8 +121,8 @@ authenticated`. Las de preferencias son `security invoker`; la RLS sigue siendo 
 | `public.listar_preferencias_aviso()` | `(tipo, nombre, activo)[]` de los tipos con `private.nivel_seccion(seccion)` en `lectura` o `edicion`; sin fila = `activo = true` | — |
 | `public.guardar_preferencia_aviso(p_tipo text, p_activo boolean)` | `(tipo, activo)`; hace upsert de la fila del usuario actual | `22023` tipo desconocido o `p_activo` nulo; `42501` tipo de una sección sin acceso |
 | `public.crear_estado_consulta(p_nombre text)` | `(id, nombre, activo, orden)`; el nuevo estado queda al final (`max(orden)+1`) | `42501` sin permiso; `23514` nombre vacío; `23505` repetido |
-| `public.renombrar_estado_consulta(p_id uuid, p_nombre text)` | `(id, nombre)` de la organización | `42501`, `23514`, `23505`, `P0002` inexistente |
-| `public.cambiar_estado_estado_consulta(p_id uuid, p_activo boolean)` | `(id, activo)`; no borra | `42501`, `P0002` |
+| `public.renombrar_estado_consulta(p_id uuid, p_nombre text)` | `(id, nombre)` de la organización | `42501`, `23514`, `23505`, «no existe» (códigos en [`errores-negocio-postgrest.md`](../errores-negocio-postgrest.md)) |
+| `public.cambiar_estado_estado_consulta(p_id uuid, p_activo boolean)` | `(id, activo)`; no borra | `42501`, «no existe» |
 
 El nombre se normaliza con `btrim` en un trigger y se compara con `lower(btrim(nombre))` en un índice único
 por organización: un duplicado que solo cambia mayúsculas o espacios se rechaza. El orden se calcula sin
@@ -217,7 +236,7 @@ avisos por empresa (`dominio.consultas_configuracion`) no se usa en el camino nu
   Function `enviar-resumen-semanal` → RPC de `service_role` → SMTP). Lo que sí reutiliza de MSF-189 es el catálogo
   `tipos_aviso` y `preferencias_aviso` para la **baja personal**: sin fila de preferencia = recibe el resumen.
 - La pausa de toda la organización se hace en «Mi organización», no en esta pantalla.
-- Detalle: [Resumen semanal por correo](resumen-semanal-correo.md).
+- Detalle: [Resumen semanal por correo](../resumen-semanal-correo.md).
 
 ## Operación
 
@@ -239,10 +258,10 @@ Variables del envío, solo en `.env` (nunca en Git):
 
 ## Límites y deuda
 
-- **Estados de consulta sin conectar:** `dominio.estados_consulta` y su pantalla existen, pero
-  `dominio.consultas.estado` sigue con los tres valores fijos de MSF-122. Falta una historia que haga que la
-  bandeja lea la lista, migre los estados y defina qué pasa con los estados de sistema.
-  `TODO (dueño: Producto / Consultas)`.
+- **Estados de consulta:** conectados desde MSF-595. Los tres de base se siembran por organización como **estados de sistema**
+  (columna `es_sistema` y disparador `estados_consulta_proteger_sistema`: no se desactivan, renombran ni borran desde la app,
+  error `23514`; solo una migración los marca) y `actualizar_consulta` acepta cualquier estado activo de la organización
+  (detalle en [Listas configurables](../listas-configurables.md)). Sin FK desde `consultas.estado`: la validez la decide la RPC.
 - **Preferencias por persona:** no por persona y empresa; agregar `empresa_id` a la clave sería una migración
   aditiva si el producto lo pide.
 - **Proveedor y remitente:** sin definir; sin SPF/DKIM los correos pueden caer en spam.

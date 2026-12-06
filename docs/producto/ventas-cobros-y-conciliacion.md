@@ -1,9 +1,13 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/ventas/pagos/list.tsx
+  - apps/web/src/components/ventas/CobrosComprobante.tsx
 ---
 
 # Registrar cobros y controlar los pagos
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../ventas-cobros-y-conciliacion.md).
 
 ## Para qué sirve
 
@@ -59,6 +63,10 @@ El **Operador** puede cargar comprobantes pero, con la configuración inicial, n
 *Una factura con un cobro parcial: arriba se ve lo cobrado y lo que falta, y abajo cada cobro con su forma de pago.*
 
 Solo se pueden registrar cobros en una factura **confirmada**. Un borrador, un presupuesto, una nota de crédito o una factura anulada no admiten cobros.
+
+### Si un cobro se cargó mal
+
+Un cobro no se edita ni se borra: se corrige con una **reversión**, que deja el cobro original y, al lado, un movimiento de importe negativo con el motivo, quién lo hizo y cuándo. El saldo de la factura vuelve a subir y, si estaba en **Cobrado**, pasa a **Deuda**. Solo la puede hacer el **Administrador**, y no se revierte un cobro ya conciliado (primero se deshace la conciliación) ni el de un contrarreembolso. **Todavía no hay un botón en pantalla** para hacerlo: hoy la reversión existe solo como operación del sistema, no como pantalla. Una factura con cobros registrados, o ya entregada, no se puede anular: corregila con una nota de crédito (o, si no se entregó, revertí primero los cobros).
 
 ### Cuenta de cobro en el detalle
 
@@ -127,6 +135,8 @@ Al crear una forma de pago completás **Nombre**, **Tipo de forma de pago**, **E
 3. Aparece «Pago conciliado · número» y la fila pasa a mostrar quién lo aprobó.
 
 Para deshacerlo, apagá el interruptor: «Conciliación revertida · número». Si tu rol no puede conciliar, el interruptor aparece deshabilitado.
+
+Los cobros que se corrigieron con una reversión no llevan interruptor: el cobro original aparece con la etiqueta **Revertido** y su contraparte negativa con **Reversión**, y ninguno de los dos suma en «Por conciliar».
 
 ![Pantalla Pagos con el interruptor Cobrado de la primera fila señalado](img/ventas-cobros-y-conciliacion/04-pagos-conciliar.png)
 
@@ -204,3 +214,7 @@ Las tarjetas de arriba son **Contrarreembolsos pendientes** (cuántos envíos fa
 | «Tu rol no puede conciliar pagos en esta tienda.» | Solo Administración y Administrador concilian. |
 | «No pudimos marcar el contrarreembolso como cobrado. Intentá de nuevo.» | No se guardó. Reintentá. |
 | «Otra persona modificó esta cuenta mientras la editabas. Recargá para ver sus cambios; no se guardó nada tuyo.» | Dos personas editaron la misma cuenta. Recargá y repetí. |
+
+## Revertir un cobro mal cargado
+
+El **administrador** puede revertir un cobro desde la tarjeta **Cobros** del detalle de la factura: botón **Revertir cobro** en la fila, motivo obligatorio. El cobro no se borra: se registra un contra-asiento con tu nombre, la fecha y el motivo, y la factura vuelve a tener saldo («Cobrado» pasa a «Deuda»). En la columna **Estado** el cobro figura «Revertido» y el contra-asiento «Reversión». No se revierte un cobro conciliado (primero revertí la conciliación), el de un contrarreembolso ni uno que ya se revirtió. Si cambiás de tienda con el diálogo abierto, se cierra sin guardar nada.

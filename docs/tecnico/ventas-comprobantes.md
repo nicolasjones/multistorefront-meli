@@ -1,12 +1,31 @@
 ---
 owner: tecnico
 sources:
-  - specs
-  - supabase/migrations
-  - apps/web/src
+  - apps/web/src/lib/ventas.ts
+  - apps/web/src/pages/ventas/comprobante.tsx
+  - apps/web/src/pages/ventas/comprobantes.tsx
+  - apps/web/src/pages/ventas/presupuestos.tsx
+  - apps/web/src/lib/ventasPresupuestos.ts
+  - supabase/migrations/20261203100100_comprobantes_cabecera.sql
+  - supabase/migrations/20261203100400_comprobantes_rpc.sql
+  - supabase/migrations/20261204150000_aceptar_presupuesto.sql
+  - supabase/migrations/20270507180200_aplicar_iva_al_centavo.sql
+  - supabase/migrations/20261016130300_clientes_tipo_y_consumidor_final.sql
+  - supabase/migrations/20261203100200_comprobantes_numeracion.sql
+  - supabase/migrations/20261203200100_comprobantes_lineas.sql
+  - supabase/migrations/20261203200200_accion_editar_precio.sql
+  - supabase/migrations/20261203200300_lineas_rpc.sql
+  - supabase/migrations/20261203200400_disponible_para_venta.sql
+  - supabase/migrations/20261204140000_confirmar_comprobante.sql
+  - supabase/migrations/20261204140100_facturado_sin_borradores.sql
+  - supabase/migrations/20261204150100_copiar_presupuesto.sql
+  - supabase/migrations/20261204150200_listar_presupuestos.sql
+  - supabase/migrations/20270201200103_lineas_descuento.sql
 ---
 
 # Ventas · comprobantes (técnico, MSF-159)
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../ventas-comprobantes.md).
 
 Implementación de la épica **MSF-159** (spec `20261023-100000-ventas-comprobantes`): cabecera de factura y
 presupuesto (**F-VTA-05**, MSF-273), líneas (**F-VTA-06**, MSF-295), confirmación con stock (**F-VTA-07**,
@@ -58,7 +77,7 @@ MSF-317) y presupuestos (**F-VTA-08**, MSF-331). La vista de producto está en
   comprobante. Se envía con el `updated_at` vigente; mientras guarda, los controles quedan bloqueados. Un
   rechazo no deja líneas a medias.
 - **Descuento por cliente** (F-VTA-32 / MSF-340, épica **MSF-193**): si el cliente tiene **descuento**, la
-  base se lo resta **sobre el neto de escala, antes del IVA**. El descuento se lee de `public.clientes`
+  base se lo resta **sobre el neto de escala, antes del IVA**. El descuento se lee de `dominio.clientes`
   **en el servidor** (el `payload` no puede imponerlo) y un **precio manual no se toca**. La línea guarda
   `descuento_pct` (0 si el precio es manual) y el rótulo pasa a «escala x1 · 5 % de descuento». Detalle:
   [Precios especiales por cliente (técnico)](ventas-precios-especiales.md).
@@ -75,8 +94,8 @@ MSF-317) y presupuestos (**F-VTA-08**, MSF-331). La vista de producto está en
   [Listados: carga infinita e imagen de producto](listados.md).
 - **Estados**: `pendiente` → `aceptado`. **`vencido` se deriva** (no se guarda ni hay job): un `pendiente`
   con `valido_hasta` anterior a hoy (hoy en America/Argentina/Buenos_Aires, `private.hoy_argentina`). Un
-  vencido no se acepta ni se modifica. `Convertido en factura` existe como filtro pero no tiene filas hasta
-  que se decida la conversión (*Decisiones abiertas* 2).
+  vencido no se acepta ni se modifica. **`convertido`** (lote 39): el presupuesto ya se facturó; no se acepta,
+  no se modifica ni se factura de nuevo (se puede copiar). Se muestra «Convertido en factura».
 - **Acciones por fila** (solo con `ventas` en edición en la tienda del presupuesto): **Aceptar** y
   **Modificar** solo en `pendiente` (deshabilitados en aceptado/vencido); **Copiar** en cualquier estado, que
   es la forma de renovar un vencido o repetir uno aceptado. Modificar abre `/ventas/comprobantes/:id`.
@@ -89,14 +108,30 @@ MSF-317) y presupuestos (**F-VTA-08**, MSF-331). La vista de producto está en
   manual**, que se conserva. El depósito se conserva si la tienda aún vende desde él; si no, va el principal.
   Un producto que ya no está activo detiene la copia con un mensaje que lo nombra. El original no cambia.
   Registra `presupuesto.copiado`.
-- Fuera de alcance (matriz de la spec): Exportar, Enviar por correo, Imprimir, Facturar, las demás pestañas
-  de Ventas y el aviso de conversión a factura. Por eso el subtítulo dice «Se pueden copiar y modificar».
+- **Facturar** (lote 39): `public.facturar_presupuesto(p_presupuesto_id)` convierte un presupuesto **aceptado**, no vencido y no
+  convertido en una factura `borrador` con vínculo (`origen_presupuesto_id`, FK compuesta e índice único: un presupuesto se
+  convierte una sola vez) y deja el presupuesto en `convertido`. **Precios congelados**: las líneas se copian tal cual (precio,
+  escala, descuento, promoción, lista, IVA, depósito) y la guarda `precios_cambiaron` de la confirmación no vigila una factura con
+  origen; los totales son la suma de las líneas copiadas. Exige `ventas` en edición en la tienda; `for update` sobre el presupuesto;
+  idempotente (un presupuesto ya convertido devuelve su factura, sin duplicar ni auditar de nuevo). Rechaza sin permiso, un presupuesto que no existe (también el de otra organización), datos
+  inválidos (sin líneas, cliente archivado, producto inactivo —nombrado—, tienda desactivada) y un estado que no admite la acción
+  (pendiente: «Aceptá el presupuesto antes de facturarlo»; vencido; otro estado); la única inconsistencia de datos («figura como
+  facturado pero no encontramos su factura») conserva el código anterior. Códigos en [errores-negocio-postgrest.md](../errores-negocio-postgrest.md). Registra
+  `presupuesto.facturado`. La factura se confirma después por el flujo normal (con su control de stock). `obtener_vinculo_presupuesto(p_id)`
+  devuelve el vínculo en los dos sentidos (la factura de un presupuesto convertido o el presupuesto de origen de una factura).
+  UI: «Facturar» en la fila y en el detalle del presupuesto aceptado y vigente, «Ver factura» en el convertido y los avisos de
+  vínculo en el detalle. Spec: `specs/20271118-110000-lote-39-facturar-presupuesto/`. Pruebas: pgTAP `facturar_presupuesto.test.sql`,
+  Vitest `comprobante.facturar.test.tsx`, `presupuestos.test.tsx` y `ventasPresupuestos.test.ts`.
+  Reversión (migración posterior, solo si no hay facturas con origen): `drop function public.facturar_presupuesto(uuid)`,
+  `drop function public.obtener_vinculo_presupuesto(uuid)`, quitar la columna `origen_presupuesto_id` con su índice y restituir
+  `private.lineas_con_promocion_desactualizada` de `20270507120000`.
+- Fuera de alcance (matriz de la spec): las demás pestañas de Ventas y el aviso de conversión a factura.
 
 ### Presupuestos creados desde la tienda (MSF-176)
 
 La historia B2 de la épica **MSF-176** crea presupuestos **desde la tienda pública**, con la sesión de un
 cliente con cuenta y **sin** sesión de panel. El detalle de la épica está en
-[Tienda online: lista de pedido, presupuesto y «Mi cuenta»](tienda-compra-y-cuentas.md).
+[Tienda online: lista de pedido, presupuesto y «Mi cuenta»](../tienda-compra-y-cuentas.md).
 
 - **Cómo se distinguen**: el origen se deriva del **vínculo real** en `dominio.presupuestos_tienda` (tabla
   nueva, `dominio`, RLS por organización, empresa accesible y `ventas` ≥ lectura; `select` solo para
@@ -162,6 +197,8 @@ RLS vigente en el comprobante y en las líneas: `select` por organización y sec
 
 El modelo completo y el DER están en [Datos y DER](datos.md#ventas-comprobantes-msf-159).
 
+Nota de precios: el precio final con IVA que ve el cliente (lista, tienda, promociones) se redondea **al centavo** desde `20270507180200_aplicar_iva_al_centavo.sql`, igual que el total del comprobante; los comprobantes ya confirmados no se recalculan.
+
 ## Numeración
 
 `dominio.comprobantes_venta_numeracion` guarda `(organizacion_id, empresa_id, tipo) → ultimo`. RLS activa y
@@ -189,13 +226,15 @@ se evalúa **en la empresa del comprobante** (no solo en la activa).
 | `guardar_lineas_comprobante(p_id, p_lineas, p_actualizado_en)` | **F-VTA-06.** Reemplaza las líneas en una transacción: valida producto/depósito de la organización y activos, cantidad > 0; calcula precio y escala con `private.precio_para`, IVA por categoría u override; acepta `precio_manual` solo si el rol del usuario **en la tienda del comprobante** tiene `editar_precio` (`private.puede_editar_precio_en_empresa`, no la suma de sus roles); exige que el depósito venda para esa tienda (`depositos_empresas`, «Venden desde acá»; el principal por defecto se filtra igual); recalcula subtotal, IVA y total. Exige `ventas` en `edicion`. |
 | `disponible_para_venta(p_producto_id, p_deposito_id)` | **F-VTA-06.** Stock vendible = existencias del depósito − reservado. Solo lectura (`lectura`/`edicion`); `null` si el producto o el depósito no son de la organización. |
 | `confirmar_comprobante(p_id)` | **F-VTA-07.** Confirma una `factura` en `borrador` con ≥ 1 línea (ver «Confirmación y stock»). Idempotente. Exige `ventas` en `edicion` en la empresa del comprobante. |
-| `aceptar_presupuesto(p_id)` | **F-VTA-08.** `pendiente` → `aceptado`, idempotente (reintentar no duplica el evento). Rechaza un vencido o un estado que no admite aceptar (`55000`). Exige `ventas` en `edicion` en la tienda. No toca stock. |
+| `aceptar_presupuesto(p_id)` | **F-VTA-08.** `pendiente` → `aceptado`, idempotente (reintentar no duplica el evento). Rechaza un vencido o un estado que no admite aceptar (error de negocio: ver [errores de negocio](../errores-negocio-postgrest.md)). Exige `ventas` en `edicion` en la tienda. No toca stock. |
 | `copiar_presupuesto(p_id)` | **F-VTA-08.** Crea el presupuesto nuevo descrito arriba. Lee el original con `for share`. Exige `edicion` en la tienda. Las líneas de precio manual conservan su precio sin volver a exigir `editar_precio` a quien copia (decisión vigente; pendiente de confirmar con negocio). Si el cliente ya no existe falla con `22023` y un mensaje propio (la FK de `comprobantes_venta` hoy impide borrarlo; es una guarda defensiva). |
-| `listar_presupuestos(p_busqueda, p_estado, p_empresa_id, p_pagina, p_tamano)` | **F-VTA-08.** Lectura paginada (tope 200 por página): id, número, empresa, fecha, cliente, operador, válido hasta, estado (con `vencido` derivado), total, `puede_editar` y `filas` (total del filtro). Solo tiendas con `ventas` en `lectura` o `edicion`; una tienda ajena devuelve cero filas. `p_estado` ∈ pendiente · aceptado · vencido · convertido (otro valor: `22023`). |
+| `facturar_presupuesto(p_presupuesto_id)` | **Lote 39.** Presupuesto aceptado y vigente → factura `borrador` con vínculo y precios congelados; el presupuesto pasa a `convertido`. Idempotente y serializada (`for update` + índice único). Exige `edicion` en la tienda. Errores `42501`, «no existe», `22023`, «estado que no admite la acción» y `55000` solo si figura facturado y no se encuentra su factura (inconsistencia de datos; sigue con el código anterior). Registra `presupuesto.facturado`. |
+| `obtener_vinculo_presupuesto(p_id)` | **Lote 39.** Vínculo presupuesto ↔ factura (cero filas si no hay o sin acceso); exige `lectura` o `edicion` en la tienda. |
+| `listar_presupuestos(p_busqueda, p_estado, p_empresa_id, p_pagina, p_tamano, p_origen)` | **F-VTA-08.** Lectura paginada (tope 200 por página): id, número, empresa, fecha, cliente, operador, válido hasta, estado (con `vencido` derivado), total, `puede_editar` y `filas` (total del filtro). Solo tiendas con `ventas` en `lectura` o `edicion`; una tienda ajena devuelve cero filas. `p_estado` ∈ pendiente · aceptado · vencido · convertido (otro valor: `22023`). `p_origen` (MSF-942, por defecto `null` = todos) ∈ `panel` · `tienda` (según el vínculo `dominio.presupuestos_tienda`; otro valor: `22023`): filtra antes de contar y paginar, así `filas` y las tandas son del canal elegido. |
 | `obtener_comprobante(p_id)` | Cabecera + cliente + operador + líneas (con depósito, stock y reservado) + totales + `puede_editar_precio`; exige `lectura` o `edicion`. |
 
-Errores: `42501` permiso · `22023` dato inválido (`hint` = campo) · `P0002` no existe · `55000` documento
-cerrado · `40001` conflicto de edición · `P0001` con `hint = 'stock'` sin stock suficiente al confirmar
+Errores: `42501` permiso · `22023` dato inválido (`hint` = campo) · `55000` o `PT409` documento
+cerrado · los errores de «no existe» y de conflicto de edición usan códigos `PT4xx` (ver [errores de negocio](../errores-negocio-postgrest.md)) · `P0001` con `hint = 'stock'` sin stock suficiente al confirmar
 (otro P0001 es un error interno; el front no lo toma por faltante). El mensaje nombra producto y depósito.
 `apps/web/src/lib/ventas.ts` los traduce a mensajes en castellano.
 
@@ -300,7 +339,7 @@ hallazgos bloqueantes**.
 
 ## Fuera de alcance (estas historias)
 
-Exportar / correo / impresión / Facturar de Presupuestos, descuento de las reservas «A pedido» al entregar
+Exportar / correo / impresión de Presupuestos, descuento de las reservas «A pedido» al entregar
 (MSF-135), impresión y envío (MSF-213), cobro/conciliación y despacho, observaciones.
 **MSF-177 ya entregó** el listado con filtros y exportación, los estados del comprobante y de cobro, el
 historial, la anulación y la nota de crédito: ver

@@ -1,6 +1,9 @@
 import type { AuthProvider } from '@refinedev/core'
 import { getMantenerSesion, setIngresoEnCurso, setMantenerSesion, supabaseClient } from '../lib/supabase'
 import { limpiarRastroDeSesion, registrarActividad, sesionVencidaPorInactividad } from '../lib/vencimientoSesion'
+import { mensajeIngresoBloqueado } from '../lib/mensajesIngreso'
+import { destinoInternoSeguro } from '../lib/destinoIngreso'
+import { fijarOrganizacionErrores } from '../lib/erroresWeb'
 
 // No hay registro propio (spec 003, US2/US4): toda cuenta llega invitada
 // por email desde la Edge Function crear-organizacion, o cargada a mano
@@ -9,8 +12,7 @@ import { limpiarRastroDeSesion, registrarActividad, sesionVencidaPorInactividad 
 export const mensajeIngresoGenerico = 'Revisá el correo y la contraseña e intentá de nuevo.'
 export const mensajeIngresoTecnico =
   'No pudimos verificar tu ingreso por un problema del servicio. Intentá de nuevo en unos minutos.'
-export const mensajeIngresoBloqueado =
-  'Demasiados intentos. Esperá unos minutos antes de volver a intentar.'
+export { mensajeIngresoBloqueado }
 
 const errorIngreso = (message: string) => ({
   success: false as const,
@@ -27,16 +29,51 @@ function esErrorTecnico(error: { status?: number }) {
   return !error.status || error.status === 429 || error.status >= 500
 }
 
+type VeredictoAcceso = 'permitido' | 'denegado' | 'indeterminado'
+
+// Quién puede estar dentro del panel: un miembro activo, o un superadmin (que no
+// tiene fila en usuarios_organizacion). Un removido o una cuenta de cliente sin
+// membresía ni superadmin queda «denegado». Si una consulta falla no se puede
+// decidir: «indeterminado» (el login falla cerrado; check no expulsa por una caída).
+async function consultarAcceso(userId: string): Promise<VeredictoAcceso> {
+  const { data: membresia, error: errorMembresia } = await supabaseClient
+    .from('usuarios_organizacion')
+    .select('estado, organizacion_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (errorMembresia) return 'indeterminado'
+  fijarOrganizacionErrores(membresia?.organizacion_id)
+  if (membresia) return membresia.estado === 'suspendido' ? 'denegado' : 'permitido'
+
+  const { data: superadmin, error: errorSuperadmin } = await supabaseClient
+    .from('superadmins')
+    .select('user_id')
+    .eq('user_id', userId)
+    .maybeSingle()
+  if (errorSuperadmin) return 'indeterminado'
+  return superadmin ? 'permitido' : 'denegado'
+}
+
+// check() corre en cada navegación: el veredicto «permitido» se reutiliza un
+// minuto para no consultar la base en cada ruta. Un removido pierde sus sesiones
+// en la base (trigger) y, como tarde, al vencer esta marca.
+const VIGENCIA_ACCESO_MS = 60_000
+let accesoVerificado: { userId: string; hasta: number } | null = null
+
 export const authProvider: AuthProvider = {
-  login: async ({ email, password, remember }) => {
+  login: async ({ email, password, remember, to }) => {
     const correo = String(email ?? '').trim().toLowerCase()
 
     // Bloqueo por correo (F-ACC-01, FR-003): se consulta antes de contactar a
-    // Auth y no depende de que el correo exista.
+    // Auth y no depende de que el correo exista. Es el contador del CLIENTE
+    // (bloqueo_acceso_cliente): solo refleja los fallos que este mismo cliente
+    // reportó, nunca el del Auth Hook, así que no delata si un correo existe
+    // (MSF-478 / MSF-473). El bloqueo que aplica el servidor (hook) rechaza igual
+    // con el mensaje genérico de credenciales inválidas.
     // Falla cerrado: si la consulta da error no se puede descartar el bloqueo,
     // así que se rechaza con el mensaje de servicio sin contactar a Auth.
     const { data: bloqueado, error: errorBloqueo } = await supabaseClient.rpc(
-      'bloqueo_acceso_hasta',
+      'bloqueo_acceso_cliente',
       { p_correo: correo },
     )
     if (errorBloqueo) return errorIngreso(mensajeIngresoTecnico)
@@ -66,20 +103,10 @@ export const authProvider: AuthProvider = {
       // Solo las credenciales inválidas cuentan como fallo: una caída de red o
       // un 429 de Auth no deben bloquear el correo.
       if (error && !esCredencialInvalida(error)) {
-        // El Auth Hook de bloqueo (MSF-470) puede rechazar durante el intento (el
-        // 6.º con la contraseña correcta o un intento concurrente): Auth responde
-        // con un código distinto de invalid_credentials. Se consulta el bloqueo
-        // para mostrar el mensaje correcto; si la consulta falla se sigue con lo de abajo.
-        let bloqueadoPorHook: unknown = null
-        try {
-          const { data } = await supabaseClient.rpc('bloqueo_acceso_hasta', { p_correo: correo })
-          bloqueadoPorHook = data
-        } catch {
-          // Con la red caída la promesa puede rechazarse en vez de devolver {error}.
-        }
-        if (bloqueadoPorHook) return errorIngreso(mensajeIngresoBloqueado)
         // Red caída, 429 o 5xx: mensaje de servicio; un 400 de otra causa conserva
-        // el genérico para no revelar si el correo existe.
+        // el genérico para no revelar si el correo existe. El rechazo del Auth Hook
+        // de bloqueo (MSF-470) llega con el mismo mensaje de credenciales inválidas,
+        // así que ya no se consulta ningún bloqueo del servidor desde el cliente.
         return errorIngreso(esErrorTecnico(error) ? mensajeIngresoTecnico : mensajeIngresoGenerico)
       }
       const { data: bloqueadoAhora, error: errorRegistro } = await supabaseClient.rpc(
@@ -91,26 +118,22 @@ export const authProvider: AuthProvider = {
       return errorIngreso(bloqueadoAhora ? mensajeIngresoBloqueado : mensajeIngresoGenerico)
     }
 
-    // Un suspendido (FR-004) no conserva sesión utilizable y recibe el mismo
-    // mensaje no revelador. Un superadmin sin membresía no tiene fila: pasa.
-    // Si la consulta falla no se puede descartar la suspensión: se cierra la
-    // sesión y se rechaza (falla cerrado).
-    const { data: membresia, error: errorMembresia } = await supabaseClient
-      .from('usuarios_organizacion')
-      .select('estado')
-      .eq('user_id', data.session.user.id)
-      .maybeSingle()
-    if (errorMembresia || membresia?.estado === 'suspendido') {
+    // Un suspendido (FR-004), un removido y una cuenta sin membresía que no es
+    // superadmin (p. ej. un cliente de la tienda) no conservan sesión en el panel
+    // y reciben el mismo mensaje no revelador. Si la consulta falla no se puede
+    // descartar nada: se cierra la sesión y se rechaza (falla cerrado).
+    const veredicto = await consultarAcceso(data.session.user.id)
+    if (veredicto !== 'permitido') {
       // supabase-js emite SIGNED_OUT de forma asíncrona: el listener de
       // lib/supabase se silencia hasta que el evento haya pasado y recién
       // entonces se restaura la marca previa, para no pisar una sesión
       // «mantenida» de otra pestaña.
       setIngresoEnCurso(true)
       try {
-        // Ante un fallo transitorio de la consulta (no una suspensión) solo se
+        // Ante un fallo transitorio de la consulta (no una denegación) solo se
         // descarta esta sesión: el usuario activo no pierde las de otros dispositivos.
         const { error: errorSalida } = await supabaseClient.auth.signOut(
-          errorMembresia ? { scope: 'local' } : undefined,
+          veredicto === 'indeterminado' ? { scope: 'local' } : undefined,
         )
         // Con la red caída la revocación global falla: al menos se descarta
         // la sesión local para que no quede en el storage.
@@ -124,20 +147,23 @@ export const authProvider: AuthProvider = {
       }
       return errorIngreso(mensajeIngresoGenerico)
     }
+    accesoVerificado = { userId: data.session.user.id, hasta: Date.now() + VIGENCIA_ACCESO_MS }
 
     // El ingreso ya fue exitoso: si no se puede limpiar el contador falla
     // abierto (queda el conteo, que vence solo) y no se bloquea al usuario.
     await supabaseClient.rpc('limpiar_intentos_acceso')
     registrarActividad()
-    return { success: true, redirectTo: '/' }
+    return { success: true, redirectTo: destinoInternoSeguro(to) ?? '/' }
   },
 
   logout: async () => {
+    fijarOrganizacionErrores(null)
     const cierre = await supabaseClient.auth.signOut().catch((falla: unknown) => ({ error: falla as Error }))
     // Si el cierre global falla (sin red), se descarta al menos la sesión local
     // antes de borrar la marca: sin sesión local, el siguiente check no la da por válida.
     if (cierre.error) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => undefined)
     limpiarRastroDeSesion()
+    accesoVerificado = null
 
     if (cierre.error) {
       return {
@@ -170,6 +196,22 @@ export const authProvider: AuthProvider = {
       if (cierre?.error) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => undefined)
       limpiarRastroDeSesion()
       return { authenticated: false, redirectTo: '/login', logout: true }
+    }
+
+    // Una sesión viva no implica acceso: quien fue removido de la organización, o
+    // una cuenta de cliente sin membresía, no debe seguir dentro del panel.
+    const userId = data.session.user.id
+    if (accesoVerificado?.userId !== userId || accesoVerificado.hasta < Date.now()) {
+      accesoVerificado = null
+      const veredicto = await consultarAcceso(userId)
+      if (veredicto === 'denegado') {
+        const cierre = await supabaseClient.auth.signOut().catch((falla: unknown) => ({ error: falla }))
+        if (cierre?.error) await supabaseClient.auth.signOut({ scope: 'local' }).catch(() => undefined)
+        limpiarRastroDeSesion()
+        return { authenticated: false, redirectTo: '/login', logout: true }
+      }
+      // «Indeterminado» (caída de red) no expulsa ni se guarda: se reintenta en la próxima ruta.
+      if (veredicto === 'permitido') accesoVerificado = { userId, hasta: Date.now() + VIGENCIA_ACCESO_MS }
     }
 
     registrarActividad()

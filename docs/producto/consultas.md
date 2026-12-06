@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/consultas
 ---
 
 # Consultas de las tiendas online
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../consultas.md).
 
 ## Para qué sirve
 
@@ -11,14 +14,11 @@ Cuando alguien te escribe desde la tienda online, el mensaje llega acá. La band
 
 ## Qué es una consulta
 
-Hay dos formas de que llegue una:
+Hay tres formas de que llegue una:
 
 - **Formulario**: la persona completó el formulario de contacto de la tienda con su nombre, un dato de contacto y un mensaje.
 - **WhatsApp**: la persona tocó el botón de WhatsApp de un producto en la tienda. Queda registrado el producto que le interesaba, aunque no haya dejado mensaje.
-
-Y una tercera, que **todavía no está habilitada** en tu ambiente (ver [Pedidos y presupuesto desde la tienda](tienda-compra-y-cuentas.md)):
-
-- **Pedido**: la persona armó una lista con varios productos y cantidades en la tienda y la mandó **sin pagar**. Queda registrada con los ítems del pedido, no con un solo producto.
+- **Pedido**: la persona armó una **lista de pedido** en la tienda (varios productos con sus cantidades) y la envió sin pagar. Es una función que el equipo técnico activa para la tienda: si no está activada, esta forma no aparece. Lo explicamos abajo en [Atender un pedido de la tienda](#atender-un-pedido-de-la-tienda).
 
 Las respuestas **se dan por fuera del sistema**, por correo o por WhatsApp. En Consultas solo registrás si ya fue atendida.
 
@@ -49,7 +49,7 @@ Cada fila es una consulta, de la más nueva a la más vieja. La lista carga de a
 | **Cuándo** | Día y hora en que llegó. |
 | **Empresa** | La tienda a la que le escribieron. |
 | **Contacto** | El nombre (hacé clic para abrir la consulta) y su correo o teléfono. |
-| **Producto** | El producto de interés, o «Sin producto». En un pedido, «Pedido de N productos». |
+| **Producto** | El producto de interés, o «Sin producto». En un pedido dice «Pedido de 3 productos» (o «Pedido de 1 producto»). |
 | **Origen** | Formulario, WhatsApp o Pedido. |
 
 ## Filtrar y buscar
@@ -92,6 +92,22 @@ Si no hay coincidencias ves «Sin resultados para el filtro». Si todavía no ll
 4. En **Nota interna** anotá lo que el equipo necesite saber. Solo la ve el equipo, nunca la persona que escribió.
 5. Hacé clic en **Guardar**.
 
+### Atender un pedido de la tienda
+
+Un pedido **no es una compra**: la persona no pagó nada y no se reservó stock. Es una lista de productos que quiere que le confirmes. Al abrirlo ves:
+
+- **Pedido**: una tabla con cada producto, su código (SKU), la cantidad, el **precio de referencia** y el subtotal, y debajo el **total de referencia**. Son los precios tal como los vio la persona en la tienda al enviar el pedido: **no son firmes**, confirmalos al responder. En el celular cada producto aparece como una tarjeta.
+- **Nota de la persona**: lo que escribió al enviar (si no escribió nada, dice «Sin nota»).
+- **Cliente**: si la persona entró con su cuenta de la tienda, ves su número y su nombre. Si no, no aparece.
+
+Lo que la persona escribió se muestra **tal cual**, como texto. Los productos sin precio dicen «Sin precio». Si no se pueden cargar los productos del pedido aparece «No pudimos cargar los productos del pedido.» con el botón **Reintentar**.
+
+**Responder por correo** o **Responder por WhatsApp** abre tu aplicación con un mensaje que ya lista los productos y dice que vas a confirmar disponibilidad y precio. Como siempre, el sistema no envía nada por vos.
+
+**Crear presupuesto** (si tu rol puede editar Ventas): genera un presupuesto de Ventas con los productos del pedido y te lleva a él. Es un presupuesto normal: el precio **no** copia el de referencia, lo calcula el sistema para el cliente de la consulta (si la persona no tenía cuenta, para Consumidor final) y vos lo revisás antes de enviarlo. Los productos que ya no existen en el catálogo no se pasan y el aviso te dice cuántos fueron. El botón no cambia el estado de la consulta ni envía nada: seguís respondiendo por correo o WhatsApp y marcás la consulta como siempre.
+
+Cada persona puede mandar hasta 5 pedidos o consultas por hora; si manda más, la tienda le pide esperar. Los pedidos **no se borran solos**: quedan guardados con el nombre, el contacto, la nota y los productos de la persona. Si tenés que borrar uno, pedíselo al equipo técnico.
+
 ### Responder desde la consulta
 
 Si el contacto es un correo o un teléfono, aparece el botón **Responder por correo** o **Responder por WhatsApp**. Se abre tu aplicación de correo o WhatsApp con un mensaje inicial. El sistema no envía nada por vos: mandás el mensaje desde esa aplicación.
@@ -108,48 +124,13 @@ Las respuestas rápidas no envían nada: solo arman el mensaje que abrís en tu 
 
 En el detalle de la consulta podés guardar a la persona en la libreta de **Contactos**. Si todavía no está, aparece **Crear contacto**; si ya está vinculada, aparece **Contacto en la libreta** con un enlace a su ficha. El formulario trae el nombre y el contacto de la consulta, y al guardar la consulta queda vinculada. Ver [Contactos](contactos.md#crear-un-contacto).
 
-### Atender un pedido de la tienda
-
-Un pedido se atiende igual que cualquier otra consulta (mismos estados, mismo responsable, misma nota
-interna). Lo que cambia es el detalle:
-
-- En lugar del bloque «Producto de interés», aparece el bloque **Pedido**, con una tabla de **Producto · SKU ·
-  Cantidad · Precio de referencia · Subtotal** y el **Total de referencia**. En el celular, cada línea es una
-  tarjeta.
-- Debajo dice: «Precios de referencia calculados al enviar, tal como los vio la persona en la tienda.
-  Confirmalos al responder.»
-- El mensaje que escribió la persona se llama **Nota de la persona** (si no escribió nada, dice «Sin nota»).
-- Si la persona tenía cuenta en la tienda, aparece la fila **Cliente** con su número y su nombre.
-
-El botón **Responder por correo/WhatsApp** abre tu aplicación con un mensaje inicial que ya lista los ítems
-del pedido, para que no tengas que escribirlos de nuevo.
-
-**Los datos del pedido no se borran solos.** Todavía no está definido un plazo de conservación, así que ni las
-consultas, ni los ítems de un pedido se limpian automáticamente.
-
-### Quitar los datos personales de un pedido
-
-En el panel **no hay ninguna acción para borrar una consulta** y los pedidos tampoco se limpian solos. Para que
-no queden datos personales de una persona:
-
-1. Si la consulta está **vinculada a un contacto** de la libreta, abrí la ficha del contacto y hacé clic en
-   **Anonimizar**: se reemplazan el nombre, el contacto y el mensaje, y el contacto queda en solo lectura. Los
-   ítems del pedido se conservan (son productos, no datos de la persona). Ver
-   [Anonimizar un contacto](contactos.md#anonimizar-un-contacto).
-2. Si la consulta **no** está vinculada a ningún contacto, hoy no hay ninguna acción en el panel: hay que
-   pedir el borrado al equipo técnico, que lo hace sobre la base de datos (al borrarla se van también sus
-   ítems).
-
-Lo mismo corre para los presupuestos que se crean desde la tienda: no se purgan solos y su nota se borra con
-el comprobante.
-
 ## Avisos de consultas nuevas
 
-Cada consulta nueva genera un aviso por correo para las personas que tienen acceso a Consultas y mantienen activado el aviso «Consulta nueva». Si llegan varias seguidas, se juntan en un solo correo. Cada persona activa o desactiva este aviso desde su cuenta; mirá [Avisos y listas configurables](avisos-y-listas.md).
+Cada consulta nueva (también cada pedido, con el resumen de los productos) genera un aviso por correo para las personas que tienen acceso a Consultas y mantienen activado el aviso «Consulta nueva». Si llegan varias seguidas, se juntan en un solo correo. Cada persona activa o desactiva este aviso desde su cuenta; mirá [Avisos y listas configurables](avisos-y-listas.md).
 
 ## Estados
 
-En la bandeja se usan tres estados:
+En la bandeja siempre existen tres estados:
 
 | Estado | Cuándo usarlo |
 |---|---|
@@ -161,7 +142,17 @@ En la bandeja se usan tres estados:
 
 *Una consulta resuelta: queda con su responsable y la nota interna del equipo.*
 
-El Administrador también tiene una lista de estados de consulta en **Administración → Listas configurables**. Por ahora los cambios que hagas ahí no modifican estos tres estados de la bandeja.
+El Administrador puede agregar más estados en **Administración → Listas configurables** (por ejemplo «Descartada»). Esos estados aparecen en el filtro de la bandeja y en el selector «Estado» de cada consulta. Los tres de arriba no se pueden desactivar ni renombrar. Si desactivás un estado, las consultas que ya estaban en él lo siguen mostrando y podés seguir guardando su nota o su responsable, pero no se lo puede elegir para otra consulta.
+
+Cuando filtrás por una tienda distinta de la empresa de la barra superior, el número de «Nuevas» del filtro cuenta las de esa tienda y puede no coincidir con el del menú, que sigue a la barra superior.
+
+## Cuánto tiempo se guardan los datos
+
+Cuando una consulta lleva **24 meses sin actividad** (sin cambios de estado, responsable ni nota), el sistema la **anonimiza** solo, una vez por mes: el nombre, el contacto y el mensaje pasan a decir «[anonimizado]» y se borra la nota interna. La consulta no desaparece: siguen el producto, la tienda, el origen, el estado y las fechas, así que los reportes no cambian. Lo anonimizado no se puede recuperar.
+
+Del mismo modo, la **nota** que la persona escribió al pedir un presupuesto desde la tienda se vacía sola a los 24 meses de enviado el presupuesto; el presupuesto y la venta como documento siguen como estaban.
+
+Si una persona pide que borren sus datos antes de ese plazo, avisale al equipo técnico: puede suprimir sus consultas, los productos de sus pedidos y la nota de sus presupuestos de la tienda de una vez. Los presupuestos y las ventas como documento no se tocan.
 
 ## Si algo no sale
 

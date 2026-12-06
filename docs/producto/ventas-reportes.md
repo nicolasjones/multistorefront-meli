@@ -1,9 +1,12 @@
 ---
 owner: producto
-sources: []
+sources:
+  - apps/web/src/pages/ventas-reportes
 ---
 
 # Reportes de ventas
+
+> Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../ventas-reportes.md).
 
 ## Para qué sirve
 
@@ -90,7 +93,7 @@ Muestra los productos que más veces se consultaron por WhatsApp en el período:
 | **Última consulta** | Fecha y hora de la consulta más reciente. |
 
 - Los productos aparecen ordenados por cantidad de consultas, de mayor a menor.
-- Cuenta cada toque en «Consultar por WhatsApp», no cada venta.
+- Cuenta cada toque en «Consultar por WhatsApp», no cada venta. Hoy solo el sembrado demo registra esos toques (MSF-657): la tienda real no los carga por ahora.
 - Se toman el período y la tienda de los filtros de arriba.
 - No muestra costo ni margen: son solo cantidades y fechas.
 - Si no hubo consultas en el período, ves «No hay consultas por WhatsApp en ese período».
@@ -133,7 +136,7 @@ El filtro **Tienda** sigue a la **empresa activa** de la barra superior:
 | **No hay ventas en ese período.** | Probá con otro período o con otra tienda. |
 | **No hay consultas por WhatsApp en ese período.** | Probá con otro período o con otra tienda. |
 | **No pudimos cargar el tablero de «…».** | Usá **Reintentar**. Si sigue fallando, avisá al equipo de soporte. |
-| **El tablero de «…» todavía no está disponible para tu organización.** | Pedíselo al equipo de soporte. |
+| **El tablero de «…» todavía no está disponible: falta importarlo en este entorno.** | Pedile al administrador de la plataforma que importe los tableros y volvé a intentar. |
 | **No tenés acceso a esta sección.** | Tu rol no incluye Reportes. Usá **Solicitar acceso** o pedile acceso al Administrador. |
 | **No hay clientes en el ranking con esos filtros.** | Probá con otro período o activá el **Consumidor final**. |
 
@@ -144,3 +147,7 @@ El filtro **Tienda** sigue a la **empresa activa** de la barra superior:
 - [Consultas](consultas.md) — las consultas por WhatsApp que cuenta «Productos más consultados».
 - [Rentabilidad](rentabilidad.md) — el margen de lo vendido y los costos adicionales.
 - [Permisos por rol](../permisos-por-rol.md) — la sección Reportes de la matriz.
+
+## Ventas por lista de precios
+
+Pestaña de **Reportes de ventas** con una tabla por lista de precios para el período y la tienda elegidos: comprobantes, unidades, ventas sin IVA y ajuste otorgado estimado, más una fila «Sin lista». Las notas de crédito restan. Todavía no calcula el margen por lista. Más en [Listas de precios](listas-de-precios.md).

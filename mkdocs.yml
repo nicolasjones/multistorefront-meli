@@ -9,6 +9,7 @@ use_directory_urls: true
 
 # Documentos históricos con links fuera de docs/ (specs/AGENTS): se leen en GitHub, no en el sitio.
 exclude_docs: |
+  /README.md
   /roadmap-template.md
   /skills.md
   /disenar-conector.md
@@ -96,7 +97,6 @@ nav:
           - Tu perfil: producto/perfil-propio.md
           - Tu organización y tus empresas: producto/organizacion-y-empresas.md
           - Usuarios y roles: producto/usuarios-y-roles.md
-          - Gastos de cada tienda: producto/gastos.md
           - Actividad: producto/actividad.md
           - API y avisos para conectar otros sistemas: producto/api-y-avisos.md
           - "Inicio: tablero, alertas y búsqueda": producto/inicio-y-alertas.md
@@ -107,14 +107,17 @@ nav:
           - Cotización del dólar: producto/precios-dolar.md
           - Precios, escalas e IVA: producto/precios-e-iva.md
           - Actualizar precios en bloque: producto/precios-masivos.md
+          - Listas de precios por cliente: producto/listas-de-precios.md
           - Promociones de precio: producto/promociones.md
           - Rentabilidad: producto/rentabilidad.md
+          - Gastos de cada tienda: producto/gastos.md
           - Tableros analíticos y resumen semanal: producto/tableros-analiticos.md
       - Stock y compras:
           - "Stock: ver, mover y controlar": producto/stock-movimientos.md
           - Depósitos, traslados y reservas: producto/stock-depositos-y-reservas.md
           - Lotes e inventario: producto/stock-lotes-e-inventario.md
           - Carga inicial, exportación y avisos: producto/stock-carga-exportacion-y-avisos.md
+          - Reportes de inventario: producto/reportes-de-inventario.md
           - Proveedores: producto/proveedores.md
           - Ingreso de mercadería: producto/ingreso-de-mercaderia.md
       - Ventas:
@@ -136,6 +139,7 @@ nav:
           - Reparaciones, ítems e impresión: producto/service-listado-items-impresion.md
           - Repuestos y stock: producto/service-repuestos-y-stock.md
           - Fotos, garantía, seguimiento y reportes: producto/service-seguimiento-y-reportes.md
+          - Comisiones de técnicos: producto/service-comisiones.md
       - Tiendas online:
           - Tiendas online: producto/tiendas-online.md
           - Dominio, identidad y textos: producto/tienda-dominio-e-identidad.md
@@ -144,8 +148,8 @@ nav:
           - Páginas propias, medición y Compartir: producto/tienda-contenido-y-analitica.md
           - Consultas de las tiendas: producto/consultas.md
           - Contactos: producto/contactos.md
-          - Pedidos y presupuesto desde la tienda: producto/tienda-compra-y-cuentas.md
-          - Opiniones de clientes (próximamente): producto/opiniones-de-clientes.md
+          - Opiniones: producto/opiniones.md
+          - Newsletter: producto/newsletter.md
       - Configuración y datos:
           - Importaciones y exportaciones: producto/importaciones.md
           - Avisos por correo y listas configurables: producto/avisos-y-listas.md
@@ -168,6 +172,7 @@ nav:
           - Empresas (datos y estado de la tienda): empresas.md
           - Empresa activa: empresa-activa.md
           - Clientes: clientes.md
+          - Tienda, compra y cuentas (MSF-176): tienda-compra-y-cuentas.md
           - Proveedores: proveedores.md
           - "Stock: movimientos, historial y mínimo": stock.md
           - Catálogo, alta y edición: producto/catalogo-alta-y-edicion.md
@@ -186,6 +191,37 @@ nav:
           - Service, alta, estados y permisos: producto/service-alta-estados-y-permisos.md
           - Service, cobro, avisos y ficha del cliente: producto/service-cobro-y-avisos.md
           - Operación, copias y documentación: producto/operacion-copias-y-documentacion.md
+          - "Actividad e historial (F-AUD-01)": actividad.md
+          - "API pública y avisos hacia otros sistemas (F-API-01)": api-publica.md
+          - "Configuración del dólar y precio propio (épica MSF-352)": configuracion-dolar-y-precio-propio.md
+          - "Consultas: bandeja y aviso (MSF-122)": consultas.md
+          - "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)": contactos.md
+          - "Opiniones de productos: moderación y tienda (MSF-467)": tienda-opiniones.md
+          - "Revisión de seguridad: opiniones de productos (MSF-467)": seguridad-tienda-opiniones.md
+          - "Newsletter de la tienda (MSF-468)": newsletter.md
+          - "Clientes y proveedores · Cuentas y compras a proveedores (MSF-450)": cuentas-y-compras-a-proveedores.md
+          - "Dólar y recálculo (épica MSF-116 · spec `20261023-120000-dolar-y-recalculo`)": dolar-y-recalculo.md
+          - "Centro de importaciones y exportaciones (F-IMP-01 / MSF-354)": importaciones.md
+          - "Ingreso de mercadería por proveedor": ingreso-de-mercaderia.md
+          - "Inicio y alertas": inicio-y-alertas.md
+          - "Listados: carga infinita e imagen de producto": listados.md
+          - "Migración inicial de datos · ensayo, conciliación y plan de corte": migracion-inicial-de-datos.md
+          - "Actualización masiva de costos y precios (F-PRE-10 · MSF-436)": precios-masivos.md
+          - "Listas de precios por cliente (F-PRE-14 y F-CLI-21)": listas-de-precios.md
+          - "Revisión de seguridad: listas de precios": revision-seguridad-listas-de-precios.md
+          - "Rentabilidad (margen por producto y canal)": rentabilidad.md
+          - "Gastos de la empresa y margen después de costos fijos": gastos.md
+          - "Stock · Lotes e inventario (épica MSF-131)": stock-lotes-e-inventario.md
+          - "Tiendas online: dominio e identidad": tiendas-online.md
+          - "Ventas · Catálogos de cobro y envío (épica MSF-139)": ventas-catalogos.md
+          - "Ventas · Cobros y conciliación (épica MSF-195)": ventas-cobros-y-conciliacion.md
+          - "Ventas · Comprobantes": ventas-comprobantes.md
+          - "Errores de negocio de las RPC y su respuesta HTTP": errores-negocio-postgrest.md
+          - "Ventas: impresión de factura, remito y presupuesto (F-VTA-19 / MSF-230, F-VTA-21, F-VTA-20)": ventas-impresion.md
+          - "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)": ventas-mostrador.md
+          - "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)": ventas-motos.md
+          - "Ventas · Reportes (épica MSF-338)": ventas-reportes.md
+          - "Ventas · Devoluciones (RMA)": ventas-rma-devoluciones.md
       - Arquitectura y datos:
           - Arquitectura: tecnico/arquitectura.md
           - Datos y DER: tecnico/datos.md
@@ -240,6 +276,7 @@ nav:
           - Depósitos y reservas: tecnico/stock-depositos-y-reservas.md
           - Lotes e inventario: tecnico/stock-lotes-e-inventario.md
           - Carga inicial, exportación y avisos: tecnico/stock-carga-exportacion-y-avisos.md
+          - Reportes de inventario: tecnico/reportes-inventario.md
           - Ingreso de mercadería: tecnico/ingreso-de-mercaderia.md
           - Proveedores: tecnico/proveedores.md
           - Clientes: tecnico/clientes.md
@@ -251,6 +288,7 @@ nav:
           - Repuestos y stock: tecnico/service-repuestos-y-stock.md
           - Cobro, avisos y ficha del cliente: tecnico/service-cobro-y-avisos.md
           - Seguimiento y reportes: tecnico/service-seguimiento-y-reportes.md
+          - Comisiones de técnicos: tecnico/service-comisiones.md
       - Tienda pública:
           - Catálogo y ficha: tecnico/tienda-catalogo-y-ficha.md
           - Demo frente al prototipo (MSF-825): tecnico/tienda-demo-vs-prototipo.md
@@ -262,17 +300,11 @@ nav:
           - Estados, relacionados, SEO y legal: tecnico/tienda-seo-legal-y-estados.md
           - Contenido, analítica y compartir: tecnico/tienda-contenido-y-analitica.md
           - Cuenta web del cliente: tecnico/cuenta-web-cliente.md
-          - "Lista de pedido, presupuesto y Mi cuenta (MSF-176)": tecnico/tienda-compra-y-cuentas.md
-          - Opiniones de clientes (MSF-467): tecnico/opiniones-de-clientes.md
+          - Newsletter de la tienda (MSF-468): tecnico/newsletter.md
       - Consultas y datos:
           - Consultas: tecnico/consultas.md
           - Contactos y respuestas rápidas: tecnico/contactos.md
           - Rentabilidad: tecnico/rentabilidad.md
-          - "Gastos de la empresa y margen después de costos fijos (MSF-469)": tecnico/gastos.md
-          - "Revisión de seguridad de gastos (MSF-469)": tecnico/revision-seguridad-gastos.md
-          - "Analítica avanzada: galería de tableros (MSF-265)": tecnico/analitica-avanzada.md
-          - "Resumen semanal por correo (MSF-265)": tecnico/resumen-semanal-correo.md
-          - "Revisión de seguridad de la analítica avanzada (MSF-265)": tecnico/revision-seguridad-analitica-avanzada.md
           - Ranking de clientes: tecnico/ranking-de-clientes.md
           - Ranking avanzado de clientes: tecnico/ranking-avanzado-de-clientes.md
           - Correo masivo a clientes: tecnico/correo-masivo-a-clientes.md
@@ -280,6 +312,8 @@ nav:
           - Avisos y listas: tecnico/avisos-y-listas.md
       - Operación:
           - Operación: tecnico/operacion.md
+          - "Gates del tracker: la fecha de vencimiento": tecnico/gates-vitalidad.md
+          - Cierre de tareas de specs (MSF-914): tecnico/cierre-de-tareas.md
           - Importaciones y monitoreo: tecnico/importaciones-y-monitoreo.md
           - Operación, copias y documentación: tecnico/operacion-copias-y-documentacion.md
           - Runbooks: tecnico/runbooks/README.md

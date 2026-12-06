@@ -14,6 +14,8 @@
 //
 // `PANTALLAS_ESTADO` es el `storageState` de Playwright (para rutas con
 // sesión). Sin él sólo se capturan las rutas públicas.
+// `PANTALLAS_VIEWPORTS=320,768,1440` captura cada ruta de la app a esos anchos (MSF-570); con un solo ancho
+// los nombres de archivo no cambian, con varios llevan el sufijo `-<ancho>` (`app-rentabilidad-320.png`).
 // `PANTALLAS_VIDEO=1` graba un video del recorrido (`app-recorrido.webm`), con
 // un rótulo por pantalla; `PANTALLAS_PAUSA` ajusta la espera entre pantallas.
 import { chromium } from "@playwright/test";
@@ -35,6 +37,14 @@ const RUTAS = (process.env.PANTALLAS_RUTAS || "clientes,productos,empresas,usuar
   .filter(Boolean);
 
 const VIEWPORT = { width: 1440, height: 900 };
+// Anchos a capturar para las rutas de la app (lista de enteros 200..4000); el prototipo y el video usan VIEWPORT.
+const ANCHOS_PEDIDOS = (process.env.PANTALLAS_VIEWPORTS || String(VIEWPORT.width)).split(",").map((a) => a.trim()).filter(Boolean);
+const ANCHOS = [...new Set(ANCHOS_PEDIDOS.map(Number).filter((a) => Number.isInteger(a) && a >= 200 && a <= 4000))];
+if (!ANCHOS.length || ANCHOS.length !== new Set(ANCHOS_PEDIDOS.map(Number)).size) {
+  // Todos inválidos (o alguno inválido): no se cae en silencio a 1440 ni se ignora un ancho pedido.
+  console.error(`PANTALLAS_VIEWPORTS inválido: «${ANCHOS_PEDIDOS.join(",")}». Usá enteros entre 200 y 4000 separados por comas (p. ej. 320,768,1440).`);
+  process.exit(1);
+}
 const VIDEO = process.env.PANTALLAS_VIDEO === "1";
 const PAUSA = Number(process.env.PANTALLAS_PAUSA) || (VIDEO ? 3500 : 2500);
 const CAPTION = process.env.PANTALLAS_CAPTION !== "0";
@@ -85,13 +95,17 @@ async function main() {
   }
 
   if (APP_URL) {
-    for (const ruta of RUTAS) {
-      await pagina.goto(`${APP_URL}/${ruta}`, { waitUntil: "load" });
-      await rotulo(pagina, `Pantalla: /${ruta}`);
-      await pagina.waitForTimeout(PAUSA);
-      const destino = path.join(salidaDir, `app-${ruta.replace(/\//g, "-")}.png`);
-      await pagina.screenshot({ path: destino });
-      console.log(`app ${ruta} -> ${path.relative(repoDir, destino)}`);
+    for (const ancho of ANCHOS) {
+      await pagina.setViewportSize({ width: ancho, height: VIEWPORT.height });
+      const sufijo = ANCHOS.length > 1 ? `-${ancho}` : "";
+      for (const ruta of RUTAS) {
+        await pagina.goto(`${APP_URL}/${ruta}`, { waitUntil: "load" });
+        await rotulo(pagina, `Pantalla: /${ruta}`);
+        await pagina.waitForTimeout(PAUSA);
+        const destino = path.join(salidaDir, `app-${ruta.replace(/\//g, "-")}${sufijo}.png`);
+        await pagina.screenshot({ path: destino });
+        console.log(`app ${ruta} (${ancho}px) -> ${path.relative(repoDir, destino)}`);
+      }
     }
   }
 

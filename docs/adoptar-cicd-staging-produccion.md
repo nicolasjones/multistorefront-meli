@@ -1,7 +1,17 @@
 ---
 owner: plataforma
 sources:
-  - specs
+  - specs/20261003-105444-cicd-staging-produccion
+  - specs/20261005-140934-promover-todo-produccion
+  - .github/workflows/deploy-infraestructura-vps.yml
+  - .github/workflows/migraciones-cloud.yml
+  - .github/workflows/publicar-flows-kestra.yml
+  - .github/workflows/promover-todo-a-produccion.yml
+  - scripts/verificar-staging-exitoso.mjs
+  - scripts/preflight-deploy-vps.mjs
+  - scripts/preparar-known-hosts-vps.mjs
+  - infra/superset/importar-dashboards.mjs
+revisada: 2026-11-29
 ---
 
 # Adoptar CI/CD de staging a producción en un producto derivado
@@ -33,7 +43,9 @@ protección. Crear estos seis Environments en **Settings → Environments**:
 barrera — causó un incidente real (81 migraciones promovidas de golpe en
 un producto derivado sin validación previa). `production` ahora verifica
 solo, antes de tocar cualquier secret, que `staging` corrió exitosamente
-para el mismo commit (`scripts/verificar-staging-exitoso.mjs`, usa el
+para el mismo commit o, si ese commit no generó un run de `staging` (el
+workflow dispara por `paths`), para un ancestro suyo sin cambios posteriores en esos `paths`
+(`scripts/verificar-staging-exitoso.mjs`, usa el
 `GITHUB_TOKEN` por defecto del job — no hace falta crear ningún secret
 nuevo, solo declarar `permissions: actions: read` en el workflow, ya
 incluido en los tres). No hay ningún paso manual adicional que configurar
@@ -80,7 +92,8 @@ archivo propio dentro del contenedor, horneálo en la imagen (`COPY` en el
 `research.md` §2 de esta spec para el detalle completo.
 
 - Secrets por Environment: `VPS_SSH_PRIVATE_KEY` (texto plano PEM, sin Base64), `VPS_SSH_USER`,
-  `VPS_SSH_HOST`, y `VPS_DEPLOY_ENV`.
+  `VPS_SSH_HOST`, `VPS_DEPLOY_ENV` y la clave pública del host: el secret `VPS_SSH_KNOWN_HOSTS` (hoy es la única vía que sirve: `infra/vps/` no existe aún; el archivo `infra/vps/known_hosts.<entorno>` que el script también lee es una opción futura, hay que crearlo). El deploy ya no usa `ssh-keyscan`
+  (`scripts/preparar-known-hosts-vps.mjs`): sin clave fijada, el job falla en staging/production.
 - **`VPS_DEPLOY_ENV` NO es el nombre del entorno** (`staging`/`production`) —
   eso ya está hardcodeado en el workflow. Es el **contenido completo** de lo
   que hoy es el archivo `.env.<entorno>` en el filesystem del VPS: todas las
@@ -93,7 +106,13 @@ archivo propio dentro del contenedor, horneálo en la imagen (`COPY` en el
   confundir "faltan variables" con un error de Docker). Playwright **no**
   entra en esta lista — no es un producto de plataforma compartido, cada
   cliente corre su propia instancia dedicada (ver sección 3 más abajo).
-  Variables requeridas (ver `.env.example` para la descripción de cada una):
+  Variables requeridas (ver `.env.example` para la descripción de cada una). En staging y production el
+  despliegue es **estricto**: `scripts/preflight-deploy-vps.mjs` corta antes de tocar Docker, nombrando
+  (solo nombres, nunca valores) lo que falte, y `infra/<producto>/compose.estricto.yaml` exige sin valor por
+  defecto las 14 credenciales de Kestra, Superset y Nango; además las 5 imágenes de workers
+  (`*_IMAGEN`) deben ser `imagen@sha256:<digest>` o un tag igual al SHA del commit. Dev es transicional
+  (advierte y continúa). Detalle en `docs/deployment.md`, «Credenciales obligatorias, imágenes
+  inmutables y clave de host: modo transicional»:
 
   | Grupo | Variables |
   |---|---|
@@ -122,22 +141,35 @@ Ver `.github/workflows/publicar-flows-kestra.yml`. Reutiliza
 - `staging` dispara en `push` a `infra/kestra/flows/**`. `production` solo
   por `workflow_dispatch` manual.
 
-## 5. Import de dashboards de Superset (mecanismo sin wiring automático)
+## 5. Import de dashboards de Superset (versionado y automático)
 
 Ver `specs/20261003-105444-cicd-staging-produccion/contracts/cli-importar-dashboards-superset.md`
 y `infra/superset/importar-dashboards.mjs`.
 
-Invocación manual únicamente — no se dispara por ningún push mientras el
-producto no tenga al menos un paquete de dashboard exportado y versionado.
-Cuando el producto exporte su primer dashboard real, decidir ahí si vale la
-pena wirearlo a un workflow de push (fuera del alcance de esta spec).
+El mecanismo nació manual (spec 20261003) y desde F-REN-01 (MSF-204) importa
+también los dashboards versionados: con `--directorio` empaqueta los YAML de
+`infra/superset/dashboards/<producto>/` y el workflow
+`deploy-infraestructura-vps.yml` lo corre después del deploy cuando cambia
+esa carpeta. El modo `--source <paquete.zip>` sigue disponible para un
+paquete exportado puntual.
 
 - Secrets por Environment: `SUPERSET_URL`, `SUPERSET_USERNAME`,
-  `SUPERSET_PASSWORD`.
-- Invocación: `pnpm superset:importar-dashboards -- --source <paquete.zip> --entorno staging|production`.
-  Exporta `SUPERSET_URL`/`SUPERSET_USERNAME`/`SUPERSET_PASSWORD` antes de
-  correrlo a mano, o inyectalos como secrets si alguna vez se conecta a un
-  workflow.
+  `SUPERSET_PASSWORD` y, para el empaquetado, `SUPERSET_ANALITICA_DB_HOST` /
+  `SUPERSET_ANALITICA_DB_PASSWORD` (conexión de solo lectura al esquema
+  `analitica`).
+- Registro de reportes: además de importar en Superset, el script hace un
+  upsert idempotente en `public.reportes` (con `seccion`) leyendo
+  `reportes.json` del directorio. Requiere `SUPABASE_URL`,
+  `SUPABASE_SERVICE_ROLE_KEY` (solo server-side) y
+  `SUPERSET_REPORTE_CREADO_POR`; si hay `reportes.json` y falta alguna, el script
+  termina en rojo y nombra las que faltan (para importar solo los dashboards
+  a propósito, `--omitir-reportes`).
+- Si `SUPERSET_URL` no está configurado en el Environment, el deploy falla (`::error::`, exit 1) tanto en la importación de dashboards como en el
+  `superset-init` posterior: ya no se omiten con un aviso (MSF-713).
+- El job de staging de `migraciones-cloud.yml` comparte el grupo `migraciones-staging` con `sincronizar-staging.yml` (sin cancelar la corrida en
+  curso) y, si falla, abre o actualiza un issue `alerta-ci`; el CLI de Supabase se instala con `scripts/instalar-binario-verificado.sh` (checksum).
+- Invocación manual: `pnpm superset:importar-dashboards -- --directorio infra/superset/dashboards/rentabilidad --entorno dev|staging|production`.
+  Para un paquete ya exportado: `--source <paquete.zip>`.
 
 ## 6. Botón único de promoción a producción (spec `20261005-140934-promover-todo-produccion`)
 

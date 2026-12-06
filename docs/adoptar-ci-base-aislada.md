@@ -1,7 +1,13 @@
 ---
 owner: plataforma
 sources:
-  - specs
+  - scripts/supabase-ci.mjs
+  - scripts/reset-db-ci.mjs
+  - scripts/reset-db-ci-sql.mjs
+  - .github/workflows/validate.yml
+  - template-capabilities.json
+  - .specify/bugs/ci-supabase-desarrollo-compartido
+revisada: 2026-11-29
 ---
 
 # Adoptar la base de datos del CI aislada
@@ -19,18 +25,29 @@ puerto del CI al de desarrollo del producto: borraría sus datos.
 
 ## Qué traer
 
-1. `scripts/supabase-ci.mjs`, `scripts/supabase-ci.test.mjs` y
-   `scripts/reset-db-ci.mjs`. Si el producto dropea más esquemas propios en su
-   reset, conservarlos: lo único obligatorio es que la primera acción sea
+1. `scripts/supabase-ci.mjs`, `scripts/supabase-ci.test.mjs`,
+   `scripts/reset-db-ci.mjs`, `scripts/reset-db-ci-sql.mjs` y su test
+   (`reset-db-ci-sql.test.mjs`, que fija el escape `pg\_%` del `LIKE` y que los
+   esquemas de la aplicación no figuren como del stack). El reset elimina todo esquema que no sea del
+   sistema ni gestionado por Supabase (lista `ESQUEMAS_STACK`), así que un
+   esquema nuevo del producto no sobrevive entre corridas de la misma ranura;
+   si el stack suma un esquema propio, agregarlo a esa lista. Lo único obligatorio es que la primera acción sea
    `await verificarDestinoCiActual()` y que no quede puerto por defecto.
 2. En `package.json`: `db:ci:preparar` y el `test:db:ci` que corre
    `node scripts/supabase-ci.mjs verificar` antes de `pg_prove` y usa
    `$SUPABASE_DB_PORT` sin default.
 3. `.supabase-ci/` en `.gitignore`.
-4. El job `database` de `.github/workflows/validate.yml`: `concurrency`,
-   `node --test scripts/supabase-ci.test.mjs`, `pnpm db:ci:preparar`, `supabase
-   start --workdir "$SUPABASE_CI_WORKDIR" -x …`, `pnpm db:reset:ci` y `pnpm
-   test:db:ci`. Borrar cualquier `SUPABASE_DB_PORT` fijo del workflow.
+4. El job `database` de `.github/workflows/validate.yml`: `node
+   scripts/supabase-ci.mjs reclamar` (reserva una ranura del stack) y su
+   `liberar` con `if: always()`, `node --test scripts/supabase-ci.test.mjs`,
+   `pnpm db:ci:preparar`, `supabase start --workdir "$SUPABASE_CI_WORKDIR" -x …`
+   (en runner self-hosted, con `node scripts/supabase-ci.mjs puente` en segundo plano
+   mientras dura el `start`: el CLI se conecta a `127.0.0.1:<puerto>`, que dentro del
+   contenedor del runner es el propio contenedor), `pnpm db:reset:ci` y `pnpm test:db:ci`.
+   El job lleva `timeout-minutes: 40` y `SUPABASE_CI_LOCK_TTL_MIN: 75` (el TTL del lock
+   debe superar el mayor timeout de los jobs que comparten ranuras). **Sin** `concurrency` (las corridas se
+   coordinan por ranura, no por el grupo del repo). Borrar cualquier
+   `SUPABASE_DB_PORT` fijo del workflow.
 5. Registrar `isolated-ci-database` en `template-adoption.json`.
 
 `supabase/config.toml` del producto no se toca: el stack del CI se deriva de

@@ -184,7 +184,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.iniciar_conexion_oauth('e1111111-1111-1111-1111-111111111111', '00000000-0000-0000-0000-000000000000')$$,
-  'P0002',
+  'PT404',
   null,
   'iniciar_conexion_oauth rechaza una integración que no existe'
 );
@@ -195,7 +195,7 @@ select throws_ok(
 
 select throws_ok(
   $$select public.confirmar_conexion_oauth('00000000-0000-0000-0000-000000000000', 'nango-conn-1')$$,
-  'P0002',
+  'PT404',
   null,
   'confirmar_conexion_oauth rechaza una conexión que no existe'
 );
@@ -237,9 +237,9 @@ set local role authenticated;
 
 select throws_ok(
   format($$select public.confirmar_conexion_oauth('%s', 'nango-conn-y')$$, (select val from t_ids where key = 'conexion_x_google')),
-  '42501',
-  null,
-  'el administrador de Y no puede confirmar una conexión de X'
+  'PT404',
+  format('La conexión %s no existe', (select val from t_ids where key = 'conexion_x_google')),
+  'el administrador de Y no puede confirmar una conexión de X: responde como si no existiera'
 );
 
 reset role;

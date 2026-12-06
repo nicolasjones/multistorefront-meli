@@ -1,4 +1,5 @@
 import { createClient } from '@supabase/supabase-js'
+import './enlaceAuth'
 import { CLAVE_MANTENER_SESION } from './vencimientoSesion'
 
 // Sin VITE_SUPABASE_URL/VITE_SUPABASE_PUBLISHABLE_KEY (falta el .env local,
@@ -6,9 +7,13 @@ import { CLAVE_MANTENER_SESION } from './vencimientoSesion'
 // el cliente para que la app no explote al importar este módulo — las
 // llamadas reales simplemente van a fallar con un error de auth/red, que
 // authProvider ya sabe convertir en "no autenticado" en vez de un crash.
+// En CI el build recibe VITE_SUPABASE_URL y VITE_SUPABASE_PUBLISHABLE_KEY (job `e2e-sesion` los exporta
+// desde `supabase status -o env`); en local salen de `apps/web/.env`.
+// E2E con sesión: el job `e2e-sesion` reinicia el stack de CI con kong/postgrest y exporta estas env al build.
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'http://localhost:54321'
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'missing-anon-key'
 
+/** @public */
 export const supabaseConfigured = Boolean(
   import.meta.env.VITE_SUPABASE_URL && import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
 )
@@ -108,6 +113,15 @@ export const supabaseClient = createClient(supabaseUrl, supabaseKey, {
     detectSessionInUrl: true,
     storage: typeof window === 'undefined' ? undefined : almacenSesionAdapter,
   },
+})
+
+// Cliente SIN sesión para la capa pública de la tienda que no debe depender de quién mira: no guarda ni refresca sesión
+// (nada en el almacenamiento: no pisa la del cliente ni la del panel) y siempre habla como `anon`. Hace falta para firmar
+// imágenes (`lib/imagenProducto`): en `storage.objects` de `productos-imagenes` la política de `authenticated` exige ser
+// miembro del panel (20261017120500) y la de lectura pública es solo para `anon` (20261023150200): con la sesión de un
+// cliente de la tienda (rol `authenticated`) no se podría firmar ninguna.
+export const supabaseSinSesion = createClient(supabaseUrl, supabaseKey, {
+  auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'sb-tienda-sin-sesion' },
 })
 
 // La marca no debe sobrevivir a la sesión: si vence o se cierra por otra vía

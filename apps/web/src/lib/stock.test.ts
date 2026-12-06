@@ -2,10 +2,11 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   fechaDeHoy, formularioMovimientoVacio, mensajeDeErrorStock, motivosDelTipo, parsearCantidad, stockResultante,
   filtroBusquedaStock, validarMinimo, validarMovimiento, type FormularioMovimiento, type MotivoMovimiento,
+  notaLegibleDeMovimiento,
 } from './stock'
 
 const valido: FormularioMovimiento = {
-  tipo: 'entrada', producto_id: 'p-1', cantidad: '10', fecha: '2026-10-17', motivo_id: 'm-1', nota: '',
+  tipo: 'entrada', producto_id: 'p-1', deposito_id: 'd-1', cantidad: '10', fecha: '2026-10-17', motivo_id: 'm-1', nota: '',
 }
 
 describe('stock', () => {
@@ -32,9 +33,9 @@ describe('stock', () => {
     expect(validarMovimiento({ ...valido, tipo: 'ajuste', cantidad: '' }, '2026-10-17').cantidad).toBeDefined()
   })
 
-  it('exige producto, motivo y fecha no futura, y acota la nota', () => {
-    const errores = validarMovimiento({ ...valido, producto_id: '', motivo_id: '', fecha: '2026-10-18', nota: 'x'.repeat(501) }, '2026-10-17')
-    expect(Object.keys(errores).sort()).toEqual(['fecha', 'motivo_id', 'nota', 'producto_id'])
+  it('exige producto, depósito, motivo y fecha no futura, y acota la nota', () => {
+    const errores = validarMovimiento({ ...valido, producto_id: '', deposito_id: '', motivo_id: '', fecha: '2026-10-18', nota: 'x'.repeat(501) }, '2026-10-17')
+    expect(Object.keys(errores).sort()).toEqual(['deposito_id', 'fecha', 'motivo_id', 'nota', 'producto_id'])
   })
 
   it('ofrece solo motivos activos que aplican al tipo', () => {
@@ -42,13 +43,14 @@ describe('stock', () => {
       { id: 'a', nombre: 'Compra', aplica_a: ['entrada'], activo: true },
       { id: 'b', nombre: 'Venta', aplica_a: ['salida'], activo: true },
       { id: 'c', nombre: 'Vieja', aplica_a: ['entrada'], activo: false },
+      { id: 'd', nombre: 'Traslado entre depósitos', aplica_a: ['entrada', 'salida'], activo: true },
     ]
     expect(motivosDelTipo(motivos, 'entrada').map((m) => m.id)).toEqual(['a'])
   })
 
   it('arma la fecha local como YYYY-MM-DD y el formulario vacío arranca hoy', () => {
     expect(fechaDeHoy(new Date(2026, 9, 7))).toBe('2026-10-07')
-    expect(formularioMovimientoVacio('p-9')).toMatchObject({ tipo: 'entrada', producto_id: 'p-9', fecha: fechaDeHoy() })
+    expect(formularioMovimientoVacio('p-9', 'd-9')).toMatchObject({ tipo: 'entrada', producto_id: 'p-9', deposito_id: 'd-9', fecha: fechaDeHoy() })
   })
 
   it('traduce los errores sin exponer el texto crudo de la base', () => {
@@ -71,7 +73,34 @@ describe('stock mínimo y estados (F-STK-05)', () => {
 
   it('arma el filtro de búsqueda sin dejar pasar separadores ni comodines', () => {
     expect(filtroBusquedaStock('   ')).toBeNull()
-    expect(filtroBusquedaStock('joy')).toBe('nombre.ilike.%joy%,sku.ilike.%joy%')
-    expect(filtroBusquedaStock('a,b)(c"\\%_')).toBe('nombre.ilike.%a b  c  \\%\\_%,sku.ilike.%a b  c  \\%\\_%')
+    expect(filtroBusquedaStock('CÁMARA')).toBe('nombre_norm.ilike.%camara%,sku.ilike.%camara%')
+    expect(filtroBusquedaStock('joy')).toBe('nombre_norm.ilike.%joy%,sku.ilike.%joy%')
+    expect(filtroBusquedaStock('a,b)(c"\\%_')).toBe('nombre_norm.ilike.%a b  c  \\%\\_%,sku.ilike.%a b  c  \\%\\_%')
+  })
+})
+
+describe('notaLegibleDeMovimiento', () => {
+  it('reemplaza el identificador interno del comprobante por «el comprobante»', () => {
+    expect(notaLegibleDeMovimiento('Reserva comprobante:eda80120-c168-4d68-9a1b-0123456789ab:linea:2')).toBe('Reserva el comprobante')
+    expect(notaLegibleDeMovimiento('Reserva comprobante:eda80120-c168-4d68-9a1b-0123456789ab · entregada')).toBe('Reserva el comprobante · entregada')
+  })
+
+  it('reconoce el identificador en mayúsculas y no toca «comprobante:» pegado a una letra ASCII, dígito o guion bajo', () => {
+    expect(notaLegibleDeMovimiento('Reserva comprobante:EDA80120-C168-4D68-9A1B-0123456789AB:linea:2')).toBe('Reserva el comprobante')
+    expect(notaLegibleDeMovimiento('Reserva precomprobante:eda80120-c168-4d68-9a1b-0123456789ab')).toBe('Reserva precomprobante:eda80120-c168-4d68-9a1b-0123456789ab')
+  })
+
+  it('con la misma referencia pegada a una letra ASCII y suelta, solo cambia la suelta', () => {
+    const id = 'eda80120-c168-4d68-9a1b-0123456789ab'
+    expect(notaLegibleDeMovimiento(`precomprobante:${id} y comprobante:${id}`)).toBe(`precomprobante:${id} y el comprobante`)
+  })
+
+  it('una letra acentuada (no ASCII) pegada antes de la referencia no impide reemplazarla', () => {
+    expect(notaLegibleDeMovimiento('Reservaécomprobante:eda80120-c168-4d68-9a1b-0123456789ab:linea:1')).toBe('Reservaéel comprobante')
+  })
+
+  it('deja igual las notas legibles y el valor nulo', () => {
+    expect(notaLegibleDeMovimiento('Reserva PEDIDO-0005·entregada por envío')).toBe('Reserva PEDIDO-0005·entregada por envío')
+    expect(notaLegibleDeMovimiento(null)).toBeNull()
   })
 })

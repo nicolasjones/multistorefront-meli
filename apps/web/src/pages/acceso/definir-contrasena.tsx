@@ -4,9 +4,10 @@ import { Navigate, useNavigate } from 'react-router'
 import { closeOtherSessions, supabaseClient, type PasswordFlowOrigin } from '../../lib/supabase'
 import { passwordPolicyDescription, passwordRules, validatePassword } from '../../lib/passwordPolicy'
 import { nombreDeRol } from '../../lib/rolesUsuarios'
+import { esCodigoDeNoEncontrado } from '../../lib/mensajeErrorBase'
 import { MarcoAcceso } from '../../components/pagina/MarcoAcceso'
+import { SOLO_LECTORES } from '../../components/base/solo-lectores'
 
-const visuallyHidden = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' } as const // estilos-sueltos: ok: utilidad de accesibilidad (ocultar visualmente manteniendo lectura)
 
 type LinkState = 'checking' | 'ready' | 'invalid'
 type InvitacionVigente = { rol_id: string; vencida: boolean }
@@ -84,32 +85,32 @@ export function DefinirContrasenaPage() {
     // Crea la membresía con el rol invitado; rechaza invitaciones vencidas o canceladas. Es idempotente:
     // si el guardado de la contraseña falla, el reintento vuelve a pasar por aquí sin error. También se
     // intenta con el enlace de recuperación («Solicitar otro enlace» cuando venció el de la invitación):
-    // ahí no tener invitación (P0002), que esté vencida (P0001) o ya ser miembro (23505) es lo normal
+    // ahí no tener invitación (`PT404`, antes `P0002`), que esté vencida (P0001) o ya ser miembro (23505) es lo normal
     // de una recuperación común y no bloquea el cambio de contraseña.
     const { error: acceptError } = await supabaseClient.rpc('aceptar_invitacion')
     const sinInvitacionEnRecuperacion = source === 'recuperacion'
-      && (acceptError?.code === 'P0001' || acceptError?.code === 'P0002' || acceptError?.code === '23505')
+      && (acceptError?.code === 'P0001' || esCodigoDeNoEncontrado(acceptError?.code) || acceptError?.code === '23505')
     if (acceptError && !sinInvitacionEnRecuperacion) {
       setError(acceptError.code === 'P0001'
-        ? 'La invitación venció. Pídele a un Administrador que te envíe una nueva.'
-        : acceptError.code === 'P0002'
-          ? 'La invitación fue cancelada o ya no existe. Pídele a un Administrador que te invite de nuevo.'
-          : 'No pudimos aceptar la invitación. Intenta nuevamente.')
+        ? 'La invitación venció. Pedile a un Administrador que te envíe una nueva.'
+        : esCodigoDeNoEncontrado(acceptError.code)
+          ? 'La invitación fue cancelada o ya no existe. Pedile a un Administrador que te invite de nuevo.'
+          : 'No pudimos aceptar la invitación. Intentá nuevamente.')
       setLoading(false)
       return
     }
     const { error: updateError } = await supabaseClient.auth.updateUser({ password })
     if (updateError) {
       setError(source === 'invitacion'
-        ? 'Tu invitación ya quedó aceptada, pero no pudimos guardar la contraseña. Intenta nuevamente.'
-        : 'No pudimos actualizar la contraseña. La anterior sigue vigente; intenta nuevamente.')
+        ? 'Tu invitación ya quedó aceptada, pero no pudimos guardar la contraseña. Intentá nuevamente.'
+        : 'No pudimos actualizar la contraseña. La anterior sigue vigente; intentá nuevamente.')
       setLoading(false)
       return
     }
 
     const { error: signOutError } = await closeOtherSessions()
     if (signOutError) {
-      setError('La contraseña se actualizó, pero no pudimos cerrar otras sesiones. Intenta recuperarla nuevamente.')
+      setError('La contraseña se actualizó, pero no pudimos cerrar otras sesiones. Intentá recuperarla nuevamente.')
       setLoading(false)
       return
     }
@@ -126,7 +127,7 @@ export function DefinirContrasenaPage() {
   }
 
   const missingRules = passwordRules.filter((rule) => !rule.test(password))
-  const heading = source === 'invitacion' ? 'Crea tu contraseña' : 'Define una contraseña nueva'
+  const heading = source === 'invitacion' ? 'Creá tu contraseña' : 'Definí una contraseña nueva'
 
   return (
     <MarcoAcceso>
@@ -136,7 +137,7 @@ export function DefinirContrasenaPage() {
           <Typography variant="bl">Fuiste invitado como <strong>{nombreDeRol(invitacion.rol_id)}</strong>.</Typography>
         )}
         {source === 'invitacion' && invitacion?.vencida && (
-          <Alert severity="warning">La invitación venció. Pídele a un Administrador que te envíe una nueva.</Alert>
+          <Alert severity="warning">La invitación venció. Pedile a un Administrador que te envíe una nueva.</Alert>
         )}
         <Typography variant="bl" color="text.secondary">{passwordPolicyDescription}</Typography>
         {error && <Alert severity="error">{error}</Alert>}
@@ -150,7 +151,7 @@ export function DefinirContrasenaPage() {
           fullWidth
           slotProps={{ htmlInput: { 'aria-describedby': 'reglas-contrasena' } }}
         />
-        <List id="reglas-contrasena" dense disablePadding aria-label="Reglas de la contrasena">
+        <List id="reglas-contrasena" dense disablePadding aria-label="Reglas de la contraseña">
           {passwordRules.map((rule) => {
             const met = rule.test(password)
             return (
@@ -163,9 +164,9 @@ export function DefinirContrasenaPage() {
             )
           })}
         </List>
-        <Typography role="status" aria-live="polite" sx={visuallyHidden}>
+        <Typography role="status" aria-live="polite" sx={SOLO_LECTORES}>
           {missingRules.length === 0
-            ? 'La contrasena cumple todas las reglas.'
+            ? 'La contraseña cumple todas las reglas.'
             : `Faltan ${missingRules.length} de ${passwordRules.length} reglas.`}
         </Typography>
         <TextField

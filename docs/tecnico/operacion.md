@@ -1,8 +1,16 @@
 ---
 owner: operacion
 sources:
-  - .github/workflows
-  - infra
+  - .github/workflows/validate.yml
+  - .github/workflows/quality.yml
+  - .github/workflows/docs.yml
+  - .github/workflows/nightly.yml
+  - infra/kestra/flows/enviar-avisos.yml
+  - infra/kestra/flows-retirados.txt
+  - infra/kestra/compose.yaml
+  - supabase/functions/_shared/smtp.ts
+  - scripts/verificar-salida-correo.mjs
+  - scripts/auditar-duplicados-tracker.mjs
 ---
 
 # Operación
@@ -16,15 +24,19 @@ sources:
 
 ## CI
 
-- `Validate`: docs, lint, tests, pgTAP, build, e2e público; el job manual `e2e-visible-sesion` graba el recorrido con sesión y adjunta el video (ver [E2E de la app](../e2e-app.md)).
-- `quality`: secretos, SAST, dead code, duplicación, arquitectura, versiones, commitlint.
-- `nightly`: regresiones y chequeos programados.
+- `Validate`: docs, lint, tests, pgTAP, build, e2e público y la verificación de que todos los specs E2E cargan (`playwright test --list`, sin correrlos); el pool de runners se elige por la variable de repo `CI_RUNS_ON_PR` (por defecto, los self-hosted); el job manual `e2e-visible-sesion` graba el recorrido con sesión y adjunta el video (ver [E2E de la app](../e2e-app.md)).
+- `quality`: secretos, SAST, dead code, duplicación, arquitectura, versiones, commitlint. El job falla ante hallazgos pero **no bloquea el merge por sí solo**: el ruleset exige únicamente `validacion` (`.github/workflows/quality.yml`, cabecera; ver [Calidad](../calidad.md)).
+- `docs` (publicación de la wiki): corre solo en PR hacia `main`, push a `main` o a mano (`.github/workflows/docs.yml:6-9`); no corre en PR a `dokploy` porque el drift de fuentes de directorio entero saltaría siempre.
+- `nightly`: Lighthouse (performance) y axe (accesibilidad) sobre el build; no bloquea PRs, pero falla en rojo si encuentra algo (`.github/workflows/nightly.yml`). El E2E nocturno con sesión corre aparte en `e2e-nocturno.yml`.
 - **Regla:** no se mergea con un check **requerido** en rojo; los no requeridos no frenan el merge pero se miran.
 
 ## Backups y recuperación
 
-- Backups de Postgres/volúmenes y copia offsite; ensayo de restauración mensual.
-- Referencia: **[CI self-hosted y storage](../ci-self-hosted-storage.md)** y la documentación de infra.
+- Copia diaria de la base (03:00) y de las imágenes de Storage (03:15), retención por días con tope, verificación de restauración
+  semanal (lunes 05:00, en una base descartable) y alertas por correo ante fallo o ausencia de copias. **Las copias viven en el mismo
+  servidor que la aplicación** (riesgo asumido; el destino externo se activa solo con variables).
+- Referencia: **[Copias de seguridad y restauración](../copias-y-restauracion.md)** y **[Operar el sistema](../operar-sistema.md)**
+  (purgas y retenciones programadas de Kestra).
 
 ## Cotización del dólar (MSF-116)
 
@@ -62,23 +74,15 @@ sources:
   la siguiente corrida. No hay reenvío manual desde la UI.
 - Listas: `dominio.estados_consulta` se administra en `/configuracion/listas`; `dominio.motivos_movimiento`
   es la misma tabla de `/stock/motivos`. La pantalla no borra: desactiva.
-- **Pendiente:** conectar `estados_consulta` con la bandeja de Consultas (hoy usa tres estados fijos) y elegir
+- `estados_consulta` está conectada a la bandeja de Consultas (MSF-595). **Pendiente:** elegir
   proveedor/remitente de correo (SPF/DKIM). Detalle: [Avisos y listas](avisos-y-listas.md).
 
-## Avisos de consultas (MSF-122)
+## Avisos de consultas
 
-> **Desde MSF-189 (MSF-562)** las consultas nuevas **no** encolan en `dominio.consultas_avisos`: el
-> disparador emite por `private.emitir_aviso` y las envía `enviar-avisos` (ver arriba). Este flow y la Edge
-> Function quedan solo para **drenar** lo que ya estaba encolado por el camino anterior.
-
-- El flow `avisos-consultas` (`infra/kestra/flows/avisos-consultas.yml`) corre **cada minuto**, barre
-  `dominio.consultas_avisos` y llama a la Edge Function `enviar-aviso-consulta` con `{"barrer": true}`.
-- Variables: `SMTP_*`, `PANEL_URL` y `AVISOS_CONSULTAS_TOKEN` en `supabase/functions/.env.example`; el token y
-  la URL/clave del barrido en `infra/kestra/.env.example`. Sin secretos en Git.
-- Reintentos: tope de 5 intentos y reserva de 2 minutos; un aviso `enviado` no se reenvía. Un fallo de
-  correo **no** revierte la consulta.
-- En local, el correo se lee en **Mailpit**. Para reprocesar a mano, invocá la función con
-  `{"barrer": true}` y el header `x-aviso-token`. Detalle: [Consultas](consultas.md#aviso-por-correo).
+El camino directo anterior (flow `avisos-consultas`, Edge Function `enviar-aviso-consulta` y la cola `dominio.consultas_avisos` con sus tres
+RPC) **se retiró**: la migración `20270306140000_avisos_consulta_camino_directo.sql` elimina la cola y el flow figura en
+`infra/kestra/flows-retirados.txt`. Las consultas nuevas emiten por `private.emitir_aviso` y las envía `enviar-avisos` (ver «Avisos por correo y
+listas»). Detalle: [Consultas](consultas.md#aviso-por-correo).
 
 ## Migración inicial de datos (MSF-142)
 
@@ -94,7 +98,7 @@ sources:
 - Reintentar la misma carga no duplica (idempotencia por `(carga, fila)` e identificador externo). La
   vuelta atrás completa es restaurar la copia previa.
 - Detalle: [Migración inicial de datos](migracion-inicial-de-datos.md) y
-  [plan de corte](../producto/migracion-inicial-de-datos.md#el-dia-del-corte).
+  [plan de corte](../producto/migracion-inicial-de-datos.md).
 ## Solicitud de acceso (MSF-148)
 
 - El aviso por correo de «Solicitar acceso» sale por el **mismo SMTP que Supabase Auth**, no por un
@@ -107,12 +111,59 @@ sources:
 - Si no hay administrador activo en la organización, el pedido se conserva y la pantalla avisa que no hay a
   quién notificar; el reclamo de envío se libera para un reintento posterior.
 - **Verificación de salida:** `pnpm correo:verificar-salida` (`scripts/verificar-salida-correo.mjs`) es
-  manual y opt-in; no corre en `pnpm test` ni en el CI. En local comprueba la API de Mailpit con
-  `MAILPIT_URL`; contra el servidor self-hosted se confirma a mano que el mensaje llega a `CORREO_PRUEBA`.
-  Variables: `AUTH_URL`, `FUNCTIONS_URL`, `SUPABASE_ANON_KEY`, `ACCESO_EMAIL`, `ACCESO_PASSWORD`, `SECCION`,
-  `MAILPIT_URL` (opcional) y `CORREO_PRUEBA` (opcional).
+  manual y opt-in; no corre en `pnpm test` ni en el CI (la **suite** que lo prueba sí corre en el CI:
+  `pnpm test:correo:verificar-salida`). En local comprueba la API de Mailpit con
+  `MAILPIT_URL`; contra el servidor self-hosted se confirma a mano que el mensaje llega a `CORREO_PRUEBA`,
+  que es obligatoria en ese modo. Los códigos de salida y el registro de corridas están en
+  [Verificación de salida del correo](../verificacion-salida-correo.md) (definición única); en el servidor el
+  guion **nunca** devuelve `0`, así que nunca es «verificado a mano».
 - **Pendiente:** relay SMTP real y entregabilidad (SPF/DKIM) en el VPS. Dueño: infraestructura/Nicolás.
+  La corrida contra el SMTP real **no se ejecutó** y no hay evidencia. **MSF-532** es la historia que entregó
+  el guion y su documentación (ya cerrada); la corrida real es una Tarea `seguimiento` hija que **todavía no
+  tiene clave propia en el tracker** (pendiente de crear) y se registra en
+  [Verificación de salida del correo](../verificacion-salida-correo.md).
   Detalle: [Perfil y permisos avanzados](perfil-y-permisos.md) · [Solicitar acceso](../solicitar-acceso.md).
+
+## Higiene del board: duplicados y cierre administrativo (MSF-908)
+
+El board (tracker *It's a Plan*) es la fuente de verdad del trabajo. Si un hallazgo se abre dos
+veces, el trabajo se duplica y los conteos se inflan.
+
+**Cierre administrativo.** Un ítem que se cierra **sin entrega propia** —no tiene rama ni PR, o su
+entrega vive en otro ítem— se marca con el label **`cierre-administrativo`** y apunta al ítem que
+conserva la evidencia con la relación **`duplicates`** (del duplicado al original) más un comentario.
+**No se borra**: el puntero queda en el board.
+
+**Barrido.** `pnpm tracker:duplicados` recorre el board (usa `ITSAPLAN_API_KEY` y
+`ITSAPLAN_API_URL`) e informa:
+
+| Sección | Qué mira | Qué hacer |
+|---|---|---|
+| A | Títulos idénticos | Mismo padre = duplicado real; un ítem **sin padre** con el título de otro = re-reporte (candidato a duplicado); padres distintos y ambos con padre = ítems de cierre de cada épica (falsos positivos) |
+| B | Familias que comparten referencia y padre (`[Seg. MSF-470]`) | **Informativo**: compartir referencia no es ser duplicado (bajo `[Seguimiento MSF-205]` hay 8 seguimientos distintos) |
+| C | Cerrados sin `cierre-administrativo` de un **par duplicado** (mismo padre o re-reporte sin padre) cuyo gemelo conserva la evidencia | Cerrar el duplicado con el puntero al gemelo |
+| D | Marcado como `duplicates` pero sin `cierre-administrativo` | Falta el mecanismo de cierre |
+
+- La **etiqueta inicial del título es parte de la identidad** del ítem: `[Cierre MSF-212]` y
+  `[Cierre MSF-191]` no son el mismo texto. Borrarla al normalizar funde ítems legítimos de épicas
+  distintas: el barrido del 2026-11-13 reportó «12 grupos con el mismo título» cuando, con la
+  normalización correcta, hay 1 (el resto eran cierres de épica).
+- El barrido lee el board **completo** (`/issues/board` + `/issues/archived`, sin filtro por tipo: los
+  ítems sin tipo se cuelan en ese filtro) y pide el detalle de **todos** los ítems (la sección D
+  necesita las relaciones `duplicates` de cualquiera). El encabezado informa el **total leído** y
+  cómo se reparte en activos y archivados: los dos endpoints se unen por **identidad**
+  (`identifier`), así que un ítem que aparece en los dos se cuenta una sola vez (si no, el barrido
+  lo cita como duplicado de sí mismo). Si la lectura no trae ítems o trae una forma inesperada, el
+  barrido **falla**: un board vacío es una lectura rota, no un board limpio.
+- La lectura de los detalles **reintenta** los fallos transitorios (429, 5xx o corte de red) con
+  espera creciente: un pico de rate limit no aborta la corrida.
+- **Qué es «evidencia»**: un informe de revisión (QA/Code/Security) con contenido, o un
+  Implementation Report que **no** declara que no entregó. El flujo titula el informe con el estado
+  («— PR listo», «— correcciones aplicadas», «— terminó sin PR», «— falló el Desarrollador»): un
+  informe que dice «terminó sin PR» no es una entrega y no puede hacer pasar a un ítem por el que
+  conserva el trabajo.
+- Sin `ITSAPLAN_API_KEY` el barrido avisa y sale con 0: no rompe el CI.
+- Tests: `pnpm test:tracker:duplicados` (`scripts/auditar-duplicados-tracker.test.mjs`).
 
 ## E2E y evidencia
 
@@ -131,3 +182,5 @@ sources:
 > **CI (2026-10-27):** los `.md` de raíz (`CLAUDE.md`, `AGENTS.md`) ya no cuentan como cambio de la app web. Antes, un PR sólo de docs encendía el e2e sin `build` y moría con *"Falta apps/web/dist"*; ahora, si el e2e corre, el `build` corre antes.
 
 > **CI (2026-11-12):** el paso «avisar el link del visor en el PR» de `validate.yml` ya no falla si el runner no trae `gh` (la imagen de `infra/runner/Dockerfile` no lo instala): avisa en el log y sigue. Antes salía con 127 y dejaba rojo el job `application` aunque sus tests pasaran.
+
+> Lote 99 (MSF-703/704): los workflows eligen su pool de runners por variable de repo (`CI_RUNS_ON_PR`, `CI_RUNS_ON_PESADO`, `CI_RUNS_ON_DEPLOY`), los binarios descargados (gitleaks, Supabase CLI) se instalan en `$RUNNER_TEMP/bin` con SHA256 verificado y release-please y el gate de staging abren un issue `alerta-ci` si fallan. Detalle y runbook: [endurecimiento-infra.md](../endurecimiento-infra.md).

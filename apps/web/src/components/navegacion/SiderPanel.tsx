@@ -1,18 +1,36 @@
-import { useState } from 'react'
-import { Box, Collapse, Divider, List, ListItemButton, ListItemIcon, ListItemText, Tooltip, Typography } from '@mui/material'
+import { useEffect, useState } from 'react'
+import { Box, Collapse, Divider, List, ListItem, ListItemButton, ListItemIcon, ListItemText, Tooltip, Typography } from '@mui/material'
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore'
 import { ThemedSider } from '@refinedev/mui'
 import { Link, useLocation } from 'react-router'
 import { usePermisosPanel } from '../../context/PermisosPanel'
+import { EstadoError } from '../estados/EstadosPagina'
+import { InsigniaConsultasNuevas } from '../consultas/InsigniaConsultasNuevas'
 import { useContextoPanel } from '../../hooks/useContextoPanel'
+import { useFeatureHabilitada } from '../../hooks/useFeatureHabilitada'
+import { FUNCIONALIDAD_SERVICE_TECNICO } from '../service/RequiereServiceTecnico'
 import { tokens } from '../../tema/tokens'
 import { destinoVisible, SECCIONES_PANEL, type DestinoPanel, type SeccionPanel } from './destinosPanel'
 import { TituloPanel } from './TituloPanel'
+import { etiquetarBotonContraer } from './etiquetasRefine'
 
-// Sección abierta por defecto (acordeón, pedido en vivo): Operación es la
-// más usada, así que arranca desplegada; Configuración y Plataforma
+// Sección abierta por defecto (acordeón): Contactos es la más usada desde
+// que Clientes y Proveedores viven ahí; Canales, Administración y Plataforma
 // arrancan colapsadas hasta que el usuario las abra.
-const SECCION_ABIERTA_POR_DEFECTO = 'operacion'
+const SECCION_ABIERTA_POR_DEFECTO = 'contactos'
+
+// Sección que contiene la ruta actual (la más específica). Sirve para que el
+// acordeón abra la sección de la pantalla al montar y al navegar, incluso si
+// el sider se remonta por un cambio de layout: sin esto, un remonte volvía a
+// Contactos y la sección que la persona estaba usando "desaparecía" un instante.
+function seccionDeRuta(pathname: string): string | null {
+  const candidatas = SECCIONES_PANEL.flatMap((seccion) =>
+    seccion.destinos.map((destino) => ({ seccion: seccion.id, ruta: destino.ruta })),
+  )
+    .filter(({ ruta }) => pathname === ruta || pathname.startsWith(`${ruta}/`))
+    .sort((a, b) => b.ruta.length - a.ruta.length)
+  return candidatas[0]?.seccion ?? null
+}
 
 const { sider } = tokens.color
 
@@ -47,6 +65,7 @@ function ItemDestino({ destino, collapsed, activo }: { destino: DestinoPanel; co
         <Icono aria-hidden="true" fontSize="small" />
       </ListItemIcon>
       {!collapsed && <ListItemText primary={destino.etiqueta} />}
+      {!collapsed && destino.insignia === 'consultas_nuevas' ? <InsigniaConsultasNuevas /> : null}
     </ListItemButton>
   )
   return collapsed ? <Tooltip title={destino.etiqueta} placement="right">{contenido}</Tooltip> : contenido
@@ -100,7 +119,10 @@ function SeccionDeMenu({
       <Collapse in={contenidoVisible} unmountOnExit>
         <List disablePadding>
           {seccion.destinos.map((destino) => (
-            <ItemDestino key={destino.id} destino={destino} collapsed={collapsed} activo={rutaActual === destino.ruta} />
+            // Cada destino va en su `<li>`: una lista solo admite `<li>` como hijos directos (axe: `list`).
+            <ListItem key={destino.id} disablePadding>
+              <ItemDestino destino={destino} collapsed={collapsed} activo={rutaActual === destino.ruta} />
+            </ListItem>
           ))}
         </List>
       </Collapse>
@@ -108,27 +130,72 @@ function SeccionDeMenu({
   )
 }
 
+// No dibuja nada: el botón aparece al expandir el sider (cambia `collapsed`) y vive fuera de este render.
+function EtiquetaBotonContraer({ collapsed }: { collapsed: boolean }) {
+  useEffect(() => {
+    etiquetarBotonContraer()
+  }, [collapsed])
+  return null
+}
+
 export function SiderPanel() {
   const { contexto, isLoading: cargandoContexto } = useContextoPanel()
   const permisosPanel = usePermisosPanel()
-  const isLoading = cargandoContexto || Boolean(permisosPanel?.isLoading)
+  // Sin permisos todavía (carga inicial o cambio de usuario/organización) el
+  // menú no se dibuja: deny-by-default. Pero una *recarga* (p. ej. al cambiar
+  // de empresa activa, F-ROL-06) no debe vaciarlo un instante: los permisos
+  // anteriores siguen en el contexto y el filtrado se recalcula solo cuando
+  // llegan los nuevos.
+  const permisosPendientes = permisosPanel?.permisos == null
+  // Una recarga en segundo plano (identidad/contexto) no debe vaciar el sider:
+  // solo se bloquea la carga inicial, cuando todavía no hay contexto o permisos.
+  const isLoading = (cargandoContexto && !contexto) || (permisosPendientes && Boolean(permisosPanel?.isLoading))
   const location = useLocation()
+  // Funcionalidades del panel que condicionan destinos del menú (hoy solo Servicio técnico, FR-009). Mientras la
+  // consulta carga, o si falla, el destino no se ofrece (falla cerrada).
+  const { habilitada: serviceHabilitado } = useFeatureHabilitada(FUNCIONALIDAD_SERVICE_TECNICO)
+  const funcionalidades = new Set<string>(serviceHabilitado ? [FUNCIONALIDAD_SERVICE_TECNICO] : [])
   // Acordeón: una sola sección con etiqueta abierta a la vez (id o null);
   // Inicio no participa porque no tiene etiqueta ni encabezado clickeable.
-  const [seccionAbierta, setSeccionAbierta] = useState<string | null>(SECCION_ABIERTA_POR_DEFECTO)
+  const [seccionAbierta, setSeccionAbierta] = useState<string | null>(
+    () => seccionDeRuta(location.pathname) ?? SECCION_ABIERTA_POR_DEFECTO,
+  )
+
+  // La pantalla actual manda: al navegar (o si el layout remonta el sider) se
+  // abre la sección de la ruta. Cerrarla a mano sigue funcionando porque este
+  // efecto solo corre cuando cambia la ruta.
+  useEffect(() => {
+    const seccionActual = seccionDeRuta(location.pathname)
+    if (seccionActual) setSeccionAbierta(seccionActual)
+  }, [location.pathname])
 
   return (
     <ThemedSider
       Title={TituloPanel}
       render={({ collapsed }) => {
         if (isLoading || !contexto) {
-          return null
+          return (
+            <Box component="li" sx={{ listStyle: 'none' }}>
+              <EtiquetaBotonContraer collapsed={collapsed} />
+            </Box>
+          )
+        }
+
+        if (permisosPanel?.error && !(contexto.es_superadmin && !contexto.organizacion_id)) {
+          return (
+            <Box component="li" sx={{ listStyle: 'none', p: collapsed ? 0 : 1 }}>
+              <EtiquetaBotonContraer collapsed={collapsed} />
+              {collapsed ? null : <EstadoError titulo="No pudimos verificar tus permisos." reintentar={permisosPanel.recargar} />}
+            </Box>
+          )
         }
 
         return (
-          <Box sx={{ bgcolor: sider.fondo, minHeight: '100%', py: 0.5 }}>
+          // `ThemedSider` envuelve lo que devuelve este render en un `<ul>`: la raíz es un `<li>` para que la lista sea válida.
+          <Box component="li" sx={{ listStyle: 'none', bgcolor: sider.fondo, minHeight: '100%', py: 0.5 }}>
+            <EtiquetaBotonContraer collapsed={collapsed} />
             {SECCIONES_PANEL.map((seccion) => {
-              const destinosVisibles = seccion.destinos.filter((destino) => destinoVisible(destino, contexto, permisosPanel?.permisos))
+              const destinosVisibles = seccion.destinos.filter((destino) => destinoVisible(destino, contexto, permisosPanel?.permisos, funcionalidades))
               if (destinosVisibles.length === 0) {
                 return null
               }

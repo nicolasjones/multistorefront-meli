@@ -1,39 +1,27 @@
 import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { argumentValue } from './operaciones.mjs';
+import { esDestructiva, tieneReversion } from './migraciones-reversion.mjs';
 
-// FR-012 (spec 20261003-105444-cicd-staging-produccion): rechaza antes de
-// producción cualquier migración destructiva de datos (DROP TABLE, DROP
-// COLUMN, TRUNCATE) que no documente su camino de reversión. Sigue la
-// convención ya vigente en supabase/migrations/ (ver p. ej.
-// 20260914150000_orquestacion_multi_organizacion.sql): un comentario de
-// encabezado con la palabra "Reversión" seguido de los pasos para
-// deshacerla — no un marcador nuevo inventado por este script. Las
-// instrucciones de reversión viven típicamente como DROP comentados
-// (`--   drop table ...;`), por eso el chequeo de "es destructiva" ignora
-// las líneas de comentario: solo mira SQL que realmente se ejecutaría.
-//
-// Deliberadamente NO flaguea `ALTER TABLE ... DROP CONSTRAINT/DEFAULT/NOT
-// NULL` — redefinir un constraint o default es un patrón común y seguro
-// (no destruye filas ni columnas); encontrado como falso positivo real al
-// correr esto contra 20261003183000_esperando_aprobacion_ia.sql, que solo
-// recrea un check constraint.
+// FR-012 (spec 20261003-105444-cicd-staging-produccion) y MSF-688: rechaza antes de producción cualquier migración destructiva
+// de datos que no documente su camino de reversión. Destructiva = DROP TABLE/COLUMN/SCHEMA/FUNCTION/SEQUENCE/TYPE/DOMAIN/DATABASE/
+// MATERIALIZED VIEW, TRUNCATE, `ALTER TABLE t DROP c` (con o sin COLUMN), DELETE FROM sin WHERE o con condición tautológica y el SQL dinámico
+// literal tras EXECUTE. Sigue la convención vigente en supabase/migrations/ (ver p. ej.
+// 20260914150000_orquestacion_multi_organizacion.sql): un comentario con la palabra «Reversión» y los pasos para deshacerla. Las
+// instrucciones de reversión viven típicamente como DROP comentados, por eso solo se mira SQL que realmente se ejecutaría.
+// Deliberadamente NO flaguea `DROP CONSTRAINT/DEFAULT/NOT NULL` (redefinir un constraint o default es seguro; falso positivo real con
+// 20261003183000_esperando_aprobacion_ia.sql). La lista completa de reglas y límites vive en `migraciones-reversion.mjs`.
 
 const args = process.argv.slice(2);
 const dir = argumentValue(args, '--dir', 'supabase/migrations');
 
-const DESTRUCTIVE = /\bDROP\s+TABLE\b|\bDROP\s+COLUMN\b|\bTRUNCATE\b/i;
-const MARKER = /revers/i;
-
-function sinComentarios(sql) {
-  return sql.replace(/--.*$/gm, '');
-}
-
+// El detalle del chequeo (qué es destructiva, qué cuenta como reversión y sus límites) vive en
+// `migraciones-reversion.mjs` (módulo puro, compartido con `verificar-migraciones.mjs`).
 const files = (await readdir(dir)).filter((file) => file.endsWith('.sql'));
 const sinReversion = [];
 for (const file of files) {
   const content = await readFile(path.join(dir, file), 'utf8');
-  if (DESTRUCTIVE.test(sinComentarios(content)) && !MARKER.test(content)) sinReversion.push(file);
+  if (esDestructiva(content) && !tieneReversion(content)) sinReversion.push(file);
 }
 
 if (sinReversion.length > 0) {

@@ -1,10 +1,24 @@
 ---
 owner: tecnico
 sources:
-  - specs
+  - specs/20261012-130000-sistema-de-diseno
+  - specs/20261017-150000-paridad-visual-prototipo
+  - specs/20261017-193000-paridad-pantallas
+  - apps/web/src/tema/tokens.ts
+  - apps/web/src/tema/temaPanel.ts
+  - apps/web/src/tema/temaTienda.ts
+  - apps/web/src/tema/ProveedorTemaTienda.tsx
+  - apps/web/src/components/navegacion/destinosPanel.ts
+  - apps/web/src/components/navegacion/SelectorEmpresa.tsx
+  - apps/web/src/components/navegacion/TituloPanel.tsx
+  - scripts/verificar-estilos-sueltos.mjs
+  - scripts/verificar-ui-empresas.mjs
+  - .github/workflows/validate.yml
 ---
 
 # Sistema de diseño — catálogo de componentes base (MSF-117)
+
+> **Guía de referencia de ingeniería.** Existe una versión reorganizada: [guía de uso](producto/sistema-de-diseno.md). Esta página conserva el detalle de contratos, RPC, migraciones y decisiones que las otras versiones pueden no repetir; ante una diferencia, verificá contra el código y la spec.
 
 Épica **MSF-117** (historias DS-01..DS-04 = MSF-420, MSF-426, MSF-431, MSF-435). Versión de producto: [Sistema de diseño](producto/sistema-de-diseno.md).
 
@@ -29,7 +43,28 @@ no repiten colores, radios ni alturas: usan el componente base o el tema.
 | Tabla→tarjetas adaptable | `ContenidoAdaptable` | `components/pagina` |
 | Estados de página | `EstadoCargaPagina`, `EstadoVacio`, `EstadoExito`, `EstadoError` | `components/estados` |
 | Encabezado de página | `EncabezadoPagina` | `components/pagina` |
+| Filtro de empresa/tienda | `FiltroEmpresa` | `components/pagina` |
+| Selección múltiple de empresas | `SelectorEmpresas` | `components/base` |
 | Shell (sider/encabezado/cuenta/empresa) | `SiderPanel`, `EncabezadoPanel`, `MenuCuenta`, `SelectorEmpresa` | `components/navegacion` |
+
+**Navegación:** `SECCIONES_PANEL` (`components/navegacion/destinosPanel.ts`) es la única fuente. El sider
+agrupa, en este orden, **Inicio**, **Catálogo**, **Stock**, **Ventas**, **Servicio técnico**, **Contactos**
+(Clientes, Correo masivo, Newsletter, Proveedores), **Canales** (Consultas, Contactos, Empresas, Opiniones),
+**Análisis**, **Reportes**, **Administración** (Mi organización, Cotización del dólar, Actividad, Usuarios, Roles y
+permisos, entre otros) y **Plataforma** (superadmin). Cada destino declara su audiencia y la sección de la
+matriz de permisos que lo habilita. **Ejecuciones**, **Analítica** (ver y administrar), **Chat IA**,
+**Documentos**, **Conexiones** y **Conexiones OAuth** no se ofrecen en el menú (decisión de producto del
+2026-10-21), pero sus rutas, páginas y permisos siguen existiendo en `App.tsx`. Para volver a mostrarlas,
+restaurar sus destinos en la sección que corresponda.
+
+**Regla de shell (2026-10-21):** un guard o provider del layout **no debe
+desmontar el sider/encabezado durante una revalidación en segundo plano**. Se
+conserva el último contexto/permisos y solo se bloquea la **carga inicial**
+(sin datos). El acordeón deriva la sección abierta de la ruta actual, así un
+remonte del layout no vuelve a Contactos ni hace “desaparecer” la sección que
+la persona está usando. Aplica a `SiderPanel`, `ContextoPanelProvider`,
+`PermisosPanelProvider` y a los guards que envuelven rutas; los estados de
+carga de una pantalla van dentro del contenido, nunca reemplazan el shell.
 
 ## Variantes y estados
 
@@ -54,6 +89,9 @@ no repiten colores, radios ni alturas: usan el componente base o el tema.
 3. Todo listado o recurso asincrónico cubre cargando, vacío y error con los estados de página.
 4. Una diferencia con el prototipo se anota en la descripción del PR, no se resuelve con valores sueltos.
 5. Si falta un componente, se agrega en `components/base/` con tokens y tests antes de usarlo.
+6. Toda elección de empresa/tienda reutiliza `FiltroEmpresa` (filtro de pantalla) o
+   `SelectorEmpresas` (selección múltiple en formularios y diálogos); no se duplica con
+   `Chip`, `Select` o listas propias.
 
 ## Decisiones (DS-02)
 
@@ -83,13 +121,22 @@ remapeando `h1..h6`, para no cambiar el significado de las variantes estándar.
 
 ### Guardián de valores sueltos (FR-015/FR-016)
 
-`pnpm estilos:check` (`scripts/verificar-estilos-sueltos.mjs`) falla si
-`apps/web/src/pages/**` usa colores hex/rgba/hsl o `borderRadius`/`height`/
-`minHeight`/`fontSize` con valores literales. Corre en el gate liviano de
+`pnpm estilos:check` (`scripts/verificar-estilos-sueltos.mjs`) recorre
+`apps/web/src/**` y falla si:
+
+- `apps/web/src/pages/**` usa colores hex/rgba/hsl o `borderRadius`/`height`/
+  `minHeight`/`fontSize` con valores literales;
+- CUALQUIER archivo de `apps/web/src` (pages, components, lib, tema…) escribe
+  `width|height|minWidth|minHeight|maxWidth|maxHeight: 1`. En `sx` de MUI un `1`
+  suelto es 100 % del contenedor, no 1 px (un texto «solo para lectores» así
+  ensanchaba la página a 320 px). Para ese texto usá `SOLO_LECTORES`
+  (`components/base/solo-lectores.ts`) o `'1px'`. Esta regla NO admite el
+  comentario de supresión y solo exime la definición del helper y los tests. Corre en el gate liviano de
 `.github/workflows/validate.yml` (job `application`) junto a `docs:check` y
 `lint`.
 
-Quedan exentos (allow-list) por ser los dueños de los valores:
+Para las reglas de color y dimensión (las de `pages/`) quedan exentos
+(allow-list) por ser los dueños de los valores:
 
 - `apps/web/src/tema/**` (tokens y tema),
 - `apps/web/src/components/base/**` y `apps/web/src/components/pagina/**`,
@@ -97,8 +144,7 @@ Quedan exentos (allow-list) por ser los dueños de los valores:
 
 Una línea puede acogerse a la excepción con el comentario
 `estilos-sueltos: ok: <motivo>` cuando el valor no es del sistema de diseño
-(p. ej. `height: 1` de una utilidad de accesibilidad que oculta visualmente sin
-quitar del lector).
+(p. ej. una medida de un tercero). No aplica a la regla de `width|height: 1`.
 
 ## Paridad de pantallas (`paridad-pantallas`)
 
@@ -115,6 +161,17 @@ prototipo `design/pantallas/*.dc.html`.
 - **Píldoras de filtro** (`.chip.btn`): `MuiToggleButtonGroup` agrega separación
   y borde propio a cada píldora (no es un control segmentado); al seleccionar
   quedan oscuras (`MuiToggleButton`).
+- **Filtro de empresa/tienda** (`FiltroEmpresa`): todas las pantallas usan el
+  mismo control —etiqueta «Tienda», «Todas las tiendas» y una píldora por
+  empresa—, como Cuentas de cobro. No se usa `Chip`, `Select` ni un
+  `Autocomplete` para este filtro.
+- **Selección múltiple de empresas** (`SelectorEmpresas`): formularios y
+  diálogos usan casillas con el nombre de cada empresa, como «Disponible en» de
+  Cuentas de cobro. Un `Switch` se reserva para activar/ajustar un registro, no
+  para elegir empresas.
+- **Guardián:** `pnpm ui:empresas:check` (CI) falla si una pantalla vuelve a
+  usar `Chip`, `Select` o `Autocomplete` para elegir empresas; su test es
+  `pnpm test:ui:empresas`.
 - **Ingreso**: layout de dos paneles del prototipo (panel de marca oscuro a la
   izquierda, oculto en pantallas angostas, y formulario a la derecha). El error
   de credenciales sigue anunciándose por la notificación de Refine, sin un
@@ -159,7 +216,8 @@ Mecanismo en `apps/web/src/tema/temaTienda.ts` y `ProveedorTemaTienda.tsx`
 (T018–T021); aislado del tema del panel.
 
 - **Contrato** `IdentidadTienda`: `tipografiaTitulos`, `tipografiaTexto`,
-  `colorPrimario`, `colorTexto`, `colorFondo`.
+  `colorPrimario`, `colorTexto`, `colorFondo` y, opcionales, `colorPrimarioOscuro`, `colorAcento`, `colorBarra`,
+  `estiloHeroe` (`oscuro` o `claro`) y `titulosMayusculas`.
 - `crearTemaTienda(identidad?)` devuelve un tema MUI claro. Cada campo
   ausente o inválido (color que no sea hex de 3/6 dígitos; tipografía fuera de
   letras/números/espacio/`_`/`-`, máx. 60) cae a `IDENTIDAD_TIENDA_POR_DEFECTO`
@@ -173,9 +231,28 @@ Mecanismo en `apps/web/src/tema/temaTienda.ts` y `ProveedorTemaTienda.tsx`
 
 **Fuera de alcance / pendiente:**
 
-- La configuración de la identidad por empresa (Empresa · Identidad visual) y
-  su lectura desde BD son de otra épica; hoy el proveedor no está montado en
-  ninguna pantalla, solo en tests. TODO (dueño: épica MSF-147, tienda
-  dominio e identidad): conectarlo y cargar las fuentes de cada tienda.
+- La configuración de la identidad por empresa (Empresa · Identidad visual) y su lectura son de otra épica
+  ([Tienda online: dominio, identidad y vidriera](producto/tienda-dominio-e-identidad.md)). El proveedor ya está
+  montado: en el layout de la tienda pública (`pages/tienda-publica/layout/IdentidadTiendaContexto.tsx`), en la
+  pantalla «Volvemos pronto» (`VolvemosPronto.tsx`) y en la vista previa del panel (`pages/empresas/tienda/VistaPreviaTienda.tsx`).
 - Cómo se comparten los tokens si el front público es otro repo: sin definir.
-- Modo oscuro, búsqueda global (⌘K) y branding por organización: no incluidos.
+- Modo oscuro: `temaPanelOscuro` existe y hoy solo se aplica al tablero de Inicio (`pages/inicio/ModoOscuroInicio.tsx`); el resto del panel sigue leyendo tokens claros. El atajo ⌘K y el branding por organización: no incluidos (la búsqueda de productos de la barra superior sí existe).
+
+## Importes, fechas y textos compartidos (lote 34)
+
+- **Importes** (`apps/web/src/lib/formatoImporte.ts`): `formatearImporte` es el único formateador de pesos del panel. Entero sin decimales («$ 64.200»), con centavos siempre dos decimales («$ 64.200,50», nunca «$ 64.200,5»), punto de miles también en cuatro dígitos (el `Intl` `es-AR` no agrupa «1500») y «—» si no es un número. Opciones: `centavos: 'siempre'` (comprobantes, gastos), `simbolo` (`US$`) y `menos` (`antes`/`despues`). Los formateadores de `precios`, `promociones`, `formatoHistorial`, `formatoRanking`, `gastos`, `serviceTecnico`, `tiendaCuentaDatos` y `listasPrecios` delegan en él; un formateador nuevo se agrega a este archivo.
+- **Fechas de calendario** (`periodosRanking.fechaDeMarca`): una marca `timestamptz` llega en UTC; cortarle los diez primeros caracteres corre un día después de las 21:00 de Buenos Aires. Cobros, pagos, contrarreembolsos y envíos en moto usan `fechaDeMarca`.
+- **Chat IA**: el botón flotante solo lo ve quien puede escribir (`puede_escribir`); la base revalida en `ejecutar_accion_chat_ia`. Si el envío falla, el texto vuelve al campo; «Confirmar» se deshabilita mientras corre.
+- **Rutas solo para administradores**: `/historial/importar` y `/stock/motivos` usan `RequiereAdministrador` (la autorización real es la RLS/RPC). `/empresas` y `/empresas/edit/:id` exigen la sección `empresas`.
+- **Documento base**: `apps/web/index.html` declara `lang="es"`, título «Gestión comercial» y meta description; el panel de marca del ingreso no nombra tiendas ni la plantilla.
+- **Textos que no prometen lo que no hacen (MSF-612)**: el campo «Dominio» de la ficha de empresa muestra el dominio vigente real y enlaza a «Dominio y publicación»; «Visible en» de Categorías aclara que la tienda pública se elige en «Catálogo visible»; las filas de «Empresas que lo venden» ya no muestran un «Precio: —» que nunca se completaba (el precio propio se carga al editar el producto).
+- **Un solo selector de empresa en la ficha (MSF-640)**: en `/empresas/edit/:id` el encabezado muestra solo el selector de la ruta; no suma el de la empresa activa.
+- **Errores de carga (MSF-686)**: `IaList` avisa con «Reintentar» en lugar de verse vacía; `useReportesAsignados` no queda «cargando» si la consulta cae; `vencimientoSesion` tolera `localStorage` bloqueado.
+- **Productos (MSF-611)**: «Stock bajo» funciona en el listado (columna `estado_stock` de la vista, solo con acceso a Stock); «Sin vincular a ML» se quitó también del prototipo `Productos` (Mercado Libre fuera de alcance). Precio y Margen ya muestran datos reales y «Cotización →» está habilitado donde existe la pantalla.
+- **MSF-609**: se mantiene el criterio actual: envío y responsables se ocultan hasta factura viva y Documentos explica por qué no se imprime; no se dibujan acciones deshabilitadas que el prototipo no tiene.
+- **MSF-616**: «Interés por WhatsApp» tiene su botón en Consultas y su diálogo lee las consultas de origen WhatsApp (lote 38). El contador de Consultas del menú sigue a la empresa activa de la barra superior; el «Nuevas (n)» de la bandeja sigue su filtro y la pantalla lo aclara cuando difieren (decisión delegada del lote 105 en `decisiones-2026-11-17.md`).
+- **MSF-619**: la fila «Nueva empresa / Crear» del listado se mantiene (la pide el requisito FR-006 de alta de empresas y la dibuja el prototipo `Stores`); el menú Ventas sigue la sección `ventas` y no se arma por rol (decisión delegada del lote 105).
+- **Auditoría de `.slice(0, 10)` y fechas (lote 34)**: se distingue una **fecha de calendario** (columna `date`: `fecha` de comprobantes, `ingreso_en` de reparaciones, `fecha`/`valido_hasta` que llegan de RPC de la tienda; se corta o se parte sin pasar por `Date`, es correcto) de una **marca de tiempo** (`timestamptz`: cobros, pagos, contrarreembolsos, envíos en moto; siempre con `fechaDeMarca`, con un test por pantalla que usa una marca de las 23:30 de Argentina). Los nombres de archivo de exportación usan `hoyEnOrganizacion`. `new Date(x).toLocaleDateString(...)` sin zona (perfil, invitaciones, cotización, opiniones) muestra el día en la zona del navegador, que es lo esperado para una marca propia de la persona. `lib/actividad.ts` `restarDias` trabaja en UTC sobre fechas de calendario.
+- **Importes (continuación)**: los formateadores `Intl.NumberFormat` de importes con dos decimales fijos (precios masivos, catálogo de la tienda, productos relacionados, detalle de Actividad, costos de proveedor, dólar) se migraron a `formatearNumeroImporte` para agrupar miles de cuatro dígitos.
+
+> Desde el lote 125 (MSF-349) el menú **Ventas** suma la entrada «Cierre de caja» (`/ventas/cierre-caja`, visible con la sección `ventas`); no cambia el resto de las rutas ni del menú. Detalle en [Cierre de caja (técnico)](tecnico/ventas-cierre-caja.md).

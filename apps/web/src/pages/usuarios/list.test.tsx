@@ -45,6 +45,23 @@ describe('UsuarioList', () => {
     expect(screen.getByText('M')).toBeInTheDocument()
   })
 
+  it('una ruta sin foto (NoSuchKey) o una firma que falla se ve como inicial, sin console.error ni caída de la lista', async () => {
+    const consola = vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    useContextoPanel.mockReturnValue({ contexto: null })
+    rpc.mockResolvedValue({ data: [{ user_id: 'member-a', rol_id: 'miembro', created_at: '2026-01-01T00:00:00Z', estado: 'activo', ultimo_acceso: null, email: null, es_propio: false, nombre: 'Mia', apellido: 'Miembro' }], error: null })
+    createSignedUrls.mockResolvedValue({ data: [{ path: 'member-a/avatar', signedUrl: null, error: 'Object not found' }] })
+    const { unmount } = render(<UsuarioList />)
+    await waitFor(() => expect(createSignedUrls).toHaveBeenCalled())
+    expect(await screen.findByText('Mia Miembro')).toBeInTheDocument()
+    expect(screen.queryByAltText('Foto de Mia Miembro')).not.toBeInTheDocument()
+    unmount()
+    createSignedUrls.mockRejectedValue(new Error('NoSuchKey'))
+    render(<UsuarioList />)
+    expect(await screen.findByText('Mia Miembro')).toBeInTheDocument()
+    expect(consola).not.toHaveBeenCalled()
+    consola.mockRestore()
+  })
+
   it('muestra nombre y apellido en una única identidad visible, nunca el user_id crudo', async () => {
     useContextoPanel.mockReturnValue({ contexto: null })
     rpc.mockResolvedValue({ data: [{ user_id: 'member-a', rol_id: 'miembro', created_at: '2026-01-01T00:00:00Z', estado: 'activo', ultimo_acceso: null, email: null, es_propio: false, nombre: 'Mia', apellido: 'Miembro' }], error: null })
@@ -115,6 +132,22 @@ describe('UsuarioList', () => {
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
 
     await waitFor(() => expect(rpc).toHaveBeenCalledWith('cambiar_rol_miembro', { p_target_user_id: 'u-1', p_nuevo_rol: 'deposito' }))
+    expect(await screen.findByText('Usuario guardado')).toBeInTheDocument()
+  })
+
+  it('asigna el rol Técnico desde Editar usuario con la RPC (FR-042)', async () => {
+    puedeEscribir.valor = true
+    useContextoPanel.mockReturnValue({ contexto: null })
+    responderListado([fila()])
+    render(<UsuarioList />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar' }))
+    const dialogo = await screen.findByRole('dialog')
+    fireEvent.mouseDown(within(dialogo).getByRole('combobox'))
+    fireEvent.click(await screen.findByRole('option', { name: 'Técnico' }))
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+
+    await waitFor(() => expect(rpc).toHaveBeenCalledWith('cambiar_rol_miembro', { p_target_user_id: 'u-1', p_nuevo_rol: 'tecnico' }))
     expect(await screen.findByText('Usuario guardado')).toBeInTheDocument()
   })
 
@@ -224,14 +257,15 @@ describe('UsuarioList', () => {
     useContextoPanel.mockReturnValue({ contexto: null })
     rpc.mockImplementation(async (nombre: string) => (nombre === 'listar_usuarios_organizacion'
       ? { data: [fila({ rol_id: 'administrador' })], error: null }
-      : { data: null, error: { message: 'La organización debe conservar al menos un administrador' } }))
+      : { data: null, error: { code: '23514', message: 'new row violates check constraint "x_check"' } }))
     render(<UsuarioList />)
 
     fireEvent.click(await screen.findByRole('button', { name: 'Suspender' }))
     fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Suspender' }))
 
     const dialogo = screen.getByRole('dialog')
-    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('La organización debe conservar al menos un administrador')
+    expect(await within(dialogo).findByRole('alert')).toHaveTextContent('La organización debe conservar al menos un administrador.')
+    expect(dialogo).not.toHaveTextContent('check constraint')
   })
 
   it('muestra el error de «Restablecer contraseña» dentro del diálogo y no lo duplica en la página', async () => {

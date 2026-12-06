@@ -26,6 +26,15 @@ const env = entorno()
 const base = env.SUPABASE_URL
 const cabeceras = (clave) => ({ apikey: clave, authorization: `Bearer ${clave}`, 'content-type': 'application/json' })
 
+async function rpcAnon(nombre, argumentos) {
+  const r = await fetch(`${base}/rest/v1/rpc/${nombre}`, {
+    method: 'POST',
+    headers: cabeceras(env.SUPABASE_ANON_KEY),
+    body: JSON.stringify(argumentos),
+  })
+  return { status: r.status, cuerpo: await r.json().catch(() => null) }
+}
+
 async function token(correo, password) {
   const r = await fetch(`${base}/auth/v1/token?grant_type=password`, {
     method: 'POST',
@@ -59,19 +68,31 @@ test('un llamado directo a /auth/v1/token queda bloqueado tras 5 fallos, aun con
     const bloqueado = await token(correo, password)
     assert.ok(bloqueado.status >= 400, 'el 6.º intento con la contraseña correcta debe rechazarse')
     assert.equal(bloqueado.cuerpo.access_token, undefined, 'no debe emitirse un token')
-    assert.match(JSON.stringify(bloqueado.cuerpo), /Demasiados intentos/, 'el rechazo trae el mensaje del hook')
-    // Se imprime el código real que devuelve GoTrue al rechazar el hook. El cliente web
-    // no depende de él: con invalid_credentials registrar_fallo_acceso devuelve el
-    // bloqueo vigente, y con cualquier otro código se consulta bloqueo_acceso_hasta.
-    assert.ok(bloqueado.cuerpo.error_code, 'el rechazo del hook trae error_code')
+    // MSF-478/473: el rechazo del hook usa el mensaje genérico de GoTrue, así que un correo
+    // bloqueado NO se distingue de uno inexistente: mismo status, error_code y cuerpo.
+    const inexistente = await token(`hook-e2e-no-existe-${randomUUID()}@example.com`, password)
+    assert.equal(inexistente.cuerpo.access_token, undefined)
     console.log(`rechazo del hook: status=${bloqueado.status} error_code=${bloqueado.cuerpo.error_code}`)
+    console.log(`correo inexistente: status=${inexistente.status} error_code=${inexistente.cuerpo.error_code}`)
+    assert.equal(bloqueado.status, inexistente.status, 'mismo status con correo bloqueado e inexistente')
+    assert.deepEqual(bloqueado.cuerpo, inexistente.cuerpo,
+      'el rechazo del hook es idéntico a la respuesta de un correo inexistente (sin oráculo de enumeración)')
+
+    // anon no consulta el bloqueo del hook: bloqueo_acceso_hasta está cerrada y el contador
+    // del cliente responde igual para el correo existente (bloqueado en /token) y el inexistente.
+    const cerrada = await rpcAnon('bloqueo_acceso_hasta', { p_correo: correo })
+    assert.ok(cerrada.status >= 400, 'anon no ejecuta bloqueo_acceso_hasta')
+    const conBloqueo = await rpcAnon('bloqueo_acceso_cliente', { p_correo: correo })
+    const sinCuenta = await rpcAnon('bloqueo_acceso_cliente', { p_correo: `hook-e2e-no-existe-${randomUUID()}@example.com` })
+    assert.equal(conBloqueo.status, 200)
+    assert.deepEqual(conBloqueo, sinCuenta, 'bloqueo_acceso_cliente responde igual para existente y no existente')
 
     // Bloqueado + contraseña inválida: se rechaza igual, con el mismo mensaje, sin
     // distinguir la contraseña correcta de la incorrecta (frena la fuerza bruta).
     const maloBloqueado = await token(correo, 'incorrecta')
     assert.ok(maloBloqueado.status >= 400, 'bloqueado, una contraseña inválida también se rechaza')
     assert.equal(maloBloqueado.cuerpo.access_token, undefined)
-    assert.match(JSON.stringify(maloBloqueado.cuerpo), /Demasiados intentos/, 'mismo mensaje que con la correcta')
+    assert.deepEqual(maloBloqueado.cuerpo, bloqueado.cuerpo, 'mismo cuerpo que con la correcta')
     assert.equal(maloBloqueado.cuerpo.error_code, bloqueado.cuerpo.error_code, 'misma respuesta con contraseña válida e inválida')
   } finally {
     await fetch(`${base}/auth/v1/admin/users/${id}`, {
@@ -103,7 +124,7 @@ test('10 intentos incorrectos en paralelo no eluden el tope: después el correct
     assert.ok(resultados.every((r) => r.cuerpo.access_token === undefined))
     const bloqueado = await token(correo, password)
     assert.equal(bloqueado.cuerpo.access_token, undefined, 'tras 10 fallos en paralelo no debe emitirse token')
-    assert.match(JSON.stringify(bloqueado.cuerpo), /Demasiados intentos/)
+    assert.ok(bloqueado.status >= 400, 'bloqueado: se rechaza')
   } finally {
     await borrarUsuario(id)
   }
