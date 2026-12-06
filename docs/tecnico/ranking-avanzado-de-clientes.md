@@ -98,3 +98,5 @@ commits `5c413298`, `68778722`).
 - Superset embebido (la spec eligió consultas propias; TODO dueño: Nicolás Jones, confirmar), Excel de las tres vistas,
   combinar comparación con dimensiones y enviar inactivos a una campaña (MSF-155).
 - Épica de «rentabilidad (Superset, Etapa 2)» sin confirmar (TODO dueño: producto).
+
+> **Categorías de 3 niveles:** el filtro de categoría del ranking lista las categorías con su ruta completa y admite hasta tres niveles (sangría 0, 1 o 2).
