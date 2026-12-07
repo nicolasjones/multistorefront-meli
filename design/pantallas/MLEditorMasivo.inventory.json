@@ -1,0 +1,44 @@
+{
+  "pantalla": "Mercado Libre · editor masivo y promociones",
+  "archivo": "MLEditorMasivo.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "",
+        "Publicación",
+        "Precio actual",
+        "Precio nuevo",
+        "Estado"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo",
+    "Precio",
+    "Estado",
+    "Subir %",
+    "Bajar %",
+    "Terminar en 90",
+    "Pausar",
+    "Reactivar",
+    "Aplicar a · publicaciones",
+    "Deshacer"
+  ],
+  "tabs": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo"
+  ],
+  "dialogos": []
+}

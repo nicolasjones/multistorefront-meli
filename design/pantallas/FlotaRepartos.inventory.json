@@ -1,0 +1,22 @@
+{
+  "pantalla": "Envíos · flota propia y repartos",
+  "archivo": "FlotaRepartos.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "",
+        "Cliente",
+        "Dirección",
+        "Contrarreembolso"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Lucas",
+    "Marcos",
+    "Armar reparto (·)"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

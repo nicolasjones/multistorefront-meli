@@ -1,0 +1,33 @@
+{
+  "pantalla": "ARCA · factura electrónica",
+  "archivo": "ARCAFactura.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Comprobante",
+        "Cliente",
+        "Importe",
+        "CAE",
+        "Estado",
+        ""
+      ]
+    }
+  ],
+  "campos": [
+    "CUIT",
+    "Razón social",
+    "Condición frente al IVA",
+    "Punto de venta"
+  ],
+  "botones": [
+    "Configuración",
+    "Comprobantes (· con error)",
+    "Homologación (pruebas)",
+    "Producción",
+    "Renovar certificado",
+    "Probar conexión",
+    "Reintentar"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

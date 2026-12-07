@@ -1,0 +1,21 @@
+{
+  "pantalla": "Mercado Libre · calidad del catálogo y atributos",
+  "archivo": "MLCalidad.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Publicación",
+        "Cuenta",
+        "Calidad",
+        "Faltan"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Completar con IA",
+    "Ignorar"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

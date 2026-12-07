@@ -1,0 +1,41 @@
+{
+  "pantalla": "Mercado Libre · reclamos y devoluciones",
+  "archivo": "MLReclamos.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Pedido",
+        "Comprador",
+        "Motivo",
+        "Estado",
+        "Monto"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo",
+    "#·",
+    "Aceptar la devoluciónSe crea un RMA y se espera el producto.",
+    "Reembolsar sin devoluciónCierra el reclamo y no vuelve stock.",
+    "Disputar el reclamoSe adjunta evidencia y decide Mercado Libre.",
+    "Aplicar resolución",
+    "Abrir RMA"
+  ],
+  "tabs": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo"
+  ],
+  "dialogos": []
+}

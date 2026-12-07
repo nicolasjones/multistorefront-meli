@@ -1,0 +1,30 @@
+{
+  "pantalla": "Reportes · consolidado entre empresas y cuentas",
+  "archivo": "ReportesConsolidado.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Canal",
+        "Ventas",
+        "Margen"
+      ]
+    },
+    {
+      "columnas": [
+        "Empresa",
+        "Cuenta",
+        "Ventas",
+        "Margen"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Mundo JC",
+    "San Javucho",
+    "Pesos",
+    "Dólares"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

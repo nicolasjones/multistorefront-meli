@@ -1,0 +1,36 @@
+{
+  "pantalla": "Mercado Envíos · despacho, etiquetas y tarifas",
+  "archivo": "MEDespacho.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "",
+        "Pedido",
+        "Producto",
+        "Destino",
+        "Peso",
+        "Correo",
+        "Costo",
+        "Etiqueta"
+      ]
+    },
+    {
+      "columnas": [
+        "Correo",
+        "Peso",
+        "AMBA",
+        "Interior",
+        "Patagonia"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Despacho",
+    "Correos y tarifas",
+    "Generar etiquetas (·)",
+    "Imprimir (·)"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

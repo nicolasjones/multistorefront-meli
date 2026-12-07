@@ -1,0 +1,15 @@
+{
+  "pantalla": "Envíos · app del repartidor (celular)",
+  "archivo": "RepartidorApp.dc.html",
+  "tablas": [],
+  "campos": [],
+  "botones": [
+    "Llamar",
+    "Cómo llegar",
+    "Marcar entregada",
+    "No pude entregar",
+    "Rendir cobros"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

@@ -1,0 +1,23 @@
+{
+  "pantalla": "Tienda · checkout con Mercado Pago y correos",
+  "archivo": "TiendaCheckout.dc.html",
+  "tablas": [],
+  "campos": [
+    "Nombre y apellido",
+    "Correo",
+    "Teléfono",
+    "DNI o CUIT",
+    "Dirección",
+    "Código postal"
+  ],
+  "botones": [
+    "Continuar con el envío",
+    "Volver",
+    "Continuar al pago",
+    "Mercado PagoTarjetas, dinero en cuenta y cuotas.",
+    "Transferencia bancaria10 % de descuento. El pedido se reserva por 24 h.",
+    "Volver a empezar"
+  ],
+  "tabs": [],
+  "dialogos": []
+}
