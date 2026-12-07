@@ -246,3 +246,10 @@ mismo dataset sin envejecer.
 ## Catálogo real del cliente y tiendas (actualización)
 
 El dataset puede cargar el **catálogo real** de San Javucho desde el CSV que exporta su panel (`DEMO_CSV_CLIENTE`) con sus fotos (`DEMO_IMAGENES_*`): más de 2.000 productos y un árbol de categorías de **tres niveles**. Sin CSV usa el catálogo ficticio de dos niveles. Las tiendas se configuran con el flujo vigente: `guardar_borrador_tienda` por área (identidad, contenido, catálogo) y `publicar_tienda`; las RPC `guardar_tienda_*` ya no las ejecuta el usuario. La cola histórica `consultas_avisos` ya no existe y no se siembra.
+
+### Tablas de `dominio` en el paso SQL de fechas
+
+`sql/99-fechas.sql` lee y reescribe `dominio.clientes` (la tabla vive en `dominio`, no en `public`): una referencia a
+`public.clientes` aborta el paso con «relation "public.clientes" does not exist». Si se agrega otra tabla al reparto de
+fechas, usar el esquema donde realmente está (`dominio` o `public`), tanto en las consultas como en la lista de
+verificación `updated_at < created_at` del final del script.

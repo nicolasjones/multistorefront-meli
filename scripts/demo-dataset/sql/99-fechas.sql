@@ -382,7 +382,7 @@ select c.id, c.numero, c.es_consumidor_final as cf, c.archivado_en is not null a
        (select max(x.t) from (select max(coalesce(anulado, entregado, confirmado, creado)) t from _c where cliente_id = c.id union all select max(fin) from _rep where cliente_id = c.id) x) as ultimo_doc,
        (row_number() over (partition by c.es_consumidor_final order by c.numero, c.id) - 1)::int as k,
        (count(*) over (partition by c.es_consumidor_final))::int as n
-  from public.clientes c where c.organizacion_id = :'org_id'::uuid;
+  from dominio.clientes c where c.organizacion_id = :'org_id'::uuid;
 alter table _cli add column creado timestamptz, add column archivado timestamptz;
 update _cli c set creado = case
     when c.cf then pg_temp.en_jornada(f.d_org, 0.3)
@@ -811,7 +811,7 @@ update dominio.modelos_equipo m set updated_at = greatest(m.creado_en, (select m
    and exists (select 1 from _a a where a.tipo in ('modelo.editado', 'modelo.reactivado') and a.detalle like '% el modelo ' || m.equipo || ' ' || m.modelo);
 
 -- Clientes y cuentas web
-update public.clientes c set created_at = x.creado, archivado_en = x.archivado, updated_at = greatest(x.creado, coalesce(x.archivado, x.creado)) from _cli x where x.id = c.id;
+update dominio.clientes c set created_at = x.creado, archivado_en = x.archivado, updated_at = greatest(x.creado, coalesce(x.archivado, x.creado)) from _cli x where x.id = c.id;
 update public.clientes_empresas ce set created_at = x.creado + interval '1 minute' from _cli x where x.id = ce.cliente_id;
 update public.clientes_identificadores_externos ie set created_at = x.creado + interval '5 minutes' from _cli x where x.id = ie.cliente_id;
 update public.cuentas_cliente cc set created_at = x.creado from _cta_web x where x.id = cc.id;
@@ -902,7 +902,7 @@ begin
       ('dominio','formas_envio','updated_at','created_at'), ('dominio','formas_pago','updated_at','created_at'), ('dominio','modelos_equipo','updated_at','creado_en'),
       ('dominio','productos','updated_at','creado_en'), ('dominio','proveedores','updated_at','creado_en'), ('dominio','reparaciones','updated_at','creado_en'),
       ('dominio','reservas_stock','updated_at','creado_en'), ('dominio','rma','actualizado_en','creado_en'), ('dominio','tiendas','updated_at','created_at'),
-      ('dominio','transportes','updated_at','creado_en'), ('dominio','cobros_comprobante','actualizado_en','registrado_en'), ('public','clientes','updated_at','created_at'),
+      ('dominio','transportes','updated_at','creado_en'), ('dominio','cobros_comprobante','actualizado_en','registrado_en'), ('dominio','clientes','updated_at','created_at'),
       ('dominio','tienda_identidad','updated_at','created_at'), ('dominio','tienda_contenido','updated_at','created_at')) as v(s, t, act, cre)
   loop
     execute format('select count(*) from %I.%I where organizacion_id = $1 and %I < %I', r.s, r.t, r.act, r.cre) into v_n using v_org;
@@ -916,7 +916,7 @@ begin
       ('cobro manual a más de 12 días de la fecha del comprobante', $q$select count(*) from dominio.cobros_comprobante cb join dominio.comprobantes_venta c on c.id = cb.comprobante_id where cb.organizacion_id = $1 and cb.origen <> 'contrarreembolso' and (cb.registrado_en at time zone 'America/Argentina/Buenos_Aires')::date > c.fecha + 12$q$),
       ('línea < comprobante', $q$select count(*) from dominio.comprobantes_venta_lineas l join dominio.comprobantes_venta c on c.id = l.comprobante_id where l.organizacion_id = $1 and l.creado_en < c.creado_en$q$),
       ('confirmado/entregado/anulado fuera de orden', $q$select count(*) from dominio.comprobantes_venta c where c.organizacion_id = $1 and (c.confirmado_en < c.creado_en or c.entregado_en < c.confirmado_en or c.anulado_en < c.confirmado_en)$q$),
-      ('comprobante < cliente', $q$select count(*) from dominio.comprobantes_venta c join public.clientes cl on cl.id = c.cliente_id where c.organizacion_id = $1 and c.creado_en < cl.created_at$q$),
+      ('comprobante < cliente', $q$select count(*) from dominio.comprobantes_venta c join dominio.clientes cl on cl.id = c.cliente_id where c.organizacion_id = $1 and c.creado_en < cl.created_at$q$),
       ('NC < factura de origen', $q$select count(*) from dominio.comprobantes_venta n join dominio.comprobantes_venta o on o.id = n.comprobante_origen_id where n.organizacion_id = $1 and n.creado_en < o.creado_en$q$),
       ('documento < comprobante', $q$select count(*) from dominio.comprobante_documentos d join dominio.comprobantes_venta c on c.id = d.comprobante_id where d.organizacion_id = $1 and (d.solicitado_en < c.creado_en or d.generado_en < d.solicitado_en)$q$),
       ('impresión < documento', $q$select count(*) from dominio.comprobante_impresiones i join dominio.comprobante_documentos d on d.id = i.documento_id where i.organizacion_id = $1 and i.impreso_en < d.generado_en$q$),
@@ -937,10 +937,10 @@ begin
       ('producto_empresa/precios/costos < producto', $q$select (select count(*) from dominio.producto_empresa x join dominio.productos p on p.id = x.producto_id where x.organizacion_id = $1 and x.creado_en < p.creado_en) + (select count(*) from dominio.producto_precios_escala x join dominio.productos p on p.id = x.producto_id where x.organizacion_id = $1 and x.updated_at < p.creado_en) + (select count(*) from dominio.producto_costos_historial x join dominio.productos p on p.id = x.producto_id where x.organizacion_id = $1 and x.vigente_desde < p.creado_en) + (select count(*) from dominio.producto_costos x join dominio.productos p on p.id = x.producto_id where x.organizacion_id = $1 and x.updated_at < p.creado_en)$q$),
       ('hijos de reparación < reparación', $q$select (select count(*) from dominio.reparacion_historial h join dominio.reparaciones r on r.id = h.reparacion_id where h.organizacion_id = $1 and h.creado_en < r.creado_en) + (select count(*) from dominio.reparacion_items h join dominio.reparaciones r on r.id = h.reparacion_id where h.organizacion_id = $1 and h.creado_en < r.creado_en)$q$),
       ('entrega/anulación de reparación antes de un cambio de estado', $q$select count(*) from dominio.reparacion_historial e join dominio.reparacion_historial s on s.reparacion_id = e.reparacion_id and s.tipo = 'estado' where e.organizacion_id = $1 and e.tipo in ('entrega', 'anulacion') and e.creado_en < s.creado_en$q$),
-      ('reparación < cliente', $q$select count(*) from dominio.reparaciones r join public.clientes c on c.id = r.cliente_id where r.organizacion_id = $1 and r.creado_en < c.created_at$q$),
+      ('reparación < cliente', $q$select count(*) from dominio.reparaciones r join dominio.clientes c on c.id = r.cliente_id where r.organizacion_id = $1 and r.creado_en < c.created_at$q$),
       ('RMA < entrega de su factura / ítem < RMA / reingreso < RMA', $q$select (select count(*) from dominio.rma r join dominio.comprobantes_venta c on c.id = r.comprobante_id where r.organizacion_id = $1 and r.creado_en < coalesce(c.entregado_en, c.confirmado_en)) + (select count(*) from dominio.rma_items i join dominio.rma r on r.id = i.rma_id where i.organizacion_id = $1 and i.creado_en < r.creado_en) + (select count(*) from dominio.rma r where r.organizacion_id = $1 and r.stock_reingresado_en < r.creado_en)$q$),
-      ('cuenta web < cliente', $q$select count(*) from public.cuentas_cliente cc join public.clientes c on c.id = cc.cliente_id where cc.organizacion_id = $1 and cc.created_at < c.created_at$q$),
-      ('cliente / usuario < organización', $q$select (select count(*) from public.clientes c join public.organizaciones o on o.id = c.organizacion_id where c.organizacion_id = $1 and c.created_at < o.created_at) + (select count(*) from public.usuarios_organizacion u join public.organizaciones o on o.id = u.organizacion_id where u.organizacion_id = $1 and u.created_at < o.created_at)$q$),
+      ('cuenta web < cliente', $q$select count(*) from public.cuentas_cliente cc join dominio.clientes c on c.id = cc.cliente_id where cc.organizacion_id = $1 and cc.created_at < c.created_at$q$),
+      ('cliente / usuario < organización', $q$select (select count(*) from dominio.clientes c join public.organizaciones o on o.id = c.organizacion_id where c.organizacion_id = $1 and c.created_at < o.created_at) + (select count(*) from public.usuarios_organizacion u join public.organizaciones o on o.id = u.organizacion_id where u.organizacion_id = $1 and u.created_at < o.created_at)$q$),
       ('cotizaciones: la cadena valor_anterior no sigue el orden de carga', $q$select count(*) from (select valor_anterior, lag(valor) over (order by cargada_en, id) as prev from dominio.cotizaciones where organizacion_id = $1) x where x.prev is not null and x.valor_anterior is distinct from x.prev$q$),
       ('la última cotización no es de hoy', $q$select case when (select max(cargada_en at time zone 'America/Argentina/Buenos_Aires')::date from dominio.cotizaciones where organizacion_id = $1) = (now() at time zone 'America/Argentina/Buenos_Aires')::date then 0 else 1 end$q$),
       ('cola de eventos: ocurrido_en distinto de created_at', $q$select count(*) from public.cola_eventos where organizacion_id = $1 and (carga->>'ocurrido_en')::timestamptz <> created_at$q$)
