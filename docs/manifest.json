@@ -1245,9 +1245,9 @@
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "cb83c17446034c84cc7b4d545318753943b282be2c590e80d627056d9c5c66fe",
-      "sourceHash": "45306e73ec88dfd230c66b006ed6f4872dc47d609b3d8a7ba5273b2b6e8d81bc",
-      "sourceAt": "3bfaf29ed",
+      "pageHash": "c09b5ec47f2385c4a9b2ea8864d73b49e7f0b3f48e36ca3731af6d91c72ea144",
+      "sourceHash": "3c970a2de0441e3f367ed470abb43b1b22566725b4ab8fd5ab98ae5122c8b4bc",
+      "sourceAt": null,
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
@@ -1266,7 +1266,7 @@
         "supabase/tests/database/lote111_menores_lote101.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "3bfaf29ed"
+      "commit": null
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
