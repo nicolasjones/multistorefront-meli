@@ -88,7 +88,15 @@ test('el comentario del flow explica que la purga corre en todos los servidores 
   assert.match(c, /NO se corta al primer éxito/);
 });
 
-for (const flow of ['exportar-organizacion.yml', 'exportar-organizacion-vencimiento.yml']) {
+// Mismo patrón (resolver_conexion dentro de Sequential `procesar` en un ForEach) en los flows que despachan workers por organización.
+for (const flow of [
+  'exportar-organizacion.yml',
+  'exportar-organizacion-vencimiento.yml',
+  'exportar-comprobantes.yml',
+  'comprobantes-documentos.yml',
+  'historial-importador.yml',
+  'importar-productos.yml',
+]) {
   test(`${flow}: resolver_conexion lee la iteración del ForEach con parent.taskrun.value, no con taskrun.value`, async () => {
     const c = await leer(flow);
     // Dentro del Sequential `procesar` (hijo del ForEach) `taskrun.value` no existe en Kestra 1.3.35: la tarea fallaba con
