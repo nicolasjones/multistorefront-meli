@@ -87,3 +87,11 @@ test('el comentario del flow explica que la purga corre en todos los servidores 
   const c = await readFile('infra/kestra/flows/exportar-organizacion-vencimiento.yml', 'utf8');
   assert.match(c, /NO se corta al primer éxito/);
 });
+
+test('resolver_conexion lee la iteración del ForEach con parent.taskrun.value, no con taskrun.value (corrida real en STG)', async () => {
+  const c = await leer('exportar-organizacion.yml');
+  // Dentro del Sequential `procesar` (hijo del ForEach) `taskrun.value` no existe en Kestra 1.3.35: la tarea fallaba con
+  // «Unable to find `value`» apenas había una orden reclamada. Las tareas siguientes ya usan `parent.taskrun.value`.
+  assert.doesNotMatch(c, /fromJson\(taskrun\.value\)/);
+  assert.match(c, /id: resolver_conexion[\s\S]*?fromJson\(parent\.taskrun\.value\)\.organizacion_id/);
+});
