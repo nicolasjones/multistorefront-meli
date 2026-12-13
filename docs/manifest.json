@@ -1245,8 +1245,8 @@
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
-      "pageHash": "6e525634253a59a8c7e88c9188f019fe90583795c50f801521c24b711443b3f4",
-      "sourceHash": "4ad550bfd552a7729bbbbf6c39eda3048b63b31d18a77a91336e01ee1459b03c",
+      "pageHash": "c09b5ec47f2385c4a9b2ea8864d73b49e7f0b3f48e36ca3731af6d91c72ea144",
+      "sourceHash": "3c970a2de0441e3f367ed470abb43b1b22566725b4ab8fd5ab98ae5122c8b4bc",
       "sourceAt": null,
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
