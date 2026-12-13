@@ -490,6 +490,27 @@ select is(
   'cerrar_caja sin fecha cierra el hoy de la zona de la organización'
 );
 
+-- (h) Hallazgos de #1267 (migración 20270607000300): el total anterior del evento `caja.reabierta` no desborda (con la máscara
+--     `to_char` de 12 enteros un total de 13 cifras salía como `#`) y no depende de `lc_numeric`.
+reset role;
+insert into dominio.cierres_caja (id, organizacion_id, empresa_id, fecha, estado, cerrado_por, cerrado_en)
+values ('c1000000-0000-0000-0000-0000000000aa', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a',
+        current_date - 20, 'cerrada', 'd1000000-0000-0000-0000-000000000001', now());
+insert into dominio.cierres_caja_detalle (organizacion_id, cierre_id, forma_pago_id, total)
+select '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-0000000000aa', 'b1000000-0000-0000-0000-00000000000a', 999999999999.99
+  from generate_series(1, 3);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.reabrir_caja('c1000000-0000-0000-0000-0000000000aa', 'Total de 13 cifras')$$,
+  'se reabre una caja con un total de 13 cifras'
+);
+reset role;
+select ok(
+  (select detalle like '%total anterior: 2999999999999.97 en 3 formas%' from public.registro_actividad
+    where tipo = 'caja.reabierta' and detalle like '%Total de 13 cifras%'),
+  'caja.reabierta registra el total anterior completo, con punto decimal y sin desbordar (independiente del locale)'
+);
+
 -- (g) Baja de la organización con un día cerrado: el borrado en cascada de los cobros no lo bloquea el disparador.
 select lives_ok(
   $$delete from public.organizaciones where id = '11111111-1111-1111-1111-111111111111'$$,

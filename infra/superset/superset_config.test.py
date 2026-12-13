@@ -83,6 +83,25 @@ class ConfiguracionCsv(unittest.TestCase):
         self.assertEqual(c.get("/csv").data[3:].decode("utf-8"), "Cotización;María\n")
         self.assertEqual(c.get("/json").data, b"{}")
 
+    def test_mutador_no_registra_el_after_request_del_bom_dos_veces(self):
+        # Hallazgo bajo de #1264: si FLASK_APP_MUTATOR corre dos veces sobre la misma app, el hook se registra una sola vez.
+        modulo = cargar_config()
+        modulo._parchear_exportador_csv = lambda: None
+        modulo._parchear_streaming_csv = lambda: None
+        modulo._bloquear_export_streaming = lambda app: None
+
+        class App:
+            def __init__(s): s.hooks = []
+            def after_request(s, f): s.hooks.append(f)
+
+        app = App()
+        modulo.FLASK_APP_MUTATOR(app)
+        modulo.FLASK_APP_MUTATOR(app)
+        self.assertEqual(app.hooks, [modulo._anteponer_bom_csv])
+        otra = App()  # otra app sí lo recibe
+        modulo.FLASK_APP_MUTATOR(otra)
+        self.assertEqual(otra.hooks, [modulo._anteponer_bom_csv])
+
     def test_bom_idempotente_y_solo_csv(self):
         modulo = cargar_config()
 
