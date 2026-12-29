@@ -305,4 +305,7 @@ def FLASK_APP_MUTATOR(app):
     _parchear_exportador_csv()
     _parchear_streaming_csv()
     _bloquear_export_streaming(app)
-    app.after_request(_anteponer_bom_csv)
+    # Idempotente: si el mutador corre dos veces sobre la misma app, el hook del BOM no se registra de nuevo.
+    if not getattr(app, "_msf_bom_csv", False):
+        app.after_request(_anteponer_bom_csv)
+        app._msf_bom_csv = True
