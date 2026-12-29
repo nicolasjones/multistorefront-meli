@@ -418,7 +418,7 @@ Propuestas exactas; ninguna se aplicó.
   number,title,headRefName,mergeable,updatedAt --jq '.[] | select(.mergeable=="CONFLICTING")'`. (2) Por cada uno: avisar al
   responsable y, si la rama es de un agente/SDLC, correr `git fetch origin && git merge origin/dokploy` en un worktree propio (en
   conflictos de `docs/manifest.json` y `docs/_generated/*` quedarse con `--theirs` y regenerar con `pnpm docs:wiki:check`; renumerar
-  migraciones con el skill `desarrollo-manual`), empujar y esperar el CI. (3) Si la rama lleva más de 14 días sin actividad y el
+  migraciones como indica `docs/flujo-sdlc.md`), empujar y esperar el CI. (3) Si la rama lleva más de 14 días sin actividad y el
   conflicto toca archivos que `dokploy` ya cambió a fondo, dejar un comentario con el diff de conflictos y pedir decisión de Nicolás:
   rebasar, rehacer o cerrar. No cerrar PRs automáticamente: cada cierre es una decisión de Nicolás.
 
