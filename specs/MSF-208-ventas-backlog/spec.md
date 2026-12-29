@@ -70,7 +70,19 @@ Se preguntan **una sola vez**; si no hay respuesta, rige la recomendación.
 
 ## Modelo de datos (DER)
 
-Sin cambios de esquema. Esta spec no crea, altera ni lee tablas. Cuando se construyan las historias, las tablas candidatas (no comprometidas, sin columnas) serían `dominio.comprobantes_venta` (lado fiscal de ARCA) y `dominio.empresas` (datos fiscales por empresa) para F-VTA-34, y `dominio.comprobantes_venta` y `dominio.consultas` para F-VTA-35; cada spec de construcción trae su DER completo.
+Sin cambios de esquema. Esta spec no crea ni altera tablas; las que siguen son las que F-VTA-34 y F-VTA-35 tocarían al construirse (candidatas, no comprometidas, sin columnas nuevas). Cada spec de construcción trae su DER completo.
+
+| Tabla | Estado | Cambio |
+|---|---|---|
+| `dominio.comprobantes_venta` | existente | Sin cambios; sería el lado fiscal (ARCA) y el destino de los pedidos de la tienda |
+| `dominio.empresas` | existente | Sin cambios; llevaría los datos fiscales por empresa |
+| `dominio.consultas` | existente | Sin cambios; origen del pedido de la tienda |
+
+```mermaid
+erDiagram
+  empresas ||--o{ comprobantes_venta : emite
+  empresas ||--o{ consultas : recibe
+```
 
 ## Matriz pantalla↔criterios
 
