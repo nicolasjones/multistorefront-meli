@@ -18,7 +18,7 @@ Las otras épicas con «[Cliente]» en el título **no se especifican todavía**
 
 ## Decisiones ya tomadas
 
-- Las vistas nuevas son adicionales. Cambios en pantallas actuales, solo estos: el selector en Productos y Cotización, la tarjeta «Precio y costo» de la ficha (reemplaza «Precio de lista» y «Costo») el botón «Control de publicaciones» en Mercado Libre (`MLPublicaciones`), y la columna y el filtro de tipo de dólar en el historial de cargas.
+- Las vistas nuevas son adicionales. Cambios en pantallas actuales, solo estos: el selector en Productos y Cotización, la tarjeta «Precio y costo» de la ficha (reemplaza «Precio de lista» y «Costo»), el botón «Control de publicaciones» en Mercado Libre (`MLPublicaciones`), y la columna y el filtro de tipo de dólar en el historial de cargas.
 - La moneda y el dólar de cada proveedor se configuran en la ventana de `CotizacionProveedor`; la ficha del proveedor no cambia.
 - El historial de cargas es el actual: conserva todas sus columnas y suma el tipo de dólar y su filtro.
 - El dólar asignado a un proveedor se usa en todos los lugares donde corresponda (costo y venta).

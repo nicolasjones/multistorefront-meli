@@ -103,7 +103,7 @@ const ST={Revisar:"w",Analizar:"i",Publicar:"ok",Sumar:"p"};
 const WHO=["Ana","Bruno"],ACC=["M1","M2"];
 const R0=[["29/12","Transformador Switch","1042","MLA-1001","Subida","M1",10,"Sí","Publicar","Ana"],["29/12","Joystick Pro cableado","1077","MLA-1002","Vinculada","M2",4,"No","Revisar","Bruno"],["28/12","Vidrio templado OLED","1091","MLA-1003","Subida","M1",20,"Sí","Sumar","Ana"],["22/12","Case OLED Zelda","1080","","Vinculada","M2",3,"No","Analizar","Bruno"],["16/12","Base cargador Lite","1043","MLA-1005","Subida","M1",6,"Sí","Publicar","Bruno"],["15/12","Calcos skin consola","1099","","Subida","M2",2,"No","Revisar","Ana"]];
 class Component extends DCLogic{
-constructor(p){super(p);this.state={from:"",to:"",tab:0,w:"",a:"",d:"",st:"",q:"",msg:"",open:false,edit:-1,f:{},rows:R0,log:[["29/12 11:02","Ana","Registró la publicación","Transformador Switch"],["29/12 10:40","Bruno","Vinculó la publicación","Joystick Pro cableado"],["28/12 17:15","Ana","Cambió el estado a «Sumar»","Vidrio templado OLED"],["22/12 09:30","Bruno","Cambió el estado a «Analizar»","Case OLED Zelda"]]};}
+constructor(p){super(p);this.state={from:"",to:"",tab:0,w:"",a:"",d:"",st:"",q:"",msg:"",open:false,edit:-1,f:{},rows:R0,log:[["29/12 11:02","Ana","Registró la publicación","Transformador Switch","M1"],["29/12 10:40","Bruno","Vinculó la publicación","Joystick Pro cableado","M2"],["28/12 17:15","Ana","Cambió el estado a «Sumar»","Vidrio templado OLED","M1"],["22/12 09:30","Bruno","Cambió el estado a «Analizar»","Case OLED Zelda","M2"]]};}
 renderVals(){const s=this.state,set=o=>this.setState(o);
 const ch=(k,list,all)=>[""].concat(list).map(v=>({label:v||all,on:s[k]===v?"on":"",pick:()=>set({[k]:v})}));
 const day=v=>Number(v.slice(0,2)),iso=v=>"2026-12-"+(v==="Recién"?"29":v.slice(0,2)),inR=v=>(!s.from||iso(v)>=s.from)&&(!s.to||iso(v)<=s.to),inD=v=>inR(v)&&(!s.d||(s.d==="Hoy"?day(v)===29:s.d==="Últimos 7 días"?day(v)>=23:true));
@@ -116,11 +116,11 @@ const f=s.f,put=(k,v)=>set({f:{...f,[k]:v}}),on=k=>e=>put(k,e.target.value);
 const op=(k,list)=>list.map(v=>({label:v,on:f[k]===v?"on":"",pick:()=>put(k,v)}));
 const save=()=>{if(!(f.name||"").trim()){set({err:"Falta el producto."});return;}
 const old=s.edit>=0?s.rows[s.edit]:null,who=old?old[9]:"Ana",row=[old?old[0]:"29/12",f.name,f.web,f.pub,f.act,f.acc,Number(f.qty)||0,f.adds,f.st,who];
-set({open:false,err:"",rows:old?s.rows.map((r,i)=>i===s.edit?row:r):[row].concat(s.rows),log:[["Recién",who,old?(old[8]!==f.st?"Cambió el estado a «"+f.st+"»":"Editó la publicación"):"Registró la publicación",f.name]].concat(s.log),msg:"Guardado (maqueta)."});};
+set({open:false,err:"",rows:old?s.rows.map((r,i)=>i===s.edit?row:r):[row].concat(s.rows),log:[["Recién",who,old?(old[8]!==f.st?"Cambió el estado a «"+f.st+"»":"Editó la publicación"):"Registró la publicación",f.name,f.acc]].concat(s.log),msg:"Guardado (maqueta)."});};
 return{err:s.open?s.err||"":"",from:s.from,to:s.to,onFrom:e=>set({from:e.target.value,d:""}),onTo:e=>set({to:e.target.value,d:""}),tabs:["Registro","Historial","Productividad"].map((t,i)=>({label:t,on:s.tab===i?"on":"",pick:()=>set({tab:i})})),t0:s.tab===0,t1:s.tab===1,t2:s.tab===2,
 fw:ch("w",WHO,"Todos"),fa:ch("a",ACC,"Todas"),fd:ch("d",["Hoy","Últimos 7 días"],"Todo"),fs:ch("st",Object.keys(ST),"Todos"),
 q:s.q,onQ:e=>set({q:e.target.value}),rows,prod,msg:s.msg,
-log:s.log.filter(l=>(!s.w||l[1]===s.w)&&(!s.a||s.rows.some(r=>r[1]===l[3]&&r[5]===s.a))&&inR(l[0])&&(!s.d||l[0]==="Recién"||(s.d==="Hoy"?day(l[0])===29:day(l[0])>=23))).map(l=>({when:l[0],who:l[1],what:l[2],name:l[3]})),
+log:s.log.filter(l=>(!s.w||l[1]===s.w)&&(!s.a||l[4]===s.a)&&inR(l[0])&&(!s.d||l[0]==="Recién"||(s.d==="Hoy"?day(l[0])===29:day(l[0])>=23))).map(l=>({when:l[0],who:l[1],what:l[2],name:l[3]})),
 add:()=>set({open:true,edit:-1,msg:"",f:{name:"",web:"",qty:"1",pub:"",act:"Subida",acc:"M1",adds:"No",st:"Revisar"}}),
 imp:()=>set({msg:"Importar Excel: subís la planilla actual y se revisan las filas antes de cargarlas (maqueta)."}),exp:()=>set({msg:"Se descarga lo que estás viendo, en Excel (maqueta)."}),
 open:s.open,dlgTitle:s.edit>=0?"Editar publicación":"Registrar publicación",close:()=>set({open:false,err:""}),save,
