@@ -490,7 +490,7 @@ select is(
   'cerrar_caja sin fecha cierra el hoy de la zona de la organización'
 );
 
--- (h) Hallazgos de #1267 (migración 20270607000300): el total anterior del evento `caja.reabierta` no desborda (con la máscara
+-- (h) Hallazgos de #1267 (migración 20270608000100): el total anterior del evento `caja.reabierta` no desborda (con la máscara
 --     `to_char` de 12 enteros un total de 13 cifras salía como `#`) y no depende de `lc_numeric`.
 reset role;
 insert into dominio.cierres_caja (id, organizacion_id, empresa_id, fecha, estado, cerrado_por, cerrado_en)
