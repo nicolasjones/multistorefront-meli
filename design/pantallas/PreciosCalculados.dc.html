@@ -102,13 +102,13 @@ h1,h2,h3,p{margin:0;}
 const f=n=>"$ "+Math.round(n).toLocaleString("es-AR");
 const P=[["Transformador Switch","Cargadores","Importadora Demo SA",15100,18455,false],["Base cargador Lite","Cargadores","Importadora Demo SA",8300,10313,false],["Joystick Pro cableado","Joysticks","Importadora Demo SA",22600,29186,false],["Case OLED Zelda","Cases","Mayorista Prueba",39200,50625,true]];
 const SUPS=["Importadora Demo SA","Mayorista Prueba"];
-const H=[["29/12","Transformador Switch",SUPS[0],"Costo US$ 9,50 → US$ 10","A mano","Ana"],["28/12","Base cargador Lite",SUPS[0],"Costo US$ 5,20 → US$ 5,50","Excel","Bruno"],["22/12","Joystick Pro cableado",SUPS[1],"Precio $ 27.900 → $ 29.186","Recálculo","Bruno"]];
+const H=[["29/12","Transformador Switch",SUPS[0],"Costo US$ 9,50 → US$ 10","A mano","Ana"],["28/12","Base cargador Lite",SUPS[0],"Costo US$ 5,20 → US$ 5,50","Excel","Bruno"],["22/12","Joystick Pro cableado",SUPS[0],"Precio $ 27.900 → $ 29.186","Recálculo","Bruno"]];
 class Component extends DCLogic{
 constructor(p){super(p);this.state={tab:0,m:{Cargadores:"30",Joysticks:"35",Cases:"30"},scope:"",pct:"5",loaded:false,done:false,hs:"",q:""};}
 renderVals(){const s=this.state,set=o=>this.setState(o);
 const ch=(key,list,all)=>[""].concat(list).map(v=>({label:v||all,on:s[key]===v?"on":"",pick:()=>set({[key]:v,done:false})}));
 const sim=s.tab===1?(Number(String(s.pct).replace(",","."))||0)/100:0;
-const rows=P.map(p=>{const hit=s.tab===1&&(!s.scope||p[1]===s.scope||p[2]===s.scope),imp=s.tab===2&&s.loaded&&p[2]==="Importadora Demo SA",nc=p[3]*(1+(hit?sim:imp?0.05:0));return{name:p[0],sup:p[2],cost:f(p[3]),ncost:f(nc),old:f(p[4]),neu:p[5]?f(p[4]):f(nc*(1+(Number(s.m[p[1]])||0)/100)),mode:p[5]?"Fijo: no cambia":"Calculado"};});
+const rows=P.map(p=>{const hit=s.tab===1&&(!s.scope||p[1]===s.scope||p[2]===s.scope),imp=s.tab===2&&s.loaded&&(p[0]==="Transformador Switch"||p[0]==="Base cargador Lite"),nc=p[3]*(1+(hit?sim:imp?0.05:0));return{name:p[0],sup:p[2],cost:f(p[3]),ncost:f(nc),old:f(p[4]),neu:p[5]?f(p[4]):f(nc*(1+(Number(s.m[p[1]])||0)/100)),mode:p[5]?"Fijo: no cambia":"Calculado"};});
 return{tabs:["Márgenes","Simular aumento","Importar lista","Historial"].map((t,i)=>({label:t,on:s.tab===i?"on":"",pick:()=>set({tab:i,done:false})})),
 t0:s.tab===0,t1:s.tab===1,t2:s.tab===2,t3:s.tab===3,rev:s.tab<2||(s.tab===2&&s.loaded),rows,count:s.done?0:rows.filter(r=>r.neu!==r.old).length,apply:()=>set({done:true}),
 cats:Object.keys(s.m).map(k=>({name:k,val:s.m[k],change:e=>set({m:{...s.m,[k]:e.target.value},done:false})})),

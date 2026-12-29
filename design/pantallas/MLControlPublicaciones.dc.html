@@ -120,7 +120,7 @@ set({open:false,err:"",rows:old?s.rows.map((r,i)=>i===s.edit?row:r):[row].concat
 return{err:s.open?s.err||"":"",from:s.from,to:s.to,onFrom:e=>set({from:e.target.value,d:""}),onTo:e=>set({to:e.target.value,d:""}),tabs:["Registro","Historial","Productividad"].map((t,i)=>({label:t,on:s.tab===i?"on":"",pick:()=>set({tab:i})})),t0:s.tab===0,t1:s.tab===1,t2:s.tab===2,
 fw:ch("w",WHO,"Todos"),fa:ch("a",ACC,"Todas"),fd:ch("d",["Hoy","Últimos 7 días"],"Todo"),fs:ch("st",Object.keys(ST),"Todos"),
 q:s.q,onQ:e=>set({q:e.target.value}),rows,prod,msg:s.msg,
-log:s.log.filter(l=>(!s.w||l[1]===s.w)&&inR(l[0])&&(!s.d||l[0]==="Recién"||(s.d==="Hoy"?day(l[0])===29:day(l[0])>=23))).map(l=>({when:l[0],who:l[1],what:l[2],name:l[3]})),
+log:s.log.filter(l=>(!s.w||l[1]===s.w)&&(!s.a||s.rows.some(r=>r[1]===l[3]&&r[5]===s.a))&&inR(l[0])&&(!s.d||l[0]==="Recién"||(s.d==="Hoy"?day(l[0])===29:day(l[0])>=23))).map(l=>({when:l[0],who:l[1],what:l[2],name:l[3]})),
 add:()=>set({open:true,edit:-1,msg:"",f:{name:"",web:"",qty:"1",pub:"",act:"Subida",acc:"M1",adds:"No",st:"Revisar"}}),
 imp:()=>set({msg:"Importar Excel: subís la planilla actual y se revisan las filas antes de cargarlas (maqueta)."}),exp:()=>set({msg:"Se descarga lo que estás viendo, en Excel (maqueta)."}),
 open:s.open,dlgTitle:s.edit>=0?"Editar publicación":"Registrar publicación",close:()=>set({open:false,err:""}),save,

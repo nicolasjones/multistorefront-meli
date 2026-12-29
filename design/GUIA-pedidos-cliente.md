@@ -18,7 +18,7 @@ Las otras épicas con «[Cliente]» en el título **no se especifican todavía**
 
 ## Decisiones ya tomadas
 
-- Las vistas nuevas son adicionales. Cambios en pantallas actuales, solo estos: el selector en Productos y Cotización, la tarjeta «Precio y costo» de la ficha (reemplaza «Precio de lista» y «Costo») y el botón «Control de publicaciones» en Mercado Libre (`MLPublicaciones`).
+- Las vistas nuevas son adicionales. Cambios en pantallas actuales, solo estos: el selector en Productos y Cotización, la tarjeta «Precio y costo» de la ficha (reemplaza «Precio de lista» y «Costo») el botón «Control de publicaciones» en Mercado Libre (`MLPublicaciones`), y la columna y el filtro de tipo de dólar en el historial de cargas.
 - La moneda y el dólar de cada proveedor se configuran en la ventana de `CotizacionProveedor`; la ficha del proveedor no cambia.
 - El historial de cargas es el actual: conserva todas sus columnas y suma el tipo de dólar y su filtro.
 - El dólar asignado a un proveedor se usa en todos los lugares donde corresponda (costo y venta).
@@ -36,6 +36,7 @@ No inventar la respuesta: usar el supuesto, y dejarlo escrito en el spec para co
 | ¿Un producto puede tener varios proveedores? | uno, como hoy |
 | ¿Margen sobre costo o sobre venta? | sobre costo |
 | ¿Cómo se relacionan las escalas x5, x10 y x50 con el precio calculado? La maqueta deja los números actuales de ejemplo | siguen cargándose a mano |
+| ¿El porcentaje de las escalas x1 a x50 es sobre costo? | los números de la maqueta son de ejemplo y usan la fórmula actual; definirlo en la spec de MSF-1074 |
 | ¿Qué es el «código web»? | sin definir: no crear el campo sin respuesta |
 | ¿Los pedidos de la tienda toman stock? | no, como hoy |
 | ¿«Suma stock» modifica el stock? | no, es una marca |
