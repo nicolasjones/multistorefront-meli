@@ -1,0 +1,30 @@
+{
+  "pantalla": "Mercado Libre · preguntas con IA",
+  "archivo": "MLPreguntas.dc.html",
+  "tablas": [],
+  "campos": [],
+  "botones": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo",
+    "Pendientes (·)",
+    "Respondidas",
+    "Todas",
+    "Enviar respuesta",
+    "Descartar sugerencia"
+  ],
+  "tabs": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo"
+  ],
+  "dialogos": []
+}

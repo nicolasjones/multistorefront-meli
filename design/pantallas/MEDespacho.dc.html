@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mercado Envíos · despacho, etiquetas y tarifas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#15181D;-webkit-font-smoothing:antialiased;}
+*{box-sizing:border-box;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;}
+.fh{font-family:'Sora',sans-serif;}
+h1,h2,h3,p{margin:0;}
+.t1{font-family:'Sora',sans-serif;font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.2;}
+.t2{font-family:'Sora',sans-serif;font-size:18px;font-weight:600;letter-spacing:-.005em;line-height:1.3;}
+.t3{font-family:'Sora',sans-serif;font-size:15px;font-weight:600;line-height:1.4;}
+.b{font-size:14px;line-height:1.5;}
+.bl{font-size:15px;line-height:1.5;}
+.s{font-size:13px;line-height:1.45;color:#5F6670;}
+.xs{font-size:12px;line-height:1.4;color:#5F6670;}
+.mu{color:#5F6670;}
+.num{font-variant-numeric:tabular-nums;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:9px;border:1px solid transparent;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;background:transparent;color:#15181D;}
+.btn.p{background:#2B55E6;color:#fff;}
+.btn.o{border-color:#D9D8D2;background:#fff;}
+.btn.g{color:#5F6670;}
+.btn.d{background:#C62828;color:#fff;}
+.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px;}
+.btn.dis{opacity:.45;cursor:default;}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;color:#5F6670;}
+.ib.o{border-color:#D9D8D2;background:#fff;}
+.card{background:#fff;border:1px solid #E6E5E0;border-radius:12px;}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;line-height:1;}
+.chip.n{background:#EEEDE8;color:#3B4048;}
+.chip.p{background:#E4EAFD;color:#1E3FB8;}
+.chip.ok{background:#E1F3E7;color:#146B35;}
+.chip.w{background:#FCECD0;color:#7A4B00;}
+.chip.e{background:#FBE2E2;color:#9B1C1C;}
+.chip.i{background:#E2EFFA;color:#0B4F82;}
+.chip.o{background:#fff;border:1px solid #D9D8D2;color:#5F6670;}
+.chip.btn{cursor:pointer;height:32px;padding:0 14px;font-size:13px;border:1px solid #D9D8D2;background:#fff;color:#3B4048;}
+.chip.btn.on{background:#15181D;color:#fff;border-color:#15181D;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5F6670;text-align:left;padding:10px 16px;border-bottom:1px solid #E6E5E0;white-space:nowrap;}
+.tbl td{font-size:14px;padding:12px 16px;border-bottom:1px solid #EEEDE8;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:0;}
+.tbl tr.neg td{background:#FFF6F6;}
+.tbl tr.hi td{background:#F3F6FE;}
+.r{text-align:right !important;}
+.c{text-align:center !important;}
+.fld{display:block;}
+.fld .l{display:block;font-size:13px;font-weight:600;color:#3B4048;margin-bottom:6px;}
+.fld .in{display:flex;align-items:center;gap:8px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 12px;background:#fff;font-size:14px;color:#15181D;}
+.fld .in.ml{height:auto;min-height:80px;align-items:flex-start;padding:10px 12px;}
+.fld .in.err{border-color:#C62828;box-shadow:0 0 0 3px rgba(198,40,40,.12);}
+.fld .in.dis{background:#F5F5F2;color:#8A9099;}
+.fld .ph{color:#8A9099;}
+.fld .h{font-size:12px;color:#5F6670;margin-top:5px;}
+.fld .h.err{color:#C62828;}
+.sw{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:#C9CBC6;flex-shrink:0;cursor:pointer;}
+.sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+.sw.on{background:#2B55E6;} .sw.on i{left:20px;}
+.cb{display:inline-flex;align-items:center;gap:8px;font-size:14px;}
+.cb i{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9BCB6;background:#fff;display:inline-flex;align-items:center;justify-content:center;}
+.cb.on i{background:#2B55E6;border-color:#2B55E6;}
+.al{display:flex;gap:10px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;align-items:flex-start;}
+.al.i{background:#E9F2FC;color:#0B4F82;} .al.i svg{fill:#0B4F82;}
+.al.w{background:#FCF1DC;color:#6E4300;} .al.w svg{fill:#B36B00;}
+.al.e{background:#FBE7E7;color:#8A1A1A;} .al.e svg{fill:#C62828;}
+.al.ok{background:#E3F3E8;color:#155E36;} .al.ok svg{fill:#1E7A45;}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E6E5E0;margin-bottom:20px;}
+.tab{padding:10px 14px;font-size:14px;font-weight:600;color:#5F6670;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab.on{color:#15181D;border-bottom-color:#15181D;}
+.bar{height:6px;border-radius:3px;background:#EEEDE8;overflow:hidden;}
+.bar i{display:block;height:100%;border-radius:3px;}
+.thumb{width:40px;height:40px;border-radius:8px;border:1px solid #EEEDE8;background:#fff;object-fit:contain;flex-shrink:0;}
+.thumb.e{display:flex;align-items:center;justify-content:center;background:#F5F5F2;}
+.seg{display:inline-flex;border:1px solid #D9D8D2;border-radius:9px;overflow:hidden;background:#fff;}
+.seg button{height:34px;padding:0 14px;border:0;background:transparent;font-size:13px;font-weight:600;color:#5F6670;cursor:pointer;}
+.seg button.on{background:#15181D;color:#fff;}
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#DCE4FB;color:#1E3FB8;font-weight:700;flex-shrink:0;}
+.kpi{font-family:'Sora',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1;}
+.snack{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#15181D;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;font-weight:500;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:40;display:flex;align-items:center;gap:10px;white-space:nowrap;}
+.menu{position:absolute;background:#fff;border:1px solid #E6E5E0;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;z-index:30;min-width:200px;}
+.menu a,.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:7px;font-size:14px;border:0;background:transparent;cursor:pointer;text-align:left;color:#15181D;}
+.star{color:#C9CBC6;} .star.on{color:#E9A23B;}
+.row{display:flex;flex-direction:row;} .stack{display:flex;flex-direction:column;}
+</style>
+<style>
+.li{display:block;width:100%;text-align:left;padding:14px 16px;border:0;border-bottom:1px solid #EEEDE8;border-left:3px solid transparent;background:#fff;cursor:pointer;font-family:inherit;color:#15181D;}
+.li.on{background:#F3F6FE;border-left-color:#2B55E6;}
+.bub{max-width:74%;padding:10px 14px;border-radius:12px;font-size:14px;line-height:1.45;}
+.bub.in{background:#fff;border:1px solid #E6E5E0;align-self:flex-start;}
+.bub.out{background:#2B55E6;color:#fff;align-self:flex-end;}
+.bub.sys{background:#EEEDE8;color:#3B4048;align-self:center;font-size:12.5px;}
+.sug{border:1.5px dashed #9DB1F5;background:#F3F6FE;border-radius:12px;padding:14px 16px;}
+.ph{background:#EEEDE8;border:1px dashed #C9CBC6;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#8A9099;font-size:13px;}
+.step{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#8A9099;}
+.step i{width:24px;height:24px;border-radius:50%;background:#EEEDE8;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;}
+.step.on{color:#15181D;} .step.on i{background:#2B55E6;color:#fff;}
+.opt{display:flex;align-items:center;gap:12px;padding:14px 16px;border:1.5px solid #E6E5E0;border-radius:12px;background:#fff;cursor:pointer;width:100%;text-align:left;font-family:inherit;color:#15181D;font-size:14px;}
+.opt.on{border-color:#2B55E6;background:#F3F6FE;}
+.rad{width:18px;height:18px;border-radius:50%;border:1.5px solid #B9BCB6;flex-shrink:0;background:#fff;}
+.opt.on .rad{border:5px solid #2B55E6;}
+</style></helmet>
+<div style="width:1440px;height:900px;display:flex;background:#F5F5F2;font-family:'Instrument Sans',system-ui,sans-serif;overflow:hidden;position:relative;"><dc-import name="AdminSider" active-id="mercadolibre" role="admin" h="900" hint-size="232px,900px"></dc-import><div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;"><dc-import name="AdminHeader" crumb="Canales / Mercado Envíos / Despacho" hint-size="100%,60px"></dc-import><main style="flex:1 1 auto;padding:28px 32px;overflow:hidden;position:relative;"><header style="margin-bottom:22px;"><div class="row" style="justify-content:space-between;align-items:flex-start;gap:16px;"><div><h1 class="t1">Mercado Envíos</h1><p class="bl mu" style="margin-top:4px;">Despacho de las ventas de Mercado Libre, etiquetas y tarifas por correo.</p></div><div class="row" style="gap:8px;align-items:center;flex-shrink:0;"><span class="chip o">Módulo opcional</span></div></div></header>
+<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:18px;"><div class="seg"><button class="{{v1}}" onClick="{{sv1}}">Despacho</button><button class="{{v2}}" onClick="{{sv2}}">Correos y tarifas</button></div><div class="row" style="gap:8px;"><button class="btn o {{lblCls}}" onClick="{{gen}}">Generar etiquetas ({{nsel}})</button><button class="btn p {{prCls}}" onClick="{{print}}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M19 8H5c-1.66 0-3 1.34-3 3v6h4v4h12v-4h4v-6c0-1.66-1.34-3-3-3m-3 11H8v-5h8zm3-7c-.55 0-1-.45-1-1s.45-1 1-1 1 .45 1 1-.45 1-1 1m-1-9H6v4h12z"></path></svg>Imprimir ({{ngen}})</button></div></div>
+<sc-if value="{{isDesp}}" hint-placeholder-val="{{true}}"><div class="card"><div style="padding:16px 20px;"><h2 class="t3">Listos para despachar</h2><p class="s" style="margin-top:2px;">Ventas de Mercado Libre con envío Mercado Envíos 1 (ME1). Elegí el correo y generá la etiqueta.</p></div>
+<table class="tbl"><thead><tr><th></th><th>Pedido</th><th>Producto</th><th>Destino</th><th class="r">Peso</th><th>Correo</th><th class="r">Costo</th><th>Etiqueta</th></tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><tr class="{{r.cls}}"><td><button class="cb {{r.on}}" role="checkbox" aria-label="Seleccionar pedido" onClick="{{r.tog}}" style="border:0;background:transparent;padding:0;cursor:pointer;"><i><svg viewBox="0 0 24 24" width="14" height="14" fill="#fff" aria-hidden="true"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg></i></button></td><td class="num">#{{r.short}}<span class="xs" style="display:block;">{{r.acc}}</span></td><td>{{r.prod}}</td><td>{{r.dest}}</td><td class="r num">{{r.kgS}} kg</td><td>{{r.cor}}</td><td class="r num">{{r.costoS}}</td><td><span class="chip {{r.tone}}">{{r.label}}</span></td></tr></sc-for></tbody></table>
+<div style="padding:12px 20px;border-top:1px solid #EEEDE8;" class="row"><span class="s">Costo de envío seleccionado: <b class="num">{{total}}</b>. Lo paga el comprador o el vendedor según cada publicación.</span></div></div></sc-if>
+<sc-if value="{{isTar}}" hint-placeholder-val="{{false}}"><div class="row" style="gap:16px;align-items:flex-start;"><div class="card" style="flex:1.4;"><div style="padding:16px 20px;"><h2 class="t3">Tarifas por correo y zona</h2><p class="s" style="margin-top:2px;">Se usan para estimar el costo y elegir el correo más barato al despachar.</p></div><table class="tbl"><thead><tr><th>Correo</th><th>Peso</th><th class="r">AMBA</th><th class="r">Interior</th><th class="r">Patagonia</th></tr></thead><tbody><sc-for list="{{tar}}" as="t" hint-placeholder-count="3"><tr><td><b>{{t.a}}</b></td><td>{{t.b}}</td><td class="r num">{{t.c}}</td><td class="r num">{{t.d}}</td><td class="r num">{{t.e}}</td></tr></sc-for></tbody></table></div>
+<div class="card" style="flex:1;padding:20px;"><h2 class="t3">Correos habilitados</h2><div class="stack" style="gap:14px;margin-top:14px;"><div class="row" style="align-items:center;gap:12px;"><button class="sw on" role="switch" aria-label="Correo Argentino" style="border:0;padding:0;"><i></i></button><span class="b" style="flex:1;font-weight:600;">Correo Argentino</span></div><div class="row" style="align-items:center;gap:12px;"><button class="sw on" role="switch" aria-label="Andreani" style="border:0;padding:0;"><i></i></button><span class="b" style="flex:1;font-weight:600;">Andreani</span></div><div class="row" style="align-items:center;gap:12px;"><button class="sw {{oca}}" role="switch" aria-label="OCA" onClick="{{tOca}}" style="border:0;padding:0;"><i></i></button><span class="b" style="flex:1;font-weight:600;">OCA</span></div></div><div style="margin-top:16px;"><div class="al i" role="note"><svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M11 15h2v2h-2zm0-8h2v6h-2zm.99-5C6.47 2 2 6.48 2 12s4.47 10 9.99 10C17.52 22 22 17.52 22 12S17.52 2 11.99 2M12 20c-4.42 0-8-3.58-8-8s3.58-8 8-8 8 3.58 8 8-3.58 8-8 8"></path></svg><div>Elegir el correo más barato por defecto se puede cambiar en cada despacho.</div></div></div></div></div></sc-if></main></div><sc-if value="{{snackOn}}" hint-placeholder-val="{{false}}"><div class="snack"><svg viewBox="0 0 24 24" width="18" height="18" fill="#7BE0A1" aria-hidden="true" style="flex-shrink:0;"><path d="M9 16.17 4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"></path></svg><span>{{snack}}</span></div></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview": {"width": 1440, "height": 900}}'>
+const D = [{"id": 1, "ped": "2000011873650421", "prod": "Joystick Pro Controller Con Cable", "dest": "Córdoba, Córdoba", "kg": 0.4, "cor": "Correo Argentino", "costo": 4200, "acc": "MUNDOJC_OFICIAL"}, {"id": 2, "ped": "2000011872210188", "prod": "Vidrio Templado Nintendo Switch Oled 9h", "dest": "Rosario, Santa Fe", "kg": 0.1, "cor": "Andreani", "costo": 3650, "acc": "SANJAVUCHO_OFICIAL"}, {"id": 3, "ped": "2000011869904412", "prod": "Base Cargadora Nintendo Switch Lite", "dest": "CABA", "kg": 0.6, "cor": "OCA", "costo": 3100, "acc": "MUNDOJC_OFICIAL"}, {"id": 4, "ped": "2000011868811073", "prod": "Transformador Nintendo Switch Snd-384a", "dest": "Mendoza, Mendoza", "kg": 0.3, "cor": "Correo Argentino", "costo": 5200, "acc": "MUNDOJC_OFICIAL"}];
+const T = [["Correo Argentino", "Hasta 0,5 kg", "$ 3.100", "$ 4.200", "$ 5.200"], ["Andreani", "Hasta 0,5 kg", "$ 3.650", "$ 4.900", "$ 6.100"], ["OCA", "Hasta 0,5 kg", "$ 3.100", "$ 4.400", "$ 5.600"]];
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state = Object.assign({snack:null}, {v:0,sel:{1:true,2:true},gen:{},oca:true}); }
+  snack(t){ clearTimeout(this._t); this.setState({snack:t}); this._t=setTimeout(()=>this.setState({snack:null}),2600); }
+  renderVals(){
+    const s=this.state, set=(o)=>this.setState(o), snack=(t)=>this.snack(t);
+    const base={snackOn:!!s.snack, snack:s.snack||""};
+
+    const fm=(n)=>'$ '+n.toLocaleString('es-AR'); const v=s.v;
+    const sel=s.sel, gen=s.gen;
+    const rows=D.map(r=>({...r,short:r.ped.slice(-6),kgS:String(r.kg).replace('.',','),costoS:fm(r.costo),cls:sel[r.id]?'hi':'',on:sel[r.id]?'on':'',
+      tog:()=>set({sel:{...sel,[r.id]:!sel[r.id]}}),label:gen[r.id]?'Generada':(sel[r.id]?'Lista para generar':'Pendiente'),tone:gen[r.id]?'ok':(sel[r.id]?'p':'n')}));
+    const nsel=D.filter(r=>sel[r.id]&&!gen[r.id]).length, ngen=D.filter(r=>gen[r.id]).length;
+    const total=D.filter(r=>sel[r.id]).reduce((a,r)=>a+r.costo,0);
+    return {...base, v1:v===0?'on':'',v2:v===1?'on':'',sv1:()=>set({v:0}),sv2:()=>set({v:1}),isDesp:v===0,isTar:v===1,
+      rows, nsel:String(nsel), ngen:String(ngen), total:fm(total), tar:T.map(x=>({a:x[0],b:x[1],c:x[2],d:x[3],e:x[4]})),
+      lblCls:nsel?'':'dis', prCls:ngen?'':'dis',
+      gen:()=>{ if(!nsel) return; const g={...gen}; D.forEach(r=>{if(sel[r.id]) g[r.id]=true;}); set({gen:g}); snack(nsel+' etiquetas generadas en Mercado Envíos'); },
+      print:()=>{ if(!ngen) return; snack('Enviando '+ngen+' etiquetas a la impresora térmica'); },
+      oca:s.oca?'on':'',tOca:()=>set({oca:!s.oca}) };
+  }
+}
+</script>
+</body>
+</html>

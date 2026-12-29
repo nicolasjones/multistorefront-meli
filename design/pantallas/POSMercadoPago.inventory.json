@@ -1,0 +1,25 @@
+{
+  "pantalla": "Mostrador · cobro con Mercado Pago",
+  "archivo": "POSMercadoPago.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Producto",
+        "Cant.",
+        "Precio",
+        "Subtotal"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Efectivo",
+    "Tarjeta (terminal Point)",
+    "Mercado Pago · QRSe concilia solo con el comprobante.",
+    "Transferencia",
+    "Cobrar ·",
+    "Simular pago aprobado"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

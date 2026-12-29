@@ -1,0 +1,27 @@
+{
+  "pantalla": "WhatsApp · bandeja y plantillas",
+  "archivo": "WhatsAppBandeja.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Nombre",
+        "Categoría",
+        "Texto",
+        "Estado en Meta"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Bandeja",
+    "Plantillas",
+    "···· sin leer",
+    "Reparación lista",
+    "Pedido despachado",
+    "Enviar",
+    "Asignarme",
+    "Nueva plantilla"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

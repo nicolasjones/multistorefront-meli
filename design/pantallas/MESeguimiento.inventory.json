@@ -1,0 +1,25 @@
+{
+  "pantalla": "Mercado Envíos · seguimiento y novedades",
+  "archivo": "MESeguimiento.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Envío",
+        "Cliente",
+        "Correo",
+        "Estado"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Todos",
+    "En camino",
+    "Con novedad",
+    "Entregados",
+    "Avisar al cliente",
+    "Reprogramar"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

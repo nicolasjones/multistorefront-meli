@@ -1,0 +1,22 @@
+{
+  "pantalla": "Stock · quiebre y orden de compra",
+  "archivo": "StockQuiebre.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "",
+        "Producto",
+        "Proveedor",
+        "Stock",
+        "Mínimo",
+        "Sugerido"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Generar y enviar órdenes"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

@@ -1,0 +1,29 @@
+{
+  "pantalla": "Mercado Libre · mensajes de postventa",
+  "archivo": "MLMensajes.dc.html",
+  "tablas": [],
+  "campos": [],
+  "botones": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo",
+    "·#····",
+    "Enviar",
+    "Asignarme esta conversación",
+    "Ver reclamos del pedido"
+  ],
+  "tabs": [
+    "Cuentas",
+    "Publicaciones",
+    "Sincronización",
+    "Preguntas",
+    "Mensajes",
+    "Reclamos",
+    "Editor masivo"
+  ],
+  "dialogos": []
+}
