@@ -18,8 +18,8 @@
 
 ## Decisiones técnicas
 
-- Sin esquema, sin RPC, sin RLS nueva: no hay superficie nueva que proteger. La seguridad se fija como condición de entrada (CE-4 de la spec).
-- Esquemas (Principio VII): al construir, lo fiscal de la factura va donde vive `dominio.comprobantes_venta` (`dominio`); los certificados no van en tablas legibles por el cliente ni en `public`. Se re-verifica en la spec de construcción.
+- Sin esquema, sin RPC, sin RLS nueva: no hay superficie nueva que proteger. La seguridad se fija como condición de entrada (CE-4 y CE-9 de la spec).
+- Esquemas (Principio VII): al construir, lo fiscal de la factura va donde vive `dominio.comprobantes_venta` (`dominio`); los certificados no van en tablas ni en RPC: solo en un secreto de infraestructura que usa un worker aislado (CE-4). Se re-verifica en la spec de construcción.
 - Migraciones: ninguna. No hay reversión que documentar.
 
 ## Pruebas
@@ -36,5 +36,5 @@ Ninguna (no hay código). Verificación: `pnpm docs:check`, `pnpm der:check`, `p
 | Riesgo | Mitigación |
 |---|---|
 | Que la compuerta se lea como compromiso de entrega | Estado «Backlog, sin fecha» repetido en la spec y el roadmap |
-| Que alguien construya F-VTA-35 sin F-TDA-26 | CE-6 |
-| Que los certificados fiscales lleguen al repo o al navegador | CE-4 |
+| Que alguien construya F-VTA-35 sin F-TDA-26 | CE-6 y CE-9 |
+| Que los certificados fiscales lleguen al repo, al navegador o a la base | CE-4 |

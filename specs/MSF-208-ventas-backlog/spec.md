@@ -12,9 +12,9 @@ Dejar por escrito, sin inventar requisitos, qué son F-VTA-34 y F-VTA-35, qué e
 
 | Tema | Hoy | Consecuencia |
 |---|---|---|
-| Comprobantes de Ventas | `dominio.comprobantes_venta` con `tipo` ∈ `factura|presupuesto`. Son **internos**: sin validez impositiva; la impresión lleva «Documento no válido como factura» (`docs/producto/ventas-comprobantes.md`). | La facturación fiscal se resuelve **fuera** de la plataforma. Es el supuesto del ticket y sigue vigente. |
+| Comprobantes de Ventas | `dominio.comprobantes_venta` con `tipo` ∈ `factura|presupuesto|nota_credito` (la anulación y la **nota de crédito interna** ya están entregadas: migración `20261212120000_anulacion_nota_credito_base.sql`, RPC `emitir_nota_credito`). Son **internos**: sin validez impositiva; la impresión lleva «Documento no válido como factura» (`docs/producto/ventas-comprobantes.md`). | La facturación fiscal se resuelve **fuera** de la plataforma. Es el supuesto del ticket y sigue vigente. |
 | Facturar presupuesto | Entregada (`20271118-110000-lote-39-facturar-presupuesto`): convierte un presupuesto aceptado en factura **interna** con vínculo. | F-VTA-34 parte de ahí: una factura interna confirmada es lo que se informaría a ARCA. No se rehace. |
-| ARCA | No hay ninguna integración, certificado ni campo fiscal (CAE, punto de venta, CUIT emisor) en el esquema. Solo menciones en specs como «fuera de alcance». | F-VTA-34 es construcción completa, no ajuste. |
+| ARCA | Hay `razon_social` y `cuit` por empresa (`20261211120000_empresas_razon_social_cuit.sql`). No hay integración ni certificados, ni campos de condición ante el IVA, punto de venta o CAE. Solo menciones en specs como «fuera de alcance». | F-VTA-34 es construcción completa, no ajuste. |
 | Pedidos desde la tienda | Entregada la «lista de pedido sin cobro» (llega a Consultas con ítems) y el «presupuesto desde la tienda» (comprobante `presupuesto`, canal `tienda_online`), detrás de la bandera `tienda_pedidos` (`20270306-100000-tienda-compra-y-cuentas`). Sin checkout, pago ni envío. | F-VTA-35 no es «ordenar»: es lo que falta para que el pedido de la tienda se convierta en venta con su despacho. |
 | Checkout y pagos en línea | No existen; son F-TDA-26 (MSF-334, otra épica, fuera de esta). | F-VTA-35 depende de F-TDA-26 cuando se priorice; **sin link Blocks** hoy. |
 
@@ -38,11 +38,12 @@ Cada historia pasa a un hito solo cuando se cumplan **todas** las suyas; recién
 
 - **CE-1 (ambas)** El cliente fija prioridad, hito y horas, y entrega el prototipo de las pantallas (hoy «sin pantallas dibujadas»).
 - **CE-2 (ambas)** La spec de construcción declara el comportamiento con la **empresa activa** (una empresa y «Todas mis empresas» si el prototipo lo ofrece) y un test que cambie de empresa.
-- **CE-3 (F-VTA-34)** El cliente confirma, por cada empresa que factura, condición ante el IVA, CUIT, puntos de venta y tipos de comprobante a emitir (A/B/C, notas de crédito/débito).
-- **CE-4 (F-VTA-34)** Se decide cómo se hablará con ARCA (servicio propio o proveedor) y quién custodia certificados y claves fiscales. **Nunca** viajan al navegador, a Git ni a los logs; viven en un secreto de infraestructura y el proceso que firma es aislado (`workers/`, con su lista de salida de red).
-- **CE-5 (F-VTA-34)** Se define qué pasa con las facturas internas ya emitidas y con la leyenda «Documento no válido como factura» (convivencia, no migración retroactiva) y cómo se anula o corrige un comprobante ya autorizado (nota de crédito, no borrado).
-- **CE-6 (F-VTA-35)** F-TDA-26 (MSF-334) tiene spec aprobada; hasta entonces F-VTA-35 no se especifica. Al cumplirse se agrega el link Blocks.
+- **CE-3 (F-VTA-34)** El cliente confirma, por cada empresa que factura, condición ante el IVA, confirmación de la razón social y el CUIT ya cargados, puntos de venta y tipos de comprobante a emitir (A/B/C, notas de crédito/débito).
+- **CE-4 (F-VTA-34, seguridad)** Se decide cómo se hablará con ARCA (servicio propio o proveedor). Mecanismo único de custodia, sin alternativas: certificados y claves fiscales viven **solo** en un secreto de infraestructura y los usa **un proceso aislado** (`workers/`, con su lista de salida de red y la única credencial de servicio); **nunca** en el navegador, Git, logs ni en tablas o RPC accesibles por la API. Además la spec de construcción debe fijar: (a) aislamiento por organización y empresa (CUIT): una emisión solo usa el certificado de su empresa; ninguna API devuelve material de clave; (b) rotación, vencimiento, revocación y baja al desactivar la empresa; (c) auditoría de cada emisión (quién, cuándo, empresa) en Actividad; (d) idempotencia y reintento seguro ante un timeout con ARCA, sin duplicar un CAE; (e) si hay proveedor, dónde guarda las credenciales y qué datos de clientes finales recibe, con la política de datos acordada.
+- **CE-5 (F-VTA-34)** Se define qué pasa con las facturas internas ya emitidas y con la leyenda «Documento no válido como factura» (convivencia, no migración retroactiva) y cómo se anula o corrige un comprobante ya autorizado (nota de crédito **fiscal** ante ARCA, no borrado; distinta de la nota de crédito interna ya entregada).
+- **CE-6 (F-VTA-35)** F-TDA-26 (MSF-334; su spec histórica es `20261024-120000-tienda-compra-y-cuentas`, no la de 2027, que deja checkout y pagos fuera) tiene spec aprobada; hasta entonces F-VTA-35 no se especifica. Al cumplirse se agrega el link Blocks.
 - **CE-7 (F-VTA-35)** El cliente define cómo se cobra y se despacha un pedido de la tienda (medios de pago, envíos, quién confirma) y si el stock se reserva al pedir o al pagar.
+- **CE-9 (F-VTA-35, seguridad)** El pedido de la tienda es superficie pública: la spec de construcción hereda el patrón de `20270306-100000-tienda-compra-y-cuentas`. Funciones `publico.*` `security definer`, `search_path = ''`, `revoke … from public, anon` y `grant … to authenticated` (identidad y tienda tomadas de la cuenta, nunca de parámetros); sin `cliente_id`, `empresa_id`, precio, estado ni canal enviados por el cliente (los calcula el servidor); límite por hora e idempotencia por clave de envío; error genérico que no permita enumerar pedidos ni cuentas y números no adivinables; tablas nuevas sin privilegios para `anon`, RLS por organización y pgTAP de superficie. Datos personales del comprador (dirección, teléfono, documento): minimización, acceso por rol y retención declarados en esa spec.
 - **CE-8 (ambas)** Hay una épica con orden de merge claro respecto de `ventas-mejoras` y de Tiendas online, para no pisar migraciones ni la función de exportación total (trampas conocidas del repo).
 
 ## Preguntas para el dueño (supuestos a confirmar)
@@ -53,7 +54,7 @@ Se preguntan **una sola vez**; si no hay respuesta, rige la recomendación.
 |---|---|---|
 | Q-1 | ¿Se quedan las dos historias en backlog sin fecha? | Sí. Es lo que dice el ticket; nadie las prioriza hasta que haya demanda real. |
 | Q-2 | ¿ARCA se hace con servicio propio o con un proveedor? | Decidirlo en CE-4, con costo y mantenimiento a la vista. Sin recomendación firme hoy: la licencia y el costo del proveedor son del dueño. |
-| Q-3 | ¿F-VTA-34 se divide? | Sí, al planificar (el ticket lo dice): certificados y configuración fiscal; emisión; notas de crédito y anulación; impresión fiscal. |
+| Q-3 | ¿F-VTA-34 se divide? | Sí, al planificar (el ticket lo dice): certificados y configuración fiscal; emisión; nota de crédito fiscal y anulación; impresión fiscal. |
 | Q-4 | ¿Los pedidos de la tienda entran como `factura` en borrador o como `presupuesto`? | Como `presupuesto` aceptado y luego «Facturar presupuesto», para reutilizar lo entregado. Se confirma en CE-7. |
 
 ## Alcance de esta spec
@@ -65,7 +66,7 @@ Se preguntan **una sola vez**; si no hay respuesta, rige la recomendación.
 
 - **AC-1** La spec distingue lo entregado de lo faltante y cita la spec o migración que lo respalda (tabla «Estado actual»).
 - **AC-2** Cada historia lista lo que es, lo que no es y sus condiciones de entrada; ningún requisito de negocio está presentado como decisión del dueño.
-- **AC-3** Ninguna condición debilita una regla existente; las de seguridad (CE-4) quedan fijadas antes de cualquier diseño.
+- **AC-3** Ninguna condición debilita una regla existente; las de seguridad (CE-4 para ARCA y CE-9 para el pedido de la tienda) quedan fijadas antes de cualquier diseño.
 - **AC-4** `pnpm docs:check`, `pnpm der:check` y `pnpm tareas:check` pasan.
 
 ## Modelo de datos (DER)
