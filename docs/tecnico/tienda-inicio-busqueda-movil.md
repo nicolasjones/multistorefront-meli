@@ -322,3 +322,5 @@ Tiendas online). Detalle: [Tienda pública: WhatsApp y contacto](tienda-whatsapp
 **Imágenes sin diferir (MSF-1002).** En el listado del catálogo y en los destacados de la home, las dos primeras tarjetas llevan `prioridad` (la primera, `fetchpriority="high"`): son las que se ven sin desplazar en celular. Detalle en `docs/tienda-movil.md`, «LCP».
 
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
+
+> **Categorías de 3 niveles:** la lista de categorías de la tienda (inicio y búsqueda móvil) puede traer subcategorías de hasta tres niveles.

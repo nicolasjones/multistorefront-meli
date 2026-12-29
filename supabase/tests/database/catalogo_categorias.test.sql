@@ -1,5 +1,5 @@
 -- F-CAT-08 (MSF-298, épica MSF-160): categorías y su visibilidad por tienda. Cubre SC-004 / SC-005 y
--- FR-015…FR-024: máximo 2 niveles garantizado por la base, nombre único por nivel (sin distinguir
+-- FR-015…FR-024: máximo 3 niveles garantizado por la base, nombre único por nivel (sin distinguir
 -- mayúsculas ni espacios extremos), RLS por organización y por la sección `categorias` (Administrador y
 -- Operador editan, Consulta lee, Mostrador no accede, anon nada), reordenado atómico con candado asesor
 -- por organización, eliminación (productos sin categoría y subcategorías a raíz, rechazo por choque de
@@ -9,7 +9,7 @@
 -- El fixture corre como postgres (RLS no aplica) y las verificaciones como "authenticated".
 begin;
 
-select plan(87);
+select plan(92);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -87,7 +87,7 @@ select is(has_table_privilege('anon', 'public.v_categorias_productos', 'SELECT')
 select is(has_table_privilege('authenticated', 'public.v_categorias_productos', 'SELECT'), true, 'authenticated lee v_categorias_productos');
 
 -- ============================================================================
--- Alta y máximo de 2 niveles (FR-015, FR-016)
+-- Alta y máximo de 3 niveles (FR-015, FR-016)
 -- ============================================================================
 
 select pg_temp.como('c1000000-0000-0000-0000-000000000001');
@@ -116,10 +116,25 @@ select is(
   (select id from dominio.categorias where nombre = 'Joysticks' and padre_id is null),
   'la subcategoría cuelga de la raíz'
 );
-select throws_ok(
+select lives_ok(
   $$select public.guardar_categoria(null, 'Tercer nivel',
       (select id from dominio.categorias where nombre = 'Cableados' and padre_id is not null), '{}'::uuid[])$$,
-  '23514', null, 'la base rechaza un tercer nivel (máximo 2)'
+  'administrador: crea la sub subcategoría (tercer nivel)'
+);
+select is(
+  (select padre_id from dominio.categorias where nombre = 'Tercer nivel' and padre_id is not null),
+  (select id from dominio.categorias where nombre = 'Cableados' and padre_id is not null),
+  'la sub subcategoría cuelga de la subcategoría'
+);
+select throws_ok(
+  $$select public.guardar_categoria(null, 'Cuarto nivel',
+      (select id from dominio.categorias where nombre = 'Tercer nivel' and padre_id is not null), '{}'::uuid[])$$,
+  '23514', null, 'la base rechaza un cuarto nivel (máximo 3)'
+);
+select throws_ok(
+  $$select public.guardar_categoria(null, 'Hijo del tercero',
+      (select id from dominio.categorias where nombre = 'Tercer nivel' and padre_id is not null), '{}'::uuid[])$$,
+  '23514', null, 'una categoría de tercer nivel no puede tener subcategorías'
 );
 select throws_ok(
   $$select public.guardar_categoria(null, '  joysticks  ', null, '{}'::uuid[])$$,
@@ -137,9 +152,9 @@ select throws_ok(
   $$select public.guardar_categoria(
       (select id from dominio.categorias where nombre = 'Joysticks' and padre_id is null),
       'Joysticks',
-      (select id from dominio.categorias where nombre = 'Cableados' and padre_id is null),
+      (select id from dominio.categorias where nombre = 'Cableados' and padre_id is not null),
       '{}'::uuid[])$$,
-  '23514', null, 'una categoría con subcategorías no puede pasar a ser subcategoría'
+  '23514', null, 'una categoría con subcategorías no puede quedar en el tercer nivel'
 );
 select throws_ok(
   $$select public.guardar_categoria(
@@ -192,7 +207,7 @@ select throws_ok(
 reset role;
 select is(
   (select count(*)::int from registro_actividad where tipo = 'categoria.creada'),
-  4, 'cada alta real deja categoria.creada (no la empresa ajena rechazada)'
+  5, 'cada alta real deja categoria.creada (no la empresa ajena rechazada)'
 );
 select is(
   (select count(*)::int from registro_actividad
@@ -242,7 +257,7 @@ select is(
 );
 
 -- ============================================================================
--- Reordenado (FR-019): atómico, con candado por organización y 2 niveles
+-- Reordenado (FR-019): atómico, con candado por organización y 3 niveles
 -- ============================================================================
 
 select pg_temp.como('c1000000-0000-0000-0000-000000000001');
@@ -295,8 +310,8 @@ select lives_ok(
 select throws_ok(
   $$select public.reordenar_categorias(jsonb_build_array(
       jsonb_build_object('id', (select id from dominio.categorias where nombre = 'Joysticks' and padre_id is null),
-        'padre_id', (select id from dominio.categorias where nombre = 'Cableados' and padre_id is null), 'posicion', 0)))$$,
-  '23514', null, 'mover bajo otra una categoría con subcategorías se rechaza'
+        'padre_id', (select id from dominio.categorias where nombre = 'Teclados' and padre_id is not null), 'posicion', 0)))$$,
+  '23514', null, 'mover bajo una subcategoría una categoría con subcategorías se rechaza (quedaría en el tercer nivel)'
 );
 select throws_ok(
   $$select public.reordenar_categorias(jsonb_build_array(
@@ -311,7 +326,7 @@ select throws_ok(
 
 select pg_temp.como('c1000000-0000-0000-0000-000000000003');
 select is(
-  (select count(*)::int from dominio.categorias), 4, 'consulta: lee las categorías de su organización'
+  (select count(*)::int from dominio.categorias), 5, 'consulta: lee las categorías de su organización'
 );
 select throws_ok(
   $$select public.guardar_categoria(null, 'Prohibida', null, '{}'::uuid[])$$,
@@ -530,6 +545,23 @@ select is(
 select throws_ok(
   $$select public.eliminar_categoria('a9000000-0000-0000-0000-000000000009')$$,
   'PT404', null, 'eliminar una categoría inexistente devuelve PT404'
+);
+
+-- Con 3 niveles, una categoría con subcategorías puede colgar de una raíz (queda en el segundo nivel) pero no de
+-- una subcategoría (quedaría en el tercero, y el tercero no puede tener subcategorías).
+select lives_ok(
+  $$select public.guardar_categoria(
+      (select id from dominio.categorias where nombre = 'Cableados' and padre_id is null),
+      'Cableados',
+      (select id from dominio.categorias where nombre = 'Fundas' and padre_id is null),
+      '{}'::uuid[])$$,
+  'una categoría con subcategorías puede pasar a ser subcategoría de una raíz'
+);
+select lives_ok(
+  $$select public.reordenar_categorias(jsonb_build_array(
+      jsonb_build_object('id', (select id from dominio.categorias where nombre = 'Cableados' and padre_id is not null),
+        'padre_id', (select id from dominio.categorias where nombre = 'Fundas' and padre_id is null), 'posicion', 0)))$$,
+  'reordenar: una categoría con subcategorías puede pasar a ser subcategoría de una raíz'
 );
 
 select * from finish();

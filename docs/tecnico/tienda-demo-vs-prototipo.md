@@ -417,3 +417,5 @@ pnpm --filter @platform/web test:e2e tienda-contacto
   categoría y la adaptación móvil de las pantallas (MSF-191).
 
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
+
+> **Categorías de 3 niveles:** la tienda pública muestra hasta tres niveles de categorías (el prototipo mostraba dos); sin diferencia visual en el resto del panel.

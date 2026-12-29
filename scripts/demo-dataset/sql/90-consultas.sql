@@ -2,7 +2,7 @@
 -- Por qué SQL: la única entrada pública (`publico.enviar_consulta_contacto` / `registrar_consulta_whatsapp`) fija
 -- created_at = now() y limita a 5 envíos por hora por visitante y empresa (anti-abuso por diseño), así que por la API
 -- no se puede armar una bandeja con ~35 consultas repartidas en 60 días. El módulo 07 ya probó el camino público real
--- con unas pocas; acá se completa insertando directo en dominio.consultas / consultas_avisos / intereses_whatsapp con
+-- con unas pocas; acá se completa insertando directo en dominio.consultas / intereses_whatsapp con
 -- fechas, estados, responsables y notas variados. Idempotente (ids determinísticos + ON CONFLICT DO NOTHING).
 --   psql "$DEMO_DB_URL" -v org="San Javucho y Mundo JC (demo)" -v sufijo="" -f sql/90-consultas.sql
 -- Solo para bases demo. Todos los datos de personas son ficticios.
@@ -93,26 +93,12 @@ select k.id, :'org_id'::uuid, k.empresa_id,
   left join lateral (select user_id from _resp r where r.emp = k.emp order by md5(r.correo || k.rn) limit 1) r on true
 on conflict (id) do nothing;
 
--- Avisos por correo (cola histórica `consultas_avisos`). Se dejan en los cuatro estados como los dejaría el barrido:
--- enviado (casi todos), fallido (tope de 5 intentos con error útil), pendiente (las más nuevas, aún sin barrer) y
--- sin_destinatario (algunas de Mundo JC, que no tiene correo de avisos propio en la demo).
-insert into dominio.consultas_avisos (consulta_id, organizacion_id, empresa_id, estado, intentos, ultimo_error, enviado_en, created_at, updated_at)
-select k.id, :'org_id'::uuid, k.empresa_id, a.estado,
-       case a.estado when 'enviado' then 1 when 'fallido' then 5 else 0 end,
-       case a.estado when 'fallido' then 'No se pudo enviar el correo: tiempo de espera agotado al conectar con el servidor SMTP.' end,
-       case a.estado when 'enviado' then c.created_at + interval '1 minute' end,
-       c.created_at, c.created_at + interval '1 minute'
-  from _k k
-  join dominio.consultas c on c.id = k.id
-  cross join lateral (select case
-      when k.pos >= 0.93 then 'pendiente'
-      when k.emp = 'Mundo JC' and k.rn % 6 = 0 then 'sin_destinatario'
-      when k.rn % 11 = 0 then 'fallido'
-      else 'enviado' end as estado) a
-on conflict (consulta_id) do nothing;
+-- (La cola histórica `consultas_avisos` se eliminó en la migración 20270306140000: ya no se siembra.)
 
 -- Actividad del panel (registro_actividad) de lo que hizo el equipo: la deja la RPC `actualizar_consulta` al atender.
 -- Solo para las consultas que insertó este paso y todavía no tienen su rastro (idempotente por detalle + fecha).
+-- El registro de actividad es inalterable por trigger: solo para sembrar fechas de demo se apaga el trigger de fila hasta el final del bloque.
+alter table public.registro_actividad disable trigger registro_actividad_inalterable_fila;
 do $$
 declare r record; v_id uuid;
 begin
@@ -129,6 +115,7 @@ begin
     update public.registro_actividad set creado_en = r.updated_at where id = v_id;
   end loop;
 end $$;
+alter table public.registro_actividad enable always trigger registro_actividad_inalterable_fila;
 
 -- Interés por «Consultar por WhatsApp»: un registro por toque, sin datos personales, repartidos en 60 días.
 -- [empresa, sku, toques]; más toques en los productos estrella.
@@ -144,15 +131,6 @@ select md5(:'org_id' || '|interes|' || i.emp || i.sku || g)::uuid, :'org_id'::uu
   join dominio.empresas e on e.organizacion_id = :'org_id'::uuid and e.nombre = i.emp
   join dominio.productos p on p.organizacion_id = :'org_id'::uuid and p.sku = i.sku
   cross join lateral generate_series(1, i.veces) g
-on conflict (id) do nothing;
-
--- MSF-993: la app lee el interés por WhatsApp de las CONSULTAS de origen WhatsApp (no de `intereses_whatsapp`, que queda solo
--- para este sembrado hasta retirarla). Cada toque sembrado también entra como consulta, con las marcas de «sin datos».
-insert into dominio.consultas (id, organizacion_id, empresa_id, origen, nombre, contacto, mensaje, producto_id, estado, created_at, updated_at)
-select md5(:'org_id' || '|consulta-wa|' || i.id::text)::uuid, i.organizacion_id, i.empresa_id, 'whatsapp', 'Visitante de WhatsApp',
-       'visitante@sin-datos.invalid', null, i.producto_id, 'resuelta', i.created_at, i.created_at
-  from dominio.intereses_whatsapp i
- where i.organizacion_id = :'org_id'::uuid
 on conflict (id) do nothing;
 
 commit;

@@ -34,14 +34,26 @@ async function pedir(cfg, ruta, { metodo = 'GET', cuerpo, token, clave, perfil, 
   return datos
 }
 
+// Lee una tabla por páginas: PostgREST corta en `max-rows` (1.000 por defecto) y con el catálogo real hay más filas.
+export async function leerTodo(sesion, ruta, perfil = 'dominio', pagina = 1000) {
+  const filas = []
+  for (let offset = 0; ; offset += pagina) {
+    const parte = await sesion.leer(`${ruta}${ruta.includes('?') ? '&' : '?'}limit=${pagina}&offset=${offset}`, perfil)
+    filas.push(...parte)
+    if (parte.length < pagina) break
+  }
+  return filas
+}
+
 export function crearAdmin(cfg) {
   const base = { clave: cfg.servicio }
   return {
     // `devolver: false` no pide el `RETURNING` (la fila insertada): hace falta cuando el rol puede insertar pero no
     // leer la tabla. En el entorno dev la service-role tiene INSERT en `public.usuarios_organizacion` pero no SELECT
     // (los miembros se leen por la RPC `listar_usuarios_organizacion`), y con `return=representation` el insert falla.
-    insertar: (tabla, cuerpo, opciones = {}) => pedir(cfg, `/rest/v1/${tabla}`, { ...base, metodo: 'POST', cuerpo, preferir: opciones.devolver === false ? 'return=minimal' : 'return=representation' }),
-    leer: (ruta) => pedir(cfg, `/rest/v1/${ruta}`, base),
+    // El tercer parámetro es el perfil (string) o las opciones ({ devolver, perfil }).
+    insertar: (tabla, cuerpo, opciones = {}) => { const o = typeof opciones === 'string' ? { perfil: opciones } : opciones; return pedir(cfg, `/rest/v1/${tabla}`, { ...base, perfil: o.perfil, metodo: 'POST', cuerpo, preferir: o.devolver === false ? 'return=minimal' : 'return=representation' }) },
+    leer: (ruta, perfil) => pedir(cfg, `/rest/v1/${ruta}`, { ...base, perfil }),
     borrar: (ruta) => pedir(cfg, `/rest/v1/${ruta}`, { ...base, metodo: 'DELETE' }),
     crearUsuario: (correo, password, metadatos = {}) => pedir(cfg, '/auth/v1/admin/users', { ...base, metodo: 'POST', cuerpo: { email: correo, password, email_confirm: true, user_metadata: metadatos } }),
     buscarUsuario: async (correo) => {
@@ -60,7 +72,8 @@ export async function iniciarSesion(cfg, correo, password) {
     correo, userId: t.user.id,
     rpc: (nombre, args = {}) => pedir(cfg, `/rest/v1/rpc/${nombre}`, { metodo: 'POST', cuerpo: args, token }),
     insertar: (tabla, cuerpo, perfil = 'public') => pedir(cfg, `/rest/v1/${tabla}`, { metodo: 'POST', cuerpo, token, perfil, preferir: 'return=representation' }),
-    actualizar: (ruta, cuerpo, perfil = 'public') => pedir(cfg, `/rest/v1/${ruta}`, { metodo: 'PATCH', cuerpo, token, perfil, preferir: 'return=representation' }),
+    // return=minimal: con representation el PATCH exige SELECT en TODAS las columnas y `authenticated` no lee whatsapp/correo/cuit de `empresas`.
+    actualizar: (ruta, cuerpo, perfil = 'public') => pedir(cfg, `/rest/v1/${ruta}`, { metodo: 'PATCH', cuerpo, token, perfil, preferir: 'return=minimal' }),
     leer: (ruta, perfil = 'public') => pedir(cfg, `/rest/v1/${ruta}`, { token, perfil }),
   }
   return ses

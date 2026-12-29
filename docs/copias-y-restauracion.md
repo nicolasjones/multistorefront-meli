@@ -31,7 +31,7 @@ diaria de la base de la spec 011 (`specs/011-backups-postgres`).
 
 **Destino:** un directorio dedicado **del mismo servidor** (`RESPALDOS_DIR_HOST`, por defecto
 `/var/lib/automation-platform/respaldos`), fuera de los volúmenes de Supabase. Los flows nunca lo
-tocan directamente: siempre pasan por un remoto `rclone` de nombre estable, `respaldos`.
+tocan directamente: siempre pasan por un remoto `rclone` de nombre estable, `respaldos`. Los comandos del flow `respaldo-imagenes` que llevan `storage: ` (el remoto de Storage) van entre comillas simples en el YAML: sin ellas Kestra lee `storage:` como una clave de mapa y rechaza el flow (HTTP 422).
 
 ```
 <destino>/base/AAAAMMDD-HHMMSS-<id>.dump        # una por corrida de respaldo-postgres

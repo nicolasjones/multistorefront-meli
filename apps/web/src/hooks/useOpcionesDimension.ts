@@ -9,7 +9,7 @@ const MAX_PRODUCTOS = 20
 const MAX_CLIENTES_PROVINCIA = 5000
 
 export type OpcionProducto = { id: string; nombre: string; sku: string | null }
-export type OpcionCategoria = { id: string; ruta: string; nivel: 0 | 1 }
+export type OpcionCategoria = { id: string; ruta: string; nivel: 0 | 1 | 2 }
 
 // Texto que se arma en la clave de un filtro `or` de PostgREST: se quitan los caracteres con
 // significado propio (coma, paréntesis, comodines y barra) para que el término no altere el filtro; sin tildes

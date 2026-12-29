@@ -47,7 +47,7 @@ tasks:
             fetchType: FETCH_ONE
             sql: select * from private.datos_despacho_conexion(CAST(:organizacion_id AS uuid), 'historial-ventas');
             parameters:
-              organizacion_id: "{{ fromJson(taskrun.value).organizacion_id }}"
+              organizacion_id: "{{ fromJson(parent.taskrun.value).organizacion_id }}"
             timeout: PT1M
           - id: purgar_ssh
             type: io.kestra.plugin.fs.ssh.Command
