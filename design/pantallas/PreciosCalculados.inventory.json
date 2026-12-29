@@ -1,0 +1,49 @@
+{
+  "pantalla": "Precios calculados",
+  "archivo": "PreciosCalculados.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Fila",
+        "Código",
+        "Costo leído",
+        "Resultado"
+      ]
+    },
+    {
+      "columnas": [
+        "Producto",
+        "Proveedor",
+        "Costo hoy",
+        "Costo nuevo",
+        "Precio hoy",
+        "Precio nuevo",
+        "Modo"
+      ]
+    },
+    {
+      "columnas": [
+        "Fecha",
+        "Producto",
+        "Proveedor",
+        "Qué cambió",
+        "Origen",
+        "Quién"
+      ]
+    }
+  ],
+  "campos": [
+    "Cambio del costo",
+    "(buscar: Buscar producto)"
+  ],
+  "botones": [
+    "Listado",
+    "Por categoría",
+    "Precios calculados",
+    "Elegir Excel",
+    "Descargar modelo",
+    "Aplicar · precios"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

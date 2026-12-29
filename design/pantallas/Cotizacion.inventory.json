@@ -29,6 +29,8 @@
     "Dólar del día (pesos por dólar)"
   ],
   "botones": [
+    "General",
+    "Por proveedor",
     "Cargar cotización",
     "Cargar ahora",
     "Una para todo el sistema",

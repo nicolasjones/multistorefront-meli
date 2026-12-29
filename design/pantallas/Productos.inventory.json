@@ -23,6 +23,9 @@
     "(buscar: Buscar por nombre o SKU)"
   ],
   "botones": [
+    "Listado",
+    "Por categoría",
+    "Precios calculados",
     "Exportar",
     "Importar CSV",
     "Nuevo producto",
