@@ -36,5 +36,5 @@ Ninguna (no hay código). Verificación: `pnpm docs:check`, `pnpm der:check`, `p
 | Riesgo | Mitigación |
 |---|---|
 | Que la compuerta se lea como compromiso de entrega | Estado «Backlog, sin fecha» repetido en la spec y el roadmap |
-| Que alguien construya F-VTA-35 sin F-TDA-26 | CE-6 y CE-9 |
+| Que alguien construya F-VTA-35 sin F-TDA-26 | CE-6 |
 | Que los certificados fiscales lleguen al repo, al navegador o a la base | CE-4 |
