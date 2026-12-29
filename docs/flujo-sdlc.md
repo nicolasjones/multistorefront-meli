@@ -10,13 +10,13 @@ MSF trabaja igual que UDS: tres skills globales llevan un ticket del tracker has
 | Desarrollar una épica | `desarrollar-epica` | `Spec Approved` | mergeada y verificada en dev (`Review In DEV`) |
 | Cambio chico (error, tarea, historia suelta) | `cambio-menor` | `Ready For Spec` | mergeado y verificado en dev |
 
-Las skills no conocen ids del tracker: todo pasa por el comando `sdlc` (`sdlc ticket`, `progreso`, `estado`, `finalizar`, `bloquear`). La configuración de MSF vive en `~/.sdlc/project-msf.json` (rama base `dokploy`, columnas, carriles y `scripts.validar`/`scripts.merge`) y está registrada en `~/.sdlc/proyectos.json`.
+Las skills no conocen ids del tracker: todo pasa por el comando `sdlc` (`sdlc ticket`, `progreso`, `estado`, `finalizar`, `bloquear`; `sdlc disparar` lo usa el receptor, no el agente). La configuración de MSF vive en `~/.sdlc/project-msf.json` (rama base `dokploy`, columnas, carriles y `scripts.validar`/`scripts.merge`) y está registrada en `~/.sdlc/proyectos.json`.
 
 ## Dónde corre
 
 - Las corridas de MSF se ejecutan en el nodo `vps3` (el mismo que UDS), con la configuración en `~/.sdlc/project-msf.json` de ese nodo.
 - El webhook de MSF en ItsAPlan apunta al receptor de `sdlc` (evento `issue.state_changed`); el receptor entrega `sdlc disparar MSF <CLAVE> <columna>` a `vps3`. La URL del webhook es secreta y no se documenta.
-- El flujo anterior (orquestador viejo) quedó apagado para MSF.
+- El flujo anterior (el orquestador previo a `sdlc`) quedó apagado para MSF; es un hecho operativo del nodo, no verificable desde el repo.
 
 ## Compuertas del repo
 
