@@ -10,7 +10,7 @@
 -- `authenticated`/`anon` sean los esperados.
 begin;
 
-select plan(11);
+select plan(10);
 
 -- Esquema (Principio VII): las dos tablas son datos de negocio → `dominio`.
 select is(
@@ -23,37 +23,19 @@ select is(
   'las dos tablas nuevas viven en dominio'
 );
 
--- Catálogo acotado de los esquemas expuestos para ubicar las dos tablas nuevas; el
--- invariante general de RLS lo verifica `rls_en_toda_tabla.test.sql`.
-create temp table tablas_expuestas on commit drop as
-select n.nspname as esquema, c.relname as tabla, c.relrowsecurity as rls
-from pg_class c
-join pg_namespace n on n.oid = c.relnamespace
-where n.nspname in ('public', 'dominio')
-  and c.relkind in ('r', 'p')
-  and not c.relispartition
-  and not exists (
-    select 1 from pg_depend d
-    where d.classid = 'pg_class'::regclass
-      and d.objid = c.oid
-      and d.deptype = 'e'
-  );
-
-select cmp_ok(
-  (select count(*)::int from tablas_expuestas), '>', 0,
-  'el recorrido encuentra tablas expuestas en public y dominio (no pasa en vacío)'
-);
-
+-- El invariante general de RLS lo verifica `rls_en_toda_tabla.test.sql`; acá se exige
+-- directo sobre las dos tablas nuevas (si una se renombra o se borra, falla).
 select is(
-  (select count(*)::int from tablas_expuestas
-    where esquema = 'dominio'
-      and tabla in ('actualizaciones_precio', 'promociones_precio')
-      and not rls),
-  0, 'las dos tablas nuevas tienen RLS activada'
+  (select count(*)::int from pg_class c
+     join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'dominio'
+      and c.relname in ('actualizaciones_precio', 'promociones_precio')
+      and c.relrowsecurity),
+  2, 'las dos tablas nuevas tienen RLS activada'
 );
 
 -- La RLS habilitada sin política deja la tabla inaccesible para todos: se exige la
--- política de lectura que diseño la épica.
+-- política de lectura que diseñó la épica.
 select is(
   (select count(distinct tablename)::int from pg_policies
     where schemaname = 'dominio'
