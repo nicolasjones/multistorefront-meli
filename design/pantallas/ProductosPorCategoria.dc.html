@@ -102,8 +102,8 @@ h1,h2,h3,p{margin:0;}
 <span style="flex:1;"></span><span class="s" style="font-weight:600;">Ordenar por</span><div class="seg"><sc-for list="{{sorts}}" as="o" hint-placeholder-count="5"><button class="{{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div>
 <table class="tbl"><thead><tr><th>Producto</th><th>SKU</th><th>Código web</th><th class="r">Stock real</th><th class="r">Tomado</th><th class="r">Disponible</th><th class="r">Vendidos 30 días</th><th>Estado</th></tr></thead><tbody>
 <sc-for list="{{rows}}" as="it" hint-placeholder-count="8"><tr><td><b>{{it.name}}</b><span class="xs" style="display:block;">{{it.cat}}</span></td><td class="num mu">{{it.sku}}</td><td class="num"><b>{{it.web}}</b></td><td class="r num">{{it.stock}}</td><td class="r num"><span class="chip {{it.takenTone}}">{{it.taken}}</span></td><td class="r num"><b style="font-size:18px;">{{it.free}}</b> <span class="chip {{it.tone}}">{{it.label}}</span></td><td class="r num">{{it.sold}}</td><td><span class="chip {{it.actTone}}">{{it.act}}</span></td></tr></sc-for>
-</tbody></table></div>
-<div class="al i" style="margin-top:14px;">Disponible = stock real menos lo tomado. Por confirmar: qué es el «código web» y si los pedidos de la tienda también toman stock.</div>
+</tbody></table><sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><p class="s" style="padding:20px;">No hay productos con esos filtros.</p></sc-if></div>
+<div class="al i" style="margin-top:14px;">Disponible = stock real menos lo tomado.</div>
 </main></div></div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1060}}'>
@@ -117,7 +117,7 @@ const isLow=r=>r.active&&r.free<=3;
 let rows=inCat.filter(r=>(!s.ina||!r.active)&&(!s.low||isLow(r)));
 const by={name:(a,b)=>a.name.localeCompare(b.name),sku:(a,b)=>a.sku.localeCompare(b.sku),state:(a,b)=>a.active-b.active,stock:(a,b)=>a.free-b.free,sold:(a,b)=>b.sold-a.sold};
 rows=rows.slice().sort(by[s.sort]).map(r=>({...r,takenTone:r.taken?"w":"n",tone:r.free<=0?"e":r.free<=3?"w":"ok",label:r.free<=0?"Sin stock":r.free<=3?"Bajo":"Hay",act:r.active?"Activo":"Inactivo",actTone:r.active?"ok":"n"}));
-return{rows,nIna:inCat.filter(r=>!r.active).length,nLow:inCat.filter(isLow).length,inaOn:s.ina?"on":"",lowOn:s.low?"on":"",togIna:()=>this.setState({ina:!s.ina}),togLow:()=>this.setState({low:!s.low}),
+return{empty:!rows.length,rows,nIna:inCat.filter(r=>!r.active).length,nLow:inCat.filter(isLow).length,inaOn:s.ina?"on":"",lowOn:s.low?"on":"",togIna:()=>this.setState({ina:!s.ina}),togLow:()=>this.setState({low:!s.low}),
 cats:["","Cargadores","Protectores","Joysticks","Cases","Vidrios","Skins"].map(c=>({label:c||"Todas las categorías",on:s.cat===c?"on":"",pick:()=>this.setState({cat:c})})),
 sorts:[["name","Producto"],["sku","SKU"],["state","Estado"],["stock","Stock"],["sold","Más vendidos"]].map(o=>({label:o[1],on:s.sort===o[0]?"on":"",pick:()=>this.setState({sort:o[0]})}))};}}
 </script>

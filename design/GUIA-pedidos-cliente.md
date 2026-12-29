@@ -7,8 +7,8 @@ tickets; las pantallas, en `design/pantallas/`.
 
 | Orden | Épica | Historias | Pantallas | Estado del diseño |
 |---|---|---|---|---|
-| 1 | MSF-1070 Cotización por proveedor | MSF-1071 a 1073 | `CotizacionProveedor`, `Cotizacion`, `ProveedorFicha` | aprobado |
-| 1 | MSF-1106 Stock y listado de productos | MSF-1107 a 1110 | `ProductosPorCategoria`, `Productos`, `Stock`, `IngresoMercaderia` | vista por categoría aprobada; filtro de stock y «Compra a nombre de» sin maqueta |
+| 1 | MSF-1070 Cotización por proveedor | MSF-1071 a 1073 | `CotizacionProveedor`, `Cotizacion` | aprobado |
+| 1 | MSF-1106 Stock y listado de productos | MSF-1107 a 1110 | `ProductosPorCategoria`, `Productos`, `Stock`, `IngresoMercaderia` | vista por categoría aprobada; el filtro de categorías de Stock y la ampliación de «Compra a nombre de» (opciones nuevas) sin maqueta |
 | 1 | MSF-1127 Control de publicaciones | MSF-1128 a 1131 | `MLControlPublicaciones` | dibujado, sin aprobación expresa |
 | 2 | MSF-1074 Precio calculado | MSF-1075 a 1077 | `ProductoEditar` (tarjeta «Precio y costo»), `PreciosCalculados` | ficha aprobada; `PreciosCalculados` sin revisar |
 
@@ -18,10 +18,12 @@ Las otras épicas con «[Cliente]» en el título **no se especifican todavía**
 
 ## Decisiones ya tomadas
 
-- Las vistas nuevas son adicionales: no se reemplaza ni se cambia ninguna vista actual, salvo sumar el selector.
+- Las vistas nuevas son adicionales. Cambios en pantallas actuales, solo estos: el selector en Productos y Cotización, la tarjeta «Precio y costo» de la ficha (reemplaza «Precio de lista» y «Costo») y el botón «Control de publicaciones» en Mercado Libre (`MLPublicaciones`).
+- La moneda y el dólar de cada proveedor se configuran en la ventana de `CotizacionProveedor`; la ficha del proveedor no cambia.
+- El historial de cargas es el actual: conserva todas sus columnas y suma el tipo de dólar y su filtro.
 - El dólar asignado a un proveedor se usa en todos los lugares donde corresponda (costo y venta).
 - Los tipos de dólar se crean desde la pantalla; las cargas se guardan en el historial existente.
-- El precio calculado va en la ficha del producto, sin pantalla aparte; margen sobre el costo.
+- El precio de un producto se calcula en su ficha, con margen sobre el costo. `PreciosCalculados` es solo para lo masivo (márgenes por categoría, simulación, importación e historial).
 - La integración con Mercado Libre se hace después: el control de publicaciones funciona con carga manual.
 
 ## Preguntas abiertas
@@ -39,6 +41,22 @@ No inventar la respuesta: usar el supuesto, y dejarlo escrito en el spec para co
 | ¿«Suma stock» modifica el stock? | no, es una marca |
 | ¿Hace falta un estado «Publicada»? | sin definir; sin él no se mide lo publicado |
 | ¿Cuántas cuentas de Mercado Libre? | las ya conectadas en el sistema |
+| ¿Manda la moneda del producto o la del proveedor? | la del producto, como hoy; la del proveedor es el valor inicial. El dólar del proveedor aplica a sus productos en dólares |
+| ¿El alta de producto (`ProductoAlta`, sin cambiar) lleva la misma tarjeta? | sí |
+| ¿Qué es «Stock bajo» en la vista por categoría? | el mínimo de cada producto, como en Stock (la maqueta usa 3 de ejemplo) |
+| ¿Quién ve costos, márgenes y precios calculados? | solo Administrador |
+| ¿Quién carga publicaciones? | quien hoy tiene acceso a Mercado Libre |
+| ¿Cómo se comporta cada pantalla con la empresa activa? | tipos de dólar y catálogo compartidos; el dólar General sigue siendo por empresa; definirlo en la matriz de cada spec |
+
+## Cuidado al armar la matriz pantalla↔criterios
+
+El inventario no recoge lo que las maquetas generan por código. Sumar a mano:
+
+- `PreciosCalculados`: pestañas Márgenes, Simular aumento, Importar lista e Historial.
+- `MLControlPublicaciones`: pestañas Registro, Historial y Productividad; filtros Persona, Cuenta, Período, Desde–hasta y Estado.
+- `CotizacionProveedor`: Desactivar, Reactivar y Eliminar un tipo; filtro del historial.
+
+En los listados con productos aplica la miniatura con zoom (`MiniaturaProducto`), aunque la maqueta no la dibuje.
 
 ## Cómo trabajar
 

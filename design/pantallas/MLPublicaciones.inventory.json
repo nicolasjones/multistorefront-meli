@@ -24,6 +24,7 @@
     "(buscar: Buscar por título, ID o SKU)"
   ],
   "botones": [
+    "Control de publicaciones",
     "Importar publicaciones",
     "Cuentas",
     "Publicaciones",
