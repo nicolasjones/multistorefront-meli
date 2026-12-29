@@ -1,0 +1,68 @@
+{
+  "pantalla": "Control de publicaciones",
+  "archivo": "MLControlPublicaciones.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Fecha",
+        "Producto",
+        "Código web",
+        "Acción",
+        "Cuenta",
+        "Cant.",
+        "Suma stock",
+        "Estado",
+        "Cargó",
+        ""
+      ]
+    },
+    {
+      "columnas": [
+        "Cuándo",
+        "Persona",
+        "Qué hizo",
+        "Publicación"
+      ]
+    },
+    {
+      "columnas": [
+        "Persona",
+        "Cargadas",
+        "Subidas",
+        "Vinculadas",
+        "Pendientes de publicar",
+        "Unidades",
+        "Comparación"
+      ]
+    }
+  ],
+  "campos": [
+    "Producto",
+    "Código web",
+    "Cantidad",
+    "N.º o enlace de la publicación (opcional)",
+    "(buscar: Buscar producto, código web o publicación)",
+    "(buscar: Nombre o SKU)",
+    "(buscar: MLA…)"
+  ],
+  "botones": [
+    "Importar Excel",
+    "Exportar",
+    "+ Registrar publicación",
+    "Editar",
+    "Cancelar",
+    "Guardar"
+  ],
+  "tabs": [],
+  "dialogos": [
+    {
+      "titulo": "·",
+      "campos": [
+        "Producto",
+        "Código web",
+        "Cantidad",
+        "N.º o enlace de la publicación (opcional)"
+      ]
+    }
+  ]
+}

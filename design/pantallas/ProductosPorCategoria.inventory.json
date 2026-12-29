@@ -1,0 +1,28 @@
+{
+  "pantalla": "Productos por categoría",
+  "archivo": "ProductosPorCategoria.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Producto",
+        "SKU",
+        "Código web",
+        "Stock real",
+        "Tomado",
+        "Disponible",
+        "Vendidos 30 días",
+        "Estado"
+      ]
+    }
+  ],
+  "campos": [],
+  "botones": [
+    "Listado",
+    "Por categoría",
+    "Precios calculados",
+    "Inactivos · ·",
+    "Stock bajo · ·"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

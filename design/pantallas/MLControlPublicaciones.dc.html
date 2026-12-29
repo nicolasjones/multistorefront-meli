@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Control de publicaciones</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#15181D;-webkit-font-smoothing:antialiased;}
+*{box-sizing:border-box;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;}
+.fh{font-family:'Sora',sans-serif;}
+h1,h2,h3,p{margin:0;}
+.t1{font-family:'Sora',sans-serif;font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.2;}
+.t2{font-family:'Sora',sans-serif;font-size:18px;font-weight:600;letter-spacing:-.005em;line-height:1.3;}
+.t3{font-family:'Sora',sans-serif;font-size:15px;font-weight:600;line-height:1.4;}
+.b{font-size:14px;line-height:1.5;}
+.bl{font-size:15px;line-height:1.5;}
+.s{font-size:13px;line-height:1.45;color:#5F6670;}
+.xs{font-size:12px;line-height:1.4;color:#5F6670;}
+.mu{color:#5F6670;}
+.num{font-variant-numeric:tabular-nums;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:9px;border:1px solid transparent;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;background:transparent;color:#15181D;}
+.btn.p{background:#2B55E6;color:#fff;}
+.btn.o{border-color:#D9D8D2;background:#fff;}
+.btn.g{color:#5F6670;}
+.btn.d{background:#C62828;color:#fff;}
+.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px;}
+.btn.dis{opacity:.45;cursor:default;}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;color:#5F6670;}
+.ib.o{border-color:#D9D8D2;background:#fff;}
+.card{background:#fff;border:1px solid #E6E5E0;border-radius:12px;}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;line-height:1;}
+.chip.n{background:#EEEDE8;color:#3B4048;}
+.chip.p{background:#E4EAFD;color:#1E3FB8;}
+.chip.ok{background:#E1F3E7;color:#146B35;}
+.chip.w{background:#FCECD0;color:#7A4B00;}
+.chip.e{background:#FBE2E2;color:#9B1C1C;}
+.chip.i{background:#E2EFFA;color:#0B4F82;}
+.chip.o{background:#fff;border:1px solid #D9D8D2;color:#5F6670;}
+.chip.btn{cursor:pointer;height:32px;padding:0 14px;font-size:13px;border:1px solid #D9D8D2;background:#fff;color:#3B4048;}
+.chip.btn.on{background:#15181D;color:#fff;border-color:#15181D;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5F6670;text-align:left;padding:10px 16px;border-bottom:1px solid #E6E5E0;white-space:nowrap;}
+.tbl td{font-size:14px;padding:12px 16px;border-bottom:1px solid #EEEDE8;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:0;}
+.tbl tr.neg td{background:#FFF6F6;}
+.tbl tr.hi td{background:#F3F6FE;}
+.r{text-align:right !important;}
+.c{text-align:center !important;}
+.fld{display:block;}
+.fld .l{display:block;font-size:13px;font-weight:600;color:#3B4048;margin-bottom:6px;}
+.fld .in{display:flex;align-items:center;gap:8px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 12px;background:#fff;font-size:14px;color:#15181D;}
+.fld .in.ml{height:auto;min-height:80px;align-items:flex-start;padding:10px 12px;}
+.fld .in.err{border-color:#C62828;box-shadow:0 0 0 3px rgba(198,40,40,.12);}
+.fld .in.dis{background:#F5F5F2;color:#8A9099;}
+.fld .ph{color:#8A9099;}
+.fld .h{font-size:12px;color:#5F6670;margin-top:5px;}
+.fld .h.err{color:#C62828;}
+.sw{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:#C9CBC6;flex-shrink:0;cursor:pointer;}
+.sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+.sw.on{background:#2B55E6;} .sw.on i{left:20px;}
+.cb{display:inline-flex;align-items:center;gap:8px;font-size:14px;}
+.cb i{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9BCB6;background:#fff;display:inline-flex;align-items:center;justify-content:center;}
+.cb.on i{background:#2B55E6;border-color:#2B55E6;}
+.al{display:flex;gap:10px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;align-items:flex-start;}
+.al.i{background:#E9F2FC;color:#0B4F82;} .al.i svg{fill:#0B4F82;}
+.al.w{background:#FCF1DC;color:#6E4300;} .al.w svg{fill:#B36B00;}
+.al.e{background:#FBE7E7;color:#8A1A1A;} .al.e svg{fill:#C62828;}
+.al.ok{background:#E3F3E8;color:#155E36;} .al.ok svg{fill:#1E7A45;}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E6E5E0;margin-bottom:20px;}
+.tab{padding:10px 14px;font-size:14px;font-weight:600;color:#5F6670;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab.on{color:#15181D;border-bottom-color:#15181D;}
+.bar{height:6px;border-radius:3px;background:#EEEDE8;overflow:hidden;}
+.bar i{display:block;height:100%;border-radius:3px;}
+.thumb{width:40px;height:40px;border-radius:8px;border:1px solid #EEEDE8;background:#fff;object-fit:contain;flex-shrink:0;}
+.thumb.e{display:flex;align-items:center;justify-content:center;background:#F5F5F2;}
+.seg{display:inline-flex;border:1px solid #D9D8D2;border-radius:9px;overflow:hidden;background:#fff;}
+.seg button{height:34px;padding:0 14px;border:0;background:transparent;font-size:13px;font-weight:600;color:#5F6670;cursor:pointer;}
+.seg button.on{background:#15181D;color:#fff;}
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#DCE4FB;color:#1E3FB8;font-weight:700;flex-shrink:0;}
+.kpi{font-family:'Sora',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1;}
+.snack{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#15181D;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;font-weight:500;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:40;display:flex;align-items:center;gap:10px;white-space:nowrap;}
+.menu{position:absolute;background:#fff;border:1px solid #E6E5E0;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;z-index:30;min-width:200px;}
+.menu a,.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:7px;font-size:14px;border:0;background:transparent;cursor:pointer;text-align:left;color:#15181D;}
+.star{color:#C9CBC6;} .star.on{color:#E9A23B;}
+.row{display:flex;flex-direction:row;} .stack{display:flex;flex-direction:column;}
+</style>
+</helmet>
+<div style="width:1440px;height:1100px;display:flex;background:#F5F5F2;font-family:'Instrument Sans',system-ui,sans-serif;overflow:hidden;position:relative;"><dc-import name="AdminSider" active-id="mercadolibre" role="admin" h="1100" hint-size="232px,1100px"></dc-import><div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;"><dc-import name="AdminHeader" crumb="Canales / Mercado Libre / Control de publicaciones" hint-size="100%,60px"></dc-import><main style="flex:1 1 auto;padding:28px 32px;overflow:hidden;">
+<div class="row" style="justify-content:space-between;align-items:flex-start;margin-bottom:14px;"><div><h1 class="t1">Control de publicaciones</h1><p class="bl mu" style="margin-top:4px;">Quién subió o vinculó cada publicación. Carga manual; datos de ejemplo.</p></div><div class="row" style="gap:8px;"><button class="btn o" onClick="{{imp}}">Importar Excel</button><button class="btn o" onClick="{{exp}}">Exportar</button><button class="btn p" onClick="{{add}}">+ Registrar publicación</button></div></div><sc-if value="{{msg}}" hint-placeholder-val="{{false}}"><div class="al ok" style="margin-bottom:12px;">{{msg}}</div></sc-if><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{tabs}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div><div class="card" style="padding:14px 16px 2px;margin-bottom:14px;"><div class="row" style="gap:24px;flex-wrap:wrap;"><div><p class="s" style="font-weight:600;margin-bottom:6px;">Persona</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{fw}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div><div><p class="s" style="font-weight:600;margin-bottom:6px;">Cuenta</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{fa}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div><div><p class="s" style="font-weight:600;margin-bottom:6px;">Período</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{fd}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div><div><p class="s" style="font-weight:600;margin-bottom:6px;">Desde – hasta</p><div class="row" style="gap:6px;margin-bottom:12px;"><span class="fld"><span class="in"><input type="date" value="{{from}}" onChange="{{onFrom}}" aria-label="Desde" style="border:0;outline:0;font:inherit;"></span></span><span class="fld"><span class="in"><input type="date" value="{{to}}" onChange="{{onTo}}" aria-label="Hasta" style="border:0;outline:0;font:inherit;"></span></span></div></div><sc-if value="{{t0}}" hint-placeholder-val="{{true}}"><div><p class="s" style="font-weight:600;margin-bottom:6px;">Estado</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{fs}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div></sc-if></div></div><sc-if value="{{t0}}" hint-placeholder-val="{{true}}"><div class="card"><div style="padding:12px 16px;"><label class="fld" style="width:340px;"><span class="in"><input value="{{q}}" onChange="{{onQ}}" placeholder="Buscar producto, código web o publicación" style="flex:1;border:0;outline:0;font:inherit;min-width:0;"></span></label></div><table class="tbl"><thead><tr><th>Fecha</th><th>Producto</th><th>Código web</th><th>Acción</th><th>Cuenta</th><th class="r">Cant.</th><th>Suma stock</th><th>Estado</th><th>Cargó</th><th></th></tr></thead><tbody><sc-for list="{{rows}}" as="r" hint-placeholder-count="6"><tr><td class="num mu">{{r.date}}</td><td><b>{{r.name}}</b><span class="xs" style="display:block;">{{r.pub}}</span></td><td class="num">{{r.web}}</td><td>{{r.act}}</td><td><span class="chip o">{{r.acc}}</span></td><td class="r num">{{r.qty}}</td><td>{{r.adds}}</td><td><span class="chip {{r.tone}}">{{r.st}}</span></td><td>{{r.who}}</td><td class="r"><button class="btn o sm" onClick="{{r.open}}">Editar</button></td></tr></sc-for></tbody></table></div></sc-if><sc-if value="{{t1}}" hint-placeholder-val="{{false}}"><div class="card"><table class="tbl"><thead><tr><th>Cuándo</th><th>Persona</th><th>Qué hizo</th><th>Publicación</th></tr></thead><tbody><sc-for list="{{log}}" as="l" hint-placeholder-count="6"><tr><td class="num mu">{{l.when}}</td><td><b>{{l.who}}</b></td><td>{{l.what}}</td><td>{{l.name}}</td></tr></sc-for></tbody></table></div></sc-if><sc-if value="{{t2}}" hint-placeholder-val="{{false}}"><div class="card"><table class="tbl"><thead><tr><th>Persona</th><th class="r">Cargadas</th><th class="r">Subidas</th><th class="r">Vinculadas</th><th class="r">Pendientes de publicar</th><th class="r">Unidades</th><th>Comparación</th></tr></thead><tbody><sc-for list="{{prod}}" as="p" hint-placeholder-count="2"><tr><td><b>{{p.who}}</b></td><td class="r num">{{p.n}}</td><td class="r num">{{p.sub}}</td><td class="r num">{{p.vin}}</td><td class="r num">{{p.pub}}</td><td class="r num">{{p.units}}</td><td style="width:320px;"><div class="bar"><i style="{{p.bar}}"></i></div></td></tr></sc-for></tbody></table></div></sc-if><sc-if value="{{open}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;"><button aria-label="Cerrar" onClick="{{close}}" style="position:absolute;inset:0;background:rgba(21,24,29,.5);border:0;"></button><div role="dialog" aria-modal="true" style="position:relative;width:720px;background:#fff;border-radius:14px;padding:22px 24px;"><h2 class="t2" style="margin-bottom:14px;">{{dlgTitle}}</h2><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:12px;"><label class="fld"><span class="l">Producto</span><span class="in"><input value="{{name}}" onChange="{{onName}}" placeholder="Nombre o SKU" style="flex:1;border:0;outline:0;font:inherit;min-width:0;"></span></label><label class="fld"><span class="l">Código web</span><span class="in"><input value="{{web}}" onChange="{{onWeb}}" placeholder="" style="flex:1;border:0;outline:0;font:inherit;min-width:0;"></span></label><label class="fld"><span class="l">Cantidad</span><span class="in"><input value="{{qty}}" onChange="{{onQty}}" placeholder="" style="flex:1;border:0;outline:0;font:inherit;min-width:0;"></span></label><label class="fld"><span class="l">N.º o enlace de la publicación (opcional)</span><span class="in"><input value="{{pub}}" onChange="{{onPub}}" placeholder="MLA…" style="flex:1;border:0;outline:0;font:inherit;min-width:0;"></span></label></div><div><p class="s" style="font-weight:600;margin-bottom:6px;">Acción</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{dAct}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div><div><p class="s" style="font-weight:600;margin-bottom:6px;">Cuenta</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{dAcc}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div><div><p class="s" style="font-weight:600;margin-bottom:6px;">¿Suma stock?</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{dAdds}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div><div><p class="s" style="font-weight:600;margin-bottom:6px;">Estado</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:12px;"><sc-for list="{{dSt}}" as="o" hint-placeholder-count="3"><button class="chip btn {{o.on}}" onClick="{{o.pick}}">{{o.label}}</button></sc-for></div></div><p class="xs">La fecha y quién carga se guardan solos.</p><div class="row" style="justify-content:flex-end;gap:8px;margin-top:10px;"><button class="btn g" onClick="{{close}}">Cancelar</button><button class="btn p" onClick="{{save}}">Guardar</button></div></div></div></sc-if>
+</main></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+const ST={Revisar:"w",Analizar:"i",Publicar:"ok",Sumar:"p"};
+const WHO=["Ana","Bruno"],ACC=["M1","M2"];
+const R0=[["29/12","Transformador Switch","1042","MLA-1001","Subida","M1",10,"Sí","Publicar","Ana"],["29/12","Joystick Pro cableado","1077","MLA-1002","Vinculada","M2",4,"No","Revisar","Bruno"],["28/12","Vidrio templado OLED","1091","MLA-1003","Subida","M1",20,"Sí","Sumar","Ana"],["22/12","Case OLED Zelda","1080","","Vinculada","M2",3,"No","Analizar","Bruno"],["16/12","Base cargador Lite","1043","MLA-1005","Subida","M1",6,"Sí","Publicar","Bruno"],["15/12","Calcos skin consola","1099","","Subida","M2",2,"No","Revisar","Ana"]];
+class Component extends DCLogic{
+constructor(p){super(p);this.state={from:"",to:"",tab:0,w:"",a:"",d:"",st:"",q:"",msg:"",open:false,edit:-1,f:{},rows:R0,log:[["29/12 11:02","Ana","Registró la publicación","Transformador Switch"],["29/12 10:40","Bruno","Vinculó la publicación","Joystick Pro cableado"],["28/12 17:15","Ana","Cambió el estado a «Sumar»","Vidrio templado OLED"],["22/12 09:30","Bruno","Cambió el estado a «Analizar»","Case OLED Zelda"]]};}
+renderVals(){const s=this.state,set=o=>this.setState(o);
+const ch=(k,list,all)=>[""].concat(list).map(v=>({label:v||all,on:s[k]===v?"on":"",pick:()=>set({[k]:v})}));
+const day=v=>Number(v.slice(0,2)),iso=v=>"2026-12-"+(v==="Recién"?"29":v.slice(0,2)),inR=v=>(!s.from||iso(v)>=s.from)&&(!s.to||iso(v)<=s.to),inD=v=>inR(v)&&(!s.d||(s.d==="Hoy"?day(v)===29:s.d==="Últimos 7 días"?day(v)>=23:true));
+const all=s.rows.map((r,i)=>({i,date:r[0],name:r[1],web:r[2],pub:r[3],act:r[4],acc:r[5],qty:r[6],adds:r[7],st:r[8],who:r[9],tone:ST[r[8]]}));
+const base=all.filter(r=>(!s.w||r.who===s.w)&&(!s.a||r.acc===s.a)&&inD(r.date));
+const q=s.q.toLowerCase();
+const rows=base.filter(r=>(!s.st||r.st===s.st)&&(r.name+r.web+r.pub).toLowerCase().includes(q)).map(r=>({...r,open:()=>set({open:true,edit:r.i,msg:"",f:{name:r.name,web:r.web,qty:String(r.qty),pub:r.pub,act:r.act,acc:r.acc,adds:r.adds,st:r.st}})}));
+const prod=WHO.filter(w=>!s.w||s.w===w).map(w=>{const x=base.filter(r=>r.who===w);return{who:w,n:x.length,sub:x.filter(r=>r.act==="Subida").length,vin:x.filter(r=>r.act==="Vinculada").length,pub:x.filter(r=>r.st==="Publicar").length,units:x.reduce((t,r)=>t+Number(r.qty),0),bar:"width:"+(base.length?Math.round(x.length/base.length*100):0)+"%;background:#2B55E6;"};});
+const f=s.f,put=(k,v)=>set({f:{...f,[k]:v}}),on=k=>e=>put(k,e.target.value);
+const op=(k,list)=>list.map(v=>({label:v,on:f[k]===v?"on":"",pick:()=>put(k,v)}));
+const save=()=>{if(!(f.name||"").trim()){set({open:false,msg:"No se guardó: falta el producto."});return;}
+const old=s.edit>=0?s.rows[s.edit]:null,who=old?old[9]:"Ana",row=[old?old[0]:"29/12",f.name,f.web,f.pub,f.act,f.acc,Number(f.qty)||0,f.adds,f.st,who];
+set({open:false,rows:old?s.rows.map((r,i)=>i===s.edit?row:r):[row].concat(s.rows),log:[["Recién","Vos",old?(old[8]!==f.st?"Cambió el estado a «"+f.st+"»":"Editó la publicación"):"Registró la publicación",f.name]].concat(s.log),msg:"Guardado (maqueta)."});};
+return{from:s.from,to:s.to,onFrom:e=>set({from:e.target.value,d:""}),onTo:e=>set({to:e.target.value,d:""}),tabs:["Registro","Historial","Productividad"].map((t,i)=>({label:t,on:s.tab===i?"on":"",pick:()=>set({tab:i})})),t0:s.tab===0,t1:s.tab===1,t2:s.tab===2,
+fw:ch("w",WHO,"Todos"),fa:ch("a",ACC,"Todas"),fd:ch("d",["Hoy","Últimos 7 días"],"Todo"),fs:ch("st",Object.keys(ST),"Todos"),
+q:s.q,onQ:e=>set({q:e.target.value}),rows,prod,msg:s.msg,
+log:s.log.filter(l=>(!s.w||l[1]===s.w)&&inR(l[0])&&(!s.d||l[0]==="Recién"||(s.d==="Hoy"?day(l[0])===29:day(l[0])>=23))).map(l=>({when:l[0],who:l[1],what:l[2],name:l[3]})),
+add:()=>set({open:true,edit:-1,msg:"",f:{name:"",web:"",qty:"1",pub:"",act:"Subida",acc:"M1",adds:"No",st:"Revisar"}}),
+imp:()=>set({msg:"Importar Excel: subís la planilla actual y se revisan las filas antes de cargarlas (maqueta)."}),exp:()=>set({msg:"Se descarga lo que estás viendo, en Excel (maqueta)."}),
+open:s.open,dlgTitle:s.edit>=0?"Editar publicación":"Registrar publicación",close:()=>set({open:false}),save,
+name:f.name,web:f.web,qty:f.qty,pub:f.pub,onName:on("name"),onWeb:on("web"),onQty:on("qty"),onPub:on("pub"),
+dAct:op("act",["Subida","Vinculada"]),dAcc:op("acc",ACC),dAdds:op("adds",["Sí","No"]),dSt:op("st",Object.keys(ST))};}}
+</script>
+</body>
+</html>

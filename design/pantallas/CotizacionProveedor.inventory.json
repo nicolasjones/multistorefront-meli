@@ -1,0 +1,65 @@
+{
+  "pantalla": "Cotización por proveedor",
+  "archivo": "CotizacionProveedor.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Proveedor",
+        "Moneda de costo",
+        "Usa",
+        "Cotización",
+        "Productos",
+        ""
+      ]
+    },
+    {
+      "columnas": [
+        "Fecha",
+        "Tipo de dólar",
+        "Valor",
+        "Variación",
+        "Cargó",
+        "Precios"
+      ]
+    },
+    {
+      "columnas": [
+        "Producto",
+        "Costo USD",
+        "Costo hoy",
+        "Costo nuevo",
+        "Venta hoy",
+        "Venta nueva"
+      ]
+    }
+  ],
+  "campos": [
+    "Nombre",
+    "Cotización",
+    "Valor propio (pesos por dólar)",
+    "(buscar: Ej.: Dólar Coldplay)"
+  ],
+  "botones": [
+    "General",
+    "Por proveedor",
+    "+ Nuevo tipo de dólar",
+    "Crear",
+    "Cancelar",
+    "Eliminar",
+    "Descartar",
+    "Guardar cotizaciones",
+    "Cambiar",
+    "Dólares",
+    "Pesos",
+    "Aplicar"
+  ],
+  "tabs": [],
+  "dialogos": [
+    {
+      "titulo": "Moneda y dólar de ·",
+      "campos": [
+        "Valor propio (pesos por dólar)"
+      ]
+    }
+  ]
+}
