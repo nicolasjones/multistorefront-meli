@@ -27,11 +27,30 @@
 5. Si algo no se puede igualar con el template / el sistema de diseño: usar lo más cercano, sin inventar, y anotar la diferencia en la descripción del PR.
 6. Si el prototipo y los requisitos se contradicen: requisitos para el comportamiento, prototipo para lo visual, y dejar la contradicción anotada en el PR.
 
+## Módulo `meli` reutilizable (decisión de Nicolás, 2026-12-29)
+
+La integración con Mercado Libre tiene que funcionar en MSF y poder instalarse después en otros proyectos. Regla única: **MSF puede depender de `meli`; `meli` nunca de MSF.**
+
+| Pieza | Módulo `meli` (reutilizable) | Adaptador de MSF |
+|---|---|---|
+| Datos | `meli.cuentas`, identificada por un `tenant_id` opaco | `dominio.cuenta_canal_empresas` (cuenta–empresa) |
+| Lógica | Conectar, confirmar, listar, renovar, desconectar | Elegir empresas y exigir al menos una |
+| Permisos | Recibe la llamada ya autorizada | Matriz `mercado_libre`, funcionalidad por organización |
+| Actividad y avisos | Devuelve el resultado de cada operación | Registra `mercado_libre.*` y muestra avisos |
+| Pantallas | Ninguna | Todas |
+
+- **Código del módulo**: migraciones `…_meli_*.sql`, `supabase/functions/_shared/meli/` y `workers/renovar-autorizacion-ml/`. No nombra `dominio`, `private`, empresas ni organizaciones; un control de CI lo verifica.
+- **Configuración**: identificador y clave de la aplicación, URL de redirección y claves de Nango por variables de entorno o configuración de Nango, propias de cada proyecto.
+- **Reutilización**: otro proyecto instala el módulo en su propia base, con sus propias cuentas, y escribe su adaptador y sus pantallas. No se comparten datos.
+- **Fuera de alcance**: publicar el módulo como paquete o servicio aparte; se evalúa cuando exista un segundo proyecto.
+
+Los escenarios de usuario y las pantallas de las cinco historias no cambian.
+
 ## Dependencias y supuestos
 
 | Dependencia | Estado en esta rama | ¿Bloquea? |
 |---|---|---|
-| MSF-138 · Empresas (`dominio.empresas`, F-EMP-01) | Presente (`dominio.depositos_empresas` y otras ya la referencian) | No: se usa como FK de `cuenta_canal_empresas`. |
+| MSF-138 · Empresas (`dominio.empresas`, F-EMP-01) | Presente (`dominio.depositos_empresas` y otras ya la referencian) | No: solo el adaptador de MSF la usa (FK de `cuenta_canal_empresas`). |
 | MSF-125 · Usuarios y roles (`private.nivel_seccion`, sección `mercado_libre` en la matriz) | Presente (`20261013130002_roles_basicos_permisos.sql` siembra `mercado_libre`: solo Administrador con edición) | No. |
 | Plataforma F-AUD-01 · `public.registro_actividad` / `private.registrar_actividad(tipo, detalle, empresa_id)` | Presente (`20261016120000_registro_actividad.sql`) | No: el punto de «A revisar» sobre la épica faltante queda resuelto, ver D8. |
 | Conexiones OAuth de plataforma (Nango self-hosted, `integraciones_oauth`, `conexiones_oauth`, Edge Function `iniciar-sesion-oauth`, `providers/nango`) | Presente (template) | No: se reutiliza el mecanismo, no el esquema (ver D1). |
@@ -52,14 +71,14 @@ Estado actual verificado en migraciones y en el grafo (`graphify-out/graph.json`
 
 | Objeto | Esquema | Justificación | Cambio |
 |---|---|---|---|
-| `dominio.cuentas_canal` (canal `mercado_libre`, `nango_connection_id`, usuario y apodo de Mercado Libre, estado de autorización, vencimiento, última renovación) | `dominio` | Cuenta de venta de un canal: entidad de negocio del producto (la épica la llama `cuentas_canal`), no plataforma genérica. RLS por organización. | Tabla nueva (F-MLC-01). |
-| `dominio.cuenta_canal_empresas` (`cuenta_canal_id`, `empresa_id`, `organizacion_id`) | `dominio` | Relación cuenta–empresas, igual que `dominio.depositos_empresas`. RLS por organización; trigger de misma organización. | Tabla nueva (F-MLC-01); la edición posterior es de F-MLC-05. |
+| `meli.cuentas` (`tenant_id`, `nango_connection_id`, usuario y apodo de Mercado Libre, estado de autorización, vencimiento, última renovación) | `meli` | Módulo reutilizable: ni plataforma ni dominio de MSF. Requiere enmendar el Principio VII (T053). RLS activa y sin acceso directo desde la app. | Tabla nueva (F-MLC-01). |
+| `dominio.cuenta_canal_empresas` (`cuenta_id`, `empresa_id`, `organizacion_id`) | `dominio` | Relación propia de MSF, igual que `dominio.depositos_empresas`; referencia a `meli.cuentas`, nunca al revés. RLS por organización; trigger de misma organización. | Tabla nueva (F-MLC-01); la edición posterior es de F-MLC-05. |
 | `public.integraciones_oauth`, fila `mercado_libre` | `public` | Catálogo genérico de plataforma; el alta usa `registrar_integracion_oauth` (superadmin), sin migración de esquema. | Dato, no esquema (F-MLC-01). |
-| `dominio.bloqueos_renovacion` | `dominio` | **Condicional** (D2): solo si la verificación de Nango (F-MLC-04) muestra que no renueva solo y la regla de ejecución única del template no cubre la cuenta. | Migración aditiva solo si hace falta. |
-| RPC `iniciar_conexion_cuenta_canal`, `listar_cuentas_canal`, `desconectar_cuenta_canal`, `asignar_empresas_cuenta_canal`, `registrar_renovacion_cuenta_canal`, más `confirmar_conexion_cuenta_canal` (solo Edge Function) | `public` (API), lógica sobre `dominio` | Contratos en `contracts/ml-conexion-de-cuentas.md`. | Nuevas. |
+| `meli.bloqueos_renovacion` | `meli` | **Condicional** (D2): solo si la verificación de Nango (F-MLC-04) muestra que no renueva solo y la regla de ejecución única del template no cubre la cuenta. | Migración aditiva solo si hace falta. |
+| RPC `iniciar_conexion_cuenta_canal`, `listar_cuentas_canal`, `desconectar_cuenta_canal`, `asignar_empresas_cuenta_canal`, `registrar_renovacion_cuenta_canal`, más `confirmar_conexion_cuenta_canal` (solo Edge Function) | `public` (adaptador de MSF), sobre funciones del esquema `meli` | Contratos en `contracts/ml-conexion-de-cuentas.md`. | Nuevas. |
 | Edge Functions `iniciar-sesion-canal`, `confirmar-conexion-canal` | — | Sesión de conexión y confirmación server-side (el navegador nunca ve secretos ni decide la identidad de la cuenta). | Nuevas (F-MLC-01). |
 
-`conexiones_oauth` **no se modifica** (D1). Reversión (documentada también en cada migración): `drop function` de las RPC nuevas; en migración posterior `drop table dominio.cuenta_canal_empresas` y `drop table dominio.cuentas_canal` (exportar antes los datos); retirar la fila `mercado_libre` con `actualizar_integracion_oauth(id, false)` (deshabilitar, no borrar). Nada se destruye en el mismo PR que lo crea.
+`conexiones_oauth` **no se modifica** (D1). Reversión (documentada también en cada migración): `drop function` de las RPC nuevas; en migración posterior `drop table dominio.cuenta_canal_empresas` y `drop table meli.cuentas` (exportar antes los datos); retirar la fila `mercado_libre` con `actualizar_integracion_oauth(id, false)` (deshabilitar, no borrar). Nada se destruye en el mismo PR que lo crea.
 
 ## Navegación y patrones del panel (Principio VI)
 
@@ -285,8 +304,8 @@ sequenceDiagram
 - **FR-003**: «Continuar en Mercado Libre» DEBE crear la cuenta en estado `pendiente` con sus empresas, pedir al servidor una sesión de conexión de corta duración (Edge Function `iniciar-sesion-canal`; la clave de Nango nunca llega al navegador) y abrir la ventana de autorización de Mercado Libre. Mientras espera DEBE mostrar «Esperando la autorización en Mercado Libre… Iniciá sesión con la cuenta que querés conectar en la ventana que se abrió.» con «Cancelar». Un doble clic no abre dos sesiones.
 - **FR-004**: Al completarse la autorización, el servidor (Edge Function `confirmar-conexion-canal`) DEBE leer la conexión en Nango y la identidad de la cuenta en Mercado Libre (id de usuario y apodo; el navegador no los informa), guardar el `nango_connection_id`, el vencimiento y pasar la cuenta a `autorizada`, y la pantalla DEBE mostrar el aviso «Cuenta conectada».
 - **FR-005**: Si el usuario cancela, cierra la ventana o Mercado Libre/Nango rechazan o fallan, NO DEBE quedar una cuenta usable: la cuenta `pendiente` se descarta, se muestra un mensaje claro y se puede reintentar. Las cuentas `pendiente` abandonadas se limpian.
-- **FR-006**: Conectar una cuenta de Mercado Libre ya conectada en la organización (mismo id de usuario) DEBE reutilizar su fila (idempotencia, Principio III): `unique (organizacion_id, canal, usuario_externo_id)`; no se duplica ni se pisan las empresas ya asignadas salvo que se elijan otras en el diálogo (D9).
-- **FR-007**: `dominio.cuentas_canal` y `dominio.cuenta_canal_empresas` DEBEN tener RLS por organización: lectura con nivel `lectura`/`edicion` en `mercado_libre`, sin escritura directa para `authenticated` (solo RPC `security definer`); trigger que exige empresa y cuenta de la misma organización. Todas las RPC DEBEN llevar `revoke ... from public, anon` y `grant ... to authenticated` explícito, y exigir `edicion` en `mercado_libre` para escribir (`42501` si no).
+- **FR-006**: Conectar una cuenta de Mercado Libre ya conectada en la organización (mismo id de usuario) DEBE reutilizar su fila (idempotencia, Principio III): `unique (tenant_id, usuario_externo_id)` (en MSF, `tenant_id` es la organización); no se duplica ni se pisan las empresas ya asignadas salvo que se elijan otras en el diálogo (D9).
+- **FR-007**: `meli.cuentas` y `dominio.cuenta_canal_empresas` DEBEN tener RLS. `meli.cuentas` no se expone a la app: `anon` y `authenticated` no tienen acceso al esquema, y solo la alcanzan las RPC del adaptador y el rol de servicio. `dominio.cuenta_canal_empresas`: lectura por organización con nivel `lectura`/`edicion` en `mercado_libre`, sin escritura directa; trigger que exige empresa y cuenta de la misma organización. Todas las RPC de `public` DEBEN llevar `revoke ... from public, anon` y `grant ... to authenticated` explícito, y exigir `edicion` en `mercado_libre` para escribir (`42501` si no).
 - **FR-008**: Conectar una cuenta DEBE registrar la actividad `mercado_libre.cuenta_conectada` (actor, apodo, empresas) mediante `private.registrar_actividad`.
 - **FR-009**: El ítem «Mercado Libre» DEBE aparecer en Canales, después de Empresas, solo para el Administrador, con ruta `/mercado-libre` y la funcionalidad `mercado_libre` encendible por organización (`private.tiene_feature`).
 - **FR-010**: La integración `mercado_libre` DEBE quedar registrada en `integraciones_oauth` (vía `registrar_integracion_oauth`, superadmin) con el proveedor correspondiente en Nango; el identificador y la clave de la aplicación se configuran en Nango y nunca se guardan en Git, base de datos de negocio ni navegador (`.env.example` solo con nombres de variables).
@@ -313,7 +332,7 @@ sequenceDiagram
 ### Functional Requirements — F-MLC-04 · Renovación automática (US4)
 
 - **FR-301**: Un flow programado de Kestra DEBE disparar un worker que renueve la autorización de cada cuenta `autorizada` cuyo vencimiento esté dentro de la ventana de renovación, pidiendo el token vigente a Nango (que renueva con Mercado Libre) y registrando el nuevo vencimiento (`registrar_renovacion_cuenta_canal`). Es idempotente: reintentarlo no duplica efectos.
-- **FR-302**: Nunca DEBEN renovar a la vez dos procesos la misma cuenta: se reutiliza la regla de una sola ejecución en curso por conexión del template; si esa regla no cubre `cuentas_canal`, se agrega `dominio.bloqueos_renovacion` (D2). Un test de concurrencia lo demuestra.
+- **FR-302**: Nunca DEBEN renovar a la vez dos procesos la misma cuenta: se reutiliza la regla de una sola ejecución en curso por conexión del template; si esa regla no cubre `meli.cuentas`, se agrega `meli.bloqueos_renovacion` (D2). Un test de concurrencia lo demuestra.
 - **FR-303**: Si la renovación es rechazada, tras los reintentos configurados la cuenta DEBE pasar a `requiere_reautorizacion` y registrarse `mercado_libre.autorizacion_fallida` con un motivo sanitizado.
 - **FR-304**: Una renovación exitosa DEBE registrar `mercado_libre.autorizacion_renovada`; el listado DEBE reflejar el estado y el «Vence en N días» (FR-103) como aviso al administrador. Las alertas en Inicio y los avisos por correo quedan fuera de alcance (D7).
 - **FR-305**: Ningún token, secreto ni respuesta cruda de Nango/Mercado Libre DEBE quedar en logs, actividad, evidencia ni base de datos; la clave de Nango vive solo en el worker (`NANGO_SECRET_KEY_<entorno>`).
@@ -321,7 +340,9 @@ sequenceDiagram
 
 ### Functional Requirements — F-MLC-05 · Una o varias empresas (US5)
 
-- **FR-401**: El modelo DEBE permitir que una cuenta atienda a una, varias o todas las empresas y que una empresa use más de una cuenta (relación N:M en `dominio.cuenta_canal_empresas`).
+- **FR-401**: El modelo DEBE permitir que una cuenta atienda a una, varias o todas las empresas y que una empresa use más de una cuenta (relación N:M en `dominio.cuenta_canal_empresas`, propia del adaptador de MSF).
+- **FR-501**: El módulo `meli` NO DEBE depender de tablas, funciones, permisos ni conceptos de MSF. Un control de CI DEBE fallar si lo hace (T054).
+- **FR-502**: El módulo `meli` DEBE identificar al dueño de cada cuenta solo con `tenant_id` y devolver el resultado de cada operación para que el adaptador registre la actividad.
 - **FR-402**: La pestaña «Mercado Libre» de la ficha de empresa DEBE mostrar la tarjeta «Cuentas que usa <empresa>» con, por cuenta, apodo, texto secundario, chip de autorización e interruptor de asignación; el texto «Una cuenta puede servir a las dos empresas. En ese caso, cada publicación se asigna a una sola empresa al vincularla.» y el enlace «Administrar cuentas →» a `/mercado-libre`.
 - **FR-403**: Cambiar el interruptor DEBE invocar `asignar_empresas_cuenta_canal` y aplicarse al instante (D5), con aviso de éxito o error; DEBE rechazar dejar una cuenta conectada sin ninguna empresa y empresas de otra organización, y registrar `mercado_libre.empresas_asignadas`.
 - **FR-404**: La pestaña toma la empresa de la ficha (no de otro estado): al cambiar de empresa recarga sus cuentas y descarta interruptores de la anterior (Principio VIII).
@@ -331,7 +352,7 @@ sequenceDiagram
 
 | ID | Punto de «A revisar» | Default adoptado | Impacto si Nicolás lo cambia |
 |---|---|---|---|
-| D1 | ¿`cuentas_canal` referencia `conexiones_oauth` o guarda su `nango_connection_id`? | **Guarda el suyo.** `conexiones_oauth` tiene `unique (organizacion_id, integracion_id)`: no admite varias cuentas de Mercado Libre por organización. No se toca el esquema del template. | Referenciarla exigiría quitar esa unicidad (cambio al contrato del template). |
+| D1 | ¿La cuenta referencia `conexiones_oauth` o guarda su `nango_connection_id`? | **Guarda el suyo**, en `meli.cuentas`. `conexiones_oauth` tiene `unique (organizacion_id, integracion_id)`: no admite varias cuentas por organización, y además ataría el módulo al template. No se toca ese esquema. | Referenciarla ata el módulo a la plataforma de MSF. |
 | D2 | ¿Nango renueva solo? ¿Hace falta `bloqueos_renovacion`? | **No se crea** salvo que FR-306 muestre que Nango no renueva solo y la regla de ejecución única del template no cubre la cuenta; entonces, migración aditiva. | Si hace falta, suma una tabla `dominio` y su pgTAP (misma historia). |
 | D3 | Umbral de «Vence en N días» | **7 días** (el prototipo muestra 5 como ejemplo). | Solo una constante. |
 | D4 | Qué pasa con una cuenta desconectada | **Sigue en el listado** como «Desconectada» (el prototipo dice «los vínculos se conservan para cuando vuelvas a conectarla»); se reconecta con «Reautorizar». | Ocultarla cambia FR-103/FR-205. |
@@ -340,6 +361,7 @@ sequenceDiagram
 | D7 | Formato de alertas en Inicio y avisos por correo | **Fuera de alcance**: F-MLC-04 avisa en el listado y en la actividad. Se enlaza con MSF-156/MSF-189 cuando confirmen el formato. | Sumaría una integración con esas épicas. |
 | D8 | `registro_actividad` (épica faltante) y sección `mercado_libre` | **Ya existen** en el repo (`20261016120000`, `20261013130002`); se usan. El Operador no ve Mercado Libre (matriz actual: solo Administrador). | Dar acceso al Operador es un cambio de la matriz, no de esta épica. |
 | D9 | Identidad de la cuenta | Una cuenta de Mercado Libre = un id de usuario; conectar la misma dos veces reutiliza la fila. | — |
+| D10 | ¿La integración queda atada a MSF? | **No**: módulo `meli` en esquema propio de la misma base, más adaptador de MSF (decisión de Nicolás, 2026-12-29). | Un servicio aparte solo se justifica si varios proyectos comparten las mismas cuentas. |
 
 Preguntas abiertas con el cliente (no bloquean): cuántas cuentas existen hoy y a qué empresas sirve cada una.
 
@@ -410,7 +432,7 @@ Inventarios deterministas (`pnpm prototipo:inventario`, `.inventory.json`) de `M
 
 | Jira | Historia | FR / SC | Tareas |
 |------|----------|---------|--------|
-| F-MLC-01 | US1 Conectar una cuenta | FR-001…010 | T001–T014 |
+| F-MLC-01 | US1 Conectar una cuenta | FR-001…010, FR-501, FR-502 | T001–T014, T053, T054 |
 | F-MLC-02 | US2 Listado y estado | FR-101…107, SC-001 | T015–T022 |
 | F-MLC-03 | US3 Reautorizar y desconectar | FR-201…206, SC-004 | T023–T030 |
 | F-MLC-04 | US4 Renovación automática | FR-301…306, SC-003 | T031–T040 |

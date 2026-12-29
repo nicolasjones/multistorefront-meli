@@ -10,7 +10,7 @@
 
 | Jira | Historia | FR / SC | Tasks |
 |------|----------|---------|-------|
-| F-MLC-01 | US1 Conectar una cuenta | FR-001…010 | T001–T014 |
+| F-MLC-01 | US1 Conectar una cuenta | FR-001…010, FR-501, FR-502 | T001–T014, T053, T054 |
 | F-MLC-02 | US2 Listado y estado | FR-101…107, SC-001 | T015–T022 |
 | F-MLC-03 | US3 Reautorizar y desconectar | FR-201…206, SC-004 | T023–T030 |
 | F-MLC-04 | US4 Renovación automática | FR-301…306, SC-003 | T031–T040 |
@@ -21,9 +21,11 @@
 
 **Goal**: el administrador conecta una cuenta de Mercado Libre por OAuth, eligiendo qué empresas la usan.
 
-- [ ] T001 [F-MLC-01][US1] Migración `…_cuentas_canal_tablas.sql` (esquema `dominio`): `dominio.cuentas_canal` (canal, `nango_connection_id`, `usuario_externo_id`, apodo, estado `pendiente|autorizada|requiere_reautorizacion|desconectada`, `vence_en`, `ultima_renovacion_en`, `unique (organizacion_id, canal, usuario_externo_id)`) y `dominio.cuenta_canal_empresas` (PK cuenta+empresa, trigger de misma organización como `validar_deposito_empresa`); RLS solo lectura por nivel `lectura`/`edicion` en `mercado_libre`; reversión documentada (FR-006, FR-007)
-- [ ] T002 [F-MLC-01][US1] Migración `…_cuentas_canal_conexion.sql`: `iniciar_conexion_cuenta_canal` y `confirmar_conexion_cuenta_canal` (idempotente por usuario de Mercado Libre, descarta la `pendiente`, `revoke ... from public, anon`, `grant ... to authenticated` salvo la de confirmación que es solo de servicio), limpieza de `pendiente` abandonadas y actividad `mercado_libre.cuenta_conectada` vía `private.registrar_actividad` (FR-005, FR-006, FR-008)
-- [ ] T003 [P] [F-MLC-01][US1] pgTAP `cuentas_canal_conexion.test.sql`: cuenta con 2 empresas; misma cuenta de ML dos veces → una fila; empresa de otra organización → `22023`; sin `edicion` → `42501`; otra organización no ve cuentas; `anon` sin ejecución; `rls_en_toda_tabla` con las tablas nuevas; escritura directa rechazada (FR-006, FR-007)
+- [ ] T053 [F-MLC-01][US1] Enmendar el Principio VII de la constitución y la regla de esquemas de `CLAUDE.md`: esquema `meli` para el módulo reutilizable, con RLS obligatoria; va antes de T001 (FR-501)
+- [ ] T054 [F-MLC-01][US1] Control de CI `scripts/verificar-frontera-meli.mjs` con su test: falla si las migraciones `…_meli_*.sql`, `supabase/functions/_shared/meli/` o `workers/renovar-autorizacion-ml/` nombran `dominio`, `private`, empresas u organizaciones (FR-501)
+- [ ] T001 [F-MLC-01][US1] Migraciones `…_meli_cuentas.sql` (módulo: esquema `meli`, `meli.cuentas` con `tenant_id`, `nango_connection_id`, `usuario_externo_id`, apodo, estado `pendiente|autorizada|requiere_reautorizacion|desconectada`, `vence_en`, `ultima_renovacion_en`, `unique (tenant_id, usuario_externo_id)`, RLS, sin acceso para `anon` ni `authenticated`) y `…_cuentas_canal_tablas.sql` (adaptador: `dominio.cuenta_canal_empresas`, PK cuenta+empresa, trigger de misma organización como `validar_deposito_empresa`, RLS de lectura por nivel en `mercado_libre`); reversión documentada (FR-006, FR-007, FR-502)
+- [ ] T002 [F-MLC-01][US1] Migración `…_cuentas_canal_conexion.sql`: funciones del módulo en `meli` (reciben `tenant_id`) y, en `public`, los adaptadores `iniciar_conexion_cuenta_canal` y `confirmar_conexion_cuenta_canal` (idempotente por usuario de Mercado Libre, descarta la `pendiente`, `revoke ... from public, anon`, `grant ... to authenticated` salvo la de confirmación que es solo de servicio), limpieza de `pendiente` abandonadas y actividad `mercado_libre.cuenta_conectada` vía `private.registrar_actividad` (FR-005, FR-006, FR-008)
+- [ ] T003 [P] [F-MLC-01][US1] pgTAP `cuentas_canal_conexion.test.sql`: cuenta con 2 empresas; misma cuenta de ML dos veces → una fila; empresa de otra organización → `22023`; sin `edicion` → `42501`; otra organización no ve cuentas; `anon` sin ejecución; `rls_en_toda_tabla` extendida al esquema `meli`; acceso directo a `meli` rechazado (FR-006, FR-007)
 - [ ] T004 [F-MLC-01][US1] Edge Function `supabase/functions/iniciar-sesion-canal/` (patrón de `iniciar-sesion-oauth`): autentica como el usuario, verifica que la cuenta es de su organización y devuelve el token de sesión de corta duración generado con la clave de Nango del servidor (FR-003)
 - [ ] T005 [F-MLC-01][US1] Edge Function `supabase/functions/confirmar-conexion-canal/`: tras `nango.auth`, lee la conexión en Nango y el usuario/apodo de Mercado Libre, calcula el vencimiento y llama a `confirmar_conexion_cuenta_canal`; errores sanitizados, sin tokens en respuestas ni logs (FR-004, FR-005)
 - [ ] T006 [F-MLC-01][US1] Alta de la integración `mercado_libre` (`registrar_integracion_oauth`, superadmin) y configuración del proveedor en Nango documentadas; variables nuevas solo como nombres en `.env.example`, sin secretos (FR-010)
@@ -42,7 +44,7 @@
 
 **Goal**: ver todas las cuentas con su estado de autorización.
 
-- [ ] T015 [F-MLC-02][US2] Migración `…_cuentas_canal_listar.sql`: `listar_cuentas_canal()` (cuentas no `pendiente` de la organización con empresas y estado, sin secretos, `revoke ... from public, anon`, `grant ... to authenticated`) (FR-107)
+- [ ] T015 [F-MLC-02][US2] Migración `…_cuentas_canal_listar.sql`: listado del módulo por `tenant_id` y adaptador `listar_cuentas_canal()` que suma las empresas (cuentas no `pendiente` de la organización con empresas y estado, sin secretos, `revoke ... from public, anon`, `grant ... to authenticated`) (FR-107)
 - [ ] T016 [P] [F-MLC-02][US2] pgTAP `cuentas_canal_listar.test.sql`: devuelve solo las de la organización, excluye `pendiente`, nivel `lectura` puede listar, `anon` sin ejecución, sin columnas de credencial (FR-106, FR-107)
 - [ ] T017 [F-MLC-02][US2] Listado en `pages/mercado-libre/`: título, subtítulo, tarjeta «Cuentas de Mercado Libre» con su ayuda y botón «Conectar cuenta» que abre el diálogo existente (FR-101)
 - [ ] T018 [F-MLC-02][US2] Tabla con columnas Cuenta (apodo + «Usuario N»), Empresa, Autorización, Publicaciones, Sincronización, Último envío y columna de acciones sin título, con `ContenidoAdaptable` (FR-102)
@@ -57,7 +59,7 @@
 
 **Goal**: renovar la autorización a mano y desconectar con confirmación, sin perder lo vinculado.
 
-- [ ] T023 [F-MLC-03][US3] Migración `…_cuentas_canal_desconectar.sql`: `desconectar_cuenta_canal` (pasa a `desconectada`, conserva fila y empresas, `edicion`, actividad `mercado_libre.cuenta_desconectada`, `revoke ... from public, anon`) y actividad `mercado_libre.cuenta_reautorizada` en la reconexión (FR-204, FR-205)
+- [ ] T023 [F-MLC-03][US3] Migración `…_cuentas_canal_desconectar.sql`: desconexión en `meli` y adaptador `desconectar_cuenta_canal` (pasa a `desconectada`, conserva fila y empresas, `edicion`, actividad `mercado_libre.cuenta_desconectada`, `revoke ... from public, anon`) y actividad `mercado_libre.cuenta_reautorizada` en la reconexión (FR-204, FR-205)
 - [ ] T024 [F-MLC-03][US3] Edge Function `desconectar-cuenta-canal`: revoca la conexión en Nango y llama a la RPC; si Nango falla, la cuenta no cambia de estado y se informa con reintento (FR-204, FR-206)
 - [ ] T025 [F-MLC-03][US3] Regla de misma cuenta en `confirmar-conexion-canal`: si el usuario de Mercado Libre devuelto difiere del de la cuenta existente, rechaza y la deja como estaba (FR-202)
 - [ ] T026 [P] [F-MLC-03][US3] pgTAP `cuentas_canal_desconectar.test.sql`: desconectar conserva fila y empresas, estado `desconectada`, reconectar reutiliza la fila, sin `edicion` → `42501`, `anon` sin ejecución, otra organización no puede desconectar, consumidores solo ven `autorizada` como activa (SC-004, FR-204, FR-205, FR-206)
@@ -73,7 +75,7 @@
 **Goal**: el sistema renueva solo las credenciales, de a una cuenta por vez, y avisa si no puede.
 
 - [ ] T031 [F-MLC-04][US4] Verificación documentada de Nango en `docs/mercado-libre-nango.md`: ¿existe el proveedor de Mercado Libre o se define uno personalizado?, ¿renueva solo el token al pedirlo?, ¿qué vencimiento expone? Con esto se cierra D2 (¿hace falta `bloqueos_renovacion`?) y se elige qué vencimiento muestra el listado (FR-306)
-- [ ] T032 [F-MLC-04][US4] Migración `…_cuentas_canal_renovacion.sql`: `registrar_renovacion_cuenta_canal` (solo rol de orquestación/worker; `renovada` actualiza vencimiento, `rechazada` cuenta intentos y tras el máximo deja `requiere_reautorizacion`; actividad `mercado_libre.autorizacion_renovada` / `autorizacion_fallida` con motivo sanitizado); si T031 lo exige, también `dominio.bloqueos_renovacion` aditiva con su reversión, si no, queda la nota de que no hace falta (FR-302, FR-303, FR-304)
+- [ ] T032 [F-MLC-04][US4] Migración `…_cuentas_canal_renovacion.sql`: cuentas por vencer y registro del resultado en `meli`, y adaptadores para el worker, entre ellos `registrar_renovacion_cuenta_canal` (solo rol de orquestación/worker; `renovada` actualiza vencimiento, `rechazada` cuenta intentos y tras el máximo deja `requiere_reautorizacion`; actividad `mercado_libre.autorizacion_renovada` / `autorizacion_fallida` con motivo sanitizado); si T031 lo exige, también `meli.bloqueos_renovacion` aditiva con su reversión, si no, queda la nota de que no hace falta (FR-302, FR-303, FR-304)
 - [ ] T033 [P] [F-MLC-04][US4] pgTAP `cuentas_canal_renovacion.test.sql`: `renovada` actualiza `vence_en`; N `rechazada` → `requiere_reautorizacion`; usuarios `authenticated` y `anon` no pueden ejecutarla; el motivo no admite ni guarda tokens; actividad registrada (FR-303, FR-304, FR-305)
 - [ ] T034 [F-MLC-04][US4] Worker `workers/renovar-autorizacion-ml/` (según `workers/CONTRATO.md`): selecciona cuentas `autorizada` dentro de la ventana de renovación, toma cada cuenta con la regla de una sola ejecución en curso, pide el token vigente a Nango, registra el resultado, libera; idempotente y con reintentos acotados (FR-301, FR-302)
 - [ ] T035 [F-MLC-04][US4] Sanitización: ningún token, secreto ni respuesta cruda en logs, evidencia, actividad ni DB; la clave `NANGO_SECRET_KEY_<entorno>` solo en el worker y nombres en `.env.example` (FR-305)
@@ -103,7 +105,7 @@
 ## Phase 6: Cierre (docs, seguridad y roadmap)
 
 - [ ] T049 [CIERRE] Guía `docs/mercado-libre-conexion-de-cuentas.md` (flujo, estados, permisos, variables de Nango, reversión) y actualizar `docs/adoptar-conexiones-oauth.md` §5 (mapeo del producto); `pnpm docs:check` verde (SC-006)
-- [ ] T050 [CIERRE] Revisión de seguridad: `rls_en_toda_tabla` y `aislamiento_organizaciones` verdes con las tablas `dominio` nuevas, ninguna RPC nueva ejecutable por `anon`, revisión de autorización de las RPC y Edge Functions, ningún secreto en Git (SC-002, SC-006)
+- [ ] T050 [CIERRE] Revisión de seguridad: `rls_en_toda_tabla` y `aislamiento_organizaciones` verdes con las tablas nuevas de `dominio` y `meli`, ninguna RPC nueva ejecutable por `anon`, revisión de autorización de las RPC y Edge Functions, ningún secreto en Git (SC-002, SC-006)
 - [ ] T051 [CIERRE] Validaciones finales: `pnpm lint`, `pnpm build`, `pnpm infra:config`, `pnpm test`, `pnpm prototipo:check` y `pnpm matriz:check` (SC-006)
 - [ ] T052 [CIERRE] Roadmap: fila de esta spec en `docs/roadmap-template.md` (estado, link a la spec) como paso manual del cierre (SC-006)
 

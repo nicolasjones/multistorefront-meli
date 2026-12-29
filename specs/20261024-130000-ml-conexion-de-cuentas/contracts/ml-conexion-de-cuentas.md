@@ -2,6 +2,22 @@
 
 Todas las RPC viven en `public`, llevan `revoke execute ... from public, anon` y `grant execute ... to authenticated` explícito en su migración, y exigen `private.nivel_seccion('mercado_libre')` (`lectura` o `edicion` para listar, `edicion` para escribir; `42501` si no). Ninguna devuelve tokens ni secretos. Todo lo nuevo; no hay cambios de firma de algo existente (sin `BREAKING`).
 
+## Frontera del módulo `meli`
+
+Las RPC de este documento son el **adaptador de MSF**: verifican permisos, resuelven `tenant_id` (la organización), manejan empresas y registran actividad. Sus firmas no cambian. Debajo, el esquema `meli` expone funciones sin acceso para `anon` ni `authenticated`, que solo reciben `tenant_id` y datos de Mercado Libre:
+
+```ts
+meli.crear_cuenta_pendiente(p_tenant uuid)                                   returns uuid
+meli.confirmar_conexion(p_tenant, p_cuenta, p_nango_connection_id,
+                        p_usuario_externo, p_apodo, p_vence_en)              returns { cuenta_id, resultado }
+meli.listar_cuentas(p_tenant uuid)                                           returns setof cuenta
+meli.desconectar(p_tenant uuid, p_cuenta uuid)                               returns void
+meli.cuentas_por_renovar(p_ventana interval)                                 returns setof cuenta
+meli.registrar_renovacion(p_cuenta, p_resultado, p_vence_en, p_motivo)       returns { tenant_id, estado }
+```
+
+El worker solo necesita que el proyecto exponga dos RPC: una que liste las cuentas por vencer y `registrar_renovacion_cuenta_canal`.
+
 ## F-MLC-01 · Conectar una cuenta
 
 ```ts

@@ -5,7 +5,7 @@
 
 ## Resumen
 
-Cinco historias sobre un modelo nuevo de cuentas de canal (`dominio.cuentas_canal` + `dominio.cuenta_canal_empresas`) que reutiliza el mecanismo OAuth/Nango del template pero **no** su esquema (D1: `conexiones_oauth` admite una sola conexión por organización e integración).
+Cinco historias sobre un módulo reutilizable `meli` (`meli.cuentas`) y un adaptador de MSF (`dominio.cuenta_canal_empresas`, RPC de `public`, pantallas). MSF depende de `meli`, nunca al revés (spec, «Módulo `meli` reutilizable»). El modelo que reutiliza el mecanismo OAuth/Nango del template pero **no** su esquema (D1: `conexiones_oauth` admite una sola conexión por organización e integración).
 
 - **F-MLC-01**: tablas, RPC, Edge Functions de sesión y confirmación, registro de la integración, pantalla «sin cuentas», diálogo de conexión, ítem de navegación y funcionalidad.
 - **F-MLC-02**: `listar_cuentas_canal` y listado con estados y tarjeta «Alcance de la integración».
@@ -28,15 +28,16 @@ Cinco historias sobre un modelo nuevo de cuentas de canal (`dominio.cuentas_cana
 | III. Idempotencia y auditoría | `unique (organizacion_id, canal, usuario_externo_id)`; renovación idempotente y exclusiva por cuenta; actividad `mercado_libre.*` con actor y motivo sanitizado. |
 | IV. Despliegues independientes | Flow de Kestra y worker con configuración propia; sin Compose raíz. |
 | VI. Panel | Ítem en Canales tras Empresas (icono Link, solo Administrador), rutas `/mercado-libre` y `/empresas/:id/mercado-libre`, estados compartidos, 320/768/1440 px. |
-| VII. Esquemas | `dominio.cuentas_canal`, `dominio.cuenta_canal_empresas` (y condicional `dominio.bloqueos_renovacion`) → `dominio`; fila de catálogo en `public.integraciones_oauth`. Re-verificar en tareas, implementación y PR; pgTAP recorre `public` + `dominio`. |
+| VII. Esquemas | `meli.cuentas` (y condicional `meli.bloqueos_renovacion`) → `meli`, esquema nuevo que **requiere enmendar el principio antes de migrar** (T053); `dominio.cuenta_canal_empresas` → `dominio`; fila de catálogo en `public.integraciones_oauth`. pgTAP de RLS recorre `public` + `dominio` + `meli`. |
 | VIII. Empresa activa | Listado: no aplica (cuentas de la organización); ficha: empresa de la ficha, con test de cambio de empresa. Declarado en la matriz. |
 
 ## Diseño por historia
 
 ### F-MLC-01
-1. Migración `…_cuentas_canal_tablas.sql`: tablas, estados (`pendiente`, `autorizada`, `requiere_reautorizacion`, `desconectada`), unique por usuario de Mercado Libre, RLS solo lectura, trigger de misma organización, reversión documentada.
+0. Enmienda del Principio VII (T053) y control de CI de la frontera (T054).
+1. Migraciones `…_meli_cuentas.sql` (módulo) y `…_cuentas_canal_tablas.sql` (adaptador): tablas, estados (`pendiente`, `autorizada`, `requiere_reautorizacion`, `desconectada`), unique por `tenant_id` y usuario de Mercado Libre, RLS, trigger de misma organización, reversión documentada.
 2. Migración `…_cuentas_canal_conexion.sql`: `iniciar_conexion_cuenta_canal`, `confirmar_conexion_cuenta_canal`, limpieza de `pendiente` abandonadas, actividad.
-3. Edge Functions `iniciar-sesion-canal` y `confirmar-conexion-canal` (patrón de `iniciar-sesion-oauth`).
+3. Edge Functions `iniciar-sesion-canal` y `confirmar-conexion-canal` (patrón de `iniciar-sesion-oauth`); la lógica de Nango y Mercado Libre vive en `supabase/functions/_shared/meli/`.
 4. Alta de la integración `mercado_libre` en `integraciones_oauth` y funcionalidad `mercado_libre` (`docs/registrar-funcionalidad-desde-migracion.md`).
 5. UI: `pages/mercado-libre/index.tsx` (pantalla sin cuentas + espera), diálogo de conexión con `SelectorEmpresas`, ruta en `App.tsx`, ítem en `destinosPanel.ts`.
 
