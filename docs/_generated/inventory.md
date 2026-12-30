@@ -5,8 +5,8 @@
 - Rutas del panel: **280**
 - Tablas en migraciones: **221**
 - Variables de entorno: **114**
-- Specs: **160**
-- Páginas de documentación: **358**
+- Specs: **163**
+- Páginas de documentación: **359**
 
 ## Rutas del panel
 
@@ -794,3 +794,6 @@
 - `20271117-100000-lote-34-interfaz-textos-y-roles` — Feature Specification: Lote 34 · interfaz, textos, roles y estados de pantalla
 - `20271118-100000-lote-38-parciales` — Lote 38: ítems parciales con decisión tomada (SQL + interfaz)
 - `20271118-110000-lote-39-facturar-presupuesto` — Feature Specification: Facturar presupuesto y retención de consultas
+- `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
+- `MSF-1106-stock-y-listado-de-productos` — Spec · MSF-1106 · Stock y listado de productos
+- `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)

@@ -1260,7 +1260,19 @@
     {
       "slug": "20271118-110000-lote-39-facturar-presupuesto",
       "titulo": "Feature Specification: Facturar presupuesto y retención de consultas"
+    },
+    {
+      "slug": "MSF-1070-cotizacion-por-proveedor",
+      "titulo": "Feature Specification: Precios y dólar · Cotización por proveedor"
+    },
+    {
+      "slug": "MSF-1106-stock-y-listado-de-productos",
+      "titulo": "Spec · MSF-1106 · Stock y listado de productos"
+    },
+    {
+      "slug": "MSF-208-ventas-backlog",
+      "titulo": "Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)"
     }
   ],
-  "paginas": 358
+  "paginas": 359
 }
