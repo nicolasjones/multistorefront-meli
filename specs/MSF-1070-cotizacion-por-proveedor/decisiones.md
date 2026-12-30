@@ -19,3 +19,16 @@ Cada decisión dice qué se eligió, por qué y qué se descartó. Las marcadas 
 | D13 | **Permisos**: ver «Por proveedor» y el historial exige `cotizacion_dolar`≥lectura; crear tipos, cargar valores y asignar proveedores exige `cotizacion_dolar`=edicion. La vista previa muestra columnas de costo solo con `rentabilidad`≥lectura (hoy solo Administrador). El listado de proveedores de esta pantalla devuelve nombre, moneda, dólar y cantidad de productos: **no** CUIT ni contacto. | Mínimo privilegio; los costos son sensibles. | Reusar el permiso `proveedores`. |
 | D14 | **Mercado Libre**: sin cambios propios. Las publicaciones toman el precio de venta ya calculado; la columna «Mercado Libre» del historial muestra «—» hasta que exista la integración. | La guía difiere la integración; el motor de precio es el mismo. | Enviar valores a ML en esta épica. |
 | D15 | **Empresa activa**: tipos y asignaciones son de la organización; el valor del General mostrado en la vista es el de la empresa activa (o «Varía por empresa» en «Todas» con alcance por empresa). Al cambiar de empresa se recargan todas las consultas y se cierran los diálogos con aviso. | Principio VIII de la constitución. | — |
+
+## Ajustes tras la revisión de seguridad de las decisiones
+
+| # | Ajuste |
+|---|---|
+| D11 | `private.cotizacion_producto` es `security definer`, `search_path = ''`: **deduce la organización de la fila del producto**, no confía en el `org` recibido; con sesión exige que sea la de la sesión; sin sesión (tienda) solo la llaman funciones ya `definer`. Devuelve solo un número. `revoke … from public, anon`; sin acceso directo a las tablas nuevas para `anon`. pgTAP de aislamiento entre organizaciones. |
+| D7 | Se agrega `check (tipo_dolar_id is null or proveedor_id is null)`. Se **audita cada lector** de `dominio.cotizaciones` (historial, aviso de Inicio, umbral, variación, `cotizacion_vigente`, analítica) y todos filtran `tipo_dolar_id is null and proveedor_id is null` para el General; un test prueba que cargar un tipo o un valor propio no cambia `cotizacion_para`. Los triggers de inmutabilidad cubren las columnas nuevas. El nombre del proveedor **no** se copia al historial (se une por `proveedor_id` al leer). |
+| D8 | La confirmación por variación mayor a 15 % **se exige en el servidor** (`p_confirmar`), no solo en la interfaz; `cargada_por` lo fija la base. Se acepta, declarado, que un tipo no tiene la ventana de «pendiente 24 h» del General: la vista previa y la alerta son la protección. |
+| D10 | La `cotizacion` de la línea la calcula la RPC de confirmación en el servidor; el cliente nunca la envía (se verifica que ningún insert/RPC de líneas la acepte). |
+| D13 | Listado «Por proveedor»: RPC `security invoker` con la RLS del llamador; cuenta productos bajo esa RLS; se acepta, explícito, que `cotizacion_dolar` permite ver nombre de proveedor y cantidad. |
+| D6/D9 | FK compuestas `(tipo_dolar_id, organizacion_id)` y `(proveedor_id, organizacion_id)` con `on delete restrict`; `proveedor_id` único. |
+| D4 | Cambiar la moneda del proveedor registra evento de Actividad (declarado en el seed de `registro_inalterable.test.sql`); la importación de su lista toma la moneda inicial en el servidor. |
+| D12 | El test de catálogo de D11 es la **primera tarea de la fase 2** y gate; su lista de excepciones es corta y justificada. |
