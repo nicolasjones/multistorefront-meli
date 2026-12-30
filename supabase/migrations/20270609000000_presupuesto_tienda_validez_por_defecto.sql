@@ -13,7 +13,7 @@ alter table dominio.empresas
   add constraint empresas_dias_validez_presupuesto_tienda_rango
     check (dias_validez_presupuesto_tienda is null or dias_validez_presupuesto_tienda between 1 and 365);
 
-grant select, update (dias_validez_presupuesto_tienda) on dominio.empresas to authenticated;
+grant select (dias_validez_presupuesto_tienda), update (dias_validez_presupuesto_tienda) on dominio.empresas to authenticated;
 
 comment on column dominio.empresas.dias_validez_presupuesto_tienda is
   'MSF-943: días de validez por defecto de los presupuestos creados desde la tienda (1 a 365). Nulo = sin validez.';
