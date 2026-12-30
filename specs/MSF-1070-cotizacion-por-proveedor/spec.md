@@ -22,7 +22,7 @@ Al terminar, el administrador crea los tipos de dólar que necesite, carga sus v
 |---|---|---|---|---|
 | `dominio.tipos_dolar` (**nueva**) | `dominio` | F-PRE-16 | Dato de negocio del producto (política de precios). | RLS por organización; `select` con `cotizacion_dolar`≥`lectura`; escritura solo por RPC; `anon` sin privilegios; `grant … to service_role` |
 | `dominio.proveedor_moneda_dolar` (**nueva**) | `dominio` | F-PRE-16 | Moneda de costo y dólar de cada proveedor. | Ídem; FK compuesta a `proveedores` y `tipos_dolar` |
-| `dominio.cotizaciones` (**alterada**: `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `productos_alcanzados`) | `dominio` | F-PRE-17 | Mismo historial inmutable. | RLS y trigger append-only vigentes |
+| `dominio.cotizaciones` (**alterada**: `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `productos_alcanzados`) | `dominio` | F-PRE-16 (columnas) y F-PRE-17 (cargas) | Mismo historial inmutable. | RLS y trigger append-only vigentes |
 | RPC `public.*` y `private.cotizacion_producto`, `a_pesos_producto` | `public` / `private` | todas | Superficie de ejecución y cálculo; no guardan datos. | `revoke … from public, anon`; `grant execute … to authenticated` solo las RPC |
 
 Migraciones **aditivas**, cada una con su reversión en el encabezado (ver `plan.md`). Las ventas ya hechas no se tocan.
@@ -123,13 +123,13 @@ El administrador crea tipos de dólar y fija, por proveedor, su moneda de costo 
 **Acceptance Scenarios**:
 1. **Given** la pantalla de cotización, **When** elige «Por proveedor», **Then** ve «Tipos de dólar» (siempre «General» primero, sin edición de su valor aquí), «+ Nuevo tipo de dólar» y la tabla de proveedores con `Proveedor`, `Moneda de costo`, `Usa`, `Cotización`, `Productos`; «General» vuelve a la pantalla actual sin cambios.
 2. **Given** «+ Nuevo tipo de dólar», **When** completa `Nombre` y `Cotización` válidos y pulsa «Crear», **Then** el tipo aparece con «0 proveedor(es) lo usan»; «Cancelar» cierra sin crear.
-3. **Given** un nombre repetido, vacío, «General» o «Propio», o un valor no positivo, **When** pulsa «Crear», **Then** ve el mensaje claro y no se crea nada (R4).
+3. **Given** un nombre repetido, vacío, «General» o «Propio», o un valor fuera del rango 1 a 1.000.000, **When** pulsa «Crear», **Then** ve el mensaje claro y no se crea nada (R4).
 4. **Given** un tipo con proveedores, **When** pulsa «Desactivar» o «Eliminar», **Then** ve «No se puede desactivar/eliminar «X»: N proveedor(es) lo usan…» y no cambia nada (D9).
 5. **Given** un tipo sin proveedores, **When** pulsa «Desactivar», **Then** queda «Desactivado» con «Reactivar»; **When** pulsa «Eliminar» sin historial, **Then** desaparece; con historial, ve «tiene historial: se puede desactivar, no eliminar».
 6. **Given** un proveedor, **When** pulsa «Cambiar», **Then** se abre «Moneda y dólar de <proveedor>» con `Moneda de costo` (Dólares/Pesos), los dólares activos con su valor, «Propio» y `Valor propio (pesos por dólar)`.
 7. **Given** moneda «Pesos», **When** mira el diálogo, **Then** lee «En pesos no se usa ningún dólar…» y no elige dólar (columna `Usa` «No aplica», `Cotización` «—»).
 8. **Given** el diálogo con moneda distinta de la actual, **When** lo mira, **Then** lee «Al cambiar la moneda, los costos ya cargados no se convierten solos: hay que cargar los nuevos.» y, al aplicar, la moneda de los productos existentes **no cambia** (D4).
-9b. **Given** un cambio de moneda o de dólar que mueve el dólar efectivo del proveedor más de 15 %, **When** pulsa «Aplicar», **Then** debe confirmar la alerta y el servidor lo exige (`p_confirmar`); y mientras F-PRE-18 no esté entregada, la vista previa lo rotula «Todavía no se aplica a los precios».
+9b. **Given** una asignación cuyo dólar efectivo antes o después no existe (cambio de moneda) se compara con el General; un cambio de moneda con productos USD siempre exige confirmación. **Given** un cambio de moneda o de dólar que mueve el dólar efectivo del proveedor más de 15 %, **When** pulsa «Aplicar», **Then** debe confirmar la alerta y el servidor lo exige (`p_confirmar`); y en la fase 1 (sin vista previa de impacto, que llega con F-PRE-17) el diálogo avisa «Todavía no se aplica a los precios» hasta que F-PRE-18 esté entregada; con la vista previa de F-PRE-17 se rotula igual «Todavía no se aplica a los precios».
 9. **Given** «Propio» sin valor positivo, **When** pulsa «Aplicar», **Then** ve «Cargá un valor propio mayor que cero.» y no se guarda.
 10. **Given** un proveedor con 38 productos, **When** cambia su dólar, **Then** la tabla muestra el nuevo `Usa`/`Cotización` y la columna `Productos` cuenta los productos del proveedor.
 11. **Given** un usuario con solo lectura, **When** abre la vista, **Then** ve tipos y proveedores sin botones de escritura; sin `cotizacion_dolar` no entra.
@@ -144,7 +144,7 @@ El administrador edita el valor de uno o varios tipos, ve el impacto y guarda; t
 1. **Given** los valores de los tipos (no el General), **When** edita uno, **Then** aparece «N cambio(s) sin guardar» y se habilita «Guardar cotizaciones»; «Descartar» restaura los valores.
 2. **Given** un valor inválido (vacío, cero, negativo, no numérico), **When** edita, **Then** ve «Hay un valor inválido: usá un número mayor que cero» y no puede guardar.
 3. **Given** cambios válidos, **When** pulsa «Guardar cotizaciones», **Then** ve primero una vista previa del impacto (por tipo: proveedores, costos y precios que cambian) y recién al confirmar se guarda todo en una transacción; cancelar no escribe.
-4. **Given** una variación mayor a 15 % en algún tipo, **When** confirma, **Then** debe aceptar una alerta de «Variación inusual»; la RPC lo exige en el servidor (`p_confirmar`) y rechaza sin él; un valor fuera de 1–1.000.000 se rechaza (D8).
+4. **Given** una variación mayor al umbral de confirmación del General (`confirmacion_pct`, 15 % por defecto) en algún tipo, **When** confirma, **Then** debe aceptar una alerta de «Variación inusual»; la RPC lo exige en el servidor (`p_confirmar`) y rechaza sin él; un valor fuera de 1–1.000.000 se rechaza (D8).
 5. **Given** el guardado, **When** termina, **Then** el historial suma una fila por tipo con `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`, `Precios` (productos alcanzados) y `Mercado Libre` «—»; sin cambios de valor no se registra nada.
 6. **Given** el valor propio de un proveedor, **When** lo cambia en «Moneda y dólar de…» y aplica, **Then** queda en el historial como tipo «Propio» con el proveedor.
 7. **Given** el historial, **When** filtra por «Todos», un tipo o «Propio», **Then** ve solo esas filas (el General sigue visible en «Todos»); el campo «buscar» filtra por nombre de tipo; la `Variación` de cada fila se mide contra la carga anterior **de la misma serie** (General, cada tipo, cada valor propio); conserva todas las columnas actuales y su exportación.
@@ -176,16 +176,16 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 - **FR-001** Tabla `tipos_dolar` y RPC `guardar_tipo_dolar`, `cambiar_estado_tipo_dolar`, `eliminar_tipo_dolar` con las reglas R4, R5 y D9 (US1·1–5).
 - **FR-002** Tabla `proveedor_moneda_dolar` y RPC `asignar_dolar_proveedor` (moneda, modo, tipo o valor propio) (US1·6–10).
 - **FR-003** RPC `listar_proveedores_dolar`: nombre, moneda, dólar que usa, valor y cantidad de productos, sin CUIT ni contacto (D13).
-- **FR-004** RPC `guardar_cotizaciones_tipos(p_cambios)` atómica, con bloqueo optimista por tipo y alerta >15 % (US2·3–5, 12) y `previsualizar_cotizaciones_tipos` sin escritura.
+- **FR-004** RPC `guardar_cotizaciones_tipos(p_cambios)` atómica, con bloqueo optimista por tipo y alerta de confirmación (`confirmacion_pct`) (US2·3–5, 12) y `previsualizar_cotizaciones_tipos` sin escritura.
 - **FR-005** Columnas nuevas en el historial y filtro por tipo en `listar_cotizaciones` (US2·5–8, 11).
 - **FR-006** RPC `previsualizar_dolar_proveedor` con muestra de productos; costo anulado en el servidor sin `rentabilidad` (US2·9).
 - **FR-007** `private.cotizacion_producto` y `a_pesos_producto`; todo lugar de US3 pasa por ellos (R1, R2).
 - **FR-008** Las líneas de comprobante guardan la cotización efectiva (US3·6).
 - **FR-009** Test de catálogo del inventario de conversiones (US3·9).
-- **FR-010** Eventos de actividad: `tipo_dolar.creado`, `.valor_actualizado`, `.desactivado`, `.reactivado`, `.eliminado`, `proveedor.dolar_asignado` (no sensibles, sin importes de costo).
+- **FR-010** Eventos de actividad (la asignación cubre moneda y dólar): `tipo_dolar.creado`, `.valor_actualizado`, `.desactivado`, `.reactivado`, `.eliminado`, `proveedor.dolar_asignado` (no sensibles, sin importes de costo).
 - **FR-011** Selector «General | Por proveedor» y vista «Por proveedor» con carga diferida; ayuda del manual y capturas actualizadas.
 - **FR-012** Las dos tablas nuevas entran en la exportación total de la organización y llevan `grant … to service_role`.
-- **FR-013** Seguridad: `cotizacion_producto(p_producto, p_empresa)` deduce la organización del producto (D11); el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación >15 % exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado exige `proveedores` y `cotizacion_dolar` y cuenta productos bajo la RLS del llamador; confirmación >15 % también al asignar un dólar a un proveedor; `previsualizar_dolar_proveedor` anula las columnas de costo en el servidor sin `rentabilidad`; FK con `cascade`/`no action` y `for update` contra la carrera tipo↔asignación.
+- **FR-013** Seguridad: `cotizacion_producto(p_producto, p_empresa)` deduce la organización del producto (D11) y responde error genérico si no es la organización de la sesión (nunca por llamada directa de `anon`; la tienda entra por funciones `definer`); el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación por `confirmacion_pct` exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado exige `proveedores` y `cotizacion_dolar` y cuenta productos bajo la RLS del llamador; confirmación por `confirmacion_pct` también al asignar un dólar a un proveedor; `previsualizar_dolar_proveedor` anula las columnas de costo en el servidor sin `rentabilidad`; FK con `cascade`/`no action` y `for update` contra la carrera tipo↔asignación.
 
 ## Matriz pantalla↔criterios
 
@@ -214,7 +214,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 
 ## Supuestos a confirmar (no son decisión del dueño)
 
-Tipos compartidos entre empresas (D2) · un solo proveedor por producto (D3) · la moneda del producto manda sobre la del proveedor (D4) · sin umbral ni pendiente para tipos (D8) · «Venta» de la vista previa = precio central.
+Tipos compartidos entre empresas (D2) · un solo proveedor por producto (D3) · la moneda del producto manda sobre la del proveedor (D4) · sin pendiente de 24 h para tipos (D8; la confirmación usa `confirmacion_pct` del General) · «Venta» de la vista previa = precio central.
 
 ## Fuera de alcance
 

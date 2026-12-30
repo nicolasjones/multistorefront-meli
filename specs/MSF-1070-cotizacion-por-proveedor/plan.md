@@ -5,7 +5,7 @@
 ## Enfoque
 
 - **Aditivo y al leer**: nada de lo guardado se reescribe. La nueva fuente de dólar entra por **un punto único** (`private.cotizacion_producto`) y se cambia, función por función, cada lugar que hoy llama a `private.a_pesos` con un producto a mano. El General no se toca.
-- **Orden por riesgo**: 1) tablas y pantalla de gestión (sin efecto en precios), 2) cargas e historial (sin efecto en precios: nadie usa aún el dólar del proveedor; vistas previas con `a_pesos_con_tasa`), 3) el motor (único paso que cambia lo que se ve, con su gate de catálogo primero), 4) superficies restantes. Cada fase se mergea y verifica sola.
+- **Orden por riesgo**: 1) tablas y pantalla de gestión (sin efecto en precios), 2) cargas por tipo e historial (el valor propio ya se registra en la fase 1; sin efecto en precios: nadie usa aún el dólar del proveedor; vistas previas con `a_pesos_con_tasa`), 3) el motor (único paso que cambia lo que se ve, con su gate de catálogo primero), 4) superficies restantes. Cada fase se mergea y verifica sola.
 - **Sin bandera**: las asignaciones nacen vacías (sin fila = USD + General), así que el comportamiento es idéntico al de hoy hasta que el administrador asigne un dólar. Es la forma de reversión funcional: borrar las asignaciones.
 
 ## Esquemas (Principio VII; re-verificado en spec, plan y tareas)
@@ -24,7 +24,7 @@
 - **Eventos de actividad** (y su seed en `registro_inalterable.test.sql`) viajan en la migración de cada RPC que los emite.
 - **Listado «Por proveedor»**: RPC `security invoker` que exige `proveedores`≥lectura y `cotizacion_dolar`≥lectura; devuelve nombre, moneda, dólar, valor y conteo (bajo RLS), sin CUIT ni contacto.
 - **Anulación de costos en el servidor**: `previsualizar_dolar_proveedor` devuelve `null` en `Costo USD`, `Costo hoy` y `Costo nuevo` si falta `rentabilidad`≥lectura.
-- **Confirmación >15 %**: `guardar_cotizaciones_tipos` y `asignar_dolar_proveedor` calculan en el servidor la variación (valor del tipo; dólar efectivo del proveedor antes y después) y exigen `p_confirmar`; sin él, error `22023` con el detalle. Tope de rango por `check`.
+- **Confirmación por `confirmacion_pct`**: `guardar_cotizaciones_tipos` y `asignar_dolar_proveedor` calculan en el servidor la variación (valor del tipo; dólar efectivo del proveedor antes y después) y exigen `p_confirmar`; sin él, error `22023` con el detalle. Tope de rango por `check`.
 
 ## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270608000100`; se re-verifica y renumera al implementar cada fase)
 
@@ -33,7 +33,7 @@
 | `20270609000000_tipos_dolar.sql` | 1 | Tabla, RLS, grants, exportación, eventos y RPC `guardar_tipo_dolar`, `cambiar_estado_tipo_dolar`, `eliminar_tipo_dolar` |
 | `20270609000100_cotizaciones_tipo_dolar.sql` | 1 | Columnas y `check` en `cotizaciones`, filtro del General en **todo** lector existente (`cotizacion_vigente`, aviso de Inicio, variación, `listar_cotizaciones`, analítica) y variación por serie |
 | `20270609000200_proveedor_moneda_dolar.sql` | 1 | Tabla, RLS, grants, exportación, eventos, RPC `asignar_dolar_proveedor` (escribe el valor propio en el historial; `p_confirmar`) y `listar_proveedores_dolar` |
-| `20270609000300_guardar_cotizaciones_tipos.sql` | 2 | `private.a_pesos_con_tasa(importe, moneda, tasa)` (pura), `previsualizar_cotizaciones_tipos`, `guardar_cotizaciones_tipos`, `previsualizar_dolar_proveedor`, filtro por tipo en `listar_cotizaciones` |
+| `20270609000300_guardar_cotizaciones_tipos.sql` | 2 | `private.a_pesos_con_tasa(importe, moneda, tasa)` (pura), `previsualizar_cotizaciones_tipos`, `guardar_cotizaciones_tipos` (con evento y seed), `previsualizar_dolar_proveedor`, filtro por tipo en `listar_cotizaciones` |
 | `20270609000400_cotizacion_producto.sql` | 3 | `private.cotizacion_producto(p_producto, p_empresa)` y `a_pesos_producto` (definer, `search_path = ''`; `grant execute … to authenticated`; `revoke … from public, anon`) |
 | `20270609000500_precio_costo_dolar_proveedor.sql` y siguientes, una por familia (`…0600_precios_central_final`, `…0700_precio_propio_promociones_listas`, `…0800_tienda_y_presupuesto`, `…0900_comprobantes`, `…1000_analitica_margen`, `…1100_simulador_impacto`) | 3 | `create or replace` con la **definición vigente** más el cambio. En vistas de listado (`productos_precio_costo`) el dólar se resuelve con `left join` a las tablas nuevas en SQL puro; `cotizacion_producto` se reserva para consultas por producto |
 
@@ -47,11 +47,11 @@ El inventario se **genera por código** (no a mano) y vive en un test pgTAP `sup
 
 ## Seguridad (resumen; decisiones D7, D8, D10, D11, D13)
 
-Conversión `definer` que deduce la organización del producto (cuatro perfiles probados: otra organización, cliente de tienda, `anon`, vía definer); tablas nuevas sin acceso de `anon`; escritura solo por RPC con `cotizacion_dolar` = `edicion`; confirmación >15 % en el servidor; `cargada_por` fijado por la base; costos solo con `rentabilidad`; listado sin CUIT ni contacto y conteo bajo RLS; historial con `check` de exclusión y triggers append-only extendidos; `cotizacion` de línea solo la calcula el servidor; `cotizacion_dolar` es sección de organización (quien edita tipos mueve precios de todas las empresas, como ya ocurre con el General) y se prueba el rol acotado por empresa.
+Conversión `definer` que deduce la organización del producto (cuatro perfiles probados: otra organización, cliente de tienda, `anon`, vía definer); tablas nuevas sin acceso de `anon`; escritura solo por RPC con `cotizacion_dolar` = `edicion`; confirmación por `confirmacion_pct` en el servidor; `cargada_por` fijado por la base; costos solo con `rentabilidad`; listado sin CUIT ni contacto y conteo bajo RLS; historial con `check` de exclusión y triggers append-only extendidos; `cotizacion` de línea solo la calcula el servidor; `cotizacion_dolar` es sección de organización (quien edita tipos mueve precios de todas las empresas, como ya ocurre con el General) y se prueba el rol acotado por empresa.
 
 ## Pruebas por riesgo
 
-- **pgTAP (TDD primero)**: dólar efectivo (casos R1), aislamiento entre organizaciones, permisos por rol, `anon`, integridad referencial (`restrict`, FK compuestas), confirmación >15 %, concurrencia por tipo, cargar un tipo no cambia `cotizacion_para`, comprobante confirmado inmutable, catálogo de `a_pesos`.
+- **pgTAP (TDD primero)**: dólar efectivo (casos R1), aislamiento entre organizaciones, permisos por rol, `anon`, integridad referencial (`no action`/`cascade`, FK compuestas), confirmación por `confirmacion_pct`, concurrencia por tipo, cargar un tipo no cambia `cotizacion_para`, comprobante confirmado inmutable, catálogo de `a_pesos`.
 - **Vitest**: vista «Por proveedor», diálogos, vista previa, historial con filtro y «Cargar más», **cambio de empresa activa**, permisos (lectura/edición/sin `rentabilidad`).
 - **E2E (Playwright)**: crear tipo → asignarlo a un proveedor → ver costo y precio de un producto cambiar → confirmar una venta y verificar su cotización guardada.
 - **Documentación**: `docs/cotizacion-por-proveedor.md`, ayuda y manual con capturas (`pnpm docs:capturas`), `docs/roadmap-template.md` al cierre.
