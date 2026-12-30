@@ -41,7 +41,6 @@ a{color:inherit;text-decoration:none;}
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
 const money=(n)=>"$ "+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
-const T=[[100000,3],[250000,5],[500000,8],[1000000,10]];
 const Q=[["Bulto",50,15],["Caja",10,10],["Pack",5,5]];
 class Component extends DCLogic {
   constructor(p){ super(p); this.state={qty:1,n:3,added:""}; }

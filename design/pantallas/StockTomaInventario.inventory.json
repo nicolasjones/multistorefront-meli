@@ -12,9 +12,11 @@
     }
   ],
   "campos": [
-    "(buscar: Buscar tienda)"
+    "(buscar: Buscar tienda)",
+    "(buscar: —)"
   ],
   "botones": [
+    "← Stock",
     "Lista",
     "Por categorías"
   ],

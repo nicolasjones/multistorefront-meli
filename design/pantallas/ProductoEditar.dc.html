@@ -130,7 +130,7 @@ class Component extends DCLogic {
     const cur=g("pcur","USD"),usd=cur==="USD",cost=g("pcost_","13,31"),disc=g("pdisc_","0"),extra=g("pextra_","0"),mar=g("pmar_","45"),hand=g("phand_","29186"),fixed=g("pfix",false);
     const total=num(cost)*(usd?1510:1)*(1-num(disc)/100)+num(extra),price=fixed?num(hand):total*(1+num(mar)/100);
     const f=n=>"$ "+Math.round(n).toLocaleString("es-AR"),on=k=>e=>set({[k]:e.target.value});
-    const esc=g("esc",[["a","",""],["b","",""],["c","","18"]]),cap=g("cap",""),con=g("con",[["a","Pack","5","5"],["b","Caja","10","10"],["c","Bulto","50","15"]]),nn=g("nn",""),nq=g("nq",""),np=g("np","");
+    const esc=g("esc",[["a","",""],["b","",""],["c","","18"]]),cap=g("cap","3"),con=g("con",[["a","Pack","5","5"],["b","Caja","10","10"],["c","Bulto","50","15"]]),nn=g("nn",""),nq=g("nq",""),np=g("np","");
     const put=v=>set({esc:v,dirty:true}),ed=(i,j)=>e=>put(esc.map((r,k)=>k===i?r.map((x,m)=>m===j?e.target.value:x):r));
     const byId=id=>con.find(c=>c[0]===id);
     const bad=list=>list.some(c=>!c[1].trim()||num(c[2])<2||c[3]==="")||new Set(list.map(c=>c[1].trim().toLowerCase())).size<list.length;
@@ -138,11 +138,12 @@ class Component extends DCLogic {
     const escV={esc:esc.map((r,i)=>{const c=byId(r[0]),own=r[2]!=="",ownQ=r[1]!=="",p=own?num(r[2]):(c?num(c[3]):0),max=cap===""?null:num(cap),d=max!==null&&max<p?max:p,u=price*(1-d/100);return {id:r[0],q:r[1],genQ:c?c[2]:"0",srcQ:!c?"":ownQ?"Propio (general: "+c[2]+")":"General",p:r[2],gen:c?c[3]:"0",src:!c?"":own?"Propio (general: "+c[3]+" %)":"General",opts:con.filter(x=>x[0]===r[0]||!esc.some(y=>y[0]===x[0])).map(x=>({id:x[0],n:x[1]})),setN:ed(i,0),setQ:ed(i,1),setP:ed(i,2),del:()=>put(esc.filter((x,k)=>k!==i)),price:c?f(u):"—",note:d<p?"Frenado por el máximo ("+d+" %)":(u<total?"Queda debajo del costo":"")};}),
       escEmpty:!esc.length,escAdd:()=>put(esc.concat([["","",""]])),escState:s.dirty?"Hay cambios sin guardar":"Guardado",
       escSave:()=>{const q=r=>num(r[1]!==""?r[1]:byId(r[0])[2]);if(esc.some(r=>!r[0])){this.snack("Elegí el concepto en todas las escalas");return;}if(esc.some(r=>q(r)<2)||new Set(esc.map(q)).size<esc.length){this.snack("Las unidades tienen que ser 2 o más y no repetirse");return;}set({esc:esc.slice().sort((x,y)=>q(x)-q(y)),dirty:false});this.snack("Escalas guardadas");},
-      conShow:!!s.conShow,conOpen:()=>set({conShow:true,con0:con}),conClose:()=>{if(bad(con)){this.snack("Revisá: nombre y unidades sin repetir, 2 unidades o más y % cargado");return;}const ch=con.find(c=>{const o=(s.con0||[]).find(x=>x[0]===c[0]);return o&&(o[2]!==c[2]||o[3]!==c[3]);});set(ch?{conShow:false,av:{id:ch[0],old:(s.con0).find(x=>x[0]===ch[0])},avMode:"keep",avSel:{},avQ:""}:{conShow:false});},
+      conShow:!!s.conShow,conOpen:()=>set({conShow:true,con0:con}),conClose:()=>{if(bad(con)){this.snack("Revisá: nombre y unidades sin repetir, 2 unidades o más y % cargado");return;}const chs=con.map(c=>{const o=(s.con0||[]).find(x=>x[0]===c[0]);return o&&(o[2]!==c[2]||o[3]!==c[3])?{id:c[0],old:o}:null;}).filter(x=>x);set({conShow:false,av:chs[0]||null,avQueue:chs.slice(1),avMode:"keep",avSel:{},avQ:""});},
       nn,nq,np,setNn:e=>set({nn:e.target.value}),setNq:e=>set({nq:e.target.value}),setNp:e=>set({np:e.target.value}),
       cons:con.map(c=>{const used=esc.some(r=>r[0]===c[0]);return {n:c[1],q:c[2],p:c[3],setN:edc(c[0],1),setQ:edc(c[0],2),setP:edc(c[0],3),label:used?"En uso":"Eliminar",dis:used?"dis":"",del:()=>{if(!used)set({con:con.filter(x=>x!==c)});}};}),
       conAdd:()=>{const list=con.concat([["n"+Date.now(),nn.trim(),nq,np]]);if(bad(list)){this.snack("Cargá nombre, unidades (2 o más) y %, sin repetir");return;}set({con:list,nn:"",nq:"",np:""});},
       cap,setCap:e=>set({cap:e.target.value})};
+    const sig=()=>{const q=s.avQueue||[];return {av:q[0]||null,avQueue:q.slice(1),avMode:"keep",avSel:{},avQ:""};};
     const av=s.av,c=av&&byId(av.id),mode=s.avMode||"keep",sel=s.avSel||{};
     const chQ=!!c&&av.old[2]!==c[2],chP=!!c&&av.old[3]!==c[3];
     const own=av?esc.find(r=>r[0]===av.id&&((chQ&&r[1]!=="")||(chP&&r[2]!==""))):null;
@@ -154,8 +155,8 @@ class Component extends DCLogic {
       avQ:s.avQ||"",setAvQ:e=>set({avQ:e.target.value}),
       avRows:all.filter(r=>(r[0]+" "+r[1]).toLowerCase().includes(q)).map(r=>({n:r[0],sku:r[1],own:c?show(r[2],r[3]):"",on:sel[r[1]]?"on":"",next:c?show(sel[r[1]]&&chQ?"":r[2],sel[r[1]]&&chP?"":r[3]):"",tog:()=>set({avSel:{...sel,[r[1]]:!sel[r[1]]}})})),
       avAll:()=>set({avSel:Object.fromEntries(all.map(r=>[r[1],true]))}),avNone:()=>set({avSel:{}}),avCount:n+" tildados para cambiar",
-      avCancel:()=>set({av:null,con:s.con0}),
-      avApply:()=>{const mine=mode==="all"||(mode==="uno"&&sel["5134a"]);set({av:null,...(mine?{esc:esc.map(r=>r[0]===av.id?[r[0],chQ?"":r[1],chP?"":r[2]]:r)}:{})});this.snack("Cambio aplicado");}};
+      avCancel:()=>set({...sig(),con:con.map(x=>x[0]===av.id?av.old:x)}),
+      avApply:()=>{const mine=mode==="all"||(mode==="uno"&&sel["5134a"]);set({...sig(),...(mine?{esc:esc.map(r=>r[0]===av.id?[r[0],chQ?"":r[1],chP?"":r[2]]:r)}:{})});this.snack("Cambio aplicado");}};
     return {...base,...avV,...escV,pcost:cost,pdisc:disc,pextra:extra,pmar:mar,phand:hand,onCost:on("pcost_"),onDisc:on("pdisc_"),onExtra:on("pextra_"),onMar:on("pmar_"),onHand:on("phand_"),
       curLabel:usd?"USD":"$",usdOn:usd?"on":"",arsOn:usd?"":"on",pickUsd:()=>set({pcur:"USD",pcost_:"13,31"}),pickArs:()=>set({pcur:"ARS",pcost_:"20100"}),
       fixed,fixOn:fixed?"on":"",togFix:()=>set({pfix:!fixed}),pprice:f(price),pgain:f(price-total)+" · "+(total?((price/total-1)*100).toFixed(1).replace(".",","):"0")+" %",

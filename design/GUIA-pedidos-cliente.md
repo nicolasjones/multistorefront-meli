@@ -36,8 +36,8 @@ MSF-1101, MSF-1111, MSF-1115, MSF-1119 y MSF-1122. No se especifican todavía.
 
 - Las vistas nuevas son adicionales. En las pantallas actuales cambia solo lo que muestran las maquetas de las épicas de arriba. El listado de productos, su vista por categoría y `PreciosCalculados` suman el acceso a «Descuentos por cantidad».
 - Todo se ve por tienda. El filtro de tienda es una lista desplegable con buscador, y en «Todas» Mercado Libre muestra el total con «en N cuentas», que se abre al tocar. Ningún diseño supone que hay dos tiendas.
-- Los tramos de descuento por total son propios de cada tienda.
-- Con una promo o un descuento de cliente rige el que más conviene, sin sumar. El descuento máximo del producto no encarece una promo.
+- Los tramos de descuento por total son propios de cada tienda, igual que el interruptor que los activa. El tramo se mide sobre el total CON IVA (los precios de la tienda ya lo incluyen).
+- Entre la lista o descuento del cliente, la escala por cantidad, el total de la compra y la promo rige el precio menor para el cliente, sin sumar. El descuento máximo del producto frena los descuentos, pero no encarece una promo.
 - Las escalas por cantidad reemplazan a los precios x1, x5, x10 y x50: los ya cargados pasan a valores propios del producto sin cambiar ningún precio.
 - «Código web» es un campo propio del producto, distinto del SKU y opcional (como en `ProductosPorCategoria`).
 - La moneda y el dólar de cada proveedor se configuran en la ventana de `CotizacionProveedor`; la ficha del proveedor no cambia.
@@ -77,9 +77,27 @@ El inventario no recoge lo que las maquetas generan por código. Sumar a mano:
 - `CotizacionProveedor`: Desactivar, Reactivar y Eliminar un tipo; filtro del historial.
 - `Stock` y `StockMovimientos`: lista o árbol «Por categorías», desplegable de tienda y detalle «en N cuentas». Lo mismo, sin el detalle, en `StockMasVendidos` y `StockTomaInventario`.
 - `IngresoMercaderia`: desplegable «Compra a nombre de» con «Agregar», y filtro «Ver compras de» del historial.
-- `DescuentosPorCantidad`: columnas por concepto y ventana para editar una escala.
+- `DescuentosPorCantidad`: columnas por concepto, filas de productos y ventana para editar una escala.
+- `ProductoEditar`: filas de escalas, ventana «Conceptos…» y el aviso al cambiar un valor general (uno por cada concepto cambiado).
+- `VentasConfiguracion`: filas de tramos, propias de cada tienda.
+- `VentasComprobante`: marca del precio que rige en cada línea, texto del ahorro y líneas de la nota de crédito.
+- `Opiniones`: fotos, datos de compra y confirmaciones de «Rechazar» y «Eliminar».
+- `StockTomaInventario`: campo «Contado» y su diferencia.
+- `TiendaMiLista` y `TiendaMiListaM`: líneas del pedido, «Quitar», lista vacía y barra del próximo descuento.
+- `TiendaProducto` y `TiendaProductoM`: cuadro de Pack, Caja y Bulto.
 
 El botón «Viendo: visitante sin cuenta / cliente con cuenta» de `TiendaMiLista` y `TiendaMiListaM` es un control de la maqueta para ver los dos casos: no se implementa.
+
+## Pantallas que quedan alcanzadas y no se redibujaron
+
+- `ProductoAlta`, `ProductosCarga`, `ClienteFicha` y `TiposCliente` siguen mostrando los precios x1, x5, x10 y x50: las alcanza RF-PRE-27-5 (MSF-1132).
+- `Opiniones` y `VentasConfiguracion` todavía eligen la tienda con botones: el cambio al desplegable es alcance de MSF-1138.
+
+## Acceso a las pantallas nuevas
+
+- `StockMasVendidos` y `StockTomaInventario`: botones en el encabezado de `Stock`.
+- `DescuentosPorCantidad`: cuarta vista del listado de productos.
+- `TiendaProducto` y `TiendaProductoM`: variantes de la ficha de `MJC_Producto` con los descuentos; se abren desde el primer producto de `TiendaMiLista` y `TiendaMiListaM`. Las tiendas actuales (`MJC_*`, `SJ_*`) no se redibujaron.
 
 En los listados con productos aplica la miniatura con zoom (`MiniaturaProducto`), aunque la maqueta no la dibuje.
 

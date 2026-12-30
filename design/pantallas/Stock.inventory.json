@@ -28,6 +28,8 @@
     "(buscar: Buscar tienda)"
   ],
   "botones": [
+    "Más vendidos",
+    "Toma de inventario",
     "Ingreso de mercadería",
     "Nuevo movimiento",
     "Stock actual",
