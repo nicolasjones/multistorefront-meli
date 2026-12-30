@@ -17,7 +17,7 @@
 -- (cotizar y crear con un cliente con lista, snapshot en las líneas, paridad con el panel y bandera apagada). Acá el motor sigue sin lista.
 begin;
 
-select plan(227);
+select plan(230);
 
 -- ============================================================================
 -- Fixture
@@ -468,6 +468,18 @@ select is((select c.estado from dominio.comprobantes_venta c join dominio.presup
 select is((select (l.precio_unitario)::text from dominio.comprobantes_venta_lineas l join dominio.presupuestos_tienda pt on pt.comprobante_id = l.comprobante_id
             where pt.clave_envio = 'c0000000-0000-0000-0000-000000000020' and l.codigo = 'SKU-ALFA'), '1050.00',
   'minorista: escala x1 con la regla de la tienda A (1000 + 5 % redondeado a 10), sin descuento');
+
+-- MSF-943 · validez por defecto de la empresa: sin configurar queda sin validez (arriba); configurada, valido_hasta = hoy (Buenos Aires) + días.
+update dominio.empresas set dias_validez_presupuesto_tienda = 15 where id = 'e1000000-0000-0000-0000-000000000001';
+delete from public.limite_pedidos_publicos;
+select pg_temp.como('f3000000-0000-0000-0000-000000000002', '10.3.0.2');
+insert into res values ('validez', publico.crear_presupuesto_tienda('pres-a.ejemplo.com', pg_temp.items('a1000000-0000-0000-0000-000000000001', '1'), null, 'c0000000-0000-0000-0000-0000000000a0'));
+reset role;
+select is(pg_temp.fila('validez') ->> 'estado', 'ok', 'MSF-943: con validez configurada el presupuesto se crea');
+select is((select c.valido_hasta from dominio.comprobantes_venta c join dominio.presupuestos_tienda pt on pt.comprobante_id = c.id where pt.clave_envio = 'c0000000-0000-0000-0000-0000000000a0'),
+  (now() at time zone 'America/Argentina/Buenos_Aires')::date + 15, 'MSF-943: valido_hasta = hoy de Buenos Aires + días de validez de la empresa');
+select throws_ok($$update dominio.empresas set dias_validez_presupuesto_tienda = 0 where id = 'e1000000-0000-0000-0000-000000000001'$$, '23514', null, 'MSF-943: la validez fuera de 1 a 365 se rechaza');
+update dominio.empresas set dias_validez_presupuesto_tienda = null where id = 'e1000000-0000-0000-0000-000000000001';
 select is((select jsonb_agg(l.escala order by l.orden) from dominio.comprobantes_venta_lineas l join dominio.presupuestos_tienda pt on pt.comprobante_id = l.comprobante_id
             where pt.clave_envio = 'c0000000-0000-0000-0000-000000000020'), '["x1","x1"]'::jsonb, 'minorista: siempre escala x1 (3 unidades no es mayorista)');
 

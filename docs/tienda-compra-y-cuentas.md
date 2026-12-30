@@ -350,7 +350,7 @@ quien tiene la sección `consultas` ≥ lectura en esa empresa y no se borra sol
 
 **Estado**: implementada (T050 a T061, T064 y T065). Las revisiones independientes de seguridad (T062) y de QA y código (T066) las coordina quien integra el PR. La función sigue detrás de la bandera `tienda_pedidos` (apagada por defecto; solo dev, D-24).
 
-Un cliente con **cuenta activa** pide, desde su lista de pedido, un **presupuesto real**: un comprobante `presupuesto` en estado `pendiente`, canal `tienda_online`, sin operador y sin validez (D-13, D-21), con numeración correlativa de la tienda, calculado por el servidor y **sin mover stock ni cobrar**. La venta se sigue cerrando fuera del sistema; el operador lo acepta, modifica, copia o anula con los flujos de siempre.
+Un cliente con **cuenta activa** pide, desde su lista de pedido, un **presupuesto real**: un comprobante `presupuesto` en estado `pendiente`, canal `tienda_online`, sin operador y, por defecto, sin validez (D-13, D-21; MSF-943: si la empresa configuró `dominio.empresas.dias_validez_presupuesto_tienda` (1 a 365, nulo = sin validez), `valido_hasta` = hoy de Buenos Aires + esos días), con numeración correlativa de la tienda, calculado por el servidor y **sin mover stock ni cobrar**. La venta se sigue cerrando fuera del sistema; el operador lo acepta, modifica, copia o anula con los flujos de siempre.
 
 ### Etapa 1 · precio sin sesión de panel (T050 y T051)
 
