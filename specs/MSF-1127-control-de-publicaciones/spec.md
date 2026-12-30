@@ -192,7 +192,8 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 | RF-MLP-12…14, CA-MLP-14…19 | pgTAP `publicaciones_control_importacion.test.sql` y Vitest (`exportarPublicacionesControl`, `importarPublicacionesControl`) |
 | RF-MLP-15, 16, CA-MLP-21 | pgTAP `publicaciones_control_seguridad.test.sql` (dos organizaciones, dos empresas, `anon`, `search_path`) + `privilegios_anon_endurecidos` y `rls_en_toda_tabla` verdes |
 | RF-MLP-17, CA-MLP-20 | Vitest «cambiar de empresa» con la pantalla y el diálogo abiertos |
-| RF-MLP-18, 19, CA-MLP-24 | pgTAP `publicaciones_control_seguridad.test.sql` y `_historial.test.sql` (autorización común, inmutabilidad, FK compuestas, edición sin cambios) |
+| RF-MLP-8a | pgTAP `publicaciones_control_rpc.test.sql` (clave natural y referencia repetidas dentro de una misma tanda) y `_importacion.test.sql` (dos tandas concurrentes sobre la misma cuenta no duplican) |
+| RF-MLP-18, 19, CA-MLP-24 | pgTAP `publicaciones_control_seguridad.test.sql` y `_historial.test.sql` (autorización común, inmutabilidad de `organizacion_id`/`empresa_id`/`cargado_por`/`fecha`/`created_at`, FK compuestas, edición sin cambios, tope de 120 altas con cambios por minuto y que las ediciones sin cambios y las cuentas nuevas no cuentan) |
 | CA-MLP-22, 23 | pgTAP `publicaciones_control_importacion.test.sql` y Vitest de la importación |
 | RF-MLP-8b, 20 | pgTAP `publicaciones_control_seguridad.test.sql`: ninguna respuesta contiene el correo |
 | Recorrido completo | E2E `apps/web/e2e/control-publicaciones.e2e.ts`: registrar, editar, ver el historial y la productividad |
