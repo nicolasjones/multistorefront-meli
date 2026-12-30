@@ -1,5 +1,6 @@
 # MSF-712: las acciones de terceros van fijadas por SHA completo (`pnpm workflows:check`); sin esto quedarían congeladas.
 # Dependabot propone el SHA nuevo (conservando el comentario `# vN`) como PR semanal; se revisa como cualquier otro PR.
+# Dependabot lee este archivo solo de la rama por defecto (main): empieza a actuar cuando llegue ahí y sus PR apuntan a main.
 version: 2
 updates:
   - package-ecosystem: github-actions
@@ -9,5 +10,3 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci"
-    labels:
-      - dependencias
