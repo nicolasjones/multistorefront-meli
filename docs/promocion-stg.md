@@ -20,7 +20,7 @@ ningún ambiente anterior había ejercitado.
 
 La arista `dokploy` → `main` ya se recorrió (Release, MSF-858): `main` tiene hoy 857 migraciones y `dokploy` 859; las únicas dos que
 faltan en `main` son `20270608000000_categorias_tres_niveles.sql` y `20270608000100_reabrir_caja_total_sin_locale.sql`. Las 41 migraciones
-de comprobantes/cobro ya están en `main`. `dokploy` va 63 commits adelante y `main` 9 (merges propios de `main`). El salto de ~561 migraciones
+de comprobantes/cobro ya están en `main`. `dokploy` va unas decenas de commits adelante (63 al medir; crece con cada merge) y `main` 9 (merges propios de `main`). El salto de ~561 migraciones
 del hallazgo original ya no existe: lo que queda por promover es la diferencia entre `main` y `dokploy` más lo que STG y PRD todavía no aplicaron.
 Recontar STG y PRD antes de promover: `select count(*), max(version) from supabase_migrations.schema_migrations` en cada base (no se ejecutó desde este cambio).
 
