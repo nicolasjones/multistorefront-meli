@@ -46,7 +46,7 @@ Tablas nuevas, todas en `dominio` (datos de negocio de la empresa; Principio VII
 | `dominio.empresas` | existente | Dueña de cuentas y publicaciones |
 | `dominio.productos` | existente | Producto publicado (SKU único por organización) |
 | `public.organizaciones` | existente | Organización dueña de los datos |
-| `public.perfiles` | existente | Persona que carga y edita (nombre y correo para mostrar) |
+| `public.perfiles_usuario` | existente | Persona que carga y edita (solo nombre y apellido para mostrar; el correo nunca sale) |
 
 ```mermaid
 erDiagram
@@ -55,9 +55,9 @@ erDiagram
   empresas ||--o{ publicaciones_control : "publica"
   cuentas_control_publicaciones ||--o{ publicaciones_control : "en la cuenta"
   productos ||--o{ publicaciones_control : "se publica"
-  perfiles ||--o{ publicaciones_control : "cargó"
+  perfiles_usuario ||--o{ publicaciones_control : "cargó"
   publicaciones_control ||--o{ historial_control_publicaciones : "registra"
-  perfiles ||--o{ historial_control_publicaciones : "hizo"
+  perfiles_usuario ||--o{ historial_control_publicaciones : "hizo"
 
   cuentas_control_publicaciones {
     uuid id PK "nueva"
@@ -71,7 +71,7 @@ erDiagram
     uuid id PK "nueva"
     uuid organizacion_id FK "nueva"
     uuid empresa_id FK "nueva"
-    uuid cuenta_id FK "nueva"
+    uuid cuenta_id FK "nueva: FK compuesta (empresa_id, cuenta_id) a la cuenta de la misma empresa"
     uuid producto_id FK "nueva"
     text accion "nueva: subida o vinculada"
     integer cantidad "nueva: entero mayor que 0"
@@ -79,7 +79,7 @@ erDiagram
     text estado "nueva: Revisar, Analizar, Publicar o Sumar"
     text referencia "nueva: N.º o enlace normalizado, opcional"
     date fecha "nueva: día de Buenos Aires del alta (o el del Excel al importar)"
-    uuid cargado_por FK "nueva"
+    uuid cargado_por FK "nueva: auth.users(id), on delete restrict; las bajas son suspensiones, no borrados"
     timestamptz created_at "nueva"
     timestamptz updated_at "nueva: bloqueo optimista"
   }
@@ -88,7 +88,7 @@ erDiagram
     uuid organizacion_id FK "nueva"
     uuid empresa_id FK "nueva"
     uuid publicacion_id FK "nueva"
-    uuid persona_id FK "nueva"
+    uuid persona_id FK "nueva: quien actuó; auth.users(id), on delete restrict"
     text tipo "nueva: registro, vinculo, edicion, cambio_estado o importacion"
     text estado_nuevo "nueva: solo en cambio_estado"
     jsonb cambios "nueva: campo a {antes, despues}, sin datos personales"
@@ -97,10 +97,12 @@ erDiagram
   empresas { uuid id PK }
   productos { uuid id PK }
   organizaciones { uuid id PK }
-  perfiles { uuid id PK }
+  perfiles_usuario { uuid user_id PK }
 ```
 
-Índices de uso: `publicaciones_control (organizacion_id, empresa_id, fecha desc, id)`, `(…, cargado_por, fecha)`, único parcial `(empresa_id, cuenta_id, referencia) where referencia is not null`; `historial (organizacion_id, empresa_id, created_at desc, id)`.
+Coherencia entre filas: `(organizacion_id, empresa_id)` referencia a `dominio.empresas`; `(empresa_id, cuenta_id)` a la cuenta de **la misma empresa**; el producto se valida en la RPC contra la organización del contexto (error indistinguible de «no existe», RF-MLP-16). `historial.publicacion_id` no tiene `on delete cascade` y `publicaciones_control` no admite `DELETE` (D9).
+
+Índices de uso: `publicaciones_control (organizacion_id, empresa_id, fecha desc, id)`, único parcial `(empresa_id, cuenta_id, referencia) where referencia is not null`; `historial (organizacion_id, empresa_id, created_at desc, id)`; para la productividad `(organizacion_id, empresa_id, cargado_por, fecha)` (se crea en la migración de la fase 3, no antes). No hay tabla de contadores: los topes de uso se calculan sobre el propio historial (RF-MLP-13 y RF-MLP-18).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -132,19 +134,20 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 - **RF-MLP-2** `fecha` (día de Buenos Aires) y `cargado_por` (`auth.uid()`) los fija el servidor; el cliente no puede enviarlos (salvo la importación, RF-MLP-14).
 - **RF-MLP-3** Cantidad entera ≥ 1 y ≤ 100000; acción ∈ {Subida, Vinculada}; estado ∈ {Revisar, Analizar, Publicar, Sumar}; nombre de cuenta de 1 a 60 caracteres; referencia de hasta 300 caracteres. Se valida en la base (`check`) y en el formulario.
 - **RF-MLP-4** La referencia se normaliza (de un enlace se extrae `MLA` + dígitos; si no, texto recortado en mayúsculas) y es única por (empresa, cuenta) si existe.
-- **RF-MLP-5** Una cuenta nueva escrita en el diálogo se crea en el mismo guardado (normalizada, única por empresa); las existentes se sugieren. No hay pantalla de cuentas.
+- **RF-MLP-5** Una cuenta nueva escrita en el diálogo se crea en el mismo guardado (normalizada, única por empresa, tope de 200 por empresa); las existentes se sugieren con `public.sugerir_cuentas_control`. La importación también crea las cuentas nuevas del Excel: la vista previa informa «se crearán N cuentas» y las filas que superen el tope quedan como error «Cuenta no válida». No hay pantalla de cuentas.
 - **RF-MLP-6** «Suma stock» es solo una marca: ninguna RPC de esta épica lee ni escribe tablas de stock.
 - **RF-MLP-7** Cada alta, edición e importación inserta en el mismo guardado una fila de historial (tipo, persona, estado nuevo, `cambios` con antes/después de los campos modificados). La tabla de historial no tiene `UPDATE` ni `DELETE` para ningún rol y no se escribe fuera de las RPC.
 - **RF-MLP-8** `public.listar_publicaciones_control` (cursor `fecha desc, id`, filtros persona, cuenta, estado, período, desde–hasta, empresa, texto sobre producto, SKU y referencia) y `public.contar_publicaciones_control` (total) exigen `lectura`.
+- **RF-MLP-8b** Toda RPC de listado acota `p_limite` a 200 (a 1000 la exportación). `public.personas_control_publicaciones` devuelve, para las opciones del filtro «Persona», solo nombre visible y id de las personas con publicaciones en las empresas accesibles (sin correo, sin el resto de la organización). Ninguna RPC de esta épica devuelve correos; pgTAP lo verifica.
 - **RF-MLP-9** `public.listar_historial_control` (mismo cursor y filtros, sin estado) exige `lectura`.
 - **RF-MLP-10** `public.productividad_control` devuelve por persona las seis medidas del US3 con los mismos filtros; el cálculo es SQL al leer, sin tabla de totales.
 - **RF-MLP-11** El período «Hoy» y «Últimos 7 días» se calculan con la fecha de Buenos Aires; elegir Desde–hasta limpia el período rápido (como el prototipo).
 - **RF-MLP-12** `public.exportar_publicaciones_control` devuelve lotes (≤ 1000) del listado filtrado para armar el `.xlsx` en el navegador y deja un evento `publicacion_control.exportada` en Actividad con el **conteo** y sin nombres de producto ni referencias.
-- **RF-MLP-13** La importación: el navegador lee el `.xlsx` (máx. 5 MB, comprobado antes de parsear, y 2000 filas; más se rechaza con aviso) y arma la vista previa llamando a `public.validar_importacion_control` (sin escribir); al confirmar, `public.importar_publicaciones_control` carga en tandas de ≤ 200 filas, atómicas por tanda, idempotentes por referencia, con tope de 10 tandas por minuto y persona. **El servidor revalida cada fila**: nunca confía en lo que parseó el navegador.
+- **RF-MLP-13** La importación: el navegador lee el `.xlsx` (máx. 5 MB, comprobado antes de parsear, y 2000 filas; más se rechaza con aviso) y arma la vista previa llamando a `public.validar_importacion_control` (sin escribir); al confirmar, `public.importar_publicaciones_control` carga en tandas de ≤ 200 filas, atómicas por tanda, idempotentes: una fila con referencia ya registrada (misma cuenta) y una fila **sin** referencia con la misma clave natural (empresa, cuenta, producto, fecha, acción, cantidad, responsable) figuran como «ya existe» y no se cargan. Tope por persona: 2000 filas importadas cada 10 minutos, calculado sobre el historial (`tipo = importacion`); superado, se informa «Superaste el límite de importación; reintentá en unos minutos». **El servidor revalida cada fila** y aplica los mismos límites (≤ 2000 filas por llamada a `validar`, ≤ 200 por tanda, textos acotados): nunca confía en lo que parseó el navegador. **La importación se hace para una sola empresa**: con «Todas mis empresas» hay que elegirla con `SelectorEmpresas` de selección única antes de cargar el archivo (el Excel no trae columna Empresa).
 - **RF-MLP-14** En la importación el producto se resuelve por SKU exacto (único por organización) o, sin SKU, por nombre exacto (ambiguo o inexistente = error de fila); «Cargó» se resuelve **solo en el servidor**, por correo o nombre exacto, contra personas de la organización de quien importa **con acceso a la empresa** (vacío = quien importa; sin coincidencia o ambiguo = el mismo error genérico «Persona no válida», sin revelar si existe). Atribuir filas a otra persona es un acto de quien tiene `edicion` en `mercado_libre`, y **el historial siempre registra a quien importó** (`persona_id`) además del responsable de la fila; la fecha del Excel no puede ser futura. Los textos del Excel se tratan como datos (se lee el valor, nunca la fórmula; se valida tipo y largo: referencia ≤ 300, cuenta ≤ 60). Al **exportar**, toda celda de texto que empiece con `=`, `+`, `-` o `@` se escribe con un apóstrofo previo.
-- **RF-MLP-15a** **Autorización común de toda RPC** (`guardar_publicacion_control`, `listar_*`, `contar_*`, `productividad_control`, `exportar_*`, `validar_*`, `importar_*`): `security definer`, `set search_path = ''`; la organización sale siempre del contexto de la persona, nunca de un parámetro; `p_empresa_id` debe estar en `private.empresas_accesibles()` (con «Todas mis empresas» se acota a esas empresas, no a toda la organización); nivel `edicion` en `mercado_libre` para escribir e importar y `lectura` para leer y exportar (`42501` si falta). Toda persona con `lectura` puede exportar el volumen completo de las empresas que ve: queda declarado.
-- **RF-MLP-15b** Garantías técnicas: el historial lleva un trigger `before update or delete` que lanza excepción (inmutable también para el dueño de las funciones); `cargado_por`, `fecha` y `created_at` no se pueden cambiar desde la RPC de edición (trigger en la tabla principal); `cargado_por` e `historial.persona_id` referencian a las personas con `on delete restrict`. Tope de 200 cuentas por empresa y nombre único por (empresa, `nombre_normalizado`). Los eventos de Actividad nuevos (`publicacion_control.exportada|importada`, solo con conteos) se declaran en el seed de `registro_inalterable.test.sql`.
-- **RF-MLP-15c** La productividad muestra el **nombre visible** de la persona (no el correo) y solo de las empresas accesibles de quien mira. La referencia se guarda sin parámetros de consulta ni credenciales del enlace y se muestra como texto (nunca como `href`).
+- **RF-MLP-18** **Autorización común de toda RPC** (`guardar_publicacion_control`, `sugerir_cuentas_control` y `personas_control_publicaciones` con `lectura`; `listar_*`, `contar_*`, `productividad_control`, `exportar_*`, `validar_*`, `importar_*`): `security definer`, `set search_path = ''`; la organización sale siempre del contexto de la persona, nunca de un parámetro; `p_empresa_id` debe estar en `private.empresas_accesibles()` (con «Todas mis empresas» se acota a esas empresas, no a toda la organización); nivel `edicion` en `mercado_libre` para escribir e importar y `lectura` para leer y exportar (`42501` si falta). Toda persona con `lectura` puede exportar el volumen completo de las empresas que ve (no se usa la acción `exportar` de `permisos_rol_accion`; S5 a confirmar). Topes por llamada en `validar` y `exportar` (sin tabla de contadores): riesgo aceptado para personas autenticadas con permiso. `guardar_publicacion_control` admite como máximo 120 altas o ediciones por persona y minuto, calculado sobre el historial.
+- **RF-MLP-19** Garantías técnicas: el historial lleva un trigger `before update or delete` que lanza excepción (inmutable también para el dueño de las funciones); `organizacion_id`, `empresa_id`, `cargado_por`, `fecha` y `created_at` no se pueden cambiar en la edición (trigger en la tabla principal; mover una fila de empresa no existe); una edición sin cambios no genera historial; `historial.cambios` guarda solo una lista cerrada de campos (acción, cantidad, suma stock, estado, referencia, cuenta, producto) con tope de tamaño; `cargado_por` e `historial.persona_id` referencian `auth.users` con `on delete restrict`: una persona se da de baja suspendiéndola (`usuarios_organizacion`), nunca borrándola; la exportación total solo lee, no restaura, así que no choca con el trigger. Tope de 200 cuentas por empresa y nombre único por (empresa, `nombre_normalizado`). Los eventos de Actividad nuevos (`publicacion_control.exportada|importada`, solo con conteos) se declaran en el seed de `registro_inalterable.test.sql`.
+- **RF-MLP-20** Registro, Historial, Productividad y la exportación muestran el **nombre visible** (`perfiles_usuario`: nombre y apellido) y nunca el correo; la productividad solo de las empresas accesibles de quien mira. La referencia se guarda sin parámetros de consulta ni credenciales del enlace y se muestra como texto (nunca como `href`).
 - **RF-MLP-15** Las RPC llevan `revoke … from public, anon` y `grant execute … to authenticated`. Las tablas nuevas nacen sin privilegios para `anon`, con RLS por organización y empresa accesible, `select` para `authenticated` con `lectura`, **sin escritura directa**, y `grant … to service_role` (trampa T1). Las tres tablas entran a la exportación total (trampa T4).
 - **RF-MLP-16** Un error de otra organización o empresa no accesible devuelve el mismo error que un recurso inexistente (sin enumerar).
 - **RF-MLP-17** **Empresa activa** (Principio VIII): ver «Matriz pantalla↔criterios».
@@ -169,10 +172,12 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 | CA-MLP-14 | Exportar descarga las filas filtradas (no la página visible) con las columnas indicadas y registra el evento sin datos de producto | US4 |
 | CA-MLP-15 | Una celda exportada que empiece con `=`, `+`, `-` o `@` sale neutralizada | US4 |
 | CA-MLP-16 | Importar un `.xlsx` válido muestra la vista previa y, al confirmar, crea las filas con la fecha del Excel, a nombre de la persona indicada y con «Importó la publicación» en el historial | US4 |
-| CA-MLP-17 | Volver a importar el mismo archivo no duplica nada: las filas con referencia ya registrada figuran como «ya existe» y no se cargan | US4 |
+| CA-MLP-17 | Volver a importar el mismo archivo no duplica nada: las filas con referencia ya registrada, y las sin referencia con la misma clave natural, figuran como «ya existe» y no se cargan | US4 |
 | CA-MLP-18 | Una fila con producto inexistente o ambiguo, persona sin coincidencia, cantidad inválida o fecha futura queda como error con su motivo y no impide cargar las demás | US4 |
 | CA-MLP-19 | Un archivo de más de 5 MB, más de 2000 filas o que no sea `.xlsx` se rechaza antes de enviar nada a la base | US4 |
 | CA-MLP-20 | Con la empresa de la barra superior cambiada, ninguna fila, total ni opción de filtro es de la anterior (ver matriz) | todas |
+| CA-MLP-23 | La importación con «Todas mis empresas» exige elegir una sola empresa y carga todo en ella | US4 |
+| CA-MLP-24 | Una cuenta o un producto de otra empresa u organización enviado a la RPC se rechaza con el mismo error que «no existe»; mover una fila de empresa no es posible; una edición sin cambios no deja historial | US1 |
 | CA-MLP-22 | Importar con «Cargó» de una persona inexistente, de otra organización o sin acceso a la empresa devuelve el mismo error «Persona no válida»; el historial de esas filas muestra a quien importó | US4 |
 | CA-MLP-21 | Aislamiento: una persona de otra organización o sin acceso a la empresa no lee ni escribe nada y recibe el mismo error que ante un id inexistente | todas |
 
@@ -186,6 +191,7 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 | RF-MLP-12…14, CA-MLP-14…19 | pgTAP `publicaciones_control_importacion.test.sql` y Vitest (`exportarPublicacionesControl`, `importarPublicacionesControl`) |
 | RF-MLP-15, 16, CA-MLP-21 | pgTAP `publicaciones_control_seguridad.test.sql` (dos organizaciones, dos empresas, `anon`, `search_path`) + `privilegios_anon_endurecidos` y `rls_en_toda_tabla` verdes |
 | RF-MLP-17, CA-MLP-20 | Vitest «cambiar de empresa» con la pantalla y el diálogo abiertos |
+| RF-MLP-8b, 20 | pgTAP `publicaciones_control_seguridad.test.sql`: ninguna respuesta contiene el correo |
 | Recorrido completo | E2E `apps/web/e2e/control-publicaciones.e2e.ts`: registrar, editar, ver el historial y la productividad |
 
 ## Matriz pantalla↔criterios
@@ -208,7 +214,7 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 | Botón «Importar Excel» | CA-MLP-16…19 | Con vista previa antes de cargar (texto del prototipo); la plantilla es **adición declarada** |
 | Aviso de guardado | CA-MLP-1 | Patrón compartido de notificaciones |
 | Estados de lista (cargando, vacío, error con reintentar, fin de lista), «Cargar más» accesible | CA-MLP-9 | Carga infinita (regla del repo), sin paginación; el total sigue visible |
-| **Empresa activa** | CA-MLP-20, RF-MLP-17 | Cada cuenta y publicación es de **una empresa**. Con una empresa activa, listados, historial, productividad, filtros de cuenta y persona, y la importación/exportación se acotan a ella. Con «Todas mis empresas» se suma la columna «Empresa» (adición declarada: el prototipo no dibuja empresa; se usa `FiltroEmpresa`, no `Chip` ni `Select` propios) y el diálogo exige elegir la empresa con `SelectorEmpresas` de una sola. Al cambiar la empresa se invalidan y recargan **todas** las consultas (Registro, Historial, Productividad, conteo, opciones de Persona y Cuenta), se reencuadra la carga por tandas, se descartan filtros de Persona/Cuenta que ya no existen y **el diálogo y la vista previa de importación se cierran con aviso**: nada se guarda en la empresa anterior. |
+| **Empresa activa** | CA-MLP-20, RF-MLP-17 | Cada cuenta y publicación es de **una empresa**. Con una empresa activa, listados, historial, productividad, filtros de cuenta y persona, y la importación/exportación se acotan a ella. Con «Todas mis empresas» se suma la columna «Empresa» (adición declarada: el prototipo no dibuja empresa; se usa `FiltroEmpresa`, no `Chip` ni `Select` propios) y el diálogo exige elegir la empresa con `SelectorEmpresas` de selección única (hoy el componente es de selección múltiple: se **extiende** el componente compartido y se prueba, tarea T008). La importación exige la misma elección. Al cambiar la empresa se invalidan y recargan **todas** las consultas (Registro, Historial, Productividad, conteo, opciones de Persona y Cuenta), se reencuadra la carga por tandas, se descartan filtros de Persona/Cuenta que ya no existen y **el diálogo y la vista previa de importación se cierran con aviso**: nada se guarda en la empresa anterior. |
 
 No se absorbe en otra pantalla: ninguna existente administra publicaciones de Mercado Libre. **Ayuda y manual**: entrada de ayuda de la pantalla y mapeo en `manualPorDestino.ts`, y capturas del manual (`pnpm docs:capturas`).
 
