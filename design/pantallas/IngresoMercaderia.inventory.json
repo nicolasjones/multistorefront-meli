@@ -8,7 +8,7 @@
         "Producto",
         "Cantidad",
         "Destino",
-        "Tienda",
+        "A nombre de",
         "Proveedor",
         "Operador"
       ]
@@ -19,7 +19,9 @@
     "Proveedor",
     "Fecha",
     "Remito o factura de compra",
-    "Depósito de mercadería de destino"
+    "Depósito de mercadería de destino",
+    "(buscar: Buscar o escribir uno nuevo)",
+    "(buscar: Buscar)"
   ],
   "botones": [
     "Stock actual",

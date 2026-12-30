@@ -4,6 +4,23 @@
   "tablas": [
     {
       "columnas": [
+        "Concepto",
+        "Desde unidades",
+        "Descuento",
+        "Precio c/u sin IVA",
+        ""
+      ]
+    },
+    {
+      "columnas": [
+        "",
+        "Producto",
+        "Hoy (propio)",
+        "Quedaría"
+      ]
+    },
+    {
+      "columnas": [
         "Variante",
         "Código",
         "Código de barras",
@@ -28,8 +45,18 @@
     "Gastos adicionales",
     "Margen de rentabilidad",
     "IVA",
+    "Descuento máximo",
     "Stock mínimo (alerta)",
     "Lugar en Productos destacados",
+    "(buscar: {{e.genQ}})",
+    "(buscar: {{e.gen}})",
+    "(buscar: Nombre)",
+    "(buscar: 0)",
+    "(buscar: Nombre, ej.: Caja x12)",
+    "(buscar: Unid.)",
+    "(buscar: %)",
+    "(buscar: Buscar producto por nombre o código)",
+    "(buscar: Sin máximo)",
     "(buscar: Buscar por nombre, SKU o categoría)"
   ],
   "botones": [
@@ -43,8 +70,16 @@
     "Pesos",
     "Prefiero poner el precio yo",
     "Cotización →",
-    "Agregar variante",
+    "Eliminar",
+    "+ Agregar escala",
+    "Conceptos…",
+    "Guardar escalas",
     "Agregar",
+    "Listo",
+    "Tildar todos",
+    "Destildar todos",
+    "Aplicar",
+    "Agregar variante",
     "Resolver",
     "Desvincular",
     "Ver movimientos →",
