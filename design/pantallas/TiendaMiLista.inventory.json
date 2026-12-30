@@ -1,0 +1,30 @@
+{
+  "pantalla": "Tienda · Mi lista",
+  "archivo": "TiendaMiLista.dc.html",
+  "tablas": [],
+  "campos": [
+    "(buscar: Buscar productos)",
+    "(buscar: Nombre)",
+    "(buscar: Correo o teléfono)"
+  ],
+  "botones": [
+    "MundoJC",
+    "Ver todos los resultados →",
+    "Inicio",
+    "Contacto",
+    "Mi lista (·)",
+    "Cargadores",
+    "Protectores",
+    "Joysticks",
+    "Cases y estuches",
+    "Vidrios templados",
+    "Skins y calcos",
+    "Quitar",
+    "Enviar pedido",
+    "Volver a mi lista",
+    "Sí, enviar",
+    "Crear mi cuenta"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

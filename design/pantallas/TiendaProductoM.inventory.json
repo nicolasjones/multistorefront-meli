@@ -1,0 +1,12 @@
+{
+  "pantalla": "Tienda · Ficha (celular)",
+  "archivo": "TiendaProductoM.dc.html",
+  "tablas": [],
+  "campos": [],
+  "botones": [
+    "Mi lista (·)",
+    "Agregar al pedido · ·"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

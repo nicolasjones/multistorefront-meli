@@ -1,0 +1,33 @@
+{
+  "pantalla": "Productos · Descuentos por cantidad",
+  "archivo": "DescuentosPorCantidad.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Producto",
+        "·general: ·",
+        ""
+      ]
+    }
+  ],
+  "campos": [
+    "Desde unidades",
+    "Descuento",
+    "(buscar: Buscar producto por nombre o código)",
+    "(buscar: {{gu}})",
+    "(buscar: {{gv}})"
+  ],
+  "botones": [
+    "Listado",
+    "Por categoría",
+    "Precios calculados",
+    "Descuentos por cantidad",
+    "Solo los que tienen valores propios · ·",
+    "Ver ficha",
+    "Quitar escala",
+    "Cancelar",
+    "Guardar"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

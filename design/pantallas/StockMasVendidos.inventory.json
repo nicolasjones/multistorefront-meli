@@ -1,0 +1,23 @@
+{
+  "pantalla": "Productos más vendidos",
+  "archivo": "StockMasVendidos.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Producto",
+        "Unidades vendidas",
+        "Stock actual"
+      ]
+    }
+  ],
+  "campos": [
+    "(buscar: Buscar tienda)"
+  ],
+  "botones": [
+    "← Stock",
+    "Lista",
+    "Por categorías"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

@@ -13,6 +13,7 @@
         "Queda",
         "Reserv.",
         "Disp.",
+        "Mercado Libre",
         "Cobertura",
         "Última venta",
         "Estado"
@@ -32,6 +33,7 @@
     }
   ],
   "campos": [
+    "(buscar: Buscar tienda)",
     "(buscar: Buscar producto o SKU)"
   ],
   "botones": [
@@ -43,7 +45,9 @@
     "Depósitos de mercadería",
     "Faltantes de stock",
     "Actualizar por Excel",
-    "Categoría: ·"
+    "Categoría: ·",
+    "Lista",
+    "Por categorías"
   ],
   "tabs": [
     "Stock actual",

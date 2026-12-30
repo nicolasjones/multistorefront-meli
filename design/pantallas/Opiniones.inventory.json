@@ -1,12 +1,23 @@
 {
-  "pantalla": "Tienda · Opiniones (Etapa 2)",
+  "pantalla": "Tienda · Opiniones",
   "archivo": "Opiniones.dc.html",
   "tablas": [],
-  "campos": [],
+  "campos": [
+    "Motivo (opcional)"
+  ],
   "botones": [
     "Aceptar",
-    "Rechazar"
+    "Rechazar",
+    "Eliminar",
+    "Cancelar"
   ],
   "tabs": [],
-  "dialogos": []
+  "dialogos": [
+    {
+      "titulo": "Eliminar opinión",
+      "campos": [
+        "Motivo (opcional)"
+      ]
+    }
+  ]
 }

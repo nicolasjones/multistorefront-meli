@@ -1,24 +1,45 @@
-# Pedidos del cliente listos para especificar (29-dic-2026)
+# Pedidos del cliente listos para especificar (30-dic-2026)
 
 Guía de arranque para quien escriba las specs. Los requisitos y criterios de aceptación están en los
 tickets; las pantallas, en `design/pantallas/`.
 
-## Qué se especifica (solo esto)
+## Qué se especifica
 
-| Orden | Épica | Historias | Pantallas | Estado del diseño |
-|---|---|---|---|---|
-| 1 | MSF-1070 Cotización por proveedor | MSF-1071 a 1073 | `CotizacionProveedor`, `Cotizacion` | aprobado |
-| 1 | MSF-1106 Stock y listado de productos | MSF-1107 a 1110 | `ProductosPorCategoria`, `Productos`, `Stock`, `IngresoMercaderia` | vista por categoría aprobada; el filtro de categorías de Stock y la ampliación de «Compra a nombre de» (opciones nuevas) sin maqueta |
-| 1 | MSF-1127 Control de publicaciones | MSF-1128 a 1131 | `MLControlPublicaciones` | dibujado, sin aprobación expresa |
-| 2 | MSF-1074 Precio calculado | MSF-1075 a 1077 | `ProductoEditar` (tarjeta «Precio y costo»), `PreciosCalculados` | ficha aprobada; `PreciosCalculados` sin revisar |
+### Listas para especificar
 
-MSF-1074 depende de MSF-1070 (tipos de dólar por proveedor). Las demás arrancan en paralelo, máximo 3.
+| Orden | Épica | Pantallas |
+|---|---|---|
+| 1 | MSF-1070 Cotización por proveedor | `CotizacionProveedor`, `Cotizacion` |
+| 1 | MSF-1106 Stock y listado de productos | `ProductosPorCategoria`, `Productos`, `Stock`, `StockMovimientos`, `StockMasVendidos`, `StockTomaInventario`, `IngresoMercaderia` |
+| 1 | MSF-1087 Protección de margen | `ProductoEditar` (tarjeta «Descuento por monto», campo «Descuento máximo») |
+| 1 | MSF-1138 Selector de tienda desplegable en toda la aplicación | modelo: `Stock` |
+| 2 | MSF-1078 Descuento por total de la compra | `VentasConfiguracion` (pestaña «Descuentos por monto»), `VentasComprobante` |
+| 2 | MSF-1132 Descuentos por cantidad | `ProductoEditar` (escalas y «Conceptos…»), `DescuentosPorCantidad`, `VentasComprobante` |
+| 3 | MSF-1083 Descuentos a la vista y pedido simple | `TiendaProducto`, `TiendaProductoM`, `TiendaMiLista`, `TiendaMiListaM`, `StoreCatalogo` y `SJ_StoreCatalogo` (tarjeta «Descuentos a la vista») |
+| 3 | MSF-1096 Estadísticas de la tienda | sin pantalla: se incrustan los informes de Matomo |
 
-Las otras épicas con «[Cliente]» en el título **no se especifican todavía**: falta trabajarlas.
+MSF-1078 y MSF-1132 usan el descuento máximo (MSF-1087). MSF-1083 necesita las tres. MSF-1096 toma los pasos del pedido de MSF-1083. Máximo 3 en paralelo.
+
+### Con pendientes
+
+| Épica | Pantallas | Qué falta |
+|---|---|---|
+| MSF-1074 Precio calculado | `ProductoEditar` (tarjeta «Precio y costo»), `PreciosCalculados` | `PreciosCalculados` sin revisar. Depende de MSF-1070 |
+| MSF-1127 Control de publicaciones | `MLControlPublicaciones` | sin revisar |
+| MSF-1091 Opiniones | `Opiniones` (moderación) | sin maqueta: reportar error, bandeja y campo de foto |
+
+### Sin trabajar
+
+MSF-1101, MSF-1111, MSF-1115, MSF-1119 y MSF-1122. No se especifican todavía.
 
 ## Decisiones ya tomadas
 
-- Las vistas nuevas son adicionales. Cambios en pantallas actuales, solo estos: el selector en Productos y Cotización, la tarjeta «Precio y costo» de la ficha (reemplaza «Precio de lista» y «Costo»), el botón «Control de publicaciones» en Mercado Libre (`MLPublicaciones`), y la columna y el filtro de tipo de dólar en el historial de cargas.
+- Las vistas nuevas son adicionales. En las pantallas actuales cambia solo lo que muestran las maquetas de las épicas de arriba. El listado de productos, su vista por categoría y `PreciosCalculados` suman el acceso a «Descuentos por cantidad».
+- Todo se ve por tienda. El filtro de tienda es una lista desplegable con buscador, y en «Todas» Mercado Libre muestra el total con «en N cuentas», que se abre al tocar. Ningún diseño supone que hay dos tiendas.
+- Los tramos de descuento por total son propios de cada tienda, igual que el interruptor que los activa. El tramo se mide sobre el total CON IVA (los precios de la tienda ya lo incluyen).
+- Entre la lista o descuento del cliente, la escala por cantidad, el total de la compra y la promo rige el precio menor para el cliente, sin sumar. El descuento máximo del producto frena los descuentos, pero no encarece una promo.
+- Las escalas por cantidad reemplazan a los precios x1, x5, x10 y x50: los ya cargados pasan a valores propios del producto sin cambiar ningún precio.
+- «Código web» es un campo propio del producto, distinto del SKU y opcional (como en `ProductosPorCategoria`).
 - La moneda y el dólar de cada proveedor se configuran en la ventana de `CotizacionProveedor`; la ficha del proveedor no cambia.
 - El historial de cargas es el actual: conserva todas sus columnas y suma el tipo de dólar y su filtro.
 - El dólar asignado a un proveedor se usa en todos los lugares donde corresponda (costo y venta).
@@ -32,13 +53,11 @@ No inventar la respuesta: usar el supuesto, y dejarlo escrito en el spec para co
 
 | Pregunta | Supuesto |
 |---|---|
+| ¿Los pedidos web deben reservar stock? | no, como hoy. «Reservado» = vendido a pedido que espera mercadería |
+| ¿«Mercado Libre» como comprador («Compra a nombre de») necesita stock propio? | no: es solo un nombre |
 | ¿Tipos de dólar compartidos entre empresas? | compartidos |
 | ¿Un producto puede tener varios proveedores? | uno, como hoy |
 | ¿Margen sobre costo o sobre venta? | sobre costo |
-| ¿Cómo se relacionan las escalas x5, x10 y x50 con el precio calculado? La maqueta deja los números actuales de ejemplo | siguen cargándose a mano |
-| ¿El porcentaje de las escalas x1 a x50 es sobre costo? | los números de la maqueta son de ejemplo y usan la fórmula actual; definirlo en la spec de MSF-1074 |
-| ¿Qué es el «código web»? | sin definir: no crear el campo sin respuesta |
-| ¿Los pedidos de la tienda toman stock? | no, como hoy |
 | ¿«Suma stock» modifica el stock? | no, es una marca |
 | ¿Hace falta un estado «Publicada»? | sin definir; sin él no se mide lo publicado |
 | ¿Cuántas cuentas de Mercado Libre? | las ya conectadas en el sistema |
@@ -56,6 +75,29 @@ El inventario no recoge lo que las maquetas generan por código. Sumar a mano:
 - `PreciosCalculados`: pestañas Márgenes, Simular aumento, Importar lista e Historial.
 - `MLControlPublicaciones`: pestañas Registro, Historial y Productividad; filtros Persona, Cuenta, Período, Desde–hasta y Estado.
 - `CotizacionProveedor`: Desactivar, Reactivar y Eliminar un tipo; filtro del historial.
+- `Stock` y `StockMovimientos`: lista o árbol «Por categorías», desplegable de tienda y detalle «en N cuentas». Lo mismo, sin el detalle, en `StockMasVendidos` y `StockTomaInventario`.
+- `IngresoMercaderia`: desplegable «Compra a nombre de» con «Agregar», y filtro «Ver compras de» del historial.
+- `DescuentosPorCantidad`: columnas por concepto, filas de productos y ventana para editar una escala.
+- `ProductoEditar`: filas de escalas, ventana «Conceptos…» y el aviso al cambiar un valor general (uno por cada concepto cambiado).
+- `VentasConfiguracion`: filas de tramos, propias de cada tienda.
+- `VentasComprobante`: marca del precio que rige en cada línea, texto del ahorro y líneas de la nota de crédito.
+- `Opiniones`: fotos, datos de compra y confirmaciones de «Rechazar» y «Eliminar».
+- `StockTomaInventario`: campo «Contado» y su diferencia.
+- `TiendaMiLista` y `TiendaMiListaM`: líneas del pedido, «Quitar», lista vacía y barra del próximo descuento.
+- `TiendaProducto` y `TiendaProductoM`: cuadro de Pack, Caja y Bulto.
+
+El botón «Viendo: visitante sin cuenta / cliente con cuenta» de `TiendaMiLista` y `TiendaMiListaM` es un control de la maqueta para ver los dos casos: no se implementa.
+
+## Pantallas que quedan alcanzadas y no se redibujaron
+
+- `ProductoAlta`, `ProductosCarga`, `ClienteFicha` y `TiposCliente` siguen mostrando los precios x1, x5, x10 y x50: las alcanza RF-PRE-27-5 (MSF-1132).
+- `Opiniones` y `VentasConfiguracion` todavía eligen la tienda con botones: el cambio al desplegable es alcance de MSF-1138.
+
+## Acceso a las pantallas nuevas
+
+- `StockMasVendidos` y `StockTomaInventario`: botones en el encabezado de `Stock`.
+- `DescuentosPorCantidad`: cuarta vista del listado de productos.
+- `TiendaProducto` y `TiendaProductoM`: variantes de la ficha de `MJC_Producto` con los descuentos; se abren desde el primer producto de `TiendaMiLista` y `TiendaMiListaM`. Las tiendas actuales (`MJC_*`, `SJ_*`) no se redibujaron.
 
 En los listados con productos aplica la miniatura con zoom (`MiniaturaProducto`), aunque la maqueta no la dibuje.
 
