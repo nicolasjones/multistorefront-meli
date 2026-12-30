@@ -331,7 +331,7 @@ Un solo repo público con runners self-hosted sigue siendo desaconsejado por Git
   descargar, `sha256sum`, cambiar URL y hash en el workflow y el `ARG` del Dockerfile.
 - **Credenciales de Docker en el runner.** `worker-images.yml` usa un `DOCKER_CONFIG` temporal por corrida y, al terminar (también si falla), `docker logout` y
   `docker rmi` de las imágenes locales; `~/.docker` además se vacía entre jobs del runner efímero.
-- **Acciones de terceros** ya iban por SHA completo (MSF-925, `pnpm workflows:check`).
+- **Acciones de terceros** ya iban por SHA completo (MSF-925, `pnpm workflows:check`); `.github/dependabot.yml` (ecosistema `github-actions`, semanal) propone los SHA nuevos para que no queden congeladas.
 
 ## MSF-680: release-please y migraciones a staging
 
