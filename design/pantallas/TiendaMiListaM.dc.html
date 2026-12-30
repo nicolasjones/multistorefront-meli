@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tienda · Mi lista (celular)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;}
+a{color:inherit;text-decoration:none;}
+.sf{font-family:var(--fb);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;}
+.sf *{box-sizing:border-box;}
+.sf h1,.sf h2,.sf h3,.sf .fh{font-family:var(--fh);margin:0;}
+.sf p{margin:0;}
+
+.sf .ovl{position:absolute;inset:0;background:rgba(0,0,0,.45);border:0;cursor:default;}
+.sf .modal{position:relative;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;color:var(--ink);}
+.sf .sug{position:absolute;left:0;right:0;top:48px;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.16);z-index:30;overflow:hidden;}
+.sf .sug a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.06);}
+.sf .cbx{display:inline-flex;align-items:center;gap:10px;font-size:15px;border:0;background:transparent;padding:5px 0;cursor:pointer;color:inherit;font-family:inherit;}
+.sf .cbx i{width:18px;height:18px;border-radius:4px;border:2px solid rgba(0,0,0,.35);display:inline-flex;align-items:center;justify-content:center;background:#fff;}
+.sf .cbx.on i{background:var(--p);border-color:var(--p);}
+.sf .catl{display:flex;justify-content:space-between;width:100%;padding:7px 0;font-size:15px;border:0;background:transparent;cursor:pointer;font-family:inherit;color:inherit;text-align:left;}
+.sf .catl.on{font-weight:700;color:var(--p);}
+.sf .pill{flex-shrink:0;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;border:1.5px solid rgba(0,0,0,.18);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;}
+.sf .pill.on{background:var(--p);color:#fff;border-color:var(--p);}
+.sf .fin{height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:15px;}
+.sf .fin.ta{height:auto;min-height:110px;align-items:flex-start;padding:10px 12px;}
+</style>
+</helmet><div class="sf" style="--p:#A3111D;--pd:#7A0A12;--ac:#A3111D;--bg:#FFFFFF;--sf:#F4F4F4;--ink:#1F1F1F;--mu:#5F5F5F;--top:#2A2A2A;--topink:#FFFFFF;--fh:'Barlow Condensed',sans-serif;--fb:'Barlow',sans-serif;width:390px;height:1340px;overflow:hidden;position:relative;"><div style="height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid rgba(0,0,0,.08);"><b style="font-size:22px;">☰</b><b style="font-family:var(--fh);font-size:26px;color:var(--p);">MundoJC</b><b style="font-size:14px;color:var(--p);">Mi lista ({{n}})</b></div><div style="padding:16px;"><button style="border:0;border-radius:8px;background:#E4EAFD;color:#1E3FB8;font:inherit;font-size:13px;font-weight:700;padding:6px 10px;" onClick="{{toggle}}">{{viewLabel}}</button><h1 style="font-family:var(--fh);font-size:28px;margin:8px 0;">Mi lista de pedido</h1>
+<div style="border:1.5px solid var(--p);border-radius:12px;padding:12px;"><p style="font-weight:700;margin:6px 0;">{{msg}}</p><div style="height:10px;border-radius:5px;background:var(--sf);overflow:hidden;"><div style="height:10px;background:var(--p);width:{{w}};"></div></div><p style="font-size:13px;color:var(--mu);margin-top:6px;">{{got}}</p></div>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="4"><div style="padding:14px 0;border-bottom:1px solid rgba(0,0,0,.08);"><b>{{r.n}}</b><p style="font-size:13px;color:var(--mu);">{{r.price}} c/u</p><sc-if value="{{r.note}}" hint-placeholder-val="{{false}}"><p style="font-size:13px;color:#8A5A00;background:#FCF1DC;border-radius:6px;padding:3px 8px;margin-top:4px;">{{r.note}}</p></sc-if><div style="display:flex;align-items:center;gap:8px;margin-top:8px;"><button style="width:44px;height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;font:inherit;font-size:20px;cursor:pointer;" onClick="{{r.dec}}">−</button><b style="width:32px;text-align:center;">{{r.q}}</b><button style="width:44px;height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;font:inherit;font-size:20px;cursor:pointer;" onClick="{{r.inc}}">+</button><div style="flex:1;text-align:right;"><sc-if value="{{r.off}}" hint-placeholder-val="{{true}}"><span style="font-size:12px;color:var(--mu);text-decoration:line-through;">{{r.gross}}</span> </sc-if><b>{{r.net}}</b><br><span style="font-size:12px;color:#2E7D32;font-weight:600;">{{r.why}}</span></div></div></div></sc-for>
+<div style="padding-top:12px;"><div style="display:flex;justify-content:space-between;"><span>Subtotal</span><span>{{sub}}</span></div><div style="display:flex;justify-content:space-between;color:#2E7D32;font-weight:600;"><span>Descuentos</span><span>−{{save}}</span></div><div style="display:flex;justify-content:space-between;font-size:22px;margin-top:6px;"><b>Total</b><b>{{total}}</b></div>
+<sc-if value="{{anon}}" hint-placeholder-val="{{true}}"><input placeholder="Nombre" onInput="{{set_nom}}" style="width:100%;box-sizing:border-box;height:46px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;padding:0 12px;font:inherit;margin-top:8px;"><input placeholder="Correo o teléfono" onInput="{{set_con}}" style="width:100%;box-sizing:border-box;height:46px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;padding:0 12px;font:inherit;margin-top:8px;"></sc-if><sc-if value="{{err}}" hint-placeholder-val="{{false}}"><p style="color:#A3111D;font-size:13px;font-weight:600;margin-top:8px;">{{err}}</p></sc-if><button style="min-height:48px;border-radius:8px;border:0;padding:0 16px;font:inherit;font-weight:700;width:100%;cursor:pointer;background:var(--p);color:#fff;margin-top:12px;" onClick="{{ask}}">Enviar pedido</button></div></div>
+<sc-if value="{{open}}" hint-placeholder-val="{{false}}"><div style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:50;"><div style="width:390px;box-sizing:border-box;background:#fff;border-radius:16px 16px 0 0;padding:20px;"><h3 style="font-family:var(--fh);font-size:24px;">¿Enviamos tu pedido?</h3><p style="margin:8px 0 14px;">{{n}} productos · total <b>{{total}}</b>. No se cobra nada.</p><button style="min-height:48px;border-radius:8px;border:0;padding:0 16px;font:inherit;font-weight:700;width:100%;cursor:pointer;background:var(--p);color:#fff;" onClick="{{send}}">Sí, enviar</button><button style="min-height:48px;border-radius:8px;border:0;padding:0 16px;font:inherit;font-weight:700;width:100%;cursor:pointer;background:#fff;border:1.5px solid rgba(0,0,0,.2);margin-top:8px;" onClick="{{close}}">Volver a mi lista</button></div></div></sc-if><sc-if value="{{sent}}" hint-placeholder-val="{{false}}"><div style="position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;z-index:50;"><div style="width:min(440px,358px);box-sizing:border-box;background:#fff;border-radius:12px;padding:22px;"><h3 style="font-family:var(--fh);font-size:24px;">Recibimos tu pedido</h3><p style="margin-top:6px;">Te vamos a contactar. No se cobró nada.</p><sc-if value="{{offer}}" hint-placeholder-val="{{true}}"><div style="background:var(--sf);border-radius:8px;padding:12px;margin-top:14px;"><p style="font-weight:700;margin-top:6px;">¿Querés crear tu cuenta?</p><p style="font-size:13px;color:var(--mu);">Vas a ver tus precios y tus pedidos. Al crearla aceptás la <u>política de privacidad</u>.</p><button style="min-height:48px;border-radius:8px;border:0;padding:0 16px;font:inherit;font-weight:700;width:100%;cursor:pointer;width:100%;background:var(--p);color:#fff;margin-top:10px;" onClick="{{create}}">Crear mi cuenta</button></div></sc-if><sc-if value="{{created}}" hint-placeholder-val="{{false}}"><p style="margin-top:14px;font-weight:600;color:#2E7D32;">Te mandamos un correo para elegir tu contraseña.</p></sc-if><button style="min-height:48px;border-radius:8px;border:0;padding:0 16px;font:inherit;font-weight:700;width:100%;cursor:pointer;width:100%;background:#fff;border:1.5px solid rgba(0,0,0,.2);margin-top:10px;" onClick="{{done}}">{{doneTxt}}</button></div></div></sc-if></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1340}}'>
+const money=(n)=>"$ "+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const T=[[100000,3],[250000,5],[500000,8],[1000000,10]];
+const Q=[["Bulto",50,15],["Caja",10,10],["Pack",5,5]];
+const P=[["Cable HDMI",5000,null],["Joystick Switch Pro cableado",25000,3],["Fuente de alimentación",15000,null],["Proyector LED (oferta)",10000,0]];
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state={q:[10,6,4,1]}; }
+  renderVals(){ const s=this.state; const set=(q)=>this.setState({q});
+    const sub=P.reduce((a,p,i)=>a+p[1]*s.q[i],0);
+    const tier=T.filter(t=>sub>=t[0]).pop(), next=T.find(t=>sub<t[0]), pct=tier?tier[1]:0;
+    let total=0;
+    const rows=P.map((p,i)=>{ const q=s.q[i], c=Q.find(x=>q>=x[1]), qd=c?c[2]:0, want=Math.max(qd,pct), d=p[2]===null?want:Math.min(want,p[2]); const net=p[1]*q*(1-d/100); total+=net;
+      return { n:p[0], price:money(p[1]), q, gross:money(p[1]*q), net:money(net), off:d>0, why:!d?"":(qd>=pct?c[0]+" −"+d+" %":"Por monto −"+d+" %"),
+        note:p[2]===0?"Producto en oferta: no suma descuento":(d<want?"Este producto admite hasta "+p[2]+" % de descuento":""),
+        dec:()=>set(s.q.map((x,k)=>k===i?Math.max(0,x-1):x)), inc:()=>set(s.q.map((x,k)=>k===i?x+1:x)) }; });
+    return { open:!!s.open, sent:!!s.sent, err:s.err||'', set_nom:(e)=>this.setState({nom:e.target.value,err:''}), set_con:(e)=>this.setState({con:e.target.value,err:''}), ask:()=>{ const n=(s.nom||'').trim(), c=(s.con||'').trim(), mail=/^\S+@\S+\.\S+$/.test(c), tel=c.replace(/\D/g,'').length>=8; const err=s.acc?'':!n?'Escribí tu nombre.':!(mail||tel)?'Dejá un correo o un teléfono para responderte.':''; this.setState(err?{err}:{open:true,sent:false,err:''}); }, close:()=>this.setState({open:false}), send:()=>this.setState({open:false,sent:true}), offer:!s.acc&&!s.made&&(s.con||'').includes('@'), created:!!s.made, create:()=>this.setState({made:true}), done:()=>this.setState({sent:false,made:false}), doneTxt:(!s.acc&&!s.made&&(s.con||'').includes('@'))?'No, gracias':'Cerrar', acc:!!s.acc, anon:!s.acc, viewLabel:s.acc?'Viendo: cliente con cuenta':'Viendo: visitante sin cuenta', toggle:()=>this.setState({acc:!s.acc}), n:s.q.filter(x=>x>0).length, rows, sub:money(sub), save:money(sub-total), total:money(total),
+      msg: next?"Te faltan "+money(next[0]-sub)+" para el "+next[1]+" % de descuento":"¡Alcanzaste el descuento máximo!",
+      got: pct?"Ya tenés "+pct+" % por monto":"Todavía sin descuento por monto",
+      w: Math.min(100, (tier&&next? T.indexOf(tier)+1+(sub-tier[0])/(next[0]-tier[0]) : next? sub/next[0] : 4)/4*100)+"%",
+      marks:T.map(t=>({t:money(t[0])+" · "+t[1]+" %", st:sub>=t[0]?"color:var(--p);font-weight:700;":""})), q:"", hasSugs:false, noSugs:false, sugs:[] };
+  }
+}
+</script>
+</body>
+</html>

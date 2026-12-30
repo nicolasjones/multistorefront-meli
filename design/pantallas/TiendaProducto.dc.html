@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tienda · Ficha de producto</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;}
+a{color:inherit;text-decoration:none;}
+.sf{font-family:var(--fb);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;}
+.sf *{box-sizing:border-box;}
+.sf h1,.sf h2,.sf h3,.sf .fh{font-family:var(--fh);margin:0;}
+.sf p{margin:0;}
+
+.sf .ovl{position:absolute;inset:0;background:rgba(0,0,0,.45);border:0;cursor:default;}
+.sf .modal{position:relative;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;color:var(--ink);}
+.sf .sug{position:absolute;left:0;right:0;top:48px;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.16);z-index:30;overflow:hidden;}
+.sf .sug a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.06);}
+.sf .cbx{display:inline-flex;align-items:center;gap:10px;font-size:15px;border:0;background:transparent;padding:5px 0;cursor:pointer;color:inherit;font-family:inherit;}
+.sf .cbx i{width:18px;height:18px;border-radius:4px;border:2px solid rgba(0,0,0,.35);display:inline-flex;align-items:center;justify-content:center;background:#fff;}
+.sf .cbx.on i{background:var(--p);border-color:var(--p);}
+.sf .catl{display:flex;justify-content:space-between;width:100%;padding:7px 0;font-size:15px;border:0;background:transparent;cursor:pointer;font-family:inherit;color:inherit;text-align:left;}
+.sf .catl.on{font-weight:700;color:var(--p);}
+.sf .pill{flex-shrink:0;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;border:1.5px solid rgba(0,0,0,.18);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;}
+.sf .pill.on{background:var(--p);color:#fff;border-color:var(--p);}
+.sf .fin{height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:15px;}
+.sf .fin.ta{height:auto;min-height:110px;align-items:flex-start;padding:10px 12px;}
+</style>
+</helmet>
+<div class="sf" style="--p:#A3111D;--pd:#7A0A12;--ac:#A3111D;--bg:#FFFFFF;--sf:#F4F4F4;--ink:#1F1F1F;--mu:#5F5F5F;--top:#2A2A2A;--topink:#FFFFFF;--fh:'Barlow Condensed',sans-serif;--fb:'Barlow',sans-serif;width:1440px;height:1000px;overflow:hidden;position:relative;"><div style="background:var(--top);color:var(--topink);height:36px;"><div style="width:1200px;margin:0 auto;height:36px;display:flex;align-items:center;justify-content:space-between;font-size:13px;"><span>Accesorios y repuestos para tu consola.</span><span><span style="display:inline-flex;align-items:center;gap:6px;"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M12.04 2c-5.46 0-9.91 4.45-9.91 9.91 0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38c1.45.79 3.08 1.21 4.74 1.21 5.46 0 9.91-4.45 9.91-9.91S17.5 2 12.04 2m5.8 14.19c-.24.68-1.42 1.3-1.96 1.35-.5.05-1.13.07-1.82-.11-.42-.13-.96-.31-1.65-.61-2.91-1.26-4.81-4.19-4.96-4.38-.14-.19-1.18-1.57-1.18-3s.75-2.13 1.02-2.42c.26-.29.57-.36.76-.36l.55.01c.18 0 .42-.07.65.5.24.57.82 1.99.89 2.13.07.14.12.31.02.5-.09.19-.14.31-.28.47l-.42.49c-.14.14-.29.3-.12.59.16.29.73 1.2 1.57 1.95 1.08.96 1.99 1.26 2.28 1.4.29.14.46.12.63-.07.17-.19.73-.85.92-1.14.19-.29.38-.24.65-.14.26.1 1.68.79 1.97.93.29.14.48.21.55.33.07.12.07.69-.17 1.37"></path></svg>+54 9 11 7365-2596</span><span style="display:inline-flex;align-items:center;gap:6px;margin-left:20px;"><svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true" style="flex-shrink:0;"><path d="M20 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V6c0-1.1-.9-2-2-2m0 4-8 5-8-5V6l8 5 8-5z"></path></svg>mundojc377@gmail.com</span></span></div></div><div style="background:#fff;border-bottom:1px solid rgba(0,0,0,.08);position:relative;z-index:5;"><div style="width:1200px;margin:0 auto;height:84px;display:flex;align-items:center;justify-content:space-between;"><a href="MJC_Home.dc.html"><b style="font-family:var(--fh);font-size:34px;color:var(--p);">MundoJC</b></a><div style="position:relative;width:560px;"><div style="height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;display:flex;align-items:center;overflow:hidden;"><input onChange="{{onSearch}}" value="{{q}}" placeholder="Buscar productos" style="flex:1;border:0;outline:0;padding:0 14px;font:inherit;font-size:15px;background:transparent;min-width:0;" aria-label="Buscar productos"><span style="width:44px;height:44px;background:var(--p);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="22" height="22" fill="#fff" aria-hidden="true" style="flex-shrink:0;"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14"></path></svg></span></div><sc-if value="{{hasSugs}}" hint-placeholder-val="{{false}}"><div class="sug"><sc-for list="{{sugs}}" as="it" hint-placeholder-count="3"><a href="{{it.href}}"><img src="{{it.img}}" alt="" style="width:36px;height:36px;object-fit:contain;"><span style="flex:1;font-size:14px;">{{it.name}}</span><b style="color:var(--p);">{{it.price}}</b></a></sc-for><a href="MJC_Catalogo.dc.html" style="display:block;padding:10px 12px;font-size:13px;font-weight:600;color:var(--p);">Ver todos los resultados →</a></div></sc-if><sc-if value="{{noSugs}}" hint-placeholder-val="{{false}}"><div class="sug"><p style="padding:14px 12px;font-size:14px;color:var(--mu);">No encontramos productos con ese nombre.</p></div></sc-if></div><div style="display:flex;gap:24px;font-size:15px;font-weight:600;"><a href="MJC_Home.dc.html">Inicio</a><a href="MJC_Contacto.dc.html">Contacto</a><a href="TiendaMiLista.dc.html" style="color:var(--p);">Mi lista ({{n}})</a></div></div></div><div style="background:#fff;border-bottom:1px solid rgba(0,0,0,.08);"><div style="width:1200px;margin:0 auto;height:52px;display:flex;align-items:center;"><a href="MJC_Catalogo.dc.html" style="padding:14px 4px;margin-right:28px;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid transparent;">Cargadores</a><a href="MJC_Categoria.dc.html" style="padding:14px 4px;margin-right:28px;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid transparent;">Protectores</a><a href="MJC_Catalogo.dc.html" style="padding:14px 4px;margin-right:28px;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid transparent;">Joysticks</a><a href="MJC_Catalogo.dc.html" style="padding:14px 4px;margin-right:28px;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid transparent;">Cases y estuches</a><a href="MJC_Catalogo.dc.html" style="padding:14px 4px;margin-right:28px;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid transparent;">Vidrios templados</a><a href="MJC_Catalogo.dc.html" style="padding:14px 4px;margin-right:28px;font-size:15px;font-weight:600;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);border-bottom:3px solid transparent;">Skins y calcos</a></div></div><div style="width:1200px;margin:0 auto;padding:28px 0;display:flex;gap:56px;"><div style="width:520px;height:520px;background:var(--sf);border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--mu);">Foto del producto</div><div style="flex:1;"><p style="font-size:13px;color:var(--mu);">CÓD. 1102a</p><h1 style="font-family:var(--fh);font-size:40px;line-height:1.1;">Cable HDMI 1,8 m</h1><p style="font-size:34px;font-weight:700;color:var(--p);margin-top:8px;">{{unit}} <span style="font-size:15px;color:var(--mu);font-weight:500;">c/u</span></p><p style="color:#2E7D32;font-weight:600;">En stock</p>
+<div style="background:var(--sf);border-radius:12px;padding:16px 18px;margin:18px 0;"><p style="font-family:var(--fh);font-size:24px;margin-top:6px;">Comprá surtido y pagá menos</p><p style="font-size:14px;color:var(--mu);">Cuanto más suma tu pedido, menos pagás. Además, llevando varias unidades:</p><sc-for list="{{scales}}" as="e" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;padding:7px 10px;border-radius:8px;margin-top:4px;{{e.st}}"><span><b>{{e.n}}</b> · desde {{e.u}} u.</span><span>−{{e.p}} % · <b>{{e.price}}</b> c/u</span></div></sc-for></div>
+<div style="display:flex;gap:12px;align-items:center;"><button style="width:40px;height:40px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;font:inherit;font-size:18px;cursor:pointer;" onClick="{{dec}}">−</button><b style="width:36px;text-align:center;font-size:18px;">{{qty}}</b><button style="width:40px;height:40px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;font:inherit;font-size:18px;cursor:pointer;" onClick="{{inc}}">+</button><button style="height:44px;border-radius:8px;border:0;padding:0 20px;font:inherit;font-weight:700;cursor:pointer;flex:1;background:var(--p);color:#fff;" onClick="{{add}}">Agregar al pedido · {{tot}}</button></div><p style="font-size:14px;color:#2E7D32;margin-top:10px;font-weight:600;">{{added}}</p>
+<p style="margin-top:18px;line-height:1.6;">Cable HDMI de alta velocidad para consola, TV y monitor.</p></div></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+const money=(n)=>"$ "+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const T=[[100000,3],[250000,5],[500000,8],[1000000,10]];
+const Q=[["Bulto",50,15],["Caja",10,10],["Pack",5,5]];
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state={qty:1,n:3,added:""}; }
+  renderVals(){ const s=this.state; const set=(o)=>this.setState(o); const P=5000;
+    const c=Q.find(x=>s.qty>=x[1]), d=c?c[2]:0, u=P*(1-d/100);
+    return { n:s.n, qty:s.qty, unit:money(u), tot:money(u*s.qty), added:s.added,
+      scales:Q.slice().reverse().map(x=>({n:x[0],u:x[1],p:x[2],price:money(P*(1-x[2]/100)),st:c&&c[0]===x[0]?"background:#fff;border:1.5px solid var(--p);":"border:1.5px solid transparent;"})),
+      dec:()=>set({qty:Math.max(1,s.qty-1),added:""}), inc:()=>set({qty:s.qty+1,added:""}), add:()=>set({added:"Agregaste "+s.qty+" a tu lista",n:s.n+1}), q:"", hasSugs:false, noSugs:false, sugs:[] };
+  }
+}
+</script>
+</body>
+</html>

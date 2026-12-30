@@ -8,6 +8,7 @@
         "Stock",
         "Reservado",
         "Disponible",
+        "Mercado Libre",
         "Mínimo",
         "Estado",
         "Último movimiento",
@@ -23,7 +24,8 @@
     "Fecha",
     "Motivo",
     "Nota (opcional)",
-    "(buscar: Buscar por nombre o SKU)"
+    "(buscar: Buscar por nombre o SKU)",
+    "(buscar: Buscar tienda)"
   ],
   "botones": [
     "Ingreso de mercadería",
@@ -34,6 +36,8 @@
     "Faltantes de stock",
     "Actualizar por Excel",
     "Ver solo alertas",
+    "Lista",
+    "Por categorías",
     "Movimiento",
     "Entrada",
     "Salida",

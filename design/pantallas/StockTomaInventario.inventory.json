@@ -1,0 +1,23 @@
+{
+  "pantalla": "Toma de inventario",
+  "archivo": "StockTomaInventario.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Producto",
+        "Stock en el sistema",
+        "Contado",
+        "Diferencia"
+      ]
+    }
+  ],
+  "campos": [
+    "(buscar: Buscar tienda)"
+  ],
+  "botones": [
+    "Lista",
+    "Por categorías"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

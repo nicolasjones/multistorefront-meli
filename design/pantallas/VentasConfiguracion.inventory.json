@@ -9,6 +9,13 @@
         "Activo",
         ""
       ]
+    },
+    {
+      "columnas": [
+        "Compra desde",
+        "Descuento",
+        ""
+      ]
     }
   ],
   "campos": [
@@ -35,6 +42,7 @@
     "Orden",
     "Activo",
     "Empresas donde aplica",
+    "(buscar: Sin cargar)",
     "(buscar: Ej.: Transferencia o depósito bancario)",
     "(buscar: Ej.: Expreso a domicilio)",
     "(buscar: 0)",
@@ -49,6 +57,8 @@
     "(buscar: 1)"
   ],
   "botones": [
+    "Quitar",
+    "+ Agregar tramo",
     "San Javucho",
     "Mundo JC",
     "Cancelar"

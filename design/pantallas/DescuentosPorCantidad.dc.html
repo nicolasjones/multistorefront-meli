@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Productos · Descuentos por cantidad</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#15181D;-webkit-font-smoothing:antialiased;}
+*{box-sizing:border-box;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;}
+.fh{font-family:'Sora',sans-serif;}
+h1,h2,h3,p{margin:0;}
+.t1{font-family:'Sora',sans-serif;font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.2;}
+.t2{font-family:'Sora',sans-serif;font-size:18px;font-weight:600;letter-spacing:-.005em;line-height:1.3;}
+.t3{font-family:'Sora',sans-serif;font-size:15px;font-weight:600;line-height:1.4;}
+.b{font-size:14px;line-height:1.5;}
+.bl{font-size:15px;line-height:1.5;}
+.s{font-size:13px;line-height:1.45;color:#5F6670;}
+.xs{font-size:12px;line-height:1.4;color:#5F6670;}
+.mu{color:#5F6670;}
+.num{font-variant-numeric:tabular-nums;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:9px;border:1px solid transparent;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;background:transparent;color:#15181D;}
+.btn.p{background:#2B55E6;color:#fff;}
+.btn.o{border-color:#D9D8D2;background:#fff;}
+.btn.g{color:#5F6670;}
+.btn.d{background:#C62828;color:#fff;}
+.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px;}
+.btn.dis{opacity:.45;cursor:default;}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;color:#5F6670;}
+.ib.o{border-color:#D9D8D2;background:#fff;}
+.card{background:#fff;border:1px solid #E6E5E0;border-radius:12px;}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;line-height:1;}
+.chip.n{background:#EEEDE8;color:#3B4048;}
+.chip.p{background:#E4EAFD;color:#1E3FB8;}
+.chip.ok{background:#E1F3E7;color:#146B35;}
+.chip.w{background:#FCECD0;color:#7A4B00;}
+.chip.e{background:#FBE2E2;color:#9B1C1C;}
+.chip.i{background:#E2EFFA;color:#0B4F82;}
+.chip.o{background:#fff;border:1px solid #D9D8D2;color:#5F6670;}
+.chip.btn{cursor:pointer;height:32px;padding:0 14px;font-size:13px;border:1px solid #D9D8D2;background:#fff;color:#3B4048;}
+.chip.btn.on{background:#15181D;color:#fff;border-color:#15181D;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5F6670;text-align:left;padding:10px 16px;border-bottom:1px solid #E6E5E0;white-space:nowrap;}
+.tbl td{font-size:14px;padding:12px 16px;border-bottom:1px solid #EEEDE8;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:0;}
+.tbl tr.neg td{background:#FFF6F6;}
+.tbl tr.hi td{background:#F3F6FE;}
+.r{text-align:right !important;}
+.c{text-align:center !important;}
+.fld{display:block;}
+.fld .l{display:block;font-size:13px;font-weight:600;color:#3B4048;margin-bottom:6px;}
+.fld .in{display:flex;align-items:center;gap:8px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 12px;background:#fff;font-size:14px;color:#15181D;}
+.fld .in.ml{height:auto;min-height:80px;align-items:flex-start;padding:10px 12px;}
+.fld .in.err{border-color:#C62828;box-shadow:0 0 0 3px rgba(198,40,40,.12);}
+.fld .in.dis{background:#F5F5F2;color:#8A9099;}
+.fld .ph{color:#8A9099;}
+.fld .h{font-size:12px;color:#5F6670;margin-top:5px;}
+.fld .h.err{color:#C62828;}
+.sw{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:#C9CBC6;flex-shrink:0;cursor:pointer;}
+.sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+.sw.on{background:#2B55E6;} .sw.on i{left:20px;}
+.cb{display:inline-flex;align-items:center;gap:8px;font-size:14px;}
+.cb i{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9BCB6;background:#fff;display:inline-flex;align-items:center;justify-content:center;}
+.cb.on i{background:#2B55E6;border-color:#2B55E6;}
+.al{display:flex;gap:10px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;align-items:flex-start;}
+.al.i{background:#E9F2FC;color:#0B4F82;} .al.i svg{fill:#0B4F82;}
+.al.w{background:#FCF1DC;color:#6E4300;} .al.w svg{fill:#B36B00;}
+.al.e{background:#FBE7E7;color:#8A1A1A;} .al.e svg{fill:#C62828;}
+.al.ok{background:#E3F3E8;color:#155E36;} .al.ok svg{fill:#1E7A45;}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E6E5E0;margin-bottom:20px;}
+.tab{padding:10px 14px;font-size:14px;font-weight:600;color:#5F6670;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab.on{color:#15181D;border-bottom-color:#15181D;}
+.bar{height:6px;border-radius:3px;background:#EEEDE8;overflow:hidden;}
+.bar i{display:block;height:100%;border-radius:3px;}
+.thumb{width:40px;height:40px;border-radius:8px;border:1px solid #EEEDE8;background:#fff;object-fit:contain;flex-shrink:0;}
+.thumb.e{display:flex;align-items:center;justify-content:center;background:#F5F5F2;}
+.seg{display:inline-flex;border:1px solid #D9D8D2;border-radius:9px;overflow:hidden;background:#fff;}
+.seg button{height:34px;padding:0 14px;border:0;background:transparent;font-size:13px;font-weight:600;color:#5F6670;cursor:pointer;}
+.seg button.on{background:#15181D;color:#fff;}
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#DCE4FB;color:#1E3FB8;font-weight:700;flex-shrink:0;}
+.kpi{font-family:'Sora',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1;}
+.snack{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#15181D;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;font-weight:500;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:40;display:flex;align-items:center;gap:10px;white-space:nowrap;}
+.menu{position:absolute;background:#fff;border:1px solid #E6E5E0;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;z-index:30;min-width:200px;}
+.menu a,.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:7px;font-size:14px;border:0;background:transparent;cursor:pointer;text-align:left;color:#15181D;}
+.star{color:#C9CBC6;} .star.on{color:#E9A23B;}
+.row{display:flex;flex-direction:row;} .stack{display:flex;flex-direction:column;}
+.num-in{width:100%;border:0;outline:0;background:transparent;font:inherit;}
+</style>
+</helmet>
+<div style="width:1440px;height:1000px;display:flex;background:#F5F5F2;font-family:'Instrument Sans',system-ui,sans-serif;overflow:hidden;position:relative;"><dc-import name="AdminSider" active-id="productos" role="admin" h="1000" hint-size="232px,1000px"></dc-import><div style="flex:1 1 auto;min-width:0;display:flex;flex-direction:column;"><dc-import name="AdminHeader" crumb="Catálogo / Productos" hint-size="100%,60px"></dc-import><main style="flex:1 1 auto;padding:28px 32px;overflow:hidden;">
+<header style="margin-bottom:16px;"><h1 class="t1">Productos</h1><p class="bl mu" style="margin-top:4px;">Descuentos por cantidad de cada producto. Tocá una casilla para cambiarla.</p></header>
+<div class="seg" style="margin-bottom:14px;"><a href="Productos.dc.html" style="display:inline-flex;align-items:center;height:34px;padding:0 14px;font-size:13px;font-weight:600;color:#5F6670;">Listado</a><a href="ProductosPorCategoria.dc.html" style="display:inline-flex;align-items:center;height:34px;padding:0 14px;font-size:13px;font-weight:600;color:#5F6670;">Por categoría</a><a href="PreciosCalculados.dc.html" style="display:inline-flex;align-items:center;height:34px;padding:0 14px;font-size:13px;font-weight:600;color:#5F6670;">Precios calculados</a><a href="DescuentosPorCantidad.dc.html" style="display:inline-flex;align-items:center;height:34px;padding:0 14px;font-size:13px;font-weight:600;background:#15181D;color:#fff;">Descuentos por cantidad</a></div>
+<div class="card"><div class="row" style="padding:16px;gap:12px;align-items:center;"><div class="fld" style="width:360px;"><span class="in"><input class="num-in" value="{{q}}" onInput="{{setQ}}" placeholder="Buscar producto por nombre o código"></span></div><button class="chip btn {{ownOn}}" onClick="{{togOwn}}">Solo los que tienen valores propios · {{nOwn}}</button><span style="flex:1;"></span><span class="xs">En <b style="color:#1E3FB8;">azul</b>: valor propio del producto. En gris: el general.</span></div>
+<table class="tbl"><thead><tr><th>Producto</th><sc-for list="{{cols}}" as="c" hint-placeholder-count="3"><th class="c">{{c.n}}<span class="xs" style="display:block;text-transform:none;letter-spacing:0;">general: {{c.g}}</span></th></sc-for><th></th></tr></thead><tbody>
+<sc-for list="{{rows}}" as="r" hint-placeholder-count="7"><tr><td><b>{{r.n}}</b><span class="xs" style="display:block;">{{r.sku}}</span></td><sc-for list="{{r.cells}}" as="x" hint-placeholder-count="3"><td class="c num"><button class="chip {{x.tone}}" style="border:0;cursor:pointer;font-family:inherit;" onClick="{{x.edit}}">{{x.t}}</button></td></sc-for><td class="r"><a class="btn o sm" href="ProductoEditar.dc.html">Ver ficha</a></td></tr></sc-for></tbody></table>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><p class="s" style="padding:16px;">Ningún producto coincide.</p></sc-if></div>
+<sc-if value="{{ed}}" hint-placeholder-val="{{false}}"><div style="position:absolute;inset:0;background:rgba(21,24,29,.35);display:flex;align-items:center;justify-content:center;z-index:40;"><div style="width:400px;background:#fff;border-radius:12px;box-shadow:0 12px 32px rgba(0,0,0,.2);padding:20px;"><h3 class="t3">{{edTitle}}</h3><p class="s" style="margin-bottom:14px;">{{edProd}}</p><div class="row" style="gap:12px;"><label class="fld" style="flex:1;"><span class="l">Desde unidades</span><span class="in"><input class="num-in" value="{{u}}" onInput="{{setU}}" placeholder="{{gu}}"><span class="mu">u.</span></span></label><label class="fld" style="flex:1;"><span class="l">Descuento</span><span class="in"><input class="num-in" value="{{v}}" onInput="{{setV}}" placeholder="{{gv}}"><span class="mu">%</span></span></label></div><p class="xs" style="margin-top:8px;">Vacío: usa el general ({{gu}} u. · {{gv}} %). Cambia solo este producto.</p><div class="row" style="gap:8px;margin-top:16px;align-items:center;"><button class="btn g sm" onClick="{{remove}}">Quitar escala</button><span style="flex:1;"></span><button class="btn g sm" onClick="{{cancel}}">Cancelar</button><button class="btn p sm" onClick="{{save}}">Guardar</button></div></div></div></sc-if>
+</main></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1000}}'>
+const C=[["Pack",5,5],["Caja",10,10],["Bulto",50,15]];
+const P=[["Joystick Switch Pro Controller cableado (1242)","5134a",[["",""],["",""],["","18"]]],["Vidrio templado Nintendo Switch OLED","9266a",[["",""],["",""],["60","20"]]],["Case OLED Nintendo Switch","9269a",[["",""],["",""],["",""]]],["Transformador Nintendo Switch","2430a",[["",""],["",""],null]],["Protector de carcasa Nintendo Switch","4898a",[["",""],["12",""],["48","10"]]],["Calcos skin Switch","9900a",[["",""],null,["","25"]]],["Cable HDMI","1102a",[["",""],["",""],["",""]]]];
+const has=p=>p[2].some(c=>c&&(c[0]||c[1]));
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state={q:"",own:false,P:P,ed:null,u:"",v:""}; }
+  renderVals(){ const s=this.state; const set=(o)=>this.setState(o); const q=s.q.toLowerCase(), P=s.P, e=s.ed, c=e&&C[e.i], prod=e&&P.find(p=>p[1]===e.sku);
+    const open=(sku,i,cell)=>set({ed:{sku,i},u:cell?cell[0]:"",v:cell?cell[1]:""});
+    const write=(cell)=>set({ed:null,P:P.map(p=>p[1]===e.sku?[p[0],p[1],p[2].map((x,k)=>k===e.i?cell:x)]:p)});
+    const list=P.filter(p=>(!s.own||has(p))&&(p[0]+" "+p[1]).toLowerCase().includes(q));
+    return { ed:!!e, edTitle:c?c[0]:"", edProd:prod?prod[0]:"", u:s.u, v:s.v, gu:c?c[1]:"", gv:c?c[2]:"",
+      setU:(ev)=>set({u:ev.target.value}), setV:(ev)=>set({v:ev.target.value}), cancel:()=>set({ed:null}), remove:()=>write(null),
+      save:()=>{ if(s.u!==""&&!(Number(s.u)>=2)) return; if(s.v!==""&&!(Number(s.v)>=0&&Number(s.v)<=100)) return; write([s.u,s.v]); },
+      q:s.q, setQ:(e)=>set({q:e.target.value}), ownOn:s.own?"on":"", togOwn:()=>set({own:!s.own}), nOwn:P.filter(has).length, empty:!list.length,
+      cols:C.map(c=>({n:c[0],g:c[1]+" u. · "+c[2]+" %"})),
+      rows:list.map(p=>({n:p[0],sku:p[1],cells:p[2].map((x,i)=>({t:x?(x[0]||C[i][1])+" u. · "+(x[1]||C[i][2])+" %":"—",tone:!x?"o":x[0]||x[1]?"p":"n",edit:()=>open(p[1],i,x)}))})) };
+  }
+}
+</script>
+</body>
+</html>

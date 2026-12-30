@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Tienda · Ficha (celular)</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;}
+a{color:inherit;text-decoration:none;}
+.sf{font-family:var(--fb);color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased;}
+.sf *{box-sizing:border-box;}
+.sf h1,.sf h2,.sf h3,.sf .fh{font-family:var(--fh);margin:0;}
+.sf p{margin:0;}
+
+.sf .ovl{position:absolute;inset:0;background:rgba(0,0,0,.45);border:0;cursor:default;}
+.sf .modal{position:relative;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(0,0,0,.35);overflow:hidden;color:var(--ink);}
+.sf .sug{position:absolute;left:0;right:0;top:48px;background:#fff;border:1px solid rgba(0,0,0,.12);border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.16);z-index:30;overflow:hidden;}
+.sf .sug a{display:flex;align-items:center;gap:12px;padding:10px 12px;border-bottom:1px solid rgba(0,0,0,.06);}
+.sf .cbx{display:inline-flex;align-items:center;gap:10px;font-size:15px;border:0;background:transparent;padding:5px 0;cursor:pointer;color:inherit;font-family:inherit;}
+.sf .cbx i{width:18px;height:18px;border-radius:4px;border:2px solid rgba(0,0,0,.35);display:inline-flex;align-items:center;justify-content:center;background:#fff;}
+.sf .cbx.on i{background:var(--p);border-color:var(--p);}
+.sf .catl{display:flex;justify-content:space-between;width:100%;padding:7px 0;font-size:15px;border:0;background:transparent;cursor:pointer;font-family:inherit;color:inherit;text-align:left;}
+.sf .catl.on{font-weight:700;color:var(--p);}
+.sf .pill{flex-shrink:0;padding:8px 14px;border-radius:999px;font-size:14px;font-weight:600;border:1.5px solid rgba(0,0,0,.18);background:#fff;color:var(--ink);cursor:pointer;font-family:inherit;}
+.sf .pill.on{background:var(--p);color:#fff;border-color:var(--p);}
+.sf .fin{height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;display:flex;align-items:center;padding:0 12px;font-size:15px;}
+.sf .fin.ta{height:auto;min-height:110px;align-items:flex-start;padding:10px 12px;}
+</style>
+</helmet><div class="sf" style="--p:#A3111D;--pd:#7A0A12;--ac:#A3111D;--bg:#FFFFFF;--sf:#F4F4F4;--ink:#1F1F1F;--mu:#5F5F5F;--top:#2A2A2A;--topink:#FFFFFF;--fh:'Barlow Condensed',sans-serif;--fb:'Barlow',sans-serif;width:390px;height:960px;overflow:hidden;position:relative;"><div style="height:56px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid rgba(0,0,0,.08);"><b style="font-size:22px;">☰</b><b style="font-family:var(--fh);font-size:26px;color:var(--p);">MundoJC</b><b style="font-size:14px;color:var(--p);">Mi lista ({{n}})</b></div><div style="height:280px;background:var(--sf);display:flex;align-items:center;justify-content:center;color:var(--mu);">Foto del producto</div><div style="padding:16px;"><p style="font-size:13px;color:var(--mu);">CÓD. 1102a</p><h1 style="font-family:var(--fh);font-size:30px;line-height:1.1;">Cable HDMI 1,8 m</h1><p style="font-size:30px;font-weight:700;color:var(--p);">{{unit}} <span style="font-size:14px;color:var(--mu);font-weight:500;">c/u</span></p><p style="color:#2E7D32;font-weight:600;">En stock</p>
+<div style="background:var(--sf);border-radius:12px;padding:12px;margin:14px 0;"><p style="font-family:var(--fh);font-size:22px;margin-top:4px;">Comprá surtido y pagá menos</p><sc-for list="{{scales}}" as="e" hint-placeholder-count="3"><div style="display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:8px;margin-top:4px;font-size:14px;{{e.st}}"><span><b>{{e.n}}</b> · {{e.u}} u.</span><span>−{{e.p}} % · <b>{{e.price}}</b></span></div></sc-for></div>
+<div style="display:flex;gap:12px;align-items:center;justify-content:center;margin-bottom:10px;"><button style="width:44px;height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;font:inherit;font-size:20px;cursor:pointer;" onClick="{{dec}}">−</button><b style="width:44px;text-align:center;font-size:20px;">{{qty}}</b><button style="width:44px;height:44px;border:1.5px solid rgba(0,0,0,.18);border-radius:8px;background:#fff;font:inherit;font-size:20px;cursor:pointer;" onClick="{{inc}}">+</button></div><button style="min-height:48px;border-radius:8px;border:0;padding:0 16px;font:inherit;font-weight:700;width:100%;cursor:pointer;background:var(--p);color:#fff;" onClick="{{add}}">Agregar al pedido · {{tot}}</button><p style="font-size:14px;color:#2E7D32;margin-top:8px;font-weight:600;">{{added}}</p></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":960}}'>
+const money=(n)=>"$ "+Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g,".");
+const T=[[100000,3],[250000,5],[500000,8],[1000000,10]];
+const Q=[["Bulto",50,15],["Caja",10,10],["Pack",5,5]];
+class Component extends DCLogic {
+  constructor(p){ super(p); this.state={qty:1,n:3,added:""}; }
+  renderVals(){ const s=this.state; const set=(o)=>this.setState(o); const P=5000;
+    const c=Q.find(x=>s.qty>=x[1]), d=c?c[2]:0, u=P*(1-d/100);
+    return { n:s.n, qty:s.qty, unit:money(u), tot:money(u*s.qty), added:s.added,
+      scales:Q.slice().reverse().map(x=>({n:x[0],u:x[1],p:x[2],price:money(P*(1-x[2]/100)),st:c&&c[0]===x[0]?"background:#fff;border:1.5px solid var(--p);":"border:1.5px solid transparent;"})),
+      dec:()=>set({qty:Math.max(1,s.qty-1),added:""}), inc:()=>set({qty:s.qty+1,added:""}), add:()=>set({added:"Agregaste "+s.qty+" a tu lista",n:s.n+1}), q:"", hasSugs:false, noSugs:false, sugs:[] };
+  }
+}
+</script>
+</body>
+</html>

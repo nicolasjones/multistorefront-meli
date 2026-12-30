@@ -1,0 +1,17 @@
+{
+  "pantalla": "Tienda · Mi lista (celular)",
+  "archivo": "TiendaMiListaM.dc.html",
+  "tablas": [],
+  "campos": [
+    "(buscar: Nombre)",
+    "(buscar: Correo o teléfono)"
+  ],
+  "botones": [
+    "Enviar pedido",
+    "Sí, enviar",
+    "Volver a mi lista",
+    "Crear mi cuenta"
+  ],
+  "tabs": [],
+  "dialogos": []
+}
