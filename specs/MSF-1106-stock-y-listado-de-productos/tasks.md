@@ -36,7 +36,7 @@
 | T013 | US1 | E2E: filtrar por categoría, depósito y SKU; leer «Reservado» (CA-STK-19-1, -2, -5, -6) |  |
 | T014 | US1 | Documentación: `docs/producto/stock-*.md`, `docs/tecnico/`, ayuda y `manualPorDestino.ts`; capturas `pnpm docs:capturas` |  |
 
-**Checkpoint:** US1 demostrable; ninguna tarea `[ ]`.
+**Checkpoint:** US1 demostrable; ninguna tarea abierta.
 
 ## Fase 3: F-STK-20 · «Compra a nombre de» (MSF-1108)
 
