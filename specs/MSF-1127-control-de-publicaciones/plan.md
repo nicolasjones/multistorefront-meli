@@ -20,7 +20,7 @@
 
 | Migración | Fase | Contenido |
 |---|---|---|
-| `20270610000000_control_publicaciones.sql` | 1 | Tres tablas, checks, índices, único parcial de referencia, RLS, grants exactos (incl. `service_role`), triggers de inmutabilidad del historial y de `cargado_por`/`fecha`/`created_at` |
+| `20270610000000_control_publicaciones.sql` | 1 | Tres tablas, checks, índices (incl. `historial (persona_id, tipo, created_at desc)`), único parcial de referencia, RLS, grants exactos (incl. `service_role`), triggers de inmutabilidad del historial y de `cargado_por`/`fecha`/`created_at` |
 | `20270610000100_control_publicaciones_rpc.sql` | 1 | `guardar_publicacion_control` (alta, edición, cuenta nueva, historial, tope de altas), `sugerir_cuentas_control`, `personas_control_publicaciones`, funciones `private` |
 | `20270610000200_control_publicaciones_exportacion_total.sql` | 1 | Las tres tablas en `private.conjuntos_exportacion_total()` partiendo de la última versión vigente en `origin/dokploy` (trampas T4/T6) |
 | `20270610000300_control_publicaciones_consulta.sql` | 1 | `listar_publicaciones_control`, `contar_publicaciones_control` |
