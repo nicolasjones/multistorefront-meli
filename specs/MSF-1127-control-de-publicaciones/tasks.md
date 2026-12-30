@@ -18,7 +18,7 @@
 - [ ] T002 [F-MLP-08][US1] Migración `…_control_publicaciones.sql`: tablas con sus `unique` y FK compuestas, checks, índices, RLS, grants (incl. `service_role`), triggers de inmutabilidad (historial y las cinco columnas protegidas de la publicación) — evidencia: `rls_en_toda_tabla` y `privilegios_anon_endurecidos` verdes
 - [ ] T003 [F-MLP-08][US1] Migración `…_control_publicaciones_rpc.sql`: `guardar_publicacion_control`, `sugerir_cuentas_control`, `personas_control_publicaciones` con la autorización común (RF-MLP-18), validación de producto y cuenta en la RPC (CA-MLP-24; las FK compuestas nacen en T002) y `pg_advisory_xact_lock` (RF-MLP-8a) — evidencia: T001 verde
 - [ ] T004 [P] [F-MLP-08][US1] Migración `…_exportacion_total.sql` partiendo de la versión vigente en `origin/dokploy` — evidencia: `exportacion_total.test.sql` y `verificar-trampas-conocidas.mjs` (T4/T6)
-- [ ] T005 [P] [F-MLP-08][US1] pgTAP `publicaciones_control_seguridad.test.sql` (enlace con token o credenciales guardado sin ellos, otra organización, otra empresa, persona con `edicion` solo en la empresa A que escribe en B, `anon`, solo `lectura`, `search_path`, mismo error que «no existe», correo ausente en toda respuesta, fechas con la hora de Buenos Aires y no `current_date`) — evidencia: salida
+- [ ] T005 [P] [F-MLP-08][US1] pgTAP `publicaciones_control_seguridad.test.sql` (FK compuestas: cuenta de otra empresa y producto de otra organización rechazados; enlace con token o credenciales guardado sin ellos, otra organización, otra empresa, persona con `edicion` solo en la empresa A que escribe en B, `anon`, solo `lectura`, `search_path`, mismo error que «no existe», correo ausente en toda respuesta, fechas con la hora de Buenos Aires y no `current_date`) — evidencia: salida
 - [ ] T006 [F-MLP-08][US1] Migración `…_consulta.sql`: `listar_publicaciones_control` y `contar_publicaciones_control` — evidencia: pgTAP `publicaciones_control_consulta.test.sql`
 - [ ] T007 [F-MLP-08][US1] Pantalla: ruta, pestaña Registro, filtros, buscador, tabla con `MiniaturaProducto`, carga infinita y estados compartidos; botón de entrada en la pantalla de publicaciones — evidencia: Vitest
 - [ ] T008 [F-MLP-08][US1] Extender `SelectorEmpresas` a selección única (con test) y diálogo «Registrar/Editar publicación» (producto, cantidad, referencia, acción, cuenta con sugerencias, suma stock, estado; conflicto y duplicado) — evidencia: Vitest
@@ -29,7 +29,7 @@
 
 ## Phase 2: F-MLP-09 · Historial de cambios y responsable (US2)
 
-- [ ] T012 [F-MLP-09][US2] Tests pgTAP primero: `publicaciones_control_historial.test.sql` (texto por tipo, `cambio_estado`, edición sin cambios sin historial, `empresa_id` inmutable, inmutabilidad con `throws_ok`, `persona_id` = quien actuó)
+- [ ] T012 [F-MLP-09][US2] Tests pgTAP primero: `publicaciones_control_historial.test.sql` (texto por tipo, `cambio_estado`, edición sin cambios sin historial, un `throws_ok` por cada columna protegida (`organizacion_id`, `empresa_id`, `cargado_por`, `fecha`, `created_at`), inmutabilidad del historial con `throws_ok`, `persona_id` = quien actuó)
 - [ ] T013 [F-MLP-09][US2] Migración `…_historial_consulta.sql`: `listar_historial_control` con cursor y filtros — evidencia: T012 verde
 - [ ] T014 [F-MLP-09][US2] Pestaña Historial (Cuándo, Persona, Qué hizo, Publicación) con carga infinita — evidencia: Vitest
 - [ ] T015 [P] [F-MLP-09][US2] Fila «Empresa activa» del historial y filtros Persona/Cuenta/Período/Desde–hasta — evidencia: Vitest
