@@ -12,7 +12,7 @@ Al terminar, el administrador crea los tipos de dólar que necesite, carga sus v
 ## Qué ya existe (verificado en el código)
 
 - **General = la cotización actual**: `dominio.cotizacion_inicial`, `cotizacion_pendiente`, `cotizaciones` (historial append-only), `cotizacion_aplicada`, `cotizacion_configuracion` (alcance sistema/empresa, umbral, redondeo) y las RPC `cargar_cotizacion`, `previsualizar_cotizacion`, `confirmar_cotizacion`, `descartar_cotizacion`, `listar_cotizaciones`, `cotizacion_del_dia`. Pantalla `/cotizacion` (`apps/web/src/pages/cotizacion/`) e historial (`pages/historial/CotizacionesTab.tsx`, `lib/cotizacionHistorial.ts`). **Esta épica no cambia nada de esa pantalla salvo el selector de vista** (supuesto del ticket).
-- **Único punto de conversión hoy**: `private.a_pesos(importe, moneda, org[, empresa])` → `private.cotizacion_para(org, empresa)`. Lo llaman unas 35 migraciones: vista `productos_precio_costo` (costo y margen), `precio_para`/`precio_linea_venta`(+`_calculo`), `precio_final_publico`, `precio_sin_sesion`, precio propio y promociones, motor de presupuesto de la tienda, `confirmar_comprobante` (guarda `comprobantes_venta_lineas.cotizacion`), analítica de margen, simulador e impacto del dólar.
+- **Único punto de conversión hoy**: `private.a_pesos(importe, moneda, org[, empresa])` → `private.cotizacion_para(org, empresa)`. Lo llaman unos 40 archivos de migración: vista `productos_precio_costo` (costo y margen), `precio_para`/`precio_linea_venta`(+`_calculo`), `precio_final_publico`, `precio_sin_sesion`, precio propio y promociones, motor de presupuesto de la tienda, `confirmar_comprobante` (guarda `comprobantes_venta_lineas.cotizacion`), analítica de margen, simulador e impacto del dólar.
 - `dominio.proveedores` (+ `proveedores_empresas`), `dominio.productos` (`moneda`, `proveedor_id`, un solo proveedor), `dominio.producto_costos` (costo, solo sección `rentabilidad`).
 - **No existe**: tipos de dólar, moneda ni dólar por proveedor. Estado de las historias: las tres **por hacer**.
 
@@ -22,7 +22,7 @@ Al terminar, el administrador crea los tipos de dólar que necesite, carga sus v
 |---|---|---|---|---|
 | `dominio.tipos_dolar` (**nueva**) | `dominio` | F-PRE-16 | Dato de negocio del producto (política de precios). | RLS por organización; `select` con `cotizacion_dolar`≥`lectura`; escritura solo por RPC; `anon` sin privilegios; `grant … to service_role` |
 | `dominio.proveedor_moneda_dolar` (**nueva**) | `dominio` | F-PRE-16 | Moneda de costo y dólar de cada proveedor. | Ídem; FK compuesta a `proveedores` y `tipos_dolar` |
-| `dominio.cotizaciones` (**alterada**: `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `costos_recalculados`) | `dominio` | F-PRE-17 | Mismo historial inmutable. | RLS y trigger append-only vigentes |
+| `dominio.cotizaciones` (**alterada**: `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `productos_alcanzados`) | `dominio` | F-PRE-17 | Mismo historial inmutable. | RLS y trigger append-only vigentes |
 | RPC `public.*` y `private.cotizacion_producto`, `a_pesos_producto` | `public` / `private` | todas | Superficie de ejecución y cálculo; no guardan datos. | `revoke … from public, anon`; `grant execute … to authenticated` solo las RPC |
 
 Migraciones **aditivas**, cada una con su reversión en el encabezado (ver `plan.md`). Las ventas ya hechas no se tocan.
@@ -33,7 +33,7 @@ Migraciones **aditivas**, cada una con su reversión en el encabezado (ver `plan
 |---|---|---|
 | `dominio.tipos_dolar` | nueva | Tipo de dólar de la organización: nombre único, valor vigente, activo |
 | `dominio.proveedor_moneda_dolar` | nueva | Moneda de costo y dólar (general, tipo o valor propio) de un proveedor |
-| `dominio.cotizaciones` | alterada | Historial: suma `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `costos_recalculados` |
+| `dominio.cotizaciones` | alterada | Historial: suma `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `productos_alcanzados` |
 | `dominio.proveedores` | existente | Sin cambios; es el origen de la asignación |
 | `dominio.productos` | existente | `moneda` y `proveedor_id` determinan el dólar efectivo |
 | `dominio.producto_costos` | existente | Costo (solo `rentabilidad`) |
@@ -86,7 +86,7 @@ erDiagram
     uuid tipo_dolar_id FK "alterada: nulo = General o propio"
     uuid proveedor_id FK "alterada: valor propio de un proveedor"
     text tipo_dolar_nombre "alterada: instantánea del nombre"
-    integer costos_recalculados "alterada"
+    integer productos_alcanzados "alterada: productos en USD alcanzados"
   }
   proveedores { uuid id PK }
   productos {
@@ -129,9 +129,11 @@ El administrador crea tipos de dólar y fija, por proveedor, su moneda de costo 
 6. **Given** un proveedor, **When** pulsa «Cambiar», **Then** se abre «Moneda y dólar de <proveedor>» con `Moneda de costo` (Dólares/Pesos), los dólares activos con su valor, «Propio» y `Valor propio (pesos por dólar)`.
 7. **Given** moneda «Pesos», **When** mira el diálogo, **Then** lee «En pesos no se usa ningún dólar…» y no elige dólar (columna `Usa` «No aplica», `Cotización` «—»).
 8. **Given** el diálogo con moneda distinta de la actual, **When** lo mira, **Then** lee «Al cambiar la moneda, los costos ya cargados no se convierten solos: hay que cargar los nuevos.» y, al aplicar, la moneda de los productos existentes **no cambia** (D4).
+9b. **Given** un cambio de moneda o de dólar que mueve el dólar efectivo del proveedor más de 15 %, **When** pulsa «Aplicar», **Then** debe confirmar la alerta y el servidor lo exige (`p_confirmar`); y mientras F-PRE-18 no esté entregada, la vista previa lo rotula «Todavía no se aplica a los precios».
 9. **Given** «Propio» sin valor positivo, **When** pulsa «Aplicar», **Then** ve «Cargá un valor propio mayor que cero.» y no se guarda.
 10. **Given** un proveedor con 38 productos, **When** cambia su dólar, **Then** la tabla muestra el nuevo `Usa`/`Cotización` y la columna `Productos` cuenta los productos del proveedor.
 11. **Given** un usuario con solo lectura, **When** abre la vista, **Then** ve tipos y proveedores sin botones de escritura; sin `cotizacion_dolar` no entra.
+13. **Given** la empresa activa A con la vista y un diálogo de proveedor abiertos, **When** cambia a la empresa B o a «Todas mis empresas», **Then** se recargan tipos, proveedores, historial y vista previa, el diálogo se cierra con aviso y nada se guarda con datos de A; la columna `Cotización` de quien usa General muestra el de la empresa activa.
 12. **Given** dos organizaciones, **When** una crea tipos o asigna dólares, **Then** la otra no los ve y no puede asignar un tipo ajeno.
 
 ### User Story 2 · Carga de cotizaciones con vista previa e historial (F-PRE-17, P1, talla M)
@@ -142,10 +144,10 @@ El administrador edita el valor de uno o varios tipos, ve el impacto y guarda; t
 1. **Given** los valores de los tipos (no el General), **When** edita uno, **Then** aparece «N cambio(s) sin guardar» y se habilita «Guardar cotizaciones»; «Descartar» restaura los valores.
 2. **Given** un valor inválido (vacío, cero, negativo, no numérico), **When** edita, **Then** ve «Hay un valor inválido: usá un número mayor que cero» y no puede guardar.
 3. **Given** cambios válidos, **When** pulsa «Guardar cotizaciones», **Then** ve primero una vista previa del impacto (por tipo: proveedores, costos y precios que cambian) y recién al confirmar se guarda todo en una transacción; cancelar no escribe.
-4. **Given** una variación mayor a 15 % en algún tipo, **When** confirma, **Then** debe aceptar una alerta de «Variación inusual» (D8).
-5. **Given** el guardado, **When** termina, **Then** el historial suma una fila por tipo con `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`, `Precios`/costos recalculados y `Mercado Libre` «—»; sin cambios de valor no se registra nada.
+4. **Given** una variación mayor a 15 % en algún tipo, **When** confirma, **Then** debe aceptar una alerta de «Variación inusual»; la RPC lo exige en el servidor (`p_confirmar`) y rechaza sin él; un valor fuera de 1–1.000.000 se rechaza (D8).
+5. **Given** el guardado, **When** termina, **Then** el historial suma una fila por tipo con `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`, `Precios` (productos alcanzados) y `Mercado Libre` «—»; sin cambios de valor no se registra nada.
 6. **Given** el valor propio de un proveedor, **When** lo cambia en «Moneda y dólar de…» y aplica, **Then** queda en el historial como tipo «Propio» con el proveedor.
-7. **Given** el historial, **When** filtra por «Todos», un tipo o «Propio», **Then** ve solo esas filas (el General sigue visible en «Todos»); conserva todas las columnas actuales y su exportación.
+7. **Given** el historial, **When** filtra por «Todos», un tipo o «Propio», **Then** ve solo esas filas (el General sigue visible en «Todos»); el campo «buscar» filtra por nombre de tipo; la `Variación` de cada fila se mide contra la carga anterior **de la misma serie** (General, cada tipo, cada valor propio); conserva todas las columnas actuales y su exportación.
 8. **Given** el historial actual del General, **When** se despliega la épica, **Then** sus filas siguen igual (tipo «General»).
 9. **Given** el diálogo «Moneda y dólar de…», **When** cambia la selección (moneda, dólar o valor propio), **Then** ve «Vista previa · así cambian costos y precios de venta» con `Producto`, `Costo USD`, `Costo hoy`, `Costo nuevo`, `Venta hoy`, `Venta nueva` (muestra de productos, sin escribir); sin `rentabilidad` no ve las columnas de costo.
 10. **Given** «Cancelar» en cualquier diálogo, **When** lo pulsa, **Then** no se escribe nada; «Aplicar» guarda y registra el evento en la actividad (sin importes de costo).
@@ -176,14 +178,14 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 - **FR-003** RPC `listar_proveedores_dolar`: nombre, moneda, dólar que usa, valor y cantidad de productos, sin CUIT ni contacto (D13).
 - **FR-004** RPC `guardar_cotizaciones_tipos(p_cambios)` atómica, con bloqueo optimista por tipo y alerta >15 % (US2·3–5, 12) y `previsualizar_cotizaciones_tipos` sin escritura.
 - **FR-005** Columnas nuevas en el historial y filtro por tipo en `listar_cotizaciones` (US2·5–8, 11).
-- **FR-006** RPC `previsualizar_dolar_proveedor` con muestra de productos y costo solo con `rentabilidad` (US2·9).
+- **FR-006** RPC `previsualizar_dolar_proveedor` con muestra de productos; costo anulado en el servidor sin `rentabilidad` (US2·9).
 - **FR-007** `private.cotizacion_producto` y `a_pesos_producto`; todo lugar de US3 pasa por ellos (R1, R2).
 - **FR-008** Las líneas de comprobante guardan la cotización efectiva (US3·6).
 - **FR-009** Test de catálogo del inventario de conversiones (US3·9).
 - **FR-010** Eventos de actividad: `tipo_dolar.creado`, `.valor_actualizado`, `.desactivado`, `.reactivado`, `.eliminado`, `proveedor.dolar_asignado` (no sensibles, sin importes de costo).
 - **FR-011** Selector «General | Por proveedor» y vista «Por proveedor» con carga diferida; ayuda del manual y capturas actualizadas.
-- **FR-013** Seguridad: `cotizacion_producto` deduce la organización del producto (D11); el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación >15 % exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado cuenta productos bajo la RLS del llamador.
 - **FR-012** Las dos tablas nuevas entran en la exportación total de la organización y llevan `grant … to service_role`.
+- **FR-013** Seguridad: `cotizacion_producto(p_producto, p_empresa)` deduce la organización del producto (D11); el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación >15 % exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado exige `proveedores` y `cotizacion_dolar` y cuenta productos bajo la RLS del llamador; confirmación >15 % también al asignar un dólar a un proveedor; `previsualizar_dolar_proveedor` anula las columnas de costo en el servidor sin `rentabilidad`; FK con `cascade`/`no action` y `for update` contra la carrera tipo↔asignación.
 
 ## Matriz pantalla↔criterios
 
@@ -201,7 +203,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 | Vista previa del diálogo: `Producto`, `Costo USD`, `Costo hoy`, `Costo nuevo`, `Venta hoy`, `Venta nueva` | US2·9 | Muestra; «Venta» = precio central en pesos antes del ajuste de empresa |
 | `Cancelar` / `Aplicar` del diálogo | US2·10 | |
 | Historial: `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`, `Precios`, `Mercado Libre`; filtro (`Todos`, tipos, `Propio`; campo «buscar») | US2·5–8 | `Mercado Libre` «—» (D14) |
-| **Empresa activa** | US1·12, US3·2 | Tipos y asignaciones son de la organización: no se filtran por empresa. Con alcance «una por empresa» la columna `Cotización` de quien usa General muestra el de la empresa activa; en «Todas mis empresas», «Varía por empresa». Al cambiar de empresa se invalidan y recargan tipos, proveedores, historial y vista previa; un diálogo abierto se cierra con aviso y nunca guarda con datos de la anterior. Test que cambia de empresa. |
+| **Empresa activa** | US1·13, US3·2 | Tipos y asignaciones son de la organización: no se filtran por empresa. Con alcance «una por empresa» la columna `Cotización` de quien usa General muestra el de la empresa activa; en «Todas mis empresas», «Varía por empresa». Al cambiar de empresa se invalidan y recargan tipos, proveedores, historial y vista previa; un diálogo abierto se cierra con aviso y nunca guarda con datos de la anterior. Test que cambia de empresa. |
 
 ## Success Criteria
 
@@ -216,4 +218,4 @@ Tipos compartidos entre empresas (D2) · un solo proveedor por producto (D3) · 
 
 ## Fuera de alcance
 
-Cambiar la pantalla actual del General; cambiar la ficha del proveedor; varios proveedores por producto; envío a Mercado Libre; «Precio calculado desde costo y margen» (MSF-1074).
+Precargar la moneda del proveedor en el alta de producto o la importación (seguimiento); cambiar la pantalla actual del General; cambiar la ficha del proveedor; varios proveedores por producto; envío a Mercado Libre; «Precio calculado desde costo y margen» (MSF-1074).

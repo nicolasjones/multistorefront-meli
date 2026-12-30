@@ -5,7 +5,7 @@
 ## Enfoque
 
 - **Aditivo y al leer**: nada de lo guardado se reescribe. La nueva fuente de dólar entra por **un punto único** (`private.cotizacion_producto`) y se cambia, función por función, cada lugar que hoy llama a `private.a_pesos` con un producto a mano. El General no se toca.
-- **Orden por riesgo**: 1) tablas y pantalla de gestión (sin efecto en precios), 2) cargas e historial (sin efecto en precios: nadie usa aún el dólar del proveedor), 3) el motor (único paso que cambia lo que se ve, con su gate de catálogo primero), 4) superficies restantes. Cada fase se mergea y verifica sola.
+- **Orden por riesgo**: 1) tablas y pantalla de gestión (sin efecto en precios), 2) cargas e historial (sin efecto en precios: nadie usa aún el dólar del proveedor; vistas previas con `a_pesos_con_tasa`), 3) el motor (único paso que cambia lo que se ve, con su gate de catálogo primero), 4) superficies restantes. Cada fase se mergea y verifica sola.
 - **Sin bandera**: las asignaciones nacen vacías (sin fila = USD + General), así que el comportamiento es idéntico al de hoy hasta que el administrador asigne un dólar. Es la forma de reversión funcional: borrar las asignaciones.
 
 ## Esquemas (Principio VII; re-verificado en spec, plan y tareas)
@@ -14,23 +14,32 @@
 
 ## Modelo (resumen; el DER completo está en la spec)
 
-- `dominio.tipos_dolar(id, organizacion_id, nombre, valor numeric(14,4) > 0, activo, creado_por, creado_en, updated_at)`; `unique (id, organizacion_id)`; índice único `(organizacion_id, lower(nombre))`; `check` que impide «general» y «propio» como nombre.
-- `dominio.proveedor_moneda_dolar(proveedor_id unique, organizacion_id, moneda_costo, dolar_modo, tipo_dolar_id, valor_propio, updated_at)`; FK compuestas `(proveedor_id, organizacion_id)` y `(tipo_dolar_id, organizacion_id)` con `on delete restrict`; `check` de coherencia (modo `tipo` ⇒ tipo y sin valor propio; `propio` ⇒ valor y sin tipo; `general` ⇒ ninguno; moneda `ARS` ⇒ modo `general`).
-- `dominio.cotizaciones`: `tipo_dolar_id`, `proveedor_id` (FK compuestas), `tipo_dolar_nombre`, `costos_recalculados int default 0`, `check (tipo_dolar_id is null or proveedor_id is null)`. Índice `(organizacion_id, tipo_dolar_id, cargada_en desc)`.
-- RLS en las tres: `organizacion_id = private.organizacion_id()` y `nivel_seccion('cotizacion_dolar')` ≥ `lectura`; sin política de escritura; `revoke all … from public, anon, authenticated`; `grant select … to authenticated`; `grant … to service_role`; ambas nuevas dentro de `conjuntos_exportacion_total()` partiendo de la **última** versión vigente en `origin/dokploy` (trampas T1, T4, T6).
+- `dominio.tipos_dolar(id, organizacion_id, nombre, valor numeric(14,4) check (valor between 1 and 1000000), activo, creado_por, creado_en, updated_at)`; `unique (id, organizacion_id)`; índice único `(organizacion_id, lower(nombre))`; `check` que impide «general» y «propio».
+- `dominio.proveedor_moneda_dolar(proveedor_id unique, organizacion_id, moneda_costo, dolar_modo, tipo_dolar_id, valor_propio check (between 1 and 1000000), updated_at)`; coherencia por `check` (modo `tipo` ⇒ tipo y sin valor propio; `propio` ⇒ valor y sin tipo; `general` ⇒ ninguno; moneda `ARS` ⇒ modo `general`).
+- **Claves foráneas**: `proveedor_moneda_dolar → proveedores (proveedor_id, organizacion_id)` **`on delete cascade`** (es configuración); `→ tipos_dolar (tipo_dolar_id, organizacion_id)` **`no action`**; `cotizaciones.tipo_dolar_id` y `.proveedor_id` **`no action`**. Consecuencias probadas con pgTAP: borrar una organización sigue funcionando (todo cae por `cascade` de `organizaciones`); un proveedor con asignación se puede eliminar (cae la asignación); uno con valor propio en el historial no se elimina (se desactiva, como hoy lo permite `activo`); un tipo con proveedores o historial no se elimina (la RPC lo explica).
+- **Carrera tipo↔asignación**: `guardar_tipo_dolar` (desactivar), `eliminar_tipo_dolar` y `asignar_dolar_proveedor` toman `select … for update` sobre la fila del tipo; `asignar` verifica `activo` en esa transacción.
+- `dominio.cotizaciones`: `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `productos_alcanzados int default 0`, `check (tipo_dolar_id is null or proveedor_id is null)`; índice `(organizacion_id, tipo_dolar_id, proveedor_id, cargada_en desc)`. El trigger append-only `cotizaciones_inmutable_fila` compara la fila entera (`to_jsonb(new)`), así que ya cubre las columnas nuevas: se verifica con un pgTAP, no se reescribe.
+- **Variación por serie**: `listar_cotizaciones` calcula la variación con `partition by tipo_dolar_id, proveedor_id` antes de filtrar y paginar; el General solo se compara con el General (también para el aviso de Inicio y la variación inusual).
+- RLS: `organizacion_id = private.organizacion_id()` y `nivel_seccion('cotizacion_dolar')` ≥ `lectura`; sin política de escritura; `revoke all … from public, anon, authenticated`; `grant select … to authenticated`; `grant … to service_role`; cada tabla nueva entra en `conjuntos_exportacion_total()` **en la misma migración que la crea**, partiendo de la última versión vigente en `origin/dokploy` (trampas T1, T4, T6).
+- **Eventos de actividad** (y su seed en `registro_inalterable.test.sql`) viajan en la migración de cada RPC que los emite.
+- **Listado «Por proveedor»**: RPC `security invoker` que exige `proveedores`≥lectura y `cotizacion_dolar`≥lectura; devuelve nombre, moneda, dólar, valor y conteo (bajo RLS), sin CUIT ni contacto.
+- **Anulación de costos en el servidor**: `previsualizar_dolar_proveedor` devuelve `null` en `Costo USD`, `Costo hoy` y `Costo nuevo` si falta `rentabilidad`≥lectura.
+- **Confirmación >15 %**: `guardar_cotizaciones_tipos` y `asignar_dolar_proveedor` calculan en el servidor la variación (valor del tipo; dólar efectivo del proveedor antes y después) y exigen `p_confirmar`; sin él, error `22023` con el detalle. Tope de rango por `check`.
 
-## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270608000100`; renumerar al integrar)
+## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270608000100`; se re-verifica y renumera al implementar cada fase)
 
 | Migración | Fase | Contenido (reversión en el encabezado) |
 |---|---|---|
-| `20270609000000_tipos_dolar.sql` | 1 | Tabla `tipos_dolar`, RLS, grants, RPC `guardar_tipo_dolar`, `cambiar_estado_tipo_dolar`, `eliminar_tipo_dolar` (con actividad y bloqueo optimista por `updated_at`) |
-| `20270609000100_proveedor_moneda_dolar.sql` | 1 | Tabla, RLS, RPC `asignar_dolar_proveedor`, `listar_proveedores_dolar` (invoker, sin CUIT) |
-| `20270609000200_tipos_dolar_exportacion_y_eventos.sql` | 1 | `conjuntos_exportacion_total()` (lista completa vigente + 2 filas) y filas de `tipos_evento_actividad` |
-| `20270609000300_cotizaciones_tipo_dolar.sql` | 2 | Columnas y `check` en `cotizaciones`, triggers de inmutabilidad ampliados, filtro `General` en **todo** lector existente (`cotizacion_vigente`, aviso de Inicio, variación, `listar_cotizaciones`), RPC `previsualizar_cotizaciones_tipos`, `guardar_cotizaciones_tipos` (atómica, `p_confirmar` >15 %), `previsualizar_dolar_proveedor` |
-| `20270609000400_cotizacion_producto.sql` | 3 | `private.cotizacion_producto`, `private.a_pesos_producto` (definer, `search_path = ''`, deduce la organización del producto) |
-| `20270609000500…` | 3 | Un archivo por familia de funciones migradas (vista `productos_precio_costo`, `precio_*`, precio propio y promociones, tienda y presupuesto, `confirmar_comprobante`, analítica de margen, simulador e impacto): `create or replace` con la **definición vigente** más el cambio |
+| `20270609000000_tipos_dolar.sql` | 1 | Tabla, RLS, grants, exportación, eventos y RPC `guardar_tipo_dolar`, `cambiar_estado_tipo_dolar`, `eliminar_tipo_dolar` |
+| `20270609000100_cotizaciones_tipo_dolar.sql` | 1 | Columnas y `check` en `cotizaciones`, filtro del General en **todo** lector existente (`cotizacion_vigente`, aviso de Inicio, variación, `listar_cotizaciones`, analítica) y variación por serie |
+| `20270609000200_proveedor_moneda_dolar.sql` | 1 | Tabla, RLS, grants, exportación, eventos, RPC `asignar_dolar_proveedor` (escribe el valor propio en el historial; `p_confirmar`) y `listar_proveedores_dolar` |
+| `20270609000300_guardar_cotizaciones_tipos.sql` | 2 | `private.a_pesos_con_tasa(importe, moneda, tasa)` (pura), `previsualizar_cotizaciones_tipos`, `guardar_cotizaciones_tipos`, `previsualizar_dolar_proveedor`, filtro por tipo en `listar_cotizaciones` |
+| `20270609000400_cotizacion_producto.sql` | 3 | `private.cotizacion_producto(p_producto, p_empresa)` y `a_pesos_producto` (definer, `search_path = ''`; `grant execute … to authenticated`; `revoke … from public, anon`) |
+| `20270609000500_precio_costo_dolar_proveedor.sql` y siguientes, una por familia (`…0600_precios_central_final`, `…0700_precio_propio_promociones_listas`, `…0800_tienda_y_presupuesto`, `…0900_comprobantes`, `…1000_analitica_margen`, `…1100_simulador_impacto`) | 3 | `create or replace` con la **definición vigente** más el cambio. En vistas de listado (`productos_precio_costo`) el dólar se resuelve con `left join` a las tablas nuevas en SQL puro; `cotizacion_producto` se reserva para consultas por producto |
 
-Reversión funcional de la fase 3: restaurar cada función a su cuerpo anterior (se cita la migración de origen en el encabezado) y borrar las dos funciones nuevas; no hay datos que migrar.
+**Reversión** — fase 1: `drop function` de las RPC nuevas; restaurar los lectores de `cotizaciones` a su cuerpo anterior; `drop table proveedor_moneda_dolar, tipos_dolar` (exportar antes) y `alter table cotizaciones drop column` de las cuatro columnas **solo si no hay filas con tipo o proveedor**. Fase 2: `drop function` de las RPC y de `a_pesos_con_tasa`. Fase 3: restaurar cada función a su cuerpo anterior (se cita la migración de origen en el encabezado) y borrar las funciones nuevas; no hay datos que migrar. La reversión **funcional** es borrar las asignaciones (sin fila = USD + General).
+
+**Fase 2 y el motor**: las vistas previas usan `a_pesos_con_tasa` con el dólar hipotético, así que no dependen de la fase 3; hasta que F-PRE-18a se entregue, la interfaz rotula «Todavía no se aplica a los precios» y la tarea T030 retira el rótulo.
 
 ## Lectores de `cotizaciones` y lugares de conversión (inventario)
 
@@ -38,7 +47,7 @@ El inventario se **genera por código** (no a mano) y vive en un test pgTAP `sup
 
 ## Seguridad (resumen; decisiones D7, D8, D10, D11, D13)
 
-Conversión `definer` que deduce la organización del producto; tablas nuevas sin acceso de `anon`; escritura solo por RPC con `cotizacion_dolar` = `edicion`; confirmación >15 % en el servidor; `cargada_por` fijado por la base; costos solo con `rentabilidad`; listado sin CUIT ni contacto y conteo bajo RLS; historial con `check` de exclusión y triggers append-only extendidos; `cotizacion` de línea solo la calcula el servidor.
+Conversión `definer` que deduce la organización del producto (cuatro perfiles probados: otra organización, cliente de tienda, `anon`, vía definer); tablas nuevas sin acceso de `anon`; escritura solo por RPC con `cotizacion_dolar` = `edicion`; confirmación >15 % en el servidor; `cargada_por` fijado por la base; costos solo con `rentabilidad`; listado sin CUIT ni contacto y conteo bajo RLS; historial con `check` de exclusión y triggers append-only extendidos; `cotizacion` de línea solo la calcula el servidor; `cotizacion_dolar` es sección de organización (quien edita tipos mueve precios de todas las empresas, como ya ocurre con el General) y se prueba el rol acotado por empresa.
 
 ## Pruebas por riesgo
 
@@ -51,6 +60,6 @@ Conversión `definer` que deduce la organización del producto; tablas nuevas si
 
 1. **F-PRE-16** · tipos y asignación (migraciones 1–3, RPC, pantalla y selector).
 2. **F-PRE-17** · cargas, vista previa e historial (migración 4, UI de guardado e historial).
-3. **F-PRE-18a** · motor (gate de catálogo, funciones nuevas, migración de cada familia, comprobantes). Primera tarea: el test de catálogo.
-4. **F-PRE-18b** · superficies de panel, reportes y publicaciones, y verificación extremo a extremo.
+3. **F-PRE-18a** · motor: todas las familias de SQL (costo y margen, precios, tienda y presupuesto, comprobantes, analítica, simulador e impacto). Primera tarea: el test de catálogo.
+4. **F-PRE-18b** · superficies web (panel, reportes, publicaciones) y verificación extremo a extremo; sin migraciones salvo hallazgos.
 5. **Cierre** · documentación, capturas, roadmap.
