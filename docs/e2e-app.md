@@ -942,8 +942,7 @@ El nocturno usa la misma receta de stack que `e2e-tienda` (ranura del CI de `scr
   `productos-create-permisos` y `notificaciones` ya no dependen de grants a `service_role`: siembran y limpian lo que no tiene grant
   (`conexiones`, `avisos_pendientes`, `procesos_masivos`, etc.) con `sql()` de `soporte/fixtures.ts` (conexión admin de siembra,
   el patrón del repo) y no se amplió ningún grant; `pnpm e2e:escritura:check` pasa y `playwright test --list` carga los tres specs
-  (`notificaciones`, `productos-create-permisos`, `ingresos-mercaderia-catalogo`). Falta la corrida en el job de sesión para dejar
-  evidencia. El aviso de truncado del filtro de empresas del historial de ingresos ya existe (`HistorialIngresos.tsx`: pide 501 y avisa
+  (`notificaciones`, `productos-create-permisos`, `ingresos-mercaderia-catalogo`). La corrida en el job de sesión quedó en el lote 103 (abajo). El aviso de truncado del filtro de empresas del historial de ingresos ya existe (`HistorialIngresos.tsx`: pide 501 y avisa
   «Se muestran las primeras 500 tiendas; hay más.») con su prueba unitaria `HistorialIngresos.test.tsx`; el E2E del catálogo con 501
   productos reales (`ingresos-mercaderia-catalogo.e2e.ts`) queda listo y se corre con `gh workflow run validate.yml --ref <rama> -f e2e_sesion=true -f e2e_archivos=ingresos-mercaderia-catalogo.e2e.ts` (hay que pasar `e2e_archivos`: por defecto el job de sesión solo corre `permisos-por-empresa.e2e.ts`).
 - **Lote 103 (MSF-966, MSF-665, MSF-773).** MSF-966: la decisión (b) ya estaba aplicada (`sql()` para sembrar lo que `service_role` no puede

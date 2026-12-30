@@ -48,7 +48,7 @@ un plan o son de solo lectura, y los que escriben exigen un flag explícito. **N
 | MSF-685 `Validate` en push a `dokploy` | Ya resuelto en el lote 36 por decisión de Nicolás (corrida diaria `validate-diario.yml`; doc corregida) | **TOTAL**; la corrida diaria arranca cuando el workflow llegue a `main` |
 | MSF-653 ACL de `crear_consulta_publica` | Migración idempotente `20270529000000` con función reutilizable y pgTAP, `scripts/reconciliar-base.mjs` | **PARCIAL**: aplicar la migración en el DEV es del cron; el script se corre en VPS2 |
 | MSF-658 / MSF-671 / MSF-915 deriva del DEV | `scripts/reconciliar-base.mjs` (diagnóstico de solo lectura; repara solo el ACL con `--aplicar --confirmo`), runbook | **PARCIAL**: reconciliar el registro y limpiar la organización de prueba exige decisión y acceso al DEV |
-| MSF-902 / MSF-898 | Solo diagnóstico (abajo) | **PARCIAL** por diseño |
+| MSF-902 / MSF-898 | Solo diagnóstico (abajo; fecha 2026-11-26) | **PARCIAL** por diseño en MSF-902; MSF-898 quedó **TOTAL** (ver `docs/control-ci.md`) |
 
 ## MSF-648: puertos publicados a Internet
 
