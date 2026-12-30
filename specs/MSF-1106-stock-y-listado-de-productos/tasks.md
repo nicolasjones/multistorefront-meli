@@ -28,7 +28,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T005 | US1 | pgTAP primero: `stock_resumen_categorias` (CA-STK-19-1, -3, -4), visibilidad con una empresa y con «Todas», `fuera_de_tienda`, «Sin categoría», aislamiento entre organizaciones y empresas, valores inválidos, `anon` cerrado | `supabase/tests/database/stock_resumen_categorias.test.sql` |
+| T005 | US1 | pgTAP primero: `stock_resumen_categorias` (CA-STK-19-1, -3, -4), visibilidad con una empresa y con «Todas», `fuera_de_tienda`, «Sin categoría», aislamiento entre organizaciones y empresas, valores inválidos (período incompleto, invertido o de más de 366 días), `anon` cerrado | `supabase/tests/database/stock_resumen_categorias.test.sql` |
 | T006 | US1 | Migración `stock_resumen_categorias` con contrato de Mercado Libre vacío y período opcional | `supabase/migrations/…_stock_categorias.sql` |
 | T007 | US1 | pgTAP y migración de las RPC de lectura por pantalla con `p_categoria`/`p_sin_categoria`: `listar_stock`, `listar_movimientos_resumen`, `listar_mas_vendidos_categoria`, `listar_toma_inventario` (firmas definidas aquí, tope de filas, estados cerrados) | `supabase/migrations/…_stock_categorias.sql`, `supabase/tests/database/` |
 | T008 | US1 | Vitest primero: `ArbolCategoriasStock` (abrir/cerrar, sumas, tandas, «Cargar más», vacío, error con reintentar, «Sin categoría») | `apps/web/src/components/stock/ArbolCategoriasStock.test.tsx` |
@@ -48,7 +48,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T018 | US2 | pgTAP primero: `nombres_compra` (sembrado, duplicado sin mayúsculas, igual a una empresa, tope de 200, inmutables, permisos, RLS, `anon`, evento `nombre_compra.creado`), ingreso con nombre, ingreso anterior intacto (CA-STK-20-1…-3) | `supabase/tests/database/nombres_compra.test.sql` |
+| T018 | US2 | pgTAP primero: `nombres_compra` (sembrado, duplicado sin mayúsculas, igual a una empresa, tope de 200, inmutables salvo la baja de la organización —con prueba de baja—, permisos, RLS, `anon`, evento `nombre_compra.creado`), ingreso con nombre, ingreso anterior intacto (CA-STK-20-1…-3) | `supabase/tests/database/nombres_compra.test.sql` |
 | T019 | US2 | Migración `dominio.nombres_compra` (privilegios explícitos, `unique (id, organizacion_id)`), siembra y rutina de alta, `crear_nombre_compra`, `listar_opciones_compra`, alta en `conjuntos_exportacion_total()` (partiendo de la lista vigente de `origin/dokploy`) y en `baja_organizacion`; evento declarado en el seed de `registro_inalterable.test.sql` | `supabase/migrations/…_nombres_compra.sql`, `supabase/tests/database/registro_inalterable.test.sql` |
 | T020 | US2 | pgTAP primero: ingreso a nombre de un nombre en `registrar`, `listar` (filtro «Ver compras de», CA-STK-20-4), `detalle`, anulación, archivado e historial de costos | `supabase/tests/database/ingresos_a_nombre_de.test.sql` |
 | T021 | US2 | Migración: `empresa_id` nullable con `check`, `nombre_compra_id`, reemplazo de firmas de `registrar_`/`listar_`/`detalle_ingreso_mercaderia` con `revoke`/`grant`, y corrección de `anular_ingreso_mercaderia`, `historial_costos_producto` y `archivo_ingresos_mercaderia` | `supabase/migrations/…_ingresos_a_nombre_de.sql` |
@@ -65,7 +65,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T028 | US3 | pgTAP primero: `listar_productos_por_categoria` completa — CA-CAT-19-1, -3; filtro Inactivos y Stock bajo, contadores y los cinco órdenes (CA-CAT-20-1, -2); vendidos 30 días con notas de crédito; tienda y «Todas»; aislamiento; límites | `supabase/tests/database/productos_por_categoria.test.sql` |
+| T028 | US3 | pgTAP primero: `listar_productos_por_categoria` completa — CA-CAT-19-1, -3; filtro Inactivos y Stock bajo, contadores y los cinco órdenes (CA-CAT-20-1, -2); vendidos 30 días con notas de crédito; tienda y «Todas»; aislamiento; límites, `anon` cerrado | `supabase/tests/database/productos_por_categoria.test.sql` |
 | T029 | US3 | Migración `listar_productos_por_categoria` | `supabase/migrations/…_productos_por_categoria.sql` |
 | T030 | US3 | Vitest primero: selector de vista, tabla, «—» sin código web, aviso de tomado, estados de carga y campo «Código web» en alta y edición | `apps/web/src/pages/productos/*.test.tsx` |
 | T031 | US3 | Campo «Código web» en alta y edición del producto | `apps/web/src/pages/productos/create.tsx`, `edit.tsx` |
