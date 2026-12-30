@@ -33,6 +33,7 @@ El equipo filtra el stock por categorías, entiende qué está reservado, carga 
 | `dominio.categorias` | existente | Árbol de categorías |
 | `dominio.categorias_tienda` | existente | Visibilidad de la categoría en cada tienda |
 | `dominio.producto_empresa` | existente | Tiendas donde está publicado el producto |
+| `dominio.archivo_ingresos_mercaderia` | existente | Copia de ingresos archivados; debe aceptar ingresos a nombre de un nombre |
 | `dominio.existencias` | existente | Stock, reservado y mínimo por producto |
 | `dominio.reservas_stock` | existente | Origen de lo reservado/tomado |
 | `public.organizaciones` | existente | Dueña de todo |
@@ -61,6 +62,7 @@ erDiagram
   empresas ||--o{ ingresos_mercaderia : "a nombre de (empresa)"
   nombres_compra ||--o{ ingresos_mercaderia : "a nombre de (nombre)"
   ingresos_mercaderia ||--|{ ingresos_mercaderia_lineas : contiene
+  ingresos_mercaderia ||--o| archivo_ingresos_mercaderia : "se archiva en"
   productos ||--o{ ingresos_mercaderia_lineas : "se ingresa"
   productos ||--o| existencias : "stock y reservado"
   productos ||--o{ reservas_stock : reserva
@@ -88,7 +90,7 @@ Como administrador quiero filtrar el stock por ramas de categorías y entender q
 - **RF-STK-19-5** Al elegir una tienda que no usa una categoría se avisa cuántos productos quedan fuera.
 - **RF-STK-19-6** La vista se combina con depósito, búsqueda y estado.
 - **RF-STK-19-7** La pantalla explica que «Reservado» son unidades vendidas «a pedido» que esperan mercadería y que los pedidos y presupuestos de la web no reservan.
-- **RF-STK-19-8** La misma vista «Por categorías» (categorías por tienda y sumas por rama) está en Stock actual, Movimientos → resumen por producto, Más vendidos y Toma de inventario, y en toda pantalla de stock nueva que liste productos.
+- **RF-STK-19-8** La misma vista «Por categorías» (categorías por tienda y sumas por rama) está en Stock actual, Movimientos → resumen por producto, Más vendidos y Toma de inventario, con un único componente compartido (un test comprueba que las cuatro lo usan). El árbol suma, por rama, stock, reservado, disponible y a reponer (siempre actuales, de la tienda y el depósito elegidos) y, en Movimientos y Más vendidos, también las unidades vendidas del período de la pantalla. «Sin categoría» es una rama más.
 - **RF-STK-19-9** Columna «Mercado Libre» en Stock actual y en Movimientos → resumen por producto, con desglose por cuenta y «Sin publicar» cuando corresponda. Preparada; los datos reales llegan con MSF-1127.
 - **RF-STK-19-10** Los datos siguen a la tienda elegida (empresa activa): sus categorías, productos, ventas y unidades de su cuenta de Mercado Libre; con «Todas», el total con el desglose. El stock físico no cambia.
 - **RF-STK-19-11** El selector de tienda es una lista desplegable con buscador; en «Todas», Mercado Libre muestra el total y «en N cuentas» con el detalle al tocarlo; sin textos ni columnas que supongan dos tiendas.
@@ -139,8 +141,8 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 
 ## Empresa activa
 
-**Pantallas de stock (US1) y vista «Por categoría» (US3–US4):** son de empresa. Con una empresa activa filtran categorías visibles, productos de esa tienda, ventas y unidades de Mercado Libre de esa tienda; el stock, reservado y depósitos son de la organización y no cambian. Con «Todas mis empresas» se ven todas las categorías y productos, y Mercado Libre muestra el total con «en N cuentas». Al cambiar de empresa se invalidan y recargan **todas** las consultas de la pantalla (resumen por categoría, listas, contadores), se reinicia la carga por tandas, y se descarta la categoría elegida si no es visible en la nueva tienda. El diálogo «Registrar movimiento» abierto se cierra con aviso: nunca guarda con la empresa anterior.
-**Ingreso de mercadería (US2):** la empresa activa es el valor inicial de «Compra a nombre de» (como hoy); el filtro «Ver compras de» del historial parte de ella y también ofrece «Todas las empresas», Mercado Libre y los nombres agregados. Al cambiar la empresa con el formulario sin tocar se actualiza el valor inicial; si la persona ya eligió, no se pisa.
+**Pantallas de stock (US1) y vista «Por categoría» (US3–US4):** son de empresa. Con una empresa activa filtran categorías visibles, productos de esa tienda, ventas y unidades de Mercado Libre de esa tienda; el stock, reservado y depósitos son de la organización y no cambian. Con «Todas mis empresas» se ve la unión de las categorías visibles en las empresas a las que la persona tiene acceso y sus productos (nunca las de empresas sin acceso), y Mercado Libre muestra el total con «en N cuentas». Al cambiar de empresa se invalidan y recargan **todas** las consultas de la pantalla (resumen por categoría, listas, contadores), se reinicia la carga por tandas, y se descarta la categoría elegida si no es visible en la nueva tienda. El diálogo «Registrar movimiento» abierto se cierra con aviso: nunca guarda con la empresa anterior.
+**Ingreso de mercadería (US2):** la empresa activa es el valor inicial de «Compra a nombre de» (como hoy); el filtro «Ver compras de» del historial parte de ella y también ofrece «Todas las empresas», Mercado Libre y los nombres agregados. Con «Todas mis empresas» el formulario no trae valor inicial (se elige) y el filtro del historial queda en «Todas». Al cambiar la empresa con el formulario sin tocar se actualiza el valor inicial; si la persona ya eligió, no se pisa.
 
 ## Casos borde
 
@@ -152,11 +154,14 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 - Un ingreso anulado conserva su «A nombre de».
 - Dos personas agregan el mismo nombre a la vez: gana la primera; la segunda recibe el existente.
 - Código web con espacios: se recorta; vacío se guarda como sin dato.
+- Anular un ingreso a nombre de un nombre funciona y deja el evento de actividad completo; el historial de costos del producto sigue mostrando esos ingresos.
+- Dar de baja una organización borra también sus nombres de compra.
+- Importar o exportar productos por planilla no incluye «Código web» (fuera de alcance de esta épica).
 
 ## Seguridad y permisos
 
 - Lectura: sección Stock en lectura o edición (RLS por organización). Agregar un nombre de compra y registrar ingresos: sección Stock en edición. «Código web» lo escribe quien ya edita productos.
-- Las RPC nuevas validan organización y permiso en el servidor, fijan `search_path`, y se cierran a `anon`; los nombres de compra y el código web no son datos personales.
+- Las RPC nuevas validan organización y permiso en el servidor (toda empresa, depósito, categoría y nombre debe ser de la organización de la persona; con «Todas» solo cuentan las empresas accesibles), acotan sus parámetros (tope de filas, listas cerradas, búsqueda escapada), fijan `search_path`, y se cierran a `anon`; los nombres de compra y el código web no son datos personales.
 - Ninguna vista de stock expone costos ni márgenes. La tienda pública no cambia.
 
 ## Requisitos transversales
@@ -205,6 +210,7 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 | Ingreso · columna «A nombre de» del historial | RF-STK-20-4, CA-STK-20-2 | Reemplaza la columna «Tienda» actual |
 | Ingreso · filtro «Ver compras de» | RF-STK-20-5, CA-STK-20-4 | |
 | Ingreso · resto del formulario (Proveedor, Fecha, Remito, Depósito, Agregar producto, costo) | Fuera de alcance | No cambia |
+| Productos · selector de vista «Listado» (actual, por defecto) | RF-CAT-19-1, CA-CAT-19-2 | El resto de la pantalla actual no cambia |
 | Por categoría · botones «Listado» / «Por categoría» | RF-CAT-19-1, CA-CAT-19-2 | «Precios calculados» y «Descuentos por cantidad»: otras épicas |
 | Por categoría · selector de categoría | RF-CAT-19-1 | |
 | Por categoría · columnas Producto, SKU, Código web, Stock real, Tomado, Disponible, Vendidos 30 días, Estado | RF-CAT-19-2, RF-CAT-19-4, CA-CAT-19-1, CA-CAT-19-3 | |
