@@ -6,12 +6,18 @@
 --
 -- Esquemas (Principio VII): columna de plataforma en `dominio.empresas` (ya existente). Migración aditiva.
 -- Reversión (migración posterior): restaurar el cuerpo de `20270507300300_tienda_caracteres_invisibles.sql` y
+--   delete from private.exportacion_total_columnas where esquema = 'dominio' and tabla = 'empresas' and columna = 'dias_validez_presupuesto_tienda';
 --   alter table dominio.empresas drop column dias_validez_presupuesto_tienda;
 
 alter table dominio.empresas
-  add column dias_validez_presupuesto_tienda smallint,
-  add constraint empresas_dias_validez_presupuesto_tienda_rango
+  add column if not exists dias_validez_presupuesto_tienda smallint
+    constraint empresas_dias_validez_presupuesto_tienda_rango
     check (dias_validez_presupuesto_tienda is null or dias_validez_presupuesto_tienda between 1 and 365);
+
+-- Exportación total (MSF-817): una columna sin decisión no sale y la prueba de completitud falla. Es configuración de la empresa, sin secretos.
+insert into private.exportacion_total_columnas (esquema, tabla, columna, exportar, motivo)
+values ('dominio', 'empresas', 'dias_validez_presupuesto_tienda', true, null)
+on conflict do nothing;
 
 grant select (dias_validez_presupuesto_tienda), update (dias_validez_presupuesto_tienda) on dominio.empresas to authenticated;
 
