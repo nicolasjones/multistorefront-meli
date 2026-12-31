@@ -207,6 +207,7 @@
     "/tienda-publica/ficha/Galeria",
     "/tienda-publica/ficha/PreciosCliente",
     "/tienda-publica/ficha/Relacionados",
+    "/tienda-publica/ficha/ReportarError",
     "/tienda-publica/layout/AccesoCliente",
     "/tienda-publica/layout/AvisoCookies",
     "/tienda-publica/layout/BarraSuperior",

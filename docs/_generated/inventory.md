@@ -2,7 +2,7 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **286**
+- Rutas del panel: **287**
 - Tablas en migraciones: **229**
 - Variables de entorno: **114**
 - Specs: **168**
@@ -217,6 +217,7 @@
 - `/tienda-publica/ficha/Galeria`
 - `/tienda-publica/ficha/PreciosCliente`
 - `/tienda-publica/ficha/Relacionados`
+- `/tienda-publica/ficha/ReportarError`
 - `/tienda-publica/layout/AccesoCliente`
 - `/tienda-publica/layout/AvisoCookies`
 - `/tienda-publica/layout/BarraSuperior`

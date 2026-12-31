@@ -1,6 +1,7 @@
 import { Alert, Box, Button, Typography } from '@mui/material'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link as EnlaceRuta } from 'react-router'
+import { ReportarError } from '../ficha/ReportarError'
 import { EstadoCargaPagina, EstadoVacio } from '../../../components/estados/EstadosPagina'
 import { useCapacidadesTienda } from '../../../hooks/useCapacidadesTienda'
 import { useListaPedido } from '../../../hooks/useListaPedido'
@@ -272,6 +273,8 @@ export function PantallaLista({ host }: { host: string }) {
       <Typography color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>Armá tu pedido y mandalo sin pagar: te respondemos para confirmar disponibilidad y precio.</Typography>
       <Alert severity="info" sx={{ mb: 2 }}>{LEYENDA_PRECIOS_REFERENCIA}</Alert>
       {lista.bloqueado ? <Alert severity="info" sx={{ mb: 2 }}>{TEXTO_ALMACENAMIENTO_BLOQUEADO}</Alert> : null}
+      {/* «Reportar un error» (MSF-1092): del carrito, con un producto de la lista o un error general. */}
+      <Box sx={{ mb: 2, display: 'flex' }}><ReportarError host={host} pagina="carrito" productos={revision.fase === 'lista' ? revision.datos.lineas.map((linea) => ({ id: linea.productoId, nombre: linea.nombre })) : []} /></Box>
       {!hayLista ? (
         <EstadoVacio
           titulo="Tu lista está vacía"
