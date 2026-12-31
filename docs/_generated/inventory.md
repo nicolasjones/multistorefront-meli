@@ -2,10 +2,10 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **286**
+- Rutas del panel: **287**
 - Tablas en migraciones: **229**
 - Variables de entorno: **114**
-- Specs: **168**
+- Specs: **169**
 - Páginas de documentación: **364**
 
 ## Rutas del panel
@@ -217,6 +217,7 @@
 - `/tienda-publica/ficha/Galeria`
 - `/tienda-publica/ficha/PreciosCliente`
 - `/tienda-publica/ficha/Relacionados`
+- `/tienda-publica/ficha/ReportarError`
 - `/tienda-publica/layout/AccesoCliente`
 - `/tienda-publica/layout/AvisoCookies`
 - `/tienda-publica/layout/BarraSuperior`
@@ -809,6 +810,7 @@
 - `20271118-100000-lote-38-parciales` — Lote 38: ítems parciales con decisión tomada (SQL + interfaz)
 - `20271118-110000-lote-39-facturar-presupuesto` — Feature Specification: Facturar presupuesto y retención de consultas
 - `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
+- `MSF-1074-precio-calculado` — Feature Specification: Precios y dólar · Precio calculado desde costo y margen
 - `MSF-1087-proteccion-margen` — Feature Specification: Precios y dólar · Protección de margen
 - `MSF-1091-calidad-de-la-tienda` — Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)
 - `MSF-1096-estadisticas-de-la-tienda` — Feature Specification: Tienda · Estadísticas
