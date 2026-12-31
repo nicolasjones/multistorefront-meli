@@ -22,7 +22,7 @@ Guía de la épica: cuatro historias entregadas (F-PRE-01, F-PRE-07, F-PRE-12, F
 | `producto_precios_escala` (x5, x10, x50; x1 es el precio de lista) | `dominio` | dato de negocio |
 | `precios_propios_empresa` (precio neto fijado por producto y empresa, F-PRE-08) | `dominio` | dato de negocio |
 | Vistas `productos_precio_costo`, `precios_empresa_neto`, `precios_empresa_final` y RPC de guardado | `public` | superficie de lectura/ejecución, sin datos propios (`security_invoker`) |
-| `private.a_pesos`, `precio_central_ars`, `aplicar_regla_precio`, `precio_neto_empresa`, `alicuota_producto`, `aplicar_iva`, `precio_para` | `private` | cálculo |
+| `private.a_pesos` (General), `private.a_pesos_producto` y `private.cotizacion_producto` (dólar efectivo del producto, ver `cotizacion-por-proveedor.md`), `precio_central_ars`, `aplicar_regla_precio`, `precio_neto_empresa`, `alicuota_producto`, `aplicar_iva`, `precio_para` | `private` | cálculo |
 
 Todas las tablas tienen RLS por organización (`private.organizacion_id()`), sin política `DELETE`, y `anon` sin privilegios.
 
@@ -43,7 +43,7 @@ Devuelve `escala_usada`, `neto`, `alicuota_*` y `final` (detalle en [`precios-es
 
 ### Cálculo sin sesión de panel (MSF-176 B2, D-17)
 
-`precio_para` y `private.precio_linea_venta` son **envoltorios**: validan la escala, aplican la compuerta y el aislamiento por organización de la sesión de panel (`private.precio_sesion_alcanza`) y delegan en `private.precio_para_calculo` y `private.precio_linea_venta_calculo`, que calculan **sin depender de la sesión**, acotadas por la organización de la empresa (alícuota por join; precio propio con `neto_precio_propio`). Las funciones de cálculo no tienen `execute` para la API: solo las llaman funciones `security definer` (el panel por sus envoltorios y, desde B2, la tienda con el tipo y el descuento del cliente de la cuenta). Una sola fórmula de precio en todo el producto. Detalle y pruebas en [`tienda-compra-y-cuentas.md`](./tienda-compra-y-cuentas.md) (B2, etapa 1).
+`precio_para` y `private.precio_linea_venta` son **envoltorios**: validan la escala, aplican la compuerta y el aislamiento por organización de la sesión de panel (`private.precio_sesion_alcanza`) y delegan en `private.precio_para_calculo` y `private.precio_linea_venta_calculo`, que calculan **sin depender de la sesión**, acotadas por la organización de la empresa (alícuota por join; precio propio con `neto_precio_propio_producto`). Las funciones de cálculo no tienen `execute` para la API: solo las llaman funciones `security definer` (el panel por sus envoltorios y, desde B2, la tienda con el tipo y el descuento del cliente de la cuenta). Una sola fórmula de precio en todo el producto. Detalle y pruebas en [`tienda-compra-y-cuentas.md`](./tienda-compra-y-cuentas.md) (B2, etapa 1).
 
 ## Permisos
 
@@ -139,7 +139,7 @@ El precio propio reemplaza al calculado **en todo lugar que entregue un precio**
 ### Historial de precios propios y conversión del dólar (revisión de MSF-352)
 
 - Cada `fijar_precio_propio`/`quitar_precio_propio` que cambia algo deja una fila en `dominio.precios_propios_historial` (valor anterior y nuevo, moneda, empresa, producto, actor y fecha; append-only e inalterable; lectura con `productos`). La Actividad sigue sin importes.
-- La cotización que rige un precio sale siempre de `private.cotizacion_para(org, empresa)`, que lee el alcance con `private.cotizacion_alcance` (no depende de quién mira la tienda). Rentabilidad usa la misma cotización por empresa (`analitica.cotizacion_para`).
+- La cotización que rige un precio de producto sale de `private.cotizacion_producto(producto, empresa)` (dólar del proveedor si lo tiene; si no, `private.cotizacion_para(org, empresa)`, el General), que lee el alcance con `private.cotizacion_alcance` (no depende de quién mira la tienda). En Rentabilidad, costo y margen usan el mismo dólar efectivo del producto (el de su proveedor o el General de la empresa); `analitica.cotizacion_para` queda solo como respaldo del General.
 - Detalle y limitaciones: `docs/configuracion-dolar-y-precio-propio.md`.
 
 ## Masivos y promociones
