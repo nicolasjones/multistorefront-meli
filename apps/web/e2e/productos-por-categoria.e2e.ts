@@ -58,14 +58,15 @@ test.describe('Productos · vista por categoría', () => {
       const fila = page.getByRole('row', { name: new RegExp(`Control ${sufijo}`) })
       await expect(fila.getByRole('cell', { name: '22', exact: true })).toBeVisible()
       await expect(fila.getByRole('cell', { name: '5', exact: true })).toBeVisible()
-      await expect(fila.getByRole('cell', { name: '17 Hay' })).toBeVisible()
+      await expect(fila.getByRole('cell', { name: /^17\s*Hay$/ })).toBeVisible()
       await expect(fila.getByText(categoria)).toBeVisible()
       await expect(page.getByText('Disponible = stock real menos lo tomado.')).toBeVisible()
 
-      // «Stock»: disponible de menor a mayor (el cable, con 2, antes que el control, con 17).
+      // «Stock»: disponible de menor a mayor (sin existencias 0, cable 2, control 17).
       await page.getByRole('group', { name: 'Ordenar por' }).getByRole('button', { name: 'Stock', exact: true }).click()
-      await expect(page.getByRole('row').nth(1)).toContainText(`Cable ${sufijo}`)
-      await expect(page.getByRole('row').nth(2)).toContainText(`Control ${sufijo}`)
+      await expect(page.getByRole('row').nth(1)).toContainText(`Sin existencias ${sufijo}`)
+      await expect(page.getByRole('row').nth(2)).toContainText(`Cable ${sufijo}`)
+      await expect(page.getByRole('row').nth(3)).toContainText(`Control ${sufijo}`)
 
       await page.getByRole('button', { name: 'Stock bajo · 2' }).click()
       await expect(page.getByText(`Cable ${sufijo}`)).toBeVisible()
