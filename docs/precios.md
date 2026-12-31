@@ -99,6 +99,17 @@ Primera fase de los descuentos por cantidad: el **catálogo de conceptos** (Pack
 - **Actividad**: `concepto_escala.creado|editado|eliminado`, solo con conteos.
 - **Reversión**: migración posterior con `drop` de las RPC, las dos tablas y las funciones `private` (ver el encabezado de `20270615000000_conceptos_escala.sql`); exportar antes los datos.
 
+## Escalas por cantidad en cada producto (F-PRE-27, MSF-1134 · épica MSF-1132)
+
+Segunda fase de los descuentos por cantidad: cada producto elige de la lista los conceptos que usa como escalas, con valores propios opcionales, y **el motor del precio de línea las aplica a todos los clientes**.
+
+- **RPC** (`public`, solo `authenticated`): `listar_escalas_producto(producto)` devuelve las escalas con sus valores propios, los generales, los efectivos y una **versión** del conjunto; `guardar_escalas_producto(producto, versión, escalas)` reemplaza todo el conjunto en una transacción y exige esa versión (`40001` si otra persona cambió algo, o si cambió un general; guardar el mismo contenido con la versión vigente es éxito sin cambios ni historial). Hasta 50 escalas; un concepto no se repite; dos escalas no pueden tener las mismas unidades efectivas (`23505`, se rechaza todo). Nunca devuelven costo ni margen.
+- **Qué escala rige**: la de **mayores unidades efectivas ≤ cantidad** de la línea. Su neto es `precio de lista × (1 − %)` → pesos → regla de la tienda. El precio de la línea es el **menor** entre el precio normal (lista del cliente, descuento personal o precio propio) y el de la escala; nunca se suman y la escala no encarece. Si el neto redondea a menos de $ 0,01 no se aplica. La promoción gana solo si es estrictamente menor. El % sale de `private.descuento_escala_aplicable`, único punto donde enganchará el tope del descuento máximo (MSF-1087, que todavía no existe: hoy no hay tope).
+- **Snapshot en la línea**: `comprobantes_venta_lineas.escala_concepto`, `escala_unidades` y `escala_descuento_pct` guardan la escala aplicada; editar el concepto después no cambia lo vendido. La copia de presupuesto, la factura desde un presupuesto y la nota de crédito heredan el snapshot. La columna heredada `escala` queda en `x1`.
+- **Guarda de precios desactualizados**: recalcula con la escala por cantidad; si cambió entre guardar y confirmar, responde `40001 precios_cambiaron`.
+- **Actividad**: `producto_escalas.guardado` (conteos de escalas y de valores propios) y `producto_escalas.conversion_resumen`.
+- **Reversión**: migración posterior con `drop` de las RPC y de las columnas de snapshot, y restaurar los cuerpos del motor de `20270348000100` y de las funciones públicas desde sus migraciones de partida.
+
 ## Reversión
 
 Todas las migraciones son aditivas (`20261022120000`…`20261022150100`); cada una trae su reversión en el encabezado. Orden inverso: `precio_para` → `producto_precios_escala` → interruptor/vista final (`140200`) → alícuotas (`140100`, `140000`) → regla por empresa (`130200`…`130000`) → costo/margen y conversión (`120300`…`120000`). Las que borran columna o tabla piden **exportar los datos antes** y van en una migración posterior, nunca en el PR que las creó.
