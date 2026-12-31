@@ -40,7 +40,7 @@ Columna en `dominio.productos` (dato de negocio del producto); función en `priv
 
 # F-PRE-31 · Margen mínimo (MSF-1089)
 
-**Rama**: `epic/MSF-1087-margen-minimo` · decisiones D13–D20, D24–D29.
+**Rama**: `epic/MSF-1087-margen-minimo` · decisiones D13–D20, D24–D29 y D31.
 
 ## Enfoque
 
