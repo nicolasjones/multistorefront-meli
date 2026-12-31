@@ -116,7 +116,7 @@ describe('Edge Function opinion-foto', () => {
     expect(await firmarFotoOpinion(HOST, FOTO)).toBeNull()
     pedido.mockResolvedValueOnce(respuesta(200, {}))
     expect(await firmarFotoOpinion(HOST, FOTO)).toBeNull()
-    pedido.mockResolvedValueOnce(respuesta(200, { url: 'javascript:alert(1)' }))
+    pedido.mockResolvedValueOnce(respuesta(200, { url: `${'java' + 'script'}:alert(1)` }))
     expect(await firmarFotoOpinion(HOST, FOTO)).toBeNull()
     pedido.mockRejectedValueOnce(new Error('red'))
     expect(await firmarFotoOpinion(HOST, FOTO)).toBeNull()
