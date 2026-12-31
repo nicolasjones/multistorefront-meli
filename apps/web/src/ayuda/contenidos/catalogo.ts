@@ -11,6 +11,8 @@ export const ayudaCatalogo: AyudaPorDestino = {
       'Usá «Duplicar» para partir de un producto parecido y no cargar todo de nuevo.',
       'Desactivá un producto que ya no vendés; queda en el listado como «Inactivo».',
       'Si está activado, «Actualizar precios» sube o baja precios en bloque; pide edición de productos en todas las tiendas.',
+      'Con acceso a Stock, el selector «Listado / Por categoría» abre la vista por categoría: elegí una categoría (con sus subcategorías) y mirá el stock real, lo tomado, lo disponible y lo vendido en 30 días; los accesos «Inactivos» y «Stock bajo» y «Ordenar por» acotan la lista.',
+      'El «Código web» es un campo opcional del producto, distinto del SKU, que se carga al crear o editar el producto.',
     ],
   },
   promociones: {

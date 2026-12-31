@@ -105,6 +105,34 @@ describe('ProductoList', () => {
     })
   })
 
+  it('abre en «Listado» (la vista de siempre) y suma el selector con «Por categoría» (CA-CAT-19-2)', async () => {
+    abrir()
+
+    expect(await screen.findByText('Joystick')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Listado' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Por categoría' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('«Por categoría» cambia a la vista nueva y «Listado» vuelve al listado', async () => {
+    abrir()
+    await screen.findByText('Joystick')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Por categoría' }))
+    expect(await screen.findByRole('combobox', { name: 'Categoría' })).toBeInTheDocument()
+    expect(mocks.rpc).toHaveBeenCalledWith('listar_productos_por_categoria', expect.objectContaining({ p_desde: 0 }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Listado' }))
+    expect(await screen.findByText('Joystick')).toBeInTheDocument()
+  })
+
+  it('sin acceso a Stock no ofrece la vista «Por categoría»', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'productos' ? 'edicion' : 'ninguno', isLoading: false }))
+    abrir()
+
+    await screen.findByText('Joystick')
+    expect(screen.queryByRole('button', { name: 'Por categoría' })).not.toBeInTheDocument()
+  })
+
   it('Duplicar solo con edición: navega a ?duplicar_de=<id> (FR-009)', async () => {
     abrirConDestino()
     fireEvent.click(await screen.findByRole('button', { name: 'Duplicar Joystick' }))

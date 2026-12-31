@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js'
 // Alta de producto (F-CAT-02, FR-001/FR-004). El esquema y los límites viven en
 // las migraciones 20261017120100_catalogo_productos_y_costos.sql y
 // 20261017120200_catalogo_crear_producto.sql; acá se espejan solo para validar
@@ -49,6 +50,8 @@ export type FormularioProducto = {
   codigo_proveedor: string
   // MSF-529: EAN-13 opcional (13 dígitos, único por organización).
   codigo_barras: string
+  // MSF-1106: código con el que el producto se conoce en la web (opcional, hasta 60 caracteres). Se guarda con `guardar_codigo_web`.
+  codigo_web: string
   // F-CAT-17: '' = sin elección manual (se deriva de las existencias).
   disponibilidad_manual: '' | DisponibilidadManual
 }
@@ -58,11 +61,11 @@ export type ErroresProducto = Partial<Record<CampoProducto, string>>
 
 export const FORMULARIO_PRODUCTO_VACIO: FormularioProducto = {
   nombre: '', descripcion: '', sku: '', compatible_con: '', moneda: 'USD', precio_lista: '', costo: '',
-  proveedor_id: '', codigo_proveedor: '', codigo_barras: '', disponibilidad_manual: '',
+  proveedor_id: '', codigo_proveedor: '', codigo_barras: '', codigo_web: '', disponibilidad_manual: '',
 }
 
 export const LARGO_MAXIMO: Readonly<Partial<Record<CampoProducto, number>>> = {
-  nombre: 200, descripcion: 4000, sku: 80, codigo_proveedor: 80,
+  nombre: 200, descripcion: 4000, sku: 80, codigo_proveedor: 80, codigo_web: 60,
 }
 
 export const AVISO_FALTAN_DATOS = 'Faltan datos obligatorios'
@@ -184,6 +187,7 @@ export type Producto = {
   proveedor_id: string | null
   codigo_proveedor: string | null
   codigo_barras: string | null
+  codigo_web?: string | null
   disponibilidad_manual: DisponibilidadManual | null
 }
 
@@ -199,6 +203,7 @@ export function aFormulario(producto: Producto, costo: number | string | null): 
     proveedor_id: producto.proveedor_id ?? '',
     codigo_proveedor: producto.codigo_proveedor ?? '',
     codigo_barras: producto.codigo_barras ?? '',
+    codigo_web: producto.codigo_web ?? '',
     disponibilidad_manual: producto.disponibilidad_manual ?? '',
   }
 }
@@ -283,4 +288,14 @@ export function mensajeDeError(error: unknown, porDefecto: string): string {
   if (code === '22023') return 'Algún dato no es válido. Revisá el formulario e intentá de nuevo.'
   if (code === '22003') return 'Un importe es demasiado grande. Revisá el precio y el costo.'
   return porDefecto
+}
+
+// MSF-1106: guarda el código web con su RPC propia (crear/actualizar_producto no lo reciben). Vacío = sin código.
+export async function guardarCodigoWeb(
+  cliente: Pick<SupabaseClient, 'rpc'>,
+  productoId: string,
+  codigoWeb: string,
+): Promise<void> {
+  const { error } = await cliente.rpc('guardar_codigo_web', { p_producto_id: productoId, p_codigo_web: codigoWeb.trim() === '' ? null : codigoWeb.trim() })
+  if (error) throw error
 }
