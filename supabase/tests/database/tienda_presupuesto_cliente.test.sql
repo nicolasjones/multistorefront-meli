@@ -17,7 +17,7 @@
 -- (cotizar y crear con un cliente con lista, snapshot en las líneas, paridad con el panel y bandera apagada). Acá el motor sigue sin lista.
 begin;
 
-select plan(230);
+select plan(233);
 
 -- ============================================================================
 -- Fixture
@@ -479,6 +479,9 @@ select is(pg_temp.fila('validez') ->> 'estado', 'ok', 'MSF-943: con validez conf
 select is((select c.valido_hasta from dominio.comprobantes_venta c join dominio.presupuestos_tienda pt on pt.comprobante_id = c.id where pt.clave_envio = 'c0000000-0000-0000-0000-0000000000a0'),
   (now() at time zone 'America/Argentina/Buenos_Aires')::date + 15, 'MSF-943: valido_hasta = hoy de Buenos Aires + días de validez de la empresa');
 select throws_ok($$update dominio.empresas set dias_validez_presupuesto_tienda = 0 where id = 'e1000000-0000-0000-0000-000000000001'$$, '23514', null, 'MSF-943: la validez fuera de 1 a 365 se rechaza');
+select lives_ok($$update dominio.empresas set dias_validez_presupuesto_tienda = 1 where id = 'e1000000-0000-0000-0000-000000000001'$$, 'MSF-943: 1 día es el mínimo aceptado');
+select lives_ok($$update dominio.empresas set dias_validez_presupuesto_tienda = 365 where id = 'e1000000-0000-0000-0000-000000000001'$$, 'MSF-943: 365 días es el máximo aceptado');
+select throws_ok($$update dominio.empresas set dias_validez_presupuesto_tienda = 366 where id = 'e1000000-0000-0000-0000-000000000001'$$, '23514', null, 'MSF-943: 366 días se rechaza');
 update dominio.empresas set dias_validez_presupuesto_tienda = null where id = 'e1000000-0000-0000-0000-000000000001';
 select is((select jsonb_agg(l.escala order by l.orden) from dominio.comprobantes_venta_lineas l join dominio.presupuestos_tienda pt on pt.comprobante_id = l.comprobante_id
             where pt.clave_envio = 'c0000000-0000-0000-0000-000000000020'), '["x1","x1"]'::jsonb, 'minorista: siempre escala x1 (3 unidades no es mayorista)');
