@@ -4,7 +4,7 @@
 
 ## Estructura
 
-- **Una migración por PR** (ventana libre mayor a la máxima de `origin/dokploy` al abrirlo; nunca se edita una ya mergeada), cada una con su reversión de `drop function` en el encabezado: (1) `…_mostrador_stock_base.sql` con `private.stock_mostrador` y `private.deposito_mostrador` (PR de MSF-1112); (2) `…_mostrador_busqueda.sql` con `public.buscar_productos_mostrador` (PR de MSF-1112); (3) `…_mostrador_stock_de_venta.sql` con `public.stock_de_venta_mostrador` (PR de MSF-1113). La fase 1 va en el PR de MSF-1112.
+- **Una migración por PR** (ventana libre mayor a la máxima de `origin/dokploy` al abrirlo; nunca se edita una ya mergeada), cada una con su reversión de `drop function` en el encabezado: (1) `…_mostrador_stock_base.sql` con `private.stock_mostrador` y `private.deposito_mostrador` (PR de MSF-1112); (2) `…_mostrador_busqueda.sql` con `public.buscar_productos_mostrador` (PR de MSF-1112); (3) `…_mostrador_stock_de_venta.sql` con `public.stock_de_venta_mostrador` (PR de MSF-1113, la última historia). La fase 1 va en el PR de MSF-1112.
 - `apps/web/src/lib/ventasMostrador.ts`: clientes de las dos RPC, `marcaDeStock`, `esBusquedaPorLector` (13 dígitos exactos), `precioConIva`, mensajes.
 - `apps/web/src/components/ventas/`: `LectorCodigoBarras` pasa a campo de búsqueda con lista de sugerencias (`BuscadorMostrador`, patrón combobox accesible) y `MarcaStock` (chip con texto de estado).
 - `apps/web/src/pages/ventas/mostrador.tsx`: columna Stock, cantidad editable, «Quitar», aviso, **Cobrar** frenado, totales con IVA.
@@ -27,7 +27,7 @@
 - E2E (un solo flujo): buscar → agregar sin stock → aviso → quitar → cobrar; omitido sin stack local como el existente.
 
 ## Orden de fases
-1. Base y búsqueda (US1). 2. Stock y cobro frenado (US2). 3. Cantidad, quitar y presentación (US3). 4. Cierre y documentación. Un PR por historia según la regla del repo.
+1. Base y búsqueda (US1, MSF-1112). 2. Cantidad, quitar y presentación (US3, MSF-1114): antes del stock porque el aviso de stock se resuelve quitando o bajando la cantidad. 3. Stock y cobro frenado (US2, MSF-1113). 4. Cierre y documentación. Un PR por historia según la regla del repo.
 
 ## Constitución y reglas
 Datos de prueba: solo productos, códigos y personas inventados. Principio VII: RPC de plataforma en `public`, ninguna tabla nueva. Principio VIII: empresa activa declarada en la matriz y con test. RLS sin cambios; sin service-role en el navegador. `pnpm der:check` en verde (sin cambios de esquema).

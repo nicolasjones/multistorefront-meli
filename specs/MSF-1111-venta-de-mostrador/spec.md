@@ -90,7 +90,7 @@ La persona corrige la venta sin empezar de nuevo.
 - **RF-VTA-40-2** Cada sugerencia muestra nombre, «Código web …», código de barras, la marca de stock (RF-VTA-41-1) y el precio con IVA que tendría la línea con 1 unidad.
 - **RF-VTA-40-3** Tocar una sugerencia la agrega; Enter o «Agregar» agrega la **primera** sugerencia. Un texto de exactamente 13 dígitos + Enter/«Agregar» usa el escaneo exacto existente y su cola (D11).
 - **RF-VTA-40-4** Sin coincidencias se muestra «No encontramos productos para «…»». Un código de 13 dígitos inexistente sigue mostrando «Producto no encontrado».
-- **RF-VTA-40-5** Ambas RPC aplican las guardas y el endurecimiento de D2b (empresa validada, comprobante borrador editable, patrón escapado, sin actividad registrada). La búsqueda es una RPC de lectura `public.buscar_productos_mostrador(p_empresa_id, p_q, p_limite)` con las garantías de D2; ordena código exacto, luego SKU/código web que empieza con lo escrito, luego nombre.
+- **RF-VTA-40-5** La búsqueda aplica las guardas de D2b que le corresponden (sesión, organización, `ventas` en edición en la empresa pedida, patrón escapado, máximo de 100 caracteres, sin actividad registrada). Es una RPC de lectura `public.buscar_productos_mostrador(p_empresa_id, p_q, p_limite)` con las garantías de D2; ordena código exacto, luego SKU/código web que empieza con lo escrito, luego nombre.
 - **RF-VTA-40-6** El campo conserva el foco tras agregar y se limpia; las sugerencias se cierran con Esc, al agregar o al cambiar de tienda; son navegables con teclado y anunciadas a lectores de pantalla.
 
 ### Stock (F-VTA-41)
@@ -101,6 +101,7 @@ La persona corrige la venta sin empezar de nuevo.
 - **RF-VTA-41-5** Un producto sin stock **se puede agregar** (D7). El stock bajo se marca en la venta y no deriva a otra pantalla.
 - **RF-VTA-41-6** `confirmar_comprobante` y `registrar_cobro` **no cambian**. Si el servidor rechaza por stock (`P0001`, `hint = 'stock'`), la pantalla muestra su mensaje, refresca las marcas y no cobra.
 - **RF-VTA-41-8** Un producto «a pedido» se marca «A pedido» y no frena **Cobrar** (D7b); la cantidad se valida de 1 a 9 999 999 y hasta 200 líneas (D13), con el mensaje de la base traducido.
+- **RF-VTA-41-9** `stock_de_venta_mostrador` aplica las guardas de D2b que le corresponden: `ventas` en edición en la empresa del comprobante, comprobante en borrador, depósito de cada línea de esa empresa y un único `42501` para ajeno, inexistente o confirmado.
 - **RF-VTA-41-7** Las RPC nuevas devuelven solo disponible y estado (el mínimo no sale): ni costos, ni otros depósitos, ni datos de otra organización (D3).
 
 ### Cantidad y quitar (F-VTA-42)
@@ -135,7 +136,8 @@ La persona corrige la venta sin empezar de nuevo.
 | CA-VTA-41-6 | `stock_de_venta_mostrador` con una venta ajena o inexistente responde `42501` igual; el disponible nunca es negativo; sin `ventas` en edición responde `42501`; `anon` no ejecuta | pgTAP |
 | CA-VTA-41-9 | Un producto «a pedido» sin existencias se agrega con «A pedido», no genera el aviso y **Cobrar** queda habilitado; coincide con `a_pedido` de la línea guardada | pgTAP + Vitest |
 | CA-VTA-41-10 | Cantidad 10 000 000 o una línea 201 se rechazan sin romper la venta: mensaje claro y la cantidad anterior se conserva | Vitest |
-| CA-VTA-41-8 | Sin sesión, con `ventas` en solo lectura, con otra organización, con una empresa donde solo tiene lectura (aunque edite otra), con un texto de más de 100 caracteres, con `_`, `\` o `%%` (no devuelven todo el catálogo) o como `anon`, ambas RPC responden `42501`/sin execute; `%%` no devuelve todo el catálogo; un comprobante confirmado o ajeno responde `42501` | pgTAP |
+| CA-VTA-40-8 | `buscar_productos_mostrador`: sin sesión, con `ventas` en solo lectura, con otra organización, con una empresa donde solo tiene lectura (aunque edite otra) o como `anon` responde `42501`/sin execute; un texto de más de 100 caracteres responde `22023`; `_`, `\` y `%%` se tratan como texto y no devuelven todo el catálogo | pgTAP |
+| CA-VTA-41-8 | `stock_de_venta_mostrador`: sin sesión, solo lectura, otra organización, empresa con solo lectura, comprobante ajeno, inexistente o confirmado, depósito de otra empresa o `anon` responde `42501`/sin execute | pgTAP |
 | CA-VTA-41-7 | El stock de la sugerencia es el del depósito que la base asigna a la línea (no el total de todos) | pgTAP |
 | CA-VTA-42-1 | «+» pasa de 1 a 2; «−» de 2 a 1; «−» en 1 no hace nada | Vitest |
 | CA-VTA-42-2 | Escribir 7 y salir del campo guarda 7 y recalcula con la base; escribir 0, vacío, −1 o 1,5 restaura la cantidad anterior sin llamar a la base | Vitest |
@@ -185,4 +187,4 @@ No se agrega pantalla nueva ni se absorbe en otra: se transforma la existente. *
 - **Cambio de criterio de F-VTA-31** para el texto de menos de 13 dígitos (S6) y para la presentación con IVA (S5): se actualizan los tests y la documentación existentes.
 
 ## Fuera de alcance
-Derivar a otra pantalla desde el stock bajo; reservar stock al cargar; vender «a pedido» desde el mostrador; cambiar formas de pago, cuenta de cobro, cliente de la venta o totales; búsqueda por tienda o categoría; suscripciones en tiempo real; imágenes en las sugerencias.
+Derivar a otra pantalla desde el stock bajo; reservar stock al cargar; crear o gestionar pedidos «a pedido» (reservas) desde el mostrador —solo se reconoce al producto ya marcado a pedido para no frenarlo por stock (D7b)—; cambiar formas de pago, cuenta de cobro, cliente de la venta o totales; búsqueda por tienda o categoría; suscripciones en tiempo real; imágenes en las sugerencias.

@@ -8,8 +8,8 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 |---|---|---|---|
 | MSF-1112 | Base compartida (PR de MSF-1112) | 1 | T001–T004 |
 | MSF-1112 | F-VTA-40 · Buscar productos (incluye la fase 1 en su PR) | 2 | T005–T012 |
-| MSF-1113 | F-VTA-41 · Stock a la vista y cobro frenado | 3 | T013–T022 |
-| MSF-1114 | F-VTA-42 · Cantidad y quitar | 4 | T023–T029 |
+| MSF-1114 | F-VTA-42 · Cantidad y quitar | 3 | T013–T019 |
+| MSF-1113 | F-VTA-41 · Stock a la vista y cobro frenado | 4 | T020–T029 |
 | — | Cierre | 5 | T030–T032 |
 
 ## Fase 1: Base compartida
@@ -34,40 +34,40 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 | T009 | US1 | Cliente `buscarProductosMostrador` y mensajes; rótulos nuevos del campo y del encabezado | `apps/web/src/lib/ventasMostrador.ts` |
 | T010 | US1 | Integrar el buscador en la pantalla (agregar al elegir, Enter agrega la primera, foco conservado) y actualizar en el mismo cambio los tests y el e2e de F-VTA-31 afectados (menos de 13 dígitos ahora busca) | `apps/web/src/pages/ventas/mostrador.tsx`, `apps/web/src/pages/ventas/mostrador.test.tsx`, `apps/web/e2e/ventas-mostrador.e2e.ts` |
 | T011 | US1 | Test de empresa activa (en el `mostrador.test.tsx` existente si ya cubre el cambio de tienda): cambiar de tienda con sugerencias abiertas las cierra y descarta la respuesta vieja | `apps/web/src/pages/ventas/mostrador.test.tsx` |
-| T012 | US1 | Vitest de accesibilidad del buscador (`listbox`, flechas, Esc, anuncio; CA-VTA-40-7) | `apps/web/src/components/ventas/BuscadorMostrador.test.tsx` |
+| T012 | US1 | Vitest de accesibilidad del buscador (`listbox`, flechas, Esc, anuncio; CA-VTA-40-7) y del encabezado y el rótulo del campo (CA-VTA-43-4) | `apps/web/src/components/ventas/BuscadorMostrador.test.tsx` |
 
 **Checkpoint:** US1 demostrable; ninguna tarea abierta.
 
-## Fase 3: F-VTA-41 · Stock a la vista y cobro frenado (MSF-1113)
+## Fase 3: F-VTA-42 · Cantidad y quitar (MSF-1114)
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T013 | US2 | pgTAP primero: `stock_de_venta_mostrador` (CA-VTA-41-1, -6, -8, -9: borrador editable, ajeno, confirmado, empresa con solo lectura, depósito de otra empresa, «a pedido», `anon`) | `supabase/tests/database/ventas_mostrador_stock.test.sql` |
-| T014 | US2 | Migración 3 (`…_mostrador_stock_de_venta.sql`): `public.stock_de_venta_mostrador` con `nivel_ventas_en_empresa` y sus privilegios | `supabase/migrations/…_mostrador_stock_de_venta.sql` |
-| T015 | US2 | Vitest primero: columna Stock, marcas por línea, aviso, **Cobrar** deshabilitado y habilitado, «Hay 4» al pedir 5 con 4, «A pedido», rechazo del servidor por stock (CA-VTA-41-1…5, -9) y tope de cantidad y de líneas (CA-VTA-41-10) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
-| T016 | US2 | Cliente `stockDeVentaMostrador` y consulta por `(empresa, comprobante, versión)` con «Reintentar» (D9) | `apps/web/src/lib/ventasMostrador.ts`, `apps/web/src/hooks/useStockMostrador.ts` |
-| T017 | US2 | Columna «Stock» y marcas en las sugerencias y en la tabla | `apps/web/src/pages/ventas/mostrador.tsx` |
-| T018 | US2 | Aviso «Hay productos sin stock suficiente…» y **Cobrar** frenado con razón accesible | `apps/web/src/pages/ventas/mostrador.tsx` |
-| T019 | US2 | Rechazo `P0001`/`hint = 'stock'` al cobrar: mensaje del servidor, refresco de marcas, sin cobro (CA-VTA-41-5) | `apps/web/src/lib/ventasMostrador.ts`, `apps/web/src/pages/ventas/mostrador.tsx` |
-| T020 | US2 | Test de empresa activa: el stock de la tienda anterior no se muestra ni se usa tras cambiar | `apps/web/src/pages/ventas/mostrador.empresa.test.tsx` |
-| T021 | US2 | E2E: producto sin stock se agrega, aviso, **Cobrar** frenado, quitar y cobrar | `apps/web/e2e/ventas-mostrador.e2e.ts` |
-| T022 | US2 | Verificar que `confirmar_comprobante` y `guardar_lineas_comprobante` no cambiaron (ninguna migración de la épica las redefine) | `supabase/migrations/` |
-
-**Checkpoint:** US2 demostrable; ninguna tarea abierta.
-
-## Fase 4: F-VTA-42 · Cantidad y quitar (MSF-1114)
-
-| Tarea | Historia | Descripción | Archivo |
-|---|---|---|---|
-| T023 | US3 | Vitest primero: −/+, cantidad escrita (válida e inválida), «Quitar», última línea, conflicto de versión, `precios_cambiaron` y presentación con IVA, encabezado y rótulo (CA-VTA-42-1…5, CA-VTA-43-1, -4) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
-| T024 | US3 | Funciones `cambiarCantidadLinea` y `quitarLinea` sobre `guardar_lineas_comprobante` con versión | `apps/web/src/lib/ventasMostrador.ts` |
-| T025 | US3 | Extender la cola serializada a cantidad y quitar | `apps/web/src/pages/ventas/mostrador.tsx` |
-| T026 | US3 | Controles −, campo «Cantidad», + y «Quitar» por línea | `apps/web/src/pages/ventas/mostrador.tsx` |
-| T027 | US3 | Presentación con IVA: «Precio», «Subtotal» y un solo «Total»; se quitan «Subtotal sin IVA» e «IVA» (CA-VTA-43-1) | `apps/web/src/pages/ventas/mostrador.tsx` |
-| T028 | US3 | Antes de T027: regresión, suite existente de forma de pago, cuenta de cobro, reintento y avisos en verde (CA-VTA-43-3) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
-| T029 | US3 | E2E: cambiar la cantidad, quitar y cobrar con el total de la base | `apps/web/e2e/ventas-mostrador.e2e.ts` |
+| T013 | US3 | Vitest primero: −/+, cantidad escrita (válida e inválida), «Quitar», última línea, conflicto de versión, `precios_cambiaron` y presentación con IVA, encabezado y rótulo (CA-VTA-42-1…5, CA-VTA-43-1) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
+| T014 | US3 | Funciones `cambiarCantidadLinea` y `quitarLinea` sobre `guardar_lineas_comprobante` con versión | `apps/web/src/lib/ventasMostrador.ts` |
+| T015 | US3 | Extender la cola serializada a cantidad y quitar | `apps/web/src/pages/ventas/mostrador.tsx` |
+| T016 | US3 | Controles −, campo «Cantidad», + y «Quitar» por línea | `apps/web/src/pages/ventas/mostrador.tsx` |
+| T017 | US3 | Presentación con IVA: «Precio», «Subtotal» y un solo «Total»; se quitan «Subtotal sin IVA» e «IVA» (CA-VTA-43-1) | `apps/web/src/pages/ventas/mostrador.tsx` |
+| T018 | US3 | Antes de T017: regresión, suite existente de forma de pago, cuenta de cobro, reintento y avisos en verde (CA-VTA-43-3) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
+| T019 | US3 | E2E: cambiar la cantidad, quitar y cobrar con el total de la base | `apps/web/e2e/ventas-mostrador.e2e.ts` |
 
 **Checkpoint:** US3 demostrable; ninguna tarea abierta.
+
+## Fase 4: F-VTA-41 · Stock a la vista y cobro frenado (MSF-1113)
+
+| Tarea | Historia | Descripción | Archivo |
+|---|---|---|---|
+| T020 | US2 | pgTAP primero: `stock_de_venta_mostrador` (CA-VTA-41-1, -6, -8, -9: borrador editable, ajeno, confirmado, empresa con solo lectura, depósito de otra empresa, «a pedido», `anon`) | `supabase/tests/database/ventas_mostrador_stock.test.sql` |
+| T021 | US2 | Migración 3 (`…_mostrador_stock_de_venta.sql`): `public.stock_de_venta_mostrador` con `nivel_ventas_en_empresa` y sus privilegios | `supabase/migrations/…_mostrador_stock_de_venta.sql` |
+| T022 | US2 | Vitest primero: columna Stock, marcas por línea, aviso, **Cobrar** deshabilitado y habilitado, «Hay 4» al pedir 5 con 4, «A pedido», rechazo del servidor por stock (CA-VTA-41-1…5, -9) y tope de cantidad y de líneas (CA-VTA-41-10) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
+| T023 | US2 | Cliente `stockDeVentaMostrador` y consulta por `(empresa, comprobante, versión)` con «Reintentar» (D9) | `apps/web/src/lib/ventasMostrador.ts`, `apps/web/src/hooks/useStockMostrador.ts` |
+| T024 | US2 | Columna «Stock» y marcas en las sugerencias y en la tabla | `apps/web/src/pages/ventas/mostrador.tsx` |
+| T025 | US2 | Aviso «Hay productos sin stock suficiente…» y **Cobrar** frenado con razón accesible | `apps/web/src/pages/ventas/mostrador.tsx` |
+| T026 | US2 | Rechazo `P0001`/`hint = 'stock'` al cobrar: mensaje del servidor, refresco de marcas, sin cobro (CA-VTA-41-5) | `apps/web/src/lib/ventasMostrador.ts`, `apps/web/src/pages/ventas/mostrador.tsx` |
+| T027 | US2 | Test de empresa activa: el stock de la tienda anterior no se muestra ni se usa tras cambiar | `apps/web/src/pages/ventas/mostrador.empresa.test.tsx` |
+| T028 | US2 | E2E: producto sin stock se agrega, aviso, **Cobrar** frenado, quitar y cobrar | `apps/web/e2e/ventas-mostrador.e2e.ts` |
+| T029 | US2 | Verificar que `confirmar_comprobante` y `guardar_lineas_comprobante` no cambiaron (ninguna migración de la épica las redefine) | `supabase/migrations/` |
+
+**Checkpoint:** US2 demostrable; ninguna tarea abierta.
 
 ## Fase 5: Cierre
 
