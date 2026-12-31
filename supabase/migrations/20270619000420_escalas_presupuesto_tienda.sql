@@ -1,5 +1,5 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132), tienda: el presupuesto de la tienda guarda el snapshot de la escala por cantidad en cada línea (D14).
--- El precio de cada línea ya lo calcula el motor de línea (20270617000400); acá solo se transportan las tres columnas nuevas.
+-- El precio de cada línea ya lo calcula el motor de línea (20270619000400); acá solo se transportan las tres columnas nuevas.
 --
 -- Esquemas (Principio VII): sin tablas nuevas. Cuerpos de partida (última versión vigente):
 --   private.motor_presupuesto_tienda   20270348000300 (`drop` y recreación: gana 3 columnas de retorno al final; sin `execute` para la API)

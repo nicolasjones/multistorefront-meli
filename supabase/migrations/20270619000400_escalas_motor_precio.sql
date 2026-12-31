@@ -1,7 +1,7 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), fase 2: el motor del precio de línea aplica la escala por cantidad.
 -- ESTA MIGRACIÓN CAMBIA LO QUE SE COBRA: la escala x5/x10/x50 por tipo de cliente deja de leerse y rige la escala por cantidad
 -- (`producto_escalas`) para TODOS los clientes (RF-PRE-27-4). La conversión de los precios fijos ya cargados la hace
--- 20270617000500 en el mismo despliegue; un producto sin escalas da exactamente el precio de antes (pgTAP de paridad).
+-- 20270619000500 en el mismo despliegue; un producto sin escalas da exactamente el precio de antes (pgTAP de paridad).
 --
 -- Esquemas (Principio VII): sin tablas nuevas; todo el cálculo en `private`, sin `execute` para ningún rol de la API.
 --
