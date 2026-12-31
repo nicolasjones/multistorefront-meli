@@ -154,7 +154,8 @@ test.describe('Ventas', () => {
       }
     }
     if (!conAviso) throw new Error('Ningún borrador del dataset demo tiene faltante de stock: la captura 08 lo necesita (¿dataset al día? pnpm demo:dataset).')
-    await irA(page, `/ventas/comprobantes/${bor.id}`)
+    // 09: el borrador sin faltante, para que «Confirmar» se vea habilitado.
+    await irA(page, `/ventas/comprobantes/${sinAviso.id}`)
     await limpiarJerga(page)
     await page.setViewportSize({ width: 1280, height: 900 })
     await page.getByRole('button', { name: 'Confirmar factura' }).click()
