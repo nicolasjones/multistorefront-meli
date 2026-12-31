@@ -305,7 +305,8 @@ select is((select count(*)::int from private.precio_linea_venta_calculo('b100000
 
 create function pg_temp.lin(p_n integer, p_tienda text, p_k integer, p_cant integer default 1)
 returns table (escala_usada text, neto_unitario numeric, precio_referencia numeric, promocion_id uuid, descuento_aplicado numeric,
-               alicuota_id uuid, alicuota_porcentaje numeric, alicuota_exenta boolean, lista_precio_id uuid, lista_ajuste_pct numeric)
+               alicuota_id uuid, alicuota_porcentaje numeric, alicuota_exenta boolean, lista_precio_id uuid, lista_ajuste_pct numeric,
+               escala_concepto text, escala_unidades integer, escala_descuento_pct numeric)
 language sql as $$
   select n.*
     from dominio.clientes c

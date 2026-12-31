@@ -9,7 +9,7 @@
 --   private.precio_linea_venta_calculo / private.precio_linea_venta   20270348000100 (se recrean con `drop function`: ganan 3 columnas)
 --   public.guardar_lineas_comprobante                                 20270507440000 (guarda el snapshot de la escala)
 --   public.copiar_presupuesto                                         20270507490000 (idem)
---   public.facturar_presupuesto, public.emitir_nota_credito           20270507450000 (copian el snapshot de la línea original)
+--   public.facturar_presupuesto, public.emitir_nota_credito           20270507460000 (copian el snapshot de la línea original)
 --   private.precio_para_calculo, private.escala_para_linea            SIN CAMBIOS (el motor de línea pide siempre 'x1': la tabla heredada
 --                                                                      de precios fijos queda congelada y `escala_para_linea` sin llamadores en el motor de línea, T032)
 --   private.lineas_con_promocion_desactualizada y la guarda de facturar_presupuesto: SIN CAMBIOS; llaman a `precio_linea_venta_calculo`
@@ -634,13 +634,13 @@ begin
 end;
 $$;
 
--- facturar_presupuesto: última versión en 20270507450000
-create or replace function public.facturar_presupuesto(p_presupuesto_id uuid)
-returns dominio.comprobantes_venta
-language plpgsql
-security definer
-set search_path = ''
-as $$
+-- facturar_presupuesto: última versión en 20270507460000
+CREATE OR REPLACE FUNCTION public.facturar_presupuesto(p_presupuesto_id uuid)
+ RETURNS dominio.comprobantes_venta
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_org uuid := (select private.organizacion_id());
   v_actor uuid := (select auth.uid());
@@ -670,7 +670,7 @@ begin
    where c.id = p_presupuesto_id and c.organizacion_id = v_org and c.tipo = 'presupuesto'
    for update;
   if not found or v_p.empresa_id is null then
-    raise exception 'El presupuesto no existe' using errcode = 'P0002';
+    raise exception 'El presupuesto no existe' using errcode = 'PT404';
   end if;
   if (select private.nivel_ventas_en_empresa(v_p.empresa_id)) <> 'edicion' then
     raise exception 'Tu rol no puede facturar presupuestos de esta tienda' using errcode = '42501';
@@ -801,20 +801,15 @@ begin
   );
   return v_f;
 end;
-$$;
+$function$;
 
--- emitir_nota_credito: última versión en 20270507450000 (hereda el snapshot de la línea original)
-create or replace function public.emitir_nota_credito(
-  p_factura_id uuid,
-  p_tipo text,
-  p_lineas jsonb,
-  p_concepto text default null
-)
-returns dominio.comprobantes_venta
-language plpgsql
-security definer
-set search_path = ''
-as $$
+-- emitir_nota_credito: última versión en 20270507460000 (hereda el snapshot de la línea original)
+CREATE OR REPLACE FUNCTION public.emitir_nota_credito(p_factura_id uuid, p_tipo text, p_lineas jsonb, p_concepto text DEFAULT NULL::text)
+ RETURNS dominio.comprobantes_venta
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
 declare
   v_org uuid := (select private.organizacion_id());
   v_actor uuid := (select auth.uid());
@@ -858,7 +853,7 @@ begin
    where c.id = p_factura_id and c.organizacion_id = v_org
    for update;
   if not found or v_c.empresa_id is null then
-    raise exception 'La factura no existe' using errcode = 'P0002';
+    raise exception 'La factura no existe' using errcode = 'PT404';
   end if;
   if not (select private.puede_accion_comprobante(v_c.empresa_id, 'emitir_nota_credito')) then
     raise exception 'Tu rol no puede emitir notas de crédito en esta tienda' using errcode = '42501';
@@ -1008,4 +1003,4 @@ begin
   );
   return v_fila;
 end;
-$$;
+$function$;
