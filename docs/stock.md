@@ -100,6 +100,9 @@ recibe ningún privilegio.
 - `/stock`: producto, SKU y cantidad, con «Nuevo movimiento» (general y por fila) solo para quien edita. El diálogo
   muestra el stock resultante antes de confirmar, el responsable, deshabilita el doble envío y confirma «Movimiento
   registrado».
+- El diálogo sigue el orden del prototipo (MSF-1107): producto, tipo, depósito, cantidad y fecha, motivo y nota; tipo
+  y depósito son botones segmentados con texto de ayuda, y la caja «Stock resultante» muestra el depósito elegido como
+  «actual → resultante».
 - `/stock/motivos` (Administrador): alta, renombre, tipos a los que aplica y activar/desactivar. Operador y Consulta no
   ven el acceso ni la pantalla. Desde MSF-189 la misma lista se edita en **Administración → Listas
   configurables** (`/configuracion/listas`); los cambios se ven en ambos lugares.
