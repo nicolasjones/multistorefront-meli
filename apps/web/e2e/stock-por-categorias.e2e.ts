@@ -52,14 +52,23 @@ test.describe('Stock · vista por categorías (MSF-1107, F-STK-19)', () => {
           await clic(page, page.getByRole('button', { name: 'Por categorías' }))
         })
         await paso(page, 'Lee qué es «Reservado»', async () => {
-          await expect(page.getByText(/Los pedidos y presupuestos de la web no reservan stock/)).toBeVisible()
+          await expect(page.getByText(/Los pedidos y presupuestos de la web no reservan\./)).toBeVisible()
         })
-        const filaRaiz = page.getByRole('button', { name: new RegExp(raiz) })
+        const tabla = page.getByRole('table', { name: 'Stock por categorías' })
+        const filaRaiz = tabla.getByRole('button', { name: new RegExp(raiz) })
         await expect(filaRaiz).toContainText('2 productos')
-        await paso(page, 'Abre la categoría y la subcategoría hasta ver el producto', async () => {
+        await paso(page, 'El árbol abre hasta los productos, en una sola tabla', async () => {
+          await expect(filaRaiz).toHaveAttribute('aria-expanded', 'true')
+          await expect(tabla.getByRole('button', { name: new RegExp(hija) })).toHaveAttribute('aria-expanded', 'true')
+          await expect(tabla.getByText(`Joystick ${sufijo}`)).toBeVisible()
+          await expect(tabla.getByText(`Teclado ${sufijo}`)).toBeVisible()
+          await expect(tabla.getByRole('button', { name: `Nuevo movimiento de Joystick ${sufijo}` })).toBeVisible()
+        })
+        await paso(page, 'Cierra y vuelve a abrir la categoría', async () => {
           await clic(page, filaRaiz)
-          await clic(page, page.getByRole('button', { name: new RegExp(hija) }))
-          await expect(page.getByText(`Joystick ${sufijo}`)).toBeVisible()
+          await expect(tabla.getByText(`Teclado ${sufijo}`)).toHaveCount(0)
+          await clic(page, filaRaiz)
+          await expect(tabla.getByText(`Teclado ${sufijo}`)).toBeVisible()
         })
         await paso(page, 'Busca por SKU: la rama sin coincidencias desaparece', async () => {
           await escribir(page, page.getByLabel('Buscar por nombre o SKU'), `E2E-CAT-${sufijo}-2`)

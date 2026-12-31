@@ -5,12 +5,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   consulta: vi.fn(),
   contar: vi.fn(),
-  llamadas: [] as Array<[string, ...unknown[]]>,
+  arbol: vi.fn(),
   useNivelSeccion: vi.fn(),
   usePuedeEscribir: vi.fn(),
   alCambiarEnVivo: null as null | (() => void),
   depositosActivos: vi.fn(),
-  stockPorDeposito: vi.fn(),
   descargarCsv: vi.fn(),
   imagenes: new Map<string, string>(),
 }))
@@ -21,38 +20,18 @@ vi.mock('../../lib/exportarCsv', async (importarOriginal) => ({
 }))
 
 // El hook de Realtime se prueba aparte; acá se captura el aviso para simular un cambio en vivo.
-vi.mock('../../lib/depositos', () => ({
-  listarDepositosActivos: mocks.depositosActivos,
-  listarStockPorDepositoDe: mocks.stockPorDeposito,
-}))
+vi.mock('../../lib/depositos', () => ({ listarDepositosActivos: mocks.depositosActivos }))
 vi.mock('../../lib/useExistenciasRealtime', () => ({
   useExistenciasRealtime: (alCambiar: () => void) => { mocks.alCambiarEnVivo = alCambiar },
 }))
 
-// Constructor de consultas mínimo: registra cada filtro y resuelve en `returns` (listado) o
-// en `eq` de la consulta con `head` (conteos del resumen).
-vi.mock('../../lib/supabase', () => ({
-  supabaseClient: {
-    from: (tabla: string) => {
-      const registrar = (nombre: string) => (...args: unknown[]) => {
-        mocks.llamadas.push([nombre, ...args])
-        return constructor
-      }
-      const constructor = {
-        select: (_columnas: string, opciones?: { head?: boolean }) =>
-          opciones?.head
-            ? { eq: (_campo: string, estado: string) => mocks.contar(tabla, estado) }
-            : constructor,
-        in: registrar('in'),
-        eq: registrar('eq'),
-        or: registrar('or'),
-        order: registrar('order'),
-        range: registrar('range'),
-        returns: mocks.consulta,
-      }
-      return constructor
-    },
-  },
+// La lista, el resumen de reposición y la exportación leen la misma RPC (`listar_stock`): los pedidos de una fila son los
+// conteos del resumen (`contar`); el resto, tandas del listado (`consulta`).
+vi.mock('../../lib/stockCategorias', async (original) => ({
+  ...(await original<typeof import('../../lib/stockCategorias')>()),
+  leerArbolStock: mocks.arbol,
+  listarStockDeRama: (filtros: { estado?: string }, categoriaId: string | null | undefined, desde: number, limite: number) =>
+    limite === 1 ? mocks.contar(filtros) : mocks.consulta(filtros, categoriaId, desde, limite),
 }))
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => mocks.imagenes }))
 vi.mock('../../hooks/useEmpresasAccesibles', () => ({
@@ -92,55 +71,59 @@ vi.mock('./TrasladarDialog', () => ({
 import { StockList } from './list'
 
 const FILAS = [
-  { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', cantidad: 6, reservado: 1, disponible: 5, minimo: 5, estado: 'disponible', ultimo_movimiento_en: '2026-10-10T12:00:00Z' },
-  { producto_id: 'p-2', nombre: 'Cable', sku: null, cantidad: 0, reservado: 0, disponible: 0, minimo: 3, estado: 'sin_stock', ultimo_movimiento_en: null },
-  { producto_id: 'p-3', nombre: 'Mouse', sku: 'MOU-1', cantidad: 2, reservado: 0, disponible: 2, minimo: 2, estado: 'stock_bajo', ultimo_movimiento_en: '2026-10-11T12:00:00Z' },
+  { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', cantidad: 6, reservado: 1, disponible: 5, minimo: 5, estado: 'disponible', ultimo_movimiento_en: '2026-10-10T12:00:00Z', categoria: 'Consolas', ml_total: null, ml_cuentas: [] },
+  { producto_id: 'p-2', nombre: 'Cable', sku: null, cantidad: 0, reservado: 0, disponible: 0, minimo: 3, estado: 'sin_stock', ultimo_movimiento_en: null, categoria: null, ml_total: null, ml_cuentas: [] },
+  { producto_id: 'p-3', nombre: 'Mouse', sku: 'MOU-1', cantidad: 2, reservado: 0, disponible: 2, minimo: 2, estado: 'stock_bajo', ultimo_movimiento_en: '2026-10-11T12:00:00Z', categoria: 'Periféricos', ml_total: null, ml_cuentas: [] },
 ]
 
 const abrir = (ruta = '/stock') => render(<MemoryRouter initialEntries={[ruta]}><StockList /></MemoryRouter>)
 
-const llamadasDe = (nombre: string) => mocks.llamadas.filter(([n]) => n === nombre).map(([, ...args]) => args)
+const tanda = (filas: unknown[], total = filas.length) => ({ filas, total })
+const ultimoPedido = () => mocks.consulta.mock.calls.at(-1) as [Record<string, unknown>, undefined, number, number]
+const elegirDeposito = (nombre: string) =>
+  fireEvent.click(within(screen.getByRole('group', { name: 'Depósito de mercadería' })).getByRole('button', { name: nombre }))
+const botonDeEstado = (nombre: string) =>
+  within(screen.getByRole('group', { name: 'Filtrar por estado' })).getByRole('button', { name: nombre })
 
 describe('StockList', () => {
   beforeEach(() => {
     vi.clearAllMocks()
-    mocks.llamadas.length = 0
     mocks.imagenes = new Map()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mocks.useNivelSeccion.mockReturnValue({ nivel: 'edicion', isLoading: false })
     mocks.usePuedeEscribir.mockReturnValue({ puedeEscribir: false, isLoading: false })
-    mocks.consulta.mockResolvedValue({ data: FILAS, error: null, count: 3 })
-    mocks.contar.mockImplementation((_tabla: string, estado: string) =>
-      Promise.resolve({ count: estado === 'sin_stock' ? 1 : 1, error: null }))
+    mocks.consulta.mockResolvedValue(tanda(FILAS))
+    mocks.contar.mockResolvedValue(tanda([], 1))
+    mocks.arbol.mockResolvedValue([])
     mocks.depositosActivos.mockResolvedValue([
       { id: 'dep-1', nombre: 'Depósito Sur', por_defecto: false },
       { id: 'dep-2', nombre: 'Depósito principal', por_defecto: true },
     ])
-    mocks.stockPorDeposito.mockResolvedValue({
-      'p-1': { deposito_id: 'dep-1', cantidad: 1, reservado: 0, disponible: 1 },
-      'p-2': { deposito_id: 'dep-1', cantidad: 0, reservado: 0, disponible: 0 },
-      'p-3': { deposito_id: 'dep-1', cantidad: 5, reservado: 2, disponible: 3 },
-    })
   })
 
-  it('muestra producto, SKU, stock, reservado, disponible, mínimo, estado y último movimiento', async () => {
+  it('muestra las columnas del prototipo en su orden, con «SKU · categoría»', async () => {
     abrir()
     expect(await screen.findByText('Joystick')).toBeInTheDocument()
-    expect(screen.getByText('JOY-1')).toBeInTheDocument()
-    expect(screen.getByText('6')).toBeInTheDocument()
+    expect(screen.getByText('JOY-1 · Consolas')).toBeInTheDocument()
+    expect(screen.getByText('— · Sin categoría')).toBeInTheDocument()
+    const tabla = screen.getByRole('table', { name: 'Stock actual' })
+    expect(within(tabla).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(
+      ['Producto', 'Stock', 'Reservado', 'Disponible', 'Mercado Libre', 'Mínimo', 'Estado', 'Último movimiento', 'Acciones'],
+    )
     // Las etiquetas también existen como botones del filtro: la de la fila es un chip.
     const chips = Array.from(document.querySelectorAll('.MuiChip-label')).map((c) => c.textContent)
     expect(chips).toEqual(expect.arrayContaining(['Disponible', 'Sin stock', 'Stock bajo']))
     expect(screen.getByText('Sin movimientos')).toBeInTheDocument()
     expect(screen.getByText('3 productos')).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Reservado' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Disponible' })).toBeInTheDocument()
+    expect(screen.getByText(/Disponible = Stock menos Reservado/)).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Más vendidos' })).toHaveAttribute('href', '/stock/mas-vendidos')
+    expect(screen.getByRole('link', { name: 'Toma de inventario' })).toHaveAttribute('href', '/stock/toma-inventario')
   })
 
   it('carga infinita: «Cargar más» suma la tanda siguiente y no hay paginación numerada', async () => {
-    const extra = { producto_id: 'p-4', nombre: 'Teclado', sku: 'TEC-1', cantidad: 9, reservado: 0, disponible: 9, minimo: 1, estado: 'disponible', ultimo_movimiento_en: null }
-    mocks.consulta.mockResolvedValueOnce({ data: FILAS, error: null, count: 4 })
-    mocks.consulta.mockResolvedValueOnce({ data: [extra], error: null, count: 4 })
+    const extra = { ...FILAS[0], producto_id: 'p-4', nombre: 'Teclado', sku: 'TEC-1' }
+    mocks.consulta.mockResolvedValueOnce(tanda(FILAS, 4))
+    mocks.consulta.mockResolvedValueOnce(tanda([extra], 4))
     abrir()
     await screen.findByText('Joystick')
     expect(screen.queryByText(/Productos por página/)).not.toBeInTheDocument()
@@ -148,24 +131,25 @@ describe('StockList', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     expect(await screen.findByText('Teclado')).toBeInTheDocument()
     expect(screen.getByText('Joystick')).toBeInTheDocument()
-    expect(llamadasDe('range').at(-1)).toEqual([25, 49])
+    expect(ultimoPedido().slice(2)).toEqual([25, 25])
     expect(await screen.findByText('No hay más resultados.')).toBeInTheDocument()
   })
 
   it('buscar reinicia la lista desde la primera tanda', async () => {
-    const extra = { producto_id: 'p-4', nombre: 'Teclado', sku: 'TEC-1', cantidad: 9, reservado: 0, disponible: 9, minimo: 1, estado: 'disponible', ultimo_movimiento_en: null }
-    mocks.consulta.mockResolvedValueOnce({ data: FILAS, error: null, count: 4 })
-    mocks.consulta.mockResolvedValueOnce({ data: [extra], error: null, count: 4 })
+    const extra = { ...FILAS[0], producto_id: 'p-4', nombre: 'Teclado', sku: 'TEC-1' }
+    mocks.consulta.mockResolvedValueOnce(tanda(FILAS, 4))
+    mocks.consulta.mockResolvedValueOnce(tanda([extra], 4))
     abrir()
     await screen.findByText('Joystick')
     fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     await screen.findByText('Teclado')
-    mocks.consulta.mockResolvedValue({ data: [FILAS[2]], error: null, count: 1 })
+    mocks.consulta.mockResolvedValue(tanda([FILAS[2]]))
     fireEvent.change(screen.getByLabelText('Buscar por nombre o SKU'), { target: { value: 'mou' } })
     await waitFor(() => expect(screen.queryByText('Teclado')).not.toBeInTheDocument())
     expect(screen.queryByText('Joystick')).not.toBeInTheDocument()
     expect(screen.getByText('Mouse')).toBeInTheDocument()
-    expect(llamadasDe('range').at(-1)).toEqual([0, 24])
+    expect(ultimoPedido()[0]).toMatchObject({ busqueda: 'mou' })
+    expect(ultimoPedido()[2]).toBe(0)
   })
 
   it('muestra la imagen principal del producto como miniatura junto al nombre', async () => {
@@ -175,49 +159,46 @@ describe('StockList', () => {
     expect(document.querySelector('img[src="https://img.test/joystick.jpg"]')).not.toBeNull()
   })
 
-  it('el control de depósito cambia las cifras del listado', async () => {
+  it('elegir un depósito (en botones) pide las cifras de ese depósito', async () => {
     abrir()
     await screen.findByText('Joystick')
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Depósito de mercadería' }))
-    fireEvent.click(await screen.findByRole('option', { name: 'Depósito Sur' }))
-    await waitFor(() => expect(mocks.stockPorDeposito).toHaveBeenCalledWith(['p-1', 'p-2', 'p-3'], 'dep-1'))
-    const tabla = screen.getByRole('table', { name: 'Stock actual' })
-    const filaMouse = within(tabla).getAllByRole('row').find((fila) => within(fila).queryByText('Mouse'))
-    expect(filaMouse).toBeTruthy()
-    expect(within(filaMouse as HTMLElement).getByText('5')).toBeInTheDocument()
-    expect(within(filaMouse as HTMLElement).getByText('3')).toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Depósito principal (por defecto)' })).toBeInTheDocument()
+    elegirDeposito('Depósito Sur')
+    await waitFor(() => expect(ultimoPedido()[0]).toMatchObject({ depositoId: 'dep-1' }))
   })
 
   it('el resumen cuenta productos sin stock y con stock bajo, y «Ver solo alertas» filtra', async () => {
-    mocks.contar.mockImplementation((_t: string, estado: string) =>
-      Promise.resolve({ count: estado === 'sin_stock' ? 1 : 4, error: null }))
+    mocks.contar.mockImplementation((filtros: { estado: string }) => Promise.resolve(tanda([], filtros.estado === 'sin_stock' ? 1 : 4)))
     abrir()
     expect(await screen.findByText('1 producto sin stock y 4 con stock bajo.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Ver solo alertas' }))
-    await waitFor(() => expect(llamadasDe('in')).toContainEqual(['estado', ['sin_stock', 'stock_bajo']]))
+    await waitFor(() => expect(ultimoPedido()[0]).toMatchObject({ estado: 'alertas' }))
     expect(await screen.findByRole('button', { name: 'Ver todos' })).toBeInTheDocument()
   })
 
   it('abre ya filtrado cuando Inicio enlaza con ?filtro=sin_stock (F-INI-04, FR-005)', async () => {
     abrir('/stock?filtro=sin_stock')
-    await waitFor(() => expect(llamadasDe('eq')).toContainEqual(['estado', 'sin_stock']))
+    await waitFor(() => expect(mocks.consulta).toHaveBeenCalled())
+    expect(ultimoPedido()[0]).toMatchObject({ estado: 'sin_stock' })
   })
 
   it('un depósito de la URL que no existe vuelve a «Todos los depósitos»', async () => {
     abrir('/stock?deposito=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')
     await screen.findByText('Joystick')
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Depósito de mercadería' })).toHaveTextContent('Todos los depósitos'))
+    await waitFor(() => expect(
+      within(screen.getByRole('group', { name: 'Depósito de mercadería' })).getByRole('button', { name: 'Todos' }),
+    ).toHaveAttribute('aria-pressed', 'true'))
   })
 
   it('sin alertas no muestra el resumen', async () => {
-    mocks.contar.mockResolvedValue({ count: 0, error: null })
+    mocks.contar.mockResolvedValue(tanda([], 0))
     abrir()
     await screen.findByText('Joystick')
     expect(screen.queryByRole('button', { name: 'Ver solo alertas' })).not.toBeInTheDocument()
   })
 
   it('si falla el resumen el listado sigue visible', async () => {
-    mocks.contar.mockResolvedValue({ count: null, error: { code: 'XX000', message: 'boom' } })
+    mocks.contar.mockRejectedValue(new Error('boom'))
     abrir()
     expect(await screen.findByText('Joystick')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ver solo alertas' })).not.toBeInTheDocument()
@@ -226,40 +207,16 @@ describe('StockList', () => {
   it('filtra por estado desde los botones', async () => {
     abrir()
     await screen.findByText('Joystick')
-    fireEvent.click(screen.getByRole('button', { name: 'Stock bajo' }))
-    await waitFor(() => expect(llamadasDe('eq')).toContainEqual(['estado', 'stock_bajo']))
-  })
-
-  it('busca por nombre o SKU escapando comodines y separadores', async () => {
-    abrir()
-    await screen.findByText('Joystick')
-    fireEvent.change(screen.getByLabelText('Buscar por nombre o SKU'), { target: { value: 'JOY_1,(x)' } })
-    await waitFor(() => expect(llamadasDe('or')).toContainEqual(['nombre_norm.ilike.%joy\\_1  x%,sku.ilike.%joy\\_1  x%']))
-  })
-
-  it('búsqueda con carga infinita: muestra solo coincidencias y «Cargar más» pide la tanda siguiente con el mismo filtro', async () => {
-    const mouse2 = { ...FILAS[2], producto_id: 'p-9', nombre: 'Mouse gamer', sku: 'MOU-2' }
-    abrir()
-    await screen.findByText('Joystick')
-    mocks.consulta.mockResolvedValueOnce({ data: [FILAS[2]], error: null, count: 2 })
-    fireEvent.change(screen.getByLabelText('Buscar por nombre o SKU'), { target: { value: 'mou' } })
-    expect(await screen.findByText('2 productos')).toBeInTheDocument()
-    expect(screen.queryByText('Joystick')).not.toBeInTheDocument()
-    mocks.consulta.mockResolvedValueOnce({ data: [mouse2], error: null, count: 2 })
-    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
-    expect(await screen.findByText('Mouse gamer')).toBeInTheDocument()
-    expect(screen.getByText('Mouse')).toBeInTheDocument()
-    expect(screen.queryByText('Joystick')).not.toBeInTheDocument()
-    expect(llamadasDe('or').at(-1)).toEqual(['nombre_norm.ilike.%mou%,sku.ilike.%mou%'])
-    expect(llamadasDe('range').at(-1)).toEqual([25, 49])
+    fireEvent.click(botonDeEstado('Stock bajo'))
+    await waitFor(() => expect(ultimoPedido()[0]).toMatchObject({ estado: 'stock_bajo' }))
   })
 
   it('una búsqueda sin resultados avisa y no confunde con el catálogo vacío', async () => {
     abrir()
     await screen.findByText('Joystick')
-    mocks.consulta.mockResolvedValue({ data: [], error: null, count: 0 })
+    mocks.consulta.mockResolvedValue(tanda([]))
     fireEvent.change(screen.getByLabelText('Buscar por nombre o SKU'), { target: { value: 'zzz' } })
-    expect(await screen.findByText('Ningún producto coincide con la búsqueda o el filtro.')).toBeInTheDocument()
+    expect(await screen.findByText('Probá con otra búsqueda o cambiá el filtro.')).toBeInTheDocument()
     expect(screen.queryByText('Todavía no hay productos para llevar stock.')).not.toBeInTheDocument()
   })
 
@@ -294,13 +251,11 @@ describe('StockList', () => {
   it('un aviso en vivo recarga listado y resumen conservando búsqueda y filtro, sin vaciar la tabla', async () => {
     abrir()
     await screen.findByText('Joystick')
-    fireEvent.click(screen.getByRole('button', { name: 'Stock bajo' }))
+    fireEvent.click(botonDeEstado('Stock bajo'))
     fireEvent.change(screen.getByLabelText('Buscar por nombre o SKU'), { target: { value: 'mou' } })
-    await waitFor(() => expect(llamadasDe('or')).toContainEqual(['nombre_norm.ilike.%mou%,sku.ilike.%mou%']))
     await waitFor(() => expect(mocks.consulta).toHaveBeenCalledTimes(3))
     const campo = screen.getByLabelText('Buscar por nombre o SKU')
     campo.focus()
-    mocks.llamadas.length = 0
     mocks.contar.mockClear()
     mocks.consulta.mockClear()
 
@@ -308,8 +263,7 @@ describe('StockList', () => {
 
     await waitFor(() => expect(mocks.consulta).toHaveBeenCalledTimes(1))
     expect(mocks.contar).toHaveBeenCalledTimes(2)
-    expect(llamadasDe('eq')).toContainEqual(['estado', 'stock_bajo'])
-    expect(llamadasDe('or')).toContainEqual(['nombre_norm.ilike.%mou%,sku.ilike.%mou%'])
+    expect(ultimoPedido()[0]).toMatchObject({ estado: 'stock_bajo', busqueda: 'mou' })
     expect(screen.getByText('Joystick')).toBeInTheDocument()
     expect(screen.getByLabelText('Buscar por nombre o SKU')).toBe(campo)
     expect(campo).toHaveFocus()
@@ -349,13 +303,13 @@ describe('StockList', () => {
   })
 
   it('sin productos muestra el estado vacío', async () => {
-    mocks.consulta.mockResolvedValue({ data: [], error: null, count: 0 })
+    mocks.consulta.mockResolvedValue(tanda([]))
     abrir()
     expect(await screen.findByText('Todavía no hay productos para llevar stock.')).toBeInTheDocument()
   })
 
   it('un error de carga se avisa en castellano y permite reintentar', async () => {
-    mocks.consulta.mockResolvedValueOnce({ data: null, error: { code: 'XX000', message: 'boom' }, count: null })
+    mocks.consulta.mockRejectedValueOnce(new Error('boom'))
     abrir()
     expect(await screen.findByText('No pudimos cargar el stock.')).toBeInTheDocument()
     expect(screen.queryByText(/boom/)).not.toBeInTheDocument()
@@ -386,66 +340,34 @@ describe('StockList', () => {
       expect(nombre).toMatch(/^stock-actual-\d{4}-\d{2}-\d{2}\.csv$/)
       expect(lineas[0].split(';')).toEqual(encabezados)
       expect(lineas).toHaveLength(1 + FILAS.length)
-      expect(lineas[1]).toBe('Joystick · JOY-1;6;1;5;5;Disponible;Sin publicar;' + new Intl.DateTimeFormat('es-AR', { dateStyle: 'short' }).format(new Date('2026-10-10T12:00:00Z')))
-      expect(lineas[2]).toBe('Cable;0;0;0;3;Sin stock;Sin publicar;Sin movimientos')
+      expect(lineas[1]).toBe('Joystick · JOY-1;6;1;5;Sin publicar;5;Disponible;' + new Intl.DateTimeFormat('es-AR', { dateStyle: 'short' }).format(new Date('2026-10-10T12:00:00Z')))
+      expect(lineas[2]).toBe('Cable;0;0;0;Sin publicar;3;Sin stock;Sin movimientos')
     })
 
-    it('pide todas las filas del filtro por lotes (no solo la página) con búsqueda y estado', async () => {
+    it('pide todas las filas del filtro por lotes (no solo la tanda) con búsqueda, estado y depósito', async () => {
       abrir()
       await screen.findByRole('table', { name: 'Stock actual' })
+      elegirDeposito('Depósito Sur')
       fireEvent.click(screen.getByRole('button', { name: 'Ver solo alertas' }))
       fireEvent.change(screen.getByLabelText('Buscar por nombre o SKU'), { target: { value: 'JOY' } })
-      await waitFor(() => expect(llamadasDe('or')).toContainEqual(['nombre_norm.ilike.%joy%,sku.ilike.%joy%']))
+      await waitFor(() => expect(ultimoPedido()[0]).toMatchObject({ busqueda: 'JOY' }))
       await screen.findByRole('table', { name: 'Stock actual' })
-      mocks.llamadas.length = 0
       const lote = Array.from({ length: 200 }, (_, i) => ({ ...FILAS[0], producto_id: `p-${i}` }))
       mocks.consulta.mockReset()
-      mocks.consulta.mockResolvedValueOnce({ data: lote, error: null }).mockResolvedValueOnce({ data: [FILAS[1]], error: null })
+      mocks.consulta.mockResolvedValueOnce(tanda(lote, 201)).mockResolvedValueOnce(tanda([FILAS[1]], 201))
       fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
       await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
-      expect(llamadasDe('range')).toEqual([[0, 199], [200, 399]])
-      expect(llamadasDe('in')).toEqual([[ 'estado', ['sin_stock', 'stock_bajo']], ['estado', ['sin_stock', 'stock_bajo']]])
-      expect(llamadasDe('or')).toEqual([['nombre_norm.ilike.%joy%,sku.ilike.%joy%'], ['nombre_norm.ilike.%joy%,sku.ilike.%joy%']])
-      expect(csvDescargado().lineas).toHaveLength(1 + 201)
-    })
-
-    it('con un depósito elegido exporta las cifras de ese depósito, como la pantalla', async () => {
-      abrir()
-      await screen.findByRole('table', { name: 'Stock actual' })
-      fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Depósito de mercadería' }))
-      fireEvent.click(await screen.findByRole('option', { name: 'Depósito Sur' }))
-      await waitFor(() => expect(mocks.stockPorDeposito).toHaveBeenCalled())
-      await exportar()
-      await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
-      expect(csvDescargado().lineas[1].startsWith('Joystick · JOY-1;1;0;1;5;Disponible')).toBe(true)
-    })
-
-    it('al exportar con otro depósito sin fila para un producto sale 0, no la cifra del depósito anterior', async () => {
-      abrir()
-      await screen.findByRole('table', { name: 'Stock actual' })
-      const elegir = async (nombre: string) => {
-        fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Depósito de mercadería' }))
-        fireEvent.click(await screen.findByRole('option', { name: nombre }))
+      expect(mocks.consulta.mock.calls.map((llamada) => llamada.slice(2))).toEqual([[0, 200], [200, 200]])
+      for (const llamada of mocks.consulta.mock.calls) {
+        expect(llamada[0]).toMatchObject({ busqueda: 'JOY', estado: 'alertas', depositoId: 'dep-1' })
       }
-      await elegir('Depósito Sur')
-      await waitFor(() => expect(mocks.stockPorDeposito).toHaveBeenCalled())
-      await exportar()
-      await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
-      expect(csvDescargado().lineas[1].startsWith('Joystick · JOY-1;1;0;1;5')).toBe(true)
-
-      mocks.stockPorDeposito.mockResolvedValue({})
-      await elegir('Depósito principal (por defecto)')
-      await waitFor(() => expect(screen.getByRole('button', { name: 'Exportar' })).toBeEnabled())
-      mocks.descargarCsv.mockClear()
-      fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
-      await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
-      expect(csvDescargado().lineas[1].startsWith('Joystick · JOY-1;0;0;0;5')).toBe(true)
+      expect(csvDescargado().lineas).toHaveLength(1 + 201)
     })
 
     it('neutraliza un nombre que empieza con «=»', async () => {
       abrir()
       await screen.findByRole('table', { name: 'Stock actual' })
-      mocks.consulta.mockResolvedValue({ data: [{ ...FILAS[0], nombre: '=HIPERVINCULO("x")', sku: null }], error: null })
+      mocks.consulta.mockResolvedValue(tanda([{ ...FILAS[0], nombre: '=HIPERVINCULO("x")', sku: null }]))
       fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
       await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
       expect(csvDescargado().lineas[1].startsWith('"\'=HIPERVINCULO(""x"")"')).toBe(true)
@@ -454,11 +376,11 @@ describe('StockList', () => {
     it('si la consulta falla no descarga nada y ofrece reintentar', async () => {
       abrir()
       await screen.findByRole('table', { name: 'Stock actual' })
-      mocks.consulta.mockResolvedValue({ data: null, error: { message: 'boom' } })
+      mocks.consulta.mockRejectedValue(new Error('boom'))
       fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
       expect(await screen.findByText(/No pudimos exportar/)).toBeInTheDocument()
       expect(mocks.descargarCsv).not.toHaveBeenCalled()
-      mocks.consulta.mockResolvedValue({ data: FILAS, error: null })
+      mocks.consulta.mockResolvedValue(tanda(FILAS))
       fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
       await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
     })
@@ -466,7 +388,7 @@ describe('StockList', () => {
     it('sin filas descarga solo los encabezados y avisa «No hay filas para exportar»', async () => {
       abrir()
       await screen.findByRole('table', { name: 'Stock actual' })
-      mocks.consulta.mockResolvedValue({ data: [], error: null })
+      mocks.consulta.mockResolvedValue(tanda([]))
       fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
       expect(await screen.findByText(/No hay filas para exportar/)).toBeInTheDocument()
       expect(csvDescargado().lineas).toHaveLength(1)
@@ -480,7 +402,7 @@ describe('StockList', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
       const boton = await screen.findByRole('button', { name: 'Exportando…' })
       expect(boton).toBeDisabled()
-      resolver({ data: FILAS, error: null })
+      resolver(tanda(FILAS))
       await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
       expect(await screen.findByRole('button', { name: 'Exportar' })).toBeEnabled()
     })
@@ -489,22 +411,10 @@ describe('StockList', () => {
       abrir()
       await screen.findByRole('table', { name: 'Stock actual' })
       const lote = Array.from({ length: 200 }, (_, i) => ({ ...FILAS[0], producto_id: `p-${i}` }))
-      mocks.consulta.mockResolvedValue({ data: lote, error: null })
+      mocks.consulta.mockResolvedValue(tanda(lote, 200_000))
       fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
       expect(await screen.findByText(/Se exportaron las primeras 100\.000 filas/, undefined, { timeout: 20000 })).toBeInTheDocument()
       expect(csvDescargado().lineas).toHaveLength(1 + 100_000)
     }, 30000)
-
-    it('cambiar de filtro exporta con el filtro nuevo (no uno viejo)', async () => {
-      abrir()
-      await screen.findByRole('table', { name: 'Stock actual' })
-      fireEvent.click(screen.getByRole('button', { name: 'Sin stock' }))
-      await waitFor(() => expect(llamadasDe('eq')).toContainEqual(['estado', 'sin_stock']))
-      await screen.findByRole('table', { name: 'Stock actual' })
-      mocks.llamadas.length = 0
-      fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
-      await waitFor(() => expect(mocks.descargarCsv).toHaveBeenCalledTimes(1))
-      expect(llamadasDe('eq')).toEqual([['estado', 'sin_stock']])
-    })
   })
 })

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,17 +6,12 @@ const mocks = vi.hoisted(() => ({
   empresaActiva: null as string | null,
   leerArbol: vi.fn(),
   listarRama: vi.fn(),
-  listar: vi.fn(),
 }))
 
 vi.mock('../../lib/stockCategorias', async (original) => ({
   ...(await original<typeof import('../../lib/stockCategorias')>()),
   leerArbolStock: mocks.leerArbol,
   listarMasVendidosDeRama: mocks.listarRama,
-}))
-vi.mock('../../lib/masVendidos', async (original) => ({
-  ...(await original<typeof import('../../lib/masVendidos')>()),
-  listarMasVendidos: mocks.listar,
 }))
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => new Map() }))
 vi.mock('../../hooks/useEmpresasAccesibles', () => ({
@@ -42,20 +37,19 @@ describe('MasVendidosStock · vista por categorías', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     mocks.empresaActiva = null
-    mocks.listar.mockResolvedValue({ filas: [], total: 0 })
     mocks.leerArbol.mockResolvedValue(NODOS)
-    mocks.listarRama.mockResolvedValue({ filas: [{ posicion: 1, producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', unidades: 9, total_filas: 1 }], total: 1 })
+    mocks.listarRama.mockResolvedValue({ filas: [{ posicion: 1, producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', unidades: 9, total_filas: 1, categoria: 'Consolas', stock: 5 }], total: 1 })
   })
 
-  it('«Por categorías» suma las vendidas del período por rama y lista los productos de la rama', async () => {
+  it('«Por categorías» suma las vendidas y el stock actual por rama, en una sola tabla', async () => {
     render(<MemoryRouter><MasVendidosStock /></MemoryRouter>)
     fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
-    const fila = await screen.findByRole('button', { name: /Consolas/ })
-    expect(fila).toHaveTextContent('Vendidas 9')
-    expect(mocks.leerArbol).toHaveBeenLastCalledWith(expect.objectContaining({ empresaId: null, periodo: expect.objectContaining({ desde: expect.any(String), hasta: expect.any(String) }) }))
-    fireEvent.click(fila)
-    expect(await screen.findByRole('table', { name: 'Productos más vendidos de la categoría' })).toBeInTheDocument()
-    expect(screen.getByText('Joystick')).toBeInTheDocument()
+    const tabla = await screen.findByRole('table', { name: 'Más vendidos por categorías' })
+    expect(mocks.leerArbol).toHaveBeenLastCalledWith(expect.objectContaining({ empresaId: null, soloVendidos: true, periodo: expect.objectContaining({ desde: expect.any(String), hasta: expect.any(String) }) }))
+    const categoria = within(tabla).getByRole('button', { name: /Consolas/ })
+    expect(within(categoria.closest('tr') as HTMLElement).getByText('9')).toBeInTheDocument()
+    expect(await within(tabla).findByText('Joystick')).toBeInTheDocument()
+    expect(within(tabla).getByRole('columnheader', { name: 'Stock actual' })).toBeInTheDocument()
   })
 
   it('al cambiar la tienda activa recarga el árbol con la nueva tienda', async () => {

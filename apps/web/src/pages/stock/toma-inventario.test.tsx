@@ -9,6 +9,7 @@ const mocks = vi.hoisted(() => ({
   confirmar: vi.fn(),
   depositos: vi.fn(),
   from: vi.fn(),
+  arbol: vi.fn(),
 }))
 
 vi.mock('../../lib/supabase', () => ({ supabaseClient: { from: mocks.from } }))
@@ -23,9 +24,15 @@ vi.mock('../../lib/categorias', async (importarOriginal) => ({
 }))
 vi.mock('../../lib/tomaInventario', async (importarOriginal) => ({
   ...(await importarOriginal<typeof import('../../lib/tomaInventario')>()),
-  cargarFilasToma: mocks.filas,
   confirmarToma: mocks.confirmar,
 }))
+vi.mock('../../lib/stockCategorias', async (importarOriginal) => ({
+  ...(await importarOriginal<typeof import('../../lib/stockCategorias')>()),
+  leerArbolStock: mocks.arbol,
+  listarTomaDeRama: (filtros: { depositoId: string | null }, categoria: string | null | undefined, desde: number, limite: number) =>
+    mocks.filas(filtros.depositoId, categoria, desde, limite),
+}))
+vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => new Map() }))
 vi.mock('../../lib/depositos', async (importarOriginal) => ({
   ...(await importarOriginal<typeof import('../../lib/depositos')>()),
   listarDepositosActivos: mocks.depositos,
@@ -45,17 +52,23 @@ const DEPOSITOS = [
 ]
 
 const FILAS = [
-  { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', sistema: 10 },
-  { producto_id: 'p-2', nombre: 'Teclado', sku: 'TEC-1', sistema: 5 },
-  { producto_id: 'p-3', nombre: 'Mouse', sku: 'MOU-1', sistema: 7 },
-  { producto_id: 'p-4', nombre: 'Auriculares', sku: null, sistema: 0 },
+  { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', sistema: 10, categoria: 'Periféricos' },
+  { producto_id: 'p-2', nombre: 'Teclado', sku: 'TEC-1', sistema: 5, categoria: 'Periféricos' },
+  { producto_id: 'p-3', nombre: 'Mouse', sku: 'MOU-1', sistema: 7, categoria: 'Periféricos' },
+  { producto_id: 'p-4', nombre: 'Auriculares', sku: null, sistema: 0, categoria: null },
 ]
 
-const abrir = async (categoria = 'Periféricos') => {
-  render(<MemoryRouter><TomaInventario /></MemoryRouter>)
+const tanda = (filas: unknown[]) => ({ filas, total: filas.length })
+
+const abrirSinFiltro = () => render(<MemoryRouter><TomaInventario /></MemoryRouter>)
+const abrir = async (categoria?: string) => {
+  abrirSinFiltro()
+  if (!categoria) return
   fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Categoría' }))
   fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: categoria }))
 }
+const botonDeposito = async (nombre: string) =>
+  within(await screen.findByRole('group', { name: 'Depósito' })).getByRole('button', { name: nombre })
 
 const contar = (producto: string, valor: string) =>
   fireEvent.change(screen.getByLabelText(`Contado de ${producto}`), { target: { value: valor } })
@@ -67,44 +80,42 @@ describe('TomaInventario', () => {
     mocks.nivel.mockReturnValue({ nivel: 'edicion', isLoading: false })
     mocks.categorias.mockResolvedValue(CATEGORIAS)
     mocks.depositos.mockResolvedValue(DEPOSITOS)
-    mocks.filas.mockImplementation(async (ids: string[]) => (ids.includes('c-2') ? [] : FILAS))
+    mocks.arbol.mockResolvedValue([])
+    mocks.filas.mockImplementation(async (_deposito: string, categoria?: string | null) => tanda(categoria === 'c-2' ? [] : FILAS))
     mocks.confirmar.mockResolvedValue([
       { producto: 'p-2', diferencia: -3, saldo: 2, movimiento_id: 'm-1' },
       { producto: 'p-4', diferencia: 4, saldo: 4, movimiento_id: 'm-2' },
     ])
   })
 
-  it('lista los 4 productos de la categoría con Producto/SKU, Stock en el sistema, Contado y Diferencia', async () => {
+  it('la lista muestra todos los productos sin elegir categoría, con las columnas del prototipo', async () => {
     await abrir()
     const tabla = await screen.findByRole('table', { name: 'Productos de la toma de inventario' })
-    for (const columna of ['Producto / SKU', 'Stock en el sistema', 'Contado', 'Diferencia']) {
-      expect(within(tabla).getByRole('columnheader', { name: columna })).toBeInTheDocument()
-    }
+    expect(within(tabla).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Producto', 'Stock en el sistema', 'Contado', 'Diferencia'])
     expect(within(tabla).getAllByRole('row')).toHaveLength(5)
-    expect(within(tabla).getByText('JOY-1')).toBeInTheDocument()
-    expect(mocks.filas).toHaveBeenCalledWith(['c-1'], false, 'd-1')
+    expect(within(tabla).getByText('JOY-1 · Periféricos')).toBeInTheDocument()
+    expect(mocks.filas).toHaveBeenCalledWith('d-1', undefined, 0, 50)
+    expect(screen.getByRole('button', { name: 'Lista' })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('muestra el depósito de la toma y ofrece «Sin categoría»', async () => {
-    mocks.filas.mockResolvedValue(FILAS)
+  it('el depósito se elige en botones y el filtro de categoría ofrece «Sin categoría»', async () => {
     await abrir('Sin categoría')
-    expect(await screen.findByRole('combobox', { name: 'Depósito' })).toHaveTextContent('Casa central (principal)')
-    expect(await screen.findByRole('table', { name: 'Productos de la toma de inventario' })).toBeInTheDocument()
-    expect(mocks.filas).toHaveBeenCalledWith([], true, 'd-1')
+    expect(await botonDeposito('Casa central')).toHaveAttribute('aria-pressed', 'true')
+    await waitFor(() => expect(mocks.filas).toHaveBeenLastCalledWith('d-1', null, 0, 50))
   })
 
   it('si falla la carga del depósito avisa con «Reintentar» y al reintentar lo muestra', async () => {
     mocks.depositos.mockRejectedValueOnce(new Error('red caída'))
-    render(<MemoryRouter><TomaInventario /></MemoryRouter>)
+    abrirSinFiltro()
     expect(await screen.findByText('No pudimos cargar esta información.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Reintentar/ }))
-    expect(await screen.findByRole('combobox', { name: 'Depósito' })).toHaveTextContent('Casa central (principal)')
+    expect(await botonDeposito('Casa central')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('una categoría sin productos muestra el estado vacío', async () => {
+  it('una categoría sin productos muestra el estado vacío y no deja confirmar', async () => {
     await abrir('Vacía')
-    expect(await screen.findByText('Esta categoría no tiene productos')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument()
+    expect(await screen.findByText('Sin resultados')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Confirmar' })).toBeDisabled()
   })
 
   it('muestra la diferencia con signo (contado − sistema)', async () => {
@@ -180,29 +191,24 @@ describe('TomaInventario', () => {
     expect(screen.queryByRole('button', { name: 'Confirmar' })).not.toBeInTheDocument()
   })
 
-  it('no consulta por empresa: el stock es único por organización', async () => {
+  it('no consulta tablas por empresa: el stock es único por organización', async () => {
     await abrir()
     await screen.findByRole('table')
     expect(mocks.from).not.toHaveBeenCalled()
-    expect(mocks.filas).toHaveBeenCalledWith(['c-1'], false, 'd-1')
   })
 
   it('ofrece el depósito principal elegido y lo lista junto a los demás', async () => {
-    render(<MemoryRouter><TomaInventario /></MemoryRouter>)
-    const selector = await screen.findByRole('combobox', { name: 'Depósito' })
-    expect(selector).toHaveTextContent('Casa central (principal)')
-    fireEvent.mouseDown(selector)
-    const opciones = within(screen.getByRole('listbox')).getAllByRole('option').map((opcion) => opcion.textContent)
-    expect(opciones).toEqual(['Casa central (principal)', 'Sucursal Norte'])
+    abrirSinFiltro()
+    const grupo = await screen.findByRole('group', { name: 'Depósito' })
+    expect(within(grupo).getAllByRole('button').map((b) => b.textContent)).toEqual(['Casa central', 'Sucursal Norte'])
   })
 
   it('cambiar de depósito recarga los productos con el stock de ese depósito y descarta lo contado', async () => {
     await abrir()
     await screen.findByRole('table')
     contar('Teclado', '2')
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Depósito' }))
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Sucursal Norte' }))
-    await waitFor(() => expect(mocks.filas).toHaveBeenLastCalledWith(['c-1'], false, 'd-2'))
+    fireEvent.click(await botonDeposito('Sucursal Norte'))
+    await waitFor(() => expect(mocks.filas).toHaveBeenLastCalledWith('d-2', undefined, 0, 50))
     await screen.findByRole('table')
     expect(screen.getByLabelText('Contado de Teclado')).toHaveValue('')
   })
@@ -210,8 +216,7 @@ describe('TomaInventario', () => {
   it('confirma la toma sobre el depósito elegido', async () => {
     await abrir()
     await screen.findByRole('table')
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Depósito' }))
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Sucursal Norte' }))
+    fireEvent.click(await botonDeposito('Sucursal Norte'))
     await screen.findByRole('table')
     contar('Teclado', '2')
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
@@ -233,12 +238,11 @@ describe('TomaInventario', () => {
   })
 
   it('si el depósito elegido ya no existe tras recargar, vuelve al principal', async () => {
-    render(<MemoryRouter><TomaInventario /></MemoryRouter>)
-    fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Depósito' }))
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Sucursal Norte' }))
+    abrirSinFiltro()
+    fireEvent.click(await botonDeposito('Sucursal Norte'))
     mocks.depositos.mockResolvedValue([DEPOSITOS[0]])
     act(() => notificarEmpresaActivaCambiada())
-    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Depósito' })).toHaveTextContent('Casa central (principal)'))
+    await waitFor(async () => expect(await botonDeposito('Casa central')).toHaveAttribute('aria-pressed', 'true'))
   })
 
   it('sin depósitos activos avisa y no ofrece contar', async () => {
