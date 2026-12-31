@@ -28,7 +28,7 @@
 
 ## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270613000400`; se re-verifica y renumera al implementar cada fase)
 
-**Numeración vigente de migraciones: la de este plan** (`20270614…`); `tasks.md` conserva `20270609…` y se alinea al consolidar en el PR de cierre (T031).
+**Numeración vigente de migraciones: la de este plan** (`20270614…`); `tasks.md` conserva `20270609…` en T002, T004, T006, T013 y T020, y se alinea al consolidar en el PR de cierre. **Paso obligatorio de T031:** reemplazar en `tasks.md` toda numeración `20270609…` por la de este plan (`20270614…`, o la que corresponda tras re-verificar contra `origin/dokploy`) y corregir la redacción de T002 («filas en `private.exportacion_total_columnas`», no `conjuntos_exportacion_total()`); `pnpm tareas:check` no lo detecta, por eso queda escrito acá.
 
 | Migración | Fase | Contenido (reversión en el encabezado) |
 |---|---|---|
@@ -68,4 +68,4 @@ Conversión `definer` que deduce la organización del producto (cuatro perfiles 
 
 ## Excepción a la carga infinita: «Por proveedor» (FR-011)
 
-`listar_proveedores_dolar` y `TablaProveedoresDolar` devuelven el conjunto completo, sin tandas. Barrera real: los proveedores son pocos por organización (catálogo propio, de decenas y no de miles) y la tabla necesita todos los proveedores a la vez para mostrar el dólar efectivo de cada uno y calcular los conteos y el aviso de confirmación; una tanda parcial daría valores efectivos incompletos. La RPC es `security invoker` y está acotada por RLS a la organización. Si el volumen real lo exige, el seguimiento es paginar por clave en el servidor.
+`listar_proveedores_dolar` y `TablaProveedoresDolar` devuelven el conjunto completo, sin tandas. Barrera real: los proveedores son un conjunto acotado por organización (catálogo propio, de decenas y no de miles), así que el listado completo es barato; además la tabla muestra los conteos de proveedores con dólar propio y el aviso de confirmación sobre el conjunto entero, que una tanda parcial no daría. La RPC es `security invoker` y está acotada por RLS a la organización. Si el volumen real lo exige, el seguimiento es paginar por clave en el servidor.
