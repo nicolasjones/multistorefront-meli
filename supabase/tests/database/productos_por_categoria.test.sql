@@ -5,7 +5,7 @@
 -- valores inválidos, permiso de Stock y `anon` cerrado.
 begin;
 
-select plan(31);
+select plan(39);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -136,10 +136,16 @@ select is(
 select is(
   (select total::text || '/' || inactivos::text || '/' || stock_bajo::text
      from public.contar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001')),
-  '5/1/2', 'contadores de la rama: 5 productos, 1 inactivo y 2 con stock bajo (el inactivo no cuenta)');
+  '5/1/3', 'contadores de la rama: 5 productos, 1 inactivo y 3 con stock bajo (incluye el sin stock; el inactivo no cuenta)');
 select is(
   (select count(*)::int from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', false, 'stock_bajo')),
-  2, 'CA-CAT-20-1: el filtro «Stock bajo» trae los 2 productos');
+  3, 'CA-CAT-20-1: el filtro «Stock bajo» trae los 2 con stock bajo y el que no tiene stock');
+select is(
+  (select string_agg(nombre, ',' order by nombre) from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', false, 'stock_bajo')),
+  'Alfombra,Cable,Teclado', '«Stock bajo»: Teclado (0 disponibles) está junto a los que bajaron del mínimo');
+select is(
+  (select count(*)::int from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', false, 'inactivos_stock_bajo')),
+  0, '«Inactivos» y «Stock bajo» a la vez: un inactivo no cuenta como stock bajo');
 select is(
   (select nombre from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', false, 'inactivos')),
   'Mouse', 'el filtro «Inactivos» trae el inactivo');
@@ -153,7 +159,23 @@ select is(
   'Teclado', 'orden por stock ascendente: primero el de 0');
 select is(
   (select nombre from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', false, 'todos', null, 'stock', 'desc') limit 1),
-  'Auricular', 'orden por stock descendente: primero el de 22');
+  'Auricular', 'orden por stock descendente: primero el de 17 disponibles');
+-- Con 20 tomadas el Auricular queda en 2 disponibles (22 de stock real): el orden es por disponible y no por stock real.
+reset role;
+update dominio.existencias set reservado = 20 where producto_id = 'b1000000-0000-0000-0000-000000000001';
+select pg_temp.como('a1000000-0000-0000-0000-000000000001');
+select is(
+  (select string_agg(nombre, ',') from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', false, 'todos', null, 'stock', 'asc')),
+  'Teclado,Alfombra,Auricular,Cable,Mouse', 'orden «Stock»: por disponible ascendente (0, 2, 2, 3, 10)');
+reset role;
+update dominio.existencias set reservado = 5 where producto_id = 'b1000000-0000-0000-0000-000000000001';
+select pg_temp.como('a1000000-0000-0000-0000-000000000001');
+select is(
+  (select categoria from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000003')),
+  'Nieta', 'devuelve el nombre de la categoría propia del producto');
+select is(
+  (select categoria from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', null, true)),
+  null, 'sin categoría devuelve nulo');
 select is(
   (select nombre from public.listar_productos_por_categoria('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', false, 'todos', null, 'producto', 'asc') limit 1),
   'Alfombra', 'orden por producto ascendente');
@@ -220,6 +242,12 @@ select is(
   'Ajeno', 'otra organización solo ve sus productos');
 
 reset role;
+select is(
+  has_function_privilege('authenticated', 'public.listar_productos_por_categoria(uuid, uuid, boolean, text, text, text, text, integer, integer)', 'execute'),
+  true, 'authenticated ejecuta el listado recreado');
+select is(
+  has_function_privilege('authenticated', 'public.contar_productos_por_categoria(uuid, uuid, boolean, text)', 'execute'),
+  true, 'authenticated ejecuta los contadores');
 select is(
   has_function_privilege('anon', 'public.listar_productos_por_categoria(uuid, uuid, boolean, text, text, text, text, integer, integer)', 'execute'),
   false, 'anon no ejecuta el listado');

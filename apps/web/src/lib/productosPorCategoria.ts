@@ -5,20 +5,25 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 
 export const TAMANO_TANDA_POR_CATEGORIA = 50
 
-export type FiltroPorCategoria = 'todos' | 'inactivos' | 'stock_bajo'
+export type FiltroPorCategoria = 'todos' | 'inactivos' | 'stock_bajo' | 'inactivos_stock_bajo'
 export type OrdenPorCategoria = 'producto' | 'sku' | 'estado' | 'stock' | 'vendidos'
 export type DireccionOrden = 'asc' | 'desc'
 
 // Categoría elegida: todas, una rama (por id) o los productos sin categoría.
 export type CategoriaElegida = { tipo: 'todas' } | { tipo: 'sin_categoria' } | { tipo: 'categoria'; id: string }
 
+// Orden del prototipo: «Stock» es por disponible de menor a mayor y «Más vendidos» es el orden de arranque.
 export const OPCIONES_ORDEN: ReadonlyArray<{ valor: OrdenPorCategoria; etiqueta: string; direccion: DireccionOrden }> = [
-  { valor: 'producto', etiqueta: 'Producto (A–Z)', direccion: 'asc' },
+  { valor: 'producto', etiqueta: 'Producto', direccion: 'asc' },
   { valor: 'sku', etiqueta: 'SKU', direccion: 'asc' },
   { valor: 'estado', etiqueta: 'Estado', direccion: 'asc' },
-  { valor: 'stock', etiqueta: 'Stock (mayor primero)', direccion: 'desc' },
+  { valor: 'stock', etiqueta: 'Stock', direccion: 'asc' },
   { valor: 'vendidos', etiqueta: 'Más vendidos', direccion: 'desc' },
 ]
+
+// Los accesos «Inactivos» y «Stock bajo» son independientes y se combinan.
+export const filtroDe = (inactivos: boolean, stockBajo: boolean): FiltroPorCategoria =>
+  inactivos ? (stockBajo ? 'inactivos_stock_bajo' : 'inactivos') : stockBajo ? 'stock_bajo' : 'todos'
 
 export type FilaPorCategoria = {
   producto_id: string
@@ -31,6 +36,7 @@ export type FilaPorCategoria = {
   vendidos_30d: number
   activo: boolean
   estado_stock: 'sin_stock' | 'stock_bajo' | 'disponible'
+  categoria: string | null
 }
 
 export type ContadoresPorCategoria = { total: number; inactivos: number; stock_bajo: number }

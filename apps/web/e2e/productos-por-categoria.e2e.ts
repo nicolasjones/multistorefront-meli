@@ -40,6 +40,7 @@ test.describe('Productos · vista por categoría', () => {
       const productos = await rest<{ id: string; sku: string }>('productos', [
         { organizacion_id: org.id, nombre: `Control ${sufijo}`, sku: `PC-A-${sufijo}`, precio_lista: 10, categoria_id: cat.id },
         { organizacion_id: org.id, nombre: `Cable ${sufijo}`, sku: `PC-B-${sufijo}`, precio_lista: 10, categoria_id: cat.id },
+        { organizacion_id: org.id, nombre: `Sin existencias ${sufijo}`, sku: `PC-C-${sufijo}`, precio_lista: 10, categoria_id: cat.id },
       ], 'dominio')
       await rest('producto_empresa', productos.map((p) => ({ producto_id: p.id, empresa_id: empresa.id, organizacion_id: org.id })), 'dominio')
       // La existencia nace en 0 por el disparador de productos.
@@ -52,15 +53,28 @@ test.describe('Productos · vista por categoría', () => {
       await expect(page.getByText(`Control ${sufijo}`)).toBeVisible()
 
       await page.getByRole('button', { name: 'Por categoría' }).click()
-      await page.getByRole('combobox', { name: 'Categoría' }).click()
-      await page.getByRole('option', { name: categoria }).click()
+      await expect(page.getByText('Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.')).toBeVisible()
+      await page.getByRole('group', { name: 'Categoría' }).getByRole('button', { name: categoria }).click()
       const fila = page.getByRole('row', { name: new RegExp(`Control ${sufijo}`) })
       await expect(fila.getByRole('cell', { name: '22', exact: true })).toBeVisible()
       await expect(fila.getByRole('cell', { name: '5', exact: true })).toBeVisible()
-      await expect(fila.getByRole('cell', { name: '17', exact: true })).toBeVisible()
+      await expect(fila.getByRole('cell', { name: '17 Hay' })).toBeVisible()
+      await expect(fila.getByText(categoria)).toBeVisible()
+      await expect(page.getByText('Disponible = stock real menos lo tomado.')).toBeVisible()
 
-      await page.getByRole('button', { name: 'Stock bajo · 1' }).click()
+      // «Stock»: disponible de menor a mayor (el cable, con 2, antes que el control, con 17).
+      await page.getByRole('group', { name: 'Ordenar por' }).getByRole('button', { name: 'Stock', exact: true }).click()
+      await expect(page.getByRole('row').nth(1)).toContainText(`Cable ${sufijo}`)
+      await expect(page.getByRole('row').nth(2)).toContainText(`Control ${sufijo}`)
+
+      await page.getByRole('button', { name: 'Stock bajo · 2' }).click()
       await expect(page.getByText(`Cable ${sufijo}`)).toBeVisible()
+      await expect(page.getByText(`Sin existencias ${sufijo}`)).toBeVisible()
+      await expect(page.getByText(`Control ${sufijo}`)).toHaveCount(0)
+
+      // El acceso se mantiene al cambiar de categoría.
+      await page.getByRole('button', { name: 'Todas las categorías' }).click()
+      await expect(page.getByRole('button', { name: 'Stock bajo · 2' })).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByText(`Control ${sufijo}`)).toHaveCount(0)
     } finally {
       if (orgId) {
