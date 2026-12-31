@@ -15,6 +15,7 @@
 -- de nuevo; los parámetros nuevos tienen valor por defecto. Reversión: `drop function` de estas firmas y volver a aplicar las de
 -- `20270610000300_stock_categorias.sql`.
 
+drop function if exists private.stock_productos_filtrados(uuid, uuid, text, text, date, date);
 drop function if exists public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean);
 drop function if exists public.listar_stock(uuid, uuid, text, text, uuid, boolean, integer, integer);
 drop function if exists public.listar_movimientos_resumen(uuid, uuid, text, text, uuid, boolean, date, date, integer, integer);
