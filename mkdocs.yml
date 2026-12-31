@@ -148,6 +148,7 @@ nav:
           - Páginas propias, medición y Compartir: producto/tienda-contenido-y-analitica.md
           - Consultas de las tiendas: producto/consultas.md
           - Contactos: producto/contactos.md
+          - Control de publicaciones de Mercado Libre: producto/mercado-libre-control-de-publicaciones.md
           - Opiniones: producto/opiniones.md
           - Newsletter: producto/newsletter.md
       - Configuración y datos:
@@ -210,6 +211,7 @@ nav:
           - "Listas de precios por cliente (F-PRE-14 y F-CLI-21)": listas-de-precios.md
           - "Revisión de seguridad: listas de precios": revision-seguridad-listas-de-precios.md
           - "Rentabilidad (margen por producto y canal)": rentabilidad.md
+          - Control de publicaciones de Mercado Libre: control-publicaciones.md
           - "Gastos de la empresa y margen después de costos fijos": gastos.md
           - "Stock · Lotes e inventario (épica MSF-131)": stock-lotes-e-inventario.md
           - "Tiendas online: dominio e identidad": tiendas-online.md

@@ -42,7 +42,7 @@ Tablas nuevas, todas en `dominio` (datos de negocio de la empresa; Principio VII
 |---|---|---|
 | `dominio.cuentas_control_publicaciones` | nueva | Cuenta de Mercado Libre por empresa (nombre normalizado único) |
 | `dominio.publicaciones_control` | nueva | Una publicación subida o vinculada: producto, cuenta, acción, cantidad, marca «suma stock», estado, referencia, fecha y responsable |
-| `dominio.historial_control_publicaciones` | nueva | Eventos inmutables de cada publicación (registró, vinculó, editó, cambió el estado, importó) |
+| `dominio.bitacora_control_publicaciones` | nueva | Eventos inmutables de cada publicación (registró, vinculó, editó, cambió el estado, importó) |
 | `dominio.empresas` | existente | Dueña de cuentas y publicaciones |
 | `dominio.productos` | existente | Producto publicado (SKU único por organización) |
 | `public.organizaciones` | existente | Organización dueña de los datos |
@@ -56,8 +56,8 @@ erDiagram
   cuentas_control_publicaciones ||--o{ publicaciones_control : "en la cuenta"
   productos ||--o{ publicaciones_control : "se publica"
   perfiles_usuario ||--o{ publicaciones_control : "cargó"
-  publicaciones_control ||--o{ historial_control_publicaciones : "registra"
-  perfiles_usuario ||--o{ historial_control_publicaciones : "hizo"
+  publicaciones_control ||--o{ bitacora_control_publicaciones : "registra"
+  perfiles_usuario ||--o{ bitacora_control_publicaciones : "hizo"
 
   cuentas_control_publicaciones {
     uuid id PK "nueva"
@@ -83,7 +83,7 @@ erDiagram
     timestamptz created_at "nueva"
     timestamptz updated_at "nueva: bloqueo optimista"
   }
-  historial_control_publicaciones {
+  bitacora_control_publicaciones {
     uuid id PK "nueva"
     uuid organizacion_id FK "nueva"
     uuid empresa_id FK "nueva"
@@ -133,11 +133,11 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 - **RF-MLP-1** El alta y la edición se hacen por RPC `security definer` (`public.guardar_publicacion_control`), con `search_path = ''`, nivel `edicion` en `mercado_libre`, empresa accesible (`private.empresas_accesibles()`) y bloqueo optimista por `updated_at`.
 - **RF-MLP-2** `fecha` (día de Buenos Aires) y `cargado_por` (`auth.uid()`) los fija el servidor; el cliente no puede enviarlos (salvo la importación, RF-MLP-14).
 - **RF-MLP-3** Cantidad entera ≥ 1 y ≤ 100000; acción ∈ {Subida, Vinculada}; estado ∈ {Revisar, Analizar, Publicar, Sumar}; nombre de cuenta de 1 a 60 caracteres; referencia de hasta 300 caracteres. Se valida en la base (`check`) y en el formulario.
-- **RF-MLP-4** La referencia se normaliza: si es una URL se descartan usuario, contraseña, query y fragmento antes de todo (nunca se guardan credenciales ni tokens del enlace); de ella se extrae `MLA` + dígitos y, si no los trae, se guarda solo `host + ruta` en minúsculas; si no es URL, texto recortado en mayúsculas y es única por (empresa, cuenta) si existe.
+- **RF-MLP-4** La referencia se normaliza: si es una URL se descartan usuario, contraseña, query y fragmento antes de todo (nunca se guardan credenciales ni tokens del enlace; un enlace con una `@` después de `?` o `#` es ambiguo y se rechaza con «La referencia no es válida: quitá lo que sigue a «?» o «#»»); de ella se extrae `MLA` + dígitos y, si no los trae, se guarda solo `host + ruta` en minúsculas; si no es URL, texto recortado en mayúsculas y es única por (empresa, cuenta) si existe.
 - **RF-MLP-5** Una cuenta nueva escrita en el diálogo se crea en el mismo guardado (normalizada, única por empresa, tope de 200 por empresa); las existentes se sugieren con `public.sugerir_cuentas_control`. La importación también crea las cuentas nuevas del Excel: la vista previa informa «se crearán N cuentas» y las filas que superen el tope quedan como error «Cuenta no válida». No hay pantalla de cuentas.
 - **RF-MLP-6** «Suma stock» es solo una marca: ninguna RPC de esta épica lee ni escribe tablas de stock.
 - **RF-MLP-7** Cada alta, cada edición **con cambios** y cada fila importada inserta en el mismo guardado una fila de historial (tipo, persona, estado nuevo, `cambios` con antes/después de los campos modificados). La tabla de historial no tiene `UPDATE` ni `DELETE` para ningún rol y no se escribe fuera de las RPC.
-- **RF-MLP-8** `public.listar_publicaciones_control` (cursor `fecha desc, id`, filtros persona, cuenta, estado, período, desde–hasta, empresa, texto sobre producto, SKU y referencia) y `public.contar_publicaciones_control` (total) exigen `lectura`.
+- **RF-MLP-8** `public.listar_publicaciones_control` (cursor `fecha desc, created_at desc, id desc`, entero o ninguno; filtros persona, cuenta, estado, período, desde–hasta, empresa, texto sobre producto, SKU y referencia) y `public.contar_publicaciones_control` (total) exigen `lectura`.
 - **RF-MLP-8a** La clave natural de la importación y la referencia única se comprueban dentro de la tanda con `pg_advisory_xact_lock` por (empresa, cuenta); la referencia además está protegida por el índice único parcial.
 - **RF-MLP-8b** Toda RPC de listado acota `p_limite` a 200 (a 1000 la exportación). `public.personas_control_publicaciones` devuelve, para las opciones del filtro «Persona», solo nombre visible y id de las personas con publicaciones en las empresas accesibles (sin correo, sin el resto de la organización). Ninguna RPC de esta épica devuelve correos; pgTAP lo verifica.
 - **RF-MLP-9** `public.listar_historial_control` (mismo cursor y filtros, sin estado) exige `lectura`.
@@ -160,10 +160,10 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 | CA-MLP-1 | Registrar con producto, cuenta y datos por omisión crea la fila arriba del listado con fecha de hoy y la persona que cargó; el estado inicial es Revisar y «Suma stock» No | US1 |
 | CA-MLP-2 | Editar cambia solo los campos editables; fecha y responsable originales se conservan | US1 |
 | CA-MLP-3 | Sin producto: «Falta el producto.»; cantidad 0, negativa o decimal: error de campo; sin cuenta: error de campo | US1 |
-| CA-MLP-4 | La misma referencia en la misma cuenta se rechaza con «Esa publicación ya está registrada»; en otra cuenta se acepta; un enlace y su número `MLA…` cuentan como la misma referencia; un enlace con `?token=…` o `usuario:clave@` se guarda sin esas partes | US1 |
+| CA-MLP-4 | La misma referencia en la misma cuenta se rechaza con «Esa publicación ya está registrada»; en otra cuenta se acepta; un enlace y su número `MLA…` cuentan como la misma referencia; un enlace con `?token=…` o `usuario:clave@` se guarda sin esas partes; uno con `@` después de `?` o `#` se rechaza pidiendo quitar esa parte | US1 |
 | CA-MLP-5 | Dos personas editan la misma fila: la segunda recibe el aviso de conflicto y no pisa a la primera | US1 |
 | CA-MLP-6 | Con «Suma stock» = Sí el stock del producto no cambia (prueba sobre las tablas de stock) | US1 |
-| CA-MLP-7 | Una persona con solo `lectura` ve todo pero no tiene «+ Registrar publicación», «Editar» ni «Importar Excel» y la RPC de escritura responde `42501`; sin `lectura` no ve ni el menú ni el botón de entrada | US1 |
+| CA-MLP-7 | Una persona con solo `lectura` ve todo pero no tiene «+ Registrar publicación», «Editar» ni «Importar Excel» y la RPC de escritura responde `42501`; sin `lectura` no ve el menú ni abre la ruta (la entrada es el menú Canales → Control de publicaciones; el botón de `MLPublicaciones` queda para cuando exista esa pantalla) | US1 |
 | CA-MLP-8 | Cada alta genera «Registró la publicación» o «Vinculó la publicación» con la persona y la hora; cada edición, «Editó la publicación» o «Cambió el estado a «X»» | US2 |
 | CA-MLP-9 | El historial filtra por Persona, Cuenta, Período y Desde–hasta y carga por tandas hasta el final de la lista | US2 |
 | CA-MLP-10 | Nadie puede modificar ni borrar una fila de historial, ni con la API directa (sin `UPDATE`/`DELETE`) | US2 |
@@ -204,7 +204,7 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 
 | Ítem del prototipo | Dueño | Nota |
 |---|---|---|
-| Título «Control de publicaciones» y breadcrumb Canales / Mercado Libre / Control de publicaciones; entrada desde el botón «Control de publicaciones» de `MLPublicaciones` | CA-MLP-7 | El texto «datos de ejemplo» de la maqueta no va |
+| Título «Control de publicaciones» y breadcrumb Canales / Mercado Libre / Control de publicaciones; entrada desde el botón «Control de publicaciones» de `MLPublicaciones` | CA-MLP-7 | El texto «datos de ejemplo» de la maqueta no va. **Desvío:** la pantalla `MLPublicaciones` no existe todavía en el panel, así que la entrada es el menú Canales; el botón se agrega cuando se construya esa pantalla |
 | Pestañas Registro, Historial, Productividad | CA-MLP-8…13 | Generadas por código |
 | Filtros Persona, Cuenta, Período (Hoy / Últimos 7 días / Todo), Desde–hasta | CA-MLP-9, 12 | Persona y Cuenta salen de los datos reales; Período y Desde–hasta como el prototipo |
 | Filtro Estado (solo en Registro) | CA-MLP-1 | |
@@ -218,7 +218,7 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 | Botón «Importar Excel» | CA-MLP-16…19, 23 | Con vista previa antes de cargar (texto del prototipo); la plantilla es **adición declarada** |
 | Aviso de guardado | CA-MLP-1 | Patrón compartido de notificaciones |
 | Estados de lista (cargando, vacío, error con reintentar, fin de lista), «Cargar más» accesible | CA-MLP-9 | Carga infinita (regla del repo), sin paginación; el total sigue visible |
-| **Empresa activa** | CA-MLP-20, RF-MLP-17 | Cada cuenta y publicación es de **una empresa**. Con una empresa activa, listados, historial, productividad, filtros de cuenta y persona, y la importación/exportación se acotan a ella. Con «Todas mis empresas» se suma la columna «Empresa» (adición declarada: el prototipo no dibuja empresa; se usa `FiltroEmpresa`, no `Chip` ni `Select` propios) y el diálogo exige elegir la empresa con `SelectorEmpresas` de selección única (hoy el componente es de selección múltiple: se **extiende** el componente compartido y se prueba, tarea T008). La importación exige la misma elección. Al cambiar la empresa se invalidan y recargan **todas** las consultas (Registro, Historial, Productividad, conteo, opciones de Persona y Cuenta), se reencuadra la carga por tandas, se descartan filtros de Persona/Cuenta que ya no existen y **el diálogo y la vista previa de importación se cierran con aviso**: nada se guarda en la empresa anterior. |
+| **Empresa activa** | CA-MLP-20, RF-MLP-17 | Cada cuenta y publicación es de **una empresa**. Con una empresa activa, listados, historial, productividad, filtros de cuenta y persona, y la importación/exportación se acotan a ella. Con «Todas mis empresas» se suma la columna «Empresa» (adición declarada: el prototipo no dibuja empresa; se usa `FiltroEmpresa`, no `Chip` ni `Select` propios) y el diálogo exige elegir la empresa con `SelectorEmpresas` de selección única (el componente compartido ya admite selección única con `unica`: no hace falta extenderlo). La importación exige la misma elección. Al cambiar la empresa se invalidan y recargan **todas** las consultas (Registro, Historial, Productividad, conteo, opciones de Persona y Cuenta), se reencuadra la carga por tandas, se descartan filtros de Persona/Cuenta que ya no existen y **el diálogo y la vista previa de importación se cierran con aviso**: nada se guarda en la empresa anterior. |
 
 No se absorbe en otra pantalla: ninguna existente administra publicaciones de Mercado Libre. **Ayuda y manual**: entrada de ayuda de la pantalla y mapeo en `manualPorDestino.ts`, y capturas del manual (`pnpm docs:capturas`).
 

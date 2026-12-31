@@ -43,6 +43,7 @@ import { ClienteShow } from './pages/clientes/show'
 import { CorreoMasivoNueva } from './pages/clientes/correo-masivo/nueva'
 import { CorreoMasivoHistorial } from './pages/clientes/correo-masivo/historial'
 import { CorreoMasivoDetalle } from './pages/clientes/correo-masivo/detalle'
+const ControlPublicaciones = lazy(() => import('./pages/mercado-libre/control-publicaciones').then((modulo) => ({ default: modulo.ControlPublicaciones })))
 const NewsletterPage = lazy(() => import('./pages/clientes/newsletter').then((modulo) => ({ default: modulo.NewsletterPage })))
 import { ProveedorList } from './pages/proveedores/list'
 import { ProveedorShow } from './pages/proveedores/show'
@@ -359,6 +360,14 @@ function App() {
                   element={
                     <RequiereOrganizacionActiva>
                       <RequiereAccesoSeccion seccion="clientes"><ClienteList /></RequiereAccesoSeccion>
+                    </RequiereOrganizacionActiva>
+                  }
+                />
+                <Route
+                  path="/mercado-libre/control-publicaciones"
+                  element={
+                    <RequiereOrganizacionActiva>
+                      <RequiereAccesoSeccion seccion="mercado_libre"><ControlPublicaciones /></RequiereAccesoSeccion>
                     </RequiereOrganizacionActiva>
                   }
                 />

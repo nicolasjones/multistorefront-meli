@@ -1,0 +1,44 @@
+---
+owner: producto
+sources:
+  - apps/web/src/pages/mercado-libre/control-publicaciones
+---
+
+# Control de publicaciones de Mercado Libre
+
+> Detalle de ingeniería: [guía de referencia](../control-publicaciones.md).
+
+## Para qué sirve
+
+La pantalla **Control de publicaciones** reemplaza el Excel con el que se llevaba lo que se sube o se vincula en Mercado Libre. Cada publicación queda registrada con el producto, la cuenta, la acción (Subida o Vinculada), la cantidad, el estado, la fecha y la persona que la cargó. Funciona con carga manual: no depende de la integración con Mercado Libre.
+
+«Suma stock» es solo una marca: **no modifica el stock**.
+
+## Quién puede hacerlo
+
+| Rol | Qué puede hacer |
+|---|---|
+| **Con edición en Mercado Libre** | Ver, registrar y editar publicaciones. |
+| **Con lectura en Mercado Libre** | Ver el registro, sin botones de alta ni de edición. |
+| **Sin acceso a Mercado Libre** | No ve el menú; si entra por la dirección ve «No tenés acceso a esta sección». |
+
+## Dónde lo encontrás
+
+En el menú de la izquierda: **Canales → Control de publicaciones**.
+
+## Cómo registrar una publicación
+
+1. Pulsá **+ Registrar publicación**.
+2. Si hay más de una tienda, elegí **a cuál** pertenece.
+3. Buscá el **producto** por nombre o SKU. La **cantidad** arranca en 1.
+4. Opcional: pegá el **número o enlace** de la publicación. Se guarda sin parámetros ni credenciales del enlace y no puede repetirse en la misma cuenta («Esa publicación ya está registrada»). Si el enlace trae una `@` después de un `?` o un `#`, se rechaza con «La referencia no es válida: quitá lo que sigue a «?» o «#»»: pegá el enlace sin esa parte.
+5. Elegí la **acción**, la **cuenta** (una existente o escribí una nueva), si **suma stock** y el **estado** (Revisar, Analizar, Publicar o Sumar).
+6. Pulsá **Guardar**: aparece arriba del listado con la fecha de hoy y tu nombre.
+
+## Cómo editar
+
+Pulsá **Editar** en la fila. La fecha y quién la cargó no cambian. Si otra persona editó la misma publicación mientras la tenías abierta, se avisa y hay que volver a abrirla: no se pisa su cambio.
+
+## Qué cambia al cambiar de empresa
+
+La lista se acota a la tienda activa de la barra superior; con **Todas las tiendas** se suma la columna **Empresa**. Si cambiás de empresa con el diálogo abierto, se cierra con un aviso y no se guarda nada.
