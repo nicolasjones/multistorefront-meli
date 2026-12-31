@@ -33,6 +33,13 @@ export type EtiquetaMercadoLibre = { texto: string; cuentas: CuentaMercadoLibre[
 
 export const TAMANO_TANDA_STOCK = 25
 
+// Período de «vendidas» de las pantallas sin selector de fechas (Movimientos): los últimos `dias` días, hoy incluido.
+export function periodoUltimosDias(dias: number, ahora: Date = new Date()): { desde: string; hasta: string } {
+  const formato = (fecha: Date) => `${fecha.getFullYear()}-${String(fecha.getMonth() + 1).padStart(2, '0')}-${String(fecha.getDate()).padStart(2, '0')}`
+  const desde = new Date(ahora.getFullYear(), ahora.getMonth(), ahora.getDate() - (dias - 1))
+  return { desde: formato(desde), hasta: formato(ahora) }
+}
+
 export const TEXTO_RESERVADO =
   'Reservado: unidades vendidas «a pedido» que esperan mercadería. Los pedidos y presupuestos de la web no reservan stock.'
 
