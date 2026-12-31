@@ -71,8 +71,12 @@ test.describe('Stock · toma de inventario con categoría grande (MSF-716, F-STK
         // La tabla carga entera: los 250 productos, con su stock en el sistema.
         const tabla = page.getByRole('table', { name: 'Productos de la toma de inventario' })
         await expect(tabla).toBeVisible({ timeout: 60_000 })
-        await expect(tabla.getByRole('row')).toHaveCount(CANTIDAD_PRODUCTOS + 1)
-        await expect(tabla.getByText(`Producto toma ${sufijo} 249`)).toBeVisible()
+        // Carga diferida: las tandas siguientes entran al llegar al final.
+        await expect.poll(async () => {
+          await tabla.getByRole('row').last().scrollIntoViewIfNeeded()
+          return tabla.getByRole('row').count()
+        }, { timeout: 90_000 }).toBe(CANTIDAD_PRODUCTOS + 1)
+        await expect(tabla.getByText(`Producto toma ${sufijo} 249`, { exact: true })).toBeVisible()
         // El síntoma del bug era este mensaje: no puede aparecer.
         await expect(page.getByText('No pudimos cargar los productos de esta categoría')).toHaveCount(0)
       } finally {
