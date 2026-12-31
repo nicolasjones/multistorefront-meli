@@ -165,6 +165,8 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'producto.precio_propio_quitado': 'Precio propio quitado',
   'producto.relacionados_editados': 'Productos relacionados editados',
   'producto.variantes_editadas': 'Variantes del producto editadas',
+  'publicacion_control.exportada': 'Control de publicaciones exportado',
+  'publicacion_control.importada': 'Control de publicaciones importado',
   'promocion_precio.actualizada': 'Promoción de precio actualizada',
   'promocion_precio.anulada': 'Promoción de precio anulada',
   'promocion_precio.programada': 'Promoción de precio programada',

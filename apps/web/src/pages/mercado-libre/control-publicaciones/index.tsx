@@ -5,6 +5,7 @@ import {
 import { useNivelSeccion } from '../../../hooks/useNivelSeccion'
 import { useFiltroPorEmpresaActiva } from '../../../hooks/useFiltroPorEmpresaActiva'
 import { useHistorialControl, useOpcionesFiltroControl, useProductividadControl, useRegistroControl } from '../../../hooks/useControlPublicaciones'
+import { descargarArchivo, exportarPublicacionesControl, nombreArchivoControl, ErrorExportacionControl } from '../../../lib/exportarPublicacionesControl'
 import {
   ESTADOS_CONTROL, FILTROS_CONTROL_VACIOS, PERIODOS_CONTROL, SECCION_MERCADO_LIBRE, textoFechaControl,
   type EstadoControl, type FiltrosControl, type FiltrosHistorial, type PeriodoControl, type PublicacionControl,
@@ -23,6 +24,7 @@ import { TablaHistorial } from './TablaHistorial'
 import { TablaProductividad } from './TablaProductividad'
 
 const DialogoPublicacion = lazy(() => import('./DialogoPublicacion').then((m) => ({ default: m.DialogoPublicacion })))
+const DialogoImportacion = lazy(() => import('./DialogoImportacion').then((m) => ({ default: m.DialogoImportacion })))
 
 // Diálogo abierto con la empresa activa de la barra superior con la que se abrió (`base`): si la activa cambia, ya no vale y se
 // cierra con aviso, sin guardar nada (Principio VIII).
@@ -61,6 +63,10 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [recargaOpciones, setRecargaOpciones] = useState(0)
   const [pestana, setPestana] = useState<Pestana>('registro')
+  // Importar Excel: igual que el diálogo de alta, con la empresa activa con la que se abrió.
+  const [importacion, setImportacion] = useState<{ base: string | null } | null>(null)
+  const [exportando, setExportando] = useState(false)
+  const [errorExportacion, setErrorExportacion] = useState<string | null>(null)
 
   useEffect(() => {
     const temporizador = setTimeout(() => setTexto(textoBusqueda), ESPERA_BUSQUEDA_MS)
@@ -80,7 +86,8 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   if (activaPrevia !== empresaActivaId) {
     setActivaPrevia(empresaActivaId)
     setAbierto(null)
-    setCerradoPorCambio(abierto !== null)
+    setImportacion(null)
+    setCerradoPorCambio(abierto !== null || importacion !== null)
   }
   useEffect(() => {
     if (!cerradoPorCambio) return undefined
@@ -88,7 +95,23 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
     return () => clearTimeout(temporizador)
   }, [cerradoPorCambio])
   const vigente = abierto && abierto.base === empresaActivaId ? abierto : null
+  const importacionVigente = importacion && importacion.base === empresaActivaId ? importacion : null
   const abrir = (publicacion: PublicacionControl | null) => { setAviso(null); setCerradoPorCambio(false); setAbierto({ publicacion, base: empresaActivaId }) }
+
+  // «Exportar» baja lo que se ve en el Registro (todas las filas del filtro, no la página visible).
+  const exportar = async () => {
+    if (exportando) return
+    setExportando(true)
+    setErrorExportacion(null)
+    try {
+      descargarArchivo(await exportarPublicacionesControl(consulta), nombreArchivoControl())
+      setAviso('Exportación lista: se descargó el archivo.')
+    } catch (e) {
+      setErrorExportacion(e instanceof ErrorExportacionControl ? e.message : 'No pudimos exportar las publicaciones. Intentá de nuevo.')
+    } finally {
+      setExportando(false)
+    }
+  }
 
   const consulta = useMemo<FiltrosControl>(() => ({ ...filtros, empresaId, texto }), [filtros, empresaId, texto])
   const { filas, total, hayMas, cargando, cargandoMas, hayError, errorTanda, recargar, cargarMas } = useRegistroControl(consulta, pestana === 'registro')
@@ -157,10 +180,17 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
         titulo="Control de publicaciones"
         descripcion="Registrá cada publicación subida o vinculada en Mercado Libre y seguí quién hizo qué."
         contexto={<ContextoOrganizacionActiva />}
-        accion={puedeEditar ? <Button variant="contained" onClick={() => abrir(null)}>+ Registrar publicación</Button> : null}
+        accion={pestana === 'registro' ? (
+          <Stack direction="row" spacing={1} useFlexGap sx={{ flexWrap: 'wrap' }}>
+            {puedeEditar ? <Button variant="outlined" onClick={() => { setAviso(null); setCerradoPorCambio(false); setImportacion({ base: empresaActivaId }) }}>Importar Excel</Button> : null}
+            <Button variant="outlined" onClick={() => void exportar()} disabled={exportando}>{exportando ? 'Exportando…' : 'Exportar'}</Button>
+            {puedeEditar ? <Button variant="contained" onClick={() => abrir(null)}>+ Registrar publicación</Button> : null}
+          </Stack>
+        ) : puedeEditar ? <Button variant="contained" onClick={() => abrir(null)}>+ Registrar publicación</Button> : null}
       />
       <ContenedorSeccion>
         <Stack spacing={2}>
+          {errorExportacion ? <Alert severity="error" role="alert" onClose={() => setErrorExportacion(null)}>{errorExportacion}</Alert> : null}
           {cerradoPorCambio ? <Alert severity="info" onClose={() => setCerradoPorCambio(false)}>Cambiaste de empresa: cerramos el diálogo sin guardar nada.</Alert> : null}
           <FiltroEmpresa
             empresas={empresas}
@@ -271,6 +301,22 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             onGuardado={(alta, huboCambios) => {
               setAbierto(null)
               setAviso(alta ? 'Publicación registrada.' : huboCambios ? 'Publicación actualizada.' : 'No había cambios que guardar.')
+              setRecargaOpciones((n) => n + 1)
+              recargarActiva()
+            }}
+          />
+        ) : null}
+      </Suspense>
+
+      <Suspense fallback={null}>
+        {importacionVigente ? (
+          <DialogoImportacion
+            empresas={empresas}
+            // Con «Todas las tiendas» no hay tienda preelegida: el Excel no trae columna Empresa y hay que elegir una.
+            empresaInicialId={empresaId}
+            onCerrar={() => setImportacion(null)}
+            onImportado={(resumen) => {
+              setAviso(`Importación terminada: ${resumen.cargadas} cargadas.`)
               setRecargaOpciones((n) => n + 1)
               recargarActiva()
             }}

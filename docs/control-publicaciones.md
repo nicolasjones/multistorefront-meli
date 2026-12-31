@@ -7,6 +7,9 @@ sources:
   - supabase/migrations/20270613000300_control_publicaciones_consulta.sql
   - supabase/migrations/20270613000350_control_publicaciones_historial_consulta.sql
   - supabase/migrations/20270613000355_control_publicaciones_productividad.sql
+  - supabase/migrations/20270613000400_control_publicaciones_importacion.sql
+  - apps/web/src/lib/exportarPublicacionesControl.ts
+  - apps/web/src/lib/importarPublicacionesControl.ts
   - apps/web/src/pages/mercado-libre/control-publicaciones
 ---
 
@@ -29,6 +32,9 @@ Registro manual de las publicaciones subidas o vinculadas, sin integración con 
 | `listar_historial_control`, `contar_historial_control` | `lectura` | Historial con cursor `(created_at desc, id desc)` (entero o ninguno: a medias da `22023`), filtros de empresa, persona (quien actuó), cuenta, período y Desde–hasta con la fecha de Buenos Aires del evento; devuelve el texto de «Qué hizo» ya armado y el nombre visible, nunca el correo |
 | `sugerir_cuentas_control`, `personas_control_publicaciones` | `lectura` | Opciones de los filtros y del diálogo (Persona del Registro: quienes cargaron) |
 | `productividad_control` | `lectura` | Por persona (quien cargó): Cargadas, Subidas, Vinculadas, Pendientes de publicar (estado «Publicar»), Unidades (suma de cantidades) y Comparación (cargadas de la persona sobre el total filtrado; la suma de las personas mostradas es 1). Mismos filtros que el Registro salvo estado y búsqueda (empresa, persona, cuenta, período y Desde–hasta sobre la fecha de la publicación); solo personas con publicaciones en el filtro; cálculo en SQL al leer, sin tabla de totales; índice `(organizacion_id, empresa_id, cargado_por, fecha)` |
+| `exportar_publicaciones_control` | `lectura` | Lotes de hasta 1000 filas del Registro filtrado igual que `listar_publicaciones_control` (mismo cursor); el primer lote deja el evento de Actividad `publicacion_control.exportada` con el **conteo** (nunca productos ni referencias). Las celdas de texto que empiezan con `=`, `+`, `-` o `@` salen con un apóstrofo previo |
+| `validar_importacion_control` | `edicion` | Vista previa de la importación (no escribe; hasta 2000 filas): por fila `valida`, `existe` o `error` con su motivo y cuántas cuentas nuevas se crearían |
+| `importar_publicaciones_control` | `edicion` | Carga una tanda (hasta 200 filas), atómica e idempotente, bajo el mismo lock por empresa que `guardar_publicacion_control`; el servidor **revalida cada fila** con el mismo evaluador (`private.evaluar_importacion_control`) que la vista previa. Conserva la fecha del Excel (no futura), deja `Importó la publicación` en el historial a nombre de quien importó y guarda al responsable en la fila. Tope por persona: 2000 filas cada 10 minutos (sobre el historial). Un evento `publicacion_control.importada` por tanda, solo con conteos |
 | `personas_historial_control` | `lectura` | Opciones del filtro Persona del Historial: quienes actuaron (editaron, cambiaron el estado o importaron), aunque nunca hayan cargado una publicación |
 
 Todas se acotan a las empresas accesibles de la organización; una empresa, producto o cuenta ajenos contestan igual que «no existe» (`PT404`). `anon` no ejecuta ninguna. Ninguna lee ni escribe tablas de stock: «Suma stock» es una marca.
@@ -39,6 +45,14 @@ Todas se acotan a las empresas accesibles de la organización; una empresa, prod
 
 «Qué hizo»: «Registró la publicación» (acción Subida), «Vinculó la publicación» (Vinculada), «Editó la publicación», «Cambió el estado a «X»» (cuando el estado cambió, aunque cambien otros campos) e «Importó la publicación». Nadie puede modificar ni borrar una fila del historial: la tabla no admite `UPDATE` ni `DELETE` para ningún rol.
 
-## Pendiente (fases siguientes)
+### Importar y exportar (MSF-1131)
 
-Importar/exportar (MSF-1131).
+**Exportar** baja en `.xlsx` todo lo que filtra el Registro (no la página visible) con las columnas Fecha, Producto, SKU, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó; cualquier persona con `lectura` exporta lo de las empresas que ve.
+
+**Importar Excel** (solo con `edicion`): el archivo se lee en el navegador (`.xlsx`, hasta 5 MB y 2000 filas, comprobado antes de parsear; las fórmulas se leen como texto y nunca se evalúan). Se importa para **una sola empresa**: con «Todas las tiendas» hay que elegirla. La vista previa muestra filas válidas, las que ya existen (misma referencia en la cuenta, o misma clave natural cuando no tienen referencia) y las que tienen error con su motivo (producto por SKU o nombre exacto, ambiguo o inexistente; «Persona no válida» —el mismo mensaje si no existe, es de otra organización o no tiene acceso a la empresa—; fecha futura o inválida; cantidad, acción o estado fuera de catálogo; cuenta fuera del tope de 200). «Cargó» se resuelve solo en el servidor, por correo o nombre exacto. Cambiar de empresa con el diálogo abierto lo cierra con aviso y no carga nada. Hay plantilla descargable (adición declarada; el prototipo no la dibuja).
+
+Los dos eventos de Actividad nuevos están en el catálogo de tipos (no sensibles) y su etiqueta es «Control de publicaciones exportado/importado».
+
+## Pendiente
+
+Las capturas del manual (MSF-644) se rehacen en el cierre de la épica.

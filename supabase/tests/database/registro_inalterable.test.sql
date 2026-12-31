@@ -64,6 +64,11 @@ select is(
   (select sensible from public.tipos_evento_actividad where tipo = 'nombre_compra.creado'),
   false, 'nombre_compra.creado está en el catálogo y no es sensible'
 );
+select is(
+  (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'publicacion_control.%' and not sensible),
+  array['publicacion_control.exportada', 'publicacion_control.importada'],
+  'los eventos del control de publicaciones (solo conteos) están en el catálogo y no son sensibles'
+);
 
 -- ============================================================================
 -- Columnas, límite de 8 KB y registro con valores (FR-002, FR-003)

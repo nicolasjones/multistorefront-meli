@@ -58,14 +58,14 @@ export type PublicacionControl = {
   actualizadoEn: string
 }
 
-type PublicacionRpc = {
+export type PublicacionRpc = {
   id: string; empresa_id: string; empresa_nombre: string; fecha: string; producto_id: string; producto_nombre: string
   producto_sku: string | null; cuenta_id: string; cuenta_nombre: string; accion: AccionControl; cantidad: number
   suma_stock: boolean; estado: EstadoControl; referencia: string | null; cargado_por: string; cargado_por_nombre: string
   created_at: string; updated_at: string
 }
 
-const aPublicacion = (f: PublicacionRpc): PublicacionControl => ({
+export const aPublicacion = (f: PublicacionRpc): PublicacionControl => ({
   id: f.id, empresaId: f.empresa_id, empresaNombre: f.empresa_nombre, fecha: f.fecha, productoId: f.producto_id,
   productoNombre: f.producto_nombre, productoSku: f.producto_sku, cuentaId: f.cuenta_id, cuentaNombre: f.cuenta_nombre,
   accion: f.accion, cantidad: Number(f.cantidad), sumaStock: f.suma_stock, estado: f.estado, referencia: f.referencia,
@@ -76,7 +76,7 @@ const aPublicacion = (f: PublicacionRpc): PublicacionControl => ({
 export type CursorControl = { fecha: string; creado: string; id: string }
 
 // Desde–hasta manda sobre el período rápido (RF-MLP-11): si hay fechas, el período no se envía.
-const parametrosFiltro = (f: FiltrosControl) => {
+export const parametrosFiltro = (f: FiltrosControl) => {
   const conFechas = f.desde !== null || f.hasta !== null
   return {
     p_empresa: f.empresaId,
