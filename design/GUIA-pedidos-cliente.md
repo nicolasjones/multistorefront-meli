@@ -48,7 +48,7 @@ MSF-1101, MSF-1115, MSF-1119 y MSF-1122. No se especifican todavía.
 - El precio de un producto se calcula en su ficha, con margen sobre el costo. `PreciosCalculados` es solo para lo masivo (márgenes por categoría, simulación, importación e historial).
 - La integración con Mercado Libre se hace después: el control de publicaciones funciona con carga manual.
 
-- El mostrador transforma la pantalla construida: el campo de escaneo pasa a buscar también por nombre y código web, y la venta suma stock a la vista, cantidad editable y quitar línea. Sin stock se avisa y se puede cobrar igual. Lo demás no cambia.
+- El mostrador transforma la pantalla construida: el campo de escaneo pasa a buscar también por nombre y código web, y la venta suma stock a la vista, cantidad editable y quitar línea. Sin stock suficiente se avisa y no se puede cobrar hasta quitar el producto o bajar la cantidad (la regla de stock actual no cambia). Las formas de pago son las activas de la tienda. Lo demás no cambia.
 
 ## Preguntas abiertas
 

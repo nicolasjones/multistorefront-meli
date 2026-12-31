@@ -32,7 +32,7 @@ h1,h2,h3,p{margin:0;}
 .btn.g{color:#5F6670;}
 .btn.d{background:#C62828;color:#fff;}
 .btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px;}
-.btn.dis{opacity:.45;cursor:default;}
+.btn.dis,.btn:disabled{opacity:.45;cursor:default;}
 .ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;color:#5F6670;}
 .ib.o{border-color:#D9D8D2;background:#fff;}
 .card{background:#fff;border:1px solid #E6E5E0;border-radius:12px;}
@@ -117,7 +117,7 @@ h1,h2,h3,p{margin:0;}
   </div>
   </sc-if>
 </div>
-<sc-if value="{{warn}}" hint-placeholder-val="{{true}}"><div class="al w" role="alert">Hay productos sin stock suficiente en esta tienda. Podés cobrar igual; revisá el stock después.</div></sc-if>
+<sc-if value="{{warn}}" hint-placeholder-val="{{true}}"><div class="al w" role="alert">Hay productos sin stock suficiente en esta tienda. Quitalos o bajá la cantidad para cobrar.</div></sc-if>
 <sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><div class="card" style="padding:48px;text-align:center;"><p class="t3">Todavía no hay productos</p><p class="s">Escaneá un código de barras o buscá un producto para empezar la venta.</p></div></sc-if>
 <sc-if value="{{has}}" hint-placeholder-val="{{true}}">
 <div class="card" style="overflow:hidden;">
@@ -134,7 +134,7 @@ h1,h2,h3,p{margin:0;}
   <div style="width:300px;"><p class="s num">Subtotal sin IVA: {{subtotal}}</p><p class="s num">IVA: {{iva}}</p><p class="t1 num">Total: {{total}}</p></div>
   <label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Forma de pago</span><select value="{{pago}}" onChange="{{setPago}}" style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Efectivo</option><option value="t">Transferencia</option><option>Tarjeta de débito</option><option>Tarjeta de crédito</option><option>Mercado Pago</option><option>Cuenta corriente</option></select><span class="xs" style="display:block;margin-top:5px;">Las activas de la tienda</span></label>
   <sc-if value="{{cuenta}}" hint-placeholder-val="{{false}}"><label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Cuenta de cobro</span><select style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Banco · caja de ahorro</option></select></label></sc-if>
-  <button class="btn p" style="height:40px;" onClick="{{pay}}">Cobrar</button>
+  <button class="btn p" style="height:40px;" onClick="{{pay}}" disabled="{{warn}}">Cobrar</button>
 </div>
 </sc-if>
 </main></div></div>
