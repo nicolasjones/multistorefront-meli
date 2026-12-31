@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -46,8 +46,8 @@ const NODOS = [{
   a_reponer: 0, vendidas: null, fuera_de_tienda: 0,
 }]
 const FILAS = [
-  { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', sistema: 10, total_filas: 2 },
-  { producto_id: 'p-2', nombre: 'Teclado', sku: 'TEC-1', sistema: 5, total_filas: 2 },
+  { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', sistema: 10, total_filas: 2, categoria: 'Periféricos' },
+  { producto_id: 'p-2', nombre: 'Teclado', sku: 'TEC-1', sistema: 5, total_filas: 2, categoria: 'Periféricos' },
 ]
 
 const abrir = () => render(<MemoryRouter><TomaInventario /></MemoryRouter>)
@@ -64,8 +64,7 @@ describe('TomaInventario · vista por categorías', () => {
 
   const entrarAlArbol = async () => {
     abrir()
-    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías (árbol)' }))
-    fireEvent.click(await screen.findByRole('button', { name: /Periféricos/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
     await screen.findByLabelText('Contado de Joystick')
   }
 
@@ -73,7 +72,8 @@ describe('TomaInventario · vista por categorías', () => {
     await entrarAlArbol()
     expect(mocks.leerArbol).toHaveBeenLastCalledWith({ empresaId: 'e-1', depositoId: 'd-1', soloActivos: true })
     expect(mocks.listarRama).toHaveBeenCalledWith({ empresaId: 'e-1', depositoId: 'd-1', soloActivos: true }, 'c-1', 0, 50)
-    expect(screen.getByText('La toma corrige el stock de este depósito.')).toBeInTheDocument()
+    const categoria = screen.getByRole('button', { name: /Periféricos/ })
+    expect(within(categoria.closest('tr') as HTMLElement).getByText('15')).toBeInTheDocument()
   })
 
   it('confirma solo lo contado en el árbol', async () => {
@@ -86,14 +86,12 @@ describe('TomaInventario · vista por categorías', () => {
 
   it('al cambiar la tienda activa recarga el árbol y descarta lo contado', async () => {
     const { rerender } = abrir()
-    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías (árbol)' }))
-    fireEvent.click(await screen.findByRole('button', { name: /Periféricos/ }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
     fireEvent.change(await screen.findByLabelText('Contado de Joystick'), { target: { value: '8' } })
 
     mocks.empresaActiva = 'e-2'
     rerender(<MemoryRouter><TomaInventario /></MemoryRouter>)
     await waitFor(() => expect(mocks.leerArbol).toHaveBeenLastCalledWith({ empresaId: 'e-2', depositoId: 'd-1', soloActivos: true }))
-    fireEvent.click(await screen.findByRole('button', { name: /Periféricos/ }))
     expect(await screen.findByLabelText('Contado de Joystick')).toHaveValue('')
   })
 })

@@ -82,7 +82,7 @@ describe('NuevoMovimientoDialog · stock insuficiente', () => {
     expect(screen.getByLabelText(/Cantidad/)).toHaveAttribute('aria-invalid', 'true')
     expect(screen.getByLabelText(/Cantidad/)).toHaveAttribute('aria-describedby', 'aviso-stock-insuficiente')
     expect(registrar()).toBeDisabled()
-    expect(screen.queryByText(/Stock resultante/)).not.toBeInTheDocument()
+    expect(screen.getByText('Depósito principal: 3 → —')).toBeInTheDocument()
   })
 
   it('al bajar la cantidad hasta el stock el aviso desaparece y se puede registrar', async () => {
@@ -93,7 +93,7 @@ describe('NuevoMovimientoDialog · stock insuficiente', () => {
     escribirCantidad('3')
     await waitFor(() => expect(screen.queryByText('No hay stock suficiente')).not.toBeInTheDocument())
     expect(registrar()).toBeEnabled()
-    expect(screen.getByText(/Stock resultante/)).toBeInTheDocument()
+    expect(screen.getByText('Depósito principal: 3 → 0')).toBeInTheDocument()
   })
 
   it('una entrada o un ajuste no disparan el aviso', async () => {

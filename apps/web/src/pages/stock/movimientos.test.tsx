@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   productos: vi.fn(),
   resumen: vi.fn(),
   descargarCsv: vi.fn(),
+  arbol: vi.fn(),
   imagenes: new Map<string, string>(),
 }))
 
@@ -18,22 +19,17 @@ vi.mock('../../lib/exportarCsv', async (importarOriginal) => ({
 vi.mock('../../lib/supabase', () => ({
   supabaseClient: {
     rpc: mocks.rpc,
-    from: () => {
-      const constructor = {
-        select: () => constructor,
-        eq: () => constructor,
-        order: () => constructor,
-        limit: () => constructor,
-        returns: mocks.resumen,
-      }
-      return constructor
-    },
     schema: () => ({
       from: () => ({
         select: () => ({ order: () => ({ limit: () => ({ returns: mocks.productos }) }) }),
       }),
     }),
   },
+}))
+vi.mock('../../lib/stockCategorias', async (original) => ({
+  ...(await original<typeof import('../../lib/stockCategorias')>()),
+  leerArbolStock: mocks.arbol,
+  listarResumenDeRama: mocks.resumen,
 }))
 vi.mock('../../hooks/useEmpresasAccesibles', () => ({
   useEmpresasAccesibles: () => ({ empresas: [], empresaActivaId: null, isLoading: false, isError: false }),
@@ -79,9 +75,10 @@ describe('MovimientosStock', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mocks.rpc.mockResolvedValue({ data: FILAS, error: null })
     mocks.productos.mockResolvedValue({ data: [{ id: 'p-1', nombre: 'Joystick Pro', sku: 'JOY-1' }], error: null })
+    mocks.arbol.mockResolvedValue([])
     mocks.resumen.mockResolvedValue({
-      data: [{ producto_id: 'p-1', nombre: 'Joystick Pro', sku: 'JOY-1', cantidad: 10, reservado: 3, disponible: 7, estado: 'disponible' }],
-      error: null,
+      filas: [{ producto_id: 'p-1', nombre: 'Joystick Pro', sku: 'JOY-1', categoria: 'Consolas', cantidad: 10, reservado: 3, disponible: 7, estado: 'disponible', vendidas: 0, ml_total: null, ml_cuentas: [], total_filas: 1 }],
+      total: 1,
     })
   })
 
@@ -162,7 +159,8 @@ describe('MovimientosStock', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     expect(await screen.findByText('Motivo de la tanda dos')).toBeInTheDocument()
     expect(screen.getByText('Venta en local')).toBeInTheDocument()
-    expect(await screen.findByText('No hay más resultados.')).toBeInTheDocument()
+    // Uno por lista: el resumen por producto y el historial.
+    await waitFor(() => expect(screen.getAllByText('No hay más resultados.')).toHaveLength(2))
   })
 
   it('cambiar el filtro de producto descarta lo acumulado y vuelve a la tanda 1', async () => {
@@ -200,7 +198,7 @@ describe('MovimientosStock', () => {
 
   it('muestra el estado vacío', async () => {
     mocks.rpc.mockResolvedValue({ data: [], error: null })
-    mocks.resumen.mockResolvedValue({ data: [], error: null })
+    mocks.resumen.mockResolvedValue({ filas: [], total: 0 })
     abrir()
     expect(await screen.findByText('Todavía no hay movimientos de stock.')).toBeInTheDocument()
   })

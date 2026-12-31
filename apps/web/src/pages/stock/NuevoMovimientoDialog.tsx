@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useMemo, useState } from 'react'
 import {
-  Alert, AlertTitle, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, FormControl, FormHelperText, InputLabel,
+  Alert, AlertTitle, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, FormControl, FormHelperText, InputAdornment, InputLabel,
   MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import { renderOpcionProducto } from '../../components/base/OpcionProducto'
@@ -10,7 +10,7 @@ import {
   listarDepositosActivos, listarStockPorDeposito, type DepositoOpcion, type StockPorDeposito,
 } from '../../lib/depositos'
 import {
-  LARGO_MAXIMO_NOTA, MENSAJE_MOVIMIENTO_REGISTRADO, TIPOS_MOVIMIENTO, TITULO_STOCK_INSUFICIENTE, avisoStockInsuficiente, fechaDeHoy, formularioMovimientoVacio,
+  MENSAJE_MOVIMIENTO_REGISTRADO, TIPOS_MOVIMIENTO, TITULO_STOCK_INSUFICIENTE, avisoStockInsuficiente, fechaDeHoy, formularioMovimientoVacio,
   esStockInsuficiente, mensajeDeErrorMovimiento, motivosDelTipo, stockResultante, validarMovimiento,
   type ErroresMovimiento, type FormularioMovimiento, type MotivoMovimiento, type TipoMovimiento,
 } from '../../lib/stock'
@@ -35,6 +35,19 @@ type FilaProductoConStock = {
 }
 
 const MAX_PRODUCTOS = 500
+
+// Textos del prototipo para cada tipo y el motivo que trae elegido (si la organización lo tiene).
+const AYUDA_TIPO: Record<TipoMovimiento, string> = {
+  entrada: 'Suma unidades al stock actual (compra, devolución de cliente).',
+  salida: 'Resta unidades (venta en local, rotura, muestra).',
+  ajuste: 'Fija el stock en el valor contado en inventario.',
+}
+const MOTIVO_POR_DEFECTO: Record<TipoMovimiento, string> = {
+  entrada: 'Compra a proveedor',
+  salida: 'Venta en local',
+  ajuste: 'Conteo de inventario',
+}
+const AYUDA_DEPOSITO = 'Los depósitos de mercadería se configuran en Stock · Depósitos de mercadería. Con uno solo, queda precargado.'
 
 function cantidadDe(existencias: FilaProductoConStock['existencias']): number {
   const fila = Array.isArray(existencias) ? existencias[0] : existencias
@@ -165,7 +178,10 @@ export default function NuevoMovimientoDialog({ abierto, productoId = '', onCerr
   const deposito = depositos.find((d) => d.id === formulario.deposito_id) ?? null
   const stockDeposito = stockPorDeposito[formulario.deposito_id] ?? null
   const cantidadActual = stockDeposito?.cantidad ?? 0
-  const errores: ErroresMovimiento = intentoEnvio ? validarMovimiento(formulario) : {}
+  // Sin elección propia, vale el motivo por defecto del tipo.
+  const motivoElegido = formulario.motivo_id || (motivosOfrecidos.find((m) => m.nombre === MOTIVO_POR_DEFECTO[formulario.tipo])?.id ?? '')
+  const datos = { ...formulario, motivo_id: motivoElegido }
+  const errores: ErroresMovimiento = intentoEnvio ? validarMovimiento(datos) : {}
   const resultante = producto && formulario.deposito_id !== ''
     ? stockResultante(formulario.tipo, cantidadActual, formulario.cantidad)
     : null
@@ -197,7 +213,7 @@ export default function NuevoMovimientoDialog({ abierto, productoId = '', onCerr
     evento.preventDefault()
     if (enviando || avisoStock || errorStock) return
     setIntentoEnvio(true)
-    if (Object.keys(validarMovimiento(formulario)).length > 0) return
+    if (Object.keys(validarMovimiento(datos)).length > 0) return
     setEnviando(true)
     setErrorEnvio(null)
     try {
@@ -206,7 +222,7 @@ export default function NuevoMovimientoDialog({ abierto, productoId = '', onCerr
         p_deposito: formulario.deposito_id,
         p_tipo: formulario.tipo,
         p_cantidad: Number(formulario.cantidad.trim()),
-        p_motivo: formulario.motivo_id,
+        p_motivo: motivoElegido,
         p_nota: formulario.nota.trim() === '' ? null : formulario.nota.trim(),
         p_fecha: formulario.fecha,
       })
@@ -241,21 +257,6 @@ export default function NuevoMovimientoDialog({ abierto, productoId = '', onCerr
           ) : (
             <Stack spacing={2} sx={{ pt: 1 }}>
               {errorEnvio ? <EstadoError titulo="No pudimos registrar el movimiento." descripcion={errorEnvio} /> : null}
-              <Box>
-                <ToggleButtonGroup
-                  exclusive
-                  fullWidth
-                  size="small"
-                  color="primary"
-                  aria-label="Tipo de movimiento"
-                  value={formulario.tipo}
-                  onChange={(_, valor: TipoMovimiento | null) => { if (valor) cambiarTipo(valor) }}
-                >
-                  {TIPOS_MOVIMIENTO.map((tipo) => (
-                    <ToggleButton key={tipo.valor} value={tipo.valor}>{tipo.etiqueta}</ToggleButton>
-                  ))}
-                </ToggleButtonGroup>
-              </Box>
               <Autocomplete
                 options={productos}
                 value={producto}
@@ -272,80 +273,82 @@ export default function NuevoMovimientoDialog({ abierto, productoId = '', onCerr
                     label="Producto"
                     required
                     error={Boolean(errores.producto_id)}
-                    helperText={
-                      errores.producto_id
-                      ?? (producto ? `Stock total: ${producto.cantidad}` : undefined)
-                      ?? (catalogoTruncado ? `Se muestran los primeros ${MAX_PRODUCTOS} productos por nombre.` : undefined)
-                    }
+                    helperText={errores.producto_id ?? (catalogoTruncado ? `Se muestran los primeros ${MAX_PRODUCTOS} productos por nombre.` : undefined)}
                   />
                 )}
               />
-              <FormControl required error={Boolean(errores.deposito_id) || errorStock}>
-                <InputLabel id="deposito-movimiento">Depósito de mercadería</InputLabel>
-                <Select
-                  labelId="deposito-movimiento"
-                  label="Depósito de mercadería"
-                  value={formulario.deposito_id}
-                  onChange={(evento) => setFormulario((previo) => ({ ...previo, deposito_id: evento.target.value }))}
+              <Box>
+                <Typography component="p" variant="s" sx={{ fontWeight: 600, mb: 0.5 }}>Tipo de movimiento</Typography>
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  color="primary"
+                  aria-label="Tipo de movimiento"
+                  value={formulario.tipo}
+                  onChange={(_, valor: TipoMovimiento | null) => { if (valor) cambiarTipo(valor) }}
                 >
-                  {depositos.map((opcion) => (
-                    <MenuItem key={opcion.id} value={opcion.id}>
-                      {opcion.nombre}{opcion.por_defecto ? ' (por defecto)' : ''}
-                    </MenuItem>
+                  {TIPOS_MOVIMIENTO.map((tipo) => (
+                    <ToggleButton key={tipo.valor} value={tipo.valor}>{tipo.etiqueta}</ToggleButton>
                   ))}
-                </Select>
+                </ToggleButtonGroup>
+                <Typography component="p" variant="xs" sx={{ mt: 0.75 }}>{AYUDA_TIPO[formulario.tipo]}</Typography>
+              </Box>
+              <Box>
+                <Typography component="p" variant="s" sx={{ fontWeight: 600, mb: 0.5 }}>Depósito de mercadería</Typography>
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  color="primary"
+                  aria-label="Depósito de mercadería"
+                  value={formulario.deposito_id}
+                  onChange={(_, valor: string | null) => { if (valor) setFormulario((previo) => ({ ...previo, deposito_id: valor })) }}
+                  sx={{ flexWrap: 'wrap' }}
+                >
+                  {depositos.map((opcion) => <ToggleButton key={opcion.id} value={opcion.id}>{opcion.nombre}</ToggleButton>)}
+                </ToggleButtonGroup>
                 {errorStock ? (
-                  <FormHelperText>No pudimos leer el stock del depósito. Cerrá y volvé a abrir el formulario.</FormHelperText>
+                  <FormHelperText error>No pudimos leer el stock del depósito. Cerrá y volvé a abrir el formulario.</FormHelperText>
                 ) : errores.deposito_id ? (
-                  <FormHelperText>{errores.deposito_id}</FormHelperText>
-                ) : deposito ? (
-                  <FormHelperText>
-                    {cargandoStock
-                      ? 'Leyendo el stock del depósito…'
-                      : `Stock en ${deposito.nombre}: ${cantidadActual}${stockDeposito ? ` · Reservado ${stockDeposito.reservado} · Disponible ${stockDeposito.disponible}` : ''}`}
-                  </FormHelperText>
-                ) : null}
-              </FormControl>
-              <TextField
-                label={etiquetaCantidad}
-                value={formulario.cantidad}
-                onChange={(evento) => setFormulario((previo) => ({ ...previo, cantidad: evento.target.value }))}
-                required
-                error={Boolean(errores.cantidad) || Boolean(avisoStock)}
-                helperText={errores.cantidad}
-                slotProps={{
-                  htmlInput: {
-                    inputMode: 'numeric',
-                    'aria-describedby': avisoStock ? 'aviso-stock-insuficiente' : undefined,
-                  },
-                }}
-              />
-              {avisoStock ? (
-                <Alert severity="error" id="aviso-stock-insuficiente" role="status">
-                  <AlertTitle>{TITULO_STOCK_INSUFICIENTE}</AlertTitle>
-                  {avisoStock}
-                </Alert>
-              ) : producto && resultante !== null ? (
-                <Typography variant="body2" role="status">
-                  Stock resultante: <strong>{resultante}</strong>
-                </Typography>
-              ) : null}
-              <TextField
-                label="Fecha"
-                type="date"
-                value={formulario.fecha}
-                onChange={(evento) => setFormulario((previo) => ({ ...previo, fecha: evento.target.value }))}
-                required
-                error={Boolean(errores.fecha)}
-                helperText={errores.fecha}
-                slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: fechaDeHoy() } }}
-              />
+                  <FormHelperText error>{errores.deposito_id}</FormHelperText>
+                ) : (
+                  <Typography component="p" variant="xs" sx={{ mt: 0.75 }}>{AYUDA_DEPOSITO}</Typography>
+                )}
+              </Box>
+              <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+                <TextField
+                  fullWidth
+                  label={etiquetaCantidad}
+                  value={formulario.cantidad}
+                  onChange={(evento) => setFormulario((previo) => ({ ...previo, cantidad: evento.target.value }))}
+                  required
+                  error={Boolean(errores.cantidad) || Boolean(avisoStock)}
+                  helperText={errores.cantidad}
+                  slotProps={{
+                    input: { endAdornment: <InputAdornment position="end">unidades</InputAdornment> },
+                    htmlInput: {
+                      inputMode: 'numeric',
+                      'aria-describedby': avisoStock ? 'aviso-stock-insuficiente' : undefined,
+                    },
+                  }}
+                />
+                <TextField
+                  fullWidth
+                  label="Fecha"
+                  type="date"
+                  value={formulario.fecha}
+                  onChange={(evento) => setFormulario((previo) => ({ ...previo, fecha: evento.target.value }))}
+                  required
+                  error={Boolean(errores.fecha)}
+                  helperText={errores.fecha}
+                  slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: fechaDeHoy() } }}
+                />
+              </Stack>
               <FormControl required error={Boolean(errores.motivo_id)}>
                 <InputLabel id="motivo-movimiento">Motivo</InputLabel>
                 <Select
                   labelId="motivo-movimiento"
                   label="Motivo"
-                  value={formulario.motivo_id}
+                  value={motivoElegido}
                   onChange={(evento) => setFormulario((previo) => ({ ...previo, motivo_id: evento.target.value }))}
                 >
                   {motivosOfrecidos.map((motivo) => <MenuItem key={motivo.id} value={motivo.id}>{motivo.nombre}</MenuItem>)}
@@ -354,15 +357,35 @@ export default function NuevoMovimientoDialog({ abierto, productoId = '', onCerr
               </FormControl>
               <TextField
                 label="Nota (opcional)"
+                placeholder="Ej.: remito 0012-00034"
+                slotProps={{ inputLabel: { shrink: true } }}
                 value={formulario.nota}
                 onChange={(evento) => setFormulario((previo) => ({ ...previo, nota: evento.target.value }))}
-                multiline
-                minRows={2}
                 error={Boolean(errores.nota)}
-                helperText={errores.nota ?? `${formulario.nota.length}/${LARGO_MAXIMO_NOTA}`}
+                helperText={errores.nota}
               />
-              <Typography variant="body2" color="text.secondary">
-                Responsable: {responsable || '—'} · se registra automáticamente con fecha y hora
+              <Stack
+                direction="row"
+                justifyContent="space-between"
+                alignItems="center"
+                spacing={2}
+                sx={{ px: 2, py: 1.5, bgcolor: 'background.default', borderRadius: (tema) => `${tema.shape.borderRadius}px` }}
+              >
+                <Typography variant="b">Stock resultante</Typography>
+                <Typography variant="b" role={avisoStock ? undefined : 'status'} sx={{ fontWeight: 700 }}>
+                  {producto && deposito && !cargandoStock
+                    ? `${deposito.nombre}: ${cantidadActual} → ${resultante === null || avisoStock ? '—' : resultante}`
+                    : '—'}
+                </Typography>
+              </Stack>
+              {avisoStock ? (
+                <Alert severity="error" id="aviso-stock-insuficiente" role="status">
+                  <AlertTitle>{TITULO_STOCK_INSUFICIENTE}</AlertTitle>
+                  {avisoStock}
+                </Alert>
+              ) : null}
+              <Typography variant="xs">
+                Responsable: {responsable || '—'} · se registra automáticamente con fecha y hora.
               </Typography>
             </Stack>
           )}
