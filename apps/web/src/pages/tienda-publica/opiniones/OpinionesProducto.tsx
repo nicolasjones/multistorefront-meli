@@ -10,6 +10,7 @@ import { leerOpinionesProducto, type CursorOpiniones, type OpinionPublica, type 
 import { enlaceIngresarConVolver } from '../../../lib/tiendaVolver'
 import { ErrorConReintento } from '../ErrorConReintento'
 import { EstrellasLectura } from './EstrellasPuntuacion'
+import { FotosOpinion } from './FotoFirmadaOpinion'
 import { FormularioOpinion, TEXTO_GRACIAS } from './FormularioOpinion'
 import { formatoFecha, textoResumen } from './textos'
 
@@ -85,6 +86,7 @@ function BloqueOpiniones({ host, productoId }: { host: string; productoId: strin
                   </Box>
                   {/* Texto no confiable: se pinta como texto de React, con los saltos de línea respetados y sin HTML. */}
                   <Typography sx={{ mt: 0.5, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>{opinion.comentario}</Typography>
+                  <Box sx={{ mt: 0.5 }}><FotosOpinion host={host} fotos={opinion.fotos} etiqueta={`Fotos de la opinión de ${opinion.nombrePila}`} /></Box>
                 </Box>
               ))}
             </Box>

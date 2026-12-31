@@ -3333,12 +3333,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "ac1c524735588c7602d48e8df211716fa217ca299c6af525daa3939052482ce5",
+      "pageHash": "97af7168290f43d1757eb563aab1337217b50ec40bc5db5ca2bf0b38ffdd222a",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "4fee3447c"
+      "commit": "421972d45"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
@@ -3377,9 +3377,9 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "1e4818187f28dfd9ec120926af4d424a8e4a657119e2c448dd90ca2cd2bc5aec",
-      "sourceHash": "2d900f5aff5b15dad148086c14294333be4240f36b8b4d7d307ce1f6a3407edd",
-      "sourceAt": "650059a1b",
+      "pageHash": "2bdb82e8f04b46e54bbbdbb2f66a543df0380901711d7d7721f66c52a0a8a376",
+      "sourceHash": "cbd056b079ba36f70d30266c6a40bb9402ce70e48a763c75bfed136158cdd737",
+      "sourceAt": "4fee3447c",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -3396,7 +3396,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "650059a1b"
+      "commit": "4fee3447c"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
@@ -6708,8 +6708,8 @@
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "7f719438059df6972deb12b877a1dafe018937dffb31d8695c1ade2cc9dd2299",
-      "sourceHash": "5592948fc1fa47f22af16b3de790426f0118dd13d7e548d2b69cdcf9865d32b1",
+      "pageHash": "20d53ba64f86510fee4580d49c2041ef0cd85961b2a5139f3bfd5b70dd0754ca",
+      "sourceHash": "f9e1f2cda9a4f3ed4af4447f573068d85db6fca03189e351405ac06b266df07c",
       "sourceAt": "650059a1b",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",

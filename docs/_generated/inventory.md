@@ -2,8 +2,8 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **287**
-- Tablas en migraciones: **229**
+- Rutas del panel: **288**
+- Tablas en migraciones: **230**
 - Variables de entorno: **114**
 - Specs: **169**
 - Páginas de documentación: **364**
@@ -243,6 +243,7 @@
 - `/tienda-publica/newsletter/FormularioSuscripcion`
 - `/tienda-publica/opiniones/EstrellasPuntuacion`
 - `/tienda-publica/opiniones/FormularioOpinion`
+- `/tienda-publica/opiniones/FotoFirmadaOpinion`
 - `/tienda-publica/opiniones/MisOpiniones`
 - `/tienda-publica/opiniones/OpinionesProducto`
 - `/tienda-publica/rutas/catalogo`
@@ -387,6 +388,7 @@
 - `dominio.newsletter_suscriptores`
 - `dominio.newsletters`
 - `dominio.nombres_compra`
+- `dominio.opiniones_fotos`
 - `dominio.opiniones_producto`
 - `dominio.ordenes_compra`
 - `dominio.ordenes_compra_items`

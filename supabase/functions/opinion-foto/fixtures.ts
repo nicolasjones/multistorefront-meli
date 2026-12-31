@@ -1,0 +1,83 @@
+// Archivos de prueba armados en el momento (sin binarios en el repo), con una «ubicación» falsa para comprobar que se quita.
+import { crc32 } from 'node:zlib'
+
+const enc = new TextEncoder()
+export const GPS = 'GPS-LATITUD-FALSA'
+
+export function contiene(bytes: Uint8Array, texto: string): boolean {
+  return Buffer.from(bytes).includes(Buffer.from(texto, 'latin1'))
+}
+
+function unir(...partes: Uint8Array[]): Uint8Array {
+  const s = new Uint8Array(partes.reduce((n, p) => n + p.length, 0))
+  let pos = 0
+  for (const p of partes) { s.set(p, pos); pos += p.length }
+  return s
+}
+
+function segmentoJpeg(marcador: number, datos: Uint8Array): Uint8Array {
+  const largo = datos.length + 2
+  return unir(new Uint8Array([0xff, marcador, largo >> 8, largo & 0xff]), datos)
+}
+
+export function jpegConGps(): Uint8Array {
+  return unir(
+    new Uint8Array([0xff, 0xd8]),
+    segmentoJpeg(0xe0, enc.encode('JFIF\0\x01\x01\0\0\x01\0\x01\0\0')),
+    segmentoJpeg(0xe1, enc.encode(`Exif\0\0${GPS}`)),
+    segmentoJpeg(0xe1, enc.encode(`http://ns.adobe.com/xap/1.0/\0${GPS}`)),
+    segmentoJpeg(0xfe, enc.encode(`comentario ${GPS}`)),
+    segmentoJpeg(0xdb, new Uint8Array(65)),
+    segmentoJpeg(0xda, new Uint8Array([1, 1, 0, 0, 63, 0])),
+    new Uint8Array([0x12, 0x34, 0xff, 0x00, 0x56]),
+    new Uint8Array([0xff, 0xd9]),
+  )
+}
+
+function chunkPng(tipo: string, datos: Uint8Array): Uint8Array {
+  const cuerpo = unir(enc.encode(tipo), datos)
+  const largo = new Uint8Array(4)
+  new DataView(largo.buffer).setUint32(0, datos.length)
+  const crc = new Uint8Array(4)
+  new DataView(crc.buffer).setUint32(0, crc32(cuerpo))
+  return unir(largo, cuerpo, crc)
+}
+
+export function pngConGps(): Uint8Array {
+  const ihdr = new Uint8Array(13)
+  new DataView(ihdr.buffer).setUint32(0, 1)
+  new DataView(ihdr.buffer).setUint32(4, 1)
+  ihdr.set([8, 2, 0, 0, 0], 8)
+  return unir(
+    new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    chunkPng('IHDR', ihdr),
+    chunkPng('eXIf', enc.encode(GPS)),
+    chunkPng('tEXt', enc.encode(`Comment\0${GPS}`)),
+    chunkPng('iTXt', enc.encode(`XML:com.adobe.xmp\0\0\0\0\0${GPS}`)),
+    chunkPng('IDAT', new Uint8Array([0x78, 0x9c, 0x63, 0x60, 0x00, 0x00, 0x00, 0x04, 0x00, 0x01])),
+    chunkPng('IEND', new Uint8Array()),
+  )
+}
+
+function chunkWebp(tipo: string, datos: Uint8Array): Uint8Array {
+  const cab = new Uint8Array(8)
+  cab.set(enc.encode(tipo), 0)
+  new DataView(cab.buffer).setUint32(4, datos.length, true)
+  return unir(cab, datos, new Uint8Array(datos.length % 2))
+}
+
+export function webpConGps(): Uint8Array {
+  const vp8x = new Uint8Array(10)
+  vp8x[0] = 0x08 | 0x04 | 0x10 // EXIF + XMP + alfa
+  const cuerpo = unir(
+    enc.encode('WEBP'),
+    chunkWebp('VP8X', vp8x),
+    chunkWebp('VP8L', new Uint8Array([0x2f, 0, 0, 0, 0, 0, 0])),
+    chunkWebp('EXIF', enc.encode(GPS)),
+    chunkWebp('XMP ', enc.encode(`<x:xmpmeta>${GPS}</x:xmpmeta>`)),
+  )
+  const riff = new Uint8Array(8)
+  riff.set(enc.encode('RIFF'), 0)
+  new DataView(riff.buffer).setUint32(4, cuerpo.length, true)
+  return unir(riff, cuerpo)
+}

@@ -92,4 +92,22 @@ La tabla tiene FK compuestas `(cuenta_cliente_id, organizacion_id, empresa_id)` 
 | Exposición de rutas | No hay archivos en el reporte (sin foto) |
 
 
+## Modelo de amenazas · Fotos en las opiniones (MSF-1091 · MSF-1094)
+
+Las fotos viven en el bucket **privado** `opiniones-fotos` y en `dominio.opiniones_fotos` (RLS sin acceso para `anon`/`authenticated`, solo `service_role`). **Ninguna RPC devuelve rutas a un navegador**: las de la cuenta (`publico.reservar_/confirmar_/quitar_foto_opinion_por_dominio`, solo `authenticated`) devuelven a lo sumo `foto_id` y `orden`; la ruta la obtiene solo la Edge Function `opinion-foto` con `service_role` (`public.ruta_foto_opinion`, `public.foto_opinion_para_firmar`, `public.limite_foto_visitante`, `public.rutas_fotos_vigentes` y `public.organizacion_del_administrador`, todas cerradas a `anon` y `authenticated`).
+
+| Amenaza | Mitigación |
+|---|---|
+| Ver una foto de una opinión no aprobada | La URL firmada (60 s) solo se emite con la opinión `aceptada` en la tienda del host y la bandera encendida; la dueña ve las suyas con su JWT. Inexistente, de otra tienda, pendiente, rechazada, sin confirmar o bandera apagada responden el mismo 404 sin cuerpo |
+| Subir contenido peligroso (SVG, GIF, polyglot, script) | Tipo por **firma de bytes** (JPEG/PNG/WebP); se rechazan SVG, GIF y archivos con datos pegados al final; el servidor fija nombre y `Content-Type` |
+| Filtrar ubicación del autor (EXIF) | La función descarta APP1/APP13/comentarios (JPEG), `eXIf`/texto (PNG) y `EXIF`/`XMP ` (WebP) antes de guardar |
+| Agotar almacenamiento o memoria | Máximo 3 por opinión (atómico: bloqueo de la fila y `unique (opinion_id, orden)`), 5 MB con lectura que aborta el flujo, cupo de 20 reservas por minuto por cuenta; las reservas sin confirmar de más de 10 min no ocupan lugar |
+| Subir a una opinión ajena o desde otra tienda | `private.cuenta_de_tienda` con `auth.uid()`; cuenta ajena, suspendida, de otra tienda o sesión del panel reciben el mismo `sin_acceso` |
+| Escribir en el bucket sin pasar por la función | `storage.objects` no tiene políticas de `insert`/`update`/`delete` para `anon` ni `authenticated`; solo el Administrador de la organización puede listar (`select`) |
+| Enumerar fotos / abusar de la firma | 60 firmas por minuto por visitante (HMAC de la IP del proxy de confianza); sin IP, falla cerrada (429 sin firmar) |
+| Archivos huérfanos (opinión, cuenta o producto eliminados) | Barrido de la función: `service_role` global o Administrador limitado al prefijo de su organización, nunca `anon`; solo borra archivos sin fila vigente |
+| Fotos fuera de la exportación o de la supresión | Entran en la exportación total (una fila por columna en `private.exportacion_total_columnas`) y se borran por cascada con la opinión |
+
+**Límite aceptado**: una URL ya firmada sigue viva hasta 60 s después de rechazar la opinión o volverla a pendiente. **No verificado en un runtime real**: la función se probó con `node --test` y dobles; la subida contra Storage y la firma real se validan al servir la función en dev.
+
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).
