@@ -932,14 +932,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "c9178df2cb510dafa08e14f5bc194bc11145f8684bd37e84b04e5cc5676252b6",
-      "sourceHash": "cdc352ddab2421ac9bbaeac52891f30fada851201e8c17d7df77a672bed82efc",
-      "sourceAt": "bd0c28b66",
+      "pageHash": "5f1fb43ca39e0c72a3e6f484b99d1877c670a39a7ff8e4c0b6de7242d665d302",
+      "sourceHash": "79b313559fb8eb7fc7a8b35a28a7752bb8d0a6c6064ee053c4db7fc44120a6cf",
+      "sourceAt": "cbcb82438",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "bd0c28b66"
+      "commit": "cbcb82438"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -1949,9 +1949,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "370e414674cfc62c605fcf5dc9af0cde7131d2b03d94fb3650bb6f8743acf0fd",
+      "pageHash": "5ac448fa89387f0b8190150cce7d0edf7af20ed0433f2bb4583de381327fcd3e",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "900ede0c2",
+      "sourceAt": "0319c45e4",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1960,7 +1960,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "900ede0c2"
+      "commit": "0319c45e4"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
