@@ -18,6 +18,7 @@ tickets; las pantallas, en `design/pantallas/`.
 | 3 | MSF-1083 Descuentos a la vista y pedido simple | `TiendaProducto`, `TiendaProductoM`, `TiendaMiLista`, `TiendaMiListaM`, `StoreCatalogo` y `SJ_StoreCatalogo` (tarjeta «Descuentos a la vista») |
 | 3 | MSF-1096 Estadísticas de la tienda | sin pantalla: se incrustan los informes de Matomo |
 | 3 | MSF-1119 Carga en grilla (aprobada el 31-dic) | `VentasComprobante`, `IngresoMercaderia`, `StockCargaEnLote` |
+| 3 | MSF-1122 Mercadería en moto (aprobada el 31-dic) | `VentasTransportes`, pestaña «Motos» |
 | 3 | MSF-1101 Compras y reposición (aprobada el 31-dic) | `StockOrdenCompra`, `IngresoMercaderia` |
 | 3 | MSF-1111 Venta de mostrador (aprobada el 31-dic) | `VentasMostrador` |
 | 3 | MSF-1115 Presupuesto: cliente y entrega (aprobada el 31-dic) | `VentasComprobante` |
@@ -34,7 +35,7 @@ MSF-1078 y MSF-1132 usan el descuento máximo (MSF-1087). MSF-1083 necesita las 
 
 ### Sin trabajar
 
-MSF-1122. No se especifican todavía.
+Ninguna.
 
 ## Decisiones ya tomadas
 
@@ -59,6 +60,13 @@ MSF-1122. No se especifican todavía.
 - Carga en grilla: siempre hay un renglón vacío; se escribe nombre o código (o se escanea), Enter agrega y queda listo el siguiente; si el producto ya está, suma una unidad. Se saca «Agregar producto». El comprobante en borrador se guarda solo; ingreso y carga en lote conservan su botón porque mueven stock.
 
 - Compras: la orden no exige proveedor, admite cualquier producto en grilla y guarda «Pedido por» (un usuario; por defecto quien la carga). El ingreso puede traer una orden o un Excel (supuesto: columnas SKU y cantidad). Al registrar el ingreso de una orden, queda recibida y se avisa dentro del sistema a quien la pidió. Supuesto: si llega menos de lo pedido, la orden queda recibida igual.
+
+- Moto: se transforma la pestaña «Motos» sin quitar nada. «Registrar envío» suma motivo (Venta, Cambio, Devolución); en Cambio se cargan productos y se descuentan al entregarlos. El cliente pidió solo eso. Son propuesta propia, a confirmar con él: cerrar cada producto (Entregado, Volvió, No apareció), lo que trae del cliente (buen estado o fallado) y el resumen por mensajero. En una venta, lo que vuelve se repone con nota de crédito.
+
+## Reglas para todas las pantallas (pedido de Nicolás, 31-dic)
+
+- Ninguna pantalla se pasa del ancho de la ventana. Se corrige acomodando (juntar datos en una celda, bajar de renglón, desplazamiento dentro de la tabla), **sin quitar** columnas, datos ni acciones.
+- Toda notificación lleva a su contenido al tocarla, y en la campana aparece todo lo que genera una alerta (MSF-1141, historias MSF-1142 y MSF-1143). La campana no cambia de aspecto, así que no tiene maqueta aparte. Los avisos nuevos (por ejemplo «llegó tu pedido») cumplen la misma regla.
 
 ## Preguntas abiertas
 
