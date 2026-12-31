@@ -23,7 +23,8 @@ export function enlaceRespuesta(
   respuesta?: Pick<RespuestaRapida, 'texto'> | null,
   items?: readonly ItemConsulta[] | null,
 ): EnlaceRespuesta | null {
-  const contacto = consulta.contacto.trim()
+  const contacto = (consulta.contacto ?? '').trim()
+  if (contacto === '') return null
   const texto = armarTextoInicial(consulta, respuesta, items)
   if (contacto.includes('@')) {
     const asunto = encodeURIComponent(texto.asunto)

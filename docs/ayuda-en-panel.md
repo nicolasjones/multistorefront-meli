@@ -21,7 +21,7 @@ panel lateral con una explicación breve de la pantalla en la que está la perso
 pasos o consejos principales. Se cierra con «Cerrar» o con Escape y devuelve el foco al botón.
 
 **La ayuda es contenido versionado en el repo.** No hay tabla, ni consultas, ni red: abrirla no lee datos de la empresa y no
-depende de la empresa activa. Se revisa en el PR como cualquier otro texto.
+depende de la empresa activa. Se revisa en el PR como cualquier otro texto. Ejemplo reciente: la ayuda de Consultas (`contenidos/canales.ts`) explica que un «Error reportado» puede venir sin contacto (MSF-1093).
 
 ## Piezas
 

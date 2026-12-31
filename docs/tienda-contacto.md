@@ -241,4 +241,17 @@ interés queda registrado en la bandeja de Consultas y ventas de **esa** empresa
 `dominio.tienda_envios.origen` admite también `newsletter`: el formulario de suscripción del pie, su confirmación y el contacto comparten el **mismo cupo de 5 por hora
 por visitante y tienda** (`private.registrar_envio_tienda`). Ver `docs/newsletter.md`.
 
+## Reportar un error (MSF-1091 · MSF-1092)
+
+Desde la **ficha** y el **carrito** («Mi lista») un visitante, con o sin cuenta, puede avisar de un fallo con «Reportar un error». El reporte **es una consulta**: queda en `dominio.consultas` con `origen = 'error'` y llega a la bandeja de Consultas (no hay destinatario aparte ni tabla nueva).
+
+- **Bandera `tienda_reportar_error`** (apagada por defecto en todo entorno): apagada, el botón no se dibuja y la RPC responde `sin_acceso` sin tocar datos. La tienda lee la bandera con `publico.capacidades_reportar_error_por_dominio(host)`.
+- **RPC `publico.reportar_error_por_dominio(host, descripcion, pagina, producto_id, nombre, contacto)`**: la tienda sale **solo del host**; host desconocido, empresa desactivada o bandera apagada dan el mismo `sin_acceso`. Respuestas `ok | invalido | limite | sin_acceso | error`.
+- **Datos**: descripción obligatoria (10–1.000 caracteres), nombre (≤ 100) y contacto (≤ 200, correo o teléfono de 7 a 15 dígitos) opcionales; sin enlaces, caracteres de control ni marcas de dirección (los saltos de línea de la descripción se convierten en espacios antes de enviar). `pagina` = `ficha` | `carrito`. Desde la ficha viaja el producto; desde el carrito, el de la línea elegida o ninguno. Un producto no visible en esa tienda se ignora. **Sin foto.**
+- **Límites**: 3 envíos por minuto por visitante (clave propia `error|…`, no comparte contador con pedidos ni presupuestos; los envíos inválidos también gastan cupo; sin IP, cupo único `sin-ip`) y **200 reportes guardados en 24 h por tienda**.
+- **Esquema**: `nombre` y `contacto` de `dominio.consultas` admiten nulo **solo** con `origen = 'error'`; columna `pagina`. La retención de 24 meses (`private.anonimizar_consultas_antiguas`) y la supresión de titular (`private.suprimir_titular_tienda`) conservan `mensaje = '[anonimizado]'` en los reportes y dejan los nulos como nulos. El aviso de consulta nueva rotula el origen «Error reportado».
+- **Reversión**: apagar la bandera (los datos se conservan). La reversión de esquema exige exportar y borrar antes las filas `error`; ver el encabezado de `20270618000000_consultas_origen_error.sql`.
+- Pruebas: `supabase/tests/database/consultas_origen_error.test.sql`, `lib/tiendaReportarError.test.ts` y `ficha/ReportarError.test.tsx`.
+
+
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

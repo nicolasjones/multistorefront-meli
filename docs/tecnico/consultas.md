@@ -555,3 +555,5 @@ Para deshacer el cierre completo en Git: `git revert -m 1 <merge del PR>`.
   aparece en la bandeja en menos de 5 s, comprueba que la base emitió el aviso (lo lee con
   `listar_notificaciones`, no por correo), abre el enlace, asigna, anota y resuelve con los tres roles, y verifica que otra organización no la ve. Se omite sin
   `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` y aborta si `SUPABASE_URL` no es un host local.
+
+**Origen `error` (MSF-1092).** `lib/consultas.ts` suma el origen `error` («Error reportado») y tipa `nombre`/`contacto` como nulables: un reporte de la tienda puede venir sin ninguno. La lista y el detalle muestran «Reporte de error» y «Sin contacto», `enlaceRespuesta` devuelve `null` sin contacto (no hay «Responder por») y `textoInicialConsulta`, `respuestasRapidas` y `repartirContacto` toleran el nulo. Esquema y límites: [Tienda: contacto](../tienda-contacto.md).

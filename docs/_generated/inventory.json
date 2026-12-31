@@ -207,6 +207,7 @@
     "/tienda-publica/ficha/Galeria",
     "/tienda-publica/ficha/PreciosCliente",
     "/tienda-publica/ficha/Relacionados",
+    "/tienda-publica/ficha/ReportarError",
     "/tienda-publica/layout/AccesoCliente",
     "/tienda-publica/layout/AvisoCookies",
     "/tienda-publica/layout/BarraSuperior",
@@ -1278,6 +1279,10 @@
     {
       "slug": "MSF-1070-cotizacion-por-proveedor",
       "titulo": "Feature Specification: Precios y dólar · Cotización por proveedor"
+    },
+    {
+      "slug": "MSF-1074-precio-calculado",
+      "titulo": "Feature Specification: Precios y dólar · Precio calculado desde costo y margen"
     },
     {
       "slug": "MSF-1087-proteccion-margen",

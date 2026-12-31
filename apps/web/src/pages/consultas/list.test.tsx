@@ -456,3 +456,92 @@ describe('ConsultaList · pedidos de la tienda (B1, P-6)', () => {
     expect(ultimosFiltros()).toMatchObject({ empresaId: 'e-2', pagina: 1 })
   })
 })
+
+// Reportes de error de la tienda (CA-201, CA-202, CA-204, CA-205, CA-108): una consulta con origen «error» entra a la bandeja actual.
+describe('ConsultaList · reportes de error de la tienda', () => {
+  const ID_REPORTE = 'c1000000-0000-0000-0000-0000000000e1'
+  const MENSAJE_HOSTIL = '<script>alert(1)</script> javascript:alert(2)'
+  const reporte = (extra: Partial<Consulta> = {}) => consulta({
+    id: ID_REPORTE, origen: 'error', nombre: null, contacto: null, mensaje: 'El precio de la ficha no coincide con el del carrito',
+    producto_id: 'p-1', producto_nombre: 'Joystick Pro', ...extra,
+  })
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.imagenes.clear()
+    mocks.useNivelSeccion.mockReturnValue({ nivel: 'edicion', isLoading: false })
+    mocks.useConsultasNuevas.mockReturnValue({ total: 1 })
+    mocks.useResponsablesConsultas.mockReturnValue({ responsables: [], isLoading: false, isError: false })
+    mocks.useRespuestasRapidas.mockReturnValue({ respuestas: [], isLoading: false, isError: false, refetch: vi.fn() })
+    mocks.useItemsConsulta.mockReturnValue({ fase: 'lista', items: [], reintentar: vi.fn() })
+    mocks.useOpcionesEstado.mockReturnValue({
+      opciones: [{ clave: 'nueva', nombre: 'Nueva', activo: true }, { clave: 'resuelta', nombre: 'Resuelta', activo: true }],
+      isLoading: false, isError: false,
+    })
+    mocks.useBandejaConsultas.mockReturnValue(bandeja([reporte()]))
+    mocks.useConsulta.mockImplementation((id: string | null) => detalle(id === ID_REPORTE ? reporte() : null))
+    estadoFiltro.empresaActivaId = null
+    estadoFiltro.cargando = false
+    estadoFiltro.hayError = false
+    mocks.useFiltroPorEmpresaActiva.mockImplementation(() => {
+      const [sobrescritura, setSobrescritura] = useState<{ base: string | null; valor: string | null } | null>(null)
+      const valor = sobrescritura && sobrescritura.base === estadoFiltro.empresaActivaId ? sobrescritura.valor : estadoFiltro.empresaActivaId
+      return { empresas, valor, cambiar: (id: string | null) => setSobrescritura({ base: estadoFiltro.empresaActivaId, valor: id }), empresaActivaId: estadoFiltro.empresaActivaId, cargando: estadoFiltro.cargando, hayError: estadoFiltro.hayError }
+    })
+  })
+
+  afterEach(() => vi.useRealTimers())
+
+  it('la bandeja rotula el origen «Error reportado», muestra «Sin contacto» y el producto, sin nombre ni contacto (CA-201, CA-202)', () => {
+    abrir()
+    const fila = screen.getAllByRole('row')[1]
+    expect(within(fila).getByText('Error reportado')).toBeInTheDocument()
+    expect(within(fila).getByText('Sin contacto')).toBeInTheDocument()
+    expect(within(fila).getByText('Joystick Pro')).toBeInTheDocument()
+    expect(within(fila).getByText('Nueva')).toBeInTheDocument()
+  })
+
+  it('el diálogo muestra «Sin contacto» y NO ofrece «Responder por …»; estado, responsable y nota siguen disponibles (CA-202)', () => {
+    abrir(`/consultas?consulta=${ID_REPORTE}`)
+    const dialogo = screen.getByRole('dialog')
+    expect(within(dialogo).getByText('Sin contacto')).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: /Responder por/ })).not.toBeInTheDocument()
+    expect(within(dialogo).getByRole('combobox', { name: 'Estado' })).toBeEnabled()
+    expect(within(dialogo).getByRole('button', { name: 'Guardar' })).toBeInTheDocument()
+  })
+
+  it('un reporte que sí dejó contacto ofrece «Responder por» (CA-202)', () => {
+    mocks.useConsulta.mockImplementation((id: string | null) => detalle(id === ID_REPORTE ? reporte({ contacto: 'ana@example.com' }) : null))
+    abrir(`/consultas?consulta=${ID_REPORTE}`)
+    expect(within(screen.getByRole('dialog')).getByRole('button', { name: /Responder por/ })).toBeInTheDocument()
+  })
+
+  it('la descripción se pinta siempre como texto, nunca como HTML ni como enlace (CA-108)', () => {
+    mocks.useConsulta.mockImplementation((id: string | null) => detalle(id === ID_REPORTE ? reporte({ mensaje: MENSAJE_HOSTIL }) : null))
+    abrir(`/consultas?consulta=${ID_REPORTE}`)
+    const dialogo = screen.getByRole('dialog')
+    expect(within(dialogo).getByText(MENSAJE_HOSTIL)).toBeInTheDocument()
+    expect(dialogo.querySelector('script')).toBeNull()
+    expect(dialogo.querySelector('a[href^="javascript:"]')).toBeNull()
+  })
+
+  it('con solo lectura el reporte se ve pero no se puede cambiar nada (CA-205)', () => {
+    mocks.useNivelSeccion.mockReturnValue({ nivel: 'lectura', isLoading: false })
+    abrir(`/consultas?consulta=${ID_REPORTE}`)
+    const dialogo = screen.getByRole('dialog')
+    expect(within(dialogo).getByText(/Solo lectura: tu rol puede ver las consultas pero no cambiarlas/)).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: /Responder por/ })).not.toBeInTheDocument()
+  })
+
+  it('cambiar la empresa activa con un reporte abierto cierra el diálogo y recarga la lista desde la página 1 (CA-204)', () => {
+    vi.useFakeTimers()
+    const { rerender } = render(<MemoryRouter initialEntries={[`/consultas?consulta=${ID_REPORTE}`]}><ConsultaList /></MemoryRouter>)
+    expect(screen.getByRole('dialog')).toBeInTheDocument()
+
+    estadoFiltro.empresaActivaId = 'e-2'
+    rerender(<MemoryRouter initialEntries={[`/consultas?consulta=${ID_REPORTE}`]}><ConsultaList /></MemoryRouter>)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(ultimosFiltros()).toMatchObject({ empresaId: 'e-2', pagina: 1 })
+  })
+})
