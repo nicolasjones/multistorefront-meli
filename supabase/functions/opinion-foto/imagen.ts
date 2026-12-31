@@ -71,22 +71,29 @@ function app1Orientacion(orientacion: number): Uint8Array {
 
 const empiezaCon = (datos: Uint8Array, texto: string) => datos.length >= texto.length && ascii(datos, 0, texto.length) === texto
 
-// Lista de permitidos: de los segmentos con datos de aplicación solo sobreviven APP0 (JFIF, sin el thumbnail JFXX), APP2 con perfil
-// ICC y APP14 de Adobe. Todo otro APPn (APP1, APP3…APP13, APP15) y los comentarios se descartan, también entre scans.
-function segmentoPermitido(marcador: number, datos: Uint8Array): boolean {
-  if (marcador >= 0xe0 && marcador <= 0xef) {
-    if (marcador === 0xe0) return !empiezaCon(datos, 'JFXX\0')
-    if (marcador === 0xe2) return empiezaCon(datos, 'ICC_PROFILE\0')
-    if (marcador === 0xee) return empiezaCon(datos, 'Adobe')
-    return false
-  }
-  return marcador !== 0xfe // COM
+const ESTRUCTURALES = new Set([
+  0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf, // SOFn
+  0xc4, 0xcc, 0xdb, 0xdd, 0xdc, 0xda, // DHT, DAC, DQT, DRI, DNL, SOS
+])
+
+// Lista de permitidos ESTRICTA. Estructurales (SOFn, DHT, DAC, DQT, DRI, DNL, SOS): se conservan. De los de aplicación solo sobreviven
+// APP0 JFIF de 16 bytes de segmento sin miniatura, APP14 Adobe de largo exacto y APP2 con perfil ICC; el resto de los APPn, los COM y los
+// JPGn (F0-FD) se descartan por su largo. Cualquier otro marcador (reservados 02-BF, hierárquicos, JPG extendido) rechaza el archivo.
+// Riesgo residual aceptado: el cuerpo de un perfil ICC es opaco y no se puede validar barato; el archivo solo se sirve por URL firmada
+// con el Content-Type fijado por el servidor.
+function clasificarSegmento(marcador: number, datos: Uint8Array): 'conservar' | 'descartar' | 'rechazar' {
+  if (ESTRUCTURALES.has(marcador)) return 'conservar'
+  if (marcador === 0xe0) return empiezaCon(datos, 'JFIF\0') && datos.length === 14 && datos[12] === 0 && datos[13] === 0 ? 'conservar' : 'descartar'
+  if (marcador === 0xe2) return empiezaCon(datos, 'ICC_PROFILE\0') ? 'conservar' : 'descartar'
+  if (marcador === 0xee) return empiezaCon(datos, 'Adobe') && datos.length === 12 ? 'conservar' : 'descartar'
+  if ((marcador >= 0xe0 && marcador <= 0xef) || marcador === 0xfe || (marcador >= 0xf0 && marcador <= 0xfd)) return 'descartar'
+  return 'rechazar'
 }
 
 // JPEG: SOI, segmentos con largo (lista de permitidos) y datos de entropía hasta el PRIMER EOI real (FFD9 fuera de datos con relleno
 // FF00, de los marcadores de reinicio FFD0-FFD7 y del interior de los segmentos entre scans). Todo lo posterior al EOI se descarta
 // siempre (segunda imagen MPF, trailers Samsung SEF, Motion Photo con video pegado). De los metadatos solo sobrevive la Orientation,
-// reescrita en un APP1 mínimo. Se rechaza: EOI antes de cualquier scan, SOI dentro del archivo, largos fuera de rango y marcadores sin largo.
+// reescrita en un APP1 mínimo. Se rechaza: marcadores desconocidos o reservados, EOI antes de cualquier scan, SOI dentro del archivo, largos fuera de rango y marcadores sin largo.
 function sanearJpeg(bytes: Uint8Array): Uint8Array | null {
   if (bytes.length < 4) return null
   const partes: Uint8Array[] = [bytes.subarray(0, 2)]
@@ -127,7 +134,9 @@ function sanearJpeg(bytes: Uint8Array): Uint8Array | null {
       const o = orientacionExif(datos)
       if (o !== null) { orientacion = o; lugarExif = partes.length }
     }
-    if (segmentoPermitido(marcador, datos)) partes.push(bytes.subarray(pos, fin))
+    const destino = clasificarSegmento(marcador, datos)
+    if (destino === 'rechazar') return null
+    if (destino === 'conservar') partes.push(bytes.subarray(pos, fin))
     pos = fin
     if (marcador === 0xda) { hayScan = true; enEntropia = true; desde = pos }
   }

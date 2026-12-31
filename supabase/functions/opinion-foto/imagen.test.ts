@@ -118,6 +118,44 @@ describe('validarYSanear', () => {
     for (const x of ['GPS-APP3', 'GPS-APP12', 'GPS-JFXX', 'GPS-MPF', 'GPS-COM']) assert.equal(contiene(r.bytes, x), false, x)
     for (const x of ['JFIF', 'ICC_PROFILE', 'Adobe']) assert.ok(contiene(r.bytes, x), x)
   })
+  describe('lista de permitidos estricta', () => {
+    const dqt = segmentoJpeg(0xdb, new Uint8Array(65))
+    const sos = segmentoJpeg(0xda, new Uint8Array([1, 1, 0, 0, 63, 0]))
+    const con = (...extra: Uint8Array[]) => armarJpeg(...extra, dqt, sos, new Uint8Array([0x12, 0x34]))
+    const jfif = 'JFIF\0\x01\x01\0\0\x01\0\x01\0\0'
+    it('APP0 con otro identificador o con texto/GPS no sobrevive', () => {
+      const r = validarYSanear(con(segmentoJpeg(0xe0, textoJpeg('GPS-APP0-OTRO\0\x01')), segmentoJpeg(0xe0, textoJpeg(`${jfif}GPS-APP0-COLA`))))!
+      assert.equal(contiene(r.bytes, 'GPS-APP0'), false)
+      assert.equal(contiene(r.bytes, 'JFIF'), false)
+    })
+    it('APP0 JFIF con miniatura no sobrevive y uno sin miniatura sí', () => {
+      const conMiniatura = 'JFIF\0\x01\x01\0\0\x01\0\x01\x01\x01GPS-THUMB'
+      assert.equal(contiene(validarYSanear(con(segmentoJpeg(0xe0, textoJpeg(conMiniatura))))!.bytes, 'JFIF'), false)
+      assert.equal(contiene(validarYSanear(con(segmentoJpeg(0xe0, textoJpeg(`${jfif}`))))!.bytes, 'JFIF'), true)
+    })
+    it('APP14 Adobe largo, con bytes extra, no sobrevive; el exacto sí', () => {
+      const largo = validarYSanear(con(segmentoJpeg(0xee, textoJpeg('Adobe\0\x64\0\0\0\0\x01GPS-ADOBE'))))!
+      assert.equal(contiene(largo.bytes, 'Adobe'), false)
+      assert.equal(contiene(largo.bytes, 'GPS-ADOBE'), false)
+      assert.equal(contiene(validarYSanear(con(segmentoJpeg(0xee, textoJpeg('Adobe\0\x64\0\0\0\0\x01'))))!.bytes, 'Adobe'), true)
+    })
+    it('APP2 con perfil ICC sobrevive y sin esa firma no', () => {
+      const r = validarYSanear(con(segmentoJpeg(0xe2, textoJpeg('ICC_PROFILE\0\x01\x01perfil')), segmentoJpeg(0xe2, textoJpeg('FPXR\0GPS-APP2'))))!
+      assert.ok(contiene(r.bytes, 'ICC_PROFILE'))
+      assert.equal(contiene(r.bytes, 'GPS-APP2'), false)
+    })
+    it('los JPGn (F0 a FD) con payload se descartan', () => {
+      for (let m = 0xf0; m <= 0xfd; m++) {
+        const r = validarYSanear(con(segmentoJpeg(m, textoJpeg('GPS-JPGN'))))!
+        assert.equal(contiene(r.bytes, 'GPS-JPGN'), false, m.toString(16))
+      }
+    })
+    it('un marcador reservado o desconocido rechaza el archivo, también entre scans', () => {
+      assert.equal(validarYSanear(con(segmentoJpeg(0x05, textoJpeg('GPS-RESERVADO')))), null)
+      assert.equal(validarYSanear(con(segmentoJpeg(0xc8, textoJpeg('x')))), null)
+      assert.equal(validarYSanear(armarJpeg(dqt, sos, new Uint8Array([0x12]), segmentoJpeg(0x05, textoJpeg('xx')), sos, new Uint8Array([0x34]))), null)
+    })
+  })
   it('JPEG progresivo: un FFD9 dentro de un DHT no corta, se conservan los scans y se descartan APP1/COM entre scans', () => {
     const r = validarYSanear(jpegProgresivoConSegmentosEntreScans())!
     assert.equal(contiene(r.bytes, '-ENTRE'), false)
