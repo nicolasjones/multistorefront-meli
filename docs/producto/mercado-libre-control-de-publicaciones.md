@@ -49,4 +49,4 @@ La pestaña **Productividad** muestra, por cada persona que cargó publicaciones
 
 ## Qué cambia al cambiar de empresa
 
-La lista (Registro, Historial y Productividad) se acota a la tienda activa de la barra superior; con **Todas las tiendas** se suma la columna **Empresa**. Si cambiás de empresa con el diálogo abierto, se cierra con un aviso y no se guarda nada.
+La lista (Registro e Historial) se acota a la tienda activa de la barra superior; con **Todas las tiendas** se suma la columna **Empresa**. La Productividad también se acota a la tienda activa y, con **Todas las tiendas**, suma las de todas tus tiendas por persona, sin columna Empresa. Si cambiás de empresa con el diálogo abierto, se cierra con un aviso y no se guarda nada.

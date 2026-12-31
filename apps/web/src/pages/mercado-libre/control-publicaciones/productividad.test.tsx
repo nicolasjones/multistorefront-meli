@@ -26,6 +26,7 @@ const persona = (id: string, nombre: string, cargadas: number, subidas: number, 
 const PRODUCTIVIDAD: Record<string, unknown[]> = {
   e1: [persona('u1', 'Ana Admin', 3, 2, 1, 1, 6, 0.6), persona('u2', 'Beto Lector', 2, 1, 1, 1, 6, 0.4)],
   e2: [persona('u3', 'Dora Dos', 4, 4, 0, 0, 9, 1)],
+  tercios: [persona('u1', 'Ana Admin', 1, 1, 0, 0, 1, 1 / 3), persona('u2', 'Beto Lector', 1, 1, 0, 0, 1, 1 / 3), persona('u3', 'Dora Dos', 1, 1, 0, 0, 1, 1 / 3)],
   todas: [persona('u1', 'Ana Admin', 3, 2, 1, 1, 6, 0.6), persona('u2', 'Beto Lector', 2, 1, 1, 1, 6, 0.4)],
 }
 
@@ -104,6 +105,47 @@ describe('control de publicaciones: pestaña Productividad', () => {
     mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) => (n === 'productividad_control' ? { data: [], error: null } : base(n, a)))
     fireEvent.change(screen.getByLabelText('Hasta'), { target: { value: '2026-12-02' } })
     expect(await screen.findByText('Sin publicaciones en el período')).toBeInTheDocument()
+  })
+
+  it('con tres personas iguales las barras suman 100 % sin redondear cada una', async () => {
+    activar('e1')
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) => (n === 'productividad_control' ? { data: PRODUCTIVIDAD.tercios, error: null } : base(n, a)))
+    await abrirProductividad()
+    const tabla = await screen.findByRole('table', { name: 'Productividad por persona' })
+    const textos = within(tabla).getAllByText(/^\d+,\d %$/).map((e) => Number((e.textContent ?? '').replace(' %', '').replace(',', '.')))
+    expect(textos).toHaveLength(3)
+    expect(textos.reduce((s, n) => s + n, 0)).toBeCloseTo(100, 6)
+  })
+
+  it('una respuesta lenta anterior no pisa a la del filtro nuevo (última petición gana)', async () => {
+    activar('e1')
+    const base = mocks.rpc.getMockImplementation()!
+    let soltarLenta: (v: unknown) => void = () => {}
+    mocks.rpc.mockImplementation((n: string, a: Record<string, unknown>) => {
+      if (n === 'productividad_control' && a.p_periodo === null && a.p_persona === null && llamadasA('productividad_control').length === 1) {
+        return new Promise((resolver) => { soltarLenta = resolver })
+      }
+      return base(n, a)
+    })
+    await abrirProductividad()
+    await waitFor(() => expect(llamadasA('productividad_control')).toHaveLength(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }))
+    expect(await screen.findByText('Ana Admin')).toBeInTheDocument()
+    soltarLenta({ data: [persona('u9', 'Respuesta Vieja', 9, 9, 0, 0, 9, 1)], error: null })
+    await new Promise((r) => setTimeout(r, 20))
+    expect(screen.queryByText('Respuesta Vieja')).not.toBeInTheDocument()
+  })
+
+  it('mientras se está en Registro o Historial no consulta la productividad', async () => {
+    activar('e1')
+    render(vista())
+    await screen.findByRole('tab', { name: 'Registro' })
+    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Historial' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }))
+    await waitFor(() => expect(llamadasA('listar_historial_control').length).toBeGreaterThan(0))
+    expect(llamadasA('productividad_control')).toHaveLength(0)
   })
 
   it('con «Todas las tiendas» pide todas las empresas y no agrega una columna Empresa (es por persona)', async () => {
