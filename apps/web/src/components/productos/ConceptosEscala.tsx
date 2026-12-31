@@ -7,7 +7,7 @@ type Props = { soloLectura: boolean; onCerrar?: () => void }
 
 // El catálogo se carga recién al abrir: este componente solo existe mientras el diálogo está abierto.
 function DialogoAbierto({ soloLectura, onCerrar }: Props & { onCerrar: () => void }) {
-  const { conceptos, cargando, hayError, escribiendo, recargar, guardar, eliminar } = useConceptosEscala(true)
+  const { conceptos, cargando, hayError, escribiendo, recargar, guardar, eliminar, aplicarCambio, contarImpacto, listarImpacto } = useConceptosEscala(true)
   return (
     <DialogoConceptosEscala
       open
@@ -20,6 +20,9 @@ function DialogoAbierto({ soloLectura, onCerrar }: Props & { onCerrar: () => voi
       onReintentar={() => void recargar()}
       onGuardar={guardar}
       onEliminar={eliminar}
+      onContarImpacto={contarImpacto}
+      onListarImpacto={listarImpacto}
+      onAplicarCambio={aplicarCambio}
     />
   )
 }
