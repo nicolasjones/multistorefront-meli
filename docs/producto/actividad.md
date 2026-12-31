@@ -140,3 +140,5 @@ El detalle de los eventos nunca incluye costos ni importes de los productos ni d
 **¿Por qué no veo el botón Exportar?** Porque solo el Administrador puede descargar el historial. Consultá con un Administrador si necesitás el archivo.
 
 **«No pudimos cargar la actividad».** Usá el botón de reintentar; si sigue, avisá a un Administrador.
+
+Los eventos del tipo de dólar y de la asignación al proveedor se ven con su etiqueta en la Actividad (ver `docs/cotizacion-por-proveedor.md`).

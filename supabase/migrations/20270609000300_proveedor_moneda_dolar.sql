@@ -80,8 +80,10 @@ comment on column dominio.proveedor_moneda_dolar.dolar_modo is
 -- Las claves foráneas buscan por estas columnas (borrar un tipo, una organización): sin índice serían un recorrido completo.
 create index if not exists proveedor_moneda_dolar_organizacion_id_idx
   on dominio.proveedor_moneda_dolar (organizacion_id);
+create index if not exists proveedor_moneda_dolar_proveedor_fk_idx
+  on dominio.proveedor_moneda_dolar (proveedor_id, organizacion_id);
 create index if not exists proveedor_moneda_dolar_tipo_fk_idx
-  on dominio.proveedor_moneda_dolar (tipo_dolar_id, organizacion_id) where tipo_dolar_id is not null;
+  on dominio.proveedor_moneda_dolar (tipo_dolar_id, organizacion_id);
 
 alter table dominio.proveedor_moneda_dolar enable row level security;
 

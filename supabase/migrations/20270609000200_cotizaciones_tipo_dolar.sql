@@ -86,7 +86,7 @@ $$;
 create index if not exists cotizaciones_org_tipo_proveedor_idx
   on dominio.cotizaciones (organizacion_id, tipo_dolar_id, proveedor_id, cargada_en desc);
 create index if not exists cotizaciones_proveedor_fk_idx
-  on dominio.cotizaciones (proveedor_id, organizacion_id) where proveedor_id is not null;
+  on dominio.cotizaciones (proveedor_id, organizacion_id);
 
 comment on column dominio.cotizaciones.tipo_dolar_id is
   'F-PRE-16: tipo de dólar al que pertenece la carga; nulo = General o valor propio de un proveedor.';
