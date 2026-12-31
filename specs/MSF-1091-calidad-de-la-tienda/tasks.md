@@ -8,13 +8,13 @@
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| T001 | [F-TDA-28] Auditar con `grep` cada consumidor de `consultas.nombre`/`contacto`/`mensaje` (avisos, «Responder por», exportación total, analítica, IA, retención `anonimizar_consultas_antiguas`, supresión de titular) y listar en el PR cuáles toleran nulo (CA-203) | pendiente |
-| T002 | [F-TDA-28] pgTAP `consultas_origen_error.test.sql`: `check`s (CA-206), `insert` de otro origen con nulos falla, retención y supresión con filas `error`, bandera apagada → `sin_acceso`, host genérico, aislamiento entre tiendas, límites (3/min, diario por tienda sobre filas guardadas, sin IP, contador propio), texto inválido en descripción/nombre/contacto/`pagina`, producto ajeno ignorado, catálogo de `anon` con la RPC declarada (CA-101…CA-109) | pendiente |
-| T003 | [F-TDA-28] Migraciones `20270611000000` y `20270611000100` (consultas, retención, supresión, RPC, bandera), renumeradas sobre `origin/dokploy`; reversión en el encabezado | pendiente |
-| T004 | [P] [F-TDA-28] Vitest de `tiendaReportarError.ts` y del formulario (validación por campo, estados de envío y error con «Reintentar», `limite`, confirmación, ficha y carrito, bandera apagada = sin botón) | pendiente |
-| T005 | [F-TDA-28] Componente `ReportarError` en la ficha y el carrito y `lib/tiendaReportarError.ts`; `pnpm prototipo:inventario` y matriz | pendiente |
-| T006 | [F-TDA-28] E2E Playwright: visitante reporta desde la ficha y el carrito con la bandera encendida | pendiente |
-| T007 | [F-TDA-28] Documentación (`docs/tienda-contacto.md`, `docs/seguridad-tienda-opiniones.md` con el modelo de amenazas del reporte, ayuda, manual) y fila de `docs/roadmap-template.md` | pendiente |
+| T001 | [F-TDA-28] Auditar con `grep` cada consumidor de `consultas.nombre`/`contacto`/`mensaje` (avisos, «Responder por», exportación total, analítica, IA, retención `anonimizar_consultas_antiguas`, supresión de titular) y listar en el PR cuáles toleran nulo (CA-203) | hecho: auditoría en la descripción del PR; lo no tolerante se corrige en esta fase (retención, supresión, aviso) o en la Fase 2 (tipos y pantalla) |
+| T002 | [F-TDA-28] pgTAP `consultas_origen_error.test.sql`: `check`s (CA-206), `insert` de otro origen con nulos falla, retención y supresión con filas `error`, bandera apagada → `sin_acceso`, host genérico, aislamiento entre tiendas, límites (3/min, diario por tienda sobre filas guardadas, sin IP, contador propio), texto inválido en descripción/nombre/contacto/`pagina`, producto ajeno ignorado, catálogo de `anon` con la RPC declarada (CA-101…CA-109) | hecho: `consultas_origen_error.test.sql` (46 aserciones; se ejecuta en CI) |
+| T003 | [F-TDA-28] Migraciones `20270611000000` y `20270611000100` (consultas, retención, supresión, RPC, bandera), renumeradas sobre `origin/dokploy`; reversión en el encabezado | hecho: migraciones `20270618000000` y `20270618000100` (renumeradas sobre `origin/dokploy`) |
+| T004 | [P] [F-TDA-28] Vitest de `tiendaReportarError.ts` y del formulario (validación por campo, estados de envío y error con «Reintentar», `limite`, confirmación, ficha y carrito, bandera apagada = sin botón) | hecho: `tiendaReportarError.test.ts` y `ReportarError.test.tsx` |
+| T005 | [F-TDA-28] Componente `ReportarError` en la ficha y el carrito y `lib/tiendaReportarError.ts`; `pnpm prototipo:inventario` y matriz | hecho: `ReportarError.tsx` en ficha y carrito; sin pantalla en el prototipo (fuera de alcance del inventario) |
+| T006 | [F-TDA-28] E2E Playwright: visitante reporta desde la ficha y el carrito con la bandera encendida | hecho: `e2e/tienda-reportar-error.e2e.ts` (se ejecuta en CI) |
+| T007 | [F-TDA-28] Documentación (`docs/tienda-contacto.md`, `docs/seguridad-tienda-opiniones.md` con el modelo de amenazas del reporte, ayuda, manual) y fila de `docs/roadmap-template.md` | hecho: `docs/tienda-contacto.md`, `docs/seguridad-tienda-opiniones.md`, fila del roadmap |
 
 **Checkpoint F1**: validaciones verdes y PR con las tres revisiones.
 
