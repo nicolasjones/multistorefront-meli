@@ -61,4 +61,4 @@ Cada decisión dice qué se eligió, por qué y qué se descartó. Las marcadas 
 
 ## Ajuste de la ronda 3
 
-- **La barrera de privilegios hay que construirla** (D2): hoy `authenticated` tiene `UPDATE` por columna sobre `precio_lista` y `moneda` (`20261017120100:178`). F-PRE-19 lo revoca con una migración aditiva (reversión: volver a conceder) antes del trigger; los escritores legítimos son RPC `security definer`. Test de catálogo con `has_column_privilege`.
+- **La barrera de privilegios hay que construirla** (D2): hoy `authenticated` tiene `UPDATE` e `INSERT` por columna sobre `precio_lista` y `moneda` (`20261017120100:176` y `:178`). F-PRE-19 los revoca con una migración aditiva (reversión: volver a conceder) antes del trigger; los escritores legítimos son RPC `security definer`. Test de catálogo con `has_column_privilege`.
