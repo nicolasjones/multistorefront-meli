@@ -49,8 +49,11 @@ select ('b1000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, '11111111-1
   from generate_series(1, 4) n;
 insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
   ('b1000000-0000-0000-0000-000000000002', 'a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ARS', 950);
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('b1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'x5', 800);
+-- Escalas por cantidad (F-PRE-27): reemplazan a los precios fijos x5/x10/x50 heredados.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 20);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b1000000-0000-0000-0000-000000000003', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111');
 
 -- P5: producto muy barato ($4) para el caso del descuento que redondea a cero.
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, categoria_id, disponibilidad_manual, activo) values
@@ -178,7 +181,7 @@ select is((select c.total_sin_iva from dominio.comprobantes_venta c where c.id =
 
 select pg_temp.crear('may', 'factura', 'c5000000-0000-0000-0000-000000000004');
 select pg_temp.guardar('may', jsonb_build_array(pg_temp.l(3, 5), pg_temp.l(3, 1)));
-select is(pg_temp.lin('may', 1), '800.00|0.00|-|-', 'CA-CLI-21-3 · mayorista con escala x5 cargada: rige la escala (800) y no guarda lista');
+select is(pg_temp.lin('may', 1), '800.00|0.00|true|-20.00', 'CA-DQ-1 · cliente con lista −20 % que compra 5 con Pack −20 %: la escala no mejora la lista (800) y rige la lista');
 select is(pg_temp.lin('may', 2), '800.00|0.00|true|-20.00', 'el mayorista que compra 1 paga la lista (800) y guarda el snapshot');
 
 select pg_temp.crear('desc', 'factura', 'c5000000-0000-0000-0000-000000000003');

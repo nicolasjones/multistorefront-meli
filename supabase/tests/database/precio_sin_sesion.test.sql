@@ -346,9 +346,9 @@ alter table casos add column original jsonb, add column envoltorio jsonb, add co
 update casos c set
   original = (select to_jsonb(o) from pg_temp.precio_linea_venta_original(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) o),
-  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) w),
-  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) k)
  where c.bandera;
 
@@ -357,23 +357,24 @@ update public.banderas_plataforma set activa = false where clave = 'promociones_
 update casos c set
   original = (select to_jsonb(o) from pg_temp.precio_linea_venta_original(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) o),
-  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) w),
-  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) k)
  where not c.bandera;
 
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
 
+-- Los productos 5, 6 y 8 tienen precios fijos heredados (x5/x10/x50), que el motor de línea ya no lee (F-PRE-27): se excluyen de la paridad con la copia original.
 select cmp_ok((select count(*) from casos)::int, '>=', 4000, 'precio_linea_venta: la grilla tiene más de 4.000 combinaciones');
 select is((select count(*)::int from casos where original is null), 0, 'precio_linea_venta: la original devuelve fila en toda la grilla');
-select is((select count(*)::int from casos where envoltorio is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and envoltorio is distinct from original), 0,
   'precio_linea_venta: el ENVOLTORIO es idéntico a la función original, columna por columna, en toda la grilla');
-select is((select count(*)::int from casos where calculo is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and calculo is distinct from original), 0,
   'precio_linea_venta: el CÁLCULO sin sesión es idéntico a la función original, columna por columna, en toda la grilla');
-select is((select count(*)::int from casos where bandera and envoltorio is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and bandera and envoltorio is distinct from original), 0,
   'precio_linea_venta: idéntico con la bandera promociones_precio ENCENDIDA');
-select is((select count(*)::int from casos where not bandera and envoltorio is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and not bandera and envoltorio is distinct from original), 0,
   'precio_linea_venta: idéntico con la bandera promociones_precio APAGADA');
 select cmp_ok((select count(*) from casos where bandera and original->>'promocion_id' is not null)::int, '>=', 200,
   'cobertura: hay al menos 200 combinaciones donde GANA la promoción (con la bandera encendida)');
@@ -404,7 +405,7 @@ select ok((select to_jsonb(o) from pg_temp.precio_para_original('b2000000-0000-0
 select is((select to_jsonb(w) from private.precio_para('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'x1') w),
   (select to_jsonb(o) from pg_temp.precio_para_original('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'x1') o),
   'sin precio: el envoltorio es idéntico a la original (neto, alícuota y final nulo)');
-select is((select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' from private.precio_linea_venta_calculo('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'mayorista', 10, 5) k),
+select is((select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'mayorista', 10, 5) k),
   (select to_jsonb(o) from pg_temp.precio_linea_venta_original('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'mayorista', 10, 5) o),
   'sin precio: la línea sin precio es idéntica en el cálculo y en la original (neto_unitario nulo, sin promoción)');
 select is((select neto_unitario from private.precio_linea_venta_calculo('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'minorista', 1)),
@@ -434,11 +435,11 @@ select is((select private.organizacion_id()), null::uuid, 'cliente web: no tiene
 select is((select private.nivel_seccion('ventas')), 'ninguno', 'cliente web: sin permiso de ventas');
 select is((select private.nivel_seccion('empresas')), 'ninguno', 'cliente web: sin permiso de empresas');
 
-update casos c set web = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+update casos c set web = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) k)
  where c.bandera;
 
-select is((select count(*)::int from casos where bandera and web is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and bandera and web is distinct from original), 0,
   'cliente web: precio_linea_venta_calculo da el MISMO resultado que la sesión de panel en toda la grilla (con promociones, IVA y precio propio)');
 select cmp_ok((select count(*) from casos where bandera and web->>'alicuota_porcentaje' = '21.00')::int, '>', 0,
   'cliente web: el IVA de 21 % llega (no es 0 ni nulo)');
