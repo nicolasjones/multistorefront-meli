@@ -1303,6 +1303,10 @@
       "titulo": "Spec · MSF-1106 · Stock y listado de productos"
     },
     {
+      "slug": "MSF-1119-lineas-en-grilla",
+      "titulo": "Feature Specification: Líneas en grilla (F-VTA-46, F-VTA-47, F-STK-21)"
+    },
+    {
       "slug": "MSF-1127-control-de-publicaciones",
       "titulo": "Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)"
     },
