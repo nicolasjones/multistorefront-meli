@@ -6,7 +6,7 @@
 -- permiso `cotizacion_dolar` de quien consulta se prueba con el rol de depósito (sin esa sección).
 begin;
 
-select plan(50);
+select plan(54);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -204,6 +204,14 @@ select is((select count(*)::int from dominio.proveedor_moneda_dolar where organi
 select is(private.cotizacion_producto('a1000000-0000-0000-0000-00000000000a', null), 1600.0000, 'con la sesión de otra organización, el dólar efectivo del producto es el suyo (la tienda no se rompe)');
 select is(private.a_pesos_producto(10, 'USD', 'a1000000-0000-0000-0000-00000000000a', null), 16000.00, 'y la conversión también');
 select is(private.cotizacion_producto('a9999999-0000-0000-0000-000000000000', null), null, 'un producto inexistente da null, sin error que revele nada');
+select is(pg_get_function_result('private.cotizacion_producto(uuid,uuid,numeric)'::regprocedure), 'numeric', 'cotizacion_producto devuelve solo un número (sin filas ni mensajes con datos del producto)');
+select is(pg_get_function_result('private.cotizacion_producto(uuid,uuid)'::regprocedure), 'numeric', 'la variante de dos argumentos también devuelve solo un número');
+select is(
+  (select count(*)::int from unnest(array['private.cotizacion_producto(uuid,uuid,numeric)', 'private.cotizacion_producto(uuid,uuid)', 'private.a_pesos_producto(numeric,text,uuid,uuid)']) f
+    where has_function_privilege('anon', f, 'EXECUTE')),
+  0, 'anon no ejecuta ninguna función del punto único del dólar efectivo'
+);
+select is(private.cotizacion_producto(null, null), null, 'un producto nulo da null, sin error');
 
 -- ============================================================================
 -- Cliente de tienda (sesión sin organización): no ve asignaciones

@@ -97,10 +97,13 @@ convertían con el General:
   precio no puede cambiar según el rol); no comparan con la sesión porque la tienda pública calcula con cualquier sesión. Los listados
   (`productos_precio_costo`, `precios_empresa_neto`, las vistas de Superset) unen una vez `private.dolares_proveedores()` /
   `analitica.dolares_proveedores()` en lugar de llamar a una función por fila.
-- **Familias cambiadas**, una migración por familia (`20270614000600` a `…001300`): costo y margen, precio central y neto por empresa, precio
+- **Familias cambiadas**, una migración por familia (`20270614000600` a `…001400`): costo y margen, precio central y neto por empresa, precio
   propio en USD, precio final de la tienda (con y sin escala, con cliente), motor de presupuesto y listas de cliente, promociones (aviso
   bajo el costo), comprobantes, analítica de margen y margen histórico, simulador de precios, impacto del dólar y del cambio de alcance.
-  En las vistas previas con un General hipotético, «Nuevo» mueve solo lo que depende del General.
+  En las vistas previas con un General hipotético, «Nuevo» mueve solo lo que depende del General, y los conteos de «precios que cambian»
+  (vista previa de la cotización y del cambio de alcance, `precios_recalculados` de `confirmar_cotizacion` y `precios_afectados` de
+  `cambiar_alcance_cotizacion`) son exactos: no cuentan a los productos en USD cuyo proveedor tiene su propio dólar, porque su precio no
+  cambia con el General (`private.precios_usd_por_empresa`).
 - **Comprobantes**: `confirmar_comprobante` guarda en cada línea el dólar efectivo (`cotizacion`) y el costo en pesos con él; los calcula el
   servidor (el cliente no puede enviarlos: ninguna RPC los lee y `authenticated` no tiene `INSERT` ni `UPDATE` sobre esas columnas) y un
   comprobante confirmado no cambia al mover cualquier dólar.

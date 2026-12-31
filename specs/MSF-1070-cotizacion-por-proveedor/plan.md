@@ -45,6 +45,7 @@
 | `20270614001100_analitica_margen_dolar_producto.sql` | 3 | `analitica.margen_producto_canal` |
 | `20270614001200_simulador_e_impacto_dolar_producto.sql` | 3 | `previsualizar_precios_empresa`, `previsualizar_impacto_dolar`, `previsualizar_cambio_alcance` y `previsualizar_cotizacion(uuid)` |
 | `20270614001300_analitica_margen_historico_dolar_producto.sql` | 3 | `analitica.margen_historico_producto_canal` con la cotización cercana del tipo o del valor propio del proveedor |
+| `20270614001400_precios_usd_por_empresa_exacto.sql` | 3 | `private.precios_usd_por_empresa` sin los productos con dólar de proveedor: los conteos de «precios que cambian» (vistas previas, `confirmar_cotizacion`, `cambiar_alcance_cotizacion`) son exactos |
 
 **Reversión** — fase 1: `drop function` de las RPC nuevas; restaurar los lectores de `cotizaciones` a su cuerpo anterior; `drop table proveedor_moneda_dolar, tipos_dolar` (exportar antes) y `alter table cotizaciones drop column` de las cuatro columnas **solo si no hay filas con tipo o proveedor**. Fase 2: `drop function` de las RPC y de `a_pesos_con_tasa`. Fase 3: restaurar cada función a su cuerpo anterior (se cita la migración de origen en el encabezado) y borrar las funciones nuevas; no hay datos que migrar. La reversión **funcional** es borrar las asignaciones (sin fila = USD + General).
 
@@ -58,7 +59,7 @@ El inventario se **genera por código** (no a mano) y vive en un test pgTAP `sup
 
 ## Seguridad (resumen; decisiones D7, D8, D10, D11, D13)
 
-Conversión `definer` que deduce la organización del producto (cuatro perfiles probados: otra organización, cliente de tienda, `anon`, vía definer); tablas nuevas sin acceso de `anon`; escritura solo por RPC con `cotizacion_dolar` = `edicion`; confirmación por `confirmacion_pct` en el servidor; `cargada_por` fijado por la base; costos solo con `rentabilidad`; listado sin CUIT ni contacto y conteo bajo RLS; historial con `check` de exclusión y triggers append-only extendidos; `cotizacion` de línea solo la calcula el servidor; `cotizacion_dolar` es sección de organización (quien edita tipos mueve precios de todas las empresas, como ya ocurre con el General) y se prueba el rol acotado por empresa.
+Conversión `definer` que deduce la organización de la fila del producto y devuelve solo un número (cuatro perfiles probados: otra organización sin acceso a asignaciones ajenas, cliente de tienda, `anon` sin execute, vía definer; producto inexistente = `null`); tablas nuevas sin acceso de `anon`; escritura solo por RPC con `cotizacion_dolar` = `edicion`; confirmación por `confirmacion_pct` en el servidor; `cargada_por` fijado por la base; costos solo con `rentabilidad`; listado sin CUIT ni contacto y conteo bajo RLS; historial con `check` de exclusión y triggers append-only extendidos; `cotizacion` de línea solo la calcula el servidor; `cotizacion_dolar` es sección de organización (quien edita tipos mueve precios de todas las empresas, como ya ocurre con el General) y se prueba el rol acotado por empresa.
 
 ## Pruebas por riesgo
 
@@ -89,4 +90,4 @@ Conversión `definer` que deduce la organización del producto (cuatro perfiles 
 - **T021** promete `left join` a las tablas nuevas en SQL puro: se une `private.dolares_proveedores()` (definer) porque las tablas tienen RLS por `cotizacion_dolar` y el precio no puede depender del rol. Sigue sin una llamada por fila (lo comprueba el catálogo).
 - **T022 y T023** agrupan familias que quedaron en las migraciones `…000700` a `…001200` (ver la tabla de arriba); «motor de presupuesto y tienda (con y sin sesión)» no necesitó una migración propia: ambos pasan por `precio_final_publico*` y `precio_para_calculo`.
 - **T024** dice que `guardar_lineas_comprobante` cambia: no cambia (nunca recibió `cotizacion`); lo que cambia es `confirmar_comprobante`, que calcula el dólar y el costo de cada línea en el servidor.
-
+- **T022** además: `previsualizar_cambio_alcance`, `previsualizar_cotizacion` y los conteos de `confirmar_cotizacion` / `cambiar_alcance_cotizacion` cuentan exacto (migración `…001400`); lo prueba `cotizacion_precios_exactos.test.sql`.
