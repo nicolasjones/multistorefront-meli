@@ -2,7 +2,7 @@
 -- Cubre FR-001…FR-006, SC-001 y SC-002 de la spec 20261102-100000-auditoria-avanzada-y-soporte.
 begin;
 
-select plan(49);
+select plan(50);
 
 -- ============================================================================
 -- Fixture
@@ -60,6 +60,10 @@ select is(
   'el seed marca como sensibles los seis tipos de la spec'
 );
 select is((select count(*)::int from public.tipos_evento_actividad where tipo = 'producto.creado'), 0, 'un tipo ausente del catálogo no figura');
+select is(
+  (select sensible from public.tipos_evento_actividad where tipo = 'nombre_compra.creado'),
+  false, 'nombre_compra.creado está en el catálogo y no es sensible'
+);
 
 -- ============================================================================
 -- Columnas, límite de 8 KB y registro con valores (FR-002, FR-003)
