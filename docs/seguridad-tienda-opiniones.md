@@ -77,4 +77,19 @@ La tabla tiene FK compuestas `(cuenta_cliente_id, organizacion_id, empresa_id)` 
 - **Encender la bandera fuera de dev** (staging o producción) requiere una decisión nueva de Nicolás (D11): el script `scripts/tienda-opiniones-dev.mjs` **se niega** a operar fuera de dev a propósito.
 - **Las respuestas del comercio** a las opiniones (el ticket las pedía y la decisión del 2026-11-15 solo cubre moderar) siguen **fuera de alcance**: son una columna nueva y una RPC nueva, no un ajuste de seguridad.
 
+## Modelo de amenazas · «Reportar un error» (MSF-1091 · MSF-1092)
+
+`publico.reportar_error_por_dominio` es una **ampliación declarada del catálogo de `anon`** (hoy `crear_consulta_publica` es solo `service_role`): escribe directo en `dominio.consultas`. La lista permitida de `seguridad_global_higiene_base.test.sql` y de `lote42_superficie_global_seguridad.test.sql` la nombra de forma explícita, junto con `capacidades_reportar_error_por_dominio`.
+
+| Amenaza | Mitigación |
+|---|---|
+| Inundar la bandeja (spam) | Bandera apagada por defecto; 3 por minuto por visitante (HMAC de la IP del proxy de confianza + host, clave propia); tope de 200 reportes guardados por tienda en 24 h; sin IP el cupo es único (falla cerrada) |
+| Elegir la tienda de otro | La RPC no recibe empresa ni organización: sale del host; host desconocido o empresa desactivada = el mismo `sin_acceso`, antes de validar datos (no se sondean dominios) |
+| Atribuir el reporte a un producto ajeno | `producto_id` se ignora si no es visible en esa tienda (`private.catalogo_tienda_efectivo`) |
+| XSS / enlaces de phishing en la descripción | Mismas reglas de texto que opiniones (sin enlaces, control ni marcas de dirección); la bandeja y la tienda pintan siempre como texto |
+| Datos personales sin necesidad | Nombre y contacto opcionales; contacto con formato de correo o teléfono (no se acepta una URL); retención y supresión de titular cubren las filas `error` |
+| Filtrar errores internos | El `exception when others` registra solo `sqlstate`, nunca `sqlerrm` |
+| Exposición de rutas | No hay archivos en el reporte (sin foto) |
+
+
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).

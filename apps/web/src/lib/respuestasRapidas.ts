@@ -26,7 +26,7 @@ export function resolverVariables(
   consulta: Pick<Consulta, 'nombre' | 'empresa_nombre' | 'producto_nombre'>,
 ): string {
   const valores: Record<string, string> = {
-    nombre: consulta.nombre.trim(),
+    nombre: (consulta.nombre ?? '').trim(),
     tienda: consulta.empresa_nombre.trim(),
     producto: (consulta.producto_nombre ?? '').trim(),
   }
