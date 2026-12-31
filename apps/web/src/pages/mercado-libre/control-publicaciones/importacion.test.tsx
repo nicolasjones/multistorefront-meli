@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -82,6 +83,17 @@ describe('control de publicaciones: importar y exportar', () => {
     expect(within(errores).getByText('3')).toBeInTheDocument() // la fila de la hoja, no la posición
     expect(llamadasA('validar_importacion_control')[0]).toMatchObject({ p_empresa: 'e1' })
     expect(llamadasA('importar_publicaciones_control')).toHaveLength(0)
+  })
+
+  it('importa también bajo StrictMode (el doble montaje no deja la carga cancelada)', async () => {
+    activar('e1')
+    render(<StrictMode>{vista()}</StrictMode>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Importar Excel' }))
+    await subir()
+    const dialogo = await screen.findByRole('dialog', { name: 'Importar Excel' })
+    fireEvent.click(await within(dialogo).findByRole('button', { name: 'Importar 1 fila' }))
+    expect(await within(dialogo).findByText(/Se cargaron 1 publicación\./)).toBeInTheDocument()
+    expect(llamadasA('importar_publicaciones_control')).toHaveLength(1)
   })
 
   it('al confirmar carga lo válido, muestra el resumen y recarga la lista', async () => {

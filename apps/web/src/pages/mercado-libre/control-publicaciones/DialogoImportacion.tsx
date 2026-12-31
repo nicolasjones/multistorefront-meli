@@ -38,9 +38,11 @@ export function DialogoImportacion({ empresas, empresaInicialId, onCerrar, onImp
   const entrada = useRef<HTMLInputElement>(null)
   const enCurso = useRef(false)
   // Al desmontar (cierre o cambio de la empresa activa) se corta la carga: no sigue en segundo plano con la tienda anterior.
-  const cancelar = useRef(new AbortController())
+  // El controlador se crea EN el efecto: con el doble montaje de StrictMode el del primer ciclo queda abortado y el segundo parte limpio.
+  const cancelar = useRef<AbortController | null>(null)
   useEffect(() => {
-    const controlador = cancelar.current
+    const controlador = new AbortController()
+    cancelar.current = controlador
     return () => controlador.abort()
   }, [])
   const empresaId = empresaIds[0] ?? null
@@ -85,13 +87,13 @@ export function DialogoImportacion({ empresas, empresaInicialId, onCerrar, onImp
     try {
       const resultado = await importarPublicacionesControl(empresaId, filas, {
         alProgresar: (hechas, total) => setProgreso([hechas, total]),
-        signal: cancelar.current.signal,
+        signal: cancelar.current?.signal,
       })
-      if (cancelar.current.signal.aborted) return
+      if (cancelar.current?.signal.aborted) return
       setResumen(resultado)
       onImportado(resultado)
     } catch (e) {
-      if (cancelar.current.signal.aborted) return
+      if (cancelar.current?.signal.aborted) return
       setError(e instanceof ErrorImportacionControl ? e.message : 'No pudimos importar las publicaciones. Intentá de nuevo.')
       // Una tanda posterior falló pero las anteriores ya se cargaron: se muestra lo cargado y la lista se actualiza.
       if (e instanceof ErrorImportacionControl && e.parcial) {

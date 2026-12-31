@@ -4,7 +4,7 @@ import { aPublicacion, parametrosFiltro, type FiltrosControl, type PublicacionCo
 import { supabaseClient } from './supabase'
 
 // Exportación del Registro a .xlsx (F-MLP-11, RF-MLP-12/14). Los lotes salen de `public.exportar_publicaciones_control` (la base exige
-// `lectura` y acota a las empresas accesibles; el primer lote deja el evento de Actividad con el conteo); acá solo se arma el archivo.
+// `lectura` y acota a las empresas accesibles; cada lote deja un evento de Actividad con el conteo de sus filas); acá solo se arma el archivo.
 
 export { descargarArchivo }
 export const TAMANO_LOTE_EXPORTACION_CONTROL = 1000
