@@ -60,6 +60,8 @@ Secciones (clave → nombre): `inicio`, `productos`, `categorias`, `stock`, `cot
 `empresas`, `mercado_libre`, `rentabilidad`, `usuarios_permisos`, `actividad`, `consultas`,
 `ventas`, `clientes`, `proveedores`, `reportes`, `service_tecnico`.
 
+La sección `mercado_libre` también gobierna el **control de publicaciones** (MSF-1127): `lectura` ve el Registro, el Historial y la Productividad de las personas de sus empresas y exporta el Excel; `edicion` registra, edita e importa. Ver [control de publicaciones](control-publicaciones.md).
+
 ## Funciones (esquema `private`, `GRANT EXECUTE` a `authenticated`)
 
 - `private.nivel_seccion(seccion text) returns text` → `'edicion' | 'lectura' | 'ninguno'` para el

@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "5942755d415f7c1b0d8511a3017a96f43e90efab4f0bef85a5c7486d982dd28d",
-      "sourceHash": "106d2c3dc10f0afffc9d9c003717bf9d27ba27aea434c9751fad29018353c738",
-      "sourceAt": "f9c62b1d5",
+      "pageHash": "a18302f8e21dddb698327ce83f6a63873d46184824815259d1432cfc337b3f9e",
+      "sourceHash": "2c8bad08115000f8992a01a1ad005c448b32c323ea28c1d9dae04d5ed3d5c25b",
+      "sourceAt": "512a4f044",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "f9c62b1d5"
+      "commit": "512a4f044"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "49f30fc5e984bbabbd72cca19e6bcea251f66a8fe99c291cffa636cf7100dca3",
-      "sourceHash": "649031d1b4932ffce0b4635100ea630c4abeee00bce82cedd51efb0472aeede7",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "416dfae06f68702da61fad7d52593000b410223ca87ac87e287626f7971921c8",
+      "sourceHash": "3ca74413107da070fdcb6629d5393946e9214df871e2797372e1f4ef4fae4741",
+      "sourceAt": "bbd07128d",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "7b86ffa33"
+      "commit": "bbd07128d"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -530,8 +530,8 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "79b442402d3c64497edb76117594a1811e360f80e721ed2666293e27b7761f5a",
-      "sourceHash": "c95e9ec58487f2f95d87346f248a52ff78adee6269d4b770e268fa568f31d66d",
+      "pageHash": "9758d1f108b4fd2605be94f175d34254b1b04c96f286f41af23a0307c89aff14",
+      "sourceHash": "6cee8a73c875d450d3018b6df1b752bed21a89d0078d9fb3f1b76da300b4094b",
       "sourceAt": "ebd02c6d5",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -754,6 +754,26 @@
       "owner": "plataforma",
       "commit": "5ca5aea83"
     },
+    "docs/control-publicaciones.md": {
+      "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
+      "pageHash": "b259a1a47b8dedfcb09dbf1967963d1986461eff3c045148eb8a04fdecb50c33",
+      "sourceHash": "e3bc31e9e3d7e59c990c9bf987efd10b936bfe7bbddcc810e88425163851ffa9",
+      "sourceAt": "7dea5d6e2",
+      "sources": [
+        "supabase/migrations/20270613000000_control_publicaciones.sql",
+        "supabase/migrations/20270613000100_control_publicaciones_rpc.sql",
+        "supabase/migrations/20270613000200_control_publicaciones_exportacion_total.sql",
+        "supabase/migrations/20270613000300_control_publicaciones_consulta.sql",
+        "supabase/migrations/20270613000350_control_publicaciones_historial_consulta.sql",
+        "supabase/migrations/20270613000355_control_publicaciones_productividad.sql",
+        "supabase/migrations/20270613000400_control_publicaciones_importacion.sql",
+        "apps/web/src/lib/exportarPublicacionesControl.ts",
+        "apps/web/src/lib/importarPublicacionesControl.ts",
+        "apps/web/src/pages/mercado-libre/control-publicaciones"
+      ],
+      "owner": "plataforma",
+      "commit": "7dea5d6e2"
+    },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
       "pageHash": "83ddbec8366e4d2f99a4526c55f959bee8a2657e29f1caea003a4a1228631c9e",
@@ -910,18 +930,18 @@
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
-      "pageHash": "3b647be48f03cd34ec0207565e678b7cac72b1f6837d57fd67efaee0ab550eca",
+      "pageHash": "c92d6b2703444d563a4863db1abc42ac3a77726aaf5ea318c5c1f3edf7da8cef",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "ecffa4fef"
+      "commit": "fd72e26f9"
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "4d0ecbde8c3ee7289429c1324473333829c0db4e7e391880834e8b66d1316c82",
-      "sourceHash": "733c520eaee812da7cfe1425b1ab9770b340088b9d53bb47733ad5c70aecd321",
-      "sourceAt": "b87f897e1",
+      "pageHash": "8ec132497f83d194d78fdc9bd419003d450b2c9711d71edcc9ef5672c0571e55",
+      "sourceHash": "7249c1b60e25647696ebd2c4ead257bdebdf18f06fcfa4aac014e37b47fef42f",
+      "sourceAt": "fd72e26f9",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -938,7 +958,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "b87f897e1"
+      "commit": "fd72e26f9"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -954,9 +974,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "44bf9c83618a18b5205cc4db2a089a05305bdc2cf1a649b2ff63d9b156cea546",
-      "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": "95ec89587",
+      "pageHash": "dab2ee0281d489080197fb181fbe0d23c1a986a49448256d1d7cbac98fa488d8",
+      "sourceHash": "cfe6caa4c43db27a2022ed315cdb86c964988d61ddf7a9860b5122b25c688db9",
+      "sourceAt": "d0f747d41",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -979,7 +999,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "95ec89587"
+      "commit": "d0f747d41"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -1044,9 +1064,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "b5157cba1c77bb867ea263afbc4d62994c7516a98d66f3f186ec22190a3add58",
+      "pageHash": "ac80b20aa943e0b8d4b9f68df960c26e943235b0ff5cb16ec4ecd0a6d0fd73fb",
       "sourceHash": "6d8e0e6727d8baaba4b64a4fbe70501f0472759f5cb66aad5ccd84eb66c74198",
-      "sourceAt": "3ccbb3658",
+      "sourceAt": "bbd07128d",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1062,7 +1082,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "3ccbb3658"
+      "commit": "bbd07128d"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1576,7 +1596,7 @@
     },
     "docs/listados.md": {
       "title": "Listados: carga infinita e imagen de producto",
-      "pageHash": "6c49dc0df4a539c7e4fd9a9f19483c0b559a477d3ad2b3bd67d0e35b2ea97cfe",
+      "pageHash": "0c07f765873b8173b0ae33ae73bf16ceceb8185bd067c759369eee93fb0110de",
       "sourceHash": "ce2b691e38622ea00af0f1b60ac47dc5f4593d5eb3879ec72e2afbadf970f986",
       "sourceAt": "c7860a7c9",
       "sources": [
@@ -1852,7 +1872,7 @@
     },
     "docs/permisos-por-rol.md": {
       "title": "Permisos por rol: contrato `nivel_seccion` / `puede_accion`",
-      "pageHash": "96d39fefca9b205a314cd0fba3688fb572905460c0010da299ab9bd7e7c8ec81",
+      "pageHash": "3293b6a233d775a74cab4e170bd75206e8f4abfd6e04396433b44c4f91addca6",
       "sourceHash": "31f56940485bf73fe8d3db3e006feb243688a7d194b661e41a24d802b5dc41f5",
       "sourceAt": "536747754",
       "sources": [
@@ -1955,15 +1975,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "cd107cec841cc97491be239c0a7ba119acb8e77b650b9a203525ca47c5018fe7",
-      "sourceHash": "3fea5d4f3067b85c9f4d32fd8a47e054e50a5358d6fd8a929d0a91b91c5c88e4",
-      "sourceAt": "3d7bf3ca8",
+      "pageHash": "7af58a5923c789424f26396f12ffd3a5e13d25f3f8a5f8a2de3ace83e62fb52c",
+      "sourceHash": "a1076f515b7f12e7e2c992dbae49e7eaf4712d3a330697726e590d2053a5e9dd",
+      "sourceAt": "92ea69a09",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "3d7bf3ca8"
+      "commit": "92ea69a09"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2027,8 +2047,8 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "c6bb8249c9f1101f1b7c18dc8ce5ad58842b0399d457317d76fad3912609b95d",
-      "sourceHash": "1862c1c2af0458438ff2eece354ed0a55dccc6d7b66060de1ccfd8ba2acbb7bf",
+      "pageHash": "e33f1966a389d2067558e1cf882e55f1a99e91385c9252352d16bbac695da45e",
+      "sourceHash": "230d1341ec19f644a5814297c9f1019c508d62dcc1c5cc054ae70ceefd1e1f71",
       "sourceAt": "528b92a99",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -2077,21 +2097,21 @@
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "28fd75919e588c9ec5553b6bde4c1c4b38340f6d22098108fd08be0a65625d0b",
-      "sourceHash": "efecc4ecbfb610d820bc7febb4a9a6f4c117e447921fca02fa62c2d629bd17b6",
-      "sourceAt": "528b92a99",
+      "pageHash": "9c9a54b3feac2cde2e6c7cfea043a677429efec0fdc905a678dfa4f0f204e04d",
+      "sourceHash": "0f4618cef56f7c7d336af2526fa2286b1414e74d15e457108e582e294728c656",
+      "sourceAt": "c55ad2be3",
       "sources": [
         "apps/web/src/pages/categorias",
         "apps/web/src/pages/productos/list.tsx",
         "specs/20261020-120000-catalogo-listado-y-categorias"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "c55ad2be3"
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
-      "pageHash": "d44ffa3ce400fc9a947ab8e4dc72e9937c053216d8a17d67831cab49a42bb5c0",
-      "sourceHash": "127571e11f8215aed101a03959fcdf82e729ec059c204f914b0722b792a5c7e8",
+      "pageHash": "3cf00f564801a8ce5a63e270184a1f669b22911f3a4856f13b29abbcba6801aa",
+      "sourceHash": "48b125a82354c452838f5e52a3bc142a54cc64a54caabde7b1c76cbab5cf9596",
       "sourceAt": "85ab27635",
       "sources": [
         "specs/20261103-100000-catalogo-productividad",
@@ -2107,8 +2127,8 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "374146fb7c15c29db090698332faadd45f6da7c5edd6e4fee55b1ff1d532ef16",
-      "sourceHash": "469defcf0985aaa408ec199266ecef3d922a8621b02cbd4a038bd313769eb870",
+      "pageHash": "5652be61e9c64a680e4e887315b43408cd674f26de0ef93b2c9e2a8fac6eed12",
+      "sourceHash": "ce8cb2bb4009e49b8457d57696c755d50931d1ddbbcffacc3dbe0b74b9317efd",
       "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
@@ -2246,14 +2266,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "9b225d69a50fb70d329aa1840e59285a5611610b2c9d29acbec7baace475fe7b",
+      "pageHash": "02887c5774bf9f8008bbab8fd357ea72c6d7b1dab1cd804a624f7743cd559b52",
       "sourceHash": "678902f33f0fd348338b9306d3785de5b490cdec999a77cabe2790a40834a5ff",
-      "sourceAt": "528b92a99",
+      "sourceAt": "a5fee537a",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "a5fee537a"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -2293,6 +2313,17 @@
       ],
       "owner": "producto",
       "commit": "f9747ff05"
+    },
+    "docs/producto/mercado-libre-control-de-publicaciones.md": {
+      "title": "Control de publicaciones de Mercado Libre",
+      "pageHash": "ca04a11b8816fd65e855acd9deb43d0fe5eb55d265428472942ad14661c856e9",
+      "sourceHash": "8b6c66bf828447159fd7e017c51b7b710ffe7967920162881d684b09d96b2dcb",
+      "sourceAt": "9ec6c0199",
+      "sources": [
+        "apps/web/src/pages/mercado-libre/control-publicaciones"
+      ],
+      "owner": "producto",
+      "commit": "9ec6c0199"
     },
     "docs/producto/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos",
@@ -2659,15 +2690,18 @@
     },
     "docs/producto/stock-movimientos.md": {
       "title": "Stock: ver, mover y controlar",
-      "pageHash": "818bc1d3dc3155fcc7252349bbc7909d1f0189f5904ab14500249b75b6cbb800",
-      "sourceHash": "6fc58712fc498d6866f4cb54f219eb681ec77d77ee62d5476e98ea6e94ae8dbc",
-      "sourceAt": "fb6a5c7a1",
+      "pageHash": "9d7583be122705b52a1faddb7b95a2f981fb94381136b68c22a2762412cb3cf6",
+      "sourceHash": "f9e8abe4702af81166fa95179718f773fcaf110d32d75ed1fc09e5b4116e6f8f",
+      "sourceAt": "7010eac3d",
       "sources": [
         "apps/web/src/pages/stock/movimientos.tsx",
-        "apps/web/src/pages/stock/list.tsx"
+        "apps/web/src/pages/stock/list.tsx",
+        "apps/web/src/pages/stock/mas-vendidos.tsx",
+        "apps/web/src/pages/stock/toma-inventario.tsx",
+        "apps/web/src/components/stock/ArbolCategoriasStock.tsx"
       ],
       "owner": "producto",
-      "commit": "fb6a5c7a1"
+      "commit": "7010eac3d"
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
@@ -2986,9 +3020,9 @@
     },
     "docs/promocion-stg.md": {
       "title": "STG un paso adelante de PRD: cómo validar la promoción (MSF-924)",
-      "pageHash": "c89bc6123d33814111d098459a06289ed899b3b4387bd25d3f2517fb9b98c2e8",
+      "pageHash": "30f14600354343faf7735adb7d3d3759f522d5b0920c797b24d4027d24ceb96a",
       "sourceHash": "f7bfd6ab311d25d7bba1d423bf24b8d4cc6385877213cdbc98cc1a6488a3d3a3",
-      "sourceAt": "e0d338ce8",
+      "sourceAt": "d0f747d41",
       "sources": [
         ".github/workflows/sincronizar-staging.yml",
         "scripts/sincronizar-staging.mjs",
@@ -2996,7 +3030,7 @@
         ".github/workflows/migraciones-cloud.yml"
       ],
       "owner": "plataforma",
-      "commit": "e0d338ce8"
+      "commit": "d0f747d41"
     },
     "docs/promociones-precio.md": {
       "title": "Promociones de precio por empresa (F-PRE-11, MSF-439)",
@@ -3272,12 +3306,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "19824b584bec1b5d7cbb7c8f575538905d9be75ba9b7fc7a80d6a899df3a5a2a",
+      "pageHash": "7e842f99729346272544a3652f85a04bc2ea96ae73bdc15160971aec6522bcce",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "295d700c5"
+      "commit": "f693c8892"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
@@ -4208,8 +4242,8 @@
     },
     "docs/tecnico/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456), construcción interna",
-      "pageHash": "c68d5a47e22a0f01fdf432200e3c0c66d7cbafd16714b9042b49031260910df4",
-      "sourceHash": "1b185cfc19dd9c4ea9eb16f1b5f12d40d0a179abf25368899aebf4b19e12a858",
+      "pageHash": "de6e6806b212aa7590738b0029b81887d8277228ced0e9ac5277cc1aec7b9133",
+      "sourceHash": "856f602fe0e118b5c661676b3982bf2c6cd1f6f85ac7f308eb6517a27e5ff442",
       "sourceAt": "650059a1b",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -4278,19 +4312,19 @@
     },
     "docs/tecnico/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado, empresas y categorías (MSF-160)",
-      "pageHash": "474bee7c874535f7b495b7501fc9d4de325867c2a4d0bf086408f6c4ddb1e2b3",
-      "sourceHash": "78823652d2f2f9b1218bcc6e239687ccdebc6680a3a85987d08f9178daaa5013",
-      "sourceAt": "8a933c4b5",
+      "pageHash": "d449cd54d2a2c667e33dc3599a8b4a2b9fdf02c94a60bbe6400bc1ab07cd4a12",
+      "sourceHash": "bbf7b6b36b48cabc0c012dab7aec20236d97c7982e94a7d4ce2bc1af1a7afdd4",
+      "sourceAt": "c55ad2be3",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "8a933c4b5"
+      "commit": "c55ad2be3"
     },
     "docs/tecnico/catalogo-productividad.md": {
       "title": "Catálogo: productividad (edición masiva y duplicar)",
-      "pageHash": "3ac954d1fb71e6c2945152811f274f81defe9f304a0eada3166fdc17b6bbfa5a",
-      "sourceHash": "73eb6db7c992da720b86ed16d70ba88700d07de04590cc0e543bc05224fc3d90",
+      "pageHash": "777cd38cc9cc5dad7b563d1b21b600282b0d3ed0ba3df5a189068bff7e359f26",
+      "sourceHash": "2fadf2bb98a6ebf713c5ec8fea68678ba46f30d7aedef6916d3a02bc724596ed",
       "sourceAt": "247ee6547",
       "sources": [
         "specs",
@@ -4698,14 +4732,14 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "97282494820f4add8f0d324867ad8184c0fd9d7088d5975f9dfcdcb67c9a82ee",
-      "sourceHash": "13612bc55c702e3a8b6e7688d347a065b8d9f85cfb36344748c56c7a23bc7059",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "7eda9ae38a0b1412d0d8822a47c3d03bf98dc24df8dba4119ec90240a1cd501d",
+      "sourceHash": "3ab18e45bb346ebe2795476d4bf9777c9ca0eb7331b554e7fc4c6e1a152d86fd",
+      "sourceAt": "a5fee537a",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "a5fee537a"
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
@@ -4863,8 +4897,8 @@
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
-      "pageHash": "1e55b3426dad53947cccb1413d24cac844a917418ffa562a0510e9eb5cea041e",
-      "sourceHash": "d5641774d413c4ec0e6b417014b89fb9c6ca91a577e67eb1a0a2656020260fa0",
+      "pageHash": "192d16ea59df9807ab64c5612028cefc2fdbf0c67bde453482a9dc33fe1ec935",
+      "sourceHash": "63777fd302997d46f4e1485d2e7c2d00b5642dbb6491a8864b7fe27d042aa581",
       "sourceAt": "333f68570",
       "sources": [
         "specs/20261029-100000-mejoras-de-clientes-y-proveedores",
@@ -5129,8 +5163,8 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "c485b5bb3f7148ee01bd008881df20a6c55cb37e8e21812019958cea69fe8418",
-      "sourceHash": "21417e10b866fbd672fb99954080c3c7289633df05a44c61416d805ac554bbee",
+      "pageHash": "5e328effb02c09ced961c1f7a56fb3d5f6a270c3956d0bb83264a0c6d37da0a5",
+      "sourceHash": "46f1f139a23409407fe5e9f79655d9a367965a5ba8d88c903bf0952fa08b97ce",
       "sourceAt": "1c9a75402",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
@@ -5179,8 +5213,8 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "9f5592ba4b37127f3afb3b0c2365242e1ff11939b67a2bd135b0fd0c18a8fe01",
-      "sourceHash": "836a1db0aae010a939b92c9325cad197731fad43b2b03e3fca02d180d4f9da4e",
+      "pageHash": "7697d4e3b256a0d1d0001cc08054dfd57408bbbb508ceb8d5a3b5f8d478ad384",
+      "sourceHash": "3f2a422daafa2da1c5eb5c8222bed48b0471e1c097703d6dc5e8712c6380cae3",
       "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
@@ -5795,15 +5829,18 @@
     },
     "docs/tecnico/stock-movimientos.md": {
       "title": "Stock · movimientos, historial y estados (MSF-136)",
-      "pageHash": "b3596cb1fc6a4a84fc54f03ef326bf195081ea692a548611b4dc3556de869a8c",
-      "sourceHash": "5a8c2b59c07cb0307d1c5ff7b2e93bebbd9c5bd30c7dd4af6cd4f2c4cc663693",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "db048c9248dcba99912801a661b239effcd90755558a638c5987a3d4bf079f12",
+      "sourceHash": "0d68d99897f5cfe6b78d827c815f3569866e5a411bd45d8cfff535dc6d08c47e",
+      "sourceAt": "7010eac3d",
       "sources": [
         "supabase/migrations",
+        "supabase/migrations/20270610000300_stock_categorias.sql",
+        "supabase/tests/database/stock_resumen_categorias.test.sql",
+        "apps/web/src/lib/stockCategorias.ts",
         "specs/20261017-120000-stock-movimientos"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "7010eac3d"
     },
     "docs/tecnico/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas: cola de eventos y Realtime (MSF-231)",
@@ -6297,9 +6334,9 @@
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",
-      "pageHash": "394ad2fd83a002661f4db34a4251f320a8f65f1d564dc3ab85d883208fe6d830",
+      "pageHash": "ad855044fca05b0c36834c03cccf2d8b1e513f7d2937753c00f2c939d927c04e",
       "sourceHash": "b37ee9058b41f81aab4e06e99782d4412190c5b7808094a680346c5218a5c9d2",
-      "sourceAt": "3f42397c6",
+      "sourceAt": "0c44c05e7",
       "sources": [
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",
@@ -6323,7 +6360,7 @@
         "supabase/migrations/20270201200103_lineas_descuento.sql"
       ],
       "owner": "tecnico",
-      "commit": "3f42397c6"
+      "commit": "0c44c05e7"
     },
     "docs/tecnico/ventas-despacho-y-faltantes.md": {
       "title": "Ventas · despacho y faltantes (técnico, MSF-135)",
@@ -6586,14 +6623,14 @@
     },
     "docs/tienda-compra-y-cuentas.md": {
       "title": "Tienda online · Compra y cuentas (MSF-176)",
-      "pageHash": "0a944ddfd072404028fdb8d9828f9551fc55aebc1f8b97073ff41d0d76510c5a",
-      "sourceHash": "497829d80fd844a3c82f4dfc93548eddd07708793c201e469d772981f99d175a",
-      "sourceAt": "679fb96d2",
+      "pageHash": "f3dc4284d00ad9df2401c83b0620ad8f46a295428899fd1dedb552b11b9dbe7b",
+      "sourceHash": "298bbbbfd67707dada004011de85896950d37a177b67f6eb303eb7a55f6e2b73",
+      "sourceAt": "0c44c05e7",
       "sources": [
         "specs/20270306-100000-tienda-compra-y-cuentas"
       ],
       "owner": "producto",
-      "commit": "679fb96d2"
+      "commit": "0c44c05e7"
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",

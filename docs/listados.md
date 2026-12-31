@@ -91,3 +91,5 @@ Sin excepciones registradas por el grupo «proveedores, consultas, historial y s
 migraron. No se agregó imagen a `pages/empresas/tienda/pestanas/catalogo.tsx` (catálogo visible de la tienda): no tiene
 paginación y renderiza el catálogo completo, así que pedir las imágenes de todas las filas de una vez haría un `in()` enorme;
 queda pendiente hasta migrarlo a carga infinita.
+
+> Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).

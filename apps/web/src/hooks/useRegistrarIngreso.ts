@@ -3,7 +3,8 @@ import { supabaseClient } from '../lib/supabase'
 import { type LineaIngreso, lineasParaRpc } from '../lib/ingresos'
 
 export type ParametrosRegistrarIngreso = {
-  empresaId: string
+  empresaId: string | null
+  nombreCompraId?: string | null
   proveedorId: string
   fecha: string
   comprobante: string
@@ -29,6 +30,7 @@ export function useRegistrarIngreso() {
     try {
       const { data, error } = await supabaseClient.rpc('registrar_ingreso_mercaderia', {
         p_empresa: parametros.empresaId,
+        p_nombre_compra: parametros.nombreCompraId ?? null,
         p_proveedor: parametros.proveedorId,
         p_fecha: parametros.fecha,
         p_comprobante: parametros.comprobante.trim() === '' ? null : parametros.comprobante.trim(),

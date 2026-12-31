@@ -65,4 +65,30 @@ describe('FiltroEmpresa', () => {
     expect(screen.queryByText('No pudimos cargar las tiendas para filtrar.')).not.toBeInTheDocument()
     expect(screen.queryByRole('group')).not.toBeInTheDocument()
   })
+
+  describe('variante desplegable', () => {
+    it('lista «Todas las tiendas» y cada empresa en un campo de texto con buscador, y devuelve el id elegido', () => {
+      const onCambiar = vi.fn()
+      render(<FiltroEmpresa variante="desplegable" empresas={EMPRESAS} valor={null} onCambiar={onCambiar} />)
+
+      const campo = screen.getByRole('combobox', { name: 'Filtrar por tienda' })
+      expect(campo).toHaveValue('Todas las tiendas')
+      fireEvent.mouseDown(campo)
+      expect(screen.getAllByRole('option').map((o) => o.textContent)).toEqual(['Todas las tiendas', 'San Javucho', 'Mundo JC'])
+      fireEvent.click(screen.getByRole('option', { name: 'Mundo JC' }))
+      expect(onCambiar).toHaveBeenLastCalledWith('e-2')
+    })
+
+    it('elegir «Todas las tiendas» devuelve null y no dibuja píldoras', () => {
+      const onCambiar = vi.fn()
+      render(<FiltroEmpresa variante="desplegable" empresas={EMPRESAS} valor="e-1" onCambiar={onCambiar} />)
+
+      expect(screen.queryByRole('group', { name: 'Filtrar por tienda' })).not.toBeInTheDocument()
+      const campo = screen.getByRole('combobox', { name: 'Filtrar por tienda' })
+      expect(campo).toHaveValue('San Javucho')
+      fireEvent.mouseDown(campo)
+      fireEvent.click(screen.getByRole('option', { name: 'Todas las tiendas' }))
+      expect(onCambiar).toHaveBeenLastCalledWith(null)
+    })
+  })
 })

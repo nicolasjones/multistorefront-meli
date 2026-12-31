@@ -23,6 +23,18 @@ export const ayudaCanales: AyudaPorDestino = {
       'Elegí una tienda y usá «Nuevo contacto» para crear uno.',
     ],
   },
+  'control-publicaciones': {
+    titulo: 'Control de publicaciones',
+    resumen:
+      'Registro de las publicaciones de Mercado Libre que el equipo sube o vincula, para dejar de llevarlo en un Excel. Cada una guarda el producto, la cuenta, la acción, la cantidad y el estado, y queda con la fecha y la persona que la cargó. «Suma stock» es solo una marca: no modifica el stock. Para registrar y editar hace falta permiso de edición en Mercado Libre; con lectura solo se consulta.',
+    pasos: [
+      'Elegí la tienda y acotá por persona, cuenta, estado o fechas; buscá por producto, SKU o número de la publicación.',
+      'Tocá «+ Registrar publicación», elegí el producto, la cuenta y el estado, y guardá.',
+      'Tocá «Editar» en una fila para corregir los datos; la fecha y quién la cargó no cambian.',
+      'En «Historial» ves quién cambió qué y cuándo; en «Productividad», cuánto cargó cada persona. Ambas son de solo lectura.',
+      '«Exportar» baja el Registro filtrado a Excel; «Importar Excel» muestra una vista previa antes de cargar.',
+    ],
+  },
   empresas: {
     titulo: 'Empresas',
     resumen:

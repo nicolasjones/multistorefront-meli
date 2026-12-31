@@ -1,4 +1,4 @@
-import { type FormEvent, useEffect, useMemo, useState } from 'react'
+import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert, Autocomplete, Box, Button, Checkbox, FormControlLabel, IconButton, Snackbar,
   Stack, TextField, Typography,
@@ -11,16 +11,33 @@ import { useImagenesProductos } from '../../hooks/useImagenesProductos'
 import { avisoCatalogoTruncado, useBuscadorCatalogo } from '../../hooks/useBuscadorCatalogo'
 import { useEmpresasAccesibles } from '../../hooks/useEmpresasAccesibles'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
+import { useOpcionesCompra, type OpcionCompra } from '../../hooks/useOpcionesCompra'
 import { useRegistrarIngreso } from '../../hooks/useRegistrarIngreso'
 import {
   MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
   mensajeDeErrorIngreso, validarIngreso, type ErroresIngreso, type FormularioIngreso, type LineaIngreso,
 } from '../../lib/ingresos'
 
+// Fila de la lista que ofrece crear el nombre escrito; no es una opción real hasta que se agrega.
+type OpcionAgregar = { id: '__agregar__'; tipo: 'agregar'; nombre: string }
+type OpcionLista = OpcionCompra | OpcionAgregar
+
+const etiquetaOpcionCompra = (opcion: OpcionLista) => (opcion.tipo === 'agregar' ? `Agregar «${opcion.nombre}»` : opcion.nombre)
+
 type ProveedorOpcion = { id: string; razon_social: string }
 type ProductoOpcion = { id: string; nombre: string; sku: string | null; proveedor_id: string | null }
 
 const etiquetaProducto = (producto: ProductoOpcion) => (producto.sku ? `${producto.nombre} · ${producto.sku}` : producto.nombre)
+
+function mensajeDeErrorNombreCompra(error: unknown): string {
+  console.error('No pudimos agregar el nombre de compra.', error)
+  const mensaje = String((error as { message?: string } | null)?.message ?? '')
+  if (mensaje.includes('ya es el de una empresa')) return 'Ese nombre ya es el de una empresa: elegila de la lista.'
+  if (mensaje.includes('máximo de 200')) return 'Llegaste al máximo de 200 nombres agregados.'
+  if (mensaje.includes('100 caracteres')) return 'El nombre admite hasta 100 caracteres.'
+  if (mensaje.includes('Tu rol')) return 'Tu rol no puede agregar nombres de compra.'
+  return 'No pudimos agregar el nombre. Intentá de nuevo.'
+}
 
 const MENSAJE_ERROR_BUSQUEDA = 'No pudimos buscar productos. Probá de nuevo.'
 const MENSAJE_ERROR_BUSQUEDA_PROVEEDOR = 'No pudimos buscar proveedores. Probá de nuevo.'
@@ -93,6 +110,11 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
   const puedeEditar = nivelStock === 'edicion'
   const puedeActualizarCosto = nivelRentabilidad === 'edicion'
   const { registrar, enviando } = useRegistrarIngreso()
+  const opcionesCompra = useOpcionesCompra()
+  // «Compra a nombre de»: una empresa o un nombre de compra. Mientras la persona no elija, sigue a la empresa activa.
+  const [compraA, setCompraA] = useState<OpcionCompra | null>(null)
+  const elegidoAMano = useRef(false)
+  const [errorNombre, setErrorNombre] = useState<string | null>(null)
 
   const [formulario, setFormulario] = useState<FormularioIngreso>(() => formularioIngresoVacio())
   // Lo elegido se guarda aparte: la lista visible cambia con cada búsqueda en el servidor.
@@ -109,14 +131,27 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
 
-  // La empresa activa de la barra superior es el valor inicial de «Compra a nombre de».
+  const aplicarCompra = (opcion: OpcionCompra | null) => {
+    setCompraA(opcion)
+    setFormulario((previo) => ({
+      ...previo,
+      empresa_id: opcion?.tipo === 'empresa' ? opcion.id : '',
+      nombre_compra_id: opcion && opcion.tipo !== 'empresa' ? opcion.id : '',
+    }))
+  }
+
+  // La empresa activa de la barra superior es el valor inicial de «Compra a nombre de» y lo sigue mientras la persona no
+  // elija otra cosa; con «Todas mis empresas» queda sin valor inicial. Lo elegido a mano no se pisa, salvo que la empresa
+  // elegida ya no sea accesible.
   useEffect(() => {
-    if (!empresaActivaId) return
-    setFormulario((previo) => (previo.empresa_id === '' ? { ...previo, empresa_id: empresaActivaId } : previo))
-  }, [empresaActivaId])
+    if (cargandoEmpresas) return
+    if (elegidoAMano.current && !(compraA?.tipo === 'empresa' && !empresas.some((opcion) => opcion.id === compraA.id))) return
+    elegidoAMano.current = false
+    const activa = empresaActivaId ? empresas.find((opcion) => opcion.id === empresaActivaId) : undefined
+    aplicarCompra(activa ? { id: activa.id, tipo: 'empresa', nombre: activa.nombre } : null)
+  }, [empresaActivaId, empresas, cargandoEmpresas])
 
   const errores: ErroresIngreso = intento ? validarIngreso(formulario) : {}
-  const empresa = empresas.find((opcion) => opcion.id === formulario.empresa_id) ?? null
   const proveedor = formulario.proveedor_id !== '' && proveedorElegido?.id === formulario.proveedor_id ? proveedorElegido : null
 
   const unidades = useMemo(
@@ -144,7 +179,7 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
   }
 
   const limpiar = () => {
-    setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, proveedor_id: formulario.proveedor_id })
+    setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, nombre_compra_id: formulario.nombre_compra_id, proveedor_id: formulario.proveedor_id })
     setActualizarCosto(false)
     setIntento(false)
     setErrorEnvio(null)
@@ -160,7 +195,8 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
     if (Object.keys(revision).length > 0) return
 
     const resultado = await registrar({
-      empresaId: formulario.empresa_id,
+      empresaId: formulario.empresa_id === '' ? null : formulario.empresa_id,
+      nombreCompraId: formulario.nombre_compra_id === '' ? null : formulario.nombre_compra_id,
       proveedorId: formulario.proveedor_id,
       fecha: formulario.fecha,
       comprobante: formulario.comprobante,
@@ -174,7 +210,7 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
     }
 
     setAviso(`${MENSAJE_INGRESO_REGISTRADO} · ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}`)
-    setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, proveedor_id: formulario.proveedor_id })
+    setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, nombre_compra_id: formulario.nombre_compra_id, proveedor_id: formulario.proveedor_id })
     setActualizarCosto(false)
     setIntento(false)
     setClaveIdempotencia(generarClaveIdempotencia())
@@ -199,22 +235,43 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
         {errorEnvio ? <Alert severity="error">{errorEnvio}</Alert> : null}
 
         <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} useFlexGap flexWrap="wrap">
-          <Autocomplete
+          <Autocomplete<OpcionLista, false, false, false>
             size="small"
             sx={{ minWidth: { xs: '100%', md: 240 }, flex: 1 }}
-            options={empresas}
-            value={empresa}
-            loading={cargandoEmpresas}
-            getOptionLabel={(opcion) => opcion.nombre}
+            options={compraA && !opcionesCompra.opciones.some((opcion) => opcion.id === compraA.id) ? [compraA, ...opcionesCompra.opciones] : opcionesCompra.opciones}
+            value={compraA}
+            loading={opcionesCompra.cargando}
+            loadingText="Buscando…"
+            filterOptions={(opciones, estado) => {
+              // El servidor ya filtra por el texto; solo se suma «Agregar» cuando lo escrito no existe todavía.
+              const texto = estado.inputValue.trim()
+              const existe = texto === '' || opciones.some((opcion) => opcion.nombre.trim().toLowerCase() === texto.toLowerCase())
+              const agregar: OpcionAgregar[] = existe ? [] : [{ id: '__agregar__', tipo: 'agregar', nombre: texto }]
+              return [...opciones, ...agregar]
+            }}
+            onInputChange={(_, texto, motivo) => { if (motivo === 'input') opcionesCompra.buscar(texto); else if (motivo === 'clear') opcionesCompra.buscar('') }}
+            getOptionLabel={etiquetaOpcionCompra}
             isOptionEqualToValue={(opcion, valor) => opcion.id === valor.id}
-            onChange={(_, nueva) => cambiar('empresa_id', nueva?.id ?? '')}
-            noOptionsText="No hay empresas accesibles"
+            onChange={(_, nueva) => {
+              setErrorNombre(null)
+              if (nueva && nueva.tipo === 'agregar') {
+                const nombre = nueva.nombre
+                opcionesCompra.crear(nombre)
+                  .then((creada) => { elegidoAMano.current = true; aplicarCompra(creada); opcionesCompra.buscar('') })
+                  .catch((error) => setErrorNombre(mensajeDeErrorNombreCompra(error)))
+                return
+              }
+              elegidoAMano.current = true
+              aplicarCompra(nueva)
+              opcionesCompra.buscar('')
+            }}
+            noOptionsText={opcionesCompra.hayError ? 'No pudimos cargar las opciones. Probá de nuevo.' : 'Sin opciones'}
             renderInput={(params) => (
               <TextField
                 {...params}
                 label="Compra a nombre de"
-                error={Boolean(errores.empresa_id)}
-                helperText={errores.empresa_id ?? 'Empresa que figura en la compra.'}
+                error={Boolean(errores.empresa_id) || Boolean(errorNombre)}
+                helperText={errorNombre ?? errores.empresa_id ?? (opcionesCompra.truncado ? 'Se muestran las primeras 50 opciones: escribí para buscar.' : 'Empresa o nombre que figura en la compra.')}
               />
             )}
           />

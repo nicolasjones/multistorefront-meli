@@ -55,6 +55,9 @@ vi.mock('../../lib/supabase', () => ({
   },
 }))
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => mocks.imagenes }))
+vi.mock('../../hooks/useEmpresasAccesibles', () => ({
+  useEmpresasAccesibles: () => ({ empresas: [], empresaActivaId: null, isLoading: false, isError: false }),
+}))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../hooks/usePuedeEscribir', () => ({ usePuedeEscribir: mocks.usePuedeEscribir }))
 vi.mock('../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => null }))
@@ -383,8 +386,8 @@ describe('StockList', () => {
       expect(nombre).toMatch(/^stock-actual-\d{4}-\d{2}-\d{2}\.csv$/)
       expect(lineas[0].split(';')).toEqual(encabezados)
       expect(lineas).toHaveLength(1 + FILAS.length)
-      expect(lineas[1]).toBe('Joystick · JOY-1;6;1;5;5;Disponible;' + new Intl.DateTimeFormat('es-AR', { dateStyle: 'short' }).format(new Date('2026-10-10T12:00:00Z')))
-      expect(lineas[2]).toBe('Cable;0;0;0;3;Sin stock;Sin movimientos')
+      expect(lineas[1]).toBe('Joystick · JOY-1;6;1;5;5;Disponible;Sin publicar;' + new Intl.DateTimeFormat('es-AR', { dateStyle: 'short' }).format(new Date('2026-10-10T12:00:00Z')))
+      expect(lineas[2]).toBe('Cable;0;0;0;3;Sin stock;Sin publicar;Sin movimientos')
     })
 
     it('pide todas las filas del filtro por lotes (no solo la página) con búsqueda y estado', async () => {

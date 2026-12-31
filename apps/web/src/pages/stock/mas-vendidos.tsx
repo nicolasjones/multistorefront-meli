@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Box, Button, LinearProgress, Stack, TextField, Typography } from '@mui/material'
+import { useCallback, useMemo, useState } from 'react'
+import { Box, Button, LinearProgress, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
 import { useMasVendidos } from '../../hooks/useMasVendidos'
 import { useOrganizacionActiva } from '../../hooks/useOrganizacionActiva'
@@ -17,6 +17,9 @@ import { MiniaturaProducto } from '../../components/base/MiniaturaProducto'
 import { CargaInfinita } from '../../components/pagina/CargaInfinita'
 import { useListadoAcumulado } from '../../hooks/useListadoAcumulado'
 import { useImagenesProductos } from '../../hooks/useImagenesProductos'
+import { ArbolCategoriasStock } from '../../components/stock/ArbolCategoriasStock'
+import { useArbolStock } from '../../hooks/useArbolStock'
+import { listarMasVendidosDeRama, type FilaMasVendidoCategoria, type TandaStock } from '../../lib/stockCategorias'
 import { PestanasStock } from './PestanasStock'
 import { tokens } from '../../tema/tokens'
 import { SOLO_LECTORES } from '../../components/base/solo-lectores'
@@ -36,6 +39,35 @@ import { SOLO_LECTORES } from '../../components/base/solo-lectores'
 // nunca muestra filas ni totales de la tienda o del período anterior.
 const ANCHO_CAMPO_FECHA = 170
 const formatoUnidades = new Intl.NumberFormat('es-AR')
+
+// Productos de una rama de la vista «Por categorías»: posición dentro de la rama y unidades vendidas del período.
+function TablaMasVendidosRama({ filas }: { filas: FilaMasVendidoCategoria[] }) {
+  const imagenes = useImagenesProductos(filas.map((fila) => fila.producto_id))
+  return (
+    <ContenidoAdaptable
+      items={filas}
+      obtenerClave={(fila) => fila.producto_id}
+      etiquetaTabla="Productos más vendidos de la categoría"
+      columnas={[
+        { clave: 'posicion', encabezado: 'Posición', render: (fila) => <Typography variant="b">{fila.posicion}</Typography> },
+        {
+          clave: 'producto',
+          encabezado: 'Producto',
+          render: (fila) => (
+            <Stack direction="row" spacing={1.5} alignItems="center">
+              <MiniaturaProducto alt="" src={imagenes.get(fila.producto_id)} />
+              <Stack spacing={0}>
+                <Typography variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>{fila.nombre}</Typography>
+                <Typography variant="xs">{fila.sku ?? '—'}</Typography>
+              </Stack>
+            </Stack>
+          ),
+        },
+        { clave: 'unidades', encabezado: 'Unidades vendidas', align: 'right', render: (fila) => <Typography variant="b">{formatoUnidades.format(fila.unidades)}</Typography> },
+      ]}
+    />
+  )
+}
 // Región viva para el lector de pantalla: anuncia el total sin mostrarlo dos veces.
 
 export function MasVendidosStock() {
@@ -45,6 +77,7 @@ export function MasVendidosStock() {
   const [aplicado, setAplicado] = useState<RangoFechas>(borrador)
   const [errores, setErrores] = useState<ErroresRango>({})
   const [pagina, setPagina] = useState(1)
+  const [vista, setVista] = useState<'lista' | 'categorias'>('lista')
 
   const { filas, total, isLoading, isFetching, isError, refetch } = useMasVendidos({
     desde: aplicado.desde, hasta: aplicado.hasta, empresaId, pagina, tamano: TAMANO_PAGINA_MAS_VENDIDOS,
@@ -64,6 +97,12 @@ export function MasVendidosStock() {
   const listado = useListadoAcumulado({ items: filas, pagina, setPagina, total, cargando: isFetching, reinicio: ambito })
   const imagenes = useImagenesProductos(listado.filas.map((fila) => fila.producto_id))
   const falloTanda = isError && pagina > 1
+  const filtrosArbol = useMemo(() => ({ empresaId, periodo: aplicado }), [empresaId, aplicado])
+  const arbol = useArbolStock(filtrosArbol, vista === 'categorias')
+  const cargarProductosRama = useCallback(
+    (categoriaId: string | null, desde: number, limite: number): Promise<TandaStock<FilaMasVendidoCategoria>> => listarMasVendidosDeRama(filtrosArbol, categoriaId, desde, limite),
+    [filtrosArbol],
+  )
 
   const aplicar = (rango: RangoFechas) => {
     const nuevos = validarRango(rango)
@@ -103,6 +142,20 @@ export function MasVendidosStock() {
   ]
 
   const contenido = () => {
+    if (vista === 'categorias') {
+      return (
+        <ArbolCategoriasStock<FilaMasVendidoCategoria>
+          nodos={arbol.nodos}
+          cargando={arbol.cargando}
+          hayError={arbol.hayError}
+          onReintentar={arbol.reintentar}
+          claveRecarga={arbol.clave}
+          etiquetaVendidas="Vendidas"
+          cargarProductos={cargarProductosRama}
+          renderProductos={(filasRama) => <TablaMasVendidosRama filas={filasRama} />}
+        />
+      )
+    }
     if (isLoading) return <EstadoCargaPagina />
     if (isError && !falloTanda) {
       return <EstadoError descripcion="No pudimos cargar los productos más vendidos." reintentar={() => void refetch()} />
@@ -165,6 +218,16 @@ export function MasVendidosStock() {
           </Box>
 
           <BarraHerramientas contador={isLoading || isError ? undefined : `${total} ${total === 1 ? 'producto' : 'productos'}`}>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              aria-label="Vista de más vendidos"
+              value={vista}
+              onChange={(_, valor: 'lista' | 'categorias' | null) => { if (valor) setVista(valor) }}
+            >
+              <ToggleButton value="lista">Lista</ToggleButton>
+              <ToggleButton value="categorias">Por categorías</ToggleButton>
+            </ToggleButtonGroup>
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" role="group" aria-label="Atajos de período">
               {ATAJOS_PERIODO.map((atajo) => (
                 <Button key={atajo.valor} size="small" variant="outlined" onClick={() => elegirAtajo(atajo.valor)}>{atajo.etiqueta}</Button>

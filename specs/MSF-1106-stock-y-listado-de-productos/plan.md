@@ -48,3 +48,15 @@ Migraciones (numeración final desde `origin/dokploy`): `…_productos_codigo_we
 - **Vitest:** componentes, una prueba por pantalla de stock con selector y mismas sumas (CA-STK-19-5), texto de «Reservado» (RF-STK-19-7) y el test que cambia de empresa en cada pantalla (Principio VIII).
 - **E2E:** un recorrido por historia, sin escritura con service key en tablas sin grant.
 - **Docs y capturas:** `pnpm docs:capturas` para las pantallas tocadas.
+
+## Desvíos de la implementación (mandan sobre el texto anterior)
+
+- **Código web:** se guarda con `public.guardar_codigo_web(uuid, text)` (más `grant update (codigo_web)`), no con parámetros nuevos de `crear_producto`/`actualizar_producto` (11 y 17 parámetros con varios llamadores). El alta y la edición lo llaman después de guardar el producto. `v_productos_listado` parte de la definición de tres niveles de `20270608000000`.
+- **Exportación total y baja:** desde MSF-817 `conjuntos_exportacion_total()` no lleva lista de tablas: lee `private.exportacion_total_columnas`. Se suman filas ahí para `productos.codigo_web`, `nombres_compra` y `ingresos_mercaderia.nombre_compra_id`. No existe `baja_organizacion`: la baja es la cascada de `organizaciones`, que el disparador de nombres de sistema contempla.
+- **Archivo de ingresos:** `dominio.archivo_ingresos_mercaderia` no guarda empresa (proveedor y operador van como texto), así que no cambia.
+- **«Todas» en Stock vs. Productos:** en las pantallas de stock «Todas» incluye todas las categorías y todos los productos con existencias de la organización (el stock es uno solo), así las sumas coinciden con el total de productos y `fuera_de_tienda` vale 0. En «Por categoría» de Productos, «Todas» cuenta los productos publicados en alguna tienda accesible. Un producto sin publicar aparece en Stock y no en Productos «Por categoría»: es deliberado y está probado en pgTAP.
+- **Período en Movimientos:** la pantalla no tiene selector de período; las vendidas de su vista por categorías son las de los últimos 30 días.
+- **Cambio de tienda en «Por categoría»:** vuelve siempre a «Todas las categorías» (en vez de comprobar visibilidad); el servidor devuelve vacío para una categoría oculta.
+- **Toma de inventario:** su árbol cuenta solo productos activos (`p_solo_activos`), igual que su lista.
+- **«Ver compras de»** parte de la empresa activa y queda en «Todas» con «Todas mis empresas».
+- **Capturas del manual y E2E:** no se pudieron rehacer/correr en el nodo sin stack local; quedan como seguimiento trazado con `sdlc pendiente` en cada historia.

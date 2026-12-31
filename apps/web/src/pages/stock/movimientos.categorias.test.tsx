@@ -1,0 +1,79 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const mocks = vi.hoisted(() => ({
+  empresaActiva: 'e-1' as string | null,
+  leerArbol: vi.fn(),
+  listarRama: vi.fn(),
+}))
+
+vi.mock('../../lib/stockCategorias', async (original) => ({
+  ...(await original<typeof import('../../lib/stockCategorias')>()),
+  leerArbolStock: mocks.leerArbol,
+  listarResumenDeRama: mocks.listarRama,
+}))
+vi.mock('../../lib/supabase', () => {
+  const constructor: Record<string, unknown> = {}
+  for (const nombre of ['select', 'eq', 'order', 'limit']) constructor[nombre] = () => constructor
+  constructor.returns = () => Promise.resolve({ data: [], error: null })
+  return {
+    supabaseClient: {
+      rpc: () => Promise.resolve({ data: [], error: null }),
+      from: () => constructor,
+      schema: () => ({ from: () => ({ select: () => ({ order: () => ({ limit: () => ({ returns: () => Promise.resolve({ data: [], error: null }) }) }) }) }) }),
+    },
+  }
+})
+vi.mock('../../hooks/useEmpresasAccesibles', () => ({
+  useEmpresasAccesibles: () => ({
+    empresas: [{ id: 'e-1', nombre: 'Tienda Uno' }, { id: 'e-2', nombre: 'Tienda Dos' }],
+    empresaActivaId: mocks.empresaActiva,
+    isLoading: false,
+    isError: false,
+  }),
+}))
+vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => new Map() }))
+vi.mock('../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => null }))
+
+import { MovimientosStock } from './movimientos'
+
+const NODOS = [{
+  categoria_id: 'c-1', padre_id: null, nombre: 'Consolas', posicion: 1, nivel: 1, productos: 1, stock: 6, reservado: 1, disponible: 5,
+  a_reponer: 0, vendidas: 4, fuera_de_tienda: 0,
+}]
+
+describe('MovimientosStock · resumen por categorías', () => {
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.empresaActiva = 'e-1'
+    mocks.leerArbol.mockResolvedValue(NODOS)
+    mocks.listarRama.mockResolvedValue({
+      filas: [{ producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', cantidad: 6, reservado: 1, disponible: 5, estado: 'disponible', vendidas: 4, ml_total: null, ml_cuentas: [], total_filas: 1 }],
+      total: 1,
+    })
+  })
+
+  it('suma las vendidas de los últimos 30 días y muestra la columna Mercado Libre «Sin publicar»', async () => {
+    render(<MemoryRouter><MovimientosStock /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
+    const fila = await screen.findByRole('button', { name: /Consolas/ })
+    expect(fila).toHaveTextContent('Vendidas 4')
+    const filtros = mocks.leerArbol.mock.calls.at(-1)![0]
+    expect(filtros.empresaId).toBe('e-1')
+    expect(filtros.periodo.desde < filtros.periodo.hasta).toBe(true)
+    fireEvent.click(fila)
+    expect(await screen.findByRole('columnheader', { name: 'Mercado Libre' })).toBeInTheDocument()
+    expect(screen.getByText('Sin publicar')).toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'Vendidas (30 días)' })).toBeInTheDocument()
+  })
+
+  it('al cambiar la tienda activa recarga el árbol con la nueva tienda', async () => {
+    const { rerender } = render(<MemoryRouter><MovimientosStock /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
+    await screen.findByRole('button', { name: /Consolas/ })
+    mocks.empresaActiva = 'e-2'
+    rerender(<MemoryRouter><MovimientosStock /></MemoryRouter>)
+    await waitFor(() => expect(mocks.leerArbol).toHaveBeenLastCalledWith(expect.objectContaining({ empresaId: 'e-2' })))
+  })
+})

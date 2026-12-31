@@ -40,6 +40,27 @@ Referencia general del módulo: [Catálogo de productos](../catalogo.md).
 - **Actividad:** cada cambio real deja un evento (`producto.empresas_actualizadas`, `producto.categoria_asignada`,
   `categoria.creada|editada|reordenada|eliminada`); ver [Actividad](../actividad.md).
 
+## Vista «Por categoría» (F-CAT-19 y F-CAT-20)
+
+Productos tiene un selector **Listado / Por categoría** (visible con acceso a Stock). «Listado» sigue siendo la vista con
+la que se abre. «Por categoría» muestra, para la tienda elegida (o «Todas») y la categoría elegida con todas sus
+subcategorías (o «Sin categoría»):
+
+- por producto: SKU, **código web** («—» si no tiene), **stock real**, **tomado** (unidades reservadas por ventas «a pedido»
+  que esperan mercadería), **disponible** (= stock real − tomado), **vendidos en los últimos 30 días** (netos de notas de
+  crédito) y estado (Activo, Inactivo, Sin stock, Stock bajo);
+- un aviso cuando hay unidades tomadas;
+- los accesos **Inactivos · N** y **Stock bajo · N** (con la cantidad de la categoría; el stock bajo cuenta solo activos);
+- **Ordenar por** producto, SKU, estado, stock o más vendidos;
+- carga por tandas con «Cargar más» y estados de carga, error con «Reintentar» y vacío.
+
+El **código web** es un campo propio del producto (opcional, hasta 60 caracteres, sin unicidad, distinto del SKU) que se
+carga en el alta y en la edición. Importar y exportar productos por planilla no lo incluye.
+
+Empresa activa: la vista sigue a la empresa de la barra superior; al cambiarla se vuelven a pedir lista y contadores y se
+descarta la categoría elegida (puede no ser visible en la nueva tienda). Con «Todas mis empresas» se ven los productos de
+las empresas a las que tenés acceso. El stock, tomado y disponible son de la organización y no cambian con la tienda.
+
 ## Empresa activa
 
 El listado de Productos arranca filtrado por la empresa activa de la barra superior; elegir otra tienda en la pantalla
