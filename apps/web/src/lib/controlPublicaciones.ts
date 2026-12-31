@@ -104,6 +104,65 @@ export async function contarPublicacionesControl(f: FiltrosControl): Promise<num
   return Number(data ?? 0)
 }
 
+// --- Historial (F-MLP-09) --------------------------------------------------------------------------------------------------
+
+export type FiltrosHistorial = Omit<FiltrosControl, 'estado' | 'texto'>
+
+export type EventoHistorial = {
+  id: string
+  empresaId: string
+  empresaNombre: string
+  creadoEn: string
+  personaId: string
+  personaNombre: string
+  queHizo: string
+  publicacionId: string
+  productoId: string
+  productoNombre: string
+  productoSku: string | null
+  cuentaNombre: string
+  referencia: string | null
+}
+
+type EventoRpc = {
+  id: string; empresa_id: string; empresa_nombre: string; created_at: string; persona_id: string; persona_nombre: string
+  que_hizo: string; publicacion_id: string; producto_id: string; producto_nombre: string; producto_sku: string | null
+  cuenta_nombre: string; referencia: string | null
+}
+
+// Orden del Historial: momento del evento e id (descendentes). El cursor viaja entero.
+export type CursorHistorial = { creado: string; id: string }
+
+const parametrosHistorial = (f: FiltrosHistorial) => {
+  const { p_empresa, p_persona, p_cuenta, p_periodo, p_desde, p_hasta } = parametrosFiltro({ ...f, estado: null, texto: '' })
+  return { p_empresa, p_persona, p_cuenta, p_periodo, p_desde, p_hasta }
+}
+
+export async function listarHistorialControl(f: FiltrosHistorial, cursor: CursorHistorial | null): Promise<EventoHistorial[]> {
+  const { data, error } = await supabaseClient.rpc('listar_historial_control', {
+    ...parametrosHistorial(f), p_cursor_creado: cursor?.creado ?? null, p_cursor_id: cursor?.id ?? null, p_limite: TAMANO_TANDA_CONTROL,
+  })
+  if (error) throw error
+  return ((data ?? []) as EventoRpc[]).map((e) => ({
+    id: e.id, empresaId: e.empresa_id, empresaNombre: e.empresa_nombre, creadoEn: e.created_at, personaId: e.persona_id,
+    personaNombre: e.persona_nombre, queHizo: e.que_hizo, publicacionId: e.publicacion_id, productoId: e.producto_id,
+    productoNombre: e.producto_nombre, productoSku: e.producto_sku, cuentaNombre: e.cuenta_nombre, referencia: e.referencia,
+  }))
+}
+
+export async function contarHistorialControl(f: FiltrosHistorial): Promise<number> {
+  const { data, error } = await supabaseClient.rpc('contar_historial_control', parametrosHistorial(f))
+  if (error) throw error
+  return Number(data ?? 0)
+}
+
+const formatoMomento = new Intl.DateTimeFormat('es-AR', {
+  day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires',
+})
+
+// «29/12, 11:02» en la hora de Buenos Aires (la que usa el servidor para los períodos).
+export const textoMomentoControl = (iso: string): string => formatoMomento.format(new Date(iso))
+
 export type PersonaControl = { id: string; nombre: string }
 export type CuentaControl = { id: string; empresaId: string; nombre: string }
 

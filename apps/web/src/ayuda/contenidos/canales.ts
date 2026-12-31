@@ -32,6 +32,7 @@ export const ayudaCanales: AyudaPorDestino = {
       'Buscá por producto, SKU o número de la publicación.',
       'Tocá «+ Registrar publicación», elegí el producto, la cuenta y el estado, y guardá.',
       'Tocá «Editar» en una fila para corregir los datos; la fecha y quién la cargó no cambian.',
+      'En la pestaña «Historial» ves quién hizo cada cambio y cuándo, con los mismos filtros; es de solo lectura.',
     ],
   },
   empresas: {
