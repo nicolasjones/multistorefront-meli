@@ -144,7 +144,7 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 |---|---|
 | RF-VTA-46-1, 4…7, CA-VTA-46-3…7 (F-VTA-46) | Vitest del hook de autoguardado (espera de 1 s y una escritura por ráfaga, fallo y reintento, conflicto, cambio de cliente que re-envía líneas, solo borrador editable con `edicion`) y de la pantalla sobre un borrador ya creado (cabecera inválida marca el campo y no guarda) con las RPC simuladas |
 | RF-VTA-46-2, 3, CA-VTA-46-1, 2, 8 (se verifican en F-VTA-47, D17b) | Vitest de la cola con dos pasos seguidos (un solo borrador, líneas en orden), `updated_at` tras crear, reintento de la primera línea, creación al primer producto sin borrador al abrir y salir, y paso de `/nuevo` a `/:id` sin perder la cola |
-| RF-VTA-47-1…7, CA-VTA-47-1…7 | Vitest del renglón y de `LineasComprobante` (Enter, escáner, suma de unidad, lista, sin coincidencias, `lectura`, ausencia de «Agregar producto») |
+| RF-VTA-47-1…7, CA-VTA-47-1…8 | Vitest del renglón y de `LineasComprobante` (Enter, escáner, suma de unidad, lista, sin coincidencias, `lectura`, ausencia de «Agregar producto», disponible solo de las primeras 8 opciones y «—» si falla) |
 | RF-STK-21-1…5, CA-STK-21-1…5 | Vitest de `IngresoMercaderiaForm` y `LoteStockForm` (lista sin líneas vacías, suma, tope de 100, stock solo al confirmar, idempotencia) |
 | RF-LG-1, 2, 4 | Vitest del renglón: teclado (flechas, Enter, Escape), anuncio de lectura de pantalla, orden de resolución del Enter (código de barras → SKU → nombre; sin permiso de Ventas igual resuelve el código de barras), texto con caracteres del filtro (`,` `(` `%`) sin romper la consulta |
 | RF-LG-3 | Vitest «cambiar de empresa» y «Todas mis empresas» en las tres pantallas (ver matriz) |
