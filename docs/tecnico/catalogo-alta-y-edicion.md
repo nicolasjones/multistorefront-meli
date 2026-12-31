@@ -137,3 +137,5 @@ automáticamente.
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](../tienda-movil.md).
 
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías (técnico)](catalogo-listado-y-categorias.md).
+
+> Nota (MSF-1070): la vista previa de «Precio y costo» del formulario usa el dólar del proveedor elegido (`useDolarProveedor`, RPC `public.dolar_de_proveedor`) y usa el General si el proveedor no tiene uno propio; mientras lee muestra «Leyendo la cotización…» y si la lectura falla avisa con «Reintentar» en vez de mostrar el General; el listado toma `margen` de `productos_precio_costo` en vez de calcularlo (ver `docs/cotizacion-por-proveedor.md`).

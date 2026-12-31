@@ -168,7 +168,7 @@ oculto en la ficha); dueño: Catálogo. Cubren esa base hoy los tests pgTAP `cat
 | Reserva y descuento de stock de «A pedido» y «Stock entrante en breve» | MSF-292 (Stock · depósitos y reservas) |
 | Depósitos, stock por depósito y reservado | MSF-292 |
 | Cálculo, edición y margen de las escalas; tipo de cliente | Precios (MSF-114) |
-| Columna Margen del listado | Ya se ve, solo con acceso a Rentabilidad: es una estimación `(precio de lista − costo) / precio de lista` en pesos, sin impuestos ni descuentos, y «—» si falta el precio o el costo (ver [Catálogo de productos](../catalogo.md)). Stock numérico y «Stock bajo»: Stock |
+| Columna Margen del listado | Ya se ve, solo con acceso a Rentabilidad: es una estimación `(precio de lista − costo) / precio de lista` en pesos, sin impuestos ni descuentos, y «—» si falta el precio o el costo; sale de la base con el mismo dólar que el precio, incluido el del proveedor si lo tiene (ver [Catálogo de productos](../catalogo.md)). Stock numérico y «Stock bajo»: Stock |
 | Exportar e importar CSV | Ya se puede (solo el Administrador): ver [filtrar por compatible, importar y exportar planillas](catalogo-compatibilidad-y-planillas.md) |
 | Edición masiva y variantes | Ya existen: ver [Catálogo de productos](../catalogo.md) y [variantes y relacionados](catalogo-variantes-y-relacionados.md). Cada variante tiene su propio código de barras |
 | Restringir el proveedor al Administrador | Decisión abierta de MSF-205 |

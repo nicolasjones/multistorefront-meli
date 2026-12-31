@@ -110,7 +110,7 @@ Cuando elegís «A pedido» o «Stock entrante en breve» en un producto, esa el
 3. En **Precio y costo**:
    - **Moneda**: «USD · dólares» o «ARS · pesos».
    - **Precio de lista (sin IVA)** (obligatorio): el precio base, sin IVA. Tiene que ser mayor que cero.
-   - **Precio en pesos**: lo calcula el sistema. Si el producto está en dólares, usa la cotización vigente (o el dólar de su proveedor, si le asignaste uno distinto del General). Si todavía no cargaste el dólar, te avisa «Cargá la cotización» (ver [Cotización del dólar](precios-dolar.md)).
+   - **Precio en pesos**: lo calcula el sistema. Si el producto está en dólares, usa el dólar del proveedor (si tiene uno propio: un tipo de dólar o un valor propio) o, si no, la cotización vigente. Si todavía no cargaste el dólar, te avisa «Cargá la cotización» (ver [Cotización del dólar](precios-dolar.md)).
    - **Costo**: solo si tu rol puede verlo. Si lo dejás vacío al editar, se conserva el costo anterior.
 
 ![Bloque Precio y costo con moneda en dólares, precio de lista, precio en pesos calculado, costo y margen estimado](img/catalogo-productos/06-form-precio-costo.png)
