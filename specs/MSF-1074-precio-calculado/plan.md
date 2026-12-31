@@ -42,6 +42,7 @@ Errores de negocio: `42501`, `22023` (dato inválido), `40001` (conflicto), `540
 
 | Migración | Historia | Contenido (reversión en el encabezado) |
 |---|---|---|
+| `20270618000050_productos_sin_update_directo_de_precio.sql` | F-PRE-19 | `revoke update (precio_lista, moneda) on dominio.productos from authenticated` (hoy existe el grant por columna de `20261017120100:178`, que deja escribir esas columnas por PostgREST con solo la RLS). Los escritores legítimos son RPC `security definer` (`crear_producto`, `actualizar_producto`, F-PRE-10, importación); T000 verifica que el navegador no escribe esas columnas directo (la ficha usa la RPC). Reversión: `grant update (moneda, precio_lista) on dominio.productos to authenticated` |
 | `20270618000100_producto_precio_calculo.sql` | F-PRE-19 | Tabla, RLS, grants, exportación (copia la lista vigente de `conjuntos_exportacion_total()` y suma solo sus filas); `private.margen_efectivo`, `private.calcular_precio_producto`; invariante de `precio_lista` |
 | `20270618000200_categoria_margenes.sql` | F-PRE-19 | Tabla, RLS, grants, exportación; `guardar_margen_categoria`, `listar_margenes_categoria` y su evento |
 | `20270618000300_precio_costo_historial.sql` | F-PRE-19 | Tabla append-only, RLS, grants, exportación; escritura desde las RPC |

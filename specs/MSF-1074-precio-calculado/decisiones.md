@@ -58,3 +58,7 @@ Cada decisión dice qué se eligió, por qué y qué se descartó. Las marcadas 
 - **Guarda del invariante** (D2): el trigger cubre `precio_lista` y `moneda`; la marca de sesión no es la barrera (cualquier sesión SQL puede fijar un GUC): el trigger exige además que `current_user` sea el dueño de las funciones `definer`, y la barrera real es que `authenticated` no tiene `UPDATE` directo sobre `dominio.productos`, comprobado por catálogo.
 - **Motivos neutros** (D4): quien no tiene `rentabilidad` recibe «precio no editable desde acá» y un `22023` sin referencia al modo; el motivo detallado solo con `rentabilidad`.
 - **Bloqueo** (D10): la huella se suma al `updated_at` de F-PRE-10; no lo reemplaza.
+
+## Ajuste de la ronda 3
+
+- **La barrera de privilegios hay que construirla** (D2): hoy `authenticated` tiene `UPDATE` por columna sobre `precio_lista` y `moneda` (`20261017120100:178`). F-PRE-19 lo revoca con una migración aditiva (reversión: volver a conceder) antes del trigger; los escritores legítimos son RPC `security definer`. Test de catálogo con `has_column_privilege`.
