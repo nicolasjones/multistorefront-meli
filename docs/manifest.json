@@ -756,9 +756,9 @@
     },
     "docs/control-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
-      "pageHash": "1424be1a5d09d9226ec22ff40e9b722ec0b2c5134de583b643527314a25c2174",
+      "pageHash": "02d5221d4f21f46654dc82209de1aeb7a5d8ef9c6b5b37b39965ec6280404aa4",
       "sourceHash": "e3bc31e9e3d7e59c990c9bf987efd10b936bfe7bbddcc810e88425163851ffa9",
-      "sourceAt": "9ec6c0199",
+      "sourceAt": "f693c8892",
       "sources": [
         "supabase/migrations/20270613000000_control_publicaciones.sql",
         "supabase/migrations/20270613000100_control_publicaciones_rpc.sql",
@@ -772,7 +772,7 @@
         "apps/web/src/pages/mercado-libre/control-publicaciones"
       ],
       "owner": "plataforma",
-      "commit": "9ec6c0199"
+      "commit": "f693c8892"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -3306,12 +3306,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "da072074c961e2ac98893408d7170b77fd8eeec767dd1cfc553066e00970d8f7",
+      "pageHash": "7e842f99729346272544a3652f85a04bc2ea96ae73bdc15160971aec6522bcce",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "ce2604ea9"
+      "commit": "f693c8892"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
