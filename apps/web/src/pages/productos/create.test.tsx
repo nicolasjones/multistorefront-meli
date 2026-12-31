@@ -227,6 +227,26 @@ describe('ProductoCreate', () => {
     )
   })
 
+  it('el alta lleva la tarjeta «Descuento por monto»: sin escribir viaja nulo y con valor viaja el número (F-PRE-30)', async () => {
+    abrir()
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveAttribute('placeholder', 'Sin máximo')
+    completar()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_descuento_maximo: null })),
+    )
+  })
+
+  it('el descuento máximo escrito en el alta viaja a crear_producto', async () => {
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Descuento máximo'), { target: { value: '12,5' } })
+    completar()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_descuento_maximo: 12.5 })),
+    )
+  })
+
   it('elegir «Stock entrante en breve» viaja en el alta', async () => {
     abrir()
     fireEvent.click(await screen.findByRole('radio', { name: /^Stock entrante en breve/ }))

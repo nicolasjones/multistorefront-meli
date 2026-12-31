@@ -54,6 +54,8 @@ export type FormularioProducto = {
   codigo_web: string
   // F-CAT-17: '' = sin elección manual (se deriva de las existencias).
   disponibilidad_manual: '' | DisponibilidadManual
+  // MSF-1088: «Descuento máximo» en % (texto; '' = sin máximo, '0' = no admite descuento).
+  descuento_maximo: string
 }
 
 export type CampoProducto = keyof FormularioProducto
@@ -61,7 +63,7 @@ export type ErroresProducto = Partial<Record<CampoProducto, string>>
 
 export const FORMULARIO_PRODUCTO_VACIO: FormularioProducto = {
   nombre: '', descripcion: '', sku: '', compatible_con: '', moneda: 'USD', precio_lista: '', costo: '',
-  proveedor_id: '', codigo_proveedor: '', codigo_barras: '', codigo_web: '', disponibilidad_manual: '',
+  proveedor_id: '', codigo_proveedor: '', codigo_barras: '', codigo_web: '', disponibilidad_manual: '', descuento_maximo: '',
 }
 
 export const LARGO_MAXIMO: Readonly<Partial<Record<CampoProducto, number>>> = {
@@ -72,6 +74,19 @@ export const AVISO_FALTAN_DATOS = 'Faltan datos obligatorios'
 export const MENSAJE_SKU_REPETIDO = 'Ese SKU ya existe'
 export const MENSAJE_CODIGO_BARRAS_REPETIDO = 'Ese código de barras ya existe'
 export const AYUDA_SKU = 'Se genera solo si lo dejás vacío'
+
+export const MENSAJE_DESCUENTO_MAXIMO = 'Ingresá un porcentaje entre 0 y 100.'
+// Acepta «15», «15,5» o «15.25»: de 0 a 100 con hasta 2 decimales.
+const PORCENTAJE_VALIDO = /^\d{1,3}([.,]\d{1,2})?$/
+
+// Vacío = sin máximo (nulo); «0» es 0 (no admite descuento). `undefined` = texto inválido.
+export function parsearDescuentoMaximo(texto: string): number | null | undefined {
+  const limpio = texto.trim()
+  if (limpio === '') return null
+  if (!PORCENTAJE_VALIDO.test(limpio)) return undefined
+  const valor = Number(limpio.replace(',', '.'))
+  return valor >= 0 && valor <= 100 ? valor : undefined
+}
 
 const CODIGO_BARRAS_VALIDO = /^\d{13}$/
 const MAX_COMPATIBLES = 50
@@ -129,6 +144,9 @@ export function validarProducto(formulario: FormularioProducto, { conCosto, cost
   if (formulario.codigo_barras.trim() !== '' && !CODIGO_BARRAS_VALIDO.test(formulario.codigo_barras.trim())) {
     errores.codigo_barras = 'Ingresá 13 dígitos, sin espacios ni guiones.'
   }
+  if (parsearDescuentoMaximo(formulario.descuento_maximo) === undefined) {
+    errores.descuento_maximo = MENSAJE_DESCUENTO_MAXIMO
+  }
   const compatibles = separarCompatibles(formulario.compatible_con)
   if (compatibles.length > MAX_COMPATIBLES || compatibles.some((valor) => valor.length > MAX_LARGO_COMPATIBLE)) {
     errores.compatible_con = `Hasta ${MAX_COMPATIBLES} valores de ${MAX_LARGO_COMPATIBLE} caracteres.`
@@ -153,6 +171,8 @@ export type ParametrosCrearProducto = {
   p_codigo_barras: string | null
   // F-CAT-17: nulo = sin elección manual.
   p_disponibilidad_manual: DisponibilidadManual | null
+  // MSF-1088: nulo = sin máximo; 0 = no admite descuento.
+  p_descuento_maximo: number | null
 }
 
 export function aParametrosCrear(formulario: FormularioProducto, { conCosto }: { conCosto: boolean }): ParametrosCrearProducto {
@@ -169,6 +189,7 @@ export function aParametrosCrear(formulario: FormularioProducto, { conCosto }: {
     p_codigo_proveedor: formulario.proveedor_id === '' || formulario.codigo_proveedor.trim() === '' ? null : formulario.codigo_proveedor.trim(),
     p_codigo_barras: formulario.codigo_barras.trim() === '' ? null : formulario.codigo_barras.trim(),
     p_disponibilidad_manual: formulario.disponibilidad_manual === '' ? null : formulario.disponibilidad_manual,
+    p_descuento_maximo: parsearDescuentoMaximo(formulario.descuento_maximo) ?? null,
   }
 }
 
@@ -189,6 +210,7 @@ export type Producto = {
   codigo_barras: string | null
   codigo_web?: string | null
   disponibilidad_manual: DisponibilidadManual | null
+  descuento_maximo?: number | string | null
 }
 
 export function aFormulario(producto: Producto, costo: number | string | null): FormularioProducto {
@@ -205,6 +227,7 @@ export function aFormulario(producto: Producto, costo: number | string | null): 
     codigo_barras: producto.codigo_barras ?? '',
     codigo_web: producto.codigo_web ?? '',
     disponibilidad_manual: producto.disponibilidad_manual ?? '',
+    descuento_maximo: producto.descuento_maximo == null ? '' : String(Number(producto.descuento_maximo)),
   }
 }
 
@@ -220,6 +243,8 @@ export type ParametrosActualizarProducto = ParametrosCrearProducto & {
   p_cambiar_codigo_barras: true
   // F-CAT-17: igual; el formulario reenvía la elección (nulo = quitarla).
   p_cambiar_disponibilidad: true
+  // MSF-1088: igual; el formulario reenvía el máximo (nulo = quitarlo).
+  p_cambiar_descuento_maximo: true
   // MSF-723: vaciar el costo lo borra; con false (o sin el permiso) el costo no se toca.
   p_borrar_costo: boolean
 }
@@ -228,7 +253,7 @@ export function aParametrosActualizar(
   formulario: FormularioProducto,
   { conCosto, id, actualizadoEn }: { conCosto: boolean; id: string; actualizadoEn: string },
 ): ParametrosActualizarProducto {
-  return { p_id: id, p_actualizado_en: actualizadoEn, p_cambiar_proveedor: true, p_cambiar_codigo_barras: true, p_cambiar_disponibilidad: true, p_borrar_costo: conCosto && formulario.costo.trim() === '', ...aParametrosCrear(formulario, { conCosto }) }
+  return { p_id: id, p_actualizado_en: actualizadoEn, p_cambiar_proveedor: true, p_cambiar_codigo_barras: true, p_cambiar_disponibilidad: true, p_cambiar_descuento_maximo: true, p_borrar_costo: conCosto && formulario.costo.trim() === '', ...aParametrosCrear(formulario, { conCosto }) }
 }
 
 // ¿Hay algo cargado que se perdería al salir? (diálogo «Descartar cambios»).
@@ -285,6 +310,7 @@ export function mensajeDeError(error: unknown, porDefecto: string): string {
   if (code === '22023' && /^El código de barras/.test((error as { message?: string }).message ?? '')) {
     return 'El código de barras debe tener 13 dígitos.'
   }
+  if (code === '22023' && /^El descuento máximo/.test((error as { message?: string }).message ?? '')) return MENSAJE_DESCUENTO_MAXIMO
   if (code === '22023') return 'Algún dato no es válido. Revisá el formulario e intentá de nuevo.'
   if (code === '22003') return 'Un importe es demasiado grande. Revisá el precio y el costo.'
   return porDefecto
