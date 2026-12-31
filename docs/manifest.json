@@ -5240,9 +5240,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "7697d4e3b256a0d1d0001cc08054dfd57408bbbb508ceb8d5a3b5f8d478ad384",
-      "sourceHash": "3f2a422daafa2da1c5eb5c8222bed48b0471e1c097703d6dc5e8712c6380cae3",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "6bb12ff2a0e66e5a800ff87ed612b1df01a4e4e063358102e65738e0590613d9",
+      "sourceHash": "925e7b9d6380494dced51f16bdbbe3c90ace1a85dbc23abf829d3136a89d820a",
+      "sourceAt": "18a6dbced",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5286,7 +5286,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "7b86ffa33"
+      "commit": "18a6dbced"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",
