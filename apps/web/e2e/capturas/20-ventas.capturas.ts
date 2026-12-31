@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
-import { ANON, URL_API, capturar, correoDe, ingresar, irA, ocultar, PASSWORD, quitarResaltados, resaltar, elegir, type Rol } from './lib'
+import { ANON, DESTINO, URL_API, capturar, correoDe, ingresar, irA, ocultar, PASSWORD, quitarResaltados, resaltar, elegir, type Rol } from './lib'
 
 // Capturas del módulo de Ventas del manual de usuario. Solo lectura: se abren diálogos y formularios, nunca se confirman.
 
@@ -99,7 +99,7 @@ test.describe('Ventas', () => {
     await page.setViewportSize({ width: 1280, height: 900 })
     await ingresar(page, 'mostrador')
     const cs = await comprobantes('mostrador')
-    const bor = cs.find((c) => c.estado === 'borrador' && c.numero === '00000030')!
+    const bor = cs.find((c) => c.estado === 'borrador')!
     await irA(page, `/ventas/comprobantes/${bor.id}`)
     await limpiarJerga(page)
     await page.setViewportSize({ width: 1280, height: 3000 })
@@ -129,14 +129,20 @@ test.describe('Ventas', () => {
     const page = await ctx.newPage()
     await ingresar(page, 'operador')
     const cs = await comprobantes('operador')
-    const bor = cs.find((c) => c.estado === 'borrador' && c.numero === '00000030')!
+    const bor = cs.find((c) => c.estado === 'borrador')!
     await irA(page, `/ventas/comprobantes/${bor.id}`)
     await limpiarJerga(page)
     await capturar(tarjeta(page, 'Líneas'), C, '07-precio-manual-operador')
-    const sin = cs.find((c) => c.estado === 'borrador' && c.numero === '00000025')!
-    await irA(page, `/ventas/comprobantes/${sin.id}`)
-    await limpiarJerga(page)
-    await capturar(tarjeta(page, 'Líneas'), C, '08-aviso-faltante')
+    // El borrador con faltante lo arma quien carga el dataset (cantidad por encima del stock del depósito): si el dataset no
+    // lo trae, se conserva la captura publicada en vez de inventar datos con una escritura.
+    for (const c of cs.filter((x) => x.estado === 'borrador')) {
+      await irA(page, `/ventas/comprobantes/${c.id}`)
+      await limpiarJerga(page)
+      if (await page.getByText(/Hay \d+ disponibles en/).first().isVisible({ timeout: 3000 }).catch(() => false)) {
+        await capturar(tarjeta(page, 'Líneas'), C, '08-aviso-faltante')
+        break
+      }
+    }
     await irA(page, `/ventas/comprobantes/${bor.id}`)
     await limpiarJerga(page)
     await page.setViewportSize({ width: 1280, height: 900 })
@@ -189,10 +195,10 @@ test.describe('Ventas', () => {
     const pend = cs.find((c) => c.estado === 'confirmada' && c.tipo === 'factura' && c.numero === '00000065')!
     await irA(page, `/ventas/comprobantes/${pend.id}`)
     await limpiarJerga(page)
-    await page.screenshot({ path: `/destino/${L}/05-detalle-cabecera.png`, clip: { x: 240, y: 60, width: 1040, height: 840 } })
+    await page.screenshot({ path: `${DESTINO}/${L}/05-detalle-cabecera.png`, clip: { x: 240, y: 60, width: 1040, height: 840 } })
     await capturar(tarjeta(page, 'Estado'), L, '06-tarjeta-estado')
     await page.setViewportSize({ width: 1280, height: 900 })
-    const f = cs.find((c) => c.estado === 'confirmada' && c.tipo === 'factura' && c.numero === '00000064')!
+    const f = cs.find((c) => c.estado === 'confirmada' && c.tipo === 'factura')!
     await irA(page, `/ventas/comprobantes/${f.id}`)
     await limpiarJerga(page)
     const btn = page.getByRole('button', { name: 'Anular', exact: true })
@@ -360,9 +366,13 @@ test.describe('Ventas', () => {
     await resaltar(page, page.getByRole('button', { name: 'Devolución de importe' }), 1)
     await capturar(page, R, '01-rma-san-javucho')
     await quitarResaltados(page)
-    const fila = page.getByRole('row').filter({ hasText: 'RMA-0009' })
+    // Las capturas 04 a 06 piden una devolución cerrada sin nota de crédito y otra con stock por reingresar: si el dataset no
+    // las trae se conservan las publicadas (no se crean datos desde una captura).
+    const emitir = page.getByRole('button', { name: 'Emitir nota de crédito' }).first()
+    if (!(await emitir.isVisible({ timeout: 3000 }).catch(() => false))) return
+    const fila = emitir.locator('xpath=ancestor::tr[1]')
     await capturar(fila, R, '04-rma-cerrada-nota-credito')
-    await page.getByRole('button', { name: 'Emitir nota de crédito' }).first().click()
+    await emitir.click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.waitForTimeout(700)
     await capturar(page, R, '05-dialogo-emitir-nota')

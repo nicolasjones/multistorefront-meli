@@ -129,13 +129,13 @@ La sugerencia es el **dólar oficial, precio de venta**, y es la misma para toda
 
 3. En **Dólar del día (pesos por dólar)** escribí el valor. Sirven los formatos «1490», «1490,50» o «1.490,5». Si usaste la sugerencia, el campo ya viene completo. Debajo ves el valor **Anterior** y la **Variación**.
 
-![Cuadro Cargar dólar del día con el valor 1210 escrito, el valor anterior y la variación](img/precios-dolar/03-formulario-valor.png)
+![Cuadro Cargar dólar del día con el valor 1600 escrito, el valor anterior y la variación](img/precios-dolar/03-formulario-valor.png)
 
 *Paso 3: el valor escrito y, debajo, la comparación con el anterior.*
 
 4. Si la variación supera el 15 % (el valor de confirmación de la configuración), aparece «Variación inusual». Es solo un aviso: revisá que el valor esté bien escrito y seguí.
 
-![Cuadro Cargar dólar del día con un valor 1700 y el aviso amarillo Variación inusual](img/precios-dolar/04-variacion-inusual.png)
+![Cuadro Cargar dólar del día con un valor 1850 y el aviso amarillo Variación inusual](img/precios-dolar/04-variacion-inusual.png)
 
 *Paso 4: si el valor se aleja más del 15 % del anterior, aparece el aviso amarillo.*
 

@@ -69,3 +69,9 @@ El spec `apps/web/e2e/capturas/15-inicio.capturas.ts` guarda el tablero de Inici
 - **Inicio a 320 y 768 px (lote 127):** hasta el lote 127 el tablero se veía recortado en el borde derecho (la grilla de tarjetas no se podía encoger); las capturas `01-tablero-modo-<claro|oscuro>-320.png` y `-768.png` se rehicieron con el arreglo y ya muestran las tarjetas, el filtro «Tienda» y el selector «Depósito» enteros. A 1440 px no cambiaron.
 - **Inicio (MSF-849):** las capturas se toman con una ventana de 2000 px de alto para que entren los filtros «Período», «Tienda» y «Depósito», pero siguen siendo de la ventana y no de la página completa: el gráfico «Ventas y stock en el tiempo» y lo que sigue quedan cortados al pie.
 - **Datos:** el usuario que aparece («Valeria Quiroga», correo `admin@demo.msf.test`) es una persona ficticia del dataset demo (`scripts/demo-dataset/datos/base.mjs`); los datos son los del dataset demo cargado en el DEV.
+
+## Capturas de Inicio, catálogo y ventas contra el dataset vigente
+
+- `15-inicio.capturas.ts` rehace también las nueve capturas de `docs/producto/img/inicio/` (bloques del tablero y diálogo «Cargar dólar del día»): antes no tenían un spec que las generara y mostraban un dataset viejo.
+- `20-ventas.capturas.ts`, `40-catalogo-tiendas.capturas.ts` y `pantallas.capturas.ts` guardan en `DESTINO` (ya no en `/destino`), buscan los comprobantes por estado y no por número, toman el puerto de `E2E_BASE_URL` para las tiendas y esperan solo 1,5 s a un texto opcional. Si el dataset no trae un borrador con faltante o una devolución abierta, esas capturas se conservan en vez de inventar datos.
+- Las capturas de «Cargar dólar» usan 1600 (sin aviso) y 1850 (variación inusual) sobre el dólar vigente de 1570, para que el aviso aparezca solo en la segunda.
