@@ -137,7 +137,7 @@ begin
       case when s.precio is not null and p_escala <> 'x1' then p_escala else 'x1' end as usada,
       case
         when pp.moneda is not null and (p_escala = 'x1' or s.precio is null)
-          then private.neto_precio_propio(pp.moneda, pp.importe, p.organizacion_id, e.id)
+          then private.neto_precio_propio_producto(pp.moneda, pp.importe, p.id, e.id)
         else private.aplicar_regla_precio(
                private.a_pesos(coalesce(s.precio, p.precio_lista), p.moneda, p.organizacion_id, e.id),
                coalesce(r.base, 'central'), coalesce(r.ajuste_pct, 0), coalesce(r.redondeo_pesos, 10))

@@ -7,12 +7,15 @@ sources:
 revisada: 2026-12-31
 ---
 
-# Cotización por proveedor (F-PRE-16 y F-PRE-17)
+# Cotización por proveedor (F-PRE-16, F-PRE-17 y F-PRE-18a)
 
 Historias F-PRE-16 (MSF-1071) y F-PRE-17 (MSF-1072) de la épica MSF-1070 (`specs/MSF-1070-cotizacion-por-proveedor/`).
 F-PRE-16: tipos de dólar y moneda y dólar de cada proveedor. F-PRE-17: carga de los valores de los tipos con vista previa,
-vista previa del dólar de un proveedor e historial por tipo. **Todavía no se aplica a los precios**: el dólar efectivo
-por producto llega con F-PRE-18 (el rótulo «Todavía no se aplica a los precios» se retira en T030).
+vista previa del dólar de un proveedor e historial por tipo. F-PRE-18a: **la base ya calcula con el dólar efectivo** (tienda, listados de
+costo y margen, presupuestos, comprobantes y analítica). Las pantallas del panel y el cliente web siguen convirtiendo con el General hasta
+F-PRE-18b (T026–T030), que retira el rótulo «Todavía no se aplica a los precios»: entre las dos fases el panel puede mostrar en la ficha
+un precio distinto del que ya calcula la base si alguien asigna un dólar, por eso F-PRE-18b se mergea a continuación de esta fase y la
+asignación de dólares no se anuncia a quien opera hasta entonces.
 
 ## Qué se ve
 
@@ -84,6 +87,44 @@ cargas del General; las de tipos y valores propios son de la organización. Test
   siempre; `todos`, `propio` o el id de un tipo suman las demás series. La búsqueda escapa los comodines. Con alcance
   «una por empresa» y sin empresa elegida, `todos` deja afuera al General (es de una empresa).
 
+## El dólar efectivo en el motor de precios (F-PRE-18a, SQL)
+
+Desde la fase 3 el precio, el costo y el margen de un producto salen de su **dólar efectivo** (regla R1), en todos los lugares que antes
+convertían con el General:
+
+- Producto en USD con proveedor en dólares: el dólar de ese proveedor (un tipo de dólar o su valor propio). Cualquier otro caso (sin
+  proveedor, proveedor en pesos, sin asignación o asignado a «General»): el General de la empresa según el alcance. Un producto en pesos no
+  usa dólar. Costo, margen y precio de venta de un producto usan el mismo dólar (R2) y todo se calcula al leer (R3).
+- **Punto único**: `private.cotizacion_producto(producto, empresa[, general])` (definer) y `private.a_pesos_producto(importe, moneda,
+  producto, empresa)`. Deducen la organización de la fila del producto; no dependen del permiso `cotizacion_dolar` de quien consulta (el
+  precio no puede cambiar según el rol); no comparan con la sesión porque la tienda pública calcula con cualquier sesión. Los listados
+  (`productos_precio_costo`, `precios_empresa_neto`, las vistas de Superset) unen una vez `private.dolares_proveedores()` /
+  `analitica.dolares_proveedores()` en lugar de llamar a una función por fila.
+- **Familias cambiadas**, una migración por familia (`20270616000100` a `…000900`): costo y margen, precio central y neto por empresa, precio
+  propio en USD, precio final de la tienda (con y sin escala, con cliente), motor de presupuesto y listas de cliente, promociones (aviso
+  bajo el costo), comprobantes, analítica de margen y margen histórico, simulador de precios, impacto del dólar y del cambio de alcance.
+  En las vistas previas con un General hipotético, «Nuevo» mueve solo lo que depende del General, y los conteos de «precios que cambian»
+  (vista previa de la cotización y del cambio de alcance, `precios_recalculados` de `confirmar_cotizacion` y `precios_afectados` de
+  `cambiar_alcance_cotizacion`) son exactos: no cuentan a los productos en USD cuyo proveedor tiene su propio dólar, porque su precio no
+  cambia con el General (`private.precios_usd_por_empresa`).
+- **Comprobantes**: `confirmar_comprobante` guarda en cada línea el dólar efectivo (`cotizacion`) y el costo en pesos con él; los calcula el
+  servidor (el cliente no puede enviarlos: ninguna RPC los lee y `authenticated` no tiene `INSERT` ni `UPDATE` sobre esas columnas) y un
+  comprobante confirmado no cambia al mover cualquier dólar.
+- **Catálogo** (`cotizacion_producto_catalogo.test.sql`): recorre `pg_proc` y las vistas en vivo y falla si una función o vista nueva
+  convierte con el General (`a_pesos(`, `cotizacion_para(`, `cotizacion_vigente(`, `cotizacion_vigente_para(`) sin estar en la lista
+  explícita y justificada de excepciones. Pruebas: `cotizacion_producto.test.sql` (R1, perfiles de seguridad),
+  `cotizacion_producto_familias.test.sql` (cada familia) y `confirmar_comprobante_dolar_producto.test.sql`.
+- **Margen histórico** (`analitica.margen_historico_producto_canal`): usa la asignación **actual** del proveedor (no hay historia de
+  asignaciones) y la carga del tipo (o del valor propio) más cercana a cada fecha; los puntos de fecha siguen saliendo del historial de
+  costos y de las cargas del General, no de las cargas de los tipos. La asignación se une como tabla, sin una función por fila.
+- **«Precios que cambian»** de las vistas previas del General (`private.precios_usd_por_empresa`) no cuenta los productos cuyo proveedor usa
+  un tipo o un valor propio: el General no los mueve.
+- **`productos_precio_costo.cotizacion`** sigue siendo el General de la organización (referencia de la fila); el costo y el margen de la
+  misma fila sí usan el dólar efectivo del producto.
+- Sin asignaciones (sin fila en `proveedor_moneda_dolar`) todo da lo mismo que antes: borrar las asignaciones es la reversión funcional.
+- Las superficies web (guardián de conversión en el cliente, panel, reportes, publicaciones, E2E y el retiro del rótulo «Todavía no se aplica
+  a los precios») son la fase 4 (F-PRE-18b); hasta entonces el rótulo sigue en las pantallas de esta vista.
+
 ## Capturas del manual
 
-Las de `docs/producto/img/precios-dolar/` (06 a 10: «Por proveedor», alta de un tipo y cuadro «Cambiar») se rehicieron en el PR #1345 con el dataset demo (módulo 09); T030 (fase 3 de la spec MSF-1070) las actualiza al retirar el rótulo «Todavía no se aplica a los precios».
+Las de `docs/producto/img/precios-dolar/` (06 a 10: «Por proveedor», alta de un tipo y cuadro «Cambiar») se rehicieron en el PR #1345 con el dataset demo (módulo 09). Se vuelven a rehacer en T030 (fase 4 de la spec MSF-1070, F-PRE-18b), cuando cambian las pantallas con precios visibles; la fase 3 no modifica ninguna pantalla.

@@ -241,7 +241,7 @@ Fuente: `20261130100200_analitica_margen_producto_canal.sql`.
 
 ```text
 precio_neto = analitica.neto_empresa(producto, empresa)  -- private.precio_neto_empresa
-costo       = analitica.a_pesos(costo, moneda, organizacion) -- private.a_pesos
+costo       = analitica.a_pesos(costo, moneda, organizacion) -- private.a_pesos (General); con dólar de proveedor, el dólar efectivo (MSF-1070)
 comision    = 0
 margen      = precio_neto - costo
 margen_pct  = margen / precio_neto
