@@ -10,6 +10,7 @@ sources:
   - supabase/migrations/20270419000100_opiniones_lectura_publica.sql
   - supabase/migrations/20270419000200_opiniones_fusion_clientes.sql
   - supabase/migrations/20270507000001_opiniones_resumen_indice.sql
+  - supabase/config.toml
   - apps/web/src/pages/opiniones
   - apps/web/src/pages/tienda-publica/opiniones
   - apps/web/src/lib/tiendaOpiniones.ts
@@ -82,6 +83,7 @@ La persona con cuenta puede adjuntar hasta **3 fotos** (JPG, PNG o WebP, 5 MB ca
 
 - **Datos**: `dominio.opiniones_fotos` (`orden` 1–3, `extension`, `reservada_en`, `confirmada_en`; cascada con la opinión) y bucket privado `opiniones-fotos` con ruta `<organizacion>/<empresa>/<opinion>/<foto_id>.<ext>`.
 - **RPC de la cuenta** (`publico`, solo `authenticated`): reservar, confirmar y quitar; devuelven `foto_id` y `orden`, nunca rutas (quitar devuelve además `borrada`, true solo si borró una fila de la propia cuenta). La reserva no cambia el estado de la opinión; confirmar exige que el archivo exista en el bucket y vuelve la opinión a `pendiente`.
+- **Configuración** (`supabase/config.toml`): `opinion-foto` se declara con `verify_jwt = false` porque `firmar` lo pide un visitante sin sesión; la función valida sola: `subir` y `borrar` exigen la sesión de la cuenta, `firmar` la admite opcional y `barrer` exige la clave de servicio o un Administrador.
 - **Edge Function `opinion-foto`** (`supabase/functions/opinion-foto`): acciones `subir`, `borrar`, `firmar` y `barrer`; `service_role` solo dentro de la función. `borrar` elimina el archivo solo si la RPC informa `borrada: true`. El barrido se invoca a pedido (`service_role` o Administrador) y lo disparará «eliminar» en la Fase 4; su programación periódica es un pendiente trazado: los huérfanos no se borran solos. Pruebas: `node --test supabase/functions/opinion-foto/*.test.ts` (`pnpm test:edge:opinion-foto`).
 - **Bandera**: todo cuelga de `tienda_opiniones`; apagada, no se sube ni se sirve ninguna foto.
 - **Empresa activa**: no aplica; la tienda sale del host.

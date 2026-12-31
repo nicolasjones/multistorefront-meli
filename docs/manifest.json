@@ -6708,9 +6708,9 @@
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "9882cb3187c7cda632c508651774e7dc6999d17f6800cbfb26d35705cbcebf03",
-      "sourceHash": "5f27953f3a08058f929bca14624cc6a5965b376baee26df550a648a40be72c84",
-      "sourceAt": "3d5cb1272",
+      "pageHash": "a82a64385027daa3a99b442789520f795f21b233b33690cd2807aa1caaf4a2ea",
+      "sourceHash": "5f12b1d2dc1ab415d5e9b973d376639065b294111ad7a018abcf5c83512fb17a",
+      "sourceAt": "d45d42147",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -6721,6 +6721,7 @@
         "supabase/migrations/20270419000100_opiniones_lectura_publica.sql",
         "supabase/migrations/20270419000200_opiniones_fusion_clientes.sql",
         "supabase/migrations/20270507000001_opiniones_resumen_indice.sql",
+        "supabase/config.toml",
         "apps/web/src/pages/opiniones",
         "apps/web/src/pages/tienda-publica/opiniones",
         "apps/web/src/lib/tiendaOpiniones.ts",
@@ -6730,7 +6731,7 @@
         "scripts/verificar-bundle-tienda-opiniones.mjs"
       ],
       "owner": "tecnico",
-      "commit": "3d5cb1272"
+      "commit": "d45d42147"
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",
