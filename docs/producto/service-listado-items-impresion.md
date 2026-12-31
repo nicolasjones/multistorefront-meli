@@ -143,10 +143,10 @@ Si cargaste algo por error, hacé clic en el tachito de esa fila y confirmá en 
 
 ![Lista de estados de la reparación desplegada sobre la ficha](img/service-tecnico/10-cambiar-estado.png)
 
-*El selector de estado (1) de la ficha.*
+*El selector de estado de la ficha, desplegado.*
 
 
-Los estados que vienen cargados son: Recibido, En diagnóstico, Esperando repuesto, En reparación, Listo para entregar, Entregado y Sin reparación. Podés cambiarlos desde **Servicio técnico → Estados de reparación** (ver más abajo).
+Los estados que vienen cargados son: Recibido, En diagnóstico, Presupuesto enviado, Esperando repuesto, En reparación, Garantía en revisión, Listo para entregar, Entregado y Sin reparación. Podés cambiarlos desde **Servicio técnico → Estados de reparación** (ver más abajo).
 
 ## Entregar el equipo
 

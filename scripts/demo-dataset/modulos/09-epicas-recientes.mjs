@@ -21,6 +21,25 @@ export async function sembrar(ctx) {
   for (const p of inactivos) await adm.rpc('cambiar_estado_producto', { p_id: p.id, p_activo: false })
   ctx.log(`${inactivos.length} productos inactivos`)
 
+  // Una devolución de importe abierta (sin nota de crédito todavía): la guía de Devoluciones (RMA) muestra «Emitir nota de crédito».
+  const op = await ctx.sesion('operador')
+  const facturas = (await adm.rpc('listar_comprobantes', { p_pagina: 1, p_tamano: 200, p_estado: 'confirmada' })).filter((c) => c.tipo === 'factura')
+  let rmaImporte = null
+  for (const f of facturas) {
+    try {
+      const ob = await op.rpc('obtener_comprobante', { p_id: f.id })
+      const linea = ob.lineas?.[0]
+      if (!linea) continue
+      rmaImporte = await op.rpc('registrar_rma', {
+        p_comprobante_id: f.id, p_lineas: [{ linea_id: linea.id, cantidad: 1 }], p_forma_rma: 'devolucion_importe',
+        p_motivo: 'Producto no compatible: reintegro del importe', p_observaciones: 'Pendiente de nota de crédito',
+      })
+      break
+    } catch { /* la factura ya tiene una devolución de esa línea: se prueba la siguiente */ }
+  }
+  if (!rmaImporte) throw new Error('El módulo 09 no encontró una factura para la devolución de importe abierta')
+  ctx.log(`devolución de importe abierta ${rmaImporte.numero}`)
+
   // Publicaciones de Mercado Libre: dos empresas, dos cuentas por empresa, estados y acciones mezclados.
   const empresas = await adm.leer('empresas?select=id,nombre&order=nombre', 'dominio')
   const cuentas = { 'San Javucho': ['SJ Oficial', 'SJ Outlet'], 'Mundo JC': ['Mundo JC ML', 'MJC Mayorista'] }

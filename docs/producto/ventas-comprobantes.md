@@ -127,7 +127,7 @@ Si pedís más unidades que las disponibles en el depósito elegido, la línea m
 
 El aviso **no te impide guardar** el borrador, pero sí confirmar la factura.
 
-![Línea con aviso rojo de que hay 5 unidades disponibles y la línea pide 400](img/ventas-comprobantes/08-aviso-faltante.png)
+![Línea con aviso rojo de que hay 10 unidades disponibles y la línea pide 400](img/ventas-comprobantes/08-aviso-faltante.png)
 
 *El aviso rojo aparece debajo de la línea que pide más de lo disponible.*
 

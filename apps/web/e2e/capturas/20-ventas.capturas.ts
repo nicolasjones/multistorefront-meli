@@ -131,26 +131,29 @@ test.describe('Ventas', () => {
     const cs = await comprobantes('operador')
     const bor = cs.find((c) => c.estado === 'borrador')!
     // 07 ilustra el precio manual: se usa un borrador sin faltante de stock para que no aparezca el aviso de la 08.
-    let sinAviso = bor
+    let sinAviso: typeof bor | null = null
     for (const c of cs.filter((x) => x.estado === 'borrador')) {
       await irA(page, `/ventas/comprobantes/${c.id}`)
       await limpiarJerga(page)
       await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)
       if (!(await page.getByText(/Hay \d+ disponibles en/).first().isVisible().catch(() => false))) { sinAviso = c; break }
     }
+    if (!sinAviso) throw new Error('Todos los borradores del dataset demo tienen faltante de stock: la captura 07 necesita uno sin aviso (¿dataset al día? pnpm demo:dataset).')
     await irA(page, `/ventas/comprobantes/${sinAviso.id}`)
     await limpiarJerga(page)
     await capturar(tarjeta(page, 'Líneas'), C, '07-precio-manual-operador')
-    // El borrador con faltante lo arma quien carga el dataset (cantidad por encima del stock del depósito): si el dataset no
-    // lo trae, se conserva la captura publicada en vez de inventar datos con una escritura.
+    // El borrador con faltante lo arma quien carga el dataset (cantidad por encima del stock del depósito).
+    let conAviso = false
     for (const c of cs.filter((x) => x.estado === 'borrador')) {
       await irA(page, `/ventas/comprobantes/${c.id}`)
       await limpiarJerga(page)
       if (await page.getByText(/Hay \d+ disponibles en/).first().isVisible({ timeout: 3000 }).catch(() => false)) {
         await capturar(tarjeta(page, 'Líneas'), C, '08-aviso-faltante')
+        conAviso = true
         break
       }
     }
+    if (!conAviso) throw new Error('Ningún borrador del dataset demo tiene faltante de stock: la captura 08 lo necesita (¿dataset al día? pnpm demo:dataset).')
     await irA(page, `/ventas/comprobantes/${bor.id}`)
     await limpiarJerga(page)
     await page.setViewportSize({ width: 1280, height: 900 })
@@ -375,11 +378,12 @@ test.describe('Ventas', () => {
     await resaltar(page, page.getByRole('button', { name: 'Devolución de importe' }), 1)
     await capturar(page, R, '01-rma-san-javucho')
     await quitarResaltados(page)
-    // Las capturas 04 a 06 piden una devolución cerrada sin nota de crédito y otra con stock por reingresar: si el dataset no
-    // las trae se conservan las publicadas (no se crean datos desde una captura).
+    // Las capturas 04 a 06 piden una devolución abierta (con «Emitir nota de crédito») y otra con stock por reingresar.
     const emitir = page.getByRole('button', { name: 'Emitir nota de crédito' }).first()
-    if (!(await emitir.isVisible({ timeout: 3000 }).catch(() => false))) return
-    const fila = emitir.locator('xpath=ancestor::tr[1]')
+    if (!(await emitir.isVisible({ timeout: 3000 }).catch(() => false))) throw new Error('No hay una devolución abierta con «Emitir nota de crédito» en el dataset demo: las capturas 04 a 06 la necesitan (¿dataset al día? pnpm demo:dataset).')
+    // 04: la devolución de importe ya cerrada, con su nota de crédito vinculada.
+    const fila = page.getByRole('row').filter({ hasText: /Nota de crédito \d+/ }).first()
+    await expect(fila).toBeVisible()
     await capturar(fila, R, '04-rma-cerrada-nota-credito')
     await emitir.click()
     await expect(page.getByRole('dialog')).toBeVisible()
