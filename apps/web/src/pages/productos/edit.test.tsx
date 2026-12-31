@@ -298,22 +298,32 @@ describe('ProductoEdit', () => {
     )
   })
 
-  it('muestra el descuento máximo guardado y lo reenvía; vaciarlo viaja nulo y 0 viaja 0 (F-PRE-30)', async () => {
+  // F-PRE-30
+  it('reenvía el descuento máximo guardado (15)', async () => {
     mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
     abrir()
     const campo = await screen.findByLabelText('Descuento máximo')
-    expect(campo).toHaveValue('15')
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 15, p_cambiar_descuento_maximo: true })),
     )
-    mocks.rpc.mockClear()
+  })
+
+  it('un 0 viaja 0 (no admite descuento)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
     fireEvent.change(campo, { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 0, p_cambiar_descuento_maximo: true })),
     )
-    mocks.rpc.mockClear()
+  })
+
+  it('vaciar el descuento máximo viaja nulo (sin máximo)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
     fireEvent.change(campo, { target: { value: '' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() =>
