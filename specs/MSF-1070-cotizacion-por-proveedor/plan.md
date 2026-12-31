@@ -36,8 +36,15 @@
 | `20270614000200_cotizaciones_tipo_dolar.sql` | 1 | Columnas y `check` en `cotizaciones`, filtro del General en **todo** lector existente (`cotizacion_vigente`, aviso de Inicio, variación, `listar_cotizaciones`, analítica) y variación por serie |
 | `20270614000300_proveedor_moneda_dolar.sql` | 1 | Tabla, RLS, grants, exportación, eventos, RPC `asignar_dolar_proveedor` (escribe el valor propio en el historial; `p_confirmar`) y `listar_proveedores_dolar` |
 | `20270614000400_guardar_cotizaciones_tipos.sql` | 2 | `private.a_pesos_con_tasa(importe, moneda, tasa)` (pura), `previsualizar_cotizaciones_tipos`, `guardar_cotizaciones_tipos` (con evento y seed), `previsualizar_dolar_proveedor`, filtro por tipo en `listar_cotizaciones` (se recrea con `p_tipo` y `p_buscar`; sin ellos devuelve lo de siempre), `private.cambios_tipos_dolar` (validación del JSON de cambios) |
-| `20270614000500_cotizacion_producto.sql` | 3 | `private.cotizacion_producto(p_producto, p_empresa)` y `a_pesos_producto` (definer, `search_path = ''`; `grant execute … to authenticated`; `revoke … from public, anon`) |
-| `20270614000600_precio_costo_dolar_proveedor.sql` y siguientes, una por familia (`…000700_precios_central_final`, `…000800_precio_propio_promociones_listas`, `…000900_tienda_y_presupuesto`, `…001000_comprobantes`, `…001100_analitica_margen`, `…001200_simulador_impacto`) | 3 | `create or replace` con la **definición vigente** más el cambio. En vistas de listado (`productos_precio_costo`) el dólar se resuelve con `left join` a las tablas nuevas en SQL puro; `cotizacion_producto` se reserva para consultas por producto |
+| `20270614000500_cotizacion_producto.sql` | 3 | `private.cotizacion_producto(p_producto, p_empresa[, p_general])` (definer, `search_path = ''`; `grant execute … to authenticated`; `revoke … from public, anon`), `private.a_pesos_producto` (invoker), `private.neto_precio_propio_producto`, `private.dolares_proveedores()` y `analitica.dolares_proveedores()` (definer; los listados los unen como tabla) |
+| `20270614000600_precio_costo_dolar_proveedor.sql` | 3 | Costo y margen: `precio_central_ars`, `productos_precio_costo` (une `dolares_proveedores()`, sin una llamada por fila) y `analitica.inventario_productos_stock` |
+| `20270614000700_precios_central_neto_empresa.sql` | 3 | Precio central y neto por empresa: `precio_neto_empresa`, `precios_empresa_neto`, `precio_propio_empresa` |
+| `20270614000800_precios_tienda_dolar_producto.sql` | 3 | Precio final de la tienda con y sin escala y con cliente: `precio_final_publico`, `precio_final_publico_escala` |
+| `20270614000900_presupuesto_listas_promociones_dolar_producto.sql` | 3 | Motor de presupuesto y listas de cliente (`precio_para_calculo`), aviso de promoción bajo el costo (`promocion_con_aviso`) y retiro de `neto_precio_propio` |
+| `20270614001000_comprobantes_dolar_producto.sql` | 3 | `confirmar_comprobante`: la línea guarda el dólar efectivo y el costo con él |
+| `20270614001100_analitica_margen_dolar_producto.sql` | 3 | `analitica.margen_producto_canal` |
+| `20270614001200_simulador_e_impacto_dolar_producto.sql` | 3 | `previsualizar_precios_empresa`, `previsualizar_impacto_dolar`, `previsualizar_cambio_alcance` y `previsualizar_cotizacion(uuid)` |
+| `20270614001300_analitica_margen_historico_dolar_producto.sql` | 3 | `analitica.margen_historico_producto_canal` con la cotización cercana del tipo o del valor propio del proveedor |
 
 **Reversión** — fase 1: `drop function` de las RPC nuevas; restaurar los lectores de `cotizaciones` a su cuerpo anterior; `drop table proveedor_moneda_dolar, tipos_dolar` (exportar antes) y `alter table cotizaciones drop column` de las cuatro columnas **solo si no hay filas con tipo o proveedor**. Fase 2: `drop function` de las RPC y de `a_pesos_con_tasa`. Fase 3: restaurar cada función a su cuerpo anterior (se cita la migración de origen en el encabezado) y borrar las funciones nuevas; no hay datos que migrar. La reversión **funcional** es borrar las asignaciones (sin fila = USD + General).
 
@@ -71,3 +78,15 @@ Conversión `definer` que deduce la organización del producto (cuatro perfiles 
 ## Excepción a la carga infinita: «Por proveedor» (FR-011)
 
 `listar_proveedores_dolar` y `TablaProveedoresDolar` devuelven el conjunto completo, sin tandas. Barrera real: los proveedores son un conjunto acotado por organización (catálogo propio, de decenas y no de miles), así que el listado completo es barato; además la tabla muestra los conteos de proveedores con dólar propio y el aviso de confirmación sobre el conjunto entero, que una tanda parcial no daría. La RPC es `security invoker` y está acotada por RLS a la organización. Si el volumen real lo exige, el seguimiento es paginar por clave en el servidor.
+
+## Fase 3 · diferencias con lo escrito en `tasks.md` y en la spec (a corregir en T031)
+
+`tasks.md` se consolida recién en el cierre (MSF-914); estas redacciones quedaron superadas por la implementación y T031 las alinea:
+
+- **T018** habla de «las dos funciones nuevas de `private`» y de que el test «hoy falla con todas las llamadas»: el test (`cotizacion_producto_catalogo.test.sql`) recorre `pg_proc` y las vistas en vivo y exige que toda función o vista que llame a `a_pesos(`, `cotizacion_para(`, `cotizacion_vigente(` o `cotizacion_vigente_para(` esté en la lista de excepciones justificada; las funciones nuevas están en ella (el punto único usa el General de respaldo).
+- **T019** promete «error genérico sin revelar existencia» para otra organización: no se hace (ver `decisiones.md`, «Ajustes de la fase 3»): la tienda pública calcula con cualquier sesión; los cuatro perfiles quedan probados como «otra organización no ve ni mezcla asignaciones», «cliente de tienda sin organización», `anon` sin execute y vía definer sin sesión.
+- **T020** dice que `a_pesos_producto` es definer: es invoker; solo `cotizacion_producto`, `neto_precio_propio_producto` y las listas de dólares son definer.
+- **T021** promete `left join` a las tablas nuevas en SQL puro: se une `private.dolares_proveedores()` (definer) porque las tablas tienen RLS por `cotizacion_dolar` y el precio no puede depender del rol. Sigue sin una llamada por fila (lo comprueba el catálogo).
+- **T022 y T023** agrupan familias que quedaron en las migraciones `…000700` a `…001200` (ver la tabla de arriba); «motor de presupuesto y tienda (con y sin sesión)» no necesitó una migración propia: ambos pasan por `precio_final_publico*` y `precio_para_calculo`.
+- **T024** dice que `guardar_lineas_comprobante` cambia: no cambia (nunca recibió `cotizacion`); lo que cambia es `confirmar_comprobante`, que calcula el dólar y el costo de cada línea en el servidor.
+
