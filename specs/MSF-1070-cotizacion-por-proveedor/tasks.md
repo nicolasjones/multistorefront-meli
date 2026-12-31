@@ -16,7 +16,7 @@
 - [x] T008 [F-PRE-16][US1] Selector «General | Por proveedor» en `/cotizacion` (pantalla actual sin cambios) y vista `PorProveedor`: tarjeta de tipos, «+ Nuevo tipo de dólar», `Crear`/`Cancelar`, `Desactivar`/`Reactivar`/`Eliminar` con sus avisos (FR-011) Evidencia: marca de cierre en `tasks/F-PRE-16.md`.
 - [x] T009 [F-PRE-16][US1] Tabla de proveedores y diálogo «Moneda y dólar de …» (moneda, dólares activos, «Propio», avisos, confirmación de variación, `Cancelar`/`Aplicar`); solo lectura sin edición (FR-011) Evidencia: marca de cierre en `tasks/F-PRE-16.md`.
 - [x] T010 [F-PRE-16][US1] Vitest de la vista y diálogos y de la **empresa activa** (recarga, diálogo abierto se cierra con aviso, General de la empresa activa) (SC-004) Evidencia: marca de cierre en `tasks/F-PRE-16.md`.
-- [x] T011 [F-PRE-16][US1] Ayuda (`ayuda/contenidos`, `manualPorDestino.ts`), `docs/cotizacion-por-proveedor.md`, capturas (`pnpm docs:capturas`); `pnpm prototipo:inventario` y validaciones de la fase (FR-011) Evidencia: marca de cierre en `tasks/F-PRE-16.md`. Desvío: las capturas del manual (`pnpm docs:capturas`) necesitan el stack local con las RPC migradas; se rehacen al cierre (T031), seguimiento anotado en la historia.
+- [x] T011 [F-PRE-16][US1] Ayuda (`ayuda/contenidos`, `manualPorDestino.ts`), `docs/cotizacion-por-proveedor.md`, capturas (`pnpm docs:capturas`); `pnpm prototipo:inventario` y validaciones de la fase (FR-011) Evidencia: marca de cierre en `tasks/F-PRE-16.md`. Desvío: las capturas del manual (`pnpm docs:capturas`) necesitan el stack local con las RPC migradas; se rehacen en T031 (ahora lo nombra) y el pendiente está anotado en MSF-1071.
 
 **Checkpoint F-PRE-16**: validaciones de la fase verdes.
 
@@ -56,5 +56,5 @@
 
 ## Fase 5: Cierre
 
-- [ ] T031 Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y las specs de dólar previas con un puntero a esta; `pnpm tareas:consolidar` y `pnpm tareas:check`
+- [ ] T031 Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y las specs de dólar previas con un puntero a esta; rehacer con `pnpm docs:capturas` las capturas del manual de «Cotización» de las fases 1 y 2 (deuda de T011); `pnpm tareas:consolidar` y `pnpm tareas:check`
 - [ ] T032 `pnpm prepush` y PR de implementación contra `dokploy`; anotar en la descripción las diferencias con el prototipo (regla de fuentes)
