@@ -84,10 +84,12 @@ update dominio.existencias e
 insert into dominio.clientes (id, organizacion_id, numero, nombre, tipo) values
   ('c1000000-0000-0000-0000-0000000000a1', '11111111-1111-1111-1111-111111111111', 10, 'Cliente Uno', 'minorista');
 insert into dominio.comprobantes_venta
-  (id, organizacion_id, empresa_id, cliente_id, tipo, numero, fecha, estado, total_sin_iva, total_con_iva)
+  (id, organizacion_id, empresa_id, cliente_id, tipo, numero, fecha, estado, total_sin_iva, total_con_iva, comprobante_origen_id, nc_tipo)
 select v.id::uuid, '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001',
        'c1000000-0000-0000-0000-0000000000a1', v.tipo, v.numero,
-       (now() at time zone 'America/Argentina/Buenos_Aires')::date - v.dias, 'confirmada', 1000, 1210
+       (now() at time zone 'America/Argentina/Buenos_Aires')::date - v.dias, 'confirmada', 1000, 1210,
+       case when v.tipo = 'nota_credito' then 'f1000000-0000-0000-0000-000000000001'::uuid end,
+       case when v.tipo = 'nota_credito' then 'devolucion_productos' end
   from (values
     ('f1000000-0000-0000-0000-000000000001', 'factura',      '0001-00000001', 10),
     ('f1000000-0000-0000-0000-000000000002', 'nota_credito', '0001-00000002', 5),

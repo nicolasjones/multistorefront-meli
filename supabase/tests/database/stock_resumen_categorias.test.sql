@@ -156,7 +156,7 @@ select is(
   'la búsqueda trata % y _ como texto: «P_5%» encuentra solo el SKU literal'
 );
 select is(
-  (select sum(productos)::int from public.stock_resumen_categorias(null, null, null, 'alertas')), 3,
+  (select sum(productos)::int from public.stock_resumen_categorias(null, null, null, 'alertas') where padre_id is null), 3,
   'el estado «alertas» deja los productos sin stock o con stock bajo'
 );
 
