@@ -22,14 +22,14 @@ Aplicado tabla por tabla, la lista del hallazgo se parte así:
 
 | Grupo | Tablas | Veredicto |
 |---|---|---|
-| A. Deuda real (negocio en `public`) | 5 | Mover a `dominio` |
+| A. Deuda real (negocio en `public`) | 3 | Mover a `dominio` |
 | B. Zona gris (decisión del dueño) | 8 | Quedan en `public` salvo decisión contraria |
-| C. Plataforma legítima | el resto (78) | Sin deuda |
+| C. Plataforma legítima | el resto (80) | Sin deuda |
 
-La deuda real es de **5 tablas**, no 1 (MSF-505, ya cerrada por MSF-882) ni 11. De la lista del hallazgo, `alertas`,
+La deuda real es de **3 tablas**, no 1 (MSF-505, ya cerrada por MSF-882) ni 11. De la lista del hallazgo, `alertas`,
 `alertas_monitoreo`, `api_*`, `capacidades_ejecucion`, `cola_eventos`, `conexiones`,
 `conexiones_oauth` y `conversaciones_chat_ia` son **plataforma** (observabilidad, API pública, orquestación,
-integraciones, IA transversal) y **no** son deuda; sólo `clientes_empresas` lo es, y la lista «sigue» con otras cuatro.
+integraciones, IA transversal) y **no** son deuda; sólo `clientes_empresas` lo es, y la lista «sigue» con otras dos (`clientes_identificadores_externos` y `cuentas_cliente`).
 
 ## A. Deuda real: mover a `dominio`
 
@@ -41,8 +41,6 @@ e `infra` (`cod`); `pol` = políticas RLS.
 | `clientes_empresas` | Relación cliente↔tienda; su FK ya apunta a `dominio.clientes` | 46 / 33 / 5 / 1 | Medio-alto: muchas migraciones y tests la nombran, y las RPC de Clientes la leen |
 | `clientes_identificadores_externos` | Identificadores del cliente en sistemas externos | 12 / 5 / 2 / 3 | Bajo |
 | `cuentas_cliente` | Cuentas web de la tienda online | 53 / 30 / 4 / 2 | Alto en pgTAP y funciones (`publico`, tienda); código casi no la toca |
-| `limite_pedidos_publicos` | Límite de pedidos por visitante de la tienda | 7 / 10 / 0 / 1 | Bajo |
-| `consultas_publicas_intentos` | Intentos del formulario público de consultas | 2 / 2 / 0 / 1 | Bajo |
 
 Receta (la de `20270418000401_clientes_a_dominio.sql`, probada con `clientes`, con sus detalles):
 
@@ -64,8 +62,7 @@ Receta (la de `20270418000401_clientes_a_dominio.sql`, probada con `clientes`, c
 funciones con `public.<t>`, volver la fila de exportación a `('public','<t>')` y el cliente a `.schema('public')`.
 Es simétrica y sin pérdida de datos.
 
-**Orden sugerido:** `clientes_identificadores_externos` y `clientes_empresas` juntas (cierran Clientes), luego
-`consultas_publicas_intentos` y `limite_pedidos_publicos`, y `cuentas_cliente` al final por su costo.
+**Orden sugerido:** `clientes_identificadores_externos` y `clientes_empresas` juntas (cierran Clientes) y `cuentas_cliente` al final por su costo.
 
 ## B. Zona gris: quedan en `public` salvo decisión del dueño
 
@@ -75,6 +72,10 @@ y moverlas tiene costo sin beneficio de aislamiento):
 - `tipos_aviso`, `preferencias_aviso`, `avisos_pendientes`: avisos de la plataforma (el negocio los consume).
 - `procesos_masivos`, `procesos_masivos_errores`, `procesos_masivos_errores_claves`, `migracion_cargas`,
   `migracion_filas`: motor genérico de procesos e importaciones (la plataforma ya lo documenta como tal en `datos.md`).
+
+Los contadores de abuso `limite_pedidos_publicos` y `consultas_publicas_intentos` se evaluaron y **no son deuda**: sus
+migraciones (`20261203110000`, `20270219160300`) declaran, con el Principio VII, que son control transversal de un
+endpoint público y se quedan en `public`.
 
 ## C. Plataforma legítima en `public` (sin deuda)
 
@@ -91,7 +92,7 @@ API pública (`api_claves`, `api_llamadas`, `api_entregas`, `api_suscripciones`)
 
 ## Superficie expuesta
 
-Toda tabla de `public` es alcanzable por PostgREST, pero todas tienen RLS activada (con políticas por organización donde corresponde; p. ej. `limite_pedidos_publicos` no tiene políticas ni privilegios para `anon`/`authenticated`) y la prueba de aislamiento
+Toda tabla de `public` es alcanzable por PostgREST, pero todas tienen RLS activada (con políticas por organización donde corresponde; p. ej. `limite_pedidos_publicos` sólo tiene una política que deniega todo y sus privilegios están revocados para `anon`/`authenticated`) y la prueba de aislamiento
 (pgTAP) recorre `public` y `dominio`: mover a `dominio` no cierra una brecha, ordena la propiedad. Los grants a `anon` ya
 están cerrados (migración `20261013130000`).
 

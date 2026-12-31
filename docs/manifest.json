@@ -1509,9 +1509,9 @@
     },
     "docs/inventario-esquemas-principio-vii.md": {
       "title": "Inventario de tablas en `public` frente al Principio VII (MSF-921)",
-      "pageHash": "801f2e2f95076e11d09311cf57a9fe8398eda4b9113b4f3f314bbcf1e1b2cd18",
+      "pageHash": "f8d11cdb10fbf6736d1179b38a7838a27839db1012d905212ba3ea1092204dc4",
       "sourceHash": "80f6b43736593cbed5a8b27079fad947dba62856c9cfd009628c5d80e539907f",
-      "sourceAt": "ea4a964ff",
+      "sourceAt": "bb609292d",
       "sources": [
         ".specify/memory/constitution.md",
         "supabase/migrations/20270418000401_clientes_a_dominio.sql",
@@ -1519,7 +1519,7 @@
         "docs/tecnico/datos.md"
       ],
       "owner": "plataforma",
-      "commit": "ea4a964ff"
+      "commit": "bb609292d"
     },
     "docs/invitar-usuarios.md": {
       "title": "Invitar usuarios (F-USR-01, MSF-211)",
