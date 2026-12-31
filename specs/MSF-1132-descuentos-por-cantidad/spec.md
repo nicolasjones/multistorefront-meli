@@ -29,8 +29,8 @@ Detalle en `decisiones.md`. Los marcados **(confirmar)** los resuelve el dueño;
 
 | # | Decisión | Estado |
 |---|---|---|
-| S1 | **Conversión** de los x5/x10/x50 cargados: cada precio pasa a una escala **propia** con % = 1 − precio/lista, exacto al centavo; conceptos de partida **Pack 5 u., Caja 10 u., Bulto 50 u.** con % general 0 solo en organizaciones que los necesiten (D9). | **(confirmar)** nombres y % general |
-| S2 | Un precio fijo **igual o mayor que la lista** (o sin lista) **no se convierte**: se avisa y queda en la tabla heredada para decidir caso por caso. | **(confirmar)** |
+| S1 | **Conversión** de los x5/x10/x50 cargados: cada precio pasa a una escala **propia** con % = 1 − precio/lista, verificado contra el motor por tienda; **ese precio mayorista pasa a todos los clientes** (baja el precio al público de esos productos); conceptos de partida **Pack 5 u., Caja 10 u., Bulto 50 u.** con % general 0 solo en organizaciones que los necesiten (D9). | **(confirmar)** nombres y % general |
+| S2 | Un precio fijo **igual o mayor que la lista**, sin lista o que el motor no reproduzca **no se convierte** y se informa; ese cliente pasa a pagar el precio normal (nunca más que antes). Se lista además dónde la escala convertida queda **por debajo del costo**. | **(confirmar)** |
 | S3 | **La escala nunca encarece**: rige el menor entre el precio normal que hoy rige (lista o descuento del cliente) y el de la escala; no se suman. La combinación completa es MSF-1081. | Decisión de la guía · **(confirmar)** el alcance |
 | S4 | **El tope del descuento máximo** (MSF-1088) no se construye: el cálculo queda en una función para enganchar el tope; sin él, sin tope. | **(confirmar)** que se pueda entregar antes |
 | S5 | **Permisos**: sección `productos` existente (`lectura` ve, `edicion` administra); sin acción nueva. | **(confirmar)** |
@@ -120,9 +120,9 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 **Escalas del producto (F-PRE-27)**
 - **RF-PRE-27-1** DEBE permitir agregar y quitar escalas eligiendo el concepto de una lista, sin escribir el nombre; un concepto no se repite en un producto.
 - **RF-PRE-27-2** DEBE permitir cambiar unidades, % o ambos en el producto; vacío usa el general.
-- **RF-PRE-27-3** DEBE mostrar el precio por unidad resultante y guardar los cambios (una acción para todas las filas, con conflicto por `updated_at`).
+- **RF-PRE-27-3** DEBE mostrar el precio por unidad resultante y guardar los cambios (una acción para todas las filas, con control de conflicto por una versión del conjunto de escalas del producto, D21).
 - **RF-PRE-27-4** DEBE aplicar el descuento por cantidad a **todos** los clientes (decidido; hoy es solo de mayoristas).
-- **RF-PRE-27-5** DEBE reemplazar los precios fijos x1/x5/x10/x50 convirtiendo los ya cargados a valores propios, sin que ningún precio cambie solo (decidido; S1, S2).
+- **RF-PRE-27-5** DEBE reemplazar los precios fijos x1/x5/x10/x50 convirtiendo los ya cargados a valores propios, sin que el neto de ninguna escala cambie al convertir y sin que nadie pague más que antes (decidido; S1, S2).
 - **RF-PRE-27-6** NO DEBE tener un producto dos escalas con las mismas unidades efectivas.
 
 **Aviso (F-PRE-28)**
@@ -139,15 +139,16 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 - **RF-PRE-29-5** DEBE cargar la lista de forma diferida (lazy loading) por tandas, con «Cargar más» accesible por teclado.
 
 **Motor y seguridad (transversales, de esta spec)**
-- **RF-DQ-1** El precio de una línea (mostrador, presupuesto, pedido de la tienda) elige la escala de **mayores unidades efectivas ≤ cantidad** del producto y aplica su % sobre el precio normal de la tienda (D5, D6); sin escala que alcance, rige el precio normal.
-- **RF-DQ-2** El precio de la línea es el **menor** entre el precio normal que rige (con lista o descuento del cliente) y el de la escala; nunca se suman y la escala nunca encarece (D7). La promoción sigue ganando solo si es estrictamente menor.
-- **RF-DQ-3** El % de la escala se calcula en una **única función** (`private.descuento_escala_aplicable`) para que el descuento máximo (MSF-1088) lo frene sin otro cambio (D8). El precio resultante nunca es negativo ni cero por descuento: el % es menor a 100.
+- **RF-DQ-1** El precio de una línea (mostrador, presupuesto, pedido de la tienda) elige la escala de **mayores unidades efectivas ≤ cantidad** del producto y aplica su % sobre el precio de lista, en la misma cadena (pesos, regla de la tienda, IVA) que hoy usa el precio fijo (D5, D6); sin escala que alcance, rige el precio normal.
+- **RF-DQ-2** El precio de la línea es el **menor** entre el precio normal que rige (con lista o descuento del cliente) y el de la escala; nunca se suman y la escala nunca encarece (D7); si el neto de la escala redondea a menos de $ 0,01, no se aplica. La promoción sigue ganando solo si es estrictamente menor.
+- **RF-DQ-3** El % de la escala se calcula en una **única función** (`private.descuento_escala_aplicable`) para que el descuento máximo (MSF-1088) lo frene sin otro cambio (D8). El % es menor a 100 y el piso de $ 0,01 de RF-DQ-2 impide que el descuento deje la línea en cero.
 - **RF-DQ-4** La línea guarda el **snapshot** de la escala aplicada (D14); editar un concepto después no cambia lo vendido y la nota de crédito hereda el snapshot.
-- **RF-DQ-5** La **conversión** (D9) corre en una migración aditiva: no cambia ningún precio (comprobado al centavo sobre todos los valores convertidos, y la migración aborta si alguno difiere), no borra la tabla heredada y cuenta en un aviso lo que no pudo convertir.
-- **RF-DQ-6** `public.guardar_precios_escala` (importación, API) sigue funcionando: convierte lo recibido a escalas propias con la misma fórmula, o falla con error claro si no hay un concepto con esas unidades (D10). La tienda deja de depender del tipo de cliente para elegir escala (D11).
+- **RF-DQ-5** La **conversión** (D9) corre en una migración aditiva: reproduce el neto de cada escala al centavo **por producto y empresa contra el motor** (moneda, regla y redondeo incluidos); lo que no coincide no se convierte y se informa (la migración no aborta); no borra la tabla heredada y emite un resumen con conteos.
+- **RF-DQ-6** `public.guardar_precios_escala` (importación, API) sigue funcionando: convierte lo recibido a escalas propias con la misma fórmula, o falla con error claro si no hay un concepto con esas unidades o la conversión no es posible (D10). La tienda y el presupuesto dejan de depender del tipo de cliente: el consumidor sin tipo también recibe la escala por cantidad (D11, D22); las RPC públicas de la tienda devuelven solo el precio resultante, nunca concepto, unidades ni %.
 - **RF-DQ-7** **Autorización común** de toda RPC nueva: `security definer`, `search_path = ''`, organización tomada del contexto (nunca de un parámetro), nivel `edicion` en `productos` para escribir y para el conteo de impacto, y `lectura` para leer (`42501` si falta); un concepto o producto de otra organización da el mismo error que «no existe». `revoke … from public, anon` y `grant execute … to authenticated`. Tablas nuevas con RLS por organización, `select` para `authenticated` con `lectura`, **sin escritura directa**, sin privilegios para `anon` y con `grant … to service_role` (trampa T1).
 - **RF-DQ-8** Las RPC que reciben listas (ids de productos del «uno por uno», filas de escalas de un producto) **acotan su tamaño** (200 productos por aplicación y 50 escalas por producto), validan que todo pertenezca a la organización y son idempotentes ante un reintento. Los listados acotan `p_limite` a 200.
-- **RF-DQ-9** Cada alta, edición, baja de concepto y cada cambio de un general aplicado deja un evento en Actividad con conteos y sin nombres de producto; las dos tablas entran a la exportación total (trampas T4/T6).
+- **RF-DQ-9** Cada alta, edición y baja de concepto, cada cambio de un general aplicado, **cada guardado de escalas de un producto** (ficha, vista F-PRE-29 y `guardar_precios_escala`) y la conversión dejan un evento en Actividad con conteos, sin nombres de producto ni importes; las dos tablas entran a la exportación total desde la fase 1 (trampas T4/T6).
+- **RF-DQ-11** Las escalas de la ficha se leen por `public.listar_escalas_producto(producto)`, que devuelve cada escala con sus valores propios, los generales, los efectivos y la **versión** del conjunto (D21); `guardar_escalas_producto` la exige. Cambiar unidades de un concepto, pasar al general o guardar escalas que dejen unidades efectivas repetidas en algún producto se rechaza entero (`23505`, sin escribir nada; D20). Mientras no exista el aviso (fase 3), un concepto en uso solo admite cambiar el nombre (D19).
 - **RF-DQ-10** **Empresa activa** (Principio VIII): ver «Matriz pantalla↔criterios».
 
 ## Criterios de aceptación
@@ -161,7 +162,8 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 | CA-PRE-27-2 | Un producto con % propio de 18 sigue en 18 % cuando cambia el general | US2 |
 | CA-PRE-27-3 | Al borrar el valor propio y guardar, el producto vuelve al general | US2 |
 | CA-PRE-27-4 | Dos escalas con las mismas unidades efectivas en un producto se rechazan, también cuando el choque lo causaría un cambio de general (S7) | US2 |
-| CA-PRE-27-5 | Tras la conversión, el precio de cada producto con x5/x10/x50 cargado es el mismo que antes, al centavo; los no convertibles se informan | US2 |
+| CA-PRE-27-5 | Tras la conversión, el neto de cada escala convertida es el mismo que daba el precio fijo, al centavo, en cada tienda (con regla, redondeo, precio propio, USD y lista del cliente); los no convertibles se informan y nadie paga más que antes; el consumidor final pasa a recibir el precio mayorista | US2 |
+| CA-PRE-27-6 | Un concepto no se puede repetir en un producto; la ficha lista las escalas de la base y dos personas que editan a la vez no se pisan (`40001`) | US2 |
 | CA-DQ-1 | Un cliente con lista del −20 % que compra 10 unidades con escala −10 % paga el precio de la lista (no más caro); sin lista paga el de la escala | US2 |
 | CA-DQ-2 | Una línea de 4 unidades con escalas desde 5 y 10 u. no recibe descuento; de 12 recibe la de 10 u. aunque la de 5 esté antes en la lista | US2 |
 | CA-DQ-3 | Editar el concepto después de vender no cambia la línea ya guardada; la nota de crédito devuelve al precio cobrado | US2 |
@@ -170,9 +172,15 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 | CA-PRE-28-2 | Elegir uno por uno con dos tildados y aplicar pasa solo esos dos al general | US3 |
 | CA-PRE-28-3 | El aviso muestra los conteos correctos (usan el general / tienen propios) y se repite por cada concepto cambiado | US3 |
 | CA-PRE-28-4 | Cancelar el aviso o la ventana no cambia ningún dato | US3 |
+| CA-PRE-28-5 | Si pasar al general (todos o uno por uno) dejara a algún producto con unidades repetidas, se rechaza todo y no se escribe nada; editar un concepto entre el conteo y la aplicación da conflicto | US3 |
 | CA-PRE-29-1 | Con la vista abierta, tocar una casilla y guardar cambia solo ese producto | US4 |
 | CA-PRE-29-2 | Con el filtro activado solo figuran los productos con valores propios | US4 |
+| CA-PRE-29-4 | El buscador filtra por nombre o código y combina con el filtro de valores propios | US4 |
 | CA-PRE-29-3 | La lista carga por tandas hasta el final; buscar o filtrar la reinicia; el total sigue visible | US4 |
+| CA-DQ-7 | Con un % que deja el neto en menos de $ 0,01 la escala no se aplica y rige el precio normal | US2 |
+| CA-DQ-8 | Reintentar la misma aplicación o guardado no duplica ni cambia nada; una lista de ids de más de 200 se rechaza | US3 |
+| CA-DQ-9 | La tienda, el presupuesto y el mostrador aplican la misma escala a un consumidor sin tipo; las RPC públicas no devuelven concepto, unidades ni % | US2 |
+| CA-DQ-10 | Los listados de escalas no devuelven costo ni margen; «Queda debajo del costo» solo aparece a quien ya ve costos | US2 |
 | CA-DQ-5 | Una persona con solo `lectura` ve todo y no tiene botones de edición; la RPC de escritura responde `42501` | todas |
 | CA-DQ-6 | Aislamiento: otra organización no lee ni escribe nada y recibe el mismo error que ante un id inexistente; `anon` no ejecuta nada | todas |
 
@@ -182,12 +190,14 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 |---|---|
 | RF-PRE-26-*, CA-PRE-26-* | pgTAP `conceptos_escala.test.sql` (alta, edición, nombre repetido, en uso) y Vitest del diálogo «Conceptos…» |
 | RF-PRE-27-1…4, 6, CA-PRE-27-1…4 | pgTAP `producto_escalas.test.sql` (valores propios y generales, unicidad efectiva, conflicto) y Vitest de la tarjeta |
-| RF-PRE-27-5, RF-DQ-5, CA-PRE-27-5 | pgTAP `escalas_conversion.test.sql` (precio antes = después sobre un conjunto con decimales, USD y no convertibles) |
+| RF-PRE-27-5, RF-DQ-5, CA-PRE-27-5 | pgTAP `escalas_conversion.test.sql` (neto antes = después **por tienda** contra el motor, con regla y redondeo, precio propio, USD, lista del cliente, no convertibles y debajo del costo) |
 | RF-DQ-1…4, 6, CA-DQ-1…4 | pgTAP `escalas_motor_precio.test.sql` (cantidad, lista, promo, snapshot, nota de crédito, `guardar_precios_escala`) y paridad con el motor anterior sin escalas |
 | RF-PRE-28-*, CA-PRE-28-* | pgTAP `concepto_cambio_general.test.sql` y Vitest del aviso (tres opciones, cancelar) |
 | RF-PRE-29-*, CA-PRE-29-* | pgTAP `escalas_listado.test.sql` y Vitest de la vista (carga infinita, filtro, ventana) |
 | RF-DQ-7…9, CA-DQ-5, 6 | pgTAP `escalas_seguridad.test.sql` (dos organizaciones, `anon`, `lectura` sin escritura, `search_path`, tope de listas) + `rls_en_toda_tabla`, `privilegios_anon_endurecidos` y `exportacion_total` verdes |
-| RF-DQ-10 | Vitest «cambiar de empresa» (la vista y el diálogo abiertos no se cierran ni pierden datos) |
+| RF-DQ-10 | Vitest «cambiar de empresa» (la vista, el diálogo y la tarjeta de la ficha abiertos no se cierran ni pierden datos) |
+| RF-DQ-3, RF-DQ-6, RF-DQ-8, RF-DQ-11, CA-PRE-27-6, CA-PRE-28-5, CA-DQ-7…10 | pgTAP `escalas_motor_precio` (piso de $ 0,01; consumidor sin tipo en mostrador, presupuesto y tienda), `escalas_seguridad` (idempotencia, tope de ids, costo ausente de los listados, RPC públicas sin concepto ni %), `concepto_cambio_general` (choques y conflicto) y Vitest de la ficha (dos ediciones concurrentes) |
+| CA-DQ-5, RF-PRE-29-3, CA-PRE-29-4 | Vitest: con solo `lectura` no hay botones de edición; el buscador combina con el filtro; los eventos de Actividad (conteos, sin nombres) en pgTAP `escalas_seguridad` |
 | Recorrido completo | E2E `apps/web/e2e/descuentos-por-cantidad.e2e.ts`: crear un concepto, asignarlo a un producto, cambiar el general con aviso y vender una cantidad que lo alcance |
 
 ## Matriz pantalla↔criterios
@@ -200,7 +210,7 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 | «+ Agregar escala», «Guardar escalas», estado «sin guardar» | CA-PRE-27-3 | Textos de error del prototipo: «Elegí el concepto en todas las escalas» y «Las unidades tienen que ser 2 o más y no repetirse» |
 | Ayuda «General» / «Propio (general: …)» bajo unidades y %, placeholders con el general | CA-PRE-27-2, 3 | |
 | Nota «Frenado por el máximo (…)» | fuera de alcance | Es de MSF-1088 (S4); el campo «Descuento máximo» y su tarjeta no se tocan |
-| Nota «Queda debajo del costo» | CA-PRE-27-3 | Solo a quien ya ve costos (D13); adición declarada: el precio c/u de la ficha se calcula sobre el precio de lista y la venta sobre el normal de la tienda |
+| Nota «Queda debajo del costo» | CA-DQ-10 | Solo a quien ya ve costos (D13); el precio c/u de la ficha se calcula sobre el precio de lista, sin empresa (D23), y la venta aplica la regla de cada tienda |
 | «Conceptos…» y ventana «Conceptos de escala»: Nombre, Unidades, % general, «Eliminar» (deshabilitado si está en uso), fila de alta («Nombre, ej.: Caja x12», «Unid.», «%», «Agregar») y «Listo» | CA-PRE-26-1…3 | |
 | Aviso «Aplicar»: título por concepto, conteos, tres opciones con la primera marcada, buscador, tabla «Hoy (propio)» / «Quedaría», «Tildar todos», «Destildar todos», contador, «Aplicar» | CA-PRE-28-1…4 | El «120 productos» de la maqueta es de ejemplo; sale del servidor |
 | `DescuentosPorCantidad` · pestañas de vistas «Listado», «Por categoría», «Precios calculados», «Descuentos por cantidad» | CA-PRE-29-1 | Solo se suma la cuarta vista y su acceso en el listado de Productos (guía); las otras no cambian |
@@ -209,7 +219,7 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 | Ventana de edición: campos «Desde unidades» y «Descuento», «Quitar escala», «Cancelar», «Guardar» | CA-PRE-29-1 | |
 | Estados de lista (cargando, vacío, error con reintentar, fin), «Cargar más» accesible, total visible | CA-PRE-29-3 | Carga infinita (regla del repo), sin paginación |
 | `VentasComprobante` · texto de cada línea («Caja −10 %») | CA-DQ-3 | Solo la **escala**; las marcas de lista, total de la compra y promoción (`descTxt`, «Por monto…») son de MSF-1078/MSF-1081 |
-| **Empresa activa** | RF-DQ-10 | **Empresa activa: no aplica** a conceptos, escalas y a la vista «Descuentos por cantidad»: son de la organización y compartidos por las tiendas (S6). Ninguna consulta de estas pantallas filtra por empresa ni muestra columna «Empresa». Al cambiar la empresa en la barra superior, la vista, la ventana de edición y el diálogo abiertos **no se cierran ni cambian** (no leen la empresa); una prueba Vitest lo verifica. La venta sí usa la empresa del comprobante para el precio normal (D6) |
+| **Empresa activa** | RF-DQ-10 | **Empresa activa: no aplica** a conceptos, escalas y a la vista «Descuentos por cantidad»: son de la organización y compartidos por las tiendas (S6). Ninguna consulta de estas pantallas filtra por empresa ni muestra columna «Empresa». Al cambiar la empresa en la barra superior, la vista, la ventana de edición y el diálogo abiertos **no se cierran ni cambian** (no leen la empresa); una prueba Vitest lo verifica. La tarjeta de escalas de la ficha tampoco lee la empresa (precio c/u sobre el precio de lista, D23) y una prueba Vitest cambia de empresa con la ficha abierta. La venta sí usa la empresa del comprobante para aplicar la regla de la tienda (D6) |
 
 No se absorbe en otra pantalla: ningún listado existente administra escalas. **Ayuda y manual**: entrada de ayuda de la vista nueva y de la tarjeta, mapeo en `manualPorDestino.ts` y capturas del manual (`pnpm docs:capturas`). `ProductoAlta` y `ProductosCarga` reflejan el mismo cambio (sin x5/x10/x50 fijos).
 
@@ -221,11 +231,12 @@ No se absorbe en otra pantalla: ningún listado existente administra escalas. **
 
 ## Riesgos y desvíos declarados
 
-- **La conversión es lo más riesgoso** (precios reales): se prueba con un conjunto con decimales y USD, aborta si algo difiere y se corre una verificación previa en cada entorno (D9).
-- **El motor de precios es compartido** (listas, promos, tienda, presupuestos): se exige paridad bit a bit con el motor anterior para líneas sin escala y se extiende sin cambiar firmas públicas.
+- **La conversión es lo más riesgoso** (precios reales): se prueba por tienda contra el motor con regla, redondeo, precio propio y USD, lo que no coincide no se convierte y se corre una verificación previa en cada entorno (D9). El % queda fijo respecto de la lista (D18d).
+- **El motor de precios es compartido** (listas, promos, tienda, presupuestos): se exige paridad bit a bit con el motor anterior para líneas sin escala y se extiende con funciones nuevas (D22); donde cambia un `returns table` se recrea la función partiendo de su última versión vigente.
+- **La conversión baja el precio al público** de los productos con precio mayorista cargado (ahora lo recibe todo el mundo) y puede dejar precios por debajo del costo: se lista antes de mergear la fase 2 y se confirma con el dueño (S1, S2).
 - **Dependencias suaves**: MSF-1088 (tope) y MSF-1081 (combinación completa) no están; se dejan enganchados (D7, D8).
 - **Limitación conocida** (MSF-970): un cambio de escala entre guardar y confirmar un borrador no dispara el aviso de «precios cambiaron».
-- **Contradicción prototipo/requisitos**: el prototipo elige la escala por el orden de los conceptos y los requisitos por cantidad; rige la cantidad (D5). Se anota en el PR de implementación.
+- **Contradicción prototipo/requisitos**: el prototipo elige la escala por el orden de los conceptos y los requisitos por cantidad; rige la cantidad (D5). Se anota en el PR de implementación y se corrige la maqueta (tarea de cierre).
 - **Migraciones aditivas**; reversión: `drop` de las dos tablas, las columnas nuevas y las RPC en una migración posterior, exportando antes los datos; la tabla heredada sigue disponible para volver a precios fijos.
 
 ## Fuera de alcance

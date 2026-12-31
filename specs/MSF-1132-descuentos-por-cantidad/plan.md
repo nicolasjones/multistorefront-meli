@@ -13,24 +13,38 @@
 | Objeto | Esquema | Por qué |
 |---|---|---|
 | `conceptos_escala`, `producto_escalas`, columnas nuevas de `comprobantes_venta_lineas` | `dominio` | Datos de negocio del producto |
-| RPC `guardar_concepto_escala`, `eliminar_concepto_escala`, `listar_conceptos_escala`, `guardar_escalas_producto`, `contar_impacto_concepto`, `listar_impacto_concepto`, `aplicar_cambio_concepto`, `listar_escalas_productos`, `contar_escalas_productos` | `public` | Superficie de ejecución sin datos propios |
+| RPC `guardar_concepto_escala`, `eliminar_concepto_escala`, `listar_conceptos_escala`, `listar_escalas_producto`, `guardar_escalas_producto`, `contar_impacto_concepto`, `listar_impacto_concepto`, `aplicar_cambio_concepto`, `listar_escalas_productos`, `contar_escalas_productos` | `public` | Superficie de ejecución sin datos propios |
 | `descuento_escala_aplicable`, `escala_para_linea` (cambia), validadores y disparadores | `private` | Sin `execute` para `anon`/`authenticated` |
 
 ## Migraciones (aditivas; la máxima hoy es `20270609000000`; se propone `20270611…` y se renumera al integrar con `verificar-migraciones --estricto`)
 
 | Migración | Fase | Contenido |
 |---|---|---|
-| `20270611000000_conceptos_escala.sql` | 1 | Tabla, `check`, único normalizado, RLS, grants (incl. `service_role`), RPC de alta/edición/baja/listado, Actividad |
-| `20270611000100_conceptos_escala_exportacion_total.sql` | 1 | Las dos tablas en `private.conjuntos_exportacion_total()` partiendo de la última versión vigente en `origin/dokploy` (T4/T6); la tabla de escalas se declara en la fase 2 |
-| `20270611000200_producto_escalas.sql` | 2 | Tabla `producto_escalas` (FK compuestas, `on delete restrict` al concepto), disparador de unicidad efectiva, `guardar_escalas_producto`, columnas de snapshot en la línea (con `check`), exportación total |
-| `20270611000300_escalas_motor_precio.sql` | 2 | `descuento_escala_aplicable`, `escala_para_linea` por cantidad, extensión de `precio_para_calculo` / `precio_linea_venta` (columnas nuevas al final, mismas firmas con valores por omisión), snapshot en `guardar_lineas_comprobante`, `precio_final_publico_escala` por cantidad |
-| `20270611000400_escalas_conversion.sql` | 2 | Conversión x5/x10/x50 → escalas propias (aborta si algún neto difiere al centavo, cuenta los no convertibles); `guardar_precios_escala` pasa a convertir (RF-DQ-6) |
-| `20270611000500_concepto_cambio_general.sql` | 3 | `contar_impacto_concepto`, `listar_impacto_concepto`, `aplicar_cambio_concepto` |
+| `20270611000000_conceptos_escala.sql` | 1 | **Las dos tablas** `conceptos_escala` y `producto_escalas` (FK compuestas, `on delete restrict` al concepto, `check`, único normalizado), disparador de unicidad efectiva sobre ambas, RLS, grants (incl. `service_role`), RPC `guardar_concepto_escala` (cambia unidades/% solo si el concepto no está en uso, D19), `eliminar_concepto_escala`, `listar_conceptos_escala` (con conteo de uso), Actividad |
+| `20270611000100_conceptos_escala_exportacion_total.sql` | 1 | Las dos tablas en `private.conjuntos_exportacion_total()` partiendo de la última versión vigente en `origin/dokploy` (T4/T6) |
+| `20270611000200_producto_escalas_rpc.sql` | 2 | `guardar_escalas_producto` (versión, choques, tope de 50, Actividad) y `listar_escalas_producto`; columnas de snapshot en la línea (con `check`, `escala_concepto` ≤ 60) |
+| `20270611000300_escalas_motor_precio.sql` | 2 | Funciones del motor según el inventario de abajo (D22), con `drop function` y recreación donde cambia un `returns table`, siempre desde la última versión vigente |
+| `20270611000400_escalas_conversion.sql` | 2 | Conversión x5/x10/x50 → escalas propias verificada contra el motor por producto y empresa (lo que no coincide no se convierte y se informa; no aborta); resumen en Actividad; `guardar_precios_escala` pasa a convertir (RF-DQ-6) |
+| `20270611000500_concepto_cambio_general.sql` | 3 | `contar_impacto_concepto`, `listar_impacto_concepto`, `aplicar_cambio_concepto` (modos, choques, conflicto por `updated_at` del concepto) y habilita en `guardar_concepto_escala` el cambio de un concepto en uso solo por ese camino |
 | `20270611000600_escalas_listado.sql` | 4 | `listar_escalas_productos`, `contar_escalas_productos` e índices de apoyo |
 
 Una migración por fase: ninguna ya mergeada se amplía después. **Antes del merge de la fase 2**: consulta de verificación en cada entorno (cuántos precios x5/x10/x50 hay, cuántos no se convierten); si hay no convertibles se informa al dueño (S2).
 
 Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y de las funciones `private`, restaurar los cuerpos anteriores del motor (de `20270348000100`), `drop` de las columnas de snapshot y de las dos tablas en una migración posterior, exportando antes los datos; la tabla heredada `producto_precios_escala` no se toca, por lo que se puede volver a precios fijos.
+
+## Inventario del motor (D22; cada función parte de su última versión vigente, verificada con `grep` en T010)
+
+| Función | Cambio | Llamadores a adaptar |
+|---|---|---|
+| `private.escala_por_cantidad(producto, cantidad)` | **Nueva**: escala de mayores unidades efectivas ≤ cantidad (concepto, unidades, %) | — |
+| `private.descuento_escala_aplicable(producto, cantidad)` | **Nueva**: único lugar del % aplicable (piso de $ 0,01; enganche del tope de MSF-1088) | — |
+| `private.precio_para_calculo` (última: `20270348000100`) | `drop` y recreación con `p_cantidad integer default 1` y columnas de escala al final; el neto de la escala sigue la cadena de D6 | `precio_para`, `precio_linea_venta_calculo`, `precio_final_publico*` |
+| `private.precio_linea_venta_calculo` / `precio_linea_venta` | Recreadas con la cantidad y el snapshot; el precio es el menor entre normal y escala (D7) | `guardar_lineas_comprobante` |
+| `public.guardar_lineas_comprobante` (última: `20270507440000`, no `20270348000200`) | Guarda el snapshot en las columnas nuevas; `escala = 'x1'` | mostrador |
+| Copia de presupuesto (`20261204150100` y posteriores) y `emitir_nota_credito` (`20261212120400` y posteriores) | Heredan el snapshot de la línea original (la copia recalcula con la escala vigente) | — |
+| `private.precio_final_publico_escala` (`20270348000300`) | Se conserva sin llamadores; nueva `private.precio_final_publico_cantidad(producto, empresa, cantidad, cliente)` | tienda: `20270320100300`, `20270348000300`, `20270430000000`, `20270507300200` |
+| Validación de ítems y lista de pedido de la tienda (`20270321100100`, `20270507110000`: hoy `case when p_tipo is null then 'x1'`) | Pasan a escala por cantidad para todos, sin tipo de cliente | — |
+| `private.escala_para_linea(tipo, cantidad)` (`20261203200300`) | Deja de usarse; se retira en una migración posterior | todos los de arriba |
 
 ## Piezas fuera de la base (`apps/web`)
 
