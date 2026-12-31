@@ -439,8 +439,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "b871efed7d8dff7e0fcda91e486f0b4ad15f95c001f752dbf0b651ea0e5c8211",
-      "sourceHash": "d97a0d4dee9d2a4357585b9762fc145ec3388ca302245f45302272504f884738",
+      "pageHash": "e9c5085cdc50281689358b0f438e395191d547517efcebe9208e5a8da1e532ea",
+      "sourceHash": "97e34ad795031b8e03d0217d224cd46fc6cbbcea71dce77810c804dee3147a31",
       "sourceAt": "e4fc73905",
       "sources": [
         "infra/docs",
