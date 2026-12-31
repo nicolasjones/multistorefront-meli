@@ -129,7 +129,7 @@ convertían con el General:
 - **Listado de productos**: `Precio` y `Margen` salen de `productos_precio_costo` (`precio_central_ars` y `margen`, calculados por la base con el
   dólar efectivo); el cliente ya no deduce una tasa ni recalcula el margen.
 - **Ficha de producto («Precio y costo»)**: el precio en pesos, el costo y el margen de la vista previa usan el dólar del proveedor elegido
-  (`public.dolar_de_proveedor`, migración `20270616001000`: devuelve solo el dólar del proveedor, acotado a la organización de la sesión y sin exigir
+  (`public.dolar_de_proveedor`, migración `20270617000200`: devuelve solo el dólar del proveedor, acotado a la organización de la sesión y sin exigir
   `cotizacion_dolar`, porque el precio no puede depender del rol) o el General; el texto lo aclara («Con el dólar de <proveedor> …»). Si la lectura
   falla, cae al General y lo registra en consola.
 - **Simulador de precios, impacto del dólar y «Guardar cotizaciones»** ya muestran el cálculo del servidor (fase 3): la vista previa coincide con lo que se

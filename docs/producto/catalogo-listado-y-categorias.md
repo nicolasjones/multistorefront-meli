@@ -57,6 +57,14 @@ subcategorías (o «Sin categoría»):
 El **código web** es un campo propio del producto (opcional, hasta 60 caracteres, sin unicidad, distinto del SKU) que se
 carga en el alta y en la edición. Importar y exportar productos por planilla no lo incluye.
 
+El **descuento máximo** (MSF-1088) es otro campo propio del producto, en la tarjeta «Descuento por monto» del alta y la edición:
+el porcentaje más alto de descuento que admite. Vacío = sin máximo (el producto recibe el descuento completo); **0 %** = el
+producto no admite descuento (así se excluyen las ofertas). Acepta de 0 a 100 con hasta 2 decimales; con otro valor el campo
+muestra «Ingresá un porcentaje entre 0 y 100.». Duplicar un producto copia el máximo. Hoy no cambia ningún precio: lo usarán
+el descuento por total de la compra y el descuento por cantidad (ver [Protección de margen](../proteccion-margen.md)). Importar
+y exportar productos por planilla no lo incluye. Es interno: la tienda no lo muestra. Es del producto, así que no depende de la
+empresa activa.
+
 Empresa activa: la vista sigue a la empresa de la barra superior; al cambiarla se vuelven a pedir lista y contadores y se
 descarta la categoría elegida (puede no ser visible en la nueva tienda). Con «Todas mis empresas» se ven los productos de
 las empresas a las que tenés acceso. El stock, tomado y disponible son de la organización y no cambian con la tienda.

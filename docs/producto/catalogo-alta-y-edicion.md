@@ -129,3 +129,5 @@ Implementada. Ampliada después por [costo y disponibilidad (MSF-179)](catalogo-
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](catalogo-listado-y-categorias.md).
 
 > Nota (dólar del proveedor): en el bloque «Precio y costo» del alta y la edición, un producto en dólares se convierte con el dólar del proveedor elegido (si tiene uno propio) y el texto lo aclara; sin proveedor, o con uno que usa el General, se usa el dólar General (ver [Cotización por proveedor](../cotizacion-por-proveedor.md)).
+
+> Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).

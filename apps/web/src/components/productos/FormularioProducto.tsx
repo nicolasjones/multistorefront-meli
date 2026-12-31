@@ -29,6 +29,7 @@ import {
 } from '../../lib/productos'
 import { type CambiosImagenes, type ImagenExistente, SIN_CAMBIOS_IMAGENES, hayCambiosImagenes } from '../../lib/productoImagenes'
 import { EstadoError } from '../estados/EstadosPagina'
+import { DescuentoMaximoProducto } from './DescuentoMaximoProducto'
 import { PrecioCostoBloque } from '../precios/PrecioCostoBloque'
 import { EscalasPrecio } from '../precios/EscalasPrecio'
 import { ConceptosEscala } from './ConceptosEscala'
@@ -106,6 +107,7 @@ const ETIQUETAS: Readonly<Record<CampoProducto, string>> = {
   codigo_barras: 'Código de barras (EAN-13)',
   codigo_web: 'Código web',
   disponibilidad_manual: 'Disponibilidad',
+  descuento_maximo: 'Descuento máximo',
 }
 
 // Formulario compartido por el alta y (F-CAT-04) la edición de productos
@@ -359,6 +361,16 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           }}
           conMargen={conCosto}
           cotizacion={cotizacionEfectiva?.valor ?? null}
+          soloLectura={soloLectura}
+          deshabilitado={guardando}
+        />
+        <DescuentoMaximoProducto
+          valor={formulario.descuento_maximo}
+          error={errores.descuento_maximo}
+          onCambiar={cambiar('descuento_maximo')}
+          inputRef={(elemento: HTMLInputElement | null) => {
+            refs.current.descuento_maximo = elemento
+          }}
           soloLectura={soloLectura}
           deshabilitado={guardando}
         />
