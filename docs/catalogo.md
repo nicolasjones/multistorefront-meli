@@ -386,13 +386,11 @@ Cada producto tiene una **disponibilidad**: `stock`, `sin_stock` (se **derivan**
   costo y viaja», «el proveedor es opcional», «elige un proveedor activo… y manda su código») y de `edit.test.tsx`
   («sin acceso a Rentabilidad oculta el costo…», «con lectura… de solo lectura», «quitar el proveedor borra el
   código»). Esta historia no agrega tests de formulario.
-- **Bloque «Precios por escala · sin IVA» en la ficha (FR-004).** `components/productos/EscalasPrecio.tsx`, solo
-  lectura (x1 · 1 a 4 u., x5 · 5 a 9 u., x10 · 10 a 49 u., x50 · 50 u. o más) con el subtítulo «Minorista usa x1 ·
-  Mayorista usa la escala según la cantidad»; sin la línea de margen. Lo alimenta `useEscalasPrecio(productoId)`.
-- **Punto de enlace con Precios.** El contrato de lectura de escalas (F-PRE-15, MSF-114) **aún no está publicado**
-  y no se inventa: `leerEscalasPrecio` (`lib/escalasPrecio.ts`) es el único punto a completar y hoy devuelve `null`,
-  por lo que la ficha muestra «No disponible». Cuando MSF-114 lo publique, solo se reemplaza el cuerpo de esa
-  función (devolver `EscalaPrecio[]` con `clave`, `rango` y `precio`).
+- **Bloque «Precios por escala · sin IVA» en la ficha (FR-004): reemplazado.** Desde F-PRE-27 (MSF-1134) la ficha ya no muestra
+  los precios fijos x1/x5/x10/x50 ni existen `components/productos/EscalasPrecio.tsx`, `useEscalasPrecio` ni `lib/escalasPrecio.ts`:
+  la tarjeta **«Descuentos por cantidad»** (`components/productos/EscalasCantidad.tsx`) lista las escalas del producto (concepto,
+  desde unidades, descuento y precio c/u sin IVA), se edita y se guarda desde la propia ficha. El alta de un producto no la ofrece:
+  se carga al editar. Ver [Precios](precios.md).
 
 ## Proveedores del producto (MSF-530, lote 93)
 
@@ -519,3 +517,5 @@ La búsqueda por nombre de Productos, Stock y «Agregar producto» ignora mayús
 código de barras **o** por SKU. El buscador de «Agregar producto» avisa «Hay más resultados» al superar los 20.
 
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).
+
+> Nota (MSF-1134): `pages/productos/create.tsx` y `edit.tsx` ya no guardan precios por escala ni ofrecen «Reintentar precios por escala»; las escalas por cantidad se editan en la tarjeta «Descuentos por cantidad» de la ficha (`EscalasCantidad`). Ver [Precios](precios.md).

@@ -4,17 +4,17 @@ sources:
   - apps/web/e2e/precios-iva.e2e.ts
   - apps/web/src/App.tsx
   - apps/web/src/components/categorias/FormularioCategoria.tsx
-  - apps/web/src/components/precios/EscalasPrecio.tsx
   - apps/web/src/components/precios/IvaProducto.tsx
   - apps/web/src/components/precios/MargenEstimado.tsx
   - apps/web/src/components/precios/PrecioCostoBloque.tsx
   - apps/web/src/components/precios/ReglaPrecioEmpresa.tsx
   - apps/web/src/components/precios/TablaAsiQuedan.tsx
+  - apps/web/src/components/productos/EscalasCantidad.tsx
   - apps/web/src/components/productos/FormularioProducto.tsx
   - apps/web/src/hooks/useAlicuotas.ts
   - apps/web/src/hooks/useCotizacionInicial.ts
   - apps/web/src/hooks/usePreciosEmpresa.ts
-  - apps/web/src/lib/escalas.ts
+  - apps/web/src/lib/escalasCantidad.ts
   - apps/web/src/lib/iva.ts
   - apps/web/src/lib/precios.ts
   - apps/web/src/pages/categorias/list.tsx
@@ -65,7 +65,7 @@ Por eso la épica **no usa worker ni Kestra** (alcance de entrega: `refine` + `s
 proceso de recálculo masivo propio: el recálculo del dólar es una transacción de base de MSF-116.
 
 El frontend **no recalcula**: lee las vistas del servidor. Solo espeja las fórmulas en
-`apps/web/src/lib/precios.ts`, `lib/iva.ts` y `lib/escalas.ts` para los textos de ejemplo mientras se
+`apps/web/src/lib/precios.ts`, `lib/iva.ts` y `lib/escalasCantidad.ts` para los textos de ejemplo mientras se
 escribe (el precio todavía no está guardado).
 
 ## Modelo de datos (Principio VII)
@@ -189,7 +189,7 @@ La ficha del producto suma el acceso «Conceptos…» (`ConceptosEscala` en `For
 
 **Contrato con Clientes y proveedores:** `precio_para` **no consulta `tipos_cliente`**. Quien necesita el
 precio (Ventas, cuenta web) lee `tipos_cliente.escala_precio` (texto, p. ej. `x5` para «Mayorista») y se lo
-pasa. `escalaDeTipoCliente` (`apps/web/src/lib/escalas.ts`) hace el mapeo: sin escala = `x1`, valor inválido
+pasa. `escalaDeTipoCliente` (retirada con `lib/escalas.ts` en F-PRE-27) hacía el mapeo: sin escala = `x1`, valor inválido
 = error. **La tabla `tipos_cliente` todavía no existe** (ni hay pantalla «Tipos de cliente» en `apps/web`): hoy el tipo de cliente son dos valores fijos (`minorista` / `mayorista`) y Ventas elige la escala de cada línea con `private.escala_para_linea` (`20261203200300_lineas_rpc.sql`). El contrato se prueba con un tipo simulado
 (`supabase/tests/database/precios_escala.test.sql`, `tipos_cliente_simulado`).
 
@@ -267,9 +267,9 @@ Guardar lo mismo **no** deja evento: los triggers comparan antes/después.
 | Bloque «Precio y costo» del formulario de producto | `apps/web/src/components/precios/PrecioCostoBloque.tsx` |
 | «Margen estimado (escala x1)» | `apps/web/src/components/precios/MargenEstimado.tsx` |
 | Enlace «Cotización →» del bloque (solo con la sección `cotizacion_dolar` en lectura o edición; abre `/cotizacion` en pestaña nueva con `useHref`, respetando el basename del router) | `EnlaceCotizacion` en `apps/web/src/components/precios/PrecioCostoBloque.tsx` |
-| Bloque «Precios por escala · sin IVA» | `apps/web/src/components/precios/EscalasPrecio.tsx` |
+| Tarjeta «Descuentos por cantidad» (reemplaza a «Precios por escala · sin IVA», F-PRE-27) | `apps/web/src/components/productos/EscalasCantidad.tsx` |
 | Campo «IVA» del producto | `apps/web/src/components/precios/IvaProducto.tsx` |
-| Fórmulas espejadas, formato de importes y mensajes de error | `apps/web/src/lib/precios.ts`, `lib/iva.ts`, `lib/escalas.ts` |
+| Fórmulas espejadas, formato de importes y mensajes de error | `apps/web/src/lib/precios.ts`, `lib/iva.ts`, `lib/escalasCantidad.ts` |
 | Hooks de lectura y guardado | `apps/web/src/hooks/usePreciosEmpresa.ts`, `useAlicuotas.ts`, `useCotizacionInicial.ts` |
 | Integración en las pantallas de Catálogo (formulario de producto, Categorías) | `apps/web/src/components/productos/FormularioProducto.tsx`, `apps/web/src/pages/productos/create.tsx`, `edit.tsx`, `apps/web/src/components/categorias/FormularioCategoria.tsx`, `apps/web/src/pages/categorias/list.tsx` |
 
@@ -282,7 +282,7 @@ formulario (`pages/empresas/precios.tsx` + `pages/empresas/precios.test.tsx`).
 | Tipo | Archivos |
 |---|---|
 | pgTAP | `supabase/tests/database/precios_cotizacion_conversion.test.sql`, `precios_empresa.test.sql`, `precios_iva.test.sql`, `precios_escala.test.sql`; más `rls_en_toda_tabla.test.sql` |
-| Vitest | `apps/web/src/lib/precios.test.ts`, `lib/iva.test.ts`, `lib/escalas.test.ts`, `hooks/usePreciosEmpresa.test.tsx`, `components/precios/{PrecioCostoBloque,EscalasPrecio,IvaProducto}.test.tsx`, `pages/empresas/precios.test.tsx`, `pages/productos/{create,edit}.test.tsx`, `pages/categorias/list.test.tsx` |
+| Vitest | `apps/web/src/lib/precios.test.ts`, `lib/iva.test.ts`, `lib/escalasCantidad.test.ts`, `hooks/usePreciosEmpresa.test.tsx`, `components/precios/{PrecioCostoBloque,IvaProducto}.test.tsx`, `components/productos/EscalasCantidad.test.tsx`, `pages/empresas/precios.test.tsx`, `pages/productos/{create,edit}.test.tsx`, `pages/categorias/list.test.tsx` |
 | E2E | `apps/web/e2e/precios-iva.e2e.ts` (SC-009): producto en USD con costo → precio en dos empresas con reglas distintas → interruptor de IVA → precio final y margen. Se omite sin `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` y aborta si el Supabase no es local ([detalle](../e2e-app.md)). |
 
 Los pgTAP cubren dos organizaciones (aislamiento), permisos por rol, conversión USD/ARS, sin cotización →
@@ -323,3 +323,7 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 > **Categorías de 3 niveles (migración `20270608000000`):** el formulario de categorías admite categoría, subcategoría y sub subcategoría; la alícuota de IVA se sigue asignando por categoría y la ruta completa se muestra en el selector.
 
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías (técnico)](catalogo-listado-y-categorias.md).
+
+## Descuentos por cantidad en cada producto (F-PRE-27, MSF-1134)
+
+Los precios fijos x5/x10/x50 de `producto_precios_escala` quedaron **congelados**: el motor de línea y la tienda ya no los leen. Rigen las escalas por cantidad de `producto_escalas` (concepto + unidades + %, general o propio). La ficha las edita con `EscalasCantidad` (`listar_escalas_producto` / `guardar_escalas_producto` con versión, `40001` si cambiaron) y `guardar_precios_escala` pasó a ser un **convertidor** que traduce un precio fijo en una escala propia (Pack 5, Caja 10, Bulto 50) o responde `22023` con el motivo. El motor y los consumidores están en `docs/precios.md`. Los consumidores de `precio_para` con escala x5/x10/x50 siguen ejecutando la cadena heredada sobre datos congelados.
