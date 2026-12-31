@@ -129,5 +129,23 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select is((select count(*)::int from public.personas_control_publicaciones() t where t::text like '%@%'), 0, 'personas: ningún correo');
 select is((select count(*)::int from public.sugerir_cuentas_control() t where t::text like '%@%'), 0, 'cuentas: ningún correo');
 
+-- Normalización de la referencia con entradas adversas (RF-MLP-4, RF-MLP-20): sin MLA en el enlace se guarda host + ruta, y es ahí
+-- donde se filtraría una credencial o un token. Se prueba la función directamente, como dueño.
+reset role;
+select is(private.normalizar_referencia_control('https://u:p@host.com/ruta?token=x#f'), 'host.com/ruta', 'quita usuario, contraseña, query y fragmento');
+select is(private.normalizar_referencia_control('https://usuario:cla/ve@host.com/x'), 'host.com/x', 'una contraseña con barra sin codificar no queda en la ruta');
+select is(private.normalizar_referencia_control('https://host.com/ruta#a@b'), 'host.com/ruta', 'una arroba en el fragmento no corta la ruta ni deja el fragmento');
+select is(private.normalizar_referencia_control('https://host.com/ruta?x=a@b'), 'host.com/ruta', 'una arroba en la query no deja la query');
+select is(private.normalizar_referencia_control('https://u:p@host.com'), 'host.com', 'sin ruta: solo el host');
+select is(private.normalizar_referencia_control('HTTPS://Host.COM/Ruta/'), 'host.com/ruta', 'minúsculas y sin barra final');
+select is(private.normalizar_referencia_control('www.Host.com/x?y=1'), 'www.host.com/x', 'sin esquema, con www');
+select is(private.normalizar_referencia_control('mla-123'), 'MLA123', 'un número suelto se normaliza');
+select is(private.normalizar_referencia_control('  '), null, 'vacío es nulo');
+select is((select count(*)::int from (values
+    (private.normalizar_referencia_control('https://u:p@host.com/a?token=SECRETO#frag')),
+    (private.normalizar_referencia_control('https://usuario:cla/ve@host.com/a')),
+    (private.normalizar_referencia_control('https://host.com/a?clave=SECRETO'))) v(r)
+  where r ~* '(secreto|usuario|cla|token|clave|frag)'), 0, 'ninguna salida conserva credenciales, token ni fragmento');
+
 select * from finish();
 rollback;

@@ -84,7 +84,8 @@ begin
             or strpos(lower(pr.nombre), v_texto) > 0
             or strpos(lower(coalesce(pr.sku, '')), v_texto) > 0
             or strpos(lower(coalesce(p.referencia, '')), v_texto) > 0)
-       and (p_cursor_fecha is null or p.fecha < p_cursor_fecha or (p.fecha = p_cursor_fecha and p.id > p_cursor_id))
+       and (p_cursor_fecha is null or p.fecha < p_cursor_fecha
+            or (p.fecha = p_cursor_fecha and p.id > coalesce(p_cursor_id, '00000000-0000-0000-0000-000000000000'::uuid)))
      order by p.fecha desc, p.id
      limit greatest(1, least(coalesce(p_limite, 50), 200));
 end;

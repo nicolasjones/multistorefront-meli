@@ -3,6 +3,8 @@ owner: plataforma
 sources:
   - supabase/migrations/20270610000000_control_publicaciones.sql
   - supabase/migrations/20270610000100_control_publicaciones_rpc.sql
+  - supabase/migrations/20270610000200_control_publicaciones_exportacion_total.sql
+  - supabase/migrations/20270610000300_control_publicaciones_consulta.sql
   - apps/web/src/pages/mercado-libre/control-publicaciones
 ---
 

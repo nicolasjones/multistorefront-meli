@@ -154,6 +154,40 @@ describe('control de publicaciones: pantalla', () => {
     expect(llamadasA('sugerir_cuentas_control').some((a) => a.p_empresa === 'e2')).toBe(true)
   })
 
+  it('si otra persona editó la publicación, avisa, deja el diálogo abierto y recarga la lista', async () => {
+    activar('e1')
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) =>
+      n === 'guardar_publicacion_control' ? { data: null, error: { code: 'PT412' } } : base(n, a))
+    render(vista())
+    await screen.findByText('Zapato rojo')
+    fireEvent.click(screen.getByRole('button', { name: /Editar la publicación de Zapato rojo/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Editar publicación' })
+    const antes = llamadasA('listar_publicaciones_control').length
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    expect(await within(dialogo).findByText(/Otra persona editó esta publicación/)).toBeInTheDocument()
+    await waitFor(() => expect(llamadasA('listar_publicaciones_control').length).toBeGreaterThan(antes))
+  })
+
+  it('«Cargar más» pide la tanda siguiente con el cursor de la última fila y la suma a lo ya mostrado', async () => {
+    activar('e1')
+    const tanda = Array.from({ length: 50 }, (_, i) => ({ ...fila(`x${String(i).padStart(2, '0')}`, 'e1', 'Tienda Uno', `Producto ${i}`), fecha: '2026-12-30' }))
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) => {
+      if (n === 'listar_publicaciones_control') {
+        return { data: a.p_cursor_id ? [{ ...fila('z1', 'e1', 'Tienda Uno', 'Producto final'), fecha: '2026-12-29' }] : tanda, error: null }
+      }
+      if (n === 'contar_publicaciones_control') return { data: 51, error: null }
+      return base(n, a)
+    })
+    render(vista())
+    await screen.findByText('Producto 0')
+    fireEvent.click(screen.getByRole('button', { name: /Cargar más/ }))
+    expect(await screen.findByText('Producto final')).toBeInTheDocument()
+    expect(screen.getByText('Producto 0')).toBeInTheDocument()
+    expect(llamadasA('listar_publicaciones_control').some((a) => a.p_cursor_id === 'x49' && a.p_cursor_fecha === '2026-12-30')).toBe(true)
+  })
+
   it('un error al listar ofrece reintentar', async () => {
     activar('e1')
     const base = mocks.rpc.getMockImplementation()!

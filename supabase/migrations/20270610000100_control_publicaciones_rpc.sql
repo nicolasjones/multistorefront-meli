@@ -99,13 +99,13 @@ begin
     -- Un enlace no lleva espacios; se quitan para que no partan la autoridad.
     v_resto := regexp_replace(v, '\s+', '', 'g');
     v_resto := regexp_replace(v_resto, '^[a-zA-Z][a-zA-Z0-9+.-]*://', '');
-    -- Autoridad = hasta la primera barra. Usuario y contraseña = todo hasta la última arroba de la autoridad.
+    -- Query y fragmento primero, de toda la cadena: nada de lo que viene después de `?` o `#` se conserva (ni tokens ni credenciales).
+    v_resto := regexp_replace(v_resto, '[?#].*$', '');
+    -- Usuario y contraseña = todo hasta la ÚLTIMA arroba, antes de partir autoridad y ruta: una contraseña con `/` sin codificar
+    -- no puede quedar en la ruta. Prefiere perder algo de ruta (un `@` dentro de ella) a guardar una credencial.
+    v_resto := regexp_replace(v_resto, '^.*@', '');
     v_autoridad := split_part(v_resto, '/', 1);
     v_ruta := case when position('/' in v_resto) > 0 then substr(v_resto, position('/' in v_resto) + 1) else '' end;
-    v_autoridad := regexp_replace(v_autoridad, '^.*@', '');
-    -- Query y fragmento, de la autoridad y de la ruta.
-    v_autoridad := regexp_replace(v_autoridad, '[?#].*$', '');
-    v_ruta := regexp_replace(v_ruta, '[?#].*$', '');
     v_id := substring(lower(v_autoridad || '/' || v_ruta) from 'mla-?([0-9]+)');
     if v_id is not null then
       v_salida := 'MLA' || v_id;

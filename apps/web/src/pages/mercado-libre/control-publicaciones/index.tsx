@@ -160,7 +160,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             </TextField>
             <TextField size="small" select label="Cuenta" value={filtros.cuentaId ?? ''} onChange={(e) => cambiar({ cuentaId: e.target.value || null })} sx={{ minWidth: 140 }}>
               <MenuItem value="">Todas</MenuItem>
-              {cuentas.map((c) => <MenuItem key={c.id} value={c.id}>{c.nombre}</MenuItem>)}
+              {cuentas.map((c) => <MenuItem key={c.id} value={c.id}>{verEmpresa ? `${c.nombre} · ${empresas.find((e) => e.id === c.empresaId)?.nombre ?? ''}` : c.nombre}</MenuItem>)}
             </TextField>
             <TextField size="small" select label="Estado" value={filtros.estado ?? ''} onChange={(e) => cambiar({ estado: (e.target.value || null) as EstadoControl | null })} sx={{ minWidth: 140 }}>
               <MenuItem value="">Todos</MenuItem>
