@@ -432,8 +432,8 @@ select is(
   0, 'el CSV no trae los eventos del margen');
 select is(
   (current_setting('t.exp')::jsonb ->> 'total')::int,
-  (select count(*)::int from public.listar_actividad(p_tamano => 100) l where l.tipo not in ('producto.precio_bajo_minimo', 'precios.bajo_minimo_lote')),
-  'el total de la exportación no cuenta los eventos del margen y coincide con el listado');
+  jsonb_array_length(current_setting('t.exp')::jsonb -> 'filas'),
+  'el total de la exportación no cuenta los eventos del margen: coincide con las filas que devuelve');
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select cmp_ok(

@@ -5195,8 +5195,8 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "2384976430fb6a013dbe295fd87866ebc1303b2ece1698c51d3fc7d5712054fa",
-      "sourceHash": "51e4813a623c01ed7544cb51dfb89841ea1c64ba013221a37cd102c0b782fa03",
+      "pageHash": "be62a8e5ad5bd2e412d41758495502c2547d319be8f515a38899a567f2ab23cc",
+      "sourceHash": "4c0bdc74d766f19bc2039da830aef4c27c9cf8a0facf8af60b92ff1dba66ddbd",
       "sourceAt": "e033071a3",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
@@ -5245,9 +5245,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "6bb12ff2a0e66e5a800ff87ed612b1df01a4e4e063358102e65738e0590613d9",
-      "sourceHash": "925e7b9d6380494dced51f16bdbbe3c90ace1a85dbc23abf829d3136a89d820a",
-      "sourceAt": "18a6dbced",
+      "pageHash": "eb425fa8c0576421fd95c643947d58a71fe7ff5646a2a618f9e0181de5c6dd13",
+      "sourceHash": "8edd6014610266a75217081ff95e2188e4087613be794657baae3ce24224f552",
+      "sourceAt": "78440ff71",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5291,7 +5291,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "18a6dbced"
+      "commit": "78440ff71"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",
