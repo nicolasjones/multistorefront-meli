@@ -78,11 +78,13 @@ describe('textos de la tabla de proveedores', () => {
 
 describe('errores del servidor', () => {
   it('muestra el mensaje en castellano tal cual', () => {
-    expect(mensajeDeErrorDolar({ code: '23505', message: 'Ya hay un tipo de dólar con ese nombre.' })).toBe('Ya hay un tipo de dólar con ese nombre.')
+    expect(mensajeDeErrorDolar({ code: '22023', message: 'Ya hay un tipo de dólar con ese nombre.' })).toBe('Ya hay un tipo de dólar con ese nombre.')
   })
   it('sin mensaje o sin permiso usa un texto propio', () => {
     expect(mensajeDeErrorDolar({ code: 'XX000' })).toContain('No pudimos')
-    expect(mensajeDeErrorDolar({ code: '42501', message: 'permission denied' })).toContain('Tu rol')
+    expect(mensajeDeErrorDolar({ code: '42501', message: 'permission denied' })).toContain('tipos de dólar')
+    expect(mensajeDeErrorDolar({ code: '42501', message: 'permission denied' }, 'asignar')).toContain('de un proveedor')
+    expect(mensajeDeErrorDolar({ code: '08006', message: 'connection failure' })).not.toContain('connection')
   })
   it('22023 con hint de confirmación exige confirmar; sin detalle es un error común', () => {
     expect(exigeConfirmacion({ code: '22023', message: 'x', hint: 'variacion_inusual' })).toBe(true)

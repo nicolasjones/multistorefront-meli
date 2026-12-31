@@ -5,7 +5,7 @@
 -- medida por serie. Las filas anteriores a la épica salen como «General».
 begin;
 
-select plan(33);
+select plan(34);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -126,6 +126,17 @@ select is(
     where coalesce((select p.prosrc from pg_proc p where p.oid = to_regprocedure(f.firma)), '')
           !~ 'tipo_dolar_id is null and [a-z]+\.proveedor_id is null'),
   0, 'cada lector del General declara el filtro tipo_dolar_id y proveedor_id nulos'
+);
+-- Cada lectura de dominio.cotizaciones (hay funciones con dos o más ramas) lleva su propio filtro del General.
+select is(
+  (select count(*)::int from unnest(array[
+      'private.cotizacion_vigente(uuid)', 'private.cotizacion_vigente_para(uuid, uuid)', 'public.estado_cotizacion(uuid)',
+      'public.cotizacion_del_dia(uuid)', 'public.listar_cotizaciones(integer, text, uuid)', 'public.recalcular_alertas_inicio(uuid)',
+      'analitica.cotizacion_cercana(uuid, timestamptz)', 'analitica.cotizacion_cercana(uuid, timestamptz, uuid)'
+    ]) as f (firma)
+    where regexp_count(coalesce((select p.prosrc from pg_proc p where p.oid = to_regprocedure(f.firma)), ''), '(from|join)\s+dominio\.cotizaciones', 1, 'i')
+          > regexp_count(coalesce((select p.prosrc from pg_proc p where p.oid = to_regprocedure(f.firma)), ''), 'tipo_dolar_id is null and [a-z]+\.proveedor_id is null', 1, 'i')),
+  0, 'cada lectura de cotizaciones de cada lector (incluidas las ramas por empresa) lleva el filtro del General'
 );
 select ok(
   pg_get_viewdef('analitica.margen_historico_producto_canal'::regclass) ~* 'tipo_dolar_id IS NULL',

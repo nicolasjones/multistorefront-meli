@@ -28,7 +28,7 @@ const TIPOS = [
 ]
 const PROVEEDORES = [
   { proveedor_id: 'p-1', nombre: 'Importadora Demo SA', moneda_costo: 'USD', dolar_modo: 'tipo', tipo_dolar_id: 't-blue', tipo_dolar_nombre: 'Blue', valor: 1510, productos: 38 },
-  { proveedor_id: 'p-2', nombre: 'Distribuidora Ejemplo', moneda_costo: 'USD', dolar_modo: 'general', tipo_dolar_id: null, tipo_dolar_nombre: null, valor: 1465, productos: 21 },
+  { proveedor_id: 'p-2', nombre: 'Distribuidora Ejemplo', moneda_costo: 'USD', dolar_modo: 'general', tipo_dolar_id: null, tipo_dolar_nombre: null, valor: null, productos: 21 },
   { proveedor_id: 'p-3', nombre: 'Mayorista Prueba', moneda_costo: 'ARS', dolar_modo: null, tipo_dolar_id: null, tipo_dolar_nombre: null, valor: null, productos: 54 },
 ]
 const ESTADO = { vigente: { valor: 1465, cargada_en: '2026-12-29T12:00:00Z', cargada_por: 'Ana' }, productos_usd: 38, pendiente: null }
@@ -115,7 +115,7 @@ describe('PorProveedor', () => {
   })
 
   it('muestra tal cual el error en castellano del servidor al crear', async () => {
-    responder({ guardar_tipo_dolar: () => ({ error: { code: '23505', message: 'Ya existe un tipo de dólar con ese nombre en tu organización.' } }) })
+    responder({ guardar_tipo_dolar: () => ({ error: { code: '22023', message: 'Ya existe un tipo de dólar con ese nombre en tu organización.' } }) })
     montar()
     fireEvent.click(await screen.findByRole('button', { name: '+ Nuevo tipo de dólar' }))
     fireEvent.change(screen.getByLabelText('Nombre'), { target: { value: 'Nuevo' } })
@@ -222,6 +222,13 @@ describe('PorProveedor', () => {
     expect(llamadas('asignar_dolar_proveedor')[1][1]).toMatchObject({ p_confirmar: true, p_tipo_dolar: 't-blue' })
   })
 
+  it('sin la sección Proveedores el listado no es un error: avisa que falta el permiso', async () => {
+    responder({ listar_proveedores_dolar: () => ({ data: null, error: { code: '42501', message: 'permission denied' } }) })
+    montar()
+    expect(await screen.findByText('No tenés acceso a los proveedores')).toBeInTheDocument()
+    expect(screen.queryByText('No pudimos leer los proveedores.')).not.toBeInTheDocument()
+  })
+
   it('un error común del servidor se muestra tal cual y no cierra el diálogo', async () => {
     responder({ asignar_dolar_proveedor: () => ({ error: { code: '22023', message: 'El valor propio debe ser mayor que cero.' } }) })
     montar()
@@ -254,6 +261,12 @@ describe('PorProveedor', () => {
       expect(llamadas('listar_tipos_dolar').length).toBeGreaterThan(antesTipos)
       expect(llamadas('estado_cotizacion').at(-1)?.[1]).toEqual({ p_empresa: 'e-2' })
       expect(llamadas('asignar_dolar_proveedor')).toHaveLength(0)
+    })
+
+    it('quien usa el General muestra el General de la empresa activa, no «—»', async () => {
+      montar({ config: CONFIG_EMPRESA, valorFiltro: 'e-1' })
+      const fila = (await screen.findByText('Distribuidora Ejemplo')).closest('tr') as HTMLElement
+      expect(within(fila).getByText('$ 1.465')).toBeInTheDocument()
     })
 
     it('en «Todas mis empresas» el General varía por empresa', async () => {

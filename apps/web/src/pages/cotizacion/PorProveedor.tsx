@@ -52,6 +52,7 @@ export function PorProveedor() {
   const alAplicar = () => {
     setDialogoPara(null)
     setAviso('Moneda y dólar del proveedor actualizados')
+    // «N proveedor(es) lo usan» de cada tipo cambia con la asignación.
     void tipos.recargar()
   }
 
@@ -105,8 +106,10 @@ export function PorProveedor() {
         proveedores={proveedores.proveedores}
         cargando={proveedores.cargando}
         hayError={proveedores.hayError}
+        sinAcceso={proveedores.sinAcceso}
         onReintentar={() => void proveedores.recargar()}
         variaPorEmpresa={variaPorEmpresa}
+        valorGeneral={valorGeneral}
         proveedorAbiertoId={dialogoPara?.proveedor.proveedorId ?? null}
         onCambiar={puedeEditar ? (proveedor) => setDialogoPara({ proveedor, empresaId }) : undefined}
       />

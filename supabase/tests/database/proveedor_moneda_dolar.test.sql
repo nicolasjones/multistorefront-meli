@@ -167,7 +167,7 @@ select is(
   (select jsonb_agg(to_jsonb(l) - 'proveedor_id' order by l.nombre) from public.listar_proveedores_dolar() l where l.nombre = 'Proveedor Dos'),
   '[{"nombre": "Proveedor Dos", "moneda_costo": "USD", "dolar_modo": "general", "tipo_dolar_id": null,
      "tipo_dolar_nombre": null, "valor": null, "productos": 0}]'::jsonb,
-  'un proveedor sin asignación figura en USD con el General (valor nulo: la pantalla muestra el General)'
+  'un proveedor sin asignación figura en USD con el General (valor nulo: la pantalla muestra el General de la empresa activa que ya tiene cargado)'
 );
 select lives_ok(
   $$select public.asignar_dolar_proveedor('b1000000-0000-0000-0000-000000000001', 'USD', 'tipo', 'f1000000-0000-0000-0000-000000000001')$$,

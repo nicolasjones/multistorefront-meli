@@ -31,7 +31,7 @@
 --     variación supera `confirmacion_pct` de `cotizacion_configuracion` (15 % por defecto), o si cambia la moneda y el proveedor tiene
 --     productos activos en USD, y no llega `p_confirmar = true`: 22023 (hint `variacion_inusual` o `cambio_moneda`) sin escribir nada;
 --   · el valor propio se escribe en el historial `dominio.cotizaciones` (con `proveedor_id`, variación contra la carga anterior de
---     la misma serie y los productos en USD alcanzados) en la misma transacción; repetir el mismo valor no suma fila;
+--     la misma serie y los productos en USD alcanzados) en la misma transacción; repetir la misma asignación completa no suma fila (pasar de propio a General y volver a propio con el mismo valor sí suma una, con variación 0 %);
 --   · registra el evento de Actividad `proveedor.dolar_asignado` (moneda y dólar; sin CUIT, contacto ni costos) solo ante un cambio
 --     real: repetir la misma asignación no duplica ni escribe;
 --   · la moneda de los productos existentes NO cambia (D4): cambiar la del proveedor no convierte costos.

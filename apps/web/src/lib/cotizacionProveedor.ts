@@ -20,6 +20,7 @@ export const AVISO_MONEDA_PESOS = 'En pesos no se usa ningún dólar. El costo c
 export const MENSAJE_VALOR_PROPIO_INVALIDO = 'Cargá un valor propio mayor que cero.'
 export const MENSAJE_ERROR_GENERICO = 'No pudimos guardar el cambio. Intentá de nuevo.'
 export const MENSAJE_SIN_PERMISO = 'Tu rol no puede modificar los tipos de dólar.'
+export const MENSAJE_SIN_PERMISO_ASIGNAR = 'Tu rol no puede cambiar la moneda ni el dólar de un proveedor.'
 
 export type TipoDolar = {
   id: string
@@ -102,9 +103,13 @@ export function textoUsaDolar(proveedor: ProveedorDolar): string {
 }
 
 // Columna `Cotización`: «—» en pesos; el General de una empresa que no está elegida varía por empresa.
-export function textoCotizacionProveedor(proveedor: ProveedorDolar, variaPorEmpresa = false): string {
+export function textoCotizacionProveedor(proveedor: ProveedorDolar, variaPorEmpresa = false, valorGeneral: number | null = null): string {
   if (proveedor.monedaCosto === 'ARS') return '—'
-  if (proveedor.valor === null) return variaPorEmpresa && (proveedor.dolarModo ?? 'general') === 'general' ? 'Varía por empresa' : '—'
+  if (proveedor.valor === null) {
+    if ((proveedor.dolarModo ?? 'general') !== 'general') return '—'
+    if (variaPorEmpresa) return 'Varía por empresa'
+    return valorGeneral === null ? '—' : formatearDolar(valorGeneral)
+  }
   return formatearDolar(proveedor.valor)
 }
 
@@ -145,19 +150,18 @@ export function motivoBloqueoTipo(tipo: TipoDolar, accion: 'desactivar' | 'elimi
   return null
 }
 
-// El servidor responde en castellano: se muestra tal cual. Sin mensaje (o sin permiso) va un texto propio.
-export function mensajeDeErrorDolar(error: ErrorServidor): string {
-  if (error?.code === '42501') return MENSAJE_SIN_PERMISO
+// Las reglas de negocio (22023) y «no existe» (PT404) llegan en castellano y se muestran tal cual; cualquier otro error
+// (red, Postgres) va con un texto propio para no filtrar mensajes técnicos.
+export function mensajeDeErrorDolar(error: ErrorServidor, accion: 'tipo' | 'asignar' = 'tipo'): string {
+  if (error?.code === '42501') return accion === 'asignar' ? MENSAJE_SIN_PERMISO_ASIGNAR : MENSAJE_SIN_PERMISO
   const mensaje = error?.message?.trim()
-  return mensaje ? mensaje : MENSAJE_ERROR_GENERICO
+  return mensaje && (error?.code === '22023' || error?.code === 'PT404') ? mensaje : MENSAJE_ERROR_GENERICO
 }
 
 // `asignar_dolar_proveedor` rechaza con 22023 y un detalle cuando la variación del dólar efectivo supera el umbral
 // (o hay cambio de moneda con productos en USD): se muestra la alerta y se reintenta con `p_confirmar = true`.
 export const exigeConfirmacion = (error: ErrorServidor): boolean =>
   error?.code === '22023' && (error.hint === 'variacion_inusual' || error.hint === 'cambio_moneda')
-
-export const textoAlertaConfirmacion = (error: ErrorServidor): string => mensajeDeErrorDolar(error)
 
 export type ParametrosAsignacion = {
   proveedorId: string
