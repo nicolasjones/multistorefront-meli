@@ -76,6 +76,11 @@ $$ select (t at time zone 'America/Argentina/Buenos_Aires')::date $$;
 -- Un domingo se corre al lunes (o al sábado si el lunes sería futuro).
 create or replace function pg_temp.sin_domingo(d date) returns date language sql stable as
 $$ select case when extract(dow from d) = 0 then case when d + 1 <= pg_temp.hoy() then d + 1 else d - 1 end else d end $$;
+-- Variante para fechas que deben quedar ANTES de un hito (alta de un cliente antes de su primer documento): un domingo se corre al
+-- sábado, nunca al lunes. Con `sin_domingo` el alta podía caer el mismo día del primer documento y, según la hora sorteada, después
+-- de él (comprobante < cliente, intermitente porque los ids y por lo tanto el sorteo cambian en cada corrida).
+create or replace function pg_temp.sin_domingo_atras(d date) returns date language sql immutable as
+$$ select case when extract(dow from d) = 0 then d - 1 else d end $$;
 -- Instante dentro de la jornada 09:00-20:00 (hora de Buenos Aires) de la fecha d; frac en [0,1). Hoy: hasta la última hora
 -- en punto transcurrida menos 40 min (así dos corridas en la misma hora dan lo mismo y nunca cae en el futuro).
 create or replace function pg_temp.en_jornada(d date, frac float8) returns timestamptz language plpgsql stable as $$
@@ -393,7 +398,7 @@ update _cli c set creado = case
     when c.cf then pg_temp.en_jornada(f.d_org, 0.3)
     when c.primer_doc is null then pg_temp.reparto(c.k, c.n, f.hoy - 96, f.hoy - 65)
     else least(pg_temp.reparto(c.k, c.n, f.hoy - 96, f.hoy - 65),
-               pg_temp.en_jornada(pg_temp.sin_domingo(pg_temp.dia_ar(c.primer_doc) - 1 - floor(pg_temp.u(c.id::text, 'cl') * 3)::int), pg_temp.u(c.id::text, 'clh'))) end
+               pg_temp.en_jornada(pg_temp.sin_domingo_atras(pg_temp.dia_ar(c.primer_doc) - 1 - floor(pg_temp.u(c.id::text, 'cl') * 3)::int), pg_temp.u(c.id::text, 'clh'))) end
   from _f f;
 update _cli c set archivado = least(pg_temp.tope(), greatest(coalesce(c.ultimo_doc, c.creado) + interval '1 hour',
     pg_temp.en_jornada(pg_temp.sin_domingo(least(pg_temp.dia_ar(greatest(c.creado, coalesce(c.ultimo_doc, c.creado))) + 2 + floor(pg_temp.u(c.id::text, 'ca') * 15)::int, pg_temp.hoy())),
