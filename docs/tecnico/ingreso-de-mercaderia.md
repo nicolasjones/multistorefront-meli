@@ -32,7 +32,7 @@ de escritura: solo escriben las RPC.
 
 | Tabla | Estado | Cambio |
 |---|---|---|
-| `dominio.ingresos_mercaderia` | **nueva** | Cabecera: empresa, proveedor, fecha, comprobante, estado, anulación, actor y clave de idempotencia. |
+| `dominio.ingresos_mercaderia` | **nueva** (MSF-1106: `empresa_id` nullable y `nombre_compra_id`, exactamente uno) | Cabecera: empresa o nombre de compra, proveedor, fecha, comprobante, estado, anulación, actor y clave de idempotencia. |
 | `dominio.ingresos_mercaderia_lineas` | **nueva** | Producto, cantidad, costo unitario USD y vínculo a los movimientos de entrada y anulación. |
 | `dominio.movimientos_stock` | existente | Se referencia; sin cambios de esquema. |
 | `dominio.motivos_movimiento` | existente | Se agrega el motivo «Anulación de ingreso de mercadería» (`{salida}`) como dato. |
@@ -41,6 +41,7 @@ de escritura: solo escriben las RPC.
 | `dominio.producto_costos` | existente | La RPC la actualiza si se marca la casilla y hay `rentabilidad` en edición. |
 | `dominio.existencias` | existente | La actualiza `registrar_movimiento_stock`; no se escribe directo. |
 | `dominio.empresas` | existente | «Compra a nombre de»; la RPC exige que sea activa y accesible. |
+| `dominio.nombres_compra` | **nueva** (MSF-1106) | Nombres de «Compra a nombre de» que no son empresas: `todas`, `mercado_libre` (sembrados, inmutables) y `agregado`. Sin empresa, sin facturación y sin separar stock. |
 | `public.organizaciones` | existente | Alcance multi-tenant. |
 | `public.registro_actividad` | existente | Eventos `ingreso.registrado` e `ingreso.anulado`. |
 
@@ -335,3 +336,12 @@ El detalle está en el encabezado de cada migración.
 - Ingreso en lote de Stock (F-STK-10): decisión abierta en Stock; no se implementa acá.
 - Lotes, vencimientos, órdenes de compra, pagos, cuentas corrientes y costo en ARS.
 - Edición o borrado de un ingreso: solo anulación.
+
+## «Compra a nombre de» ampliado (MSF-1106, F-STK-20)
+
+- **Tabla `dominio.nombres_compra`** (`id`, `organizacion_id`, `nombre`, `tipo`, `creado_por`, `creado_en`): único por `(organizacion_id, lower(btrim(nombre)))`; los de tipo `todas` y `mercado_libre` son únicos por organización, los siembra la rutina de alta (trigger sobre `organizaciones`) y un disparador impide editarlos o borrarlos salvo en la baja de la organización. `authenticated` solo lee (RLS: Stock en lectura o edición); escribe únicamente `public.crear_nombre_compra`. Entra entera en la exportación total (`private.exportacion_total_columnas`).
+- **`public.crear_nombre_compra(p_nombre text)`**: exige edición en Stock; recorta, rechaza vacío, más de 100 caracteres, el nombre de una empresa de la organización y más de 200 agregados; un duplicado devuelve el existente. Registra `nombre_compra.creado` (sin empresa).
+- **`public.listar_opciones_compra(p_buscar text)`**: empresas accesibles + nombres de la organización, hasta 50 filas, búsqueda con `%`, `_` y `\` escapados (máximo 100 caracteres).
+- **Ingresos:** `registrar_ingreso_mercaderia` suma `p_nombre_compra uuid` (con `p_empresa`, exactamente uno); `listar_ingresos_mercaderia` suma `p_a_nombre` (id de empresa o de nombre) y devuelve `a_nombre` en lugar de `empresa`; `detalle_ingreso_mercaderia` suma `a_nombre`. `ingreso.registrado` e `ingreso.anulado` llevan `empresa_id` nulo si es un nombre. `anular_ingreso_mercaderia` e `historial_costos_producto` se corrigieron para ese caso. `dominio.archivo_ingresos_mercaderia` no tiene empresa y no cambia. Los ingresos anteriores conservan su empresa.
+- **Interfaz:** `useOpcionesCompra` (lista con búsqueda en el servidor y alta de nombres) alimenta la lista «Compra a nombre de» del formulario y el filtro «Ver compras de» del historial (`FiltroEmpresa` variante desplegable). Con la empresa activa: el formulario arranca en ella (vacío con «Todas mis empresas») y la sigue mientras no se elija otra cosa; el filtro del historial vuelve a «Todas» si la opción elegida deja de existir al cambiar la empresa.
+- **Reversión:** ver la cabecera de `20270611000100_nombres_compra.sql` y `20270611000200_ingresos_a_nombre_de.sql`.

@@ -137,6 +137,7 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'modelo.desactivado': 'Modelo desactivado',
   'modelo.editado': 'Modelo editado',
   'modelo.reactivado': 'Modelo reactivado',
+  'nombre_compra.creado': 'Nombre de compra agregado',
   'opinion.aceptada': 'Opinión aceptada',
   'opinion.rechazada': 'Opinión rechazada',
   'pago.conciliacion_revertida': 'Conciliación de pago revertida',

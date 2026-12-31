@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
-import { type Disponibilidad, type FormularioProducto as DatosFormulario, type Producto, aFormulario, aParametrosActualizar } from '../../lib/productos'
+import { type Disponibilidad, type FormularioProducto as DatosFormulario, type Producto, aFormulario, aParametrosActualizar, guardarCodigoWeb } from '../../lib/productos'
 import {
   type CambiosImagenes,
   type ImagenExistente,
@@ -34,7 +34,7 @@ import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 
-const COLUMNAS = 'id, organizacion_id, nombre, descripcion, sku, compatible_con, moneda, precio_lista, activo, updated_at, proveedor_id, codigo_proveedor, codigo_barras, categoria_id, alicuota_iva_id, disponibilidad_manual'
+const COLUMNAS = 'id, organizacion_id, nombre, descripcion, sku, compatible_con, moneda, precio_lista, activo, updated_at, proveedor_id, codigo_proveedor, codigo_barras, codigo_web, categoria_id, alicuota_iva_id, disponibilidad_manual'
 
 type Carga = { producto: Producto | null; costo: number | string | null; imagenes: ImagenExistente[]; empresaIds: string[]; categoriaId: string; alicuotaId: string; escalas: PreciosEscala; disponibilidad: Disponibilidad | null; relacionados: Relacionado[] | null; variantes: FilaVariante[] | null }
 
@@ -69,6 +69,8 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
   // Categoría elegida que no se pudo guardar (los datos del producto sí quedaron guardados).
   const [categoriaPendiente, setCategoriaPendiente] = useState<string | null | undefined>(undefined)
   const [errorCategoria, setErrorCategoria] = useState<string | null>(null)
+  const [errorCodigoWeb, setErrorCodigoWeb] = useState<string | null>(null)
+  const [codigoWebPendiente, setCodigoWebPendiente] = useState<string | null>(null)
   // IVA propio elegido que no se pudo guardar (null en el valor = volver a heredar de la categoría).
   const [alicuotaPendiente, setAlicuotaPendiente] = useState<{ id: string | null } | null>(null)
   const [errorAlicuota, setErrorAlicuota] = useState<string | null>(null)
@@ -225,6 +227,18 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
         throw error
       }
     }
+    // El código web tiene su propia RPC (MSF-1106) y va después de actualizar_producto: ambas tocan `updated_at`.
+    let codigoWebSinGuardar: string | null = null
+    if (formulario.codigo_web.trim() !== inicial.codigo_web.trim()) {
+      try {
+        await guardarCodigoWeb(supabaseClient, producto.id, formulario.codigo_web)
+      } catch (error) {
+        console.error('No pudimos guardar el código web.', error)
+        codigoWebSinGuardar = formulario.codigo_web
+      }
+    }
+    setCodigoWebPendiente(codigoWebSinGuardar)
+    setErrorCodigoWeb(null)
     // Los datos ya quedaron guardados: un fallo de empresas o de imágenes no los revierte, se ofrece reintentar.
     let sinGuardar: string[] | null = null
     if (cambioEmpresas) {
@@ -311,6 +325,21 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
       setRelacionadosPendientes(null)
     } catch (error) {
       setErrorRelacionados(mensajeErrorRelacionados(error))
+    } finally {
+      setReintentando(false)
+    }
+  }
+
+  const reintentarCodigoWeb = async () => {
+    if (!producto || codigoWebPendiente === null) return
+    setReintentando(true)
+    setErrorCodigoWeb(null)
+    try {
+      await guardarCodigoWeb(supabaseClient, producto.id, codigoWebPendiente)
+      setCodigoWebPendiente(null)
+    } catch (error) {
+      console.error('No pudimos reintentar guardar el código web.', error)
+      setErrorCodigoWeb('No pudimos guardar el código web. Probá de nuevo.')
     } finally {
       setReintentando(false)
     }
@@ -433,6 +462,19 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
               >
                 <strong>Los datos se guardaron, pero no pudimos guardar los productos relacionados.</strong>
                 {errorRelacionados ? <Box component="span" sx={{ display: 'block' }}>{errorRelacionados}</Box> : null}
+              </Alert>
+            ) : null}
+            {codigoWebPendiente !== null ? (
+              <Alert
+                severity="warning"
+                action={
+                  <Button color="inherit" size="small" onClick={() => void reintentarCodigoWeb()} disabled={reintentando}>
+                    {reintentando ? 'Reintentando…' : 'Reintentar código web'}
+                  </Button>
+                }
+              >
+                <strong>Los datos se guardaron, pero no pudimos guardar el código web.</strong>
+                {errorCodigoWeb ? <Box component="span" sx={{ display: 'block' }}>{errorCodigoWeb}</Box> : null}
               </Alert>
             ) : null}
             {categoriaPendiente !== null && categoriaPendiente !== undefined ? (

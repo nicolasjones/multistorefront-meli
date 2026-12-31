@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   useEmpresasAccesibles: vi.fn(),
   useNivelSeccion: vi.fn(),
   useRegistrarIngreso: vi.fn(),
+  useOpcionesCompra: vi.fn(),
 }))
 
 vi.mock('../../lib/supabase', () => ({
@@ -29,11 +30,29 @@ vi.mock('../../lib/supabase', () => ({
 }))
 vi.mock('../../hooks/useEmpresasAccesibles', () => ({ useEmpresasAccesibles: mocks.useEmpresasAccesibles }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
+vi.mock('../../hooks/useOpcionesCompra', () => ({ useOpcionesCompra: mocks.useOpcionesCompra }))
 vi.mock('../../hooks/useRegistrarIngreso', () => ({ useRegistrarIngreso: mocks.useRegistrarIngreso }))
 
 import { IngresoMercaderiaForm } from './IngresoMercaderiaForm'
 
 const EMPRESA = '11111111-1111-1111-1111-111111111111'
+
+const NOMBRE_ML = '66666666-6666-6666-6666-666666666666'
+const OPCIONES = [
+  { id: EMPRESA, tipo: 'empresa', nombre: 'Tienda Uno' },
+  { id: '77777777-7777-7777-7777-777777777777', tipo: 'todas', nombre: 'Todas las empresas' },
+  { id: NOMBRE_ML, tipo: 'mercado_libre', nombre: 'Mercado Libre' },
+]
+const opcionesCompra = (extra: Record<string, unknown> = {}) => ({
+  opciones: OPCIONES, cargando: false, hayError: false, truncado: false, buscar: vi.fn(), crear: vi.fn(), recargar: vi.fn(), ...extra,
+})
+
+// Escribe en la lista como una persona: foco, abrir y tipear (sin foco, MUI repone el texto elegido).
+const escribir = (campo: HTMLElement, texto: string) => {
+  fireEvent.focus(campo)
+  fireEvent.mouseDown(campo)
+  fireEvent.change(campo, { target: { value: texto } })
+}
 
 const abrir = () => render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
 
@@ -50,6 +69,7 @@ describe('IngresoMercaderiaForm', () => {
     })
     mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'rentabilidad' ? 'edicion' : 'edicion', isLoading: false }))
     mocks.useRegistrarIngreso.mockReturnValue({ registrar: vi.fn(), enviando: false })
+    mocks.useOpcionesCompra.mockReturnValue(opcionesCompra())
     mocks.proveedores.mockResolvedValue({ data: [{ id: '22222222-2222-2222-2222-222222222222', razon_social: 'Proveedor Uno' }], error: null })
     mocks.productos.mockResolvedValue({ data: [{ id: '33333333-3333-3333-3333-333333333333', nombre: 'Producto Uno', sku: 'SKU-1', proveedor_id: '22222222-2222-2222-2222-222222222222' }], error: null })
   })
@@ -171,5 +191,77 @@ describe('IngresoMercaderiaForm', () => {
     abrir()
     fireEvent.mouseDown(await screen.findByLabelText('Producto 1'))
     expect(await screen.findAllByText('No pudimos buscar productos. Probá de nuevo.')).not.toHaveLength(0)
+  })
+
+  describe('Compra a nombre de', () => {
+    it('arranca con la empresa activa y ofrece empresas y nombres en una lista con buscador', async () => {
+      abrir()
+      const campo = await screen.findByLabelText('Compra a nombre de')
+      expect(campo).toHaveValue('Tienda Uno')
+      fireEvent.mouseDown(campo)
+      expect((await screen.findAllByRole('option')).map((opcion) => opcion.textContent)).toEqual(['Tienda Uno', 'Todas las empresas', 'Mercado Libre'])
+    })
+
+    it('al escribir busca en el servidor', async () => {
+      const buscar = vi.fn()
+      mocks.useOpcionesCompra.mockReturnValue(opcionesCompra({ buscar }))
+      abrir()
+      const campo = await screen.findByLabelText('Compra a nombre de')
+      escribir(campo, 'merc')
+      expect(buscar).toHaveBeenCalledWith('merc')
+    })
+
+    it('registra a nombre de «Mercado Libre» sin empresa', async () => {
+      const registrar = vi.fn().mockResolvedValue({ ok: true, data: { id: 'i-1' } })
+      mocks.useRegistrarIngreso.mockReturnValue({ registrar, enviando: false })
+      abrir()
+      const campo = await screen.findByLabelText('Compra a nombre de')
+      fireEvent.mouseDown(campo)
+      fireEvent.click(await screen.findByRole('option', { name: 'Mercado Libre' }))
+      fireEvent.mouseDown(await screen.findByLabelText('Proveedor'))
+      fireEvent.click(await screen.findByRole('option', { name: 'Proveedor Uno' }))
+      fireEvent.mouseDown(screen.getByLabelText('Producto 1'))
+      fireEvent.click(await screen.findByRole('option', { name: 'Producto Uno · SKU-1' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+      await waitFor(() => expect(registrar).toHaveBeenCalled())
+      expect(registrar.mock.calls[0][0]).toMatchObject({ empresaId: null, nombreCompraId: NOMBRE_ML })
+    })
+
+    it('ofrece «Agregar» cuando lo escrito no existe y elige el nombre creado', async () => {
+      const crear = vi.fn().mockResolvedValue({ id: '88888888-8888-8888-8888-888888888888', tipo: 'agregado', nombre: 'Mi Socio' })
+      mocks.useOpcionesCompra.mockReturnValue(opcionesCompra({ crear }))
+      abrir()
+      const campo = await screen.findByLabelText('Compra a nombre de')
+      escribir(campo, 'Mi Socio')
+      fireEvent.click(await screen.findByRole('option', { name: 'Agregar «Mi Socio»' }))
+      await waitFor(() => expect(crear).toHaveBeenCalledWith('Mi Socio'))
+      await waitFor(() => expect(screen.getByLabelText('Compra a nombre de')).toHaveValue('Mi Socio'))
+    })
+
+    it('no ofrece «Agregar» si el nombre ya existe, sin distinguir mayúsculas', async () => {
+      abrir()
+      const campo = await screen.findByLabelText('Compra a nombre de')
+      escribir(campo, 'mercado libre')
+      await screen.findByRole('option', { name: 'Mercado Libre' })
+      expect(screen.queryByRole('option', { name: /Agregar/ })).not.toBeInTheDocument()
+    })
+
+    it('muestra el motivo si el servidor rechaza el nombre', async () => {
+      const crear = vi.fn().mockRejectedValue({ message: 'Ese nombre ya es el de una empresa: elegila de la lista' })
+      mocks.useOpcionesCompra.mockReturnValue(opcionesCompra({ crear }))
+      abrir()
+      const campo = await screen.findByLabelText('Compra a nombre de')
+      escribir(campo, 'Tienda')
+      fireEvent.click(await screen.findByRole('option', { name: 'Agregar «Tienda»' }))
+      expect(await screen.findByText('Ese nombre ya es el de una empresa: elegila de la lista.')).toBeInTheDocument()
+    })
+
+    it('exige elegir a nombre de quién es la compra', async () => {
+      mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: null, isLoading: false, isError: false, refetch: vi.fn() })
+      abrir()
+      await screen.findByText('Nuevo ingreso')
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+      expect(await screen.findByText('Elegí a nombre de quién es la compra.')).toBeInTheDocument()
+    })
   })
 })

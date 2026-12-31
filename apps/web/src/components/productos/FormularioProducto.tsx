@@ -102,6 +102,7 @@ const ETIQUETAS: Readonly<Record<CampoProducto, string>> = {
   proveedor_id: 'Proveedor',
   codigo_proveedor: 'Código del proveedor',
   codigo_barras: 'Código de barras (EAN-13)',
+  codigo_web: 'Código web',
   disponibilidad_manual: 'Disponibilidad',
 }
 
@@ -312,6 +313,7 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
         ) : null}
         {campoTexto('codigo_proveedor', { disabled: soloLectura || formulario.proveedor_id === '', helperText: formulario.proveedor_id === '' ? 'Elegí un proveedor para cargar su código.' : 'Opcional. Como lo identifica el proveedor.' })}
         {campoTexto('codigo_barras', { helperText: errores.codigo_barras ?? errorCodigoBarras ?? 'Se puede escanear al armar un pedido o ingresar mercadería.', error: Boolean(errorCodigoBarras), slotProps: { htmlInput: { inputMode: 'numeric', placeholder: '13 dígitos, o escanealo' } } })}
+        {campoTexto('codigo_web', { helperText: errores.codigo_web ?? 'Opcional. Con el que se conoce el producto en la web; distinto del SKU.' })}
         <PrecioCostoBloque
           moneda={formulario.moneda}
           precioLista={formulario.precio_lista}

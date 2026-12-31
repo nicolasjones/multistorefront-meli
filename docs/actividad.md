@@ -505,3 +505,5 @@ Los campos de importe (total, importe, monto, precio, costo, saldo, etc.) del de
 
 Los campos con formato de moneda salen de una lista explícita de nombres de columna (importe, monto, total, subtotal, precio, precio_lista, costo, saldo, valor, cobrado, deuda); un campo que solo contiene la palabra (p. ej. `total_items`) no se toca.
 
+
+> Nota (MSF-1106): el tipo de evento `nombre_compra.creado` («Nombre de compra agregado») se registra al agregar un nombre en «Compra a nombre de» del ingreso de mercadería; no es sensible y no lleva empresa.

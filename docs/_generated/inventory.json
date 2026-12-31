@@ -365,6 +365,7 @@
     "dominio.newsletter_configuracion",
     "dominio.newsletter_suscriptores",
     "dominio.newsletters",
+    "dominio.nombres_compra",
     "dominio.opiniones_producto",
     "dominio.ordenes_compra",
     "dominio.ordenes_compra_items",
@@ -1266,12 +1267,24 @@
       "titulo": "Feature Specification: Precios y dólar · Cotización por proveedor"
     },
     {
+      "slug": "MSF-1087-proteccion-margen",
+      "titulo": "Feature Specification: Precios y dólar · Protección de margen"
+    },
+    {
+      "slug": "MSF-1091-calidad-de-la-tienda",
+      "titulo": "Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)"
+    },
+    {
       "slug": "MSF-1106-stock-y-listado-de-productos",
       "titulo": "Spec · MSF-1106 · Stock y listado de productos"
     },
     {
       "slug": "MSF-1127-control-de-publicaciones",
       "titulo": "Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)"
+    },
+    {
+      "slug": "MSF-1132-descuentos-por-cantidad",
+      "titulo": "Feature Specification: Descuentos por cantidad (F-PRE-26…29)"
     },
     {
       "slug": "MSF-208-ventas-backlog",

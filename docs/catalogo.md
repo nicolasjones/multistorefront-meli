@@ -517,3 +517,5 @@ El Administrador exporta el listado a CSV desde el diálogo «Exportar productos
 La búsqueda por nombre de Productos, Stock y «Agregar producto» ignora mayúsculas y tildes (columna calculada
 `nombre_norm`, migración `20270203120000`, sobre `private.normalizar_busqueda`). Un texto de 13 dígitos se busca por
 código de barras **o** por SKU. El buscador de «Agregar producto» avisa «Hay más resultados» al superar los 20.
+
+> Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).

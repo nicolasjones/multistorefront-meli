@@ -140,3 +140,5 @@ El detalle de los eventos nunca incluye costos ni importes de los productos ni d
 **¿Por qué no veo el botón Exportar?** Porque solo el Administrador puede descargar el historial. Consultá con un Administrador si necesitás el archivo.
 
 **«No pudimos cargar la actividad».** Usá el botón de reintentar; si sigue, avisá a un Administrador.
+
+> Nota (MSF-1106): el tipo de evento `nombre_compra.creado` («Nombre de compra agregado») se registra al agregar un nombre en «Compra a nombre de» del ingreso de mercadería; no es sensible y no lleva empresa.
