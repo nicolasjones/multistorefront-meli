@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
-  contarHistorialControl, contarPublicacionesControl, listarHistorialControl, listarPersonasControl, listarPublicacionesControl, sugerirCuentasControl,
-  TAMANO_TANDA_CONTROL,
+  contarHistorialControl, contarPublicacionesControl, listarHistorialControl, listarPersonasControl, listarPublicacionesControl, productividadControl,
+  sugerirCuentasControl, TAMANO_TANDA_CONTROL,
   type CursorControl, type CursorHistorial, type CuentaControl, type EventoHistorial, type FiltrosControl, type FiltrosHistorial, type PersonaControl,
-  type PublicacionControl,
+  type FiltrosProductividad, type ProductividadPersona, type PublicacionControl,
 } from '../lib/controlPublicaciones'
 
 // Lista con carga infinita por cursor y total (F-MLP-08 Registro, F-MLP-09 Historial). Cambiar cualquier filtro o la empresa reinicia
@@ -96,6 +96,47 @@ export const useRegistroControl = (filtros: FiltrosControl, activo = true) =>
 // Historial: cursor (creado desc, id desc).
 export const useHistorialControl = (filtros: FiltrosHistorial, activo = true) =>
   useListaControl(filtros, activo, listarHistorialControl, contarHistorialControl, cursorHistorial)
+
+// Productividad por persona (F-MLP-10): una sola consulta agregada (una fila por persona, sin carga por tandas). Cambiar un filtro o la
+// empresa descarta lo mostrado y recalcula; «última petición gana». Con `activo` en falso no consulta nada.
+export function useProductividadControl(filtros: FiltrosProductividad, activo = true) {
+  const [filas, setFilas] = useState<ProductividadPersona[]>([])
+  const [cargando, setCargando] = useState(true)
+  const [hayError, setHayError] = useState(false)
+  const peticion = useRef(0)
+  const claveCargada = useRef<string | null>(null)
+  const clave = JSON.stringify(filtros)
+
+  const recargar = useCallback(async () => {
+    const numero = ++peticion.current
+    setCargando(true)
+    setHayError(false)
+    if (claveCargada.current !== clave) {
+      claveCargada.current = clave
+      setFilas([])
+    }
+    try {
+      const resultado = await productividadControl(JSON.parse(clave) as FiltrosProductividad)
+      if (numero !== peticion.current) return
+      setFilas(resultado)
+    } catch {
+      if (numero !== peticion.current) return
+      setFilas([])
+      setHayError(true)
+    } finally {
+      if (numero === peticion.current) setCargando(false)
+    }
+  }, [clave])
+
+  useEffect(() => {
+    if (!activo) return undefined
+    void recargar()
+    const actual = peticion
+    return () => { actual.current += 1 }
+  }, [recargar, activo])
+
+  return { filas, total: hayError || cargando ? null : filas.length, cargando, hayError, recargar }
+}
 
 // Opciones de los filtros Persona y Cuenta: salen de los datos reales de la empresa elegida (o de todas las accesibles). Al cambiar
 // la empresa se vacían al instante para no ofrecer personas o cuentas de la anterior.

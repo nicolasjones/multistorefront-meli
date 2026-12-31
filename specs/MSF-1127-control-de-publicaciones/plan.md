@@ -56,3 +56,4 @@ Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y 
 
 - Dos ramas que redefinen `conjuntos_exportacion_total()`: rebasar sobre la vigente antes del merge.
 - Rendimiento de la productividad: índice `(organizacion_id, empresa_id, cargado_por, fecha)`; `EXPLAIN` con volumen de unos 50.000 registros antes de cerrar la fase 3.
+- La Productividad es un agregado con una fila por persona, no una lista de registros: se ve completa y no usa carga infinita (excepción a la regla de listados, acotada por la cantidad de personas). La medición de rendimiento corre como pgTAP con ~50.000 publicaciones (`publicaciones_control_productividad.test.sql`), con tope de 2 segundos.

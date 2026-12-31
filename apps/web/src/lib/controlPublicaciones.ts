@@ -166,6 +166,34 @@ export const textoMomentoControl = (iso: string): string => formatoMomento.forma
 export type PersonaControl = { id: string; nombre: string }
 export type CuentaControl = { id: string; empresaId: string; nombre: string }
 
+// --- Productividad (F-MLP-10) -----------------------------------------------------------------------------------------------
+
+// Mismos filtros que el Registro salvo Estado y búsqueda.
+export type FiltrosProductividad = FiltrosHistorial
+
+export type ProductividadPersona = {
+  personaId: string
+  personaNombre: string
+  cargadas: number
+  subidas: number
+  vinculadas: number
+  pendientes: number
+  unidades: number
+  // Parte de las cargadas de esta persona sobre el total filtrado (0 a 1): la suma de las personas mostradas es 1.
+  comparacion: number
+}
+
+export async function productividadControl(f: FiltrosProductividad): Promise<ProductividadPersona[]> {
+  const { data, error } = await supabaseClient.rpc('productividad_control', parametrosHistorial(f))
+  if (error) throw error
+  return ((data ?? []) as Array<{
+    persona_id: string; persona_nombre: string; cargadas: number; subidas: number; vinculadas: number; pendientes: number; unidades: number; comparacion: number
+  }>).map((r) => ({
+    personaId: r.persona_id, personaNombre: r.persona_nombre, cargadas: Number(r.cargadas), subidas: Number(r.subidas), vinculadas: Number(r.vinculadas),
+    pendientes: Number(r.pendientes), unidades: Number(r.unidades), comparacion: Number(r.comparacion),
+  }))
+}
+
 // Opciones del filtro Persona: en el Registro, quienes cargaron publicaciones; en el Historial, quienes actuaron (editaron, cambiaron el estado, importaron).
 export async function listarPersonasControl(empresaId: string | null, deHistorial = false): Promise<PersonaControl[]> {
   const { data, error } = await supabaseClient.rpc(deHistorial ? 'personas_historial_control' : 'personas_control_publicaciones', { p_empresa: empresaId })

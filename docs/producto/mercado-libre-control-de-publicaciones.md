@@ -43,6 +43,10 @@ Pulsá **Editar** en la fila. La fecha y quién la cargó no cambian. Si otra pe
 
 La pestaña **Historial** lista, de lo más reciente a lo más antiguo, **cuándo** pasó, **quién** lo hizo, **qué hizo** y **la publicación** (producto, cuenta y número). Cada alta queda como «Registró la publicación» o «Vinculó la publicación»; cada edición, como «Editó la publicación» o «Cambió el estado a «X»» (si el estado cambió, aunque cambien otros datos). Se filtra por **Persona**, **Cuenta**, **Período** y **Desde–hasta**, igual que el Registro, y carga más al llegar al final de la lista (o con **Cargar más**). Es de solo lectura: nadie puede modificar ni borrar una línea del historial.
 
+## Productividad por persona
+
+La pestaña **Productividad** muestra, por cada persona que cargó publicaciones, cuántas **cargó**, cuántas fueron **subidas** y cuántas **vinculadas**, cuántas están **pendientes de publicar** (estado «Publicar») y cuántas **unidades** suman. La barra de **Comparación** indica qué parte del total cargado le corresponde a cada persona: las barras suman 100 %. Se filtra por **Persona**, **Cuenta**, **Período** y **Desde–hasta** (no por estado). Si en el período no hay publicaciones se lee «Sin publicaciones en el período». Solo aparecen las personas que cargaron algo en ese filtro y las tiendas a las que tenés acceso.
+
 ## Qué cambia al cambiar de empresa
 
-La lista (Registro e Historial) se acota a la tienda activa de la barra superior; con **Todas las tiendas** se suma la columna **Empresa**. Si cambiás de empresa con el diálogo abierto, se cierra con un aviso y no se guarda nada.
+La lista (Registro, Historial y Productividad) se acota a la tienda activa de la barra superior; con **Todas las tiendas** se suma la columna **Empresa**. Si cambiás de empresa con el diálogo abierto, se cierra con un aviso y no se guarda nada.
