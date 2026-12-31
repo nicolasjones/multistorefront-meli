@@ -4,7 +4,7 @@ import {
 } from '@mui/material'
 import { useNivelSeccion } from '../../../hooks/useNivelSeccion'
 import { useFiltroPorEmpresaActiva } from '../../../hooks/useFiltroPorEmpresaActiva'
-import { useHistorialControl, useOpcionesFiltroControl, useRegistroControl } from '../../../hooks/useControlPublicaciones'
+import { useHistorialControl, useOpcionesFiltroControl, useProductividadControl, useRegistroControl } from '../../../hooks/useControlPublicaciones'
 import {
   ESTADOS_CONTROL, FILTROS_CONTROL_VACIOS, PERIODOS_CONTROL, SECCION_MERCADO_LIBRE, textoFechaControl,
   type EstadoControl, type FiltrosControl, type FiltrosHistorial, type PeriodoControl, type PublicacionControl,
@@ -20,6 +20,7 @@ import { ContextoOrganizacionActiva } from '../../../components/pagina/ContextoO
 import { MiniaturaProducto } from '../../../components/base/MiniaturaProducto'
 import { useImagenesProductos } from '../../../hooks/useImagenesProductos'
 import { TablaHistorial } from './TablaHistorial'
+import { TablaProductividad } from './TablaProductividad'
 
 const DialogoPublicacion = lazy(() => import('./DialogoPublicacion').then((m) => ({ default: m.DialogoPublicacion })))
 
@@ -27,7 +28,7 @@ const DialogoPublicacion = lazy(() => import('./DialogoPublicacion').then((m) =>
 // cierra con aviso, sin guardar nada (Principio VIII).
 type Abierto = { publicacion: PublicacionControl | null; base: string | null }
 
-type Pestana = 'registro' | 'historial'
+type Pestana = 'registro' | 'historial' | 'productividad'
 
 const DURACION_AVISO_CAMBIO_MS = 8000
 const ESPERA_BUSQUEDA_MS = 300
@@ -96,8 +97,14 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
     empresaId, personaId: filtros.personaId, cuentaId: filtros.cuentaId, periodo: filtros.periodo, desde: filtros.desde, hasta: filtros.hasta,
   }), [empresaId, filtros.personaId, filtros.cuentaId, filtros.periodo, filtros.desde, filtros.hasta])
   const historial = useHistorialControl(consultaHistorial, pestana === 'historial')
+  // La Productividad usa los mismos filtros que el Historial (sin estado ni búsqueda).
+  const productividad = useProductividadControl(consultaHistorial, pestana === 'productividad')
   // Solo se recarga la pestaña que se ve: la otra consulta de nuevo al reactivarse (la pestaña oculta no consulta nada).
-  const recargarActiva = () => { if (pestana === 'registro') void recargar(); else void historial.recargar() }
+  const recargarActiva = () => {
+    if (pestana === 'registro') void recargar()
+    else if (pestana === 'historial') void historial.recargar()
+    else void productividad.recargar()
+  }
   const { personas, cuentas } = useOpcionesFiltroControl(empresaId, recargaOpciones, pestana === 'historial')
   const imagenes = useImagenesProductos(filas.map((f) => f.productoId))
   const verEmpresa = empresaId === null && empresas.length > 1
@@ -137,8 +144,12 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   const hayFiltros = texto !== '' || filtros.personaId !== null || filtros.cuentaId !== null || filtros.estado !== null || conFechas
     || filtros.periodo !== FILTROS_CONTROL_VACIOS.periodo
   const hayFiltrosHistorial = filtros.personaId !== null || filtros.cuentaId !== null || conFechas || filtros.periodo !== FILTROS_CONTROL_VACIOS.periodo
-  const totalVisible = pestana === 'registro' ? total : historial.total
-  const conteoEtiqueta = (n: number) => (pestana === 'registro' ? (n === 1 ? 'publicación' : 'publicaciones') : (n === 1 ? 'movimiento' : 'movimientos'))
+  const totalVisible = pestana === 'registro' ? total : pestana === 'historial' ? historial.total : productividad.total
+  const conteoEtiqueta = (n: number) => {
+    if (pestana === 'registro') return n === 1 ? 'publicación' : 'publicaciones'
+    if (pestana === 'historial') return n === 1 ? 'movimiento' : 'movimientos'
+    return n === 1 ? 'persona' : 'personas'
+  }
 
   return (
     <Box>
@@ -162,6 +173,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
           <Tabs value={pestana} onChange={(_, valor: Pestana) => { setPestana(valor); cambiar({ personaId: null }) }} aria-label="Secciones del control de publicaciones">
             <Tab value="registro" label="Registro" id="pestana-registro" aria-controls="panel-control" />
             <Tab value="historial" label="Historial" id="pestana-historial" aria-controls="panel-control" />
+            <Tab value="productividad" label="Productividad" id="pestana-productividad" aria-controls="panel-control" />
           </Tabs>
           <BarraHerramientas contador={totalVisible === null ? undefined : `${totalVisible} ${conteoEtiqueta(totalVisible)}`}>
             {pestana === 'registro' ? (
@@ -203,8 +215,10 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             <TextField size="small" type="date" label="Desde" value={filtros.desde ?? ''} onChange={(e) => cambiar({ desde: e.target.value || null, periodo: null })} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField size="small" type="date" label="Hasta" value={filtros.hasta ?? ''} onChange={(e) => cambiar({ hasta: e.target.value || null, periodo: null })} slotProps={{ inputLabel: { shrink: true } }} />
           </Stack>
-          <Box id="panel-control" role="tabpanel" aria-labelledby={`pestana-${pestana}`} aria-busy={pestana === 'registro' ? cargando : historial.cargando}>
-            {pestana === 'historial' ? (
+          <Box id="panel-control" role="tabpanel" aria-labelledby={`pestana-${pestana}`} aria-busy={pestana === 'registro' ? cargando : pestana === 'historial' ? historial.cargando : productividad.cargando}>
+            {pestana === 'productividad' ? (
+              <TablaProductividad filas={productividad.filas} cargando={productividad.cargando} hayError={productividad.hayError} recargar={() => void productividad.recargar()} />
+            ) : pestana === 'historial' ? (
               <TablaHistorial
                 filas={historial.filas}
                 hayMas={historial.hayMas}
