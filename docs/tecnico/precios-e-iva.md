@@ -79,7 +79,7 @@ expuestas viven en `public` (superficie de lectura/ejecución, **no almacenan da
 | `cotizacion_inicial` | `dominio` | **Nueva.** Una fila por organización (`organizacion_id` PK), `valor numeric(14,4) > 0`, `updated_at`. RLS por organización. Select con `productos` ≥ lectura; escritura con `empresas` = edición. Sin `DELETE`. |
 | `precios_empresa` | `dominio` | **Nueva.** Una fila por empresa (`empresa_id` PK): `base` (`central` \| `central_ajuste`), `ajuste_pct numeric(7,3) > −100`, `redondeo_pesos = 10`, `mostrar_con_iva boolean not null default false`, `updated_at`. FK compuesta `(empresa_id, organizacion_id)` → `dominio.empresas (id, organizacion_id)`. Sin fila = «Igual al central». RLS por organización; select con `empresas` ≥ lectura, escritura con `empresas` = edición. Sin `DELETE`. |
 | `alicuotas_iva` | `dominio` | **Nueva.** Catálogo por organización: `nombre`, `porcentaje numeric(5,2)` (0 ≤ pct < 100), `exento`, `activa`. Único por `(organizacion_id, lower(btrim(nombre)))`. Lectura para toda la organización autenticada; **sin escritura** desde la app en esta épica. Sin `DELETE`. |
-| `producto_precios_escala` | `dominio` | **Nueva.** Precios sin IVA de las escalas x5, x10 y x50 de un producto, **en la moneda del producto**: `(producto_id, escala)` PK, `precio numeric(14,2) ≥ 0`, `updated_at`. FK compuesta `(producto_id, organizacion_id)`. Select con `productos` ≥ lectura; escritura con `productos` = edición. Sin `DELETE`: precio `null` = escala sin precio cargado. |
+| `producto_precios_escala` | `dominio` | **Nueva (congelada desde F-PRE-27: ya no se escribe ni se lee para cobrar; sus datos se convirtieron en `producto_escalas`).** Precios sin IVA de las escalas x5, x10 y x50 de un producto, **en la moneda del producto**: `(producto_id, escala)` PK, `precio numeric(14,2) ≥ 0`, `updated_at`. FK compuesta `(producto_id, organizacion_id)`. Select con `productos` ≥ lectura; escritura con `productos` = edición. Sin `DELETE`: precio `null` = escala sin precio cargado. |
 | `categorias.alicuota_iva_id` | `dominio` | **Alterada** (columna aditiva). FK compuesta `(alicuota_iva_id, organizacion_id)` → `alicuotas_iva`. Las existentes quedan en 21 %; las nuevas nacen en 21 % por trigger. |
 | `productos.alicuota_iva_id` | `dominio` | **Alterada** (columna aditiva, nullable). `null` = hereda la de su categoría. |
 | `empresas` | `dominio` | **Alterada**: `unique (id, organizacion_id)` (constraint `empresas_id_organizacion_key`), para que la FK compuesta de `precios_empresa` no pueda apuntar a otra organización. |
@@ -190,7 +190,7 @@ La ficha del producto suma el acceso «Conceptos…» (`ConceptosEscala` en `For
 **Contrato con Clientes y proveedores:** `precio_para` **no consulta `tipos_cliente`**. Quien necesita el
 precio (Ventas, cuenta web) lee `tipos_cliente.escala_precio` (texto, p. ej. `x5` para «Mayorista») y se lo
 pasa. `escalaDeTipoCliente` (retirada con `lib/escalas.ts` en F-PRE-27) hacía el mapeo: sin escala = `x1`, valor inválido
-= error. **La tabla `tipos_cliente` todavía no existe** (ni hay pantalla «Tipos de cliente» en `apps/web`): hoy el tipo de cliente son dos valores fijos (`minorista` / `mayorista`) y Ventas elige la escala de cada línea con `private.escala_para_linea` (`20261203200300_lineas_rpc.sql`). El contrato se prueba con un tipo simulado
+= error. **La tabla `tipos_cliente` todavía no existe** (ni hay pantalla «Tipos de cliente» en `apps/web`): hoy el tipo de cliente son dos valores fijos (`minorista` / `mayorista`) y Ventas elegía la escala de cada línea con `private.escala_para_linea` (`20261203200300_lineas_rpc.sql`), que desde F-PRE-27 ya no usa el motor de línea (rige la escala por cantidad). El contrato se prueba con un tipo simulado
 (`supabase/tests/database/precios_escala.test.sql`, `tipos_cliente_simulado`).
 
 ### El cálculo de precio sin sesión de panel (MSF-176)
@@ -308,7 +308,7 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 
 | Tema | Estado |
 |---|---|
-| ¿La cantidad de la línea cambia la escala? | No en esta épica: la escala la **pasa el consumidor** a `precio_para` y hoy la define el **tipo de cliente**. La selección automática por cantidad la define Ventas (F-VTA-06). El texto del prototipo «Mayorista usa la escala según la cantidad» se adaptó a «cada tipo de cliente usa su escala». |
+| ¿La cantidad de la línea cambia la escala? | Desde F-PRE-27 sí: el motor de línea elige la escala por cantidad (`private.escala_por_cantidad`) para todos los clientes; `precio_para` con x5/x10/x50 es historia (tabla congelada). |
 | Alícuotas reales y valor inicial del interruptor | Pregunta abierta del relevamiento: se parte de 21 % / 10,5 % / Exento y del interruptor en «Sin IVA»; se ajusta editando, no con código. |
 | ¿El Operador ve el costo? | Se mantiene la matriz vigente: el costo y el margen solo con la sección `rentabilidad`. |
 | Precio propio por empresa | Entregado en MSF-352 por el punto de extensión `private.precio_neto_empresa`; ver [Configuración del dólar y precio propio](configuracion-dolar-y-precio-propio.md). |

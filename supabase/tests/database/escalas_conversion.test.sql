@@ -5,7 +5,7 @@
 -- `guardar_precios_escala` convertida (concepto faltante, quitar una escala, permisos, aislamiento y `anon`).
 begin;
 
-select plan(41);
+select plan(42);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -163,6 +163,7 @@ select lives_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-
 select is((select count(*)::int from dominio.producto_escalas where producto_id = 'a1000000-0000-0000-0000-000000000010'), 1, 'y la escala propia que ya tenía sigue ahí (una llamada parcial no borra lo cargado desde la ficha)');
 select lives_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', null, null, null)$$, 'repetirlo no falla ni cambia nada');
 select lives_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', 900, null, null)$$, 'repetir el mismo precio 900 tampoco falla');
+select is((select count(*)::int from dominio.producto_escalas where producto_id = 'a1000000-0000-0000-0000-000000000010'), 1, 'y no duplica la escala');
 select throws_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', -1, null, null)$$, '23514', null, 'un precio negativo se rechaza como antes');
 select throws_ok($$select public.guardar_precios_escala('a2000000-0000-0000-0000-000000000007', 900, null, null)$$, 'PT404', null, 'un producto de otra organización no existe');
 select pg_temp.como('d1000000-0000-0000-0000-000000000003');

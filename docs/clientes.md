@@ -214,7 +214,7 @@ recrear las tres con su firma previa (sin `p_empresa_id`): `buscar_clientes` com
 
 - El tipo se elige entre **Minorista** y **Mayorista**, con una explicación breve de cada uno.
 - Hoy el tipo define la **escala de precios** que Ventas y Service técnico van a leer: minorista
-  `x1` (siempre precio de lista), mayorista `por_cantidad` (escala según la cantidad).
+  `x1` (siempre precio de lista), mayorista `por_cantidad` (historia: desde F-PRE-27 la escala por cantidad rige para todos los clientes).
 - Al cambiar el tipo de un cliente existente, el panel avisa que «Al cambiar el tipo, las próximas
   ventas usarán la escala de precios del nuevo tipo. Lo ya vendido no cambia», y el cambio queda
   registrado en Actividad.

@@ -16,7 +16,7 @@ sources:
 
 ## Para qué sirve
 
-Acá llevás la agenda de tus clientes: sus datos de contacto, su documento, si son minoristas o mayoristas y en qué tiendas pueden comprar. El tipo de cliente (minorista o mayorista) define qué escala de precio se le aplica en las ventas. También podés ver cuánto compró cada cliente, cuánto te debe ahora y quiénes son los que más facturan.
+Acá llevás la agenda de tus clientes: sus datos de contacto, su documento, si son minoristas o mayoristas y en qué tiendas pueden comprar. El tipo de cliente (minorista o mayorista) define qué ve en la tienda; los descuentos por cantidad del producto rigen para los dos. También podés ver cuánto compró cada cliente, cuánto te debe ahora y quiénes son los que más facturan.
 
 ## Quién puede hacerlo
 
@@ -112,7 +112,7 @@ En cada fila tenés **Ver ficha** y, si podés editar, **Editar**. Los clientes 
 
 1. En el listado, hacé clic en **Editar** (o en **Editar** dentro de la ficha).
 2. Cambiá lo que necesites y guardá. Vas a ver «Cliente guardado». Si el cliente ya tenía un DNI/CUIT que no cumple el formato, eso no impide guardar otros cambios: el documento solo se valida si lo modificás.
-3. Si cambiás el **Tipo**, el sistema te avisa: «Al cambiar el tipo, las próximas ventas usarán la escala de precios del nuevo tipo. Lo ya vendido no cambia.»
+3. Si cambiás el **Tipo**, el sistema te avisa: «Al cambiar el tipo, cambia lo que ve en la tienda; el precio de las ventas sigue su cantidad. Lo ya vendido no cambia.»
 
 ## La ficha del cliente
 

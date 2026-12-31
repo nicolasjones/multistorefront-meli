@@ -24,7 +24,7 @@
 -- punto donde engancha el tope del descuento máximo de MSF-1087 (`private.descuento_con_tope`, MSF-1088): el % de la escala sale topado por el máximo del producto.
 --
 -- Migración aditiva en datos. Reversión (migración posterior): restaurar los cuerpos de 20270348000100 (con `drop function` de las firmas
--- nuevas) y de las cuatro funciones públicas desde sus migraciones de partida; `drop function` de las tres funciones nuevas de abajo.
+-- nuevas) y de las cuatro funciones públicas desde sus migraciones de partida; `drop function` de las cuatro funciones nuevas de abajo (`escala_por_cantidad`, `descuento_escala_aplicable`, `neto_precio_fijo` y `neto_escala`).
 
 -- ============================================================================
 -- Escala que rige para una cantidad

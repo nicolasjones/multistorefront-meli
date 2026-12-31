@@ -169,7 +169,7 @@ Detalles de comportamiento:
 - **Búsqueda (FR-012, FR-013).** `codigoBarrasBuscado` recorta el texto y exige exactamente 13 dígitos; si
   coincide, arma `eq('codigo_barras', …)` en lugar del `or` por nombre/SKU. Enter llama a `buscarYa`, que aplica
   el texto sin esperar los 300 ms de tipeo; el campo no se desmonta y conserva el foco.
-- **Escalas (FR-004).** Los rangos son fijos (`x1` 1 a 4 u., `x5` 5 a 9 u., `x10` 10 a 49 u., `x50` 50 u. o
+- **Escalas (FR-004).** Los rangos son fijos (`x1` 1 a 4 u., `x5` 5 a 9 u., `x10` 10 a 49 u., `x50` 50 u. o *(Historia: desde F-PRE-27 las escalas son descuentos por cantidad propios del producto; ver [Precios](../precios.md).)*
   más); el precio de cada escala vendrá de Precios (F-PRE-15, MSF-114). No se muestra la línea de margen.
 
 ## Flujos
