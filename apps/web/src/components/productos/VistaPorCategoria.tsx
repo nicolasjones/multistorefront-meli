@@ -221,7 +221,7 @@ export function VistaPorCategoria() {
             </ToggleButton>
             <TextField
               size="small"
-              label="Buscar por nombre, SKU o código web"
+              label="Buscar producto o código"
               value={textoBusqueda}
               onChange={(evento) => setTextoBusqueda(evento.target.value)}
               slotProps={{ htmlInput: { maxLength: 100 } }}
