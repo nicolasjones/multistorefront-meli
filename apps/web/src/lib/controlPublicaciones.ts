@@ -4,7 +4,6 @@ import { supabaseClient } from './supabase'
 // toca el stock. La autoridad es la base (RPC `security definer` con nivel `mercado_libre`); aquí van tipos, textos y llamadas.
 
 export const SECCION_MERCADO_LIBRE = 'mercado_libre'
-export const RUTA_CONTROL_PUBLICACIONES = '/mercado-libre/control-publicaciones'
 export const TAMANO_TANDA_CONTROL = 50
 
 export const ACCIONES_CONTROL = ['Subida', 'Vinculada'] as const
