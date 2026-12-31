@@ -530,9 +530,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "9758d1f108b4fd2605be94f175d34254b1b04c96f286f41af23a0307c89aff14",
-      "sourceHash": "6cee8a73c875d450d3018b6df1b752bed21a89d0078d9fb3f1b76da300b4094b",
-      "sourceAt": "ebd02c6d5",
+      "pageHash": "7e4dcc94734d74b7921f701fe36fc4fe356b178b8d0ecdafaa391f6c8df65a0e",
+      "sourceHash": "fc8a07a9f29eb1b4851436bedbbdecca8a55bc25492c48adc2d8a7e11314ae90",
+      "sourceAt": "331521d0f",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -553,7 +553,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "ebd02c6d5"
+      "commit": "331521d0f"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -2060,9 +2060,9 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "e33f1966a389d2067558e1cf882e55f1a99e91385c9252352d16bbac695da45e",
-      "sourceHash": "230d1341ec19f644a5814297c9f1019c508d62dcc1c5cc054ae70ceefd1e1f71",
-      "sourceAt": "528b92a99",
+      "pageHash": "3bf7fcfa90e90bb230a5834776d417230547b796d0e2ce0e5f0041a361edac8e",
+      "sourceHash": "ca3cd389dd833db4b90fb77ba89f9f1f4c9550532eeae151c3de5b8032f5512f",
+      "sourceAt": "331521d0f",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "apps/web/src/pages/productos/create.tsx",
@@ -2074,7 +2074,7 @@
         "supabase/migrations/20261017120300_catalogo_sku_unico.sql"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "331521d0f"
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
@@ -2095,8 +2095,8 @@
     },
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
-      "pageHash": "77511b5b7dc41d9d78923069363656a532cfa864ce35f3c04e5299ecaf54f903",
-      "sourceHash": "64404c8257411cc760a4f0cbbb2924e3dc03c2e4388575b63a38969bbe18d6b0",
+      "pageHash": "a6cbc618173b50be112f78cc182eb23cc2f945a24e0a176342e6ec79e128a19b",
+      "sourceHash": "ef974b5597a2aea1bafdb658bed777dbe1de3316c3fb236a00ebb27c64406c7e",
       "sourceAt": "528b92a99",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
@@ -2140,16 +2140,16 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "5652be61e9c64a680e4e887315b43408cd674f26de0ef93b2c9e2a8fac6eed12",
-      "sourceHash": "ce8cb2bb4009e49b8457d57696c755d50931d1ddbbcffacc3dbe0b74b9317efd",
-      "sourceAt": "528b92a99",
+      "pageHash": "0a69beaf5a9122224efc6cde6362ade6e21a3e11a5f73e31dc6d465c154cc15d",
+      "sourceHash": "478be70ac0276447cd9199a253c161c8b2070cb12d692fc399977484ed80359f",
+      "sourceAt": "331521d0f",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "331521d0f"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
