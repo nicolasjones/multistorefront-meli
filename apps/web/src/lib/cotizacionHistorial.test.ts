@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { TAMANO_PAGINA_HISTORIAL_COTIZACIONES, formatearFechaHoraCarga, listarCotizacionesRpc, textoPreciosCarga, tonoVariacion } from './cotizacionHistorial'
+import { TAMANO_PAGINA_HISTORIAL_COTIZACIONES, etiquetaTipoCarga, formatearFechaHoraCarga, listarCotizacionesRpc, textoPreciosCarga, textoPreciosCargaTipo, tonoVariacion, type CargaCotizacion } from './cotizacionHistorial'
 
 describe('tonoVariacion', () => {
   it('sube, baja o igual según el valor redondeado a un decimal', () => {
@@ -46,7 +46,7 @@ describe('listarCotizacionesRpc', () => {
     const resultado = await listarCotizacionesRpc({ rpc } as never, null)
     expect(rpc).toHaveBeenCalledWith('listar_cotizaciones', { p_limite: TAMANO_PAGINA_HISTORIAL_COTIZACIONES, p_cursor: null })
     expect(resultado.siguienteCursor).toBe('cur')
-    expect(resultado.filas[0]).toEqual({ id: 'c1', cargadaEn: 't', valor: 1200.5, variacionPct: null, cargadaPorNombre: null, recalculoAplicado: true, preciosRecalculados: 3, umbralPct: null })
+    expect(resultado.filas[0]).toEqual({ id: 'c1', cargadaEn: 't', valor: 1200.5, variacionPct: null, cargadaPorNombre: null, recalculoAplicado: true, preciosRecalculados: 3, umbralPct: null, tipo: 'General', tipoDolarId: null, proveedorId: null, proveedorNombre: null, productosAlcanzados: 0 })
   })
 
   it('con empresa agrega el alcance y convierte el umbral guardado', async () => {
@@ -59,5 +59,32 @@ describe('listarCotizacionesRpc', () => {
   it('propaga el error de la base', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: { code: '42501' } })
     await expect(listarCotizacionesRpc({ rpc } as never, null)).rejects.toMatchObject({ code: '42501' })
+  })
+
+  it('con filtro manda el tipo y la búsqueda y mapea la serie de cada carga', async () => {
+    const fila = { ...pagina.filas[0], tipo: 'Propio', tipo_dolar_id: null, proveedor_id: 'p1', proveedor_nombre: 'Tecno Modelo', productos_alcanzados: '12' }
+    const rpc = vi.fn().mockResolvedValue({ data: { filas: [fila], siguiente_cursor: null }, error: null })
+    const { filas } = await listarCotizacionesRpc({ rpc } as never, null, 20, 'e1', { tipo: 'todos', buscar: 'tecno' })
+    expect(rpc).toHaveBeenCalledWith('listar_cotizaciones', { p_limite: 20, p_cursor: null, p_empresa: 'e1', p_tipo: 'todos', p_buscar: 'tecno' })
+    expect(filas[0]).toMatchObject({ tipo: 'Propio', proveedorId: 'p1', proveedorNombre: 'Tecno Modelo', productosAlcanzados: 12 })
+  })
+})
+
+describe('columnas de tipo del historial', () => {
+  const base: CargaCotizacion = {
+    id: 'c', cargadaEn: 't', valor: 1, variacionPct: null, cargadaPorNombre: null, recalculoAplicado: false, preciosRecalculados: 0, umbralPct: null,
+    tipo: 'General', tipoDolarId: null, proveedorId: null, proveedorNombre: null, productosAlcanzados: 0,
+  }
+
+  it('«Propio» lleva el nombre del proveedor y un tipo su propio nombre', () => {
+    expect(etiquetaTipoCarga({ tipo: 'Propio', proveedorNombre: 'Tecno Modelo' })).toBe('Propio · Tecno Modelo')
+    expect(etiquetaTipoCarga({ tipo: 'Blue', proveedorNombre: null })).toBe('Blue')
+    expect(etiquetaTipoCarga({ tipo: 'General', proveedorNombre: null })).toBe('General')
+  })
+
+  it('«Precios»: el General cuenta precios; un tipo o un valor propio, los costos que alcanza', () => {
+    expect(textoPreciosCargaTipo({ ...base, recalculoAplicado: true, preciosRecalculados: 89 })).toBe('89 precios')
+    expect(textoPreciosCargaTipo({ ...base, tipo: 'Blue', tipoDolarId: 't1', productosAlcanzados: 38 })).toBe('38 costos')
+    expect(textoPreciosCargaTipo({ ...base, tipo: 'Propio', proveedorId: 'p1', productosAlcanzados: 1 })).toBe('1 costo')
   })
 })

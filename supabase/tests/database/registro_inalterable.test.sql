@@ -71,7 +71,7 @@ select is(
 );
 select is(
   (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where (tipo like 'tipo_dolar.%' or tipo = 'proveedor.dolar_asignado') and not sensible),
-  array['proveedor.dolar_asignado', 'tipo_dolar.creado', 'tipo_dolar.desactivado', 'tipo_dolar.eliminado', 'tipo_dolar.reactivado'],
+  array['proveedor.dolar_asignado', 'tipo_dolar.creado', 'tipo_dolar.desactivado', 'tipo_dolar.eliminado', 'tipo_dolar.reactivado', 'tipo_dolar.valor_actualizado'],
   'los eventos de tipos de dólar y de dólar del proveedor (sin CUIT, contacto ni costos) están en el catálogo y no son sensibles'
 );
 

@@ -120,7 +120,7 @@ select is(analitica.cotizacion_cercana('11111111-1111-1111-1111-111111111111', n
 select is(
   (select count(*)::int from unnest(array[
       'private.cotizacion_vigente(uuid)', 'private.cotizacion_vigente_para(uuid, uuid)', 'public.estado_cotizacion(uuid)',
-      'public.cotizacion_del_dia(uuid)', 'public.listar_cotizaciones(integer, text, uuid)', 'public.recalcular_alertas_inicio(uuid)',
+      'public.cotizacion_del_dia(uuid)', 'public.recalcular_alertas_inicio(uuid)', 'public.listar_cotizaciones(integer, text, uuid, text, text)',
       'analitica.cotizacion_cercana(uuid, timestamptz)', 'analitica.cotizacion_cercana(uuid, timestamptz, uuid)'
     ]) as f (firma)
     where coalesce((select p.prosrc from pg_proc p where p.oid = to_regprocedure(f.firma)), '')
@@ -131,7 +131,7 @@ select is(
 select is(
   (select count(*)::int from unnest(array[
       'private.cotizacion_vigente(uuid)', 'private.cotizacion_vigente_para(uuid, uuid)', 'public.estado_cotizacion(uuid)',
-      'public.cotizacion_del_dia(uuid)', 'public.listar_cotizaciones(integer, text, uuid)', 'public.recalcular_alertas_inicio(uuid)',
+      'public.cotizacion_del_dia(uuid)', 'public.recalcular_alertas_inicio(uuid)', 'public.listar_cotizaciones(integer, text, uuid, text, text)',
       'analitica.cotizacion_cercana(uuid, timestamptz)', 'analitica.cotizacion_cercana(uuid, timestamptz, uuid)'
     ]) as f (firma)
     where regexp_count(coalesce((select p.prosrc from pg_proc p where p.oid = to_regprocedure(f.firma)), ''), '(from|join)\s+dominio\.cotizaciones', 1, 'i')

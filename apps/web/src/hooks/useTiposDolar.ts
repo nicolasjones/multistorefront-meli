@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import {
+  type CambioTipo,
+  type ErrorServidor,
   type TipoDolar,
   cambiarEstadoTipoDolarRpc,
   eliminarTipoDolarRpc,
+  exigeConfirmacion,
+  guardarCotizacionesTiposRpc,
   guardarTipoDolarRpc,
   listarTiposDolarRpc,
   mensajeDeErrorDolar,
+  previsualizarCotizacionesTiposRpc,
 } from '../lib/cotizacionProveedor'
 import { supabaseClient } from '../lib/supabase'
 import { useOrganizacionDeTrabajo } from './useOrganizacionDeTrabajo'
 
 export type ResultadoEscrituraDolar = { ok: true } | { ok: false; mensaje: string }
+export type ResultadoGuardadoCotizaciones = { ok: true; guardados: number } | { ok: false; mensaje: string; requiereConfirmar: boolean }
 
 // Tipos de dólar de la ORGANIZACIÓN (F-PRE-16, FR-001). No dependen de la empresa, pero se recargan igual al cambiar
 // la empresa activa (Principio VIII) para no dejar números viejos (`proveedoresUsan`). «Última petición gana»; un
@@ -65,5 +71,25 @@ export function useTiposDolar(habilitado = true, empresaId: string | null = null
   const cambiarEstado = useCallback((id: string, activo: boolean) => escribir(() => cambiarEstadoTipoDolarRpc(supabaseClient, id, activo), 'No pudimos cambiar el estado del tipo de dólar.'), [escribir])
   const eliminar = useCallback((id: string) => escribir(() => eliminarTipoDolarRpc(supabaseClient, id), 'No pudimos eliminar el tipo de dólar.'), [escribir])
 
-  return { tipos, cargando: habilitado && cargando, hayError, escribiendo, recargar: cargar, crear, cambiarEstado, eliminar }
+  // F-PRE-17: vista previa y guardado de varios valores a la vez. El guardado relee los tipos para que los valores vigentes (y el
+  // próximo `valor_esperado`) sean los nuevos; un conflicto o la variación inusual vuelven como mensaje del servidor.
+  const previsualizarCambios = useCallback((cambios: CambioTipo[]) => previsualizarCotizacionesTiposRpc(supabaseClient, cambios), [])
+  const guardarCotizaciones = useCallback(async (cambios: CambioTipo[], confirmar: boolean): Promise<ResultadoGuardadoCotizaciones> => {
+    setEscribiendo(true)
+    try {
+      const resultado = await guardarCotizacionesTiposRpc(supabaseClient, cambios, confirmar)
+      await cargar()
+      return { ok: true, guardados: resultado.guardados }
+    } catch (error) {
+      const falla = error as ErrorServidor
+      if (!exigeConfirmacion(falla)) console.error('No pudimos guardar las cotizaciones.', error)
+      // Un conflicto deja los valores vigentes distintos a los que se editaban: se releen para que la próxima revisión parta de ellos.
+      if (falla?.code === '22023' && falla.hint === 'conflicto') void cargar()
+      return { ok: false, mensaje: mensajeDeErrorDolar(falla), requiereConfirmar: exigeConfirmacion(falla) }
+    } finally {
+      setEscribiendo(false)
+    }
+  }, [cargar])
+
+  return { tipos, previsualizarCambios, guardarCotizaciones, cargando: habilitado && cargando, hayError, escribiendo, recargar: cargar, crear, cambiarEstado, eliminar }
 }

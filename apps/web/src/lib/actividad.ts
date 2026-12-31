@@ -98,6 +98,7 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'tipo_dolar.desactivado': 'Tipo de dólar desactivado',
   'tipo_dolar.reactivado': 'Tipo de dólar reactivado',
   'tipo_dolar.eliminado': 'Tipo de dólar eliminado',
+  'tipo_dolar.valor_actualizado': 'Valor de un tipo de dólar actualizado',
   'proveedor.dolar_asignado': 'Dólar del proveedor asignado',
   'caja.cerrada': 'Caja cerrada',
   'caja.reabierta': 'Caja reabierta',

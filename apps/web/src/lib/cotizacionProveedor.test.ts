@@ -1,14 +1,23 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import {
   type ProveedorDolar,
   type TipoDolar,
   aProveedorDolar,
   aTipoDolar,
+  calcularCambiosTipos,
   exigeConfirmacion,
+  formatearPesosPrevia,
+  formatearUsdPrevia,
+  guardarCotizacionesTiposRpc,
   mensajeDeErrorDolar,
   motivoBloqueoTipo,
   parsearValorTipo,
+  previsualizarCotizacionesTiposRpc,
+  previsualizarDolarProveedorRpc,
+  textoCambiosPendientes,
   textoCotizacionProveedor,
+  textoValorEditable,
+  textoVariacionInusual,
   textoUsaDolar,
   validarTipoDolar,
 } from './cotizacionProveedor'
@@ -99,5 +108,85 @@ describe('mapeo de las RPC', () => {
     expect(aProveedorDolar({
       proveedor_id: 'p', nombre: 'X', moneda_costo: 'ARS', dolar_modo: null, tipo_dolar_id: null, tipo_dolar_nombre: null, valor: null, productos: '54',
     })).toMatchObject({ valor: null, productos: 54, monedaCosto: 'ARS' })
+  })
+})
+
+describe('calcularCambiosTipos', () => {
+  const tipos = [
+    tipo({ id: 'a', nombre: 'Blue', valor: 1510 }),
+    tipo({ id: 'b', nombre: 'Oficial', valor: 1450 }),
+    tipo({ id: 'c', nombre: 'Viejo', valor: 1300, activo: false }),
+  ]
+
+  it('solo cuenta los tipos activos con un valor válido y distinto del vigente, con el valor esperado', () => {
+    const { cambios, hayInvalido } = calcularCambiosTipos(tipos, { a: '1.600', b: '1450', c: '1400' })
+    expect(cambios).toEqual([{ tipoDolarId: 'a', nombre: 'Blue', valor: 1600, valorEsperado: 1510 }])
+    expect(hayInvalido).toBe(false)
+  })
+
+  it.each(['', '0', '-3', 'abc', '2000000'])('un valor «%s» es inválido y bloquea', (texto) => {
+    const { cambios, hayInvalido } = calcularCambiosTipos(tipos, { a: texto })
+    expect(hayInvalido).toBe(true)
+    expect(cambios).toEqual([])
+  })
+
+  it('sin edición no hay cambios ni inválidos', () => {
+    expect(calcularCambiosTipos(tipos, {})).toEqual({ cambios: [], hayInvalido: false })
+  })
+
+  it('formatea el texto editable con coma y los avisos', () => {
+    expect(textoValorEditable(1495.5)).toBe('1495,5')
+    expect(textoValorEditable(1510)).toBe('1510')
+    expect(textoCambiosPendientes(2)).toBe('2 cambio(s) sin guardar')
+    expect(textoVariacionInusual(15)).toBe('Variación inusual: algún tipo cambia más del 15 %. Confirmá para guardar.')
+    expect(textoVariacionInusual(12.5)).toContain('12,5 %')
+  })
+})
+
+describe('RPC de la carga por tipo', () => {
+  const cambio = { tipoDolarId: 't1', nombre: 'Blue', valor: 1600, valorEsperado: 1510 }
+
+  it('previsualizar manda los cambios con el valor esperado y convierte la respuesta', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: {
+        confirmacion_pct: '15.000', requiere_confirmacion: true,
+        filas: [{ tipo_dolar_id: 't1', nombre: 'Blue', valor_anterior: '1510.0000', valor: 1600, variacion_pct: '5.9603', inusual: false, conflicto: false, activo: true, proveedores: 2, productos: '38' }],
+      },
+      error: null,
+    })
+    const vista = await previsualizarCotizacionesTiposRpc({ rpc } as never, [cambio])
+    expect(rpc).toHaveBeenCalledWith('previsualizar_cotizaciones_tipos', { p_cambios: [{ tipo_dolar_id: 't1', valor: 1600, valor_esperado: 1510 }] })
+    expect(vista).toEqual({
+      confirmacionPct: 15, requiereConfirmacion: true,
+      filas: [{ tipoDolarId: 't1', nombre: 'Blue', valorAnterior: 1510, valor: 1600, variacionPct: 5.9603, inusual: false, conflicto: false, activo: true, proveedores: 2, productos: 38 }],
+    })
+  })
+
+  it('guardar manda p_confirmar y propaga el error de la base', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: { guardados: '1', sin_cambios: 0, filas: [] }, error: null })
+    expect(await guardarCotizacionesTiposRpc({ rpc } as never, [cambio], true)).toEqual({ guardados: 1, sinCambios: 0 })
+    expect(rpc).toHaveBeenCalledWith('guardar_cotizaciones_tipos', { p_cambios: [{ tipo_dolar_id: 't1', valor: 1600, valor_esperado: 1510 }], p_confirmar: true })
+    rpc.mockResolvedValue({ data: null, error: { code: '22023', hint: 'conflicto' } })
+    await expect(guardarCotizacionesTiposRpc({ rpc } as never, [cambio], false)).rejects.toMatchObject({ hint: 'conflicto' })
+  })
+
+  it('la vista previa del proveedor convierte importes y respeta los costos nulos', async () => {
+    const rpc = vi.fn().mockResolvedValue({
+      data: {
+        ver_costos: false, dolar_hoy: '1510.0000', dolar_nuevo: 1450, productos_total: 3,
+        filas: [{ producto_id: 'x', producto: 'Joystick', costo_usd: null, costo_hoy: null, costo_nuevo: null, venta_hoy: '30200.00', venta_nueva: 29000 }],
+      },
+      error: null,
+    })
+    const vista = await previsualizarDolarProveedorRpc({ rpc } as never, { proveedorId: 'p1', moneda: 'USD', modo: 'propio', tipoDolarId: null, valorPropio: 1450 })
+    expect(rpc).toHaveBeenCalledWith('previsualizar_dolar_proveedor', { p_proveedor: 'p1', p_moneda: 'USD', p_modo: 'propio', p_tipo_dolar: null, p_valor_propio: 1450 })
+    expect(vista).toEqual({
+      verCostos: false, dolarHoy: 1510, dolarNuevo: 1450, productosTotal: 3,
+      filas: [{ productoId: 'x', producto: 'Joystick', costoUsd: null, costoHoy: null, costoNuevo: null, ventaHoy: 30200, ventaNueva: 29000 }],
+    })
+    expect(formatearPesosPrevia(30200)).toBe('$ 30.200')
+    expect(formatearPesosPrevia(null)).toBe('—')
+    expect(formatearUsdPrevia(10)).toBe('US$ 10')
+    expect(formatearUsdPrevia(null)).toBe('—')
   })
 })

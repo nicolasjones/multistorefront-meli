@@ -113,7 +113,7 @@ Los eventos de membresía los escribe un trigger `after insert` en la misma tran
 
 Para mostrar un tipo nuevo con nombre propio, sumarlo a `ETIQUETA_TIPO_ACTIVIDAD` en `lib/actividad.ts`;
 sin eso se muestra igual, legible (`stock.ajuste_manual` → «Stock ajuste manual»).
-Los eventos `tipo_dolar.*` y `proveedor.dolar_asignado` (cotización por proveedor, ver `docs/cotizacion-por-proveedor.md`) tienen etiqueta propia y no registran importes de costo.
+Los eventos `tipo_dolar.*` (incluido `tipo_dolar.valor_actualizado`, al guardar cotizaciones) y `proveedor.dolar_asignado` (cotización por proveedor, ver `docs/cotizacion-por-proveedor.md`) tienen etiqueta propia y no registran importes de costo.
 
 ## Alta de empresas
 

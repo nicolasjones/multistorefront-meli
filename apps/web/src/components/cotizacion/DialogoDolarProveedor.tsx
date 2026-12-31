@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Alert, Button, Dialog, DialogActions, DialogContent, InputAdornment, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { useEffect, useState } from 'react'
+import { Alert, Button, Dialog, DialogActions, DialogContent, InputAdornment, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { TituloDialogo } from '../base/TituloDialogo'
 import type { ResultadoAsignacion } from '../../hooks/useProveedoresDolar'
 import { caracteresDelCampoDolar, parsearCotizacion } from '../../lib/cotizacion'
@@ -10,9 +10,14 @@ import {
   ROTULO_SIN_APLICAR,
   type MonedaCosto,
   type ParametrosAsignacion,
+  type ParametrosVistaPreviaProveedor,
   type ProveedorDolar,
   type TipoDolar,
+  type VistaPreviaProveedor,
   formatearDolar,
+  formatearPesosPrevia,
+  formatearUsdPrevia,
+  textoMuestraProductos,
 } from '../../lib/cotizacionProveedor'
 
 type Props = {
@@ -23,7 +28,11 @@ type Props = {
   onCerrar: () => void
   onAplicado: () => void
   onAsignar: (parametros: ParametrosAsignacion) => Promise<ResultadoAsignacion>
+  // Vista previa sin escribir (F-PRE-17): cuánto cambian costos y precios de venta con la selección actual.
+  onPrevisualizar: (parametros: ParametrosVistaPreviaProveedor) => Promise<VistaPreviaProveedor>
 }
+
+const ESPERA_VISTA_PREVIA_MS = 250
 
 const GENERAL = 'general'
 const PROPIO = 'propio'
@@ -34,12 +43,13 @@ function seleccionInicial(proveedor: ProveedorDolar): string {
   return GENERAL
 }
 
-// «Moneda y dólar de …» (F-PRE-16, FR-002; CotizacionProveedor.dc.html). Moneda de costo, dólar que usa (General, un
-// tipo activo o «Propio») y avisos. Sin vista previa de costos (llega con F-PRE-17) y sin efecto en los precios hasta
+// «Moneda y dólar de …» (F-PRE-16, FR-002; F-PRE-17, FR-006; CotizacionProveedor.dc.html). Moneda de costo, dólar que usa
+// (General, un tipo activo o «Propio»), avisos y la vista previa «así cambian costos y precios de venta» (muestra de
+// productos en USD; sin la sección Rentabilidad el servidor anula las columnas de costo). Sin efecto en los precios hasta
 // F-PRE-18: se rotula «Todavía no se aplica a los precios». Si la base exige confirmar (variación mayor al umbral o
 // cambio de moneda con productos en USD) se muestra su alerta y «Aplicar» pasa a «Confirmar y aplicar». El dueño lo
 // MONTA al abrir y lo desmonta al cerrar (también al cambiar de empresa), así nunca guarda datos de la anterior.
-export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar, onAplicado, onAsignar }: Props) {
+export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar, onAplicado, onAsignar, onPrevisualizar }: Props) {
   const [moneda, setMoneda] = useState<MonedaCosto>(proveedor.monedaCosto)
   const [seleccion, setSeleccion] = useState(() => seleccionInicial(proveedor))
   const [valorPropio, setValorPropio] = useState(() => (proveedor.dolarModo === 'propio' && proveedor.valor !== null ? String(proveedor.valor).replace('.', ',') : ''))
@@ -47,6 +57,34 @@ export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar
   const [error, setError] = useState<string | null>(null)
   const [pideConfirmar, setPideConfirmar] = useState(false)
   const [enviando, setEnviando] = useState(false)
+  // El resultado lleva la clave de la selección que lo pidió: uno viejo no se muestra mientras llega el nuevo.
+  const [previa, setPrevia] = useState<{ clave: string; vista: VistaPreviaProveedor | null; fallo: boolean } | null>(null)
+
+  // Parámetros de la vista previa con la selección actual; nulos si todavía no hay algo calculable («Propio» sin valor válido).
+  const valorPropioNumero = parsearCotizacion(valorPropio)
+  const clavePrevia = moneda === 'ARS' ? 'ARS' : seleccion === PROPIO ? (valorPropioNumero === null ? null : `propio:${valorPropioNumero}`) : seleccion
+  useEffect(() => {
+    if (clavePrevia === null) return undefined
+    let vigente = true
+    const espera = setTimeout(() => {
+      const modo: ParametrosAsignacion['modo'] = moneda === 'ARS' ? 'general' : seleccion === PROPIO ? 'propio' : seleccion === GENERAL ? 'general' : 'tipo'
+      onPrevisualizar({
+        proveedorId: proveedor.proveedorId,
+        moneda,
+        modo,
+        tipoDolarId: modo === 'tipo' ? seleccion : null,
+        valorPropio: modo === 'propio' ? valorPropioNumero : null,
+      })
+        .then((resultado) => { if (vigente) setPrevia({ clave: clavePrevia, vista: resultado, fallo: false }) })
+        .catch((falla: unknown) => {
+          console.error('No pudimos calcular la vista previa del dólar del proveedor.', falla)
+          if (vigente) setPrevia({ clave: clavePrevia, vista: null, fallo: true })
+        })
+    }, ESPERA_VISTA_PREVIA_MS)
+    return () => { vigente = false; clearTimeout(espera) }
+    // `clavePrevia` resume moneda, selección y valor propio; el resto no cambia mientras el diálogo está abierto.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clavePrevia])
 
   const opciones = [
     { clave: GENERAL, etiqueta: valorGeneral === null ? 'General' : `General · ${formatearDolar(valorGeneral)}` },
@@ -148,6 +186,7 @@ export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar
               ) : null}
             </Stack>
           )}
+          {clavePrevia === null ? null : <VistaPreviaDolar vista={previa?.clave === clavePrevia ? previa.vista : null} fallo={previa?.clave === clavePrevia && previa.fallo} />}
           {mensaje ? <Alert severity={pideConfirmar ? 'warning' : 'info'} role={pideConfirmar ? 'alert' : undefined}>{mensaje}</Alert> : null}
           {error ? <Alert severity="error">{error}</Alert> : null}
         </Stack>
@@ -159,5 +198,46 @@ export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar
         </Button>
       </DialogActions>
     </Dialog>
+  )
+}
+
+function VistaPreviaDolar({ vista, fallo }: { vista: VistaPreviaProveedor | null; fallo: boolean }) {
+  if (fallo) return <Alert severity="warning">No pudimos calcular la vista previa. Podés aplicar igual: el cambio no depende de ella.</Alert>
+  if (!vista) return <Typography variant="xs" aria-live="polite">Calculando la vista previa…</Typography>
+  return (
+    <Stack spacing={1}>
+      <Typography component="h3" variant="t3">Vista previa · así cambian costos y precios de venta</Typography>
+      {vista.filas.length === 0 ? (
+        <Typography variant="s">Este proveedor no tiene productos en dólares para mostrar.</Typography>
+      ) : (
+        <TableContainer>
+          <Table size="small" aria-label="Vista previa de costos y precios de venta">
+            <TableHead>
+              <TableRow>
+                <TableCell>Producto</TableCell>
+                {vista.verCostos ? <TableCell align="right">Costo USD</TableCell> : null}
+                {vista.verCostos ? <TableCell align="right">Costo hoy</TableCell> : null}
+                {vista.verCostos ? <TableCell align="right">Costo nuevo</TableCell> : null}
+                <TableCell align="right">Venta hoy</TableCell>
+                <TableCell align="right">Venta nueva</TableCell>
+              </TableRow>
+            </TableHead>
+            <TableBody>
+              {vista.filas.map((fila) => (
+                <TableRow key={fila.productoId}>
+                  <TableCell>{fila.producto}</TableCell>
+                  {vista.verCostos ? <TableCell align="right">{formatearUsdPrevia(fila.costoUsd)}</TableCell> : null}
+                  {vista.verCostos ? <TableCell align="right">{formatearPesosPrevia(fila.costoHoy)}</TableCell> : null}
+                  {vista.verCostos ? <TableCell align="right"><b>{formatearPesosPrevia(fila.costoNuevo)}</b></TableCell> : null}
+                  <TableCell align="right">{formatearPesosPrevia(fila.ventaHoy)}</TableCell>
+                  <TableCell align="right"><b>{formatearPesosPrevia(fila.ventaNueva)}</b></TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </TableContainer>
+      )}
+      <Typography variant="xs">{textoMuestraProductos(vista.filas.length, vista.productosTotal)}</Typography>
+    </Stack>
   )
 }

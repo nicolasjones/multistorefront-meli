@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { formatearCotizacion, parsearCotizacion } from './cotizacion'
+import { formatearImporte, formatearImporteHasta } from './formatoImporte'
 
 // Cotización por proveedor (MSF-1070, F-PRE-16; CotizacionProveedor.dc.html). La autoridad es la base: las RPC
 // `guardar_tipo_dolar`, `cambiar_estado_tipo_dolar`, `eliminar_tipo_dolar`, `listar_tipos_dolar`,
@@ -20,6 +21,7 @@ export const AVISO_MONEDA_PESOS = 'En pesos no se usa ningún dólar. El costo c
 export const MENSAJE_VALOR_PROPIO_INVALIDO = 'Cargá un valor propio mayor que cero.'
 export const MENSAJE_ERROR_GENERICO = 'No pudimos guardar el cambio. Intentá de nuevo.'
 export const MENSAJE_SIN_PERMISO = 'Tu rol no puede modificar los tipos de dólar.'
+export const MENSAJE_VALOR_TIPO_INVALIDO = 'Hay un valor inválido: usá un número mayor que cero'
 export const MENSAJE_SIN_PERMISO_ASIGNAR = 'Tu rol no puede cambiar la moneda ni el dólar de un proveedor.'
 
 export type TipoDolar = {
@@ -211,3 +213,174 @@ export async function asignarDolarProveedorRpc(cliente: SupabaseClient, p: Param
   })
   if (error) throw error
 }
+
+// ---------------------------------------------------------------------------------------------------------------------
+// F-PRE-17 (MSF-1072): carga de cotizaciones por tipo con vista previa, vista previa del dólar de un proveedor e historial.
+// ---------------------------------------------------------------------------------------------------------------------
+
+export const textoCambiosPendientes = (cantidad: number) => `${cantidad} cambio(s) sin guardar`
+export const TEXTO_SIN_CAMBIOS = 'Sin cambios pendientes'
+export const textoVariacionInusual = (confirmacionPct: number) =>
+  `Variación inusual: algún tipo cambia más del ${String(confirmacionPct).replace('.', ',')} %. Confirmá para guardar.`
+
+export type CambioTipo = { tipoDolarId: string; nombre: string; valor: number; valorEsperado: number }
+
+// Valor del campo de un tipo en la tarjeta: «1510» → «1510»; 1495,5 → «1495,5».
+export const textoValorEditable = (valor: number) => String(valor).replace('.', ',')
+
+// Cambios pendientes de la tarjeta de tipos: solo los tipos activos (uno desactivado no se edita) cuyo texto es un valor válido y distinto
+// del vigente. Un texto vacío, cero, negativo o fuera de 1–1.000.000 es inválido y bloquea el guardado (el servidor lo exige igual).
+export function calcularCambiosTipos(
+  tipos: ReadonlyArray<Pick<TipoDolar, 'id' | 'nombre' | 'valor' | 'activo'>>,
+  edicion: Readonly<Record<string, string>>,
+): { cambios: CambioTipo[]; hayInvalido: boolean } {
+  const cambios: CambioTipo[] = []
+  let hayInvalido = false
+  for (const tipo of tipos) {
+    const texto = edicion[tipo.id]
+    if (!tipo.activo || texto === undefined) continue
+    const valor = parsearValorTipo(texto)
+    if (valor === null) hayInvalido = true
+    else if (valor !== tipo.valor) cambios.push({ tipoDolarId: tipo.id, nombre: tipo.nombre, valor, valorEsperado: tipo.valor })
+  }
+  return { cambios, hayInvalido }
+}
+
+export type FilaVistaPreviaTipo = {
+  tipoDolarId: string
+  nombre: string
+  valorAnterior: number
+  valor: number
+  variacionPct: number | null
+  inusual: boolean
+  conflicto: boolean
+  activo: boolean
+  proveedores: number
+  productos: number
+}
+
+export type VistaPreviaTipos = { confirmacionPct: number; requiereConfirmacion: boolean; filas: FilaVistaPreviaTipo[] }
+
+type VistaPreviaTiposRpc = {
+  confirmacion_pct: number | string
+  requiere_confirmacion: boolean
+  filas: Array<{
+    tipo_dolar_id: string
+    nombre: string
+    valor_anterior: number | string
+    valor: number | string
+    variacion_pct: number | string | null
+    inusual: boolean
+    conflicto: boolean
+    activo: boolean
+    proveedores: number | string
+    productos: number | string
+  }>
+}
+
+const cambiosRpc = (cambios: ReadonlyArray<CambioTipo>) =>
+  cambios.map((cambio) => ({ tipo_dolar_id: cambio.tipoDolarId, valor: cambio.valor, valor_esperado: cambio.valorEsperado }))
+
+export async function previsualizarCotizacionesTiposRpc(cliente: SupabaseClient, cambios: ReadonlyArray<CambioTipo>): Promise<VistaPreviaTipos> {
+  const { data, error } = await cliente.rpc('previsualizar_cotizaciones_tipos', { p_cambios: cambiosRpc(cambios) })
+  if (error) throw error
+  const vista = data as VistaPreviaTiposRpc
+  return {
+    confirmacionPct: Number(vista.confirmacion_pct),
+    requiereConfirmacion: vista.requiere_confirmacion,
+    filas: vista.filas.map((fila) => ({
+      tipoDolarId: fila.tipo_dolar_id,
+      nombre: fila.nombre,
+      valorAnterior: Number(fila.valor_anterior),
+      valor: Number(fila.valor),
+      variacionPct: aNumeroONulo(fila.variacion_pct),
+      inusual: fila.inusual,
+      conflicto: fila.conflicto,
+      activo: fila.activo,
+      proveedores: Number(fila.proveedores),
+      productos: Number(fila.productos),
+    })),
+  }
+}
+
+export async function guardarCotizacionesTiposRpc(cliente: SupabaseClient, cambios: ReadonlyArray<CambioTipo>, confirmar: boolean): Promise<{ guardados: number; sinCambios: number }> {
+  const { data, error } = await cliente.rpc('guardar_cotizaciones_tipos', { p_cambios: cambiosRpc(cambios), p_confirmar: confirmar })
+  if (error) throw error
+  const resultado = data as { guardados: number | string; sin_cambios: number | string }
+  return { guardados: Number(resultado.guardados), sinCambios: Number(resultado.sin_cambios) }
+}
+
+export type ParametrosVistaPreviaProveedor = {
+  proveedorId: string
+  moneda: MonedaCosto
+  modo: ModoDolar
+  tipoDolarId: string | null
+  valorPropio: number | null
+}
+
+export type FilaVistaPreviaProveedor = {
+  productoId: string
+  producto: string
+  // null sin la sección Rentabilidad (el servidor los anula).
+  costoUsd: number | null
+  costoHoy: number | null
+  costoNuevo: number | null
+  ventaHoy: number | null
+  ventaNueva: number | null
+}
+
+export type VistaPreviaProveedor = {
+  verCostos: boolean
+  dolarHoy: number | null
+  dolarNuevo: number | null
+  productosTotal: number
+  filas: FilaVistaPreviaProveedor[]
+}
+
+type VistaPreviaProveedorRpc = {
+  ver_costos: boolean
+  dolar_hoy: number | string | null
+  dolar_nuevo: number | string | null
+  productos_total: number | string
+  filas: Array<{
+    producto_id: string
+    producto: string
+    costo_usd: number | string | null
+    costo_hoy: number | string | null
+    costo_nuevo: number | string | null
+    venta_hoy: number | string | null
+    venta_nueva: number | string | null
+  }>
+}
+
+export async function previsualizarDolarProveedorRpc(cliente: SupabaseClient, p: ParametrosVistaPreviaProveedor): Promise<VistaPreviaProveedor> {
+  const { data, error } = await cliente.rpc('previsualizar_dolar_proveedor', {
+    p_proveedor: p.proveedorId,
+    p_moneda: p.moneda,
+    p_modo: p.modo,
+    p_tipo_dolar: p.tipoDolarId,
+    p_valor_propio: p.valorPropio,
+  })
+  if (error) throw error
+  const vista = data as VistaPreviaProveedorRpc
+  return {
+    verCostos: vista.ver_costos,
+    dolarHoy: aNumeroONulo(vista.dolar_hoy),
+    dolarNuevo: aNumeroONulo(vista.dolar_nuevo),
+    productosTotal: Number(vista.productos_total),
+    filas: vista.filas.map((fila) => ({
+      productoId: fila.producto_id,
+      producto: fila.producto,
+      costoUsd: aNumeroONulo(fila.costo_usd),
+      costoHoy: aNumeroONulo(fila.costo_hoy),
+      costoNuevo: aNumeroONulo(fila.costo_nuevo),
+      ventaHoy: aNumeroONulo(fila.venta_hoy),
+      ventaNueva: aNumeroONulo(fila.venta_nueva),
+    })),
+  }
+}
+
+// Importes de la vista previa: pesos con el formateador único; el costo en dólares lleva «US$».
+export const formatearPesosPrevia = (valor: number | null) => (valor === null ? '—' : formatearImporte(valor))
+export const formatearUsdPrevia = (valor: number | null) => (valor === null ? '—' : `US$ ${formatearImporteHasta(valor, 2).replace('$ ', '')}`)
+export const textoMuestraProductos = (mostrados: number, total: number) => `Muestra de ${mostrados} de ${total} producto(s) en dólares`
