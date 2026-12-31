@@ -23,7 +23,7 @@ Al terminar, el precio de venta de un producto puede calcularse solo a partir de
 |---|---|---|---|---|
 | `dominio.producto_precio_calculo` (**nueva**) | `dominio` | F-PRE-19 | Dato de negocio: parámetros y snapshot del cálculo de cada producto. | RLS por organización; `select` con `rentabilidad`≥`lectura`; escritura solo por RPC; `anon` sin privilegios; `grant … to service_role` |
 | `dominio.categoria_margenes` (**nueva**) | `dominio` | F-PRE-19 | Dato de negocio: margen de una categoría. | Ídem |
-| `dominio.precio_costo_historial` (**nueva**) | `dominio` | F-PRE-21 | Registro inalterable de cambios de costo y precio con origen y usuario. | Ídem; append-only (triggers de inmutabilidad) |
+| `dominio.precio_costo_historial` (**nueva**) | `dominio` | F-PRE-19 (tabla y escritura) y F-PRE-21 (consulta) | Registro inalterable de cambios de costo y precio con origen y usuario. | Ídem; append-only (triggers de inmutabilidad) |
 | RPC `public.*`, `private.calcular_precio_producto` y `private.margen_efectivo` | `public` / `private` | todas | Superficie de ejecución y cálculo; no guardan datos. | `revoke … from public, anon`; `grant execute … to authenticated` solo las RPC |
 
 Migraciones **aditivas**, cada una con su reversión en el encabezado (ver `plan.md`). Ninguna tabla va a `public`.
@@ -38,7 +38,7 @@ Migraciones **aditivas**, cada una con su reversión en el encabezado (ver `plan
 | `dominio.productos` | existente | `precio_lista`, `moneda`, `proveedor_id`, `sku`, `codigo_proveedor`: el precio calculado se escribe en `precio_lista` |
 | `dominio.producto_costos` | existente | Costo original del producto (solo `rentabilidad`) |
 | `dominio.producto_costos_historial` | existente | Historia de costos para analítica de margen; sin cambios |
-| `dominio.categorias` | existente | Árbol de dos niveles; origen del margen heredado |
+| `dominio.categorias` | existente | Árbol de hasta tres niveles; origen del margen heredado |
 | `dominio.proveedores` | existente | Alcance de simulación e historial |
 | `dominio.tipos_dolar` | existente | Dólar de los proveedores (MSF-1070) |
 | `dominio.proveedor_moneda_dolar` | existente | Moneda y dólar del proveedor (MSF-1070) |
@@ -119,12 +119,12 @@ erDiagram
 ## Reglas de negocio
 
 - **R1 · Fórmula única (D1, D8).** `precio = (costo × dólar × (1 − descuento/100) + gastos) × (1 + margen/100)`, con `dólar` = el efectivo del producto (MSF-1070) si el costo está en USD y 1 si está en pesos; los gastos son pesos. El resultado se guarda en la moneda del producto (en USD, dividido por el mismo dólar) redondeado a 2 decimales. El cálculo vive solo en `private.calcular_precio_producto`; ni el navegador ni otra función repiten la fórmula.
-- **R2 · Margen efectivo (D5).** El del producto; si no tiene, el de su categoría; si no, el de la categoría padre. Sin ninguno el producto **no se puede calcular**: la ficha lo avisa y no ofrece guardar en modo calculado.
+- **R2 · Margen efectivo (D5).** El del producto; si no tiene, el de la categoría más cercana con margen, subiendo por sus antecesores hasta la raíz (hasta tres niveles, reutilizando `private.categoria_rama`). Sin ninguno el producto **no se puede calcular**: la ficha lo avisa y no ofrece guardar en modo calculado.
 - **R3 · A mano manda (D6, D7).** Un producto a mano (o sin fila de cálculo, como todos al desplegar) nunca es tocado por el motor: ni al guardar costos, ni por simulaciones, recálculos o importaciones; su costo sí puede cambiar, su `precio_lista` no.
 - **R4 · Nada se publica sin revisar (D9).** Cambiar un dólar, un margen de categoría o un costo no reescribe precios: el producto calculado queda «desactualizado» y se aplica desde la vista previa, con confirmación. Guardar la ficha recalcula ese producto.
-- **R5 · Validación.** Costo finito y ≥ 0; descuento de 0 a menos de 100; gastos ≥ 0; margen de 0 a 1000; el precio resultante debe ser mayor que 0 y caber en `numeric(14,2)` (si no, es «no se puede calcular» y esa fila no se guarda ni se aplica, sin abortar un lote).
-- **R7 · Invariante y permisos (D2, D14).** En un producto calculado, `precio_lista` solo lo escribe el cálculo; `actualizar_producto` y F-PRE-10 (porcentaje o planilla) rechazan o saltean esa fila con motivo. Vista previa, listados, historial y «desactualizados» exigen `rentabilidad`≥`lectura` (sin ella `42501`); aplicar exige `rentabilidad`=`edicion` y `productos`=`edicion` en todas las tiendas.
+- **R5 · Validación.** Costo ≥ 0 y ≤ 99.999.999.999.999,99; descuento de 0 a menos de 100; gastos ≥ 0; margen de 0 a 1000; el precio resultante debe ser mayor que 0 y caber en `numeric(14,2)` (`NaN` e infinitos se rechazan de forma explícita en checks y RPC, no solo con `>= 0`; si no, es «no se puede calcular» y esa fila no se guarda ni se aplica, sin abortar un lote).
 - **R6 · Cada precio explica su origen (D3, D11).** Todo cambio de costo o de precio hecho por esta épica deja una fila en `precio_costo_historial` con origen y usuario, y el snapshot del cálculo.
+- **R7 · Invariante y permisos (D2, D14).** En un producto calculado, `precio_lista` solo lo escribe el cálculo; `actualizar_producto` y los escritores en lote (F-PRE-10, importación masiva de productos) saltean la fila con motivo, y cambiar la `moneda` de un producto calculado fuera de `guardar_precio_calculo` se rechaza (`22023`); cambiar proveedor o categoría solo lo marca «desactualizado». **F-PRE-10 en modo precio** (porcentaje o planilla de precio) sigue como hoy (`productos`=`edicion`; sin `rentabilidad` no sale ningún dato de costo, margen ni modo). **Simulación, recálculo, importación, historial y «desactualizados»** exigen `rentabilidad`≥`lectura` (sin ella `42501`); aplicarlos exige `rentabilidad`=`edicion` y `productos`=`edicion` en todas las tiendas.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -135,7 +135,7 @@ El administrador carga cuánto cuesta el producto y cuánto quiere ganar, y el p
 **Acceptance Scenarios**:
 1. **Given** la ficha (y el alta) de un producto, **When** la abre con `rentabilidad`≥`lectura`, **Then** la tarjeta «Precio y costo» muestra `Costo original`, `Moneda` (Dólares/Pesos), `Descuento de compra` %, `Gastos adicionales` $, `Margen de rentabilidad` %, el bloque «Precio de venta (sin IVA)» con su detalle, la casilla «Prefiero poner el precio yo» y el enlace «Cotización →»; **no** se crea pantalla aparte (RF-PRE-19-5).
 2. **Given** costo US$ 13,31, dólar $ 1.510, margen 45 %, sin descuento ni gastos, **When** abre la ficha, **Then** el precio es $ 29.142 (`CA-PRE-19-1`) y el detalle muestra costo, dólar, descuento, gastos y margen usados.
-3. **Given** el campo margen vacío, **When** el producto tiene categoría con margen, **Then** el detalle dice «Margen de la categoría X: N %»; **When** escribe un margen, **Then** reemplaza al de la categoría; **When** no hay ninguno, **Then** ve «Cargá un margen en el producto o en su categoría» y no se calcula (R2).
+3. **Given** el campo margen vacío, **When** el producto tiene categoría con margen, **Then** el detalle dice «Margen de la categoría X: N %» (o «heredado de X» si viene de un antecesor); **When** escribe un margen, **Then** reemplaza al de la categoría; **When** no hay ninguno, **Then** ve «Cargá un margen en el producto o en su categoría» y no se calcula (R2).
 4. **Given** cambios en cualquier campo, **When** escribe, **Then** el precio de la tarjeta se actualiza con el cálculo del **servidor** (vista previa sin escribir) y no se guarda nada hasta «Guardar cambios».
 5. **Given** un cálculo válido, **When** pulsa «Guardar cambios», **Then** se guardan costo, parámetros, `precio_lista` y snapshot (costo, dólar y margen usados), y el historial suma las filas de costo y precio con origen «Ficha» y el usuario.
 6. **Given** un producto con «Prefiero poner el precio yo» marcada, **When** cambia el dólar, el costo, el descuento o el margen de la categoría, **Then** su `precio_lista` no cambia (`CA-PRE-19-2`: se prueba con un producto a mano en pesos y otro en USD, D7); marcar la casilla muestra el campo de precio `$`.
@@ -153,7 +153,7 @@ El administrador carga cuánto cuesta el producto y cuánto quiere ganar, y el p
 El administrador ve cómo quedan los precios antes de aplicarlos, incluso probando un aumento de costos.
 
 **Acceptance Scenarios**:
-1. **Given** `PreciosCalculados` (cuarta vista del listado de Productos, que **reemplaza** a «Actualizar precios», D15), **When** la abre, **Then** ve «Nada cambia sin revisar y aceptar», «Margen por categoría», «Simular un aumento o una baja de costos» y «Historial de costos y precios».
+1. **Given** `PreciosCalculados` (cuarta vista del listado de Productos, **adicional** a «Actualizar precios», que no se reemplaza: las vistas nuevas son adicionales según la guía, D15), **When** la abre, **Then** ve «Nada cambia sin revisar y aceptar», «Margen por categoría», «Simular un aumento o una baja de costos» y «Historial de costos y precios».
 2. **Given** `A quién` (todos los productos, un proveedor o una categoría) y `Cambio del costo` en % (negativo baja), **When** los completa, **Then** ve «Revisar antes de aplicar» con `Producto`, `Proveedor`, `Costo hoy`, `Costo nuevo`, `Precio hoy`, `Precio nuevo` y `Modo` de cada producto afectado y el total («Aplicar N precios»); la vista previa no escribe nada (RF-PRE-20-1, 2).
 3. **Given** una simulación de 5 % sin aplicar, **When** sale de la pantalla o la descarta, **Then** costos y precios quedan igual (`CA-PRE-20-1`).
 4. **Given** un producto a mano dentro del alcance, **When** se aplica, **Then** su costo cambia, su precio no, y la fila lo muestra con `Modo` «A mano» y precio nuevo igual al de hoy (`CA-PRE-20-2`, R3).
@@ -163,7 +163,7 @@ El administrador ve cómo quedan los precios antes de aplicarlos, incluso proban
 8. **Given** más de 5.000 productos en el alcance, **When** revisa, **Then** ve el aviso del tope y no puede aplicar hasta acotar el alcance.
 9. **Given** el resultado de aplicar, **When** termina, **Then** el historial suma, por producto con cambio real, una fila de costo y otra de precio con origen «Simulación» o «Recálculo» (0 %) y el lote.
 10. **Given** el cálculo de un producto que da un precio no positivo o sin margen disponible, **When** revisa, **Then** la fila aparece con «No se puede calcular: <motivo>» y no se aplica; no bloquea al resto.
-11. **Given** la bandera `precios_masivos` apagada o permisos insuficientes (`productos` en todas las tiendas o `rentabilidad`), **When** abre o aplica, **Then** ve el mismo bloqueo de «Actualizar precios» y el servidor responde `42501`/`55000` como F-PRE-10.
+11. **Given** la bandera `precios_masivos` apagada o permisos insuficientes (`productos` en todas las tiendas, o sin `rentabilidad` para simular, recalcular o importar), **When** abre o aplica, **Then** ve el mismo bloqueo de «Actualizar precios» y el servidor responde `42501`/`55000`; quien tiene `productos`=`edicion` sin `rentabilidad` sigue usando «Actualizar precios» en modo precio sin ver costos.
 12. **Given** la empresa activa A con la pantalla y la vista previa abiertas, **When** cambia de empresa, **Then** se recargan márgenes, historial y vista previa, el diálogo de confirmación se cierra con aviso y nada se aplica con datos de A; es una pantalla de organización: el listado no se filtra por empresa.
 
 ### User Story 3 · Importar la lista del proveedor e historial de costos y precios (F-PRE-21, P1, talla M)
@@ -177,7 +177,7 @@ El administrador sube el Excel del proveedor y consulta qué cambió.
 4. **Given** las filas correctas, **When** pulsa para continuar, **Then** pasan por «Revisar antes de aplicar» de F-PRE-20 con el costo nuevo de cada una y su precio nuevo según el modo; nada cambia hasta confirmar (RF-PRE-21-3).
 5. **Given** la lista del proveedor con costos de productos a mano, **When** se aplica, **Then** el costo cambia y el precio no (R3).
 6. **Given** costos importados, **When** consulta el historial, **Then** figuran con origen «Excel» y el usuario (`CA-PRE-21-2`).
-7. **Given** «Historial de costos y precios», **When** lo abre, **Then** ve `Fecha`, `Producto`, `Proveedor`, `Qué cambió` (valor anterior → nuevo), `Origen` y `Quién`, del más reciente al más antiguo, carga por tandas con «Cargar más» (sin paginación numerada) y se filtra por `Proveedor` y por búsqueda de producto; el cambio de filtro reinicia la lista.
+7. **Given** «Historial de costos y precios» (`Quién` solo muestra miembros de la misma organización; un usuario retirado figura como «Usuario eliminado»), **When** lo abre, **Then** ve `Fecha`, `Producto`, `Proveedor`, `Qué cambió` (valor anterior → nuevo), `Origen` y `Quién`, del más reciente al más antiguo, carga por tandas con «Cargar más» (sin paginación numerada) y se filtra por `Proveedor` y por búsqueda de producto; el cambio de filtro reinicia la lista.
 8. **Given** un archivo que supera 5.000 filas, 2 MB, un formato no admitido o celdas con fórmulas, **When** lo elige, **Then** se rechaza con motivo (sin evaluar fórmulas: solo se leen valores); nada se guarda en el servidor salvo al aplicar.
 9. **Given** un código o SKU de otra organización, **When** se sube, **Then** la fila falla con el mismo motivo que «no encontrado» (no se revela su existencia).
 10. **Given** una persona sin `rentabilidad`, **When** intenta importar o abrir el historial, **Then** no ve la sección y el servidor responde `42501`.
@@ -186,17 +186,17 @@ El administrador sube el Excel del proveedor y consulta qué cambió.
 ## Requisitos funcionales
 
 - **FR-001** Tablas `producto_precio_calculo` y `categoria_margenes`, RPC `guardar_precio_calculo` (parámetros, margen y modo de un producto), `guardar_margen_categoria` y lectura de ambas bajo `rentabilidad` (US1·1–13).
-- **FR-002** `private.calcular_precio_producto` (R1) y `private.margen_efectivo` (R2); RPC `previsualizar_precio_producto` para la ficha, sin escribir (US1·2–4).
+- **FR-002** `private.calcular_precio_producto` (R1) y `private.margen_efectivo` (R2); RPC `previsualizar_precio_producto` (`security definer`, exige `rentabilidad`≥`lectura` y `productos`≥`lectura`, verifica la organización del producto, acota `p_parametros`; en el alta recibe costo, moneda, proveedor y categoría sin id) para la ficha, sin escribir (US1·2–4).
 - **FR-003** Guardar la ficha escribe `precio_lista`, costo, parámetros y snapshot en una transacción, y el historial (US1·5, R6); `crear_producto` y `actualizar_producto` aceptan los parámetros sin romper sus firmas.
 - **FR-004** `precio_costo_historial` append-only y RPC `listar_historial_precios` (filtro por proveedor y producto, tandas) (US3·6–7).
 - **FR-005** Extensión de `previsualizar/aplicar_actualizacion_precios` (D10): alcance por proveedor, respeto del modo (R3), `Precio nuevo` por producto, filas «no se puede calcular», historial con origen y lote (US2·2–10).
 - **FR-006** RPC `previsualizar_importacion_costos` y su aplicación por el mismo `aplicar_actualizacion_precios`; tope de 5.000 filas; motivos de falla; sin estado en el servidor (US3·2–5, 8–9).
 - **FR-007** Detección de «desactualizado» por comparación con el cálculo vigente, sin escribir (R4, US2·5).
-- **FR-008** Eventos de actividad (no sensibles, sin importes de costo): `precio.calculo_guardado`, `categoria.margen_guardado` y `precios.actualizacion_masiva` (existente), declarados en el seed de `registro_inalterable.test.sql`.
+- **FR-008** Eventos de actividad (no sensibles; un test verifica que su payload y el de `precios.actualizacion_masiva` no llevan costos ni márgenes): `precio.calculo_guardado`, `categoria.margen_guardado` y `precios.actualizacion_masiva` (existente), declarados en el seed de `registro_inalterable.test.sql`.
 - **FR-009** Las tres tablas nuevas entran en la exportación total de la organización y llevan `grant … to service_role`.
 - **FR-010** `PreciosCalculados` con «Margen por categoría», «Simular», «Importar lista del proveedor» y «Historial»; tarjeta «Precio y costo» en ficha y alta; ayuda del manual, capturas y documentación.
-- **FR-012** Importar y aplicar usan clave idempotente y lote; la búsqueda por código o SKU se acota a la organización con el mismo motivo para «no existe» y «ajeno» (D12); `private.calcular_precio_producto` y `margen_efectivo` no son ejecutables por `authenticated`; la ruta vieja `/productos/precios-masivos` redirige a `PreciosCalculados`.
 - **FR-011** Seguridad: todo dato de costo, descuento, gastos, margen, snapshot e historial exige `rentabilidad` (D14); las RPC de lectura que devuelven costo lo anulan en el servidor sin esa sección; `anon` sin ejecución; ninguna RPC devuelve datos de otra organización.
+- **FR-012** Importar y aplicar usan clave idempotente única por (organización, clave): repetirla con otro contenido da conflicto y nunca devuelve el resultado de otro; el servidor valida que `p_filas` sea un arreglo de objetos, ≤ 5.000 filas, ≤ 2 MB (`octet_length`) y largo máximo por texto (`54000`/`22023`); la búsqueda por código o SKU se acota a la organización con el mismo motivo para «no existe» y «ajeno» (D12); **toda** función nueva de `private` lleva `revoke … from public, anon, authenticated` (test de catálogo); «Actualizar precios» (`/productos/precios-masivos`) sigue existiendo con sus exigencias de permiso; solo saltea con motivo los productos calculados cuando cambia su precio.
 
 ## Matriz pantalla↔criterios
 
@@ -211,7 +211,8 @@ El administrador sube el Excel del proveedor y consulta qué cambió.
 | `ProductoEditar`: enlace `Cotización →` | US1·1 | Sin cambios |
 | `ProductoEditar`: `Guardar cambios` / `Cancelar` / `Descartar y salir` | US1·5 | Sin cambios de comportamiento |
 | `ProductoEditar`: escalas, variantes, publicaciones, descuento máximo, IVA | — | Fuera de alcance: otras épicas (regla de fuentes 4) |
-| `PreciosCalculados`: botones `Listado`, `Por categoría`, `Precios calculados`, `Descuentos por cantidad` | US2·1 | Cuarta vista; reemplaza «Actualizar precios» (D15) |
+| `ProductoEditar`: resto de la ficha (`Nombre`, `SKU`, `Descripción`, `Categoría`, `Compatible con`, `Proveedor`, `Código del proveedor`, `EAN`, `Video`, `Stock mínimo`, `Lugar en destacados`, imágenes, buscadores, `Productos`, `Seguir editando`, diálogos «Desvincular publicación» y «Descartar cambios») | — | Existente, sin cambios |
+| `PreciosCalculados`: botones `Listado`, `Por categoría`, `Precios calculados`, `Descuentos por cantidad` | US2·1 | Cuarta vista; adicional a «Actualizar precios» (D15) |
 | `PreciosCalculados`: «Margen por categoría» (campos `%`) | US1·10 | Por código (no está en el inventario) |
 | `PreciosCalculados`: `A quién` y `Cambio del costo` | US2·2–5 | Por código |
 | `PreciosCalculados`: tabla `Producto`, `Proveedor`, `Costo hoy`, `Costo nuevo`, `Precio hoy`, `Precio nuevo`, `Modo` y `Aplicar · precios` | US2·2–10, US3·4 | Se suma el diálogo de confirmación que exige RF-PRE-20-4 |
@@ -228,7 +229,7 @@ El administrador sube el Excel del proveedor y consulta qué cambió.
 
 ## Supuestos a confirmar (no son decisión del dueño)
 
-Margen sobre el costo (D1; ticket) · el precio calculado se guarda y los cambios de dólar o margen se aplican con revisión (D2, D9) · a mano en USD sigue la regla de MSF-1070 (D7) · moneda del Excel igual a la del producto (D13) · gastos adicionales en pesos (D8) · solo Administrador ve costos y márgenes (D14; guía) · `ProductoAlta` lleva la misma tarjeta (guía). **Preguntas para el dueño, con su recomendación:** (1) ¿Confirma el margen sobre el costo? → sí, es lo que dice el ticket. (2) ¿Un producto a mano en dólares debe quedar fijo en pesos? → no, no cambia lo que hoy se ve; si lo quiere, se pasa el producto a pesos.
+Margen sobre el costo (D1; ticket) · el precio calculado se guarda y los cambios de dólar o margen se aplican con revisión (D2, D9) · a mano en USD sigue la regla de MSF-1070 (D7) · moneda del Excel igual a la del producto (D13) · gastos adicionales en pesos (D8) · solo Administrador ve costos y márgenes (D14; guía) · `ProductoAlta` lleva la misma tarjeta (guía). **Preguntas para el dueño, con su recomendación (no bloquean: rige la recomendación hasta que responda; si cambia, se ajusta R1 o D7 antes de implementar la historia afectada):** (1) ¿Confirma el margen sobre el costo? → sí, es lo que dice el ticket. (2) ¿Un producto a mano en dólares debe quedar fijo en pesos? → no, no cambia lo que hoy se ve; si lo quiere, se pasa el producto a pesos.
 
 ## Excepción a la carga infinita
 
@@ -236,4 +237,4 @@ La vista previa de «Revisar antes de aplicar» no carga por tandas: es el conju
 
 ## Fuera de alcance
 
-Clasificación de clientes de la propuesta (no está en ninguna historia, D16) · integración con Mercado Libre · varios proveedores por producto · cambiar la moneda de productos existentes · márgenes por empresa · precargar la moneda del proveedor en el alta · escalas, descuentos por cantidad, descuento máximo e IVA de la ficha.
+Clasificación de clientes de la propuesta (no está en ninguna historia, D16) · integración con Mercado Libre · varios proveedores por producto · cambiar la moneda de productos existentes · reemplazar o retirar «Actualizar precios» (F-PRE-10; el solape del cambio de costo por porcentaje queda como seguimiento) · márgenes por empresa · precargar la moneda del proveedor en el alta · escalas, descuentos por cantidad, descuento máximo e IVA de la ficha.
