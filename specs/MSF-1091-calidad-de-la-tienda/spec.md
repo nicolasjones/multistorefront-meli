@@ -31,8 +31,10 @@ Un visitante (con o sin cuenta) informa un fallo que ve en la tienda.
 - **CA-102** El formulario pide descripción (obligatoria, 10–1.000 caracteres) y ofrece nombre y contacto opcionales; muestra errores por campo y confirmación al enviar.
 - **CA-103** Desde la ficha el reporte lleva el producto; desde el carrito, el producto de la línea elegida o ninguno.
 - **CA-104** La tienda sale solo del host: la RPC no recibe empresa ni organización; host desconocido, tienda pausada o desactivada dan el mismo error genérico, resuelto antes de validar datos.
-- **CA-105** Descripción con enlaces, caracteres de control o marcas de dirección responde `invalido` (mismas reglas que opiniones); un producto que no es visible en esa tienda se ignora (no se guarda `producto_id` ajeno).
-- **CA-106** Más de 3 envíos por minuto por visitante responden `limite` con la espera; sin IP, falla cerrada. El cupo se gasta también con envíos inválidos.
+- **CA-105** Descripción, nombre (≤ 100) y contacto (≤ 200) con enlaces, caracteres de control o marcas de dirección responden `invalido` (mismas reglas que opiniones); `pagina` fuera de `ficha`/`carrito` también; un producto que no es visible en esa tienda se ignora (no se guarda `producto_id` ajeno).
+- **CA-106** Más de 3 envíos por minuto por visitante, o más de 200 por día en la tienda, responden `limite` con la espera; sin IP, falla cerrada. El cupo se gasta también con envíos inválidos y no comparte contador con pedidos ni presupuestos.
+- **CA-108** El formulario muestra estados de envío, error con «Reintentar» y confirmación; la descripción se pinta siempre como texto (nunca HTML) en la bandeja (test con `<script>` y `javascript:`).
+- **CA-109** La RPC nueva es una **ampliación declarada** del catálogo de `anon` (hoy `crear_consulta_publica` es solo `service_role`): escribe directo en `dominio.consultas`, y el test de catálogo de `anon` la lista de forma explícita.
 - **CA-107** Escenario: dos tiendas de una organización; un reporte desde la tienda A nunca aparece en la bandeja de la tienda B.
 
 ### US2 · F-CON-13 · Recibir los reportes en Consultas (P1, S) — MSF-1093
@@ -40,7 +42,8 @@ Un visitante (con o sin cuenta) informa un fallo que ve en la tienda.
 **Criterios**
 - **CA-201** El reporte queda en `dominio.consultas` con `origen = 'error'`, estado `nueva`, sin responsable, y aparece en la bandeja actual con origen «Error reportado» y su producto (si lo hay), sin pantalla nueva.
 - **CA-202** Sin nombre ni contacto, la bandeja y el diálogo muestran «Sin contacto» y no ofrecen «Responder por …»; el resto de las acciones (estado, responsable, nota) funciona igual.
-- **CA-203** Los avisos de consultas, la exportación total y las vistas de analítica de consultas toleran nombre y contacto nulos (auditoría de cada consumidor).
+- **CA-203** Toleran nombre y contacto nulos, con test, **antes** de permitirlos (Fase 1): avisos, «Responder por», exportación total, analítica, IA, la anonimización por retención (`private.anonimizar_consultas_antiguas`: una consulta `error` conserva `mensaje` como `[anonimizado]` y no aborta el lote) y la supresión de titular.
+- **CA-206** Los `check` de `dominio.consultas` quedan: `origen in ('formulario','whatsapp','pedido','error')`; `consultas_mensaje_requerido` sigue exigiendo mensaje para `error`; `nombre`/`contacto` nulos solo con `origen = 'error'` (un `insert` de otro origen con nulos falla); `pagina` solo `ficha`/`carrito`.
 - **CA-204** Empresa activa: la bandeja filtra por la empresa activa; al cambiarla se recargan lista y contadores y se cierra el diálogo abierto (ya vigente; se prueba para el origen nuevo).
 - **CA-205** Permisos: ve y gestiona reportes quien ya ve esa consulta (sección `consultas` y tienda accesible); nadie más.
 
@@ -49,20 +52,20 @@ Un visitante (con o sin cuenta) informa un fallo que ve en la tienda.
 **Criterios**
 - **CA-301** En el formulario «Tu opinión» (ficha y «Mis opiniones») la persona adjunta hasta 3 fotos JPG/PNG/WebP de hasta 5 MB cada una, con vista previa y quitar; más de 3, otro tipo o más tamaño se rechazan con aviso por campo. El tipo se valida por contenido, no por extensión.
 - **CA-302** Solo la cuenta autora (activa, de esa tienda) sube, lista y borra sus fotos; otra cuenta, otra tienda o sesión del panel recibe `sin_acceso` idéntico al resto.
-- **CA-303** Agregar o quitar una foto de una opinión aceptada o rechazada la devuelve a `pendiente`; en «Mis opiniones» la persona ve el aviso «se publicará cuando la revisemos».
-- **CA-304** Una foto de opinión **pendiente o rechazada** no es accesible públicamente: ninguna RPC pública devuelve su ruta ni URL y la Edge Function responde igual que si no existiera.
-- **CA-305** Con la opinión **aceptada**, la ficha muestra miniaturas chicas con zoom al pasar el mouse (`MiniaturaProducto`) servidas por URL firmada de corta vida; al rechazar o volver a pendiente, dejan de servirse.
+- **CA-303** Agregar o quitar una foto de una opinión aceptada o rechazada la devuelve a `pendiente`; en «Mis opiniones» la persona ve el aviso «se publicará cuando la revisemos» y **sus propias fotos pendientes** (lectura autenticada con su JWT, solo la dueña). Subida con error parcial: estado por foto, «Reintentar» y la opinión sigue guardada.
+- **CA-304** Una foto de opinión **pendiente o rechazada** no es accesible públicamente: ninguna RPC devuelve rutas (solo `foto_id` y orden) y la Edge Function responde el mismo 404 que para una foto inexistente, de otra tienda o con la bandera apagada.
+- **CA-305** Con la opinión **aceptada**, la ficha muestra miniaturas chicas con zoom al pasar el mouse (`MiniaturaProducto`) servidas por URL firmada de 60 segundos; al rechazar o volver a pendiente dejan de firmarse (una URL ya emitida vive hasta 60 s: límite aceptado).
 - **CA-306** Con la bandera `tienda_opiniones` apagada no se sube ni se sirve ninguna foto.
-- **CA-307** Límite de 20 subidas por minuto por visitante; las fotos cuentan en la exportación total y se borran con la opinión, la cuenta o el producto (sin archivos huérfanos).
+- **CA-307** Cupo de 20 subidas por minuto por cuenta y de 60 firmas por minuto por visitante; máximo 3 fotos aun con subidas paralelas; el servidor fija nombre y `Content-Type`, rechaza SVG/GIF/polyglots y quita EXIF; las fotos cuentan en la exportación total y los archivos se borran con la opinión, la cuenta o el producto (barrido solo con `service_role` o Administrador, nunca `anon`).
 
 ### US4 · F-OPI-23 · Aprobar con los datos de compra y eliminar (P1, M) — MSF-1095
 
 Pantalla `Opiniones` del panel (prototipo `Opiniones.dc.html`).
 
 **Criterios**
-- **CA-401** Cada opinión muestra sus fotos (miniatura; clic abre la vista grande), también las pendientes, solo para el Administrador.
+- **CA-401** Cada opinión muestra sus fotos (miniatura de tamaño fijo; el clic abre la vista grande del prototipo), también las pendientes, solo para el Administrador (política de `storage.objects` por organización y rol vigente; otro Administrador de otra organización no las lista ni descarga).
 - **CA-402** Cada opinión muestra el recuadro del cliente: nombre completo, correo y N.º de cliente, y «Compró este producto: N unidades en M compras · visible solo en el panel» con una fila por compra (fecha, cantidad, comprobante con enlace, canal si el comprobante lo registra), o el aviso «No registra compras de este producto».
-- **CA-403** Las compras son las líneas de comprobantes de venta no anulados del mismo cliente y producto en la organización; nunca incluyen otro cliente ni otra organización, y no llegan a la tienda.
+- **CA-403** Las compras son las líneas de comprobantes `factura` no anulados (`anulado_en is null`) del mismo cliente y producto en la organización (cualquier tienda); no cuentan presupuestos; las notas de crédito restan del total; nunca incluyen otro cliente ni otra organización, no llegan a la tienda, y `listar_opiniones` sigue exigiendo Administrador dentro de la función.
 - **CA-404** Aceptar y Rechazar conservan su comportamiento actual (motivo opcional al rechazar, bloqueo optimista, bandera); aceptar publica también las fotos.
 - **CA-405** «Eliminar» abre el diálogo «Eliminar opinión — Se eliminan la opinión y sus fotos. No se puede deshacer.» con Cancelar y Eliminar; al confirmar se borran fila, fotos y archivos y se muestra «Opinión y fotos eliminadas». Solo Administrador (`42501` para otro rol); conflicto de edición simultánea responde `PT412`.
 - **CA-406** La eliminación deja el evento de Actividad `opinion.eliminada` (producto y puntuación; nunca texto ni motivo).
@@ -86,7 +89,7 @@ Pantalla `Opiniones` del panel (prototipo `Opiniones.dc.html`).
 2. Nombre y contacto opcionales en el reporte (D3, D4).
 3. Reportes sin foto (D3).
 4. «Desarrollador» = Consultas, sin destinatario aparte; sin aviso nuevo a quien opina con cuenta creada solo (D13).
-5. Canal de compra (Mostrador / Tienda online / WhatsApp) se muestra solo si el comprobante lo registra; si no existe el dato se omite y se anota en el PR.
+5. Las notas de crédito restan del total de unidades (no se listan) y el canal sale de `comprobantes_venta.canal` (existente, nulable).
 
 ## Modelo de datos (DER)
 
@@ -99,12 +102,13 @@ Pantalla `Opiniones` del panel (prototipo `Opiniones.dc.html`).
 | `public.clientes` | existente | Nombre, correo y N.º que ve el Administrador |
 | `dominio.empresas` | existente | Tienda dueña |
 | `dominio.productos` | existente | Producto opinado o reportado |
-| `dominio.comprobantes_venta` | existente | Compras del cliente (solo lectura) |
+| `dominio.comprobantes_venta` | existente | Compras del cliente (solo lectura: tipo, estado, `anulado_en`, `canal`) |
 | `dominio.comprobantes_venta_lineas` | existente | Producto y cantidad de cada compra (solo lectura) |
 | `public.organizaciones` | existente | Dueña de todo |
-| `public.registro_actividad` | existente | Evento `opinion.eliminada` (fila nueva en `tipos_evento_actividad`) |
+| `public.registro_actividad` | existente | Evento `opinion.eliminada` |
+| `public.tipos_evento_actividad` | existente | Fila nueva `opinion.eliminada` |
 | `public.banderas_plataforma` | existente | Fila nueva `tienda_reportar_error` |
-| `public.limite_pedidos_publicos` | existente | Contador por visitante de reportes y subidas |
+| `public.limite_pedidos_publicos` | existente | Contador por visitante o cuenta (sin relación): reportes, subidas y firmas |
 
 ```mermaid
 erDiagram
@@ -121,8 +125,8 @@ erDiagram
   comprobantes_venta ||--o{ comprobantes_venta_lineas : "líneas"
   productos ||--o{ comprobantes_venta_lineas : "vendido"
   organizaciones ||--o{ registro_actividad : "actividad"
+  tipos_evento_actividad ||--o{ registro_actividad : "tipo"
   banderas_plataforma ||--o{ consultas : "gobierna origen error"
-  limite_pedidos_publicos ||--o{ cuentas_cliente : "acota por visitante"
 
   consultas {
     uuid id PK
@@ -138,7 +142,7 @@ erDiagram
     uuid id PK "nueva"
     uuid organizacion_id FK "nueva"
     uuid empresa_id FK "nueva"
-    uuid opinion_id FK "nueva: cascade"
+    uuid opinion_id FK "nueva: FK compuesta (opinion_id, organizacion_id, empresa_id), cascade"
     text ruta "nueva: ruta en el bucket"
     smallint orden "nueva: 1 a 3"
     timestamptz creada_en "nueva"
@@ -163,6 +167,9 @@ erDiagram
     text numero
     date fecha
     text estado
+    text tipo
+    text canal
+    timestamptz anulado_en
   }
   comprobantes_venta_lineas {
     uuid id PK
@@ -170,6 +177,7 @@ erDiagram
     uuid producto_id FK
     integer cantidad
   }
+  tipos_evento_actividad { text tipo PK }
   organizaciones { uuid id PK }
   empresas { uuid id PK }
   productos { uuid id PK }

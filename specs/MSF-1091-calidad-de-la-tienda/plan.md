@@ -1,45 +1,44 @@
 # Plan: Calidad de la tienda (MSF-1091)
 
-**Spec**: [`spec.md`](./spec.md) · **Decisiones**: [`decisiones.md`](./decisiones.md) · **Historias**: F-TDA-28 (MSF-1092), F-CON-13 (MSF-1093), F-OPI-22 (MSF-1094), F-OPI-23 (MSF-1095). Orden de fases: 1 → 2 (reportes) y 3 → 4 (fotos y moderación); las dos ramas son independientes salvo `docs/`.
+**Spec**: [`spec.md`](./spec.md) · **Decisiones**: [`decisiones.md`](./decisiones.md) · **Historias**: F-TDA-28 (MSF-1092), F-CON-13 (MSF-1093), F-OPI-22 (MSF-1094), F-OPI-23 (MSF-1095). Fases 1→2 (reportes) y 3→4 (fotos y moderación); las dos ramas son independientes salvo `docs/`.
 
 ## Enfoque
 
-Todo es aditivo y detrás de banderas apagadas (`tienda_reportar_error`, `tienda_opiniones`). No se toca la ficha pública `publico.producto_por_dominio`. Reversión funcional: apagar la bandera; los datos se conservan.
+Aditivo y detrás de banderas apagadas (`tienda_reportar_error`, `tienda_opiniones`). No se toca `publico.producto_por_dominio`. Reversión funcional: apagar la bandera; los datos se conservan. Cada función se redefine partiendo de **su última versión vigente** (se re-verifica con `grep` al implementar).
 
 ## Esquemas (Principio VII; re-verificado objeto por objeto)
 
 | Objeto | Esquema |
 |---|---|
-| `dominio.opiniones_fotos` (nueva) | `dominio` |
-| `dominio.consultas` (alterada) | `dominio` |
-| `publico.reportar_error_por_dominio`, RPC de fotos de la tienda | `publico` (sin tablas) |
-| `public.eliminar_opinion`; extensión de `public.listar_opiniones` | `public` |
-| Helpers de validación y compras (`private.compras_de_opinion`) | `private`, sin `execute` para la API |
-| Bucket `opiniones-fotos` y sus políticas | `storage` |
+| `dominio.opiniones_fotos` (nueva), `dominio.consultas` (alterada) | `dominio` |
+| `publico.reportar_error_por_dominio` (`anon` y `authenticated`; **ampliación declarada del catálogo de `anon`**), RPC de fotos de la cuenta (solo `authenticated`) | `publico` (sin tablas) |
+| `public.eliminar_opinion`, `public.listar_opiniones` (extendida), `public.foto_opinion_para_firmar` y `public.limite_foto_visitante` (estas dos solo `service_role`: `revoke … from public, anon, authenticated`) | `public` |
+| `private.compras_de_opinion` y helpers | `private`, sin `execute` para la API |
+| Bucket `opiniones-fotos` y políticas | `storage` |
 | Bandera y tipo de evento | `public` (filas) |
 
-## Migraciones (numeración sobre la máxima de `origin/dokploy`, hoy `20270609000000`; MSF-1070 y MSF-1087 reservan `20270609…`/`20270610…`; se re-verifica y renumera al implementar con `verificar-migraciones --estricto`)
+## Migraciones (sobre la máxima de `origin/dokploy`, hoy `20270609000000`; MSF-1070 y MSF-1087 reservan `20270609…`/`20270610…`; se renumera al implementar con `verificar-migraciones --estricto`)
 
 | Migración | Contenido |
 |---|---|
-| `20270611000000_consultas_origen_error.sql` | `check` de `origen` suma `error`; columna `pagina`; `nombre` y `contacto` nulables con `check` (`origen = 'error' or` no vacíos); `consultas_mensaje_requerido` y `private.normalizar_consulta` adaptados; fila `tienda_reportar_error` en `banderas_plataforma`. Reversión: restaurar los `check` solo si no quedan filas `error` |
-| `20270611000100_reportar_error_rpc.sql` | `publico.reportar_error_por_dominio(host, descripcion, pagina, producto_id, nombre, contacto)` (`security definer`, `search_path = ''`, orden bandera → host → límite → validar → escribir, `grant` solo a `anon` y `authenticated`, `revoke` del resto); reutiliza `private.validar_texto_opinion`. Si `anon` ya tiene la RPC de consultas pública, se declara en el test de catálogo de `anon` |
-| `20270611000200_opiniones_fotos.sql` | Tabla `dominio.opiniones_fotos` con FK compuestas `(opinion_id, organizacion_id, empresa_id)` en cascada, `unique (opinion_id, orden)`, RLS sin políticas, `grant … to service_role` (T1), fila en `conjuntos_exportacion_total()` partiendo de la última versión vigente (T4/T6); bucket privado `opiniones-fotos` (5 MB, JPG/PNG/WebP) y política `select` para el Administrador de la organización; **sin** política de `insert/delete` para `authenticated` (todo pasa por la Edge Function) |
-| `20270611000300_opiniones_fotos_rpc.sql` | RPC de la cuenta web `publico.registrar_foto_opinion_por_dominio` / `quitar_foto_opinion_por_dominio` (las llama solo la Edge Function con `service_role`, o bien se validan dentro con `cuenta_de_tienda`; ver T-F3-03), que vuelven la opinión a `pendiente`; `publico.mis_opiniones_por_dominio` y la lista aceptada devuelven solo `foto_id` y orden (nunca la ruta) |
-| `20270611000400_opiniones_eliminar_y_compras.sql` | `public.eliminar_opinion(p_id, p_actualizada_en_esperada)` (solo Administrador, bloqueo optimista, devuelve las rutas a borrar del bucket); extiende `public.listar_opiniones` con `fotos` y `compras` por fila vía `private.compras_de_opinion` (filtro explícito `organizacion_id`, comprobantes no anulados); tipo `opinion.eliminada` (no sensible); `drop function` de la firma vigente de `listar_opiniones` antes de recrearla (PGRST203) |
+| `20270611000000_consultas_origen_error.sql` | Parte de `20270321100000` y de la versión vigente de `private.normalizar_consulta` (`20270510000000`). `consultas_origen_check` → `('formulario','whatsapp','pedido','error')`; `consultas_mensaje_requerido` sin cambio de regla (la exención sigue siendo `('whatsapp','pedido')`: `error` exige mensaje); `drop not null` en `nombre` y `contacto` y se reemplazan los `check` en línea (`consultas_nombre_check`, `consultas_contacto_check`) por `…_ck` que admiten nulo solo con `origen = 'error'`; columna `pagina` con `check ('ficha','carrito')`; redefine `private.anonimizar_consultas_antiguas` (desde `20270507220300`: `error` conserva `mensaje = '[anonimizado]'`, comparaciones con `is not distinct from`) y la supresión de titular (desde `20270527000000`); fila `tienda_reportar_error`. Reversión: exportar y borrar las filas `error` y recién entonces restaurar los `check` |
+| `20270611000100_reportar_error_rpc.sql` | `publico.reportar_error_por_dominio(host, descripcion, pagina, producto_id, nombre, contacto)`: `security definer`, `search_path = ''`, orden bandera → host → límite (visitante `error\|…` 3/min y tope diario por tienda) → validar → insert directo; reutiliza `private.validar_texto_opinion`; `grant` a `anon` y `authenticated`, `revoke … from public`; declarada en el test de catálogo de `anon` |
+| `20270611000200_opiniones_fotos.sql` | Tabla `dominio.opiniones_fotos` con FK compuesta `(opinion_id, organizacion_id, empresa_id)` en cascada, `orden between 1 and 3`, `unique (opinion_id, orden)`, RLS sin políticas, `grant … to service_role` (T1) y fila en `conjuntos_exportacion_total()` partiendo de la última versión vigente (T4/T6); bucket privado `opiniones-fotos` (5 MB, JPG/PNG/WebP); política `select` en `storage.objects` solo para el Administrador vigente de la organización del primer segmento de la ruta; **ninguna** política `insert/update/delete` para `anon` ni `authenticated` (pgTAP sobre `storage.objects`) |
+| `20270611000300_opiniones_fotos_rpc.sql` | RPC `authenticated` `publico.reservar_foto_opinion_por_dominio` (bandera → cuenta con `cuenta_de_tienda` → cupo `foto\|<cuenta>` → bloqueo de la opinión → reserva `orden` → vuelve a `pendiente` → devuelve la ruta que arma el servidor) y `publico.quitar_foto_opinion_por_dominio`; se redefinen con `create or replace` (mismas firmas y grants) `publico.opiniones_producto_por_dominio` (suma `fotos: [{foto_id, orden}]` solo de aceptadas), `publico.mis_opiniones_por_dominio` (fotos propias, sin ruta) y `publico.guardar_opinion_por_dominio`/`borrar_opinion_por_dominio` (conservan las fotos al editar texto; borran sus filas al borrar la opinión). `public.foto_opinion_para_firmar(host, foto_id, uid)` y `public.limite_foto_visitante` solo `service_role`. Todo retorno nuevo entra al test de catálogo de `anon` |
+| `20270611000400_opiniones_eliminar_y_compras.sql` | `public.eliminar_opinion(p_id, p_actualizada_en_esperada)` (Administrador dentro de la función, `PT412`, devuelve rutas); `private.compras_de_opinion` (`factura`, `anulado_en is null`, `nota_credito` resta; filtro `organizacion_id` + `cliente_id`); `create or replace public.listar_opiniones` con **la misma firma** (agrega `fotos` y `compras` al jsonb; sin `drop`; conserva `revoke`/`grant`); tipo `opinion.eliminada` no sensible |
 
-## Edge Function `opinion-foto` (Supabase)
+## Edge Function `opinion-foto` (Supabase; tests con el runner de Deno de `supabase/functions/**/*.test.ts`)
 
-Una sola función con tres acciones: **subir** (multipart; valida cuenta con `cuenta_de_tienda`, dueña, bandera, cupo, tipo por **firma de bytes**, tamaño y cantidad ≤ 3), **borrar** y **firmar lectura** (solo si la opinión está `aceptada` y la foto es de la tienda del host; URL de 5 minutos). La eliminación por el Administrador borra los archivos con la lista que devuelve `eliminar_opinion`; un barrido de huérfanos en la misma función cubre el borrado en cascada por cuenta o producto. `service_role` solo vive en la función, nunca en el navegador.
+Acciones: **subir** y **borrar** (JWT de la cuenta web; llama a las RPC `authenticated` y, con la ruta devuelta, opera el bucket con `service_role` solo dentro de la función; valida firma de bytes, tope de lectura de 5 MB abortando el flujo, fija nombre y `Content-Type`, quita EXIF), **firmar** (anónima o con JWT: llama a `public.foto_opinion_para_firmar`, que devuelve la ruta solo si la opinión está `aceptada` en la tienda del host o si el `uid` es la dueña; URL de 60 s; 404 uniforme; `public.limite_foto_visitante` con la IP de `_shared/ip-cliente.ts`) y **barrido** (solo `service_role` o Administrador autenticado). El secreto del HMAC y la clave de servicio se leen del entorno (variables nuevas solo en `.env.example`, sin valor) y no se loguean (`_shared/log-seguro.ts`).
 
 ## Web (`apps/web`)
 
-- Tienda: `pages/tienda-publica/ficha/ReportarError.tsx` (botón y diálogo; reutiliza validación de `contacto/validacion.ts`), el mismo componente en el carrito; `lib/tiendaReportarError.ts`. `pages/tienda-publica/opiniones`: campo de fotos en el formulario, miniaturas con `MiniaturaProducto` (ficha y «Mis opiniones»), `lib/tiendaOpinionesFotos.ts`.
-- Panel: `pages/opiniones/list.tsx` y `lib/opiniones.ts` (validación por fila de `fotos` y `compras`, descarte si no cumple), componente de recuadro del cliente, diálogo «Eliminar opinión». `pages/consultas`: etiqueta «Error reportado» y manejo de contacto nulo.
-- Ayuda y manual: entradas de ayuda y `manualPorDestino.ts` si corresponde; `docs/tienda-opiniones.md`, `docs/tienda-contacto.md`, capturas con `pnpm docs:capturas`.
+- Tienda: `ficha/ReportarError.tsx` (botón y diálogo; reutiliza `contacto/validacion.ts`) en la ficha y el carrito; `lib/tiendaReportarError.ts`; en `pages/tienda-publica/opiniones` el campo de fotos, miniaturas con `MiniaturaProducto` y `lib/tiendaOpinionesFotos.ts`.
+- Panel: `pages/opiniones/list.tsx` y `lib/opiniones.ts` (validación por fila de `fotos` y `compras`; descarte si no cumple), recuadro del cliente, diálogo «Eliminar opinión». `pages/consultas`: etiqueta «Error reportado» y contacto nulo.
+- Ayuda y manual, `docs/tienda-opiniones.md`, `docs/seguridad-tienda-opiniones.md` (modelo de amenazas de reportes en la Fase 1 y de fotos en la 3), `docs/tienda-contacto.md`, capturas con `pnpm docs:capturas`.
 
-## Seguridad y pruebas por riesgo
+## Pruebas por riesgo
 
-- pgTAP: aislamiento entre tiendas y organizaciones, `anon`/cuenta web/otro rol en cada RPC (catálogo de `anon`), bandera apagada, límites, tipos de archivo, foto de opinión no aceptada inaccesible, compras de otro cliente/organización, anulados excluidos, concurrencia (`PT412`), cascada sin huérfanos.
-- Vitest por función de cliente y componente (cambio de empresa activa incluido); E2E de reportar error, de subir foto y de aprobar y eliminar.
-- La revisión de seguridad prioriza la Edge Function (subida de archivos no confiables, URL firmadas, enumeración) y que ninguna ruta de foto salga en una RPC pública.
+- pgTAP: aislamiento entre tiendas y organizaciones; `anon`/cuenta web/otro rol por RPC (catálogo de `anon` incluye `publico`); bandera apagada; límites; `insert` de otro origen con nulos falla; retención y supresión con filas `error`; fotos: máximo 3 con subidas paralelas, foto no aceptada sin ruta ni firma, cascadas sin huérfanos, `storage.objects` (otra organización no lista); compras (presupuesto, anulado, nota de crédito, otro cliente u organización); `PT412`.
+- Deno: firma de bytes, EXIF, SVG/GIF/polyglot, tope de lectura, 404 uniforme, URL de 60 s, barrido sin autorización. Vitest por cliente y componente (cambio de empresa activa; XSS en la descripción). E2E de reportar, subir foto y aprobar/eliminar.
+- Seguridad prioriza la Edge Function y que ninguna RPC devuelva rutas.
