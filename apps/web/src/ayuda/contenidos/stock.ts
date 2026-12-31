@@ -7,7 +7,7 @@ export const ayudaStock: AyudaPorDestino = {
       'Muestra cuánto hay de cada producto: cantidad disponible, reservada, mínimo, estado y último movimiento. Con permiso de edición podés registrar movimientos, definir el mínimo y trasladar mercadería entre depósitos. Los administradores también gestionan los motivos de movimiento.',
     pasos: [
       'Buscá por nombre o SKU, o filtrá por estado y por depósito.',
-      'Elegí «Por categorías» para ver el stock sumado por categoría y tienda; «Reservado» son las unidades vendidas «a pedido» que esperan mercadería (los pedidos y presupuestos de la web no reservan).',
+      'Elegí «Por categorías» para sumar el stock por rama. «Reservado» = vendido «a pedido», a la espera de mercadería.',
       'Pulsá «Nuevo movimiento» para registrar una entrada, una salida o un ajuste.',
       'Usá «Editar mínimo» para definir desde qué cantidad el producto se considera con stock bajo.',
       'Pulsá «Trasladar» para pasar unidades de un depósito a otro.',

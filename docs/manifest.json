@@ -910,18 +910,18 @@
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
-      "pageHash": "3b647be48f03cd34ec0207565e678b7cac72b1f6837d57fd67efaee0ab550eca",
+      "pageHash": "c92d6b2703444d563a4863db1abc42ac3a77726aaf5ea318c5c1f3edf7da8cef",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "ecffa4fef"
+      "commit": "fd72e26f9"
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "4d0ecbde8c3ee7289429c1324473333829c0db4e7e391880834e8b66d1316c82",
-      "sourceHash": "733c520eaee812da7cfe1425b1ab9770b340088b9d53bb47733ad5c70aecd321",
-      "sourceAt": "b87f897e1",
+      "pageHash": "8ec132497f83d194d78fdc9bd419003d450b2c9711d71edcc9ef5672c0571e55",
+      "sourceHash": "7249c1b60e25647696ebd2c4ead257bdebdf18f06fcfa4aac014e37b47fef42f",
+      "sourceAt": "fd72e26f9",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -938,7 +938,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "b87f897e1"
+      "commit": "fd72e26f9"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -954,9 +954,9 @@
     },
     "docs/documentacion-cambios.md": {
       "title": "Documentación obligatoria de cambios",
-      "pageHash": "44bf9c83618a18b5205cc4db2a089a05305bdc2cf1a649b2ff63d9b156cea546",
-      "sourceHash": "21ae57a8b9860354cc351e00868e91f5c0085792778702080e11eb3253cddbca",
-      "sourceAt": "95ec89587",
+      "pageHash": "dab2ee0281d489080197fb181fbe0d23c1a986a49448256d1d7cbac98fa488d8",
+      "sourceHash": "cfe6caa4c43db27a2022ed315cdb86c964988d61ddf7a9860b5122b25c688db9",
+      "sourceAt": "d0f747d41",
       "sources": [
         "scripts/verificar-documentacion-cambios.mjs",
         "scripts/verificar-documentacion-cambios.test.mjs",
@@ -979,7 +979,7 @@
         "apps/web/playwright.capturas.config.ts"
       ],
       "owner": "tecnico",
-      "commit": "95ec89587"
+      "commit": "d0f747d41"
     },
     "docs/documentador-manual-de-usuario.md": {
       "title": "Documentador: `docs/producto/` como manual de usuario (MSF-630)",
@@ -2659,15 +2659,18 @@
     },
     "docs/producto/stock-movimientos.md": {
       "title": "Stock: ver, mover y controlar",
-      "pageHash": "818bc1d3dc3155fcc7252349bbc7909d1f0189f5904ab14500249b75b6cbb800",
-      "sourceHash": "6fc58712fc498d6866f4cb54f219eb681ec77d77ee62d5476e98ea6e94ae8dbc",
-      "sourceAt": "fb6a5c7a1",
+      "pageHash": "9d7583be122705b52a1faddb7b95a2f981fb94381136b68c22a2762412cb3cf6",
+      "sourceHash": "f9e8abe4702af81166fa95179718f773fcaf110d32d75ed1fc09e5b4116e6f8f",
+      "sourceAt": "7010eac3d",
       "sources": [
         "apps/web/src/pages/stock/movimientos.tsx",
-        "apps/web/src/pages/stock/list.tsx"
+        "apps/web/src/pages/stock/list.tsx",
+        "apps/web/src/pages/stock/mas-vendidos.tsx",
+        "apps/web/src/pages/stock/toma-inventario.tsx",
+        "apps/web/src/components/stock/ArbolCategoriasStock.tsx"
       ],
       "owner": "producto",
-      "commit": "fb6a5c7a1"
+      "commit": "7010eac3d"
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
@@ -2986,9 +2989,9 @@
     },
     "docs/promocion-stg.md": {
       "title": "STG un paso adelante de PRD: cómo validar la promoción (MSF-924)",
-      "pageHash": "c89bc6123d33814111d098459a06289ed899b3b4387bd25d3f2517fb9b98c2e8",
+      "pageHash": "30f14600354343faf7735adb7d3d3759f522d5b0920c797b24d4027d24ceb96a",
       "sourceHash": "f7bfd6ab311d25d7bba1d423bf24b8d4cc6385877213cdbc98cc1a6488a3d3a3",
-      "sourceAt": "e0d338ce8",
+      "sourceAt": "d0f747d41",
       "sources": [
         ".github/workflows/sincronizar-staging.yml",
         "scripts/sincronizar-staging.mjs",
@@ -2996,7 +2999,7 @@
         ".github/workflows/migraciones-cloud.yml"
       ],
       "owner": "plataforma",
-      "commit": "e0d338ce8"
+      "commit": "d0f747d41"
     },
     "docs/promociones-precio.md": {
       "title": "Promociones de precio por empresa (F-PRE-11, MSF-439)",
@@ -5795,15 +5798,18 @@
     },
     "docs/tecnico/stock-movimientos.md": {
       "title": "Stock · movimientos, historial y estados (MSF-136)",
-      "pageHash": "b3596cb1fc6a4a84fc54f03ef326bf195081ea692a548611b4dc3556de869a8c",
-      "sourceHash": "5a8c2b59c07cb0307d1c5ff7b2e93bebbd9c5bd30c7dd4af6cd4f2c4cc663693",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "db048c9248dcba99912801a661b239effcd90755558a638c5987a3d4bf079f12",
+      "sourceHash": "0d68d99897f5cfe6b78d827c815f3569866e5a411bd45d8cfff535dc6d08c47e",
+      "sourceAt": "7010eac3d",
       "sources": [
         "supabase/migrations",
+        "supabase/migrations/20270610000300_stock_categorias.sql",
+        "supabase/tests/database/stock_resumen_categorias.test.sql",
+        "apps/web/src/lib/stockCategorias.ts",
         "specs/20261017-120000-stock-movimientos"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "7010eac3d"
     },
     "docs/tecnico/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas: cola de eventos y Realtime (MSF-231)",
@@ -6297,9 +6303,9 @@
     },
     "docs/tecnico/ventas-comprobantes.md": {
       "title": "Ventas · comprobantes (técnico, MSF-159)",
-      "pageHash": "394ad2fd83a002661f4db34a4251f320a8f65f1d564dc3ab85d883208fe6d830",
+      "pageHash": "ad855044fca05b0c36834c03cccf2d8b1e513f7d2937753c00f2c939d927c04e",
       "sourceHash": "b37ee9058b41f81aab4e06e99782d4412190c5b7808094a680346c5218a5c9d2",
-      "sourceAt": "3f42397c6",
+      "sourceAt": "0c44c05e7",
       "sources": [
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",
@@ -6323,7 +6329,7 @@
         "supabase/migrations/20270201200103_lineas_descuento.sql"
       ],
       "owner": "tecnico",
-      "commit": "3f42397c6"
+      "commit": "0c44c05e7"
     },
     "docs/tecnico/ventas-despacho-y-faltantes.md": {
       "title": "Ventas · despacho y faltantes (técnico, MSF-135)",
@@ -6586,14 +6592,14 @@
     },
     "docs/tienda-compra-y-cuentas.md": {
       "title": "Tienda online · Compra y cuentas (MSF-176)",
-      "pageHash": "0a944ddfd072404028fdb8d9828f9551fc55aebc1f8b97073ff41d0d76510c5a",
-      "sourceHash": "497829d80fd844a3c82f4dfc93548eddd07708793c201e469d772981f99d175a",
-      "sourceAt": "679fb96d2",
+      "pageHash": "f3dc4284d00ad9df2401c83b0620ad8f46a295428899fd1dedb552b11b9dbe7b",
+      "sourceHash": "298bbbbfd67707dada004011de85896950d37a177b67f6eb303eb7a55f6e2b73",
+      "sourceAt": "0c44c05e7",
       "sources": [
         "specs/20270306-100000-tienda-compra-y-cuentas"
       ],
       "owner": "producto",
-      "commit": "679fb96d2"
+      "commit": "0c44c05e7"
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",
