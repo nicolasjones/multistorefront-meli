@@ -118,13 +118,14 @@ describe('subir', () => {
       assert.equal(nombres(m.llamadas).includes('confirmar_foto_opinion_por_dominio'), false)
     })
   }
-  it('rechaza un JPEG polyglot con un SVG pegado al final', async () => {
+  it('un JPEG con un SVG pegado al final se acepta pero se sube truncado en el primer EOI', async () => {
     const m = montar()
     const j = jpegConGps()
     const p = new Uint8Array(j.length + 18); p.set(j); p.set(new TextEncoder().encode('<svg onload="x()"/>'.slice(0, 18)), j.length)
     const r = await manejar(subirReq(p), m.deps)
-    assert.deepEqual(await r.json(), { estado: 'invalido' })
-    assert.equal(m.subidos.length, 0)
+    assert.equal((await r.json() as { estado: string }).estado, 'ok')
+    assert.equal(m.subidos.length, 1)
+    assert.equal(contiene(m.subidos[0].bytes, '<svg'), false)
   })
   it('un cuerpo que supera 5 MB se corta y se rechaza liberando la reserva', async () => {
     const m = montar()

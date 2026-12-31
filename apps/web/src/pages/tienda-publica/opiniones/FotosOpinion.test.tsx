@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ANCHOS_TIENDA, fijarAncho } from '../../../test/ancho'
 import { violacionesAxe } from '../../../test/axe'
 
@@ -26,6 +26,9 @@ const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0
 const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
 const foto = (nombre: string, bytes: Uint8Array<ArrayBuffer> = JPG) => new File([bytes], nombre, { type: 'image/jpeg' })
 const GUARDADA = { id: O, estado: 'pendiente' as const, puntuacion: 4, comentario: 'Muy buen producto, lo recomiendo' }
+
+const URL_ORIGINAL = { createObjectURL: URL.createObjectURL, revokeObjectURL: URL.revokeObjectURL }
+afterEach(() => { Object.assign(URL, URL_ORIGINAL) })
 
 beforeEach(() => {
   vi.clearAllMocks()
@@ -148,6 +151,7 @@ describe('FormularioOpinion · fotos', () => {
     const crear = vi.fn(() => 'blob:vista-1')
     const revocar = vi.fn()
     Object.assign(URL, { createObjectURL: crear, revokeObjectURL: revocar })
+    // Se restauran en el afterEach de este archivo.
     montarFormulario()
     await elegir(foto('mate.jpg'))
     await screen.findByText('mate.jpg')

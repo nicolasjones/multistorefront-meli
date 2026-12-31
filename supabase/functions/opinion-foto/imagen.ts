@@ -1,9 +1,9 @@
 // Validación y saneado de la foto de una opinión (F-OPI-22). Sin Deno ni Supabase: se prueba con `node --test` (imagen.test.ts).
 // Solo se aceptan JPEG, PNG y WebP reconocidos por la FIRMA de bytes (nunca por la extensión ni el Content-Type que declara el
-// cliente) y con estructura completa: un SVG, un GIF o un archivo con datos pegados al final (polyglot) se rechazan. Se quitan los
-// metadatos que pueden traer la ubicación o texto libre: APP1 (EXIF/XMP), APP13 y comentarios en JPEG (solo se reescribe un APP1 mínimo con la
-// Orientation, para que la foto no se vea rotada, y se descarta todo lo posterior al primer EOI); eXIf, tEXt, iTXt, zTXt y tIME
-// en PNG; EXIF y XMP en WebP. El servidor fija el nombre y el Content-Type; el cliente no decide ninguno.
+// cliente) y con estructura completa: un SVG, un GIF o un PNG/WebP con datos pegados al final (polyglot) se rechazan; en JPEG todo lo
+// posterior al primer EOI se descarta. Se quitan los metadatos que pueden traer la ubicación o texto libre: en JPEG solo se conservan los segmentos necesarios (APP0 JFIF, ICC, Adobe) y un
+// APP1 mínimo con la Orientation, para que la foto no se vea rotada; se descartan los demás APPn, los comentarios y todo lo posterior
+// al primer EOI; eXIf, tEXt, iTXt, zTXt y tIME en PNG; EXIF y XMP en WebP. El servidor fija el nombre y el Content-Type; el cliente no decide ninguno.
 
 export const TOPE_BYTES = 5 * 1024 * 1024
 
@@ -69,59 +69,67 @@ function app1Orientacion(orientacion: number): Uint8Array {
   return juntar([new Uint8Array([0xff, 0xe1, largo >> 8, largo & 0xff]), datos])
 }
 
-// JPEG: SOI, segmentos con largo hasta SOS y datos de entropía hasta el PRIMER EOI real (FFD9 fuera de datos con relleno FF00 y de los
-// marcadores de reinicio FFD0-FFD7). Todo lo posterior se descarta (p. ej. la imagen secundaria MPF con su propio EXIF/GPS); si lo
-// que sigue al EOI no es otro JPEG (FFD8FF) el archivo se rechaza (polyglot). De los metadatos solo sobrevive la Orientation.
+const empiezaCon = (datos: Uint8Array, texto: string) => datos.length >= texto.length && ascii(datos, 0, texto.length) === texto
+
+// Lista de permitidos: de los segmentos con datos de aplicación solo sobreviven APP0 (JFIF, sin el thumbnail JFXX), APP2 con perfil
+// ICC y APP14 de Adobe. Todo otro APPn (APP1, APP3…APP13, APP15) y los comentarios se descartan, también entre scans.
+function segmentoPermitido(marcador: number, datos: Uint8Array): boolean {
+  if (marcador >= 0xe0 && marcador <= 0xef) {
+    if (marcador === 0xe0) return !empiezaCon(datos, 'JFXX\0')
+    if (marcador === 0xe2) return empiezaCon(datos, 'ICC_PROFILE\0')
+    if (marcador === 0xee) return empiezaCon(datos, 'Adobe')
+    return false
+  }
+  return marcador !== 0xfe // COM
+}
+
+// JPEG: SOI, segmentos con largo (lista de permitidos) y datos de entropía hasta el PRIMER EOI real (FFD9 fuera de datos con relleno
+// FF00, de los marcadores de reinicio FFD0-FFD7 y del interior de los segmentos entre scans). Todo lo posterior al EOI se descarta
+// siempre (segunda imagen MPF, trailers Samsung SEF, Motion Photo con video pegado). De los metadatos solo sobrevive la Orientation,
+// reescrita en un APP1 mínimo. Se rechaza: EOI antes de cualquier scan, SOI dentro del archivo, largos fuera de rango y marcadores sin largo.
 function sanearJpeg(bytes: Uint8Array): Uint8Array | null {
   if (bytes.length < 4) return null
   const partes: Uint8Array[] = [bytes.subarray(0, 2)]
   let orientacion: number | null = null
-  let lugarExif = -1 // posición en `partes` donde va el APP1 mínimo (donde estaba el primer Exif)
-  let pos = 2
+  let lugarExif = -1 // posición en `partes` donde va el APP1 mínimo (donde estaba el primer Exif de la cabecera)
   let hayScan = false
+  let enEntropia = false
+  let desde = 0 // inicio del trozo de entropía pendiente de copiar
+  let pos = 2
   while (pos < bytes.length) {
+    if (enEntropia) {
+      let i = pos
+      while (i < bytes.length && bytes[i] !== 0xff) i++
+      if (i + 1 >= bytes.length) return null
+      const m = bytes[i + 1]
+      if (m === 0xff) { pos = i + 1; continue }
+      if (m === 0x00 || (m >= 0xd0 && m <= 0xd7)) { pos = i + 2; continue }
+      partes.push(bytes.subarray(desde, i))
+      enEntropia = false
+      pos = i // un marcador real: lo procesa el tramo siguiente
+    }
     if (bytes[pos] !== 0xff) return null
     while (bytes[pos + 1] === 0xff) pos++ // relleno
     const marcador = bytes[pos + 1]
-    if (marcador === undefined || marcador === 0x00 || marcador === 0xd8) return null
-    if (marcador === 0xd9) return null // EOI antes de cualquier scan: no hay imagen
+    if (marcador === undefined || marcador === 0x00 || marcador === 0xd8 || marcador === 0x01 || (marcador >= 0xd0 && marcador <= 0xd7)) return null
+    if (marcador === 0xd9) {
+      if (!hayScan) return null // EOI antes de cualquier scan: no hay imagen
+      partes.push(new Uint8Array([0xff, 0xd9]))
+      if (orientacion !== null) partes.splice(lugarExif, 0, app1Orientacion(orientacion))
+      return juntar(partes)
+    }
     if (pos + 4 > bytes.length) return null
     const largo = (bytes[pos + 2] << 8) | bytes[pos + 3]
     if (largo < 2 || pos + 2 + largo > bytes.length) return null
     const fin = pos + 2 + largo
-    const quitar = marcador === 0xe1 || marcador === 0xed || marcador === 0xfe
+    const datos = bytes.subarray(pos + 4, fin)
     if (marcador === 0xe1 && !hayScan && orientacion === null) {
-      const o = orientacionExif(bytes.subarray(pos + 4, fin))
+      const o = orientacionExif(datos)
       if (o !== null) { orientacion = o; lugarExif = partes.length }
     }
-    if (!quitar) partes.push(bytes.subarray(pos, fin))
+    if (segmentoPermitido(marcador, datos)) partes.push(bytes.subarray(pos, fin))
     pos = fin
-    if (marcador === 0xda) {
-      hayScan = true
-      // Datos de entropía (y, en un JPEG progresivo, los scans siguientes) hasta el primer EOI real.
-      let desde = pos
-      for (;;) {
-        let i = pos
-        while (i < bytes.length && bytes[i] !== 0xff) i++
-        if (i + 1 >= bytes.length) return null
-        const m = bytes[i + 1]
-        if (m === 0xff) { pos = i + 1; continue }
-        if (m === 0x00 || (m >= 0xd0 && m <= 0xd7)) { pos = i + 2; continue }
-        if (m === 0xd9) {
-          partes.push(bytes.subarray(desde, i + 2))
-          const resto = bytes.subarray(i + 2)
-          if (resto.length > 0 && !empieza(resto, [0xff, 0xd8, 0xff])) return null
-          if (orientacion !== null) partes.splice(lugarExif, 0, app1Orientacion(orientacion))
-          return juntar(partes)
-        }
-        // Otro segmento entre scans (DHT, SOS, DRI…): se salta por su largo, nunca se busca un EOI dentro de él.
-        if (m === 0xd8 || i + 4 > bytes.length) return null
-        const l = (bytes[i + 2] << 8) | bytes[i + 3]
-        if (l < 2 || i + 2 + l > bytes.length) return null
-        if (m === 0xe1 || m === 0xed || m === 0xfe) { partes.push(bytes.subarray(desde, i)); desde = i + 2 + l }
-        pos = i + 2 + l
-      }
-    }
+    if (marcador === 0xda) { hayScan = true; enEntropia = true; desde = pos }
   }
   return null
 }

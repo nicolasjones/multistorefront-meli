@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { TOPE_BYTES, detectarTipo, leerConTope, validarYSanear } from './imagen.ts'
-import { jpegConGps, jpegConOrientacionYGps, jpegConSegundaImagen, pngConGps, webpConGps, contiene } from './fixtures.ts'
+import { armarJpeg, jpegConExifBigEndian, jpegProgresivoConSegmentosEntreScans, segmentoJpeg, textoJpeg, unir, jpegConGps, jpegConOrientacionYGps, jpegConSegundaImagen, pngConGps, webpConGps, contiene } from './fixtures.ts'
 
 const texto = (s: string) => new TextEncoder().encode(s)
 
@@ -91,12 +91,57 @@ describe('validarYSanear', () => {
     assert.equal(v.getUint32(4, true) + 8, r.bytes.length)
     assert.equal(r.bytes[20] & 0x0c, 0)
   })
-  it('rechaza un JPEG con datos pegados después del final (polyglot)', () => {
+  it('JPEG con datos pegados después del primer EOI: se acepta y se trunca sin los bytes posteriores', () => {
     const j = jpegConGps()
     const conCola = new Uint8Array(j.length + 20)
     conCola.set(j)
     conCola.set(texto('<svg onload="x()"/>'), j.length)
-    assert.equal(validarYSanear(conCola), null)
+    const r = validarYSanear(conCola)!
+    assert.equal(contiene(r.bytes, '<svg'), false)
+    assert.equal(r.bytes.length, validarYSanear(j)!.bytes.length)
+    assert.deepEqual([...r.bytes.slice(-2)], [0xff, 0xd9])
+  })
+  it('JPEG: APP3, APP12 y COM con texto o ubicación falsa no sobreviven (lista de permitidos)', () => {
+    const entrada = armarJpeg(
+      segmentoJpeg(0xe0, textoJpeg('JFIF\0\x01\x01\0\0\x01\0\x01\0\0')),
+      segmentoJpeg(0xe3, textoJpeg(`meta ${'GPS-APP3'}`)),
+      segmentoJpeg(0xec, textoJpeg(`Ducky ${'GPS-APP12'}`)),
+      segmentoJpeg(0xe0, textoJpeg('JFXX\0\x10GPS-JFXX')),
+      segmentoJpeg(0xe2, textoJpeg('ICC_PROFILE\0\x01\x01perfil')),
+      segmentoJpeg(0xe2, textoJpeg('MPF\0GPS-MPF')),
+      segmentoJpeg(0xee, textoJpeg('Adobe\0\x64\0\0\0\0\x01')),
+      segmentoJpeg(0xfe, textoJpeg('GPS-COM')),
+      segmentoJpeg(0xdb, new Uint8Array(65)),
+      segmentoJpeg(0xda, new Uint8Array([1, 1, 0, 0, 63, 0])), new Uint8Array([0x12, 0x34]),
+    )
+    const r = validarYSanear(entrada)!
+    for (const x of ['GPS-APP3', 'GPS-APP12', 'GPS-JFXX', 'GPS-MPF', 'GPS-COM']) assert.equal(contiene(r.bytes, x), false, x)
+    for (const x of ['JFIF', 'ICC_PROFILE', 'Adobe']) assert.ok(contiene(r.bytes, x), x)
+  })
+  it('JPEG progresivo: un FFD9 dentro de un DHT no corta, se conservan los scans y se descartan APP1/COM entre scans', () => {
+    const r = validarYSanear(jpegProgresivoConSegmentosEntreScans())!
+    assert.equal(contiene(r.bytes, '-ENTRE'), false)
+    const b = Buffer.from(r.bytes)
+    assert.ok(b.includes(Buffer.from([0x00, 0xff, 0xd9, 0x01, 0x02])), 'el DHT completo sigue')
+    assert.ok(b.includes(Buffer.from([0x33, 0x44, 0xff, 0xd3, 0x55, 0xff, 0xd9])), 'el segundo scan y su reinicio siguen')
+    assert.equal(b.filter((x, i) => x === 0xda && b[i - 1] === 0xff).length, 2)
+  })
+  it('JPEG: EXIF big-endian (MM) conserva solo la orientación', () => {
+    const r = validarYSanear(jpegConExifBigEndian(3))!
+    assert.equal(contiene(r.bytes, 'GPS-LATITUD-FALSA'), false)
+    const b = Buffer.from(r.bytes)
+    const pos = b.indexOf(Buffer.from('Exif\0\0', 'latin1'))
+    assert.ok(pos > 0)
+    assert.deepEqual([...r.bytes.slice(pos + 6 + 18, pos + 6 + 20)], [0x00, 0x03])
+  })
+  it('JPEG: rechaza EOI antes de cualquier scan, SOI dentro del scan y largos fuera de rango o menores a 2', () => {
+    const dqt = segmentoJpeg(0xdb, new Uint8Array(65))
+    const sos = segmentoJpeg(0xda, new Uint8Array([1, 1, 0, 0, 63, 0]))
+    assert.equal(validarYSanear(armarJpeg(dqt)), null, 'EOI sin scan')
+    assert.equal(validarYSanear(armarJpeg(dqt, sos, new Uint8Array([0x12, 0xff, 0xd8, 0x34]))), null, 'SOI dentro del scan')
+    assert.equal(validarYSanear(armarJpeg(unir(new Uint8Array([0xff, 0xdb, 0xff, 0xff]), new Uint8Array(10)), sos)), null, 'largo fuera de rango')
+    assert.equal(validarYSanear(armarJpeg(new Uint8Array([0xff, 0xdb, 0x00, 0x01, 0, 0, 0, 0]), sos)), null, 'largo menor a 2')
+    assert.equal(validarYSanear(armarJpeg(dqt, sos, new Uint8Array([0x12, 0xff, 0xc4, 0xff, 0xff, 0x00]))), null, 'segmento entre scans fuera de rango')
   })
   it('rechaza un PNG con datos después del IEND y un WebP con cola', () => {
     const p = pngConGps()
