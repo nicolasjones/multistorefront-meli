@@ -22,10 +22,10 @@
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| T008 | [F-CON-13] Vitest y pgTAP primero: bandeja con origen `error`, «Sin contacto», sin «Responder por», descripción como texto (`<script>`, `javascript:`), permisos por sección y tienda, cambio de empresa activa (CA-201, CA-202, CA-204, CA-205, CA-108) | pendiente |
+| T008 | [F-CON-13] Vitest y pgTAP primero: bandeja con origen `error`, «Sin contacto», sin «Responder por», descripción como texto (`<script>`, `javascript:`), permisos por sección y tienda, cambio de empresa activa (CA-201, CA-202, CA-204, CA-205, CA-108) | hecho: `pages/consultas/list.test.tsx` (bloque «reportes de error de la tienda», 6 casos); el pgTAP de permisos y aislamiento ya vive en `consultas_origen_error.test.sql` de la Fase 1 |
 | T009 | [F-CON-13] Etiqueta «Error reportado» y manejo de contacto nulo en `pages/consultas` y en los consumidores del lado web auditados en T001 | hecho en la Fase 1 (ver T001 y commit de la Fase 1: `lib/consultas.ts`, `list.tsx`, `DetalleConsulta`, `responderConsulta`); en la Fase 2 queda la bandeja con permisos, empresa activa y su test |
-| T010 | [F-CON-13] E2E: el reporte de la Fase 1 aparece en la bandeja del Administrador y no en otra tienda | pendiente |
-| T011 | [F-CON-13] Documentación (`docs/consultas.md`, ayuda, manual) y capturas `pnpm docs:capturas` | pendiente |
+| T010 | [F-CON-13] E2E: el reporte de la Fase 1 aparece en la bandeja del Administrador y no en otra tienda | hecho: `apps/web/e2e/consultas-reporte-error.e2e.ts` (corre en el job `e2e-tienda` del CI) |
+| T011 | [F-CON-13] Documentación (`docs/consultas.md`, ayuda, manual) y capturas `pnpm docs:capturas` | hecho: `docs/consultas.md` (sección «Bandeja»), `docs/producto/consultas.md` (Fase 1) y la ayuda de `consultas` en `ayuda/contenidos/canales.ts`. Desvío: capturas no rehechas, `pnpm docs:capturas` necesita el stack local con Docker, que este nodo no tiene, y la bandeja de la Fase 2 no cambia lo que ilustran las 7 capturas existentes (el origen nuevo no aparece en ellas); se rehacen cuando un nodo con stack las corra |
 
 **Checkpoint F2**: validaciones verdes y PR con las tres revisiones.
 

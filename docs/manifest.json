@@ -685,9 +685,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "61bb58db62f9fa495ec620aae7a6ef8e13e8ef293b88e3e973138ed6613a5316",
-      "sourceHash": "aa0c086fa7ecd75a51fafe9d1f89963fc8331330a2cc34bf1f366a53f5e137b6",
-      "sourceAt": "1c4c37efa",
+      "pageHash": "9d602da69383918e3a7b04a48a323074336a8a393c3405dc51d468c923ebefbf",
+      "sourceHash": "ff8f48bbec4d4d5000948bfc7be1be388d8a639f774aad218f2dab2787668c28",
+      "sourceAt": "4fee3447c",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -698,7 +698,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "1c4c37efa"
+      "commit": "4fee3447c"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -3333,12 +3333,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "aa67ab59003d19d2b56e5d754749e1469e42105bce897ec168746e140b76327b",
+      "pageHash": "ac1c524735588c7602d48e8df211716fa217ca299c6af525daa3939052482ce5",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "65071fb45"
+      "commit": "4fee3447c"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",

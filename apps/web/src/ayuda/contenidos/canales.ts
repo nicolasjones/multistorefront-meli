@@ -4,12 +4,13 @@ export const ayudaCanales: AyudaPorDestino = {
   consultas: {
     titulo: 'Consultas',
     resumen:
-      'Bandeja con los mensajes que llegan desde el formulario de contacto de las tiendas y el interés por WhatsApp desde las fichas de producto. Cada consulta tiene un estado, el contacto, el producto y de qué tienda viene. El número junto al menú indica cuántas son nuevas.',
+      'Bandeja con los mensajes que llegan desde el formulario de contacto de las tiendas, el interés por WhatsApp desde las fichas de producto y los errores que reportan los visitantes. Cada consulta tiene un estado, el contacto, el producto y de qué tienda viene. El número junto al menú indica cuántas son nuevas.',
     pasos: [
       'Buscá o filtrá por estado y por fechas para encontrar una consulta.',
       'Tocá el nombre del contacto para abrir el detalle.',
       'Si podés editar, cambiá el estado, elegí un responsable y dejá una nota interna.',
       'Usá «Respuestas rápidas» para consultar los textos preparados.',
+      'Un «Error reportado» puede venir sin nombre ni contacto: se ve «Sin contacto» y no se ofrece «Responder por».',
     ],
   },
   contactos: {
