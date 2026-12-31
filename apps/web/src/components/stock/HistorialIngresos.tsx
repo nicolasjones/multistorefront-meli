@@ -10,6 +10,7 @@ import { ContenidoAdaptable, type ColumnaAdaptable } from '../../components/pagi
 import { BarraHerramientas } from '../../components/pagina/BarraHerramientas'
 import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
+import { useOpcionesCompra } from '../../hooks/useOpcionesCompra'
 import { MiniaturaProducto } from '../base/MiniaturaProducto'
 import { renderOpcionProducto } from '../base/OpcionProducto'
 import { CargaInfinita } from '../pagina/CargaInfinita'
@@ -18,11 +19,9 @@ import { useImagenesProductos } from '../../hooks/useImagenesProductos'
 import { AnularIngresoDialog, type IngresoAAnular } from './AnularIngresoDialog'
 
 type ProveedorOpcion = { id: string; razon_social: string }
-type EmpresaOpcion = { id: string; nombre: string }
 type ProductoOpcion = { id: string; nombre: string; sku: string | null }
 type OperadorOpcion = { actor_id: string; actor_nombre: string }
 
-const MAXIMO_OPCIONES = 500
 const SIN_FILAS: IngresoFila[] = []
 
 const formatearFecha = (fecha: string) => fecha.split('-').reverse().join('/')
@@ -41,7 +40,7 @@ export function HistorialIngresos({ revision }: Props) {
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
   const [proveedorId, setProveedorId] = useState('')
-  const [empresaId, setEmpresaId] = useState('')
+  const [aNombreId, setANombreId] = useState('')
   const [productoId, setProductoId] = useState('')
   const [operadorId, setOperadorId] = useState('')
 
@@ -55,8 +54,8 @@ export function HistorialIngresos({ revision }: Props) {
   const productos = useBuscadorCatalogo<ProductoOpcion>({
     tabla: 'productos', columnas: 'id, nombre, sku', columnasBusqueda: 'nombre,sku', orden: 'nombre', habilitado: productoAbierto,
   })
-  const [empresas, setEmpresas] = useState<EmpresaOpcion[]>([])
-  const [empresasTruncadas, setEmpresasTruncadas] = useState(false)
+  // «Ver compras de»: empresas y nombres de compra (F-STK-20). Se vuelve a leer al cambiar la empresa activa.
+  const opcionesCompra = useOpcionesCompra()
   const [operadores, setOperadores] = useState<OperadorOpcion[]>([])
   const [errorFiltros, setErrorFiltros] = useState(false)
   const [ingresoAAnular, setIngresoAAnular] = useState<IngresoAAnular | null>(null)
@@ -68,7 +67,7 @@ export function HistorialIngresos({ revision }: Props) {
     desde: desde || null,
     hasta: hasta || null,
     proveedorId: proveedorId || null,
-    empresaId: empresaId || null,
+    aNombreId: aNombreId || null,
     productoId: productoId || null,
     operadorId: operadorId || null,
     pagina,
@@ -78,31 +77,27 @@ export function HistorialIngresos({ revision }: Props) {
   useEffect(() => {
     let vigente = true
     void (async () => {
-      const [respuestaEmpresas, respuestaOperadores] = await Promise.all([
-        supabaseClient.schema('dominio').from('empresas').select('id, nombre').order('nombre', { ascending: true }).limit(MAXIMO_OPCIONES + 1).returns<EmpresaOpcion[]>(),
-        supabaseClient.rpc('operadores_ingresos_mercaderia'),
-      ])
+      const respuestaOperadores = await supabaseClient.rpc('operadores_ingresos_mercaderia')
       if (!vigente) return
-      if (respuestaEmpresas.error || respuestaOperadores.error) {
-        console.error('No pudimos cargar los filtros del historial de ingresos.', {
-          empresas: respuestaEmpresas.error,
-          operadores: respuestaOperadores.error,
-        })
+      if (respuestaOperadores.error) {
+        console.error('No pudimos cargar los filtros del historial de ingresos.', { operadores: respuestaOperadores.error })
         setErrorFiltros(true)
         return
       }
-      // Se pide una fila de más para saber si el tope cortó la lista (mismo criterio que proveedores y productos).
-      const filasEmpresas = respuestaEmpresas.data ?? []
-      setEmpresasTruncadas(filasEmpresas.length > MAXIMO_OPCIONES)
-      setEmpresas(filasEmpresas.slice(0, MAXIMO_OPCIONES))
       setOperadores((respuestaOperadores.data ?? []) as unknown as OperadorOpcion[])
     })()
     return () => { vigente = false }
   }, [])
 
+  // Si al cambiar la empresa activa la opción elegida ya no existe en la lista, el filtro vuelve a «Todas».
+  useEffect(() => {
+    if (aNombreId === '' || opcionesCompra.cargando || opcionesCompra.hayError) return
+    if (!opcionesCompra.opciones.some((opcion) => opcion.id === aNombreId)) setANombreId('')
+  }, [aNombreId, opcionesCompra.opciones, opcionesCompra.cargando, opcionesCompra.hayError])
+
   const listado = useListadoAcumulado({
     items: filas ?? SIN_FILAS, pagina, setPagina, total, cargando,
-    reinicio: [desde, hasta, proveedorId, empresaId, productoId, operadorId],
+    reinicio: [desde, hasta, proveedorId, aNombreId, productoId, operadorId],
   })
   const imagenes = useImagenesProductos(listado.filas.map((fila) => fila.producto_id))
   const imagenesOpciones = useImagenesProductos(productos.opciones.map((opcion) => opcion.id))
@@ -129,13 +124,13 @@ export function HistorialIngresos({ revision }: Props) {
     setDesde('')
     setHasta('')
     setProveedorId('')
-    setEmpresaId('')
+    setANombreId('')
     setProductoId('')
     setOperadorId('')
     setPagina(1)
   }
 
-  const hayFiltros = Boolean(desde || hasta || proveedorId || empresaId || productoId || operadorId)
+  const hayFiltros = Boolean(desde || hasta || proveedorId || aNombreId || productoId || operadorId)
 
   const columnas: ColumnaAdaptable<IngresoFila>[] = useMemo(() => [
     { clave: 'fecha', encabezado: 'Fecha', render: (fila) => <Typography variant="b">{formatearFecha(fila.fecha)}</Typography> },
@@ -154,7 +149,7 @@ export function HistorialIngresos({ revision }: Props) {
     },
     { clave: 'cantidad', encabezado: 'Cantidad', align: 'right', render: (fila) => <Typography variant="b">{`+${fila.cantidad}`}</Typography> },
     { clave: 'destino', encabezado: 'Destino', render: (fila) => <Typography variant="b">{fila.destino}</Typography> },
-    { clave: 'empresa', encabezado: 'Tienda', render: (fila) => <Typography variant="b">{fila.empresa}</Typography> },
+    { clave: 'a_nombre', encabezado: 'A nombre de', render: (fila) => <Typography variant="b">{fila.a_nombre}</Typography> },
     { clave: 'proveedor', encabezado: 'Proveedor', render: (fila) => <Typography variant="b">{fila.proveedor}</Typography> },
     { clave: 'operador', encabezado: 'Operador', render: (fila) => <Typography variant="b">{fila.operador}</Typography> },
     {
@@ -222,10 +217,15 @@ export function HistorialIngresos({ revision }: Props) {
           renderInput={(params) => <TextField {...params} label="Proveedor" error={proveedores.error} helperText={proveedores.error ? 'No pudimos buscar proveedores. Probá de nuevo.' : proveedores.truncado ? avisoCatalogoTruncado('proveedores') : undefined} />}
         />
         <FiltroEmpresa
-          empresas={empresas}
-          textoAyuda={empresasTruncadas ? `Se muestran las primeras ${MAXIMO_OPCIONES} tiendas; hay más.` : undefined}
-          valor={empresaId === '' ? null : empresaId}
-          onCambiar={(nuevo) => cambiarFiltro(() => setEmpresaId(nuevo ?? ''))}
+          variante="desplegable"
+          etiqueta="Ver compras de"
+          ariaLabel="Ver compras de"
+          empresas={opcionesCompra.opciones.map((opcion) => ({ id: opcion.id, nombre: opcion.nombre }))}
+          cargando={opcionesCompra.cargando && opcionesCompra.opciones.length === 0}
+          hayError={opcionesCompra.hayError}
+          textoAyuda={opcionesCompra.truncado ? 'Se muestran las primeras 50 opciones.' : undefined}
+          valor={aNombreId === '' ? null : aNombreId}
+          onCambiar={(nuevo) => cambiarFiltro(() => setANombreId(nuevo ?? ''))}
         />
         <Autocomplete
           size="small" sx={{ width: 240 }} options={conActual(productos.opciones, productoActual)} value={productoActual}
