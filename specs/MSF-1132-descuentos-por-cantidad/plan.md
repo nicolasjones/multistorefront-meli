@@ -32,19 +32,20 @@ Una migración por fase: ninguna ya mergeada se amplía después. **Antes del me
 
 Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y de las funciones `private`, restaurar los cuerpos anteriores del motor (de `20270348000100`), `drop` de las columnas de snapshot y de las dos tablas en una migración posterior, exportando antes los datos; la tabla heredada `producto_precios_escala` no se toca, por lo que se puede volver a precios fijos.
 
-## Inventario del motor (D22; cada función parte de su última versión vigente, verificada con `grep` en T010)
+## Inventario del motor (D22; cada función parte de su última versión vigente, verificada con `grep` en T007)
 
 | Función | Cambio | Llamadores a adaptar |
 |---|---|---|
 | `private.escala_por_cantidad(producto, cantidad)` | **Nueva**: escala de mayores unidades efectivas ≤ cantidad (concepto, unidades, %) | — |
 | `private.descuento_escala_aplicable(producto, cantidad)` | **Nueva**: único lugar del % aplicable (piso de $ 0,01; enganche del tope de MSF-1088) | — |
-| `private.precio_para_calculo` (última: `20270348000100`) | `drop` y recreación con `p_cantidad integer default 1` y columnas de escala al final; el neto de la escala sigue la cadena de D6 | `precio_para`, `precio_linea_venta_calculo`, `precio_final_publico*` |
+| `private.precio_para_calculo` (última: `20270348000100`) | `drop` y recreación con `p_cantidad integer default 1` y columnas de escala al final; el neto de la escala sigue la cadena de D6 | `precio_para`, `precio_linea_venta_calculo`, `precio_final_publico*`; la tabla de tramos de `precios_cliente` pasa a mostrar las **escalas por concepto** (unidades y precio por unidad resultante) en lugar de x1…x50, de modo que el mayorista no vea tramos congelados |
 | `private.precio_linea_venta_calculo` / `precio_linea_venta` | Recreadas con la cantidad y el snapshot; el precio es el menor entre normal y escala (D7) | `guardar_lineas_comprobante` |
 | `public.guardar_lineas_comprobante` (última: `20270507440000`, no `20270348000200`) | Guarda el snapshot en las columnas nuevas; `escala = 'x1'` | mostrador |
+| Otros llamadores de `precio_linea_venta(_calculo)`: `private.lineas_con_promocion_desactualizada` (última `20270604000000`), `20270431000000`, `facturar_presupuesto` (`20270507450000`), la guarda de `20270507220000` y `copiar_presupuesto` (última `20270507490000`) | Cada uno se recrea desde su última versión pasando la cantidad de la línea. **La guarda de «precios desactualizados» recalcula con la escala**: si la escala por cantidad cambió entre guardar y confirmar, el recálculo difiere y responde `40001 precios_cambiaron` (comportamiento nuevo y deseado, mejora la limitación MSF-970 para escalas); cuando gana la escala, `lista_precio_id` queda nulo como con el precio fijo de hoy | T007 y T011 los ejercitan en pgTAP |
 | Copia de presupuesto (`20261204150100` y posteriores) y `emitir_nota_credito` (`20261212120400` y posteriores) | Heredan el snapshot de la línea original (la copia recalcula con la escala vigente) | — |
-| `private.precio_final_publico_escala` (`20270348000300`) | Se conserva sin llamadores; nueva `private.precio_final_publico_cantidad(producto, empresa, cantidad, cliente)` | tienda: `20270320100300`, `20270348000300`, `20270430000000`, `20270507300200` |
-| Validación de ítems y lista de pedido de la tienda (`20270321100100`, `20270507110000`: hoy `case when p_tipo is null then 'x1'`) | Pasan a escala por cantidad para todos, sin tipo de cliente | — |
-| `private.escala_para_linea(tipo, cantidad)` (`20261203200300`) | Deja de usarse; se retira en una migración posterior | todos los de arriba |
+| `private.precio_final_publico_escala` (`20270348000300`) | Se conserva sin llamadores; nueva `private.precio_final_publico_cantidad(producto, empresa, cantidad, cliente)` | tienda: `20270320100300`, `20270348000300`, `20270430000000`, `20270507000200`, `20270507300200` |
+| `precios_cliente` de la ficha de la tienda (última `20270510000200`, arma la tabla de tramos `x1…x50` con `precio_final_publico_escala`), `precio_referencia_pedido` (`20270507110000`) y la validación de ítems de la tienda (`20270321100100`; hoy `case when p_tipo is null then 'x1'`) | Pasan a escala por cantidad para todos, sin tipo de cliente | — |
+| `private.escala_para_linea(tipo, cantidad)` (`20261203200300`) | Deja de usarse; **se retira solo si ya no tiene llamadores, si no en una migración posterior** (T032) | todos los de arriba |
 
 ## Piezas fuera de la base (`apps/web`)
 
@@ -59,7 +60,7 @@ Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y 
 
 - Tablas: RLS por organización y `private.nivel_seccion('productos') >= lectura` para `select`; sin políticas de `insert`/`update`/`delete`; `revoke all` a `public`/`anon`/`authenticated` y `grant select` solo a `authenticated`; `grant … to service_role` (T1).
 - RPC: `security definer`, `search_path = ''`, `revoke … from public, anon`, `grant execute … to authenticated`; nivel y organización dentro (`42501`); errores indistinguibles entre ajeno e inexistente; listas acotadas (RF-DQ-8); el conteo de impacto y el cambio general exigen `edicion`.
-- Actividad: eventos `concepto_escala.creado|editado|eliminado` y `concepto_escala.cambio_general_aplicado` (conteos, sin importes), declarados en el seed de `registro_inalterable.test.sql`.
+- Actividad: eventos `concepto_escala.creado|editado|eliminado`, `concepto_escala.cambio_general_aplicado`, `producto_escalas.guardado` (ficha, vista F-PRE-29 y `guardar_precios_escala`) y `producto_escalas.conversion_resumen` (conteos, sin nombres ni importes), declarados en el seed de `registro_inalterable.test.sql` en la tarea que crea cada uno (T002, T010, T012, T019).
 
 ## Pruebas previstas (por riesgo)
 
@@ -70,6 +71,6 @@ Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y 
 
 ## Riesgos
 
-- Conversión de precios reales (fase 2): verificación previa por entorno y aborto si hay diferencia.
+- Conversión de precios reales (fase 2): verificación previa por entorno; lo que no coincide no se convierte y se informa (la migración no aborta).
 - Dos ramas que redefinen `conjuntos_exportacion_total()`: rebasar sobre la vigente antes de cada merge.
 - Motor compartido: cambios con firmas retrocompatibles y paridad probada; la guarda de precios desactualizados no detecta escalas (limitación MSF-970).
