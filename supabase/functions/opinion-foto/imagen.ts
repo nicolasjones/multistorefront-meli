@@ -1,9 +1,12 @@
 // Validación y saneado de la foto de una opinión (F-OPI-22). Sin Deno ni Supabase: se prueba con `node --test` (imagen.test.ts).
 // Solo se aceptan JPEG, PNG y WebP reconocidos por la FIRMA de bytes (nunca por la extensión ni el Content-Type que declara el
-// cliente) y con estructura completa: un SVG, un GIF o un PNG/WebP con datos pegados al final (polyglot) se rechazan; en JPEG todo lo
-// posterior al primer EOI se descarta. Se quitan los metadatos que pueden traer la ubicación o texto libre: en JPEG solo se conservan los segmentos necesarios (APP0 JFIF, ICC, Adobe) y un
-// APP1 mínimo con la Orientation, para que la foto no se vea rotada; se descartan los demás APPn, los comentarios y todo lo posterior
-// al primer EOI; eXIf, tEXt, iTXt, zTXt y tIME en PNG; EXIF y XMP en WebP. El servidor fija el nombre y el Content-Type; el cliente no decide ninguno.
+// cliente) y con estructura completa; un SVG, un GIF o un RIFF que no es WebP se rechazan. El servidor fija el nombre y el Content-Type;
+// el cliente no decide ninguno. Se quitan los metadatos que pueden traer la ubicación o texto libre:
+//  - JPEG: lista de permitidos (ver `clasificarSegmento`): se conservan los segmentos estructurales, APP0 JFIF mínimo y APP14 Adobe, más
+//    un APP1 mínimo con la Orientation; se descartan los demás APPn (también APP2/ICC) y los comentarios. Todo lo posterior al primer
+//    EOI se descarta siempre.
+//  - PNG: se quitan eXIf, tEXt, iTXt, zTXt y tIME; los datos pegados tras IEND se rechazan.
+//  - WebP: se quitan EXIF y XMP; los datos pegados al final se rechazan.
 
 export const TOPE_BYTES = 5 * 1024 * 1024
 
@@ -76,18 +79,25 @@ const ESTRUCTURALES = new Set([
   0xc4, 0xcc, 0xdb, 0xdd, 0xdc, 0xda, // DHT, DAC, DQT, DRI, DNL, SOS
 ])
 
-// Lista de permitidos ESTRICTA. Estructurales (SOFn, DHT, DAC, DQT, DRI, DNL, SOS): se conservan. De los de aplicación solo sobreviven
-// APP0 JFIF de 16 bytes de segmento sin miniatura, APP14 Adobe de largo exacto y APP2 con perfil ICC; el resto de los APPn, los COM y los
-// JPGn (F0-FD) se descartan por su largo. Cualquier otro marcador (reservados 02-BF, hierárquicos, JPG extendido) rechaza el archivo.
-// Riesgo residual aceptado: el cuerpo de un perfil ICC es opaco y no se puede validar barato; el archivo solo se sirve por URL firmada
-// con el Content-Type fijado por el servidor.
+// Lista de permitidos ESTRICTA. Estructurales (SOFn, DHT, DAC, DQT, DRI, DNL, SOS): se conservan, con el largo fijo validado donde
+// corresponde (DRI y DNL = 4, SOS = 6 + 2·Ns, SOF = 8 + 3·Nf); sus cuerpos y los datos de entropía no se inspeccionan. De los de
+// aplicación solo sobreviven APP0 JFIF de 16 bytes de segmento sin miniatura y APP14 Adobe de largo exacto; el resto de los APPn
+// (incluido APP2/ICC: su cuerpo es opaco y sin tope), los COM y los JPGn (F0-FD) se descartan por su largo. Cualquier otro marcador
+// (reservados 02-BF, hierárquicos, JPG extendido) rechaza el archivo.
 function clasificarSegmento(marcador: number, datos: Uint8Array): 'conservar' | 'descartar' | 'rechazar' {
-  if (ESTRUCTURALES.has(marcador)) return 'conservar'
+  if (ESTRUCTURALES.has(marcador)) return largoEstructuralValido(marcador, datos) ? 'conservar' : 'rechazar'
   if (marcador === 0xe0) return empiezaCon(datos, 'JFIF\0') && datos.length === 14 && datos[12] === 0 && datos[13] === 0 ? 'conservar' : 'descartar'
-  if (marcador === 0xe2) return empiezaCon(datos, 'ICC_PROFILE\0') ? 'conservar' : 'descartar'
   if (marcador === 0xee) return empiezaCon(datos, 'Adobe') && datos.length === 12 ? 'conservar' : 'descartar'
   if ((marcador >= 0xe0 && marcador <= 0xef) || marcador === 0xfe || (marcador >= 0xf0 && marcador <= 0xfd)) return 'descartar'
   return 'rechazar'
+}
+
+// `datos` no incluye el campo de largo de 2 bytes: DRI/DNL = 2, SOS = 4 + 2·Ns (Ns 1..4), SOF = 6 + 3·Nf.
+function largoEstructuralValido(marcador: number, datos: Uint8Array): boolean {
+  if (marcador === 0xdd || marcador === 0xdc) return datos.length === 2
+  if (marcador === 0xda) return datos.length >= 1 && datos[0] >= 1 && datos[0] <= 4 && datos.length === 4 + 2 * datos[0]
+  if (marcador >= 0xc0 && marcador <= 0xcf && marcador !== 0xc4 && marcador !== 0xcc) return datos.length >= 6 && datos.length === 6 + 3 * datos[5]
+  return true
 }
 
 // JPEG: SOI, segmentos con largo (lista de permitidos) y datos de entropía hasta el PRIMER EOI real (FFD9 fuera de datos con relleno

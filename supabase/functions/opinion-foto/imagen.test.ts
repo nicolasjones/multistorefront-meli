@@ -101,7 +101,7 @@ describe('validarYSanear', () => {
     assert.equal(r.bytes.length, validarYSanear(j)!.bytes.length)
     assert.deepEqual([...r.bytes.slice(-2)], [0xff, 0xd9])
   })
-  it('JPEG: APP3, APP12 y COM con texto o ubicación falsa no sobreviven (lista de permitidos)', () => {
+  it('JPEG: APP2 (ICC o no), APP3, APP12 y COM con texto o ubicación falsa no sobreviven (lista de permitidos)', () => {
     const entrada = armarJpeg(
       segmentoJpeg(0xe0, textoJpeg('JFIF\0\x01\x01\0\0\x01\0\x01\0\0')),
       segmentoJpeg(0xe3, textoJpeg(`meta ${'GPS-APP3'}`)),
@@ -116,7 +116,8 @@ describe('validarYSanear', () => {
     )
     const r = validarYSanear(entrada)!
     for (const x of ['GPS-APP3', 'GPS-APP12', 'GPS-JFXX', 'GPS-MPF', 'GPS-COM']) assert.equal(contiene(r.bytes, x), false, x)
-    for (const x of ['JFIF', 'ICC_PROFILE', 'Adobe']) assert.ok(contiene(r.bytes, x), x)
+    for (const x of ['JFIF', 'Adobe']) assert.ok(contiene(r.bytes, x), x)
+    assert.equal(contiene(r.bytes, 'ICC_PROFILE'), false)
   })
   describe('lista de permitidos estricta', () => {
     const dqt = segmentoJpeg(0xdb, new Uint8Array(65))
@@ -139,10 +140,43 @@ describe('validarYSanear', () => {
       assert.equal(contiene(largo.bytes, 'GPS-ADOBE'), false)
       assert.equal(contiene(validarYSanear(con(segmentoJpeg(0xee, textoJpeg('Adobe\0\x64\0\0\0\0\x01'))))!.bytes, 'Adobe'), true)
     })
-    it('APP2 con perfil ICC sobrevive y sin esa firma no', () => {
+    it('APP2 con perfil ICC se descarta, igual que cualquier otro APP2', () => {
       const r = validarYSanear(con(segmentoJpeg(0xe2, textoJpeg('ICC_PROFILE\0\x01\x01perfil')), segmentoJpeg(0xe2, textoJpeg('FPXR\0GPS-APP2'))))!
-      assert.ok(contiene(r.bytes, 'ICC_PROFILE'))
+      assert.equal(contiene(r.bytes, 'ICC_PROFILE'), false)
       assert.equal(contiene(r.bytes, 'GPS-APP2'), false)
+    })
+    it('APP0 JFIF de exactamente 14 bytes de datos con miniatura declarada (x o y distinto de 0) no sobrevive', () => {
+      for (const [x, y] of [[1, 0], [0, 1], [2, 3]]) {
+        const datos = unir(textoJpeg('JFIF\0\x01\x01\0\0\x01\0\x01'), new Uint8Array([x, y]))
+        assert.equal(datos.length, 14)
+        assert.equal(contiene(validarYSanear(con(segmentoJpeg(0xe0, datos)))!.bytes, 'JFIF'), false, `${x},${y}`)
+      }
+    })
+    it('largos fijos: DRI, DNL, SOS y SOF con largo que no cuadra rechazan el archivo; bien formados pasan', () => {
+      const sof = (nf: number, extra = 0) => segmentoJpeg(0xc0, unir(new Uint8Array([8, 0, 1, 0, 1, nf]), new Uint8Array(3 * nf + extra)))
+      assert.ok(validarYSanear(armarJpeg(sof(1), dqt, sos, new Uint8Array([1, 2]))))
+      assert.equal(validarYSanear(armarJpeg(sof(1, 1), sos, new Uint8Array([1, 2]))), null, 'SOF con bytes de más')
+      assert.equal(validarYSanear(armarJpeg(sof(3).subarray(0, sof(3).length - 1), sos)), null, 'SOF truncado')
+      assert.ok(validarYSanear(con(segmentoJpeg(0xdd, new Uint8Array([0, 4])))))
+      assert.equal(validarYSanear(con(segmentoJpeg(0xdd, new Uint8Array([0, 4, 0])))), null, 'DRI largo')
+      assert.equal(validarYSanear(con(segmentoJpeg(0xdd, new Uint8Array([0])))), null, 'DRI corto')
+      assert.ok(validarYSanear(con(segmentoJpeg(0xdc, new Uint8Array([0, 8])))))
+      assert.equal(validarYSanear(con(segmentoJpeg(0xdc, new Uint8Array([0, 8, 0, 0])))), null, 'DNL largo')
+      assert.equal(validarYSanear(armarJpeg(dqt, segmentoJpeg(0xda, new Uint8Array([2, 1, 0, 0, 63, 0])), new Uint8Array([1]))), null, 'SOS con Ns=2 y datos de Ns=1')
+      assert.equal(validarYSanear(armarJpeg(dqt, segmentoJpeg(0xda, new Uint8Array([0, 0, 63, 0])), new Uint8Array([1]))), null, 'SOS con Ns=0')
+      assert.equal(validarYSanear(armarJpeg(dqt, segmentoJpeg(0xda, new Uint8Array([5, 1, 0, 2, 0, 3, 0, 4, 0, 5, 0, 0, 63, 0])), new Uint8Array([1]))), null, 'SOS con Ns=5')
+      assert.ok(validarYSanear(armarJpeg(dqt, segmentoJpeg(0xda, new Uint8Array([2, 1, 0, 2, 0, 0, 63, 0])), new Uint8Array([1]))), 'SOS con Ns=2 bien formado')
+    })
+    it('acepta un SOFn lossless (C3) y DNL/DAC bien formados', () => {
+      const sofLossless = segmentoJpeg(0xc3, new Uint8Array([8, 0, 1, 0, 1, 1, 1, 0x11, 0]))
+      const r = validarYSanear(armarJpeg(sofLossless, segmentoJpeg(0xcc, new Uint8Array([0x00, 0x01])), segmentoJpeg(0xdc, new Uint8Array([0, 8])), sos, new Uint8Array([1, 2])))
+      assert.ok(r)
+    })
+    it('TEM (01), RSTn (D0-D7) fuera de la entropía, DHP (DE) y EXP (DF) rechazan el archivo', () => {
+      assert.equal(validarYSanear(con(new Uint8Array([0xff, 0x01]))), null, 'TEM')
+      for (let m = 0xd0; m <= 0xd7; m++) assert.equal(validarYSanear(con(new Uint8Array([0xff, m]))), null, `RST${m - 0xd0}`)
+      assert.equal(validarYSanear(con(segmentoJpeg(0xde, new Uint8Array([0, 1, 2])))), null, 'DHP')
+      assert.equal(validarYSanear(con(segmentoJpeg(0xdf, new Uint8Array([0, 1, 2])))), null, 'EXP')
     })
     it('los JPGn (F0 a FD) con payload se descartan', () => {
       for (let m = 0xf0; m <= 0xfd; m++) {
