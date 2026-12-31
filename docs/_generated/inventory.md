@@ -5,7 +5,7 @@
 - Rutas del panel: **280**
 - Tablas en migraciones: **221**
 - Variables de entorno: **114**
-- Specs: **163**
+- Specs: **164**
 - Páginas de documentación: **359**
 
 ## Rutas del panel
@@ -796,4 +796,5 @@
 - `20271118-110000-lote-39-facturar-presupuesto` — Feature Specification: Facturar presupuesto y retención de consultas
 - `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
 - `MSF-1106-stock-y-listado-de-productos` — Spec · MSF-1106 · Stock y listado de productos
+- `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
 - `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)

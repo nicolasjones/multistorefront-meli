@@ -1121,9 +1121,9 @@
     },
     "docs/endurecimiento-infra.md": {
       "title": "Endurecimiento de la infraestructura (lote 99)",
-      "pageHash": "a65d08cec7ff346e7692d7b33f33380570e58dba0c54c58fe57cd1f62e8d4cc7",
+      "pageHash": "daaae70214085890be68e553af9fe7eb185c6cdfbdaa8e46c7db43f692ae772a",
       "sourceHash": "ffa17163b97c3af665aab858ed69a1a1e1e97931ccfe9dba9a1ee2bd5ff6e4dc",
-      "sourceAt": "e0d338ce8",
+      "sourceAt": "a92706697",
       "sources": [
         "infra/vps/firewall-docker-user.sh",
         "infra/vps/obtener-clave-host.sh",
@@ -1152,7 +1152,7 @@
         ".github/workflows/worker-images.yml"
       ],
       "owner": "plataforma",
-      "commit": "e0d338ce8"
+      "commit": "a92706697"
     },
     "docs/entregar-sistema.md": {
       "title": "Entregar el sistema: checklist",

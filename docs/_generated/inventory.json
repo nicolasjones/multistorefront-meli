@@ -1270,6 +1270,10 @@
       "titulo": "Spec · MSF-1106 · Stock y listado de productos"
     },
     {
+      "slug": "MSF-1127-control-de-publicaciones",
+      "titulo": "Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)"
+    },
+    {
       "slug": "MSF-208-ventas-backlog",
       "titulo": "Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)"
     }
