@@ -52,10 +52,15 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_
   ('b2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Teclado ajeno', 'TEC-1', 'ARS', 500, 'c2000000-0000-0000-0000-000000000001', null, true),
   ('b1000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'Producto inactivo', 'INA-1', 'ARS', 100, 'c1000000-0000-0000-0000-000000000001', null, false);
 
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900),
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 800),
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x50', 700);
+-- Escalas por cantidad (F-PRE-27): reemplazan a los precios fijos x5/x10/x50 heredados.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10),
+  ('c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20),
+  ('c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Bulto', 50, 30);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111');
 
 update dominio.productos
    set alicuota_iva_id = (select a.id from dominio.alicuotas_iva a
@@ -147,21 +152,21 @@ select is(has_column_privilege('authenticated', 'dominio.clientes', 'descuento',
   'el descuento no se concede en INSERT: un cliente nace sin descuento');
 select is((select relrowsecurity from pg_class where oid = 'dominio.clientes'::regclass), true, 'RLS vigente en clientes');
 
--- Cálculo: mayorista con 5 %, cantidad 10 (x10 = 800) => 760; minorista con 5 % (x1 = 1000) => 950
+-- Cálculo: cliente con 5 %, cantidad 10 (Caja = 800 < 950 con el descuento personal) => rige la escala, sin sumar el 5 %; minorista con 5 % (1 unidad = 1000) => 950
 select lives_ok($$select pg_temp.guardar('mayorista5', '[{"producto_id":"b1000000-0000-0000-0000-000000000001","cantidad":10}]')$$, 'guarda la línea del cliente con descuento');
-select is(pg_temp.precio('mayorista5'), '760.00|5.00|x10', 'cliente 5 % ⇒ escala x10 (800) − 5 % = 760');
+select is(pg_temp.precio('mayorista5'), '800.00|0.00|x1', 'cliente 5 %: la escala Caja (800) es menor que el descuento personal (950) y gana, sin acumular');
 select pg_temp.guardar('minorista5', '[{"producto_id":"b1000000-0000-0000-0000-000000000001","cantidad":1}]');
 select is(pg_temp.precio('minorista5'), '950.00|5.00|x1', 'minorista 5 % ⇒ lista (1000) − 5 % = 950');
 select pg_temp.guardar('minorista0', '[{"producto_id":"b1000000-0000-0000-0000-000000000001","cantidad":1}]');
 select is(pg_temp.precio('minorista0'), '1000.00|0.00|x1', 'cliente sin descuento: el precio no cambia');
 select is((select c.total_sin_iva::text from dominio.comprobantes_venta c where c.id = (select id from comps where clave = 'mayorista5')),
-  '7600.00', 'el total del comprobante usa el precio con descuento (antes del IVA)');
+  '8000.00', 'el total del comprobante usa el precio de la línea (antes del IVA)');
 select is((select (l.iva)::text from dominio.comprobantes_venta_lineas l where l.comprobante_id = (select id from comps where clave = 'mayorista5')),
-  '1596.00', 'el IVA (21 %) se calcula sobre el neto ya descontado');
+  '1680.00', 'el IVA (21 %) se calcula sobre el neto de la línea');
 
 -- Precio manual: no se pisa (el operador tiene editar_precio)
 select pg_temp.guardar('mayorista5', '[{"producto_id":"b1000000-0000-0000-0000-000000000001","cantidad":10,"precio_manual":900}]');
-select is(pg_temp.precio('mayorista5'), '900.00|0.00|x10', 'el precio manual no se altera ni se descuenta');
+select is(pg_temp.precio('mayorista5'), '900.00|0.00|x1', 'el precio manual no se altera ni se descuenta');
 
 -- El payload no impone el descuento: una clave «descuento» se ignora
 select pg_temp.guardar('minorista0', '[{"producto_id":"b1000000-0000-0000-0000-000000000001","cantidad":1,"descuento":50,"descuento_pct":50}]');
