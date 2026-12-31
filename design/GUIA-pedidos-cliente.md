@@ -18,7 +18,7 @@ tickets; las pantallas, en `design/pantallas/`.
 | 3 | MSF-1083 Descuentos a la vista y pedido simple | `TiendaProducto`, `TiendaProductoM`, `TiendaMiLista`, `TiendaMiListaM`, `StoreCatalogo` y `SJ_StoreCatalogo` (tarjeta «Descuentos a la vista») |
 | 3 | MSF-1096 Estadísticas de la tienda | sin pantalla: se incrustan los informes de Matomo |
 | 3 | MSF-1111 Venta de mostrador (aprobada el 31-dic) | `VentasMostrador` |
-| 3 | MSF-1115 Presupuesto: cliente y entrega (aprobada el 31-dic; la regla de IVA, MSF-1118, espera al cliente) | `VentasComprobante` |
+| 3 | MSF-1115 Presupuesto: cliente y entrega (aprobada el 31-dic) | `VentasComprobante` |
 
 MSF-1078 y MSF-1132 usan el descuento máximo (MSF-1087). MSF-1083 necesita las tres. MSF-1096 toma los pasos del pedido de MSF-1083. Máximo 3 en paralelo.
 
@@ -52,7 +52,7 @@ MSF-1101, MSF-1119 y MSF-1122. No se especifican todavía.
 - El mostrador transforma la pantalla construida: el campo de escaneo pasa a buscar también por nombre y código web, y la venta suma stock a la vista, cantidad editable y quitar línea. Sin stock suficiente se avisa y no se puede cobrar hasta quitar el producto o bajar la cantidad (la regla de stock actual no cambia). Las formas de pago son las activas de la tienda. Lo demás no cambia.
 
 - En el comprobante, condición frente al IVA, CUIT/DNI y datos de entrega se cargan y quedan guardados en el comprobante; la ficha del cliente solo los propone.
-- MSF-1118 (IVA a consumidor final) no se especifica hasta que el cliente responda: ¿se le cobra sin IVA, o con IVA sin mostrarlo aparte?
+- A consumidor final (MSF-1118) se cobra con IVA y no se discrimina: cada línea muestra el precio final, hay un solo total y no aparecen «Subtotal sin IVA» ni «IVA». Para las demás condiciones queda como hoy. Por confirmar con el cliente y su contador: que no quiso decir cobrar sin IVA, y si hay que informar el «IVA contenido».
 
 ## Preguntas abiertas
 
