@@ -4,8 +4,8 @@
 -- llamar el descuento por total (MSF-1078) y por cantidad (MSF-1132). Esta migración no cambia ningún precio ni descuento actual.
 -- Las RPC `crear_producto`/`actualizar_producto` y los triggers de auditoría se redefinen en 20270615000100.
 --
--- Migración aditiva. Reversión (migración posterior; exportar antes los valores): `drop function private.descuento_con_tope(uuid, uuid, numeric)`
--- `delete from private.exportacion_total_columnas where tabla = 'productos' and columna = 'descuento_maximo'` y `alter table dominio.productos drop column descuento_maximo`, tras dejar las RPC y los triggers sin la columna (ver 20270615000100).
+-- Migración aditiva. Reversión (migración posterior; exportar antes los valores): `drop function private.descuento_con_tope(uuid, uuid, numeric)`;
+-- luego `delete from private.exportacion_total_columnas where tabla = 'productos' and columna = 'descuento_maximo'` y por último `alter table dominio.productos drop column descuento_maximo`, tras dejar las RPC y los triggers sin la columna (ver 20270615000100).
 
 alter table dominio.productos
   add column if not exists descuento_maximo numeric(5,2),

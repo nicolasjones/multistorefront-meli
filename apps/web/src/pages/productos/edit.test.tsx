@@ -302,7 +302,7 @@ describe('ProductoEdit', () => {
   it('reenvía el descuento máximo guardado (15)', async () => {
     mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
     abrir()
-    const campo = await screen.findByLabelText('Descuento máximo')
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveValue('15')
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 15, p_cambiar_descuento_maximo: true })),
