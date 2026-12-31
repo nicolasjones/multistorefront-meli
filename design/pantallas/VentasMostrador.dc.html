@@ -132,7 +132,7 @@ h1,h2,h3,p{margin:0;}
 </div>
 <div style="display:flex;justify-content:flex-end;align-items:flex-end;gap:32px;">
   <div style="width:300px;"><p class="s num">Subtotal sin IVA: {{subtotal}}</p><p class="s num">IVA: {{iva}}</p><p class="t1 num">Total: {{total}}</p></div>
-  <label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Forma de pago</span><select value="{{pago}}" onChange="{{setPago}}" style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Efectivo</option><option value="t">Transferencia</option><option>Tarjeta</option></select></label>
+  <label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Forma de pago</span><select value="{{pago}}" onChange="{{setPago}}" style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Efectivo</option><option value="t">Transferencia</option><option>Tarjeta de débito</option><option>Tarjeta de crédito</option><option>Mercado Pago</option><option>Cuenta corriente</option></select><span class="xs" style="display:block;margin-top:5px;">Las activas de la tienda</span></label>
   <sc-if value="{{cuenta}}" hint-placeholder-val="{{false}}"><label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Cuenta de cobro</span><select style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Banco · caja de ahorro</option></select></label></sc-if>
   <button class="btn p" style="height:40px;" onClick="{{pay}}">Cobrar</button>
 </div>
