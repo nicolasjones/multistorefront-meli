@@ -95,3 +95,5 @@ Qué se copia y qué no:
 
 Ver también: [Catálogo: listado y categorías](catalogo-listado-y-categorias.md) y
 [Catálogo: alta y edición](catalogo-alta-y-edicion.md).
+
+> Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](catalogo-listado-y-categorias.md).

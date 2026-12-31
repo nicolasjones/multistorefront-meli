@@ -3,9 +3,9 @@
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
 - Rutas del panel: **280**
-- Tablas en migraciones: **221**
+- Tablas en migraciones: **222**
 - Variables de entorno: **114**
-- Specs: **164**
+- Specs: **167**
 - Páginas de documentación: **360**
 
 ## Rutas del panel
@@ -376,6 +376,7 @@
 - `dominio.newsletter_configuracion`
 - `dominio.newsletter_suscriptores`
 - `dominio.newsletters`
+- `dominio.nombres_compra`
 - `dominio.opiniones_producto`
 - `dominio.ordenes_compra`
 - `dominio.ordenes_compra_items`
@@ -795,6 +796,9 @@
 - `20271118-100000-lote-38-parciales` — Lote 38: ítems parciales con decisión tomada (SQL + interfaz)
 - `20271118-110000-lote-39-facturar-presupuesto` — Feature Specification: Facturar presupuesto y retención de consultas
 - `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
+- `MSF-1087-proteccion-margen` — Feature Specification: Precios y dólar · Protección de margen
+- `MSF-1091-calidad-de-la-tienda` — Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)
 - `MSF-1106-stock-y-listado-de-productos` — Spec · MSF-1106 · Stock y listado de productos
 - `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
+- `MSF-1132-descuentos-por-cantidad` — Feature Specification: Descuentos por cantidad (F-PRE-26…29)
 - `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)

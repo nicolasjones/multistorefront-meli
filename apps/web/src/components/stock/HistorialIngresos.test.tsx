@@ -6,7 +6,8 @@ const mocks = vi.hoisted(() => ({
   useIngresos: vi.fn(),
   rpc: vi.fn(),
   proveedores: vi.fn(),
-  empresas: vi.fn(),
+  useOpcionesCompra: vi.fn(),
+  useEmpresasAccesibles: vi.fn(),
   productos: vi.fn(),
   imagenes: new Map<string, string>(),
 }))
@@ -16,6 +17,8 @@ vi.mock('../../hooks/useIngresos', () => ({
   useIngresos: mocks.useIngresos,
 }))
 
+vi.mock('../../hooks/useEmpresasAccesibles', () => ({ useEmpresasAccesibles: mocks.useEmpresasAccesibles }))
+vi.mock('../../hooks/useOpcionesCompra', () => ({ useOpcionesCompra: mocks.useOpcionesCompra }))
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => mocks.imagenes }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: () => ({ nivel: 'edicion', isLoading: false }) }))
 
@@ -28,7 +31,7 @@ vi.mock('../../lib/supabase', () => ({
           order: () => cadena,
           or: (...argumentos: unknown[]) => { mocks.or(...argumentos); return cadena },
           limit: () => cadena,
-          returns: tabla === 'proveedores' ? mocks.proveedores : tabla === 'empresas' ? mocks.empresas : mocks.productos,
+          returns: tabla === 'proveedores' ? mocks.proveedores : mocks.productos,
         }
         return cadena
       },
@@ -44,15 +47,23 @@ const FILAS = [
     ingreso_id: 'ingreso-1', fecha: '2026-10-20', creado_en: '2026-10-20T10:00:00Z', estado: 'registrado',
     comprobante: 'R-1', motivo_anulacion: null, anulado_en: null, producto_id: 'producto-1',
     producto_nombre: 'Producto Uno', producto_sku: 'SKU-1', cantidad: 5, costo_unitario_usd: 10,
-    destino: 'Depósito principal', empresa: 'Tienda Uno', proveedor: 'Proveedor Uno', operador: 'Nicolás', total: 2,
+    destino: 'Depósito principal', a_nombre: 'Tienda Uno', proveedor: 'Proveedor Uno', operador: 'Nicolás', total: 2,
   },
   {
     ingreso_id: 'ingreso-2', fecha: '2026-10-19', creado_en: '2026-10-19T10:00:00Z', estado: 'anulado',
     comprobante: 'R-2', motivo_anulacion: 'Carga equivocada', anulado_en: '2026-10-20T10:00:00Z', producto_id: 'producto-2',
     producto_nombre: 'Producto Dos', producto_sku: null, cantidad: 1, costo_unitario_usd: 20,
-    destino: 'Depósito principal', empresa: 'Tienda Dos', proveedor: 'Proveedor Dos', operador: 'Emilse', total: 2,
+    destino: 'Depósito principal', a_nombre: 'Mercado Libre', proveedor: 'Proveedor Dos', operador: 'Emilse', total: 2,
   },
 ]
+
+const OPCIONES = [
+  { id: 'empresa-1', tipo: 'empresa', nombre: 'Tienda Uno' },
+  { id: 'nombre-1', tipo: 'mercado_libre', nombre: 'Mercado Libre' },
+]
+const opcionesCompra = (opciones: typeof OPCIONES, extra: Record<string, unknown> = {}) => ({
+  opciones, cargando: false, hayError: false, truncado: false, buscar: vi.fn(), crear: vi.fn(), recargar: vi.fn(), ...extra,
+})
 
 const abrir = () => render(<HistorialIngresos revision={0} />)
 
@@ -62,24 +73,66 @@ describe('HistorialIngresos', () => {
     mocks.imagenes = new Map()
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mocks.proveedores.mockResolvedValue({ data: [{ id: 'proveedor-1', razon_social: 'Proveedor Uno' }], error: null })
-    mocks.empresas.mockResolvedValue({ data: [{ id: 'empresa-1', nombre: 'Tienda Uno' }], error: null })
+    mocks.useOpcionesCompra.mockReturnValue(opcionesCompra(OPCIONES))
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: null, isLoading: false, isError: false })
     mocks.productos.mockResolvedValue({ data: [{ id: 'producto-1', nombre: 'Producto Uno', sku: 'SKU-1' }], error: null })
     mocks.rpc.mockResolvedValue({ data: [{ actor_id: 'user-1', actor_nombre: 'Nicolás' }], error: null })
     mocks.useIngresos.mockReturnValue({ filas: FILAS, total: 2, hayError: false, cargando: false, recargar: vi.fn() })
   })
 
-  it('avisa cuando el filtro de tiendas se corta en el tope y no muestra la fila de más', async () => {
-    mocks.empresas.mockResolvedValue({ data: Array.from({ length: 501 }, (_, i) => ({ id: `e-${i}`, nombre: `Tienda ${i}` })), error: null })
-    abrir()
-    expect(await screen.findByText('Se muestran las primeras 500 tiendas; hay más.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Tienda 499' })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Tienda 500' })).not.toBeInTheDocument()
-  })
-
-  it('no avisa del tope cuando todas las tiendas entran', async () => {
+  it('muestra la columna «A nombre de» con empresas y nombres de compra', async () => {
     abrir()
     await screen.findByText('Producto Uno')
-    expect(screen.queryByText(/Se muestran las primeras/)).not.toBeInTheDocument()
+    expect(screen.getByRole('columnheader', { name: 'A nombre de' })).toBeInTheDocument()
+    expect(screen.queryByRole('columnheader', { name: 'Tienda' })).not.toBeInTheDocument()
+    expect(screen.getAllByText('Tienda Uno').length).toBeGreaterThan(0)
+    expect(screen.getByText('Mercado Libre', { selector: 'p, span, td' })).toBeInTheDocument()
+  })
+
+  it('«Ver compras de» filtra por una empresa o un nombre y reinicia la lista', async () => {
+    abrir()
+    await screen.findByText('Producto Uno')
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Ver compras de' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Mercado Libre' }))
+    await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'nombre-1', pagina: 1 }))
+  })
+
+  it('al cambiar la empresa activa, si la opción elegida ya no existe el filtro vuelve a «Todas»', async () => {
+    const { rerender } = abrir()
+    await screen.findByText('Producto Uno')
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Ver compras de' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Tienda Uno' }))
+    await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'empresa-1' }))
+    mocks.useOpcionesCompra.mockReturnValue(opcionesCompra([OPCIONES[1]]))
+    rerender(<HistorialIngresos revision={0} />)
+    await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: null }))
+  })
+
+  it('«Ver compras de» parte de la empresa activa, la sigue al cambiarla y con «Todas mis empresas» queda en «Todas»', async () => {
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: 'empresa-1', isLoading: false, isError: false })
+    const { rerender } = abrir()
+    await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'empresa-1' }))
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: null, isLoading: false, isError: false })
+    rerender(<HistorialIngresos revision={0} />)
+    await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: null }))
+  })
+
+  it('al cambiar la empresa activa cierra con aviso la anulación abierta', async () => {
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: 'empresa-1', isLoading: false, isError: false })
+    const { rerender } = abrir()
+    await screen.findByText('Producto Uno')
+    fireEvent.click(screen.getByRole('button', { name: 'Anular' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: 'empresa-2', isLoading: false, isError: false })
+    rerender(<HistorialIngresos revision={0} />)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('Cambiaste de tienda: cerramos la anulación que tenías abierta.')).toBeInTheDocument()
+  })
+
+  it('avisa cuando la lista de «Ver compras de» se cortó en el tope', async () => {
+    mocks.useOpcionesCompra.mockReturnValue(opcionesCompra(OPCIONES, { truncado: true }))
+    abrir()
+    expect(await screen.findByText('Se muestran las primeras 50 opciones.')).toBeInTheDocument()
   })
 
   it('ofrece anular solo los ingresos registrados', async () => {

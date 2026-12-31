@@ -30,7 +30,7 @@ Cuando llega mercadería de un proveedor, la registrás acá y el stock sube en 
 
 ## Registrar un ingreso
 
-1. En **Compra a nombre de** elegí la empresa a nombre de la que se hizo la compra. Viene la que tenés elegida en la barra superior.
+1. En **Compra a nombre de** elegí a nombre de quién se hizo la compra: una de tus empresas, **Todas las empresas**, **Mercado Libre** o un nombre que agregaste. Es una lista con buscador. Viene la empresa que tenés elegida en la barra superior (con «Todas mis empresas» arranca vacía) y, si elegís otra cosa, el cambio de empresa de la barra no la pisa. Si lo que buscás no está, escribilo y tocá **Agregar «nombre»**: no se repiten nombres (no importan mayúsculas ni espacios de los extremos) ni se puede usar el de una empresa. Cada organización admite hasta 200 nombres agregados.
 2. Elegí el **Proveedor**.
 3. Revisá la **Fecha** (hoy por defecto; no puede ser futura).
 4. Si querés, escribí el **Remito o factura de compra** (opcional, hasta 100 caracteres).
@@ -55,7 +55,7 @@ El registro es todo o nada: si una línea tiene un problema, no se guarda ningun
 
 - **Cantidad**: número entero, de 1 en adelante.
 - **Costo unit. USD**: el costo de una unidad en dólares, de cero en adelante, con hasta dos decimales. Es **opcional**: si lo dejás vacío, la línea se guarda **sin costo** (que no es lo mismo que costo cero) y, si marcaste **Actualizar el costo del producto con este ingreso**, esa línea no cambia el costo del producto.
-- **Compra a nombre de** solo indica a nombre de quién se compró. El stock es uno solo y lo ven todas las tiendas: no se separa por empresa.
+- **Compra a nombre de** solo indica a nombre de quién se compró. «Todas las empresas», «Mercado Libre» y los nombres agregados son solo un nombre: no crean empresas, no facturan ni separan stock. El stock es uno solo y lo ven todas las tiendas.
 - El producto no tiene que estar asignado al proveedor elegido. Si coincide, la pantalla lo indica: «Proveedor del producto: coincide».
 - La mercadería entra al **depósito por defecto**. Si la necesitás en otro depósito, después la trasladás ([ver cómo](stock-depositos-y-reservas.md)).
 - El proveedor tiene que estar activo (ver [Proveedores](proveedores.md)).
@@ -72,7 +72,7 @@ Si marcás **Actualizar el costo del producto con este ingreso**, el costo de ca
 
 | Mensaje | Qué significa y qué hacer |
 |---|---|
-| «Elegí la empresa de la compra.» / «Elegí el proveedor.» / «Elegí la fecha del ingreso.» | Falta completar ese campo |
+| «Elegí a nombre de quién es la compra.» / «Elegí el proveedor.» / «Elegí la fecha del ingreso.» | Falta completar ese campo |
 | «Agregá al menos un producto para registrar el ingreso.» | Cargá al menos una línea |
 | «Elegí un producto.» / «No repitas el mismo producto.» | Revisá las líneas |
 | «Costo en USD con hasta dos decimales.» | Corregí el costo |
@@ -98,16 +98,16 @@ Debajo del formulario está **Ingresos de mercadería**, de lo más reciente a l
 | **Producto** | Nombre y SKU |
 | **Cantidad** | Unidades que entraron (por ejemplo +53) |
 | **Destino** | Depósito al que entró (el principal) |
-| **Tienda** | La empresa de «Compra a nombre de» |
+| **A nombre de** | Lo elegido en «Compra a nombre de» (empresa o nombre) |
 | **Proveedor** | A quién se le compró |
 | **Operador** | Quién lo registró |
 | **Estado** | **Registrado** o **Anulado** (con su motivo) |
 
-Para encontrar un ingreso usá los filtros **Desde**, **Hasta**, **Proveedor**, **Producto**, **Operador** y **Tienda**; se pueden combinar. **Limpiar filtros** vuelve a la lista completa. Si no hay resultados, ves «No hay ingresos con esos filtros.» La lista carga de a 25 líneas: cuando llegás al final se siguen cargando solas, o apretá **Cargar más** al pie.
+Para encontrar un ingreso usá los filtros **Desde**, **Hasta**, **Proveedor**, **Producto**, **Operador** y **Ver compras de** (empresa o nombre de «Compra a nombre de»); se pueden combinar. **Limpiar filtros** vuelve a la lista completa. Si no hay resultados, ves «No hay ingresos con esos filtros.» La lista carga de a 25 líneas: cuando llegás al final se siguen cargando solas, o apretá **Cargar más** al pie.
 
-![Historial de ingresos con los filtros Desde, Hasta, Proveedor y Tienda resaltados](img/ingreso-de-mercaderia/05-historial-filtros.png)
+![Historial de ingresos con los filtros Desde, Hasta, Proveedor y Ver compras de resaltados](img/ingreso-de-mercaderia/05-historial-filtros.png)
 
-*Filtros del historial: **Desde** (1), **Hasta** (2), **Proveedor** (3) y **Tienda** (4). Se combinan entre sí.*
+*Filtros del historial: **Desde** (1), **Hasta** (2), **Proveedor** (3) y **Ver compras de** (4). Se combinan entre sí.*
 
 ![Historial filtrado por un proveedor con dos ingresos en estado Anulado y su motivo debajo](img/ingreso-de-mercaderia/06-ingreso-anulado.png)
 
@@ -156,3 +156,5 @@ El stock baja en todas las cantidades del ingreso, descontando del depósito don
 **¿El costo es obligatorio?** No. Si no lo cargás, la línea se guarda sin costo y el producto no cambia de costo. Después podés ver el costo de cada compra en la [evolución del costo del proveedor](proveedores.md#ver-la-evolucion-del-costo-de-un-producto).
 
 **Si dejé el costo vacío, ¿el producto quedó sin costo?** No: el costo del producto solo cambia si marcaste **Actualizar el costo del producto con este ingreso** y esa línea traía costo.
+
+> Nota (MSF-1106): al cambiar la empresa activa, el historial de ingresos cierra con aviso una anulación abierta.

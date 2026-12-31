@@ -317,3 +317,5 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 > Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).
 
 > **Categorías de 3 niveles (migración `20270608000000`):** el formulario de categorías admite categoría, subcategoría y sub subcategoría; la alícuota de IVA se sigue asignando por categoría y la ruta completa se muestra en el selector.
+
+> Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías (técnico)](catalogo-listado-y-categorias.md).
