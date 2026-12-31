@@ -49,7 +49,7 @@ Arriba de la pantalla elegí **Por proveedor** (**General** vuelve a la pantalla
 
 Para cambiar el valor de uno o varios tipos, editá su campo: aparece «N cambio(s) sin guardar» y se habilita **Guardar cotizaciones** (**Descartar** deja todo como estaba). Antes de guardar ves el impacto por tipo (cuántos proveedores y productos en dólares alcanza) y, si algún valor se mueve más de lo configurado, el sistema te pide confirmar la variación inusual. Si otra persona cambió el mismo tipo mientras editabas, te avisa y no pisa su valor. Al elegir moneda y dólar de un proveedor ves además una **vista previa** de cómo cambian los costos y los precios de venta de una muestra de sus productos (los costos solo si tenés acceso a Rentabilidad). Más abajo, el **Historial de cargas** muestra cada carga con su tipo de dólar: filtrá por **Todos**, **General**, un tipo o **Propio**, buscá por nombre y usá **Cargar más** para ver las anteriores. Por ahora nada de esto cambia los precios de los productos.
 
-**Por ahora esta elección todavía no se aplica a los precios**: los costos y precios siguen calculándose con el dólar General.
+**Esa elección se aplica a los precios**: el costo, el margen y el precio de venta de un producto en dólares se calculan con el dólar de su proveedor (el tipo o el valor propio que elegiste) y, si el proveedor usa el General o está en pesos, con el dólar General. Costo y precio de un mismo producto siempre usan el mismo dólar. Al cambiar un tipo, los precios cambian al instante; las ventas ya confirmadas conservan la cotización con la que se vendieron.
 
 ## Configuración de la cotización
 

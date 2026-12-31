@@ -51,7 +51,7 @@
 
 **Fase 2 · historial**: carga por tandas con «Cargar más» (`listar_cotizaciones` pagina por cursor; no devuelve el total), así que el contador de la pantalla es el de las filas mostradas y no un total del servidor; la variación se calcula por serie antes de paginar y la primera carga de un tipo se mide contra el valor que tenía al crearlo (crear un tipo no escribe historial).
 
-**Fase 2 y el motor**: las vistas previas usan `a_pesos_con_tasa` con el dólar hipotético, así que no dependen de la fase 3; hasta que F-PRE-18a se entregue, la interfaz rotula «Todavía no se aplica a los precios» y la tarea T030 retira el rótulo.
+**Fase 2 y el motor**: las vistas previas usan `a_pesos_con_tasa` con el dólar hipotético, así que no dependen de la fase 3; la interfaz rotuló «Todavía no se aplica a los precios» mientras F-PRE-18a no estuvo entregada y la tarea T030 (F-PRE-18b) retiró el rótulo.
 
 ## Lectores de `cotizaciones` y lugares de conversión (inventario)
 
