@@ -388,6 +388,7 @@ Modelo, RPC, permisos, anonimización y pruebas: [Contactos y respuestas rápida
 - Detalle: `apps/web/src/components/consultas/DetalleConsulta.tsx`; abre por fila o por
   `/consultas?consulta=<id>`. Desde MSF-130 el botón «Responder por …» elige el canal por el formato del
   contacto y registra la respuesta (ver «Responder desde el panel»).
+  El mensaje del visitante se muestra en un bloque propio (`display: block`) debajo de la etiqueta «Mensaje», para que no se superponga con ella.
 - Diálogo del conteo: `apps/web/src/pages/consultas/InteresWhatsappDialog.tsx` (botón «Interés por
   WhatsApp» en el encabezado de la pantalla, visible con `consultas` ≥ lectura).
 - Encabezado: botón **Respuestas rápidas** (`RespuestasRapidasDialog.tsx`) y, en cada fila, el detalle

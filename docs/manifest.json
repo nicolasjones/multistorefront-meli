@@ -487,9 +487,9 @@
     },
     "docs/capturas-documentacion.md": {
       "title": "Capturas del manual de usuario",
-      "pageHash": "28b39b12eba1440b9c41e28d3ab5a19609b2bd73d76df1cade0ce517eed72822",
+      "pageHash": "8c9efc177152908aaa935375623c626de67a87b6a15e116f9a1f2d46ba11d798",
       "sourceHash": "589a6d36449e751594f7a9cf26acede7ad36793ac3505dc78663d87ecbfa3e38",
-      "sourceAt": "95ec89587",
+      "sourceAt": "033daeeea",
       "sources": [
         "apps/web/playwright.capturas.config.ts",
         "apps/web/e2e/capturas/lib.ts",
@@ -497,7 +497,7 @@
         "apps/web/scripts/capturar-pantallas.mjs"
       ],
       "owner": "plataforma",
-      "commit": "95ec89587"
+      "commit": "033daeeea"
     },
     "docs/catalogo-exportacion.md": {
       "title": "Catálogo · Exportar productos a CSV (F-CAT-11)",
@@ -756,9 +756,9 @@
     },
     "docs/control-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
-      "pageHash": "b259a1a47b8dedfcb09dbf1967963d1986461eff3c045148eb8a04fdecb50c33",
+      "pageHash": "50ee5e16ce1eda2e6ebb2db0252820d378e06c2603c10dbffcd9fad8b91b7f64",
       "sourceHash": "e3bc31e9e3d7e59c990c9bf987efd10b936bfe7bbddcc810e88425163851ffa9",
-      "sourceAt": "7dea5d6e2",
+      "sourceAt": "f54e3a52b",
       "sources": [
         "supabase/migrations/20270613000000_control_publicaciones.sql",
         "supabase/migrations/20270613000100_control_publicaciones_rpc.sql",
@@ -772,7 +772,7 @@
         "apps/web/src/pages/mercado-libre/control-publicaciones"
       ],
       "owner": "plataforma",
-      "commit": "7dea5d6e2"
+      "commit": "f54e3a52b"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -858,8 +858,8 @@
     },
     "docs/cotizacion-por-proveedor.md": {
       "title": "Cotización por proveedor (F-PRE-16, F-PRE-17 y F-PRE-18a)",
-      "pageHash": "42d91b3c70588635522b43b46e8bc454e4eb5193a36392d805089f5c1482ed67",
-      "sourceHash": "e602b78ae998cc908dbc3d36590a2fe813861a42182c640666188be9eb640184",
+      "pageHash": "1743b3541ce2c21d606ea67f8c8f1e06fe3f9245ce3f0a9d0324b5c5d5028277",
+      "sourceHash": "e97b761a69ef8c4bf11c0bc7d64f466e2c229e74108cec26f064bd06aa5b5de4",
       "sourceAt": "65071fb45",
       "sources": [
         "specs/MSF-1070-cotizacion-por-proveedor",
@@ -932,14 +932,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "113eb361009800a38c0589ea1c69112bc7412c3c37aaa340ac96799d2a2faead",
-      "sourceHash": "8d5df6fdfd9a9b08997f46d3cc0498d1535997ccbbc72c57fe3403fea6bd9dff",
-      "sourceAt": "1c9a75402",
+      "pageHash": "c9178df2cb510dafa08e14f5bc194bc11145f8684bd37e84b04e5cc5676252b6",
+      "sourceHash": "cdc352ddab2421ac9bbaeac52891f30fada851201e8c17d7df77a672bed82efc",
+      "sourceAt": "bd0c28b66",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "1c9a75402"
+      "commit": "bd0c28b66"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -1077,9 +1077,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "ac80b20aa943e0b8d4b9f68df960c26e943235b0ff5cb16ec4ecd0a6d0fd73fb",
+      "pageHash": "fbff0b19cb21f4c891df99685058a0faf60df0c68264920cde05bcf3829c57ec",
       "sourceHash": "6d8e0e6727d8baaba4b64a4fbe70501f0472759f5cb66aad5ccd84eb66c74198",
-      "sourceAt": "bbd07128d",
+      "sourceAt": "b2d7391a8",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1095,7 +1095,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "bbd07128d"
+      "commit": "b2d7391a8"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1988,7 +1988,7 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "27900f4af6f2bac0c9a5e8a7515deb577a057b717a715a44580c6b4f9c889bc1",
+      "pageHash": "3cdc74ce70a4933e09cc274869eeffa7f76c0665d6521e9781002b425ef89349",
       "sourceHash": "8832182dbcd84d12a64bf9268660c572e06c96475d48f5037fe79b53d405a495",
       "sourceAt": "e033071a3",
       "sources": [
@@ -2110,8 +2110,8 @@
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "d92f69e205f12eb73d0c4481c3a794e79d736762a8350394f1c81fa3be28d5fc",
-      "sourceHash": "0f4618cef56f7c7d336af2526fa2286b1414e74d15e457108e582e294728c656",
+      "pageHash": "53d0106dfc41746196c9543521c5228662b3ded6036acd940e6ac0bf8575a654",
+      "sourceHash": "f2664f39c8d1b896551d32d77e9de1836ffc4cfba0776f26e942076d7e4bce24",
       "sourceAt": "a9939439c",
       "sources": [
         "apps/web/src/pages/categorias",
@@ -2279,14 +2279,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "02887c5774bf9f8008bbab8fd357ea72c6d7b1dab1cd804a624f7743cd559b52",
+      "pageHash": "f83238323a02de8e2a2d9f7ae2afecde3eccd7274c6ea87e394df89c724a16e6",
       "sourceHash": "678902f33f0fd348338b9306d3785de5b490cdec999a77cabe2790a40834a5ff",
-      "sourceAt": "a5fee537a",
+      "sourceAt": "4865432dc",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "a5fee537a"
+      "commit": "4865432dc"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -2329,14 +2329,14 @@
     },
     "docs/producto/mercado-libre-control-de-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre",
-      "pageHash": "ca04a11b8816fd65e855acd9deb43d0fe5eb55d265428472942ad14661c856e9",
+      "pageHash": "219e9e118d7f22e2da8ab515b4bd39ed46cc532aa0973c138518b1bcffbb5fc4",
       "sourceHash": "8b6c66bf828447159fd7e017c51b7b710ffe7967920162881d684b09d96b2dcb",
-      "sourceAt": "9ec6c0199",
+      "sourceAt": "4865432dc",
       "sources": [
         "apps/web/src/pages/mercado-libre/control-publicaciones"
       ],
       "owner": "producto",
-      "commit": "9ec6c0199"
+      "commit": "4865432dc"
     },
     "docs/producto/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos",
@@ -2432,18 +2432,18 @@
     },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
-      "pageHash": "a150285a57b3b0d81a4ac0a69e819b80831c4f4cdf969ac26947c50083bb3bcd",
+      "pageHash": "1bb596273c7e4af4176e1deb9fa66ce7207a9e440ec4aedd967c48756b82c7ae",
       "sourceHash": "504ce16cbac5ac029a655044c5aa60334186bd32095160045b6c7eceb56bb986",
-      "sourceAt": "ccf30d0af",
+      "sourceAt": "24c0ac9d7",
       "sources": [
         "apps/web/src/pages/cotizacion"
       ],
       "owner": "producto",
-      "commit": "ccf30d0af"
+      "commit": "24c0ac9d7"
     },
     "docs/producto/precios-e-iva.md": {
       "title": "Cómo se calcula el precio final",
-      "pageHash": "6cd5d837127e6bc48259a6b7ab7f6c77da3b97776e79ba7d01b68d6247625ce3",
+      "pageHash": "77b3ef83e91a5720bcefdcde678d03b05588fdafae1a350f3c89ac7521391fd7",
       "sourceHash": "21ed06b2e6b5d42f670a4f5b9e3a51fd7e8a81d73e85ddbadb9d29e0b9b85505",
       "sourceAt": "e033071a3",
       "sources": [
@@ -2600,22 +2600,22 @@
     },
     "docs/producto/service-listado-items-impresion.md": {
       "title": "Service técnico: registrar y seguir las reparaciones",
-      "pageHash": "5eef1297be3aae02d7f01ed3f8f08bb2455251e64a052a335980da11ae25f82c",
+      "pageHash": "d0acaf2ca4c0a09eec26511acd562be00d0f9c626780fb4b1355602b6648ce83",
       "sourceHash": "2f98ed44eeeb7b5131ebc3c5e35f2d6e44ab8ec2eba62ca5ca35f907c1bd9296",
-      "sourceAt": "528b92a99",
+      "sourceAt": "e2736cf93",
       "sources": [
         "apps/web/src/pages/service-tecnico/reparaciones.tsx",
         "apps/web/src/pages/service-tecnico/reparacion.tsx",
         "apps/web/src/components/service/ItemsReparacion.tsx"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "e2736cf93"
     },
     "docs/producto/service-repuestos-y-stock.md": {
       "title": "Service técnico: repuestos, stock y costos",
-      "pageHash": "96331af9265b1da3a27b8190daed9ac3fb4ee6b108a52ba8303f1a848e154fdf",
-      "sourceHash": "6521b5e6382613e5e741bed8edb8bd0a0a64e71ea27e92e98a9866271d85c4a5",
-      "sourceAt": "898c5f339",
+      "pageHash": "268529d261e95810bd03fd2d763ffc2648d6f2564beb18d76bbe590345c4ae74",
+      "sourceHash": "4804ac4c2ebe3006757f9851ff2751a6cc974addffa7126a114dfb3206487717",
+      "sourceAt": "bb9f5674a",
       "sources": [
         "apps/web/src/lib/reparacionItems.ts",
         "apps/web/src/lib/reparaciones.ts",
@@ -2629,7 +2629,7 @@
         "apps/web/src/pages/service-tecnico/reparaciones.tsx"
       ],
       "owner": "producto",
-      "commit": "898c5f339"
+      "commit": "bb9f5674a"
     },
     "docs/producto/service-seguimiento-y-reportes.md": {
       "title": "Service técnico: fotos, garantía, seguimiento del cliente y reportes",
@@ -2703,9 +2703,9 @@
     },
     "docs/producto/stock-movimientos.md": {
       "title": "Stock: ver, mover y controlar",
-      "pageHash": "9d7583be122705b52a1faddb7b95a2f981fb94381136b68c22a2762412cb3cf6",
-      "sourceHash": "f9e8abe4702af81166fa95179718f773fcaf110d32d75ed1fc09e5b4116e6f8f",
-      "sourceAt": "7010eac3d",
+      "pageHash": "3fa1245988ac65e5fffff3807229c7e098eabe7036aedb2732f74612a37fd18f",
+      "sourceHash": "c1f253c6e54420900c31439046bf00610486e4911c6d772a0274f9bb4f17e906",
+      "sourceAt": "4865432dc",
       "sources": [
         "apps/web/src/pages/stock/movimientos.tsx",
         "apps/web/src/pages/stock/list.tsx",
@@ -2714,7 +2714,7 @@
         "apps/web/src/components/stock/ArbolCategoriasStock.tsx"
       ],
       "owner": "producto",
-      "commit": "7010eac3d"
+      "commit": "4865432dc"
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
@@ -2907,16 +2907,16 @@
     },
     "docs/producto/ventas-comprobantes.md": {
       "title": "Crear un presupuesto o una factura",
-      "pageHash": "f7f0e764523e12a713e90f2ee75bb5140620e81953fcbf104d8fd0a536e54549",
+      "pageHash": "b6420251a2b57cfc460a7e639741e55a49c5847be35dcbcf441e57de5f30a142",
       "sourceHash": "ecd5760477f9fa1e32815b8554007b6c8a958b01f50e54514cb9aa4163a18a11",
-      "sourceAt": "e033071a3",
+      "sourceAt": "bd0c28b66",
       "sources": [
         "apps/web/src/pages/ventas/comprobantes.tsx",
         "apps/web/src/pages/ventas/comprobante.tsx",
         "apps/web/src/pages/ventas/presupuestos.tsx"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "bd0c28b66"
     },
     "docs/producto/ventas-despacho-y-faltantes.md": {
       "title": "Armar, controlar y entregar pedidos, y registrar faltantes",
@@ -3008,14 +3008,14 @@
     },
     "docs/producto/ventas-rma-devoluciones.md": {
       "title": "Registrar y resolver devoluciones y reclamos (RMA)",
-      "pageHash": "6d8927fff3233ee8a2af0ebe4848c0f29862d6acbb33a55688353e972caddb61",
+      "pageHash": "e1e1456075076065b5ab8f0b5e264dfb0955df948874e438edafd81ff5483886",
       "sourceHash": "5cba2b0407b15aaaa8b473777e2de59b8798bed6a3225b66fc4c300ead139d8f",
-      "sourceAt": "fb6a5c7a1",
+      "sourceAt": "bd0c28b66",
       "sources": [
         "apps/web/src/pages/ventas/devoluciones.tsx"
       ],
       "owner": "producto",
-      "commit": "fb6a5c7a1"
+      "commit": "bd0c28b66"
     },
     "docs/profundidad.md": {
       "title": "F5 — Profundidad (no bloqueante)",
@@ -3333,12 +3333,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "ac1c524735588c7602d48e8df211716fa217ca299c6af525daa3939052482ce5",
+      "pageHash": "24da698c0ff2a87296d2072e2874cb59c35a6ee82735d1a07e1750ba332269f4",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "4fee3447c"
+      "commit": "421972d45"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
@@ -4477,9 +4477,9 @@
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
-      "pageHash": "421b63683d6e7fe7d360a7416a244e1d9b7f684d41158c743aa14881b342503a",
+      "pageHash": "2dc18b53e5a1334963f5c6420f5e8b188aa4fb4631f048e8cdd8343c7f28f7da",
       "sourceHash": "5ebf911218f17e34717839f0c23ab9db24fea7c43c6753209e8c91d58b0ad951",
-      "sourceAt": "679fb96d2",
+      "sourceAt": "bb9f5674a",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -4502,7 +4502,7 @@
         "apps/web/src/lib/consultas.ts"
       ],
       "owner": "tecnico",
-      "commit": "679fb96d2"
+      "commit": "bb9f5674a"
     },
     "docs/tecnico/contactos.md": {
       "title": "Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)",
@@ -5693,9 +5693,9 @@
     },
     "docs/tecnico/service-repuestos-y-stock.md": {
       "title": "Service técnico: repuestos y stock (MSF-217)",
-      "pageHash": "d3b3d9550aa6060e8ceb67b9fb1fbdc2e6568c1e38604e29d20f9ec2e089c1f1",
-      "sourceHash": "ceb45af1284be23a900635b62a576a8985788c5c1a3389370372b0802502a88a",
-      "sourceAt": "056192c57",
+      "pageHash": "173dae6c04cfe72649f6539f5f3c42cd1b355fa4c1fbafb0e13fc6726a07a720",
+      "sourceHash": "9c1b6fdba521db94c71a7404e617fbf69e1d9a87c3131dff18766555a61eac56",
+      "sourceAt": "bb9f5674a",
       "sources": [
         "specs/20261028-100000-service-repuestos-y-stock",
         "supabase/migrations/20261023120200_stock_movimiento_deposito.sql",
@@ -5727,7 +5727,7 @@
         "apps/web/e2e/service-repuestos-stock.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "bb9f5674a"
     },
     "docs/tecnico/service-seguimiento-y-reportes.md": {
       "title": "Service técnico: seguimiento y reportes (técnico, MSF-124)",
