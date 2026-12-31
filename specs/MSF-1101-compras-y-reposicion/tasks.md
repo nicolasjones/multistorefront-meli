@@ -50,7 +50,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
 | T020 | US3 | pgTAP primero: un aviso por orden, no a sí mismo, sin acceso a Stock o a la empresa, `p_user_id` de otra organización/inactivo = 0 filas y sin ejecución para `authenticated`/`anon`, tipo apagado, anulada sin aviso, falla del encolado no rompe, regresión de los demás tipos, sin costos en `datos`, `anon` (CA-PRV-12-1…5) | `supabase/tests/database/aviso_llego_pedido.test.sql` |
-| T021 | US3 | Migración: tipo `orden_compra_recibida`, quinto parámetro `p_user_id` en `private.emitir_aviso` (drop de la firma de 4, revoke, sin cambiar los demás tipos), encolado en `recibir_orden_compra` | `supabase/migrations/…_aviso_llego_pedido.sql` |
+| T021 | US3 | Migración: tipo `orden_compra_recibida`, quinto parámetro `p_user_id` en `private.emitir_aviso` (drop de la firma de 4, revoke, sin cambiar los demás tipos) y ajuste de `avisos_aislamiento.test.sql` y de todo pgTAP que cite la firma de 4, encolado en `recibir_orden_compra` | `supabase/migrations/…_aviso_llego_pedido.sql` |
 | T022 | US3 | Vitest: la campanita y «Avisos por correo» muestran el tipo con su texto | `apps/web/src/components/navegacion/`, `apps/web/src/pages/cuenta/` |
 | T023 | US3 | Texto del aviso y del tipo en el panel y en el correo (plantilla vigente, sin precios) | `apps/web/src/`, `supabase/functions/` si corresponde |
 | T024 | US3 | E2E: otra persona recibe y quien pidió ve el aviso (CA-PRV-12-1) | `apps/web/e2e/aviso-llego-pedido.e2e.ts` |
