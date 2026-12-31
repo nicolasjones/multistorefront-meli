@@ -26,7 +26,8 @@ Registro manual de las publicaciones subidas o vinculadas, sin integración con 
 | `guardar_publicacion_control` | `edicion` | Alta y edición (bloqueo optimista por `updated_at`, tope de 120 cambios por minuto) |
 | `listar_publicaciones_control`, `contar_publicaciones_control` | `lectura` | Registro con cursor `(fecha desc, created_at desc, id desc)` (lo recién cargado queda arriba; un cursor a medias da `22023`) y filtros |
 | `listar_historial_control`, `contar_historial_control` | `lectura` | Historial con cursor `(created_at desc, id desc)` (entero o ninguno: a medias da `22023`), filtros de empresa, persona (quien actuó), cuenta, período y Desde–hasta con la fecha de Buenos Aires del evento; devuelve el texto de «Qué hizo» ya armado y el nombre visible, nunca el correo |
-| `sugerir_cuentas_control`, `personas_control_publicaciones` | `lectura` | Opciones de los filtros y del diálogo |
+| `sugerir_cuentas_control`, `personas_control_publicaciones` | `lectura` | Opciones de los filtros y del diálogo (Persona del Registro: quienes cargaron) |
+| `personas_historial_control` | `lectura` | Opciones del filtro Persona del Historial: quienes actuaron (editaron, cambiaron el estado o importaron), aunque nunca hayan cargado una publicación |
 
 Todas se acotan a las empresas accesibles de la organización; una empresa, producto o cuenta ajenos contestan igual que «no existe» (`PT404`). `anon` no ejecuta ninguna. Ninguna lee ni escribe tablas de stock: «Suma stock» es una marca.
 

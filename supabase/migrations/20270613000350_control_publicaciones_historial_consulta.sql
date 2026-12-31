@@ -5,11 +5,14 @@
 --     Devuelve el texto de «Qué hizo» ya armado (una sola fuente para la pantalla y la exportación): «Registró la publicación»,
 --     «Vinculó la publicación», «Editó la publicación», «Cambió el estado a «X»» e «Importó la publicación».
 --   * contar_historial_control: total con los mismos filtros (el contador del listado).
+--   * personas_historial_control: opciones del filtro Persona del Historial: quienes ACTUARON (editaron, cambiaron el estado o importaron),
+--     no solo quienes cargaron publicaciones (esas son las de `personas_control_publicaciones`, del Registro).
 -- Leer exige `lectura` o `edicion` en `mercado_libre` (42501 si no) y se acota por la organización del contexto y las empresas
 -- accesibles; una empresa pedida que no es accesible contesta `PT404`, igual que una inexistente. Nombre visible de quien actuó
 -- (nombre y apellido; nunca el correo). El historial no se escribe acá: solo lo escriben las RPC de la migración de registro.
 --
 -- Migración aditiva. Reversión (migración posterior):
+--   drop function public.personas_historial_control(uuid);
 --   drop function public.contar_historial_control(uuid, uuid, uuid, text, date, date);
 --   drop function public.listar_historial_control(uuid, uuid, uuid, text, date, date, uuid, timestamptz, integer);
 
@@ -131,7 +134,38 @@ $$;
 comment on function public.contar_historial_control(uuid, uuid, uuid, text, date, date) is
   'F-MLP-09: total del historial con los filtros del listado, en las empresas accesibles. 42501 sin lectura en mercado_libre; PT404 empresa no accesible.';
 
+create or replace function public.personas_historial_control(p_empresa uuid default null)
+returns table (user_id uuid, nombre text)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_org uuid;
+begin
+  v_org := private.autorizar_control_publicaciones('lectura', p_empresa);
+  return query
+    select q.persona_id,
+           coalesce(nullif(btrim(concat_ws(' ', pu.nombre, pu.apellido)), ''), 'Sin nombre')
+      from (
+        select distinct b.persona_id
+          from dominio.bitacora_control_publicaciones b
+         where b.organizacion_id = v_org
+           and b.empresa_id in (select private.empresas_accesibles())
+           and (p_empresa is null or b.empresa_id = p_empresa)
+      ) q
+      left join public.perfiles_usuario pu on pu.user_id = q.persona_id
+     order by 2, 1;
+end;
+$$;
+
+comment on function public.personas_historial_control(uuid) is
+  'F-MLP-09: opciones del filtro Persona del Historial (id y nombre visible, sin correo) de quienes actuaron en las empresas accesibles. 42501, PT404.';
+
 revoke execute on function public.listar_historial_control(uuid, uuid, uuid, text, date, date, uuid, timestamptz, integer) from public, anon;
 revoke execute on function public.contar_historial_control(uuid, uuid, uuid, text, date, date) from public, anon;
 grant execute on function public.listar_historial_control(uuid, uuid, uuid, text, date, date, uuid, timestamptz, integer) to authenticated;
 grant execute on function public.contar_historial_control(uuid, uuid, uuid, text, date, date) to authenticated;
+revoke execute on function public.personas_historial_control(uuid) from public, anon;
+grant execute on function public.personas_historial_control(uuid) to authenticated;

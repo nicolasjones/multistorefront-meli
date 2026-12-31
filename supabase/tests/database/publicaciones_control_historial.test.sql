@@ -11,6 +11,7 @@ insert into organizaciones (id, nombre) values
 insert into auth.users (id, email) values
   ('d1000000-0000-0000-0000-000000000001', 'admin-a@example.com'),
   ('d1000000-0000-0000-0000-000000000002', 'lee-a1@example.com'),
+  ('d1000000-0000-0000-0000-000000000003', 'edita-a@example.com'),
   ('d2000000-0000-0000-0000-000000000001', 'admin-b@example.com');
 insert into usuarios_organizacion (user_id, organizacion_id, rol_id) values
   ('d1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'administrador'),
@@ -27,7 +28,8 @@ insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel) values
   on conflict (organizacion_id, rol_id, seccion) do update set nivel = 'lectura';
 insert into public.perfiles_usuario (user_id, nombre, apellido) values
   ('d1000000-0000-0000-0000-000000000001', 'Ana', 'Admin'),
-  ('d1000000-0000-0000-0000-000000000002', 'Beto', 'Lector');
+  ('d1000000-0000-0000-0000-000000000002', 'Beto', 'Lector'),
+  ('d1000000-0000-0000-0000-000000000003', 'Carla', 'Editora');
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
   ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Zapato', 'P-1', 'ARS', 10000),
   ('b1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Aro', 'P-2', 'ARS', 10000),
@@ -47,7 +49,7 @@ insert into dominio.publicaciones_control (id, organizacion_id, empresa_id, cuen
 insert into dominio.bitacora_control_publicaciones (id, organizacion_id, empresa_id, publicacion_id, persona_id, tipo, estado_nuevo, cambios, created_at) values
   ('f1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'registro', null, '{}', now() - interval '3 days'),
   ('f1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002', 'd1000000-0000-0000-0000-000000000002', 'vinculo', null, '{}', now() - interval '2 days'),
-  ('f1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'edicion', null, '{"cantidad": {"antes": 1, "despues": 2}}', now() - interval '1 day'),
+  ('f1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000003', 'edicion', null, '{"cantidad": {"antes": 1, "despues": 2}}', now() - interval '1 day'),
   ('f1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'cambio_estado', 'Publicar', '{"estado": {"antes": "Revisar", "despues": "Publicar"}}', now() - interval '1 hour'),
   ('f1000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000001', 'edicion', null, '{"cantidad": {"antes": 2, "despues": 3}}', now() - interval '1 hour'),
   ('f1000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000002', 'a1000000-0000-0000-0000-000000000003', 'd1000000-0000-0000-0000-000000000001', 'importacion', null, '{}', now() - interval '30 minutes'),
@@ -111,6 +113,13 @@ select is((select count(*)::int from public.listar_historial_control(p_periodo =
   'Desde–hasta manda sobre el período rápido');
 select is((select count(*)::int from public.listar_historial_control(p_limite => 0)), 1, 'un límite menor que 1 se sube a 1');
 
+-- Opciones del filtro Persona: quienes ACTUARON, no solo quienes cargaron (CA-MLP-9). Carla editó una publicación y nunca cargó ninguna.
+select is((select array_agg(nombre order by nombre) from public.personas_historial_control()), array['Ana Admin', 'Beto Lector', 'Carla Editora'], 'las opciones son quienes actuaron, con nombre visible');
+select is((select count(*)::int from public.personas_control_publicaciones() where nombre = 'Carla Editora'), 0, 'las del Registro (quienes cargaron) no la incluyen: por eso el Historial tiene las suyas');
+select is((select count(*)::int from public.listar_historial_control(p_persona => 'd1000000-0000-0000-0000-000000000003')), 1, 'y se puede filtrar por ella');
+select is((select count(*)::int from public.personas_historial_control(p_empresa => 'e1000000-0000-0000-0000-000000000002')), 1, 'acotadas a la empresa pedida');
+select throws_ok($$select * from public.personas_historial_control(p_empresa => 'e2000000-0000-0000-0000-000000000001')$$, 'PT404', null, 'empresa de otra organización: PT404');
+
 -- Empresa ajena o de otra organización: lo mismo que una inexistente.
 select throws_ok($$select * from public.listar_historial_control(p_empresa => 'e2000000-0000-0000-0000-000000000001')$$, 'PT404', null, 'empresa de otra organización: PT404');
 select throws_ok($$select public.contar_historial_control(p_empresa => 'e2000000-0000-0000-0000-000000000001')$$, 'PT404', null, 'el conteo también');
@@ -147,6 +156,7 @@ reset role;
 set local role anon;
 select throws_ok($$select * from public.listar_historial_control()$$, '42501', null, 'anon no lee el historial');
 select throws_ok($$select public.contar_historial_control()$$, '42501', null, 'anon no cuenta el historial');
+select throws_ok($$select * from public.personas_historial_control()$$, '42501', null, 'anon no lista las personas del historial');
 reset role;
 
 select * from finish();

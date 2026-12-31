@@ -166,8 +166,9 @@ export const textoMomentoControl = (iso: string): string => formatoMomento.forma
 export type PersonaControl = { id: string; nombre: string }
 export type CuentaControl = { id: string; empresaId: string; nombre: string }
 
-export async function listarPersonasControl(empresaId: string | null): Promise<PersonaControl[]> {
-  const { data, error } = await supabaseClient.rpc('personas_control_publicaciones', { p_empresa: empresaId })
+// Opciones del filtro Persona: en el Registro, quienes cargaron publicaciones; en el Historial, quienes actuaron (editaron, cambiaron el estado, importaron).
+export async function listarPersonasControl(empresaId: string | null, deHistorial = false): Promise<PersonaControl[]> {
+  const { data, error } = await supabaseClient.rpc(deHistorial ? 'personas_historial_control' : 'personas_control_publicaciones', { p_empresa: empresaId })
   if (error) throw error
   return ((data ?? []) as Array<{ user_id: string; nombre: string }>).map((p) => ({ id: p.user_id, nombre: p.nombre }))
 }

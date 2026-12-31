@@ -99,19 +99,19 @@ export const useHistorialControl = (filtros: FiltrosHistorial, activo = true) =>
 
 // Opciones de los filtros Persona y Cuenta: salen de los datos reales de la empresa elegida (o de todas las accesibles). Al cambiar
 // la empresa se vacían al instante para no ofrecer personas o cuentas de la anterior.
-export function useOpcionesFiltroControl(empresaId: string | null, recarga: number) {
+export function useOpcionesFiltroControl(empresaId: string | null, recarga: number, deHistorial = false) {
   const [personas, setPersonas] = useState<PersonaControl[]>([])
   const [cuentas, setCuentas] = useState<CuentaControl[]>([])
   const [claveCargada, setClaveCargada] = useState<string | null>(null)
-  const clave = `${empresaId ?? ''}|${recarga}`
+  const clave = `${empresaId ?? ''}|${recarga}|${deHistorial}`
 
   useEffect(() => {
     let vigente = true
-    Promise.all([listarPersonasControl(empresaId), sugerirCuentasControl(empresaId)])
+    Promise.all([listarPersonasControl(empresaId, deHistorial), sugerirCuentasControl(empresaId)])
       .then(([p, c]) => { if (vigente) { setPersonas(p); setCuentas(c); setClaveCargada(clave) } })
       .catch(() => { if (vigente) { setPersonas([]); setCuentas([]); setClaveCargada(clave) } })
     return () => { vigente = false }
-  }, [empresaId, recarga, clave])
+  }, [empresaId, recarga, clave, deHistorial])
 
   const vigente = claveCargada === clave
   return { personas: vigente ? personas : [], cuentas: vigente ? cuentas : [] }

@@ -96,7 +96,9 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
     empresaId, personaId: filtros.personaId, cuentaId: filtros.cuentaId, periodo: filtros.periodo, desde: filtros.desde, hasta: filtros.hasta,
   }), [empresaId, filtros.personaId, filtros.cuentaId, filtros.periodo, filtros.desde, filtros.hasta])
   const historial = useHistorialControl(consultaHistorial, pestana === 'historial')
-  const { personas, cuentas } = useOpcionesFiltroControl(empresaId, recargaOpciones)
+  // Solo se recarga la pestaña que se ve: la otra consulta de nuevo al reactivarse (la pestaña oculta no consulta nada).
+  const recargarActiva = () => { if (pestana === 'registro') void recargar(); else void historial.recargar() }
+  const { personas, cuentas } = useOpcionesFiltroControl(empresaId, recargaOpciones, pestana === 'historial')
   const imagenes = useImagenesProductos(filas.map((f) => f.productoId))
   const verEmpresa = empresaId === null && empresas.length > 1
 
@@ -157,7 +159,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             hayError={errorTiendas}
             textoAyuda="Por defecto se ve la tienda activa de la barra superior; elegí «Todas las tiendas» para sumarlas."
           />
-          <Tabs value={pestana} onChange={(_, valor: Pestana) => setPestana(valor)} aria-label="Secciones del control de publicaciones">
+          <Tabs value={pestana} onChange={(_, valor: Pestana) => { setPestana(valor); cambiar({ personaId: null }) }} aria-label="Secciones del control de publicaciones">
             <Tab value="registro" label="Registro" id="pestana-registro" aria-controls="panel-control" />
             <Tab value="historial" label="Historial" id="pestana-historial" aria-controls="panel-control" />
           </Tabs>
@@ -251,13 +253,12 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             empresas={empresas}
             empresaInicialId={empresaId ?? empresaActivaId}
             onCerrar={() => setAbierto(null)}
-            onConflicto={() => void recargar()}
+            onConflicto={recargarActiva}
             onGuardado={(alta, huboCambios) => {
               setAbierto(null)
               setAviso(alta ? 'Publicación registrada.' : huboCambios ? 'Publicación actualizada.' : 'No había cambios que guardar.')
               setRecargaOpciones((n) => n + 1)
-              void recargar()
-              if (pestana === 'historial') void historial.recargar()
+              recargarActiva()
             }}
           />
         ) : null}

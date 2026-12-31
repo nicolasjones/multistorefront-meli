@@ -9,7 +9,7 @@ vi.mock('../../../hooks/useEmpresasAccesibles', () => ({ useEmpresasAccesibles: 
 vi.mock('../../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => new Map() }))
 vi.mock('../../../hooks/useBuscadorCatalogo', () => ({
-  useBuscadorCatalogo: () => ({ opciones: [], truncado: false, error: false, cargando: false, buscar: vi.fn() }),
+  useBuscadorCatalogo: () => ({ opciones: [{ id: 'p1', nombre: 'Zapato', sku: 'P-1' }], truncado: false, error: false, cargando: false, buscar: vi.fn() }),
 }))
 vi.mock('../../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => <span>Organización: Uno</span> }))
 
@@ -59,6 +59,7 @@ describe('control de publicaciones: pestaña Historial', () => {
       if (nombre === 'listar_publicaciones_control') return { data: [], error: null }
       if (nombre === 'contar_publicaciones_control') return { data: 0, error: null }
       if (nombre === 'personas_control_publicaciones') return { data: [{ user_id: 'u1', nombre: 'Ana Admin' }], error: null }
+      if (nombre === 'personas_historial_control') return { data: [{ user_id: 'u1', nombre: 'Ana Admin' }, { user_id: 'u9', nombre: 'Carla Editora' }], error: null }
       if (nombre === 'sugerir_cuentas_control') return { data: [{ id: 'c1', empresa_id: 'e1', nombre: 'M1' }], error: null }
       return { data: null, error: null }
     })
@@ -75,6 +76,10 @@ describe('control de publicaciones: pestaña Historial', () => {
     expect(screen.queryByLabelText('Estado')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('Buscar')).not.toBeInTheDocument()
     expect(screen.getByText('Zapato rojo')).toBeInTheDocument()
+    // «Cuándo» en la hora de Buenos Aires (14:02 UTC = 11:02) y «Persona» con el nombre visible, dentro de la tabla y no solo como opción del filtro.
+    const tabla = screen.getByRole('table', { name: 'Historial de cambios' })
+    expect(within(tabla).getAllByText('29/12, 11:02')).toHaveLength(2)
+    expect(within(tabla).getAllByText('Ana Admin')).toHaveLength(2)
     expect(screen.getAllByText('M1 · MLA123')[0].closest('a')).toBeNull()
     expect(llamadasA('listar_historial_control')[0]).toMatchObject({ p_empresa: 'e1' })
     expect(llamadasA('listar_historial_control')[0]).not.toHaveProperty('p_estado')
@@ -103,7 +108,7 @@ describe('control de publicaciones: pestaña Historial', () => {
     expect(screen.queryByText('Registró la publicación')).not.toBeInTheDocument()
     expect(screen.getByText('1 movimiento')).toBeInTheDocument()
     expect(llamadasA('contar_historial_control').some((a) => a.p_empresa === 'e2')).toBe(true)
-    expect(llamadasA('personas_control_publicaciones').some((a) => a.p_empresa === 'e2')).toBe(true)
+    expect(llamadasA('personas_historial_control').some((a) => a.p_empresa === 'e2')).toBe(true)
     expect(llamadasA('sugerir_cuentas_control').some((a) => a.p_empresa === 'e2')).toBe(true)
   })
 
@@ -168,12 +173,48 @@ describe('control de publicaciones: pestaña Historial', () => {
     expect(await screen.findByText('No hay movimientos con esos filtros')).toBeInTheDocument()
   })
 
-  it('el Historial es de lectura: no ofrece «Editar» y el Registro no se consulta mientras se lo mira', async () => {
+  it('el Historial ofrece como Persona a quienes actuaron (no solo a quienes cargaron) y filtra por ellos', async () => {
+    activar('e1')
+    await abrirHistorial()
+    await screen.findByText('Registró la publicación')
+    fireEvent.mouseDown(screen.getByLabelText('Persona'))
+    fireEvent.click(await screen.findByRole('option', { name: 'Carla Editora' }))
+    await waitFor(() => expect(llamadasA('listar_historial_control').some((a) => a.p_persona === 'u9')).toBe(true))
+    expect(llamadasA('personas_historial_control').length).toBeGreaterThan(0)
+  })
+
+  it('el Historial es de solo lectura y el Registro (pestaña oculta) no consulta nada aunque cambien los filtros', async () => {
     activar('e1')
     await abrirHistorial()
     await screen.findByText('Registró la publicación')
     const tabla = screen.getByRole('table', { name: 'Historial de cambios' })
     expect(within(tabla).queryByRole('button')).not.toBeInTheDocument()
-    expect(llamadasA('listar_publicaciones_control').length).toBeLessThanOrEqual(1)
+    const registroAntes = llamadasA('listar_publicaciones_control').length + llamadasA('contar_publicaciones_control').length
+    fireEvent.click(screen.getByRole('button', { name: 'Hoy' }))
+    fireEvent.change(screen.getByLabelText('Desde'), { target: { value: '2026-12-01' } })
+    await waitFor(() => expect(llamadasA('listar_historial_control').some((a) => a.p_desde === '2026-12-01')).toBe(true))
+    expect(llamadasA('listar_publicaciones_control').length + llamadasA('contar_publicaciones_control').length).toBe(registroAntes)
+  })
+
+  it('guardar desde la pestaña Historial recarga solo el Historial', async () => {
+    mocks.useNivelSeccion.mockReturnValue({ nivel: 'edicion', isLoading: false })
+    activar('e1')
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) =>
+      n === 'guardar_publicacion_control' ? { data: { id: 'n1', updated_at: 't', hubo_cambios: true }, error: null } : base(n, a))
+    await abrirHistorial()
+    await screen.findByText('Registró la publicación')
+    const registroAntes = llamadasA('listar_publicaciones_control').length
+    const historialAntes = llamadasA('listar_historial_control').length
+    fireEvent.click(screen.getByRole('button', { name: '+ Registrar publicación' }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Registrar publicación' })
+    fireEvent.mouseDown(within(dialogo).getByLabelText(/Producto/))
+    fireEvent.click(await screen.findByRole('option', { name: /Zapato/ }))
+    fireEvent.change(within(dialogo).getByLabelText(/^Cuenta/), { target: { value: 'M1' } })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(llamadasA('guardar_publicacion_control')).toHaveLength(1))
+    await waitFor(() => expect(llamadasA('listar_historial_control').length).toBeGreaterThan(historialAntes))
+    // El Registro está oculto: no se consulta (se recarga al volver a esa pestaña).
+    expect(llamadasA('listar_publicaciones_control').length).toBe(registroAntes)
   })
 })
