@@ -147,7 +147,7 @@ select is(
 );
 
 -- MSF-1088: el «Descuento máximo» del producto topa el % de la escala (la Caja es del 10 %; con máximo 5 % rige el 5 %).
-update dominio.productos set descuento_maximo = 5 where id = 'a1000000-0000-0000-0000-000000000001';
+update dominio.productos set descuento_maximo = 5 where id = 'b1000000-0000-0000-0000-000000000001';
 select is((select neto_unitario from pg_temp.lin(1, 'B', null, 12)), 950::numeric, 'descuento máximo 5 %: la Caja (10 %) se frena en 5 % y la línea cobra 950');
 select is((select escala_descuento_pct from pg_temp.lin(1, 'B', null, 12)), 5::numeric, 'y la línea congela el % ya topado (5)');
 

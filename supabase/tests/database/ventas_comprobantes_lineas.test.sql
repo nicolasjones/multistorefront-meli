@@ -118,8 +118,9 @@ begin
     jsonb_build_array(jsonb_build_object('producto_id', 'b1000000-0000-0000-0000-000000000001', 'cantidad', p_cantidad)),
     (select c.updated_at from dominio.comprobantes_venta c where c.id = (select id from comps where clave = p_clave))
   );
-  select coalesce(l.escala_concepto, 'x1') || ':' || l.precio_unitario::text into v_escala
-    from dominio.comprobantes_venta_lineas l where l.comprobante_id = (select id from comps where clave = p_clave);
+  -- El snapshot de la escala no es legible por columna para `authenticated`: se lee por la RPC que usa la pantalla.
+  select coalesce(l ->> 'escala_concepto', 'x1') || ':' || (l ->> 'precio_unitario')::numeric(14, 2)::text into v_escala
+    from jsonb_array_elements(public.obtener_comprobante((select id from comps where clave = p_clave)) -> 'lineas') l;
   return v_escala;
 end $$;
 
