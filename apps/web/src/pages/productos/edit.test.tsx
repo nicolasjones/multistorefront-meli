@@ -298,6 +298,46 @@ describe('ProductoEdit', () => {
     )
   })
 
+  it('muestra el descuento máximo guardado y lo reenvía; vaciarlo viaja nulo y 0 viaja 0 (F-PRE-30)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    expect(campo).toHaveValue('15')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 15, p_cambiar_descuento_maximo: true })),
+    )
+    mocks.rpc.mockClear()
+    fireEvent.change(campo, { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 0, p_cambiar_descuento_maximo: true })),
+    )
+    mocks.rpc.mockClear()
+    fireEvent.change(campo, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: null, p_cambiar_descuento_maximo: true })),
+    )
+  })
+
+  it('un descuento máximo inválido no viaja y deja el mensaje en el campo', async () => {
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Descuento máximo'), { target: { value: '101' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Ingresá un porcentaje entre 0 y 100.')).toBeInTheDocument()
+    expect(mocks.rpc).not.toHaveBeenCalledWith('actualizar_producto', expect.anything())
+  })
+
+  it('con solo lectura en Productos el descuento máximo se ve pero no se escribe', async () => {
+    niveles('lectura', 'ninguno')
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    expect(campo).toBeDisabled()
+    expect(campo).toHaveValue('15')
+  })
+
   it('con solo lectura en Productos la disponibilidad se ve pero no se elige', async () => {
     niveles('lectura', 'ninguno')
     abrir()
