@@ -42,8 +42,11 @@ insert into dominio.publicaciones_control (id, organizacion_id, empresa_id, cuen
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000001', 'Subida', 2, false, 'Revisar', 'MLA100', (select d from hoy), 'd1000000-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000002', 'Vinculada', 1, true, 'Publicar', 'MLA200', (select d from hoy) - 3, 'd1000000-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002', 'b1000000-0000-0000-0000-000000000001', 'Subida', 5, false, 'Sumar', null, (select d from hoy) - 10, 'd1000000-0000-0000-0000-000000000002'),
-  ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000001', 'Subida', 1, false, 'Analizar', 'MLA300', (select d from hoy), 'd1000000-0000-0000-0000-000000000001'),
   ('a2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'e2000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001', 'Subida', 1, false, 'Revisar', 'MLA999', (select d from hoy), 'd2000000-0000-0000-0000-000000000001');
+-- Misma fecha que la 001 pero cargada una hora después: el desempate es por momento de carga, no por el id aleatorio.
+insert into dominio.publicaciones_control (id, organizacion_id, empresa_id, cuenta_id, producto_id, accion, cantidad, suma_stock, estado, referencia, fecha, cargado_por, created_at, updated_at)
+values ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000001',
+  'Subida', 1, false, 'Analizar', 'MLA300', (select d from hoy), 'd1000000-0000-0000-0000-000000000001', now() + interval '1 hour', now() + interval '1 hour');
 grant select on hoy to public;
 
 create function pg_temp.como(p_user uuid) returns void language plpgsql as $$
@@ -60,6 +63,10 @@ select is((select public.contar_publicaciones_control()), 4::bigint, 'el conteo 
 select is((select fecha from public.listar_publicaciones_control() order by fecha asc limit 1), (select d from hoy) - 10, 'incluye la más antigua');
 select is((select string_agg(id::text, ',' order by ord) from (select id, row_number() over () as ord from public.listar_publicaciones_control()) q where ord = 4),
   'a1000000-0000-0000-0000-000000000003', 'el orden es fecha descendente (la de hace 10 días va última)');
+select is((select id from public.listar_publicaciones_control() limit 1), 'a1000000-0000-0000-0000-000000000004'::uuid,
+  'el mismo día, lo cargado más tarde va arriba (CA-MLP-1: lo recién registrado queda arriba)');
+select is((select id from (select id, row_number() over () as ord from public.listar_publicaciones_control()) q where ord = 2), 'a1000000-0000-0000-0000-000000000001'::uuid,
+  'y la anterior del mismo día va segunda');
 
 -- Nombre visible, nunca el correo (RF-MLP-8b, RF-MLP-20).
 select is((select cargado_por_nombre from public.listar_publicaciones_control() where id = 'a1000000-0000-0000-0000-000000000001'), 'Ana Admin', 'nombre y apellido de quien cargó');
@@ -89,11 +96,12 @@ select is((select count(*)::int from public.listar_publicaciones_control(p_limit
 select is((select count(distinct id)::int from (
     select id from public.listar_publicaciones_control(p_limite => 2)
     union all
-    select id from public.listar_publicaciones_control(
-      p_cursor_fecha => (select fecha from public.listar_publicaciones_control(p_limite => 2) order by fecha, id desc limit 1),
-      p_cursor_id => (select id from public.listar_publicaciones_control(p_limite => 2) order by fecha, id desc limit 1),
-      p_limite => 2)
+    select t.id from (select fecha, created_at, id from public.listar_publicaciones_control(p_limite => 2) order by fecha, created_at, id limit 1) c,
+      lateral public.listar_publicaciones_control(p_cursor_fecha => c.fecha, p_cursor_creado => c.created_at, p_cursor_id => c.id, p_limite => 2) t
   ) q), 4, 'dos tandas con cursor cubren las 4 sin repetir');
+select is((select count(*)::int from public.listar_publicaciones_control(
+    p_cursor_fecha => (select d from hoy), p_cursor_creado => now() + interval '1 hour', p_cursor_id => 'a1000000-0000-0000-0000-000000000004')), 3,
+  'el cursor de la primera fila devuelve las otras tres, sin repetirla');
 
 -- Validaciones y empresas ajenas.
 select throws_ok($$select * from public.listar_publicaciones_control(p_estado => 'Otro')$$, '22023', null, 'estado inválido');

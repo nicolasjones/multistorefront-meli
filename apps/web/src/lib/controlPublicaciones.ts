@@ -54,6 +54,7 @@ export type PublicacionControl = {
   referencia: string | null
   cargadoPor: string
   cargadoPorNombre: string
+  creadoEn: string
   actualizadoEn: string
 }
 
@@ -61,17 +62,18 @@ type PublicacionRpc = {
   id: string; empresa_id: string; empresa_nombre: string; fecha: string; producto_id: string; producto_nombre: string
   producto_sku: string | null; cuenta_id: string; cuenta_nombre: string; accion: AccionControl; cantidad: number
   suma_stock: boolean; estado: EstadoControl; referencia: string | null; cargado_por: string; cargado_por_nombre: string
-  updated_at: string
+  created_at: string; updated_at: string
 }
 
 const aPublicacion = (f: PublicacionRpc): PublicacionControl => ({
   id: f.id, empresaId: f.empresa_id, empresaNombre: f.empresa_nombre, fecha: f.fecha, productoId: f.producto_id,
   productoNombre: f.producto_nombre, productoSku: f.producto_sku, cuentaId: f.cuenta_id, cuentaNombre: f.cuenta_nombre,
   accion: f.accion, cantidad: Number(f.cantidad), sumaStock: f.suma_stock, estado: f.estado, referencia: f.referencia,
-  cargadoPor: f.cargado_por, cargadoPorNombre: f.cargado_por_nombre, actualizadoEn: f.updated_at,
+  cargadoPor: f.cargado_por, cargadoPorNombre: f.cargado_por_nombre, creadoEn: f.created_at, actualizadoEn: f.updated_at,
 })
 
-export type CursorControl = { fecha: string; id: string }
+// Orden del Registro: fecha, momento de carga e id (descendentes): lo recién cargado queda arriba.
+export type CursorControl = { fecha: string; creado: string; id: string }
 
 // Desde–hasta manda sobre el período rápido (RF-MLP-11): si hay fechas, el período no se envía.
 const parametrosFiltro = (f: FiltrosControl) => {
@@ -90,7 +92,7 @@ const parametrosFiltro = (f: FiltrosControl) => {
 
 export async function listarPublicacionesControl(f: FiltrosControl, cursor: CursorControl | null): Promise<PublicacionControl[]> {
   const { data, error } = await supabaseClient.rpc('listar_publicaciones_control', {
-    ...parametrosFiltro(f), p_cursor_fecha: cursor?.fecha ?? null, p_cursor_id: cursor?.id ?? null, p_limite: TAMANO_TANDA_CONTROL,
+    ...parametrosFiltro(f), p_cursor_fecha: cursor?.fecha ?? null, p_cursor_creado: cursor?.creado ?? null, p_cursor_id: cursor?.id ?? null, p_limite: TAMANO_TANDA_CONTROL,
   })
   if (error) throw error
   return ((data ?? []) as PublicacionRpc[]).map(aPublicacion)

@@ -219,9 +219,9 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             empresaInicialId={empresaId ?? empresaActivaId}
             onCerrar={() => setAbierto(null)}
             onConflicto={() => void recargar()}
-            onGuardado={(alta) => {
+            onGuardado={(alta, huboCambios) => {
               setAbierto(null)
-              setAviso(alta ? 'Publicación registrada.' : 'Publicación actualizada.')
+              setAviso(alta ? 'Publicación registrada.' : huboCambios ? 'Publicación actualizada.' : 'No había cambios que guardar.')
               setRecargaOpciones((n) => n + 1)
               void recargar()
             }}

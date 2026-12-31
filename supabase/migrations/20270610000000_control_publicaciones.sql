@@ -92,9 +92,9 @@ comment on column dominio.publicaciones_control.fecha is 'Día de Buenos Aires d
 comment on column dominio.publicaciones_control.cargado_por is 'Responsable de la fila, fijado por el servidor; la baja de una persona es suspensión, nunca borrado.';
 comment on column dominio.publicaciones_control.updated_at is 'Bloqueo optimista.';
 
--- Listado del Registro: empresa y fecha descendente con desempate por id (cursor).
+-- Listado del Registro: empresa, fecha y momento de carga descendentes con desempate por id (cursor): lo recién cargado queda arriba.
 create index if not exists publicaciones_control_org_empresa_fecha_idx
-  on dominio.publicaciones_control (organizacion_id, empresa_id, fecha desc, id);
+  on dominio.publicaciones_control (organizacion_id, empresa_id, fecha desc, created_at desc, id desc);
 -- Una publicación por referencia y cuenta (RF-MLP-4, RF-MLP-8a).
 create unique index if not exists publicaciones_control_referencia_uidx
   on dominio.publicaciones_control (empresa_id, cuenta_id, referencia) where referencia is not null;

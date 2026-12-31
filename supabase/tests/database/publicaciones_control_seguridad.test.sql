@@ -33,7 +33,11 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_
   ('b2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Producto ajeno', 'Z-1', 'ARS', 10000);
 insert into dominio.cuentas_control_publicaciones (id, organizacion_id, empresa_id, nombre) values
   ('c1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'M1'),
-  ('c2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'e2000000-0000-0000-0000-000000000001', 'M1');
+  ('c2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'e2000000-0000-0000-0000-000000000001', 'M1'),
+  ('c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000002', 'M1');
+insert into dominio.publicaciones_control (id, organizacion_id, empresa_id, cuenta_id, producto_id, accion, cantidad, fecha, cargado_por) values
+  ('a2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'e2000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001', 'Subida', 1, (now() at time zone 'America/Argentina/Buenos_Aires')::date, 'd2000000-0000-0000-0000-000000000001'),
+  ('a1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000002', 'b1000000-0000-0000-0000-000000000001', 'Subida', 1, (now() at time zone 'America/Argentina/Buenos_Aires')::date, 'd1000000-0000-0000-0000-000000000001');
 
 create function pg_temp.como(p_user uuid) returns void language plpgsql as $$
 begin
@@ -84,6 +88,17 @@ select throws_ok($$select public.guardar_publicacion_control(p_empresa => 'e1000
   'PT404', null, 'producto de otra organización: PT404 (indistinguible de «no existe»)');
 select throws_ok($$select public.guardar_publicacion_control(p_empresa => 'e1000000-0000-0000-0000-000000000001', p_producto => '99999999-9999-9999-9999-999999999999', p_cuenta_nombre => 'M1')$$,
   'PT404', null, 'producto inexistente: el mismo error');
+
+-- Una cuenta o una publicación enviadas por id: de otra empresa de la organización a la que no tiene acceso, o de otra organización,
+-- contestan lo mismo que «no existe» (CA-MLP-24); la FK compuesta (23503) no es la primera defensa.
+select throws_ok($$select public.guardar_publicacion_control(p_empresa => 'e1000000-0000-0000-0000-000000000001', p_producto => 'b1000000-0000-0000-0000-000000000001', p_cuenta_id => 'c1000000-0000-0000-0000-000000000002')$$,
+  'PT404', null, 'cuenta de otra empresa enviada por id: PT404');
+select throws_ok($$select public.guardar_publicacion_control(p_empresa => 'e1000000-0000-0000-0000-000000000001', p_producto => 'b1000000-0000-0000-0000-000000000001', p_cuenta_id => 'c2000000-0000-0000-0000-000000000001')$$,
+  'PT404', null, 'cuenta de otra organización enviada por id: PT404');
+select throws_ok(format($$select public.guardar_publicacion_control(p_empresa => 'e1000000-0000-0000-0000-000000000001', p_id => %L, p_actualizado => now(), p_cantidad => 2)$$,
+    'a2000000-0000-0000-0000-000000000001'), 'PT404', null, 'editar una publicación de otra organización: PT404');
+select throws_ok(format($$select public.guardar_publicacion_control(p_empresa => 'e1000000-0000-0000-0000-000000000001', p_id => %L, p_actualizado => now(), p_cantidad => 2)$$,
+    'a1000000-0000-0000-0000-000000000009'), 'PT404', null, 'editar una publicación de otra empresa (se pide con una empresa que no es la suya): PT404');
 
 -- Ni token ni credenciales del enlace se guardan (RF-MLP-4, RF-MLP-20).
 reset role;

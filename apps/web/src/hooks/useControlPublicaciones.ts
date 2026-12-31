@@ -64,7 +64,7 @@ export function useRegistroControl(filtros: FiltrosControl) {
     setCargandoMas(true)
     setErrorTanda(false)
     try {
-      const tanda = await listarPublicacionesControl(JSON.parse(clave) as FiltrosControl, { fecha: cursor.fecha, id: cursor.id })
+      const tanda = await listarPublicacionesControl(JSON.parse(clave) as FiltrosControl, { fecha: cursor.fecha, creado: cursor.creadoEn, id: cursor.id })
       if (numero !== peticion.current) return
       setFilas((actuales) => [...actuales, ...tanda])
       setHayMas(tanda.length === TAMANO_TANDA_CONTROL)

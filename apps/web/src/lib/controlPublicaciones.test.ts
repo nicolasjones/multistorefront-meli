@@ -67,8 +67,8 @@ describe('control de publicaciones: formato y llamadas', () => {
     mocks.rpc.mockResolvedValue({ data: [], error: null })
     await listarPublicacionesControl({ ...FILTROS_CONTROL_VACIOS, periodo: 'hoy' }, null)
     expect(mocks.rpc.mock.calls[0][1]).toMatchObject({ p_periodo: 'hoy', p_desde: null, p_texto: null, p_limite: 50 })
-    await listarPublicacionesControl({ ...FILTROS_CONTROL_VACIOS, periodo: 'hoy', desde: '2026-12-01' }, { fecha: '2026-12-02', id: 'x' })
-    expect(mocks.rpc.mock.calls[1][1]).toMatchObject({ p_periodo: null, p_desde: '2026-12-01', p_cursor_fecha: '2026-12-02', p_cursor_id: 'x' })
+    await listarPublicacionesControl({ ...FILTROS_CONTROL_VACIOS, periodo: 'hoy', desde: '2026-12-01' }, { fecha: '2026-12-02', creado: '2026-12-02T10:00:00Z', id: 'x' })
+    expect(mocks.rpc.mock.calls[1][1]).toMatchObject({ p_periodo: null, p_desde: '2026-12-01', p_cursor_fecha: '2026-12-02', p_cursor_creado: '2026-12-02T10:00:00Z', p_cursor_id: 'x' })
   })
 
   it('guardar manda solo lo que el cliente puede decidir: ni fecha ni responsable', async () => {

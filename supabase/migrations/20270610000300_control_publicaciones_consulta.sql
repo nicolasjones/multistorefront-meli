@@ -1,6 +1,6 @@
 -- F-MLP-08 (MSF-1128, RF-MLP-8, RF-MLP-8b, RF-MLP-11, RF-MLP-20, spec control-de-publicaciones): consulta del Registro.
 -- Esquema: `public` (superficie de ejecución; sin datos propios).
---   * listar_publicaciones_control: tanda con cursor por (fecha desc, id), filtros de empresa, persona, cuenta, estado, período,
+--   * listar_publicaciones_control: tanda con cursor por (fecha desc, created_at desc, id desc): lo recién cargado queda arriba, filtros de empresa, persona, cuenta, estado, período,
 --     Desde–hasta y texto (producto, SKU o referencia). `p_limite` acotado a 200.
 --   * contar_publicaciones_control: total con los mismos filtros (el contador del listado).
 -- Leer exige `lectura` o `edicion` en `mercado_libre` (42501 si no) y se acota por la organización del contexto y las empresas
@@ -11,7 +11,7 @@
 --
 -- Migración aditiva. Reversión (migración posterior):
 --   drop function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text);
---   drop function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer);
+--   drop function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, timestamptz, integer);
 
 create or replace function public.listar_publicaciones_control(
   p_empresa uuid default null,
@@ -24,6 +24,7 @@ create or replace function public.listar_publicaciones_control(
   p_texto text default null,
   p_cursor_fecha date default null,
   p_cursor_id uuid default null,
+  p_cursor_creado timestamptz default null,
   p_limite integer default 50
 )
 returns table (
@@ -85,14 +86,15 @@ begin
             or strpos(lower(coalesce(pr.sku, '')), v_texto) > 0
             or strpos(lower(coalesce(p.referencia, '')), v_texto) > 0)
        and (p_cursor_fecha is null or p.fecha < p_cursor_fecha
-            or (p.fecha = p_cursor_fecha and p.id > coalesce(p_cursor_id, '00000000-0000-0000-0000-000000000000'::uuid)))
-     order by p.fecha desc, p.id
+            or (p.fecha = p_cursor_fecha and (p_cursor_creado is null or p.created_at < p_cursor_creado
+                or (p.created_at = p_cursor_creado and p.id < coalesce(p_cursor_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))))
+     order by p.fecha desc, p.created_at desc, p.id desc
      limit greatest(1, least(coalesce(p_limite, 50), 200));
 end;
 $$;
 
-comment on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer) is
-  'F-MLP-08: tanda de publicaciones (cursor fecha desc, id; tope 200) de las empresas accesibles, con nombre visible de quien cargó (sin correo). 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro inválido.';
+comment on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, timestamptz, integer) is
+  'F-MLP-08: tanda de publicaciones (cursor fecha desc, created_at desc, id desc; tope 200) de las empresas accesibles, con nombre visible de quien cargó (sin correo). 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro inválido.';
 
 create or replace function public.contar_publicaciones_control(
   p_empresa uuid default null,
@@ -144,7 +146,7 @@ $$;
 comment on function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text) is
   'F-MLP-08: total de publicaciones con los filtros del listado, en las empresas accesibles. 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro inválido.';
 
-revoke execute on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer) from public, anon;
+revoke execute on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, timestamptz, integer) from public, anon;
 revoke execute on function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text) from public, anon;
-grant execute on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer) to authenticated;
+grant execute on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, timestamptz, integer) to authenticated;
 grant execute on function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text) to authenticated;

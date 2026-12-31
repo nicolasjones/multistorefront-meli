@@ -265,3 +265,13 @@ describe('navegación por secciones (decisión 2026-10-21)', () => {
     }
   })
 })
+
+describe('Control de publicaciones de Mercado Libre: menú por permiso', () => {
+  it('se oculta sin acceso a Mercado Libre y se muestra con lectura o edición', () => {
+    expect(destino('control-publicaciones').seccionPermiso).toBe('mercado_libre')
+    expect(destinoVisible(destino('control-publicaciones'), panelFixtures.miembro, permisos(['mercado_libre', 'ninguno']))).toBe(false)
+    expect(destinoVisible(destino('control-publicaciones'), panelFixtures.miembro, [])).toBe(false)
+    expect(destinoVisible(destino('control-publicaciones'), panelFixtures.miembro, permisos(['mercado_libre', 'lectura']))).toBe(true)
+    expect(destinoVisible(destino('control-publicaciones'), panelFixtures.miembro, permisos(['mercado_libre', 'edicion']))).toBe(true)
+  })
+})

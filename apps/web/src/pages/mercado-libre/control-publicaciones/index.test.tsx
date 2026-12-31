@@ -24,7 +24,7 @@ const EMPRESAS = [
 const fila = (id: string, empresaId: string, empresaNombre: string, producto: string) => ({
   id, empresa_id: empresaId, empresa_nombre: empresaNombre, fecha: '2026-12-30', producto_id: `p-${id}`, producto_nombre: producto,
   producto_sku: `SKU-${id}`, cuenta_id: 'c1', cuenta_nombre: 'M1', accion: 'Subida', cantidad: 3, suma_stock: false, estado: 'Revisar',
-  referencia: 'MLA123', cargado_por: 'u1', cargado_por_nombre: 'Ana Admin', created_at: 't', updated_at: '2026-12-30T10:00:00Z',
+  referencia: 'MLA123', cargado_por: 'u1', cargado_por_nombre: 'Ana Admin', created_at: '2026-12-30T09:00:00Z', updated_at: '2026-12-30T10:00:00Z',
 })
 const LISTADO: Record<string, unknown[]> = {
   e1: [fila('a', 'e1', 'Tienda Uno', 'Zapato rojo')],
@@ -185,7 +185,21 @@ describe('control de publicaciones: pantalla', () => {
     fireEvent.click(screen.getByRole('button', { name: /Cargar más/ }))
     expect(await screen.findByText('Producto final')).toBeInTheDocument()
     expect(screen.getByText('Producto 0')).toBeInTheDocument()
-    expect(llamadasA('listar_publicaciones_control').some((a) => a.p_cursor_id === 'x49' && a.p_cursor_fecha === '2026-12-30')).toBe(true)
+    expect(llamadasA('listar_publicaciones_control').some((a) => a.p_cursor_id === 'x49' && a.p_cursor_fecha === '2026-12-30' && a.p_cursor_creado === '2026-12-30T09:00:00Z')).toBe(true)
+  })
+
+  it('una edición sin cambios avisa que no había nada que guardar', async () => {
+    activar('e1')
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) =>
+      n === 'guardar_publicacion_control' ? { data: { id: 'a', updated_at: '2026-12-30T10:00:00Z', hubo_cambios: false }, error: null } : base(n, a))
+    render(vista())
+    await screen.findByText('Zapato rojo')
+    fireEvent.click(screen.getByRole('button', { name: /Editar la publicación de Zapato rojo/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Editar publicación' })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText('No había cambios que guardar.')).toBeInTheDocument()
+    expect(screen.queryByText('Publicación actualizada.')).not.toBeInTheDocument()
   })
 
   it('un error al listar ofrece reintentar', async () => {

@@ -22,13 +22,13 @@
 |---|---|---|
 | `20270610000000_control_publicaciones.sql` | 1 | Tres tablas con `unique (empresa_id, id)` en cuentas y `unique (id, empresa_id)` en publicaciones, FK compuestas (cuenta–empresa, historial–publicación, producto–organización), checks, índices (incl. `historial (persona_id, tipo, created_at desc)`), único parcial de referencia, RLS, grants exactos (incl. `service_role`), triggers de inmutabilidad del historial y de `organizacion_id`/`empresa_id`/`cargado_por`/`fecha`/`created_at` |
 | `20270610000100_control_publicaciones_rpc.sql` | 1 | `guardar_publicacion_control` (alta, edición, cuenta nueva, historial, tope de altas), `sugerir_cuentas_control`, `personas_control_publicaciones`, funciones `private` |
-| `20270610000200_control_publicaciones_exportacion_total.sql` | 1 | Las tres tablas en `private.conjuntos_exportacion_total()` partiendo de la última versión vigente en `origin/dokploy` (trampas T4/T6) |
+| `20270610000200_control_publicaciones_exportacion_total.sql` | 1 | Decide cada columna de las tres tablas con `exportar = true` en `private.exportacion_total_columnas` (desde MSF-817 la función lee esa lista blanca: no se redefine `conjuntos_exportacion_total()`; trampas T4/T6) |
 | `20270610000300_control_publicaciones_consulta.sql` | 1 | `listar_publicaciones_control`, `contar_publicaciones_control` |
 | `20270610000350_control_publicaciones_historial_consulta.sql` | 2 | `listar_historial_control` |
 | `20270610000360_control_publicaciones_productividad.sql` | 3 | índice `(organizacion_id, empresa_id, cargado_por, fecha)` y `productividad_control` |
 | `20270610000400_control_publicaciones_importacion.sql` | 4 | `exportar_*`, `validar_importacion_control`, `importar_publicaciones_control`, tope por persona sobre el historial |
 
-Una migración por fase: ninguna ya mergeada se amplía después. Los topes de uso se calculan sobre el propio historial: **no hay tabla de contadores** (no se reutiliza el cupo de IA ni el de accesos de cliente, que son de otro dominio).
+El orden del Registro es `fecha desc, created_at desc, id desc` (lo recién cargado queda arriba) y el cursor lleva los tres valores. Una migración por fase: ninguna ya mergeada se amplía después. Los topes de uso se calculan sobre el propio historial: **no hay tabla de contadores** (no se reutiliza el cupo de IA ni el de accesos de cliente, que son de otro dominio).
 
 Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y `drop table` de las tres tablas en una migración posterior, exportando antes los datos.
 

@@ -23,7 +23,7 @@ type Props = {
   empresas: ReadonlyArray<EmpresaOpcion>
   empresaInicialId: string | null
   onCerrar: () => void
-  onGuardado: (alta: boolean) => void
+  onGuardado: (alta: boolean, huboCambios: boolean) => void
   // El conflicto de edición (PT412) pide recargar la lista de fondo.
   onConflicto: () => void
 }
@@ -79,11 +79,11 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
     setGuardando(true)
     setError(null)
     try {
-      await guardarPublicacionControl({
+      const resultado = await guardarPublicacionControl({
         id: publicacion?.id ?? null, empresaId, productoId: producto.id, cuentaNombre: cuenta, accion, cantidad, sumaStock, estado,
         referencia, actualizadoEn: publicacion?.actualizadoEn ?? null,
       })
-      onGuardado(publicacion === null)
+      onGuardado(publicacion === null, resultado.huboCambios)
     } catch (fallo) {
       const f = fallo as { code?: string; message?: string }
       setError(mensajeDeErrorControl(f))
