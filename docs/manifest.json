@@ -685,8 +685,8 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "e8bbb2f03adf077191822f5d87ae50841c05b4a7860456b5bd28868d18fb0324",
-      "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
+      "pageHash": "61bb58db62f9fa495ec620aae7a6ef8e13e8ef293b88e3e973138ed6613a5316",
+      "sourceHash": "aa0c086fa7ecd75a51fafe9d1f89963fc8331330a2cc34bf1f366a53f5e137b6",
       "sourceAt": "1c4c37efa",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
@@ -2186,8 +2186,8 @@
     },
     "docs/producto/consultas.md": {
       "title": "Consultas de las tiendas online",
-      "pageHash": "4c2461e02232f104804e1595091c459c7f7d8951db73084c1a7b23e3d445017d",
-      "sourceHash": "ffbfa03bbbb4acece3f649f9d02cc1a7f8959883b72ada38985347eb404b2840",
+      "pageHash": "779b44b0885cc6b407e664881184e41647676ca31acf6863b33ad6e1b55a361c",
+      "sourceHash": "cd0e385bbd6c87e2e14889cf5ec5d1c956fe5556ea5848ec5fc00913200e59a1",
       "sourceAt": "679fb96d2",
       "sources": [
         "apps/web/src/pages/consultas"
@@ -4477,8 +4477,8 @@
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
-      "pageHash": "5e5d9f4a2635e5aa15aa9df8a88e8c9869008606119c67d06fca31857138b72d",
-      "sourceHash": "70a7bb3d0d3469b6a89a67e594f24f86fa99f63af493360befa53cee2e25a2d3",
+      "pageHash": "421b63683d6e7fe7d360a7416a244e1d9b7f684d41158c743aa14881b342503a",
+      "sourceHash": "5ebf911218f17e34717839f0c23ab9db24fea7c43c6753209e8c91d58b0ad951",
       "sourceAt": "679fb96d2",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
@@ -5908,8 +5908,8 @@
     },
     "docs/tecnico/tienda-catalogo-y-ficha.md": {
       "title": "Tienda pública: catálogo y ficha (MSF-167)",
-      "pageHash": "b8696822124061a33f7f0f42e4f94dfbe33c97208f19a3bddcbee0751827aed3",
-      "sourceHash": "449fbd67ee2d1bcb493ab14792b10421cb60311d74dd7e975c1f130ddc468e11",
+      "pageHash": "8012ce6aa4b26e82ad6776667a2d64f31bc767fc268a4efe2212b87b3a4e354f",
+      "sourceHash": "7ac5f4e2775f612445e8971c6daef0cd98fb3853d1a1491195eac3ad15d5f7b5",
       "sourceAt": "1c9a75402",
       "sources": [
         "specs/20261023-120000-tienda-catalogo-y-ficha",

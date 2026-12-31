@@ -164,3 +164,7 @@ Si una persona pide que borren sus datos antes de ese plazo, avisale al equipo t
 | «No encontramos esa consulta o no tenés acceso a ella.» | El enlace es viejo o es de otra tienda a la que no tenés acceso. |
 | «No pudimos cargar las consultas.» | Hacé clic en **Reintentar**. |
 | «Ya existe un contacto con ese correo o teléfono en esta empresa.» | La persona ya está en la libreta de esa tienda. Abrí el contacto existente o vinculá la consulta a él. Ver [Contactos](contactos.md). |
+
+### Reportes de error
+
+Si la tienda tiene encendida la opción «Reportar un error», los avisos de fallos de los visitantes llegan a esta bandeja con el origen **Error reportado**. Pueden venir sin nombre ni contacto: en ese caso se ve «Sin contacto» y no aparece el botón «Responder por». El resto (estado, responsable, nota) funciona igual.
