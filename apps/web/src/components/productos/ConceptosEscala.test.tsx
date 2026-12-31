@@ -1,9 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   listar: vi.fn(),
   guardar: vi.fn(),
+  contar: vi.fn(),
+  aplicar: vi.fn(),
   organizacion: { organizacionId: 'org-1', isLoading: false },
 }))
 vi.mock('../../lib/supabase', () => ({ supabaseClient: {} }))
@@ -12,6 +14,8 @@ vi.mock('../../lib/conceptosEscala', async (original) => ({
   ...(await original<typeof import('../../lib/conceptosEscala')>()),
   listarConceptosEscalaRpc: mocks.listar,
   guardarConceptoEscalaRpc: mocks.guardar,
+  contarImpactoConceptoRpc: mocks.contar,
+  aplicarCambioConceptoRpc: mocks.aplicar,
 }))
 
 import { ConceptosEscala } from './ConceptosEscala'
@@ -42,6 +46,23 @@ describe('ConceptosEscala (acceso «Conceptos…» de la ficha)', () => {
     fireEvent.change(screen.getByLabelText('Porcentaje general del concepto nuevo'), { target: { value: '3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
     await waitFor(() => expect(mocks.guardar).toHaveBeenCalledWith({}, null, { nombre: 'Pack', unidades: 5, descuentoPct: 3 }))
+    await waitFor(() => expect(mocks.listar).toHaveBeenCalledTimes(2))
+  })
+
+  it('un conflicto al aplicar el aviso (40001) relee el catálogo y muestra el mensaje', async () => {
+    mocks.listar.mockResolvedValue([{ ...caja, enUso: 3 }])
+    mocks.contar.mockResolvedValue({ usan: 3, propios: 0, actualizadoEn: 't1' })
+    mocks.aplicar.mockRejectedValue({ code: '40001', message: 'detalle interno' })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<ConceptosEscala soloLectura={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Conceptos…' }))
+    await screen.findByLabelText('Nombre de Caja')
+    fireEvent.change(screen.getByLabelText('Unidades de Caja'), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios de Caja' }))
+    const aviso = await screen.findByRole('dialog', { name: /Caja cambia/ })
+    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
+    expect(await within(aviso).findByRole('alert')).toHaveTextContent('volvé a abrirlo')
     await waitFor(() => expect(mocks.listar).toHaveBeenCalledTimes(2))
   })
 
