@@ -530,9 +530,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "7e4dcc94734d74b7921f701fe36fc4fe356b178b8d0ecdafaa391f6c8df65a0e",
-      "sourceHash": "fc8a07a9f29eb1b4851436bedbbdecca8a55bc25492c48adc2d8a7e11314ae90",
-      "sourceAt": "331521d0f",
+      "pageHash": "97ad4e2bdbb850a557f26027115e0c6fcb4d3f952bff18dd62d78349f417ef15",
+      "sourceHash": "865ee37ecc7c5add5285895d688cb666729982543dfa63e5ef138a2b2d61473c",
+      "sourceAt": "45cd212d4",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -553,7 +553,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "331521d0f"
+      "commit": "45cd212d4"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -652,9 +652,9 @@
     },
     "docs/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio (épica MSF-352)",
-      "pageHash": "86a05f306f4a41ce9ed195e6ce5ca5126ca12fa1e01e97ee91d694206c832498",
+      "pageHash": "33ac1c1cd686251e438c60ac96453acae4448e05b113469949a6f4176a87f79b",
       "sourceHash": "a9176bb83a971e12086bf633b9a2c5b24865d4c53eca7935a83c87eb4ab0d9fc",
-      "sourceAt": "333f68570",
+      "sourceAt": "0423c7987",
       "sources": [
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
         "supabase/migrations/20270213100001_cotizacion_configuracion.sql",
@@ -681,12 +681,12 @@
         "apps/web/src/lib/formatoImporte.ts"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "0423c7987"
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "e8bbb2f03adf077191822f5d87ae50841c05b4a7860456b5bd28868d18fb0324",
-      "sourceHash": "f8e27351e9a99ed79821bc3c2cb2f232a09121a67299279d449b044bcde6000b",
+      "pageHash": "61bb58db62f9fa495ec620aae7a6ef8e13e8ef293b88e3e973138ed6613a5316",
+      "sourceHash": "aa0c086fa7ecd75a51fafe9d1f89963fc8331330a2cc34bf1f366a53f5e137b6",
       "sourceAt": "1c4c37efa",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
@@ -858,16 +858,16 @@
     },
     "docs/cotizacion-por-proveedor.md": {
       "title": "Cotización por proveedor (F-PRE-16, F-PRE-17 y F-PRE-18a)",
-      "pageHash": "4f55efb3cee064a970297e1a0a464766be54cfc2207fd0672c1d4cdaa173c7da",
-      "sourceHash": "32e2c266610a8b202b70abca348a97c6ecc837e598751b845d3e1fbed0bd4991",
-      "sourceAt": "e24f62495",
+      "pageHash": "42d91b3c70588635522b43b46e8bc454e4eb5193a36392d805089f5c1482ed67",
+      "sourceHash": "e602b78ae998cc908dbc3d36590a2fe813861a42182c640666188be9eb640184",
+      "sourceAt": "65071fb45",
       "sources": [
         "specs/MSF-1070-cotizacion-por-proveedor",
         "apps/web/src/pages/cotizacion",
         "apps/web/src/lib/cotizacionProveedor.ts"
       ],
       "owner": "tecnico",
-      "commit": "e24f62495"
+      "commit": "65071fb45"
     },
     "docs/cotizacion-recalculo.md": {
       "title": "Vista previa de impacto y recálculo de la cotización (F-PRE-03)",
@@ -1048,14 +1048,14 @@
     },
     "docs/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo (épica MSF-116 · spec `20261023-120000-dolar-y-recalculo`)",
-      "pageHash": "733d26120d8d6a59ec7726b2731a840e36fc47ee686923a114448bf4e70d77d2",
+      "pageHash": "6f182a356ed8b93cc2c4635ecbdc8b7dfaee594f00d6ae602ae809fcc01bea9d",
       "sourceHash": "1977bfe4c17ef16ad6d4156e8d6d48f61a11c8bebec56b5f73f1c47d6b170f8f",
-      "sourceAt": "6ee5f9b73",
+      "sourceAt": "0423c7987",
       "sources": [
         "specs/20261023-120000-dolar-y-recalculo"
       ],
       "owner": "tecnico",
-      "commit": "6ee5f9b73"
+      "commit": "0423c7987"
     },
     "docs/drift-revision-2026-11-b.md": {
       "title": "Revisión página por página del drift de documentación (lote 119, MSF-991 punto 2 / MSF-862)",
@@ -1949,9 +1949,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "3deb7ad310c836d4e7ba32a0791f00a5e9f2e3e06eae0526d152f8135824b97c",
+      "pageHash": "b2a6e8071a305709583bd99f8899a02c039b764a518294a637643812b89db71b",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "056192c57",
+      "sourceAt": "0423c7987",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1960,7 +1960,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "0423c7987"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2060,9 +2060,9 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "3bf7fcfa90e90bb230a5834776d417230547b796d0e2ce0e5f0041a361edac8e",
-      "sourceHash": "ca3cd389dd833db4b90fb77ba89f9f1f4c9550532eeae151c3de5b8032f5512f",
-      "sourceAt": "331521d0f",
+      "pageHash": "1e3ed1b56b7ec94dfff8f4b3f5f4f69a78605dd960fbf8e2c48957514c8571f4",
+      "sourceHash": "1a332d4965bd1544f3ea41f476c611941d00fab49d953d0b777ced5e0758dca2",
+      "sourceAt": "45cd212d4",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "apps/web/src/pages/productos/create.tsx",
@@ -2074,7 +2074,7 @@
         "supabase/migrations/20261017120300_catalogo_sku_unico.sql"
       ],
       "owner": "producto",
-      "commit": "331521d0f"
+      "commit": "45cd212d4"
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
@@ -2095,9 +2095,9 @@
     },
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
-      "pageHash": "a6cbc618173b50be112f78cc182eb23cc2f945a24e0a176342e6ec79e128a19b",
-      "sourceHash": "ef974b5597a2aea1bafdb658bed777dbe1de3316c3fb236a00ebb27c64406c7e",
-      "sourceAt": "528b92a99",
+      "pageHash": "f394deb50197b6cbf55a722c4c0414d9be4fcea076aafa0d3f21e86fe07a7b87",
+      "sourceHash": "621c57a0cd737ac1aaaaf2602d87895115b4672fcd40222b41003b14421a5ff8",
+      "sourceAt": "45cd212d4",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
         "apps/web/e2e/catalogo-costo-disponibilidad.e2e.ts",
@@ -2106,7 +2106,7 @@
         "apps/web/src/components/productos/FormularioProducto.tsx"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "45cd212d4"
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
@@ -2140,16 +2140,16 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "f7c1f166a64847377bb3483bfac1e1fa37a7b8cd0cd8aab54c43312138c3cdc3",
-      "sourceHash": "478be70ac0276447cd9199a253c161c8b2070cb12d692fc399977484ed80359f",
-      "sourceAt": "7a6b7a458",
+      "pageHash": "455bd8bb054be37a8579751863a282b6ca0d4e6787289bdd7a62961dc6f1c240",
+      "sourceHash": "7ad9316bc5fae5ba771115308c035b38fc4cfb0af0a1940f9e481c08ca5aad5c",
+      "sourceAt": "ccf30d0af",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "7a6b7a458"
+      "commit": "ccf30d0af"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -2186,8 +2186,8 @@
     },
     "docs/producto/consultas.md": {
       "title": "Consultas de las tiendas online",
-      "pageHash": "4c2461e02232f104804e1595091c459c7f7d8951db73084c1a7b23e3d445017d",
-      "sourceHash": "ffbfa03bbbb4acece3f649f9d02cc1a7f8959883b72ada38985347eb404b2840",
+      "pageHash": "779b44b0885cc6b407e664881184e41647676ca31acf6863b33ad6e1b55a361c",
+      "sourceHash": "cd0e385bbd6c87e2e14889cf5ec5d1c956fe5556ea5848ec5fc00913200e59a1",
       "sourceAt": "679fb96d2",
       "sources": [
         "apps/web/src/pages/consultas"
@@ -2432,26 +2432,26 @@
     },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
-      "pageHash": "6d6f3f617a74d69a515840a3db170a251e7f52f8a6272f3029daaf51f577a4f4",
-      "sourceHash": "44f43e4a577ef141550bc0d9b3917dd1d5a7dacb98b929d3f177c458121faeb8",
-      "sourceAt": "83b4d7ee5",
+      "pageHash": "a150285a57b3b0d81a4ac0a69e819b80831c4f4cdf969ac26947c50083bb3bcd",
+      "sourceHash": "504ce16cbac5ac029a655044c5aa60334186bd32095160045b6c7eceb56bb986",
+      "sourceAt": "ccf30d0af",
       "sources": [
         "apps/web/src/pages/cotizacion"
       ],
       "owner": "producto",
-      "commit": "83b4d7ee5"
+      "commit": "ccf30d0af"
     },
     "docs/producto/precios-e-iva.md": {
       "title": "Cómo se calcula el precio final",
-      "pageHash": "aa3bf8b1844cfefddce7582d89917813bc881682c67c2767b251b6b7f27f5cab",
+      "pageHash": "b0b9ab8113bf3ba33868642d114b79d43ab41fcae1c01efedb6a8e33576f4b56",
       "sourceHash": "21ed06b2e6b5d42f670a4f5b9e3a51fd7e8a81d73e85ddbadb9d29e0b9b85505",
-      "sourceAt": "528b92a99",
+      "sourceAt": "ccf30d0af",
       "sources": [
         "apps/web/src/pages/productos/promociones.tsx",
         "apps/web/src/pages/productos/listas-de-precios.tsx"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "ccf30d0af"
     },
     "docs/producto/precios-masivos.md": {
       "title": "Actualizar precios en bloque",
@@ -3333,12 +3333,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "e0fbfd8d6099c3bbeb916520114996134e7939c3551214569aaa372470674c4c",
+      "pageHash": "aa67ab59003d19d2b56e5d754749e1469e42105bce897ec168746e140b76327b",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "a9939439c"
+      "commit": "65071fb45"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
@@ -3377,7 +3377,7 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "3b43f0bc641d37577192b222dc29e588c12a4271d513c0699f32666783e37b0c",
+      "pageHash": "1e4818187f28dfd9ec120926af4d424a8e4a657119e2c448dd90ca2cd2bc5aec",
       "sourceHash": "2d900f5aff5b15dad148086c14294333be4240f36b8b4d7d307ce1f6a3407edd",
       "sourceAt": "650059a1b",
       "sources": [
@@ -4269,9 +4269,9 @@
     },
     "docs/tecnico/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456), construcción interna",
-      "pageHash": "de6e6806b212aa7590738b0029b81887d8277228ced0e9ac5277cc1aec7b9133",
-      "sourceHash": "856f602fe0e118b5c661676b3982bf2c6cd1f6f85ac7f308eb6517a27e5ff442",
-      "sourceAt": "650059a1b",
+      "pageHash": "d6bfd1ca668b1401519e322d0bb605b4876acc33c1ce97887b42f9f9e9f08c3e",
+      "sourceHash": "bb68c886b7128a12954db6d21ff3efbed749bf7daa19d54842b050c2c268f106",
+      "sourceAt": "65071fb45",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "supabase/migrations/20261017120100_catalogo_productos_y_costos.sql",
@@ -4291,7 +4291,7 @@
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "65071fb45"
     },
     "docs/tecnico/catalogo-compatibilidad-y-planillas.md": {
       "title": "Catálogo: compatibilidad y planillas — filtro, importación y exportación (MSF-202)",
@@ -4477,8 +4477,8 @@
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
-      "pageHash": "5e5d9f4a2635e5aa15aa9df8a88e8c9869008606119c67d06fca31857138b72d",
-      "sourceHash": "70a7bb3d0d3469b6a89a67e594f24f86fa99f63af493360befa53cee2e25a2d3",
+      "pageHash": "421b63683d6e7fe7d360a7416a244e1d9b7f684d41158c743aa14881b342503a",
+      "sourceHash": "5ebf911218f17e34717839f0c23ab9db24fea7c43c6753209e8c91d58b0ad951",
       "sourceAt": "679fb96d2",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
@@ -5190,9 +5190,9 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "5941df442bfd53e898a4da17c85dd75e7881503431264ac6ab57f6ccfc42cd76",
-      "sourceHash": "68f3b8318be645a7da750e7c4e8e1cb92e6f0db23e5a518ac3e325b410d46f4f",
-      "sourceAt": "331521d0f",
+      "pageHash": "93853cba9072242b7965a9f2c33394bf3a4759eed28636653a2903ea4591cffd",
+      "sourceHash": "e8d7085b1d3195fd29baa35a5d0fa31949746cae72a009834f642390d978f4bc",
+      "sourceAt": "45cd212d4",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
         "apps/web/src/App.tsx",
@@ -5236,7 +5236,7 @@
         "supabase/tests/database/rls_en_toda_tabla.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "331521d0f"
+      "commit": "45cd212d4"
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
@@ -5908,8 +5908,8 @@
     },
     "docs/tecnico/tienda-catalogo-y-ficha.md": {
       "title": "Tienda pública: catálogo y ficha (MSF-167)",
-      "pageHash": "b8696822124061a33f7f0f42e4f94dfbe33c97208f19a3bddcbee0751827aed3",
-      "sourceHash": "449fbd67ee2d1bcb493ab14792b10421cb60311d74dd7e975c1f130ddc468e11",
+      "pageHash": "8012ce6aa4b26e82ad6776667a2d64f31bc767fc268a4efe2212b87b3a4e354f",
+      "sourceHash": "7ac5f4e2775f612445e8971c6daef0cd98fb3853d1a1491195eac3ad15d5f7b5",
       "sourceAt": "1c9a75402",
       "sources": [
         "specs/20261023-120000-tienda-catalogo-y-ficha",
@@ -6661,9 +6661,9 @@
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",
-      "pageHash": "16eff8566e5c2bfaa9de8a056f27f9a2a309ed4d60ad056f3c5272b889def246",
+      "pageHash": "b2d28b89e8c1300b775a7c35f10b3abf1405658805167eb737c1e4a3e4a8c59a",
       "sourceHash": "8e2a2be77d321129b7de76bf0fd57bf7ad4733c1b90eb15c13cb352f05aea8e7",
-      "sourceAt": "650059a1b",
+      "sourceAt": "04dcdbbc5",
       "sources": [
         "specs/20261202-100000-tienda-whatsapp-y-contacto",
         "scripts/verificar-migraciones.mjs",
@@ -6689,7 +6689,7 @@
         "supabase/migrations/20261212120600_lectura_anulacion_notas.sql"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "04dcdbbc5"
     },
     "docs/tienda-movil.md": {
       "title": "Tienda pública · versión móvil (F-TDA-17)",

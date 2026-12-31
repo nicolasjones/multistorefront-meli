@@ -25,13 +25,13 @@ select is(
      from fn_app
     where esquema = 'publico' and has_function_privilege('anon', oid, 'execute') and has_schema_privilege('anon', esquema, 'usage')
       and nombre <> all (array[
-        'analitica_por_dominio', 'busqueda_pagina_por_dominio', 'capacidades_opiniones_por_dominio',
+        'analitica_por_dominio', 'busqueda_pagina_por_dominio', 'capacidades_opiniones_por_dominio', 'capacidades_reportar_error_por_dominio',
         'capacidades_tienda_por_dominio', 'catalogo_pagina_por_dominio', 'catalogo_visible_por_dominio',
         'categorias_por_dominio', 'confirmar_newsletter', 'contacto_por_dominio', 'contenido_por_dominio',
         'destacados_por_dominio', 'enviar_consulta_contacto', 'enviar_lista_pedido', 'estado_tienda_por_dominio',
         'identidad_por_dominio', 'imagen_publica', 'legal_por_dominio', 'lista_pedido_por_dominio',
         'newsletter_por_dominio', 'opiniones_producto_por_dominio', 'pagina_por_dominio', 'paginas_por_dominio',
-        'producto_por_dominio', 'redireccion_por_dominio', 'registrar_consulta_whatsapp', 'relacionados_por_dominio',
+        'producto_por_dominio', 'redireccion_por_dominio', 'reportar_error_por_dominio', 'registrar_consulta_whatsapp', 'relacionados_por_dominio',
         'seo_tienda_por_dominio', 'sitemap_por_dominio', 'sugerencias_busqueda_por_dominio', 'suscribirse_newsletter',
         'tienda_por_dominio'
       ])),

@@ -353,3 +353,7 @@ el negocio no pidió como función del panel; si se pide, es una historia nueva 
   comprobante intacto, cola de avisos, aislamiento por organización y por titular en consultas, presupuestos y avisos, evento sin datos personales e idempotencia).
 - **Reversión** (migración posterior): `drop function private.suprimir_titular_tienda(uuid, text, boolean)`, `drop function private.coincide_contacto(text, text)` y borrar la fila
   `tienda.titular_suprimido` de `public.tipos_evento_actividad`.
+
+## Reportes de error de la tienda (MSF-1092)
+
+Las consultas admiten el origen `error` («Error reportado»): un visitante avisa de un fallo desde la ficha o el carrito (con la bandera `tienda_reportar_error` encendida). Nombre y contacto son opcionales en esos reportes; sin contacto la bandeja muestra «Sin contacto» y no ofrece «Responder por». La retención de 24 meses y la supresión de titular los cubren. Ver [Tienda: contacto](tienda-contacto.md).

@@ -49,13 +49,18 @@ export function opcionesParaElegir(
     : [{ clave: actual, nombre: etiquetaEstadoConsulta(actual, opciones), activo: true }, ...lista]
 }
 
-export type OrigenConsulta = 'formulario' | 'whatsapp' | 'pedido'
+export type OrigenConsulta = 'formulario' | 'whatsapp' | 'pedido' | 'error'
 
 export const ETIQUETA_ORIGEN_CONSULTA: Readonly<Record<OrigenConsulta, string>> = {
   formulario: 'Formulario',
   whatsapp: 'WhatsApp',
   pedido: 'Pedido',
+  error: 'Error reportado',
 }
+
+// Un reporte de error puede venir sin nombre ni contacto (MSF-1092): la bandeja los rotula así y no ofrece «Responder por».
+export const SIN_CONTACTO = 'Sin contacto'
+export const NOMBRE_REPORTE_ERROR = 'Reporte de error'
 
 export const NOTA_MAXIMA = 2000
 export const TAMANO_PAGINA_CONSULTAS = 25
@@ -67,8 +72,8 @@ export type Consulta = {
   empresa_id: string
   empresa_nombre: string
   origen: OrigenConsulta
-  nombre: string
-  contacto: string
+  nombre: string | null
+  contacto: string | null
   mensaje: string | null
   producto_id: string | null
   producto_nombre: string | null

@@ -18,7 +18,7 @@ export function armarTextoInicial(
       cuerpo: resolverVariables(respuesta.texto, consulta),
     }
   }
-  const nombre = consulta.nombre.trim()
+  const nombre = (consulta.nombre ?? '').trim()
   const saludo = nombre === '' ? 'Hola' : `Hola ${nombre}`
   // Un pedido (MSF-176, B1, P-6): lista los ítems y promete confirmar disponibilidad y precio (los ítems son texto de la tienda; el enlace
   // `mailto:`/`wa.me` los codifica entero). Mientras los ítems no cargaron, el texto sale sin la lista.
