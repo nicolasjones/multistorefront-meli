@@ -32,6 +32,10 @@ En el menú de la izquierda: **Administración → Cotización del dólar**.
 
 ## Qué ves en la pantalla
 
+![Pantalla Cotización del dólar en la vista General: valor vigente, productos con precio en USD, configuración e historial de cargas](img/precios-dolar/01-vigente-historial.png)
+
+*La vista General: lo vigente arriba, la configuración al medio y el historial de cargas abajo.*
+
 - **Vigente**: el valor del dólar con el que se calculan hoy los precios, quién lo cargó y cuándo («Cargada hoy 10:58 por…»).
 - **Al día** o **Sin cargar hoy**: te dice si ya cargaste la cotización de hoy. Cuando falta, aparece además un aviso «Todavía no se cargó el dólar de hoy» con el valor que se sigue usando y un botón **Cargar ahora**.
 - **Productos con precio en USD**: cuántos productos dependen del dólar.
@@ -45,9 +49,15 @@ Por defecto la cotización es una sola para todo el negocio y no cambia según l
 
 ## Cotización por proveedor
 
+![Pantalla Cotización del dólar con el selector General y Por proveedor resaltado con el número 1](img/precios-dolar/06-selector-vista.png)
+
 Arriba de la pantalla (selector **General / Por proveedor**) elegí **Por proveedor** (**General** vuelve a la pantalla de siempre). Ahí el Administrador crea **tipos de dólar** con **+ Nuevo tipo de dólar** (nombre y cotización) y, en la tabla de proveedores, pulsa **Cambiar** para elegir la **moneda de costo** (Dólares o Pesos) y el **dólar que usa** el proveedor: **General**, uno de los tipos o un **Propio**. Un tipo que algún proveedor usa no se puede desactivar ni eliminar; uno con historial se desactiva pero no se elimina. Si el cambio mueve mucho el dólar del proveedor, el sistema pide confirmar. Con permiso de lectura ves los tipos y proveedores sin botones.
 
 ![Pantalla Cotización del dólar con la vista Por proveedor resaltada: tipos de dólar y tabla de proveedores con su moneda de costo, dólar que usan, cotización y productos](img/precios-dolar/07-por-proveedor.png)
+
+Al final de la vista está el **Historial de cargas** con el tipo de dólar de cada carga (General, un tipo o el Propio de un proveedor), su variación y cuántos costos o precios alcanzó:
+
+![Historial de cargas de la vista Por proveedor con una columna del tipo de dólar: General, Dólar mayorista y Propio de un proveedor](img/precios-dolar/08-por-proveedor-abajo.png)
 
 El botón **+ Nuevo tipo de dólar** abre el alta en línea (nombre y cotización, con **Crear** y **Cancelar**):
 
