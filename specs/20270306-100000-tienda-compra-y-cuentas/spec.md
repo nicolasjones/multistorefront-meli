@@ -58,7 +58,7 @@ Cada tabla se ubica por su naturaleza; no se asume ningún esquema por defecto. 
 
 ## Modelo de datos (DER)
 
-Las tres tablas nuevas están en `dominio` (Principio VII, justificado arriba). El resto del grafo se muestra completo para ver a qué se ata cada una; las tablas `existente` no cambian. Además de las tablas hay cambios de **funciones y vistas** (no son tablas, por eso no están en el diagrama): `public.consultas_bandeja` suma `cliente_id` e `items_cantidad`; `public.listar_presupuestos` muestra «Tienda online (cliente)» como operador; `private.precio_para` y `private.precio_linea_venta` pasan a envoltorios de un cálculo sin sesión (D-17).
+Las tres tablas nuevas están en `dominio` (Principio VII, justificado arriba). El resto del grafo se muestra completo para ver a qué se ata cada una; las tablas `existente` no cambian (la única `alterada` es `dominio.empresas`, MSF-943). Además de las tablas hay cambios de **funciones y vistas** (no son tablas, por eso no están en el diagrama): `public.consultas_bandeja` suma `cliente_id` e `items_cantidad`; `public.listar_presupuestos` muestra «Tienda online (cliente)» como operador; `private.precio_para` y `private.precio_linea_venta` pasan a envoltorios de un cálculo sin sesión (D-17).
 
 | Tabla | Estado | Cambio |
 |---|---|---|
@@ -70,7 +70,7 @@ Las tres tablas nuevas están en `dominio` (Principio VII, justificado arriba). 
 | `public.cuentas_cliente` | existente | Identidad de la cuenta web (una por cliente y tienda) |
 | `public.clientes` | existente | Cliente (tipo, descuento, archivado) |
 | `public.clientes_empresas` | existente | Tiendas donde el cliente está habilitado |
-| `dominio.empresas` | existente | Tienda / empresa |
+| `dominio.empresas` | alterada | Tienda / empresa; suma `dias_validez_presupuesto_tienda` (MSF-943) |
 | `dominio.tiendas` | existente | Dominio de la tienda pública (de ahí sale la empresa) |
 | `dominio.productos` | existente | Catálogo |
 | `dominio.comprobantes_venta` | existente | Cabecera del presupuesto (canal `tienda_online`, `operador_id` nulo) |
@@ -178,6 +178,7 @@ erDiagram
     uuid id PK
     uuid organizacion_id
     boolean activa
+    smallint dias_validez_presupuesto_tienda "nueva: días de validez por defecto del presupuesto (1 a 365, nulo = sin validez)"
   }
   tiendas {
     text dominio

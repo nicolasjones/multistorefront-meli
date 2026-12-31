@@ -143,7 +143,7 @@ cliente con cuenta y **sin** sesión de panel. El detalle de la épica está en
   (texto literal, guardada en `dominio.presupuestos_tienda.nota` porque los comprobantes no tienen dónde
   guardarla). En **Actividad**, el evento `presupuesto.creado_desde_tienda` se rotula «Tienda online» en
   «Quién» (los demás eventos sin actor siguen diciendo «Sistema»).
-- **Nace sin validez** (`valido_hasta` nulo) y **no se anula**: el flujo vigente solo anula facturas
+- **Nace sin validez** (`valido_hasta` nulo) salvo que la empresa configure `dias_validez_presupuesto_tienda` (MSF-943: hoy + esos días) y **no se anula**: el flujo vigente solo anula facturas
   confirmadas, así que queda `pendiente` hasta que el operador lo acepta, lo modifica o lo copia; hoy no hay
   botón para convertirlo en factura.
 - **No mueve stock ni registra cobros**: la función de creación solo inserta comprobante, líneas, vínculo y
