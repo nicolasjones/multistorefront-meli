@@ -89,6 +89,8 @@ select lives_ok($$select public.cargar_cotizacion(1050, 'e1000000-0000-0000-0000
 select is((select (public.confirmar_cotizacion('e1000000-0000-0000-0000-000000000001') ->> 'precios_recalculados')::int), 1, 'confirmar: recalcula solo el precio que usa el General (el de A usa el dólar de su proveedor)');
 select is((select (public.previsualizar_cambio_alcance('sistema') #>> '{empresas,0,precios_que_cambian}')::int), 1, 'empresa→sistema: cambia 1 precio (D), no 2');
 select is((select (public.cambiar_alcance_cotizacion('sistema', true) ->> 'precios_afectados')::int), 1, 'volver a sistema: 1 precio afectado');
+-- `private.precio_final_publico` no la ejecuta `authenticated`: se prueba como el dueño.
+reset role;
 select is(private.precio_final_publico('a1000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000001'), 15000::numeric, 'y el precio de A no se movió con ninguno de los cambios del General (sigue con el tipo Blue 1.500)');
 
 select * from finish();
