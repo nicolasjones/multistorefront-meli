@@ -24,7 +24,7 @@ const F1 = 'f0000000-0000-4000-8000-000000000001'
 const F2 = 'f0000000-0000-4000-8000-000000000002'
 const JPG = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0, 0x10, 0x4a, 0x46, 0x49, 0x46])
 const SVG = new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>')
-const foto = (nombre: string, bytes: Uint8Array = JPG) => new File([bytes], nombre, { type: 'image/jpeg' })
+const foto = (nombre: string, bytes: Uint8Array<ArrayBuffer> = JPG) => new File([bytes], nombre, { type: 'image/jpeg' })
 const GUARDADA = { id: O, estado: 'pendiente' as const, puntuacion: 4, comentario: 'Muy buen producto, lo recomiendo' }
 
 beforeEach(() => {
