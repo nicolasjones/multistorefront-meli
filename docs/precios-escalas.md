@@ -7,6 +7,8 @@ sources:
 
 # Escalas de precio por cantidad y tipo de cliente (F-PRE-15 · MSF-220)
 
+> **Reemplazado por F-PRE-27 (MSF-1134).** Los precios fijos x5/x10/x50 por tipo de cliente quedaron **congelados** (`dominio.producto_precios_escala` ya no se escribe ni se lee para cobrar) y se convirtieron en **descuentos por cantidad** de cada producto, que rigen para todos los clientes por la cantidad de la línea. Lo vigente está en [Precios · Escalas por cantidad en cada producto](precios.md). Este documento conserva el modelo anterior como referencia de lo que se convirtió; donde contradiga a `precios.md`, manda `precios.md`.
+
 - **Esquema** (Principio VII): `dominio.producto_precios_escala` es un dato de negocio del producto → `dominio`. La RPC `public.guardar_precios_escala` es superficie de ejecución en `public` y no guarda datos; `private.precio_para` es una función de cálculo en `private`. Migraciones aditivas `20261022150000` y `20261022150100`; la reversión está en el encabezado de cada una.
 - **Modelo**: x1 es el **precio de lista** del producto (no se duplica); la tabla guarda solo x5, x10 y x50, sin IVA y en la moneda del producto. `precio` nulo = «escala sin precio cargado»: como la tabla no tiene `DELETE`, así se quita una escala.
 - **Permisos**: lectura con `productos` ≥ lectura, escritura con `productos` = edición (RLS por organización, FK compuesta `(producto_id, organizacion_id)`). `anon` sin privilegios; la RPC lleva `revoke … from public, anon` y `grant execute … to authenticated`.
@@ -29,9 +31,7 @@ La selección automática de escala por **cantidad** de la línea queda abierta 
 
 ## Formulario de producto
 
-- Bloque **«Precios por escala · sin IVA»** (`components/precios/EscalasPrecio.tsx`) con las cuatro escalas (`x1 · 1 a 4 u.`, `x5 · 5 a 9 u.`, `x10 · 10 a 49 u.`, `x50 · 50 u. o más`), las etiquetas «todos»/«mayoristas» del prototipo y el margen de cada escala. x1 es el precio de lista y se edita en «Precio y costo».
-- El margen se oculta sin la sección `rentabilidad`; sin cotización (USD) no se inventa. Es una vista previa: la autoridad es la base.
-- Se guarda después de crear/actualizar el producto con `guardarPreciosEscala`; si falla, el producto queda guardado y se ofrece «Reintentar precios por escala» (mientras tanto rige el precio de lista).
+- La tarjeta **«Precios por escala · sin IVA»** (`components/precios/EscalasPrecio.tsx`) ya no existe: la reemplaza la tarjeta **«Descuentos por cantidad»** (`components/productos/EscalasCantidad.tsx`), que solo aparece en un producto ya creado, con concepto, desde unidades, descuento y precio c/u. Ya no hay «Reintentar precios por escala».
 - `docs/schema.html` no se regeneró: necesita el Supabase local corriendo y expone `public`; la tabla de `dominio` queda documentada en la migración `20261022150000`. La guía general `docs/precios.md` la escribe la tarea de cierre (T041).
 
 ## Precios de la tienda según el tipo de cliente (F-CLI-07, MSF-432)
@@ -46,10 +46,12 @@ La tienda pública muestra a un cliente con **cuenta web activa** los precios de
 
 ## Convivencia con las listas de precios (F-PRE-14 y F-CLI-21)
 
-La **escala cargada** (x5, x10, x50) de un cliente mayorista que compra esa cantidad **gana a la lista de precios** del cliente (paso 2 de la precedencia); la lista solo fija el precio de las líneas que no tienen escala cargada, precio propio ni precio manual. La lista no cambia el tipo de cliente ni la escala que corresponde a la cantidad. Precedencia completa en [Precios](precios.md#como-se-calcula-el-precio-con-una-lista-fases-3-y-4) y guía en [Listas de precios](listas-de-precios.md).
+Desde F-PRE-27 la **escala por cantidad** compite con la lista de precios del cliente: el precio de la línea es el **menor** entre el precio normal (lista, descuento personal o precio propio) y el de la escala, sin sumarlos; la lista sigue fijando el precio de las líneas que ninguna escala mejora. La lista no cambia el tipo de cliente ni la escala que corresponde a la cantidad. Precedencia completa en [Precios](precios.md#como-se-calcula-el-precio-con-una-lista-fases-3-y-4) y guía en [Listas de precios](listas-de-precios.md).
 
 ## Cupo por cuenta (MSF-1001)
 
 `publico.precios_cliente_por_dominio` toma un cupo de 240 llamadas por minuto y cuenta; superado responde `{estado: limite}` y la tienda cae al precio público. Detalle en [Revisión de seguridad de la tienda](seguridad-tienda-compra-y-cuentas.md).
 
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).
+
+> Nota (MSF-1134): el precio fijo x5/x10/x50 quedó **congelado** y `guardar_precios_escala` ahora lo **convierte** en una escala por cantidad propia (Pack 5 / Caja 10 / Bulto 50) con el % que da el mismo neto; si no se puede convertir responde `22023` con el motivo. El motor y la tienda aplican la escala por cantidad con el menor precio entre el normal y el de la escala; ver la sección «Escalas por cantidad en cada producto» de `docs/precios.md`.

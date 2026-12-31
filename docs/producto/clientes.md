@@ -317,7 +317,7 @@ Si no hubo facturación en esas fechas, ves «Sin facturación en el período».
 
 **¿Puedo tener dos clientes con el mismo nombre?** Sí, pero no con el mismo DNI/CUIT.
 
-**¿Qué diferencia hay entre minorista y mayorista?** El minorista siempre paga el precio de lista. El mayorista paga según la cantidad que compra (escalas x1, x5, x10 y x50).
+**¿Qué diferencia hay entre minorista y mayorista?** Los dos tipos de cliente pagan lo mismo por cantidad: si el producto tiene un **descuento por cantidad** y la línea alcanza sus unidades, rige el menor entre ese precio y el que le corresponde al cliente (lista o descuento personal). La diferencia entre minorista y mayorista está en lo que ve la tienda: solo el mayorista con cuenta ve la tabla de tramos.
 
 **¿Los clientes son de una tienda en particular?** No: el cliente es del negocio y lo habilitás en una o más tiendas con **Habilitado en**.
 

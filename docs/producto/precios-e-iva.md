@@ -45,40 +45,29 @@ En **Catálogo → Productos**, en el bloque **Precio y costo** del formulario d
 
 *El bloque **Precio y costo** del formulario de producto.*
 
-## Precios por escala
+## Descuentos por cantidad
 
-![Bloque Precios por escala con las escalas x1, x5, x10 y x50 y el margen de cada una](img/precios-escalas/01-bloque-escalas.png)
+En el formulario de un producto ya creado, la tarjeta **Descuentos por cantidad** lista las escalas del producto: para cada una se ve el **concepto** (por ejemplo «Caja»), **desde cuántas unidades** rige, el **descuento** y el **precio por unidad sin IVA** que resulta sobre el precio de lista.
 
-*Bloque «Precios por escala · sin IVA» del formulario de producto.*
+- Los conceptos (nombre, unidades y descuento general) se definen una vez para toda la organización desde **Conceptos…**; cada producto elige cuáles usa. Un campo vacío usa el valor general del concepto; escribir un valor lo vuelve propio de ese producto.
+- «+ Agregar escala» suma una fila y **Guardar escalas** guarda el conjunto completo. Si otra persona cambió las escalas mientras editabas, te avisamos y cargamos las vigentes.
+- El descuento rige para **todos los clientes** según la cantidad de la línea: con la escala de mayores unidades que la cantidad alcanza. Si el producto tiene un **descuento máximo**, el descuento de la escala no lo supera («Frenado por el máximo»).
+- Si tu rol puede ver costos, una fila avisa **«Queda debajo del costo»** cuando el precio por unidad no cubre el costo.
+- El precio de una línea es el **menor** entre el que le corresponde al cliente (lista, descuento personal o precio propio) y el de la escala: nunca se suman ni se cobra más que antes.
+- Los precios fijos x5, x10 y x50 que ya tenías se convirtieron en escalas propias del producto (Pack, Caja y Bulto) con el descuento que da el mismo precio; los que no se pudieron convertir quedaron informados.
 
-En el formulario del producto, el bloque **Precios por escala · sin IVA** tiene cuatro escalas:
+*(Las capturas de esta tarjeta se rehacen al cerrar la épica de descuentos por cantidad.)*
 
-| Escala | Para cuántas unidades |
+### Quién ve los tramos
+
+| Cliente | Qué ve en la tienda |
 |---|---|
-| **x1** | De 1 a 4 unidades |
-| **x5** | De 5 a 9 unidades |
-| **x10** | De 10 a 49 unidades |
-| **x50** | 50 unidades o más |
+| **Visitante o minorista** | El precio de la línea ya con el descuento que le corresponde por cantidad. |
+| **Mayorista con cuenta activa** | Además, en la ficha del producto, la tabla de tramos por cantidad. |
 
-- **x1 es el precio de lista**: no se escribe acá, se toma del campo «Precio de lista (sin IVA)».
-- Las escalas **x5, x10 y x50** las cargás vos, en la misma moneda del producto. Si dejás una vacía, esa escala usa el precio de lista.
-- Debajo de cada escala ves el **margen** (solo si tu rol puede ver costos).
-- Los precios de escala también se cargan sin IVA.
+El tipo de cliente se define en la ficha de cada cliente (ver [Clientes](clientes.md)). Los tramos no son confidenciales: cualquier visitante puede deducirlos probando cantidades en su lista de pedido; lo que no se muestra a nadie es el concepto, el porcentaje ni el costo. En la tienda online, un mayorista con cuenta activa ve los tramos en la ficha del producto (ver [Cuenta web del cliente](cuenta-web-cliente.md)).
 
-![Producto con las escalas x1, x5, x10 y x50 cargadas y el margen de cada una](img/catalogo-productos/09-edicion-precios-escalas.png)
-
-*Un producto con las cuatro escalas cargadas: cada una muestra su margen.*
-
-### Quién usa cada escala
-
-| Tipo de cliente | Qué precio se le aplica |
-|---|---|
-| **Minorista** | Siempre el precio de lista (x1). |
-| **Mayorista** | La escala que corresponde a la cantidad que compra: x1, x5, x10 o x50. |
-
-El tipo de cliente se define en la ficha de cada cliente (ver [Clientes](clientes.md)). Si le cambiás el tipo, las próximas ventas usan la escala del nuevo tipo; lo ya vendido no cambia. En la tienda online, un mayorista con cuenta activa ve todas las escalas en la ficha del producto (ver [Cuenta web del cliente](cuenta-web-cliente.md)).
-
-El precio del revendedor se arma con el tipo de cliente, las escalas por cantidad de cada producto y, si las listas de precios están activadas en tu entorno, la lista asignada al cliente o a su tipo de cliente (ver [Listas de precios](listas-de-precios.md)).
+El precio del revendedor se arma con el tipo de cliente, los descuentos por cantidad de cada producto y, si las listas de precios están activadas en tu entorno, la lista asignada al cliente o a su tipo de cliente (ver [Listas de precios](listas-de-precios.md)).
 
 ## Ajuste de precio de cada tienda
 

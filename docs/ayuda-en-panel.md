@@ -121,3 +121,5 @@ independiente; las afirmaciones no respaldadas se corrigieron antes del PR. Si c
 > Nota (MSF-1127): la ayuda de «Control de publicaciones» (`control-publicaciones`, grupo Canales) suma desde MSF-1129 la pestaña «Historial» (quién hizo cada cambio y cuándo, de solo lectura) y apunta a la página del manual `mercado-libre-control-de-publicaciones`; desde MSF-1130 suma la pestaña «Productividad» y desde MSF-1131 los botones «Exportar» e «Importar Excel».
 
 La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar, su carga con vista previa y el dólar de cada proveedor); un paso de la ayuda no pasa de 140 caracteres. Detalle en `docs/cotizacion-por-proveedor.md`.
+
+> Nota (MSF-1134): la ayuda de «Comprobantes» (`ventas-comprobantes`) aclara que un precio manual o propio manda y que un descuento por cantidad rige si es menor que el precio de la lista del cliente.

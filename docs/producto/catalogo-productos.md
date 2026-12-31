@@ -117,16 +117,16 @@ Cuando elegís «A pedido» o «Stock entrante en breve» en un producto, esa el
 
 *Paso 3: el precio en pesos y el margen estimado se calculan solos a medida que escribís.*
 
-4. En **Precios por escala · sin IVA** podés cargar precios distintos por cantidad (ver [Precios e IVA](precios-e-iva.md)).
+4. En **Descuentos por cantidad** (al editar el producto ya creado, no en el alta) elegís un concepto —Pack, Caja, Bulto…— y, si querés, cambiás sus unidades o su descuento para este producto; ves el precio por unidad de cada escala y guardás con **Guardar escalas** (ver [Precios e IVA](precios-e-iva.md)).
 5. En **Disponibilidad**, dejá la opción automática o elegí «A pedido» o «Stock entrante en breve». Para volver a lo automático, usá **Quitar la elección manual**.
 6. Elegí la **Categoría** (opcional; hasta dos niveles: categoría y subcategoría).
 7. En **IVA** dejá «Heredar de la categoría» o elegí una alícuota propia para este producto.
 
 ![Bloque Precios por escala, opciones de Disponibilidad y selectores de Categoría e IVA del formulario de producto](img/catalogo-productos/07-form-escalas-disponibilidad.png)
 
-*Pasos 4 a 7: precios por escala, disponibilidad, categoría e IVA.*
+*Pasos 4 a 7: descuentos por cantidad, disponibilidad, categoría e IVA. La captura de este bloque se rehace en el cierre de la épica (MSF-1132).*
 
-> **Conceptos de escala.** Debajo de los precios por escala hay un botón «Conceptos…» que abre el catálogo de conceptos de descuento por cantidad (Pack, Caja, Bulto): nombre, unidades y % general. Quien tiene permiso de edición puede agregar, cambiar el nombre y eliminar conceptos que ningún producto usa; con solo lectura se ven sin botones. Todavía no cambian ningún precio: las escalas por producto llegan en la próxima entrega.
+> **Conceptos de escala.** Debajo de los descuentos por cantidad hay un botón «Conceptos…» que abre el catálogo de conceptos de descuento por cantidad (Pack, Caja, Bulto): nombre, unidades y % general. Quien tiene permiso de edición puede agregar, cambiar el nombre y eliminar conceptos que ningún producto usa; con solo lectura se ven sin botones. Todavía no cambian ningún precio: las escalas por producto llegan en la próxima entrega.
 
 8. En **Imágenes** hacé clic en **Agregar imágenes**: hasta 4 fotos JPG, PNG o WebP de hasta 15 MB cada una; se optimizan solas (se achican y pasan a WebP, típicamente a un peso mucho menor) y no hace falta reducirlas antes. La primera es la principal. Las fotos se suben al guardar.
 9. En **Empresas que lo venden**, activá el interruptor de cada tienda donde querés vender el producto. Debajo se lee en qué tiendas va a estar visible («Visible en San Javucho y Mundo JC»). Si no activás ninguna, el producto no aparece en ninguna tienda online.
@@ -145,7 +145,7 @@ Si salís del formulario con datos sin guardar, el sistema pregunta «Descartar 
 
 ![Formulario de edición de un producto existente con precio de lista, costo, margen y las cuatro escalas de precio cargadas](img/catalogo-productos/09-edicion-precios-escalas.png)
 
-*Al editar un producto que ya tiene precios por escala, ves cada escala con su margen.*
+*Al editar un producto con descuentos por cantidad ves cada escala con su precio por unidad (la captura se rehace en el cierre de la épica).*
 
 Al editar también ves la sección **Proveedores del producto**: todos los proveedores con su código y su costo, uno de ellos principal (su costo es el costo del producto). Esos cambios se guardan al instante; el detalle está en [Proveedores](proveedores.md).
 
@@ -232,10 +232,13 @@ Para agregar una subcategoría directamente, usá el ícono «Agregar subcategor
 | **Otra persona modificó este producto mientras lo editabas** | No se guardó nada tuyo. Hacé clic en **Recargar producto** para ver los cambios de la otra persona y volvé a cargar los tuyos. |
 | **«…» pesa más de 15 MB**, **«…» tiene demasiados píxeles**, **«…» sigue pesando más de 2 MB aun optimizada** o **Ya hay 4 imágenes** | Usá una foto más chica o quitá una de las que ya están. |
 | **No pudimos subir las imágenes** | El producto quedó guardado. Usá **Reintentar subida**. |
-| **No pudimos guardar las empresas / la categoría / el IVA / los precios por escala** | El producto se guardó pero ese dato no. Usá el botón **Reintentar** que aparece junto al aviso. |
+| **No pudimos guardar las empresas / la categoría / el IVA** | El producto se guardó pero ese dato no. Usá el botón **Reintentar** que aparece junto al aviso. |
+| **Las escalas cambiaron mientras las editabas** | Otra persona guardó escalas de este producto. Recargamos las vigentes: revisá y volvé a guardar. |
 | **No tenés permiso para esta acción** | Tu rol no puede hacerlo. Pedile al Administrador que revise tus permisos. |
 | **No pudimos eliminar la categoría** | Probá de nuevo; si sigue, avisale a soporte. |
 
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](catalogo-listado-y-categorias.md).
+
+> Nota (MSF-1134): el alta de un producto no incluye descuentos por cantidad; se cargan al editarlo. Los avisos «Reintentar precios por escala» ya no existen.
 
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).

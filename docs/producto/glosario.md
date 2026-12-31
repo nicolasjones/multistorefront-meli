@@ -33,7 +33,7 @@ Ordenado por tema. Si buscás una palabra puntual, usá la búsqueda del navegad
 | Término | Qué significa |
 |---|---|
 | **SKU** | Código propio de cada producto. |
-| **Precio por escala (escala de precio)** | Precio según la cantidad que se compra: x1, x5, x10, x50. Un cliente minorista paga siempre el precio de lista (x1); a un mayorista, la cantidad de cada línea le define la escala (x5 desde 5 unidades, x10 desde 10, x50 desde 50). Hoy el tipo de cliente son solo esos dos valores: no hay una pantalla de «Tipos de cliente». |
+| **Descuento por cantidad (escala)** | Descuento de un producto desde cierta cantidad de unidades (por ejemplo «Caja», desde 10 unidades, −10 %), definido por un concepto de la organización y ajustable en cada producto. Rige para todos los clientes por la cantidad de la línea; nunca encarece (se cobra el menor precio). Reemplazó a los precios fijos x5, x10 y x50. |
 | **Cliente minorista / mayorista** | Tipo de cliente. El minorista paga el precio x1; el mayorista accede a las escalas por cantidad. |
 | **Descuento por cliente** | Porcentaje propio de un cliente que se le descuenta del precio de escala en cada venta. Lo fija el Administrador. Ver [Clientes](clientes.md#descuento-por-cliente). |
 | **Precio neto** | Precio sin IVA. |
