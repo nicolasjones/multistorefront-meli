@@ -167,7 +167,7 @@ select throws_ok($$select public.guardar_precios_escala('a2000000-0000-0000-0000
 select pg_temp.como('d1000000-0000-0000-0000-000000000003');
 select throws_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', 900, null, null)$$, '42501', null, 'con rol de consulta no se guardan precios de escala');
 reset role;
-select is((select count(*)::int from public.registro_actividad where tipo = 'producto_escalas.guardado'), 2, 'guardar y quitar precios de escala dejan un evento cada uno; repetir sin cambios, ninguno');
+select is((select count(*)::int from public.registro_actividad where tipo = 'producto_escalas.guardado'), 1, 'guardar un precio de escala deja un evento; un nulo (no toca nada) y repetir sin cambios no dejan ninguno');
 
 select * from finish();
 rollback;
