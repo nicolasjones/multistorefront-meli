@@ -18,6 +18,7 @@ tickets; las pantallas, en `design/pantallas/`.
 | 3 | MSF-1083 Descuentos a la vista y pedido simple | `TiendaProducto`, `TiendaProductoM`, `TiendaMiLista`, `TiendaMiListaM`, `StoreCatalogo` y `SJ_StoreCatalogo` (tarjeta «Descuentos a la vista») |
 | 3 | MSF-1096 Estadísticas de la tienda | sin pantalla: se incrustan los informes de Matomo |
 | 3 | MSF-1111 Venta de mostrador (aprobada el 31-dic) | `VentasMostrador` |
+| 3 | MSF-1115 Presupuesto: cliente y entrega (aprobada el 31-dic) | `VentasComprobante` |
 
 MSF-1078 y MSF-1132 usan el descuento máximo (MSF-1087). MSF-1083 necesita las tres. MSF-1096 toma los pasos del pedido de MSF-1083. Máximo 3 en paralelo.
 
@@ -31,7 +32,7 @@ MSF-1078 y MSF-1132 usan el descuento máximo (MSF-1087). MSF-1083 necesita las 
 
 ### Sin trabajar
 
-MSF-1101, MSF-1115, MSF-1119 y MSF-1122. No se especifican todavía.
+MSF-1101, MSF-1119 y MSF-1122. No se especifican todavía.
 
 ## Decisiones ya tomadas
 
@@ -48,7 +49,10 @@ MSF-1101, MSF-1115, MSF-1119 y MSF-1122. No se especifican todavía.
 - El precio de un producto se calcula en su ficha, con margen sobre el costo. `PreciosCalculados` es solo para lo masivo (márgenes por categoría, simulación, importación e historial).
 - La integración con Mercado Libre se hace después: el control de publicaciones funciona con carga manual.
 
-- El mostrador transforma la pantalla construida: el campo de escaneo pasa a buscar también por nombre y código web, y la venta suma stock a la vista, cantidad editable y quitar línea. Sin stock suficiente se avisa y no se puede cobrar hasta quitar el producto o bajar la cantidad (la regla de stock actual no cambia). Las formas de pago son las activas de la tienda. Lo demás no cambia.
+- El mostrador transforma la pantalla construida: el campo de escaneo pasa a buscar también por nombre y código web, y la venta suma stock a la vista, cantidad editable y quitar línea. Sin stock suficiente se avisa y no se puede cobrar hasta quitar el producto o bajar la cantidad (la regla de stock actual no cambia). Las formas de pago son las activas de la tienda. Como es a consumidor final, muestra precios con IVA en la columna «Precio» y un solo total, sin «Subtotal sin IVA» ni «IVA». Lo demás no cambia.
+
+- En el comprobante, condición frente al IVA, CUIT/DNI y datos de entrega se cargan y quedan guardados en el comprobante; la ficha del cliente solo los propone.
+- A consumidor final (MSF-1118) se cobra con IVA y no se discrimina: cada línea muestra el precio final, hay un solo total y no aparecen «Subtotal sin IVA» ni «IVA». Para las demás condiciones queda como hoy. Por confirmar con el cliente y su contador: que no quiso decir cobrar sin IVA, y si hay que informar el «IVA contenido».
 
 ## Preguntas abiertas
 
@@ -84,6 +88,7 @@ El inventario no recoge lo que las maquetas generan por código. Sumar a mano:
 - `ProductoEditar`: filas de escalas, ventana «Conceptos…» y el aviso al cambiar un valor general (uno por cada concepto cambiado).
 - `VentasConfiguracion`: filas de tramos, propias de cada tienda.
 - `VentasComprobante`: marca del precio que rige en cada línea, texto del ahorro y líneas de la nota de crédito.
+- `VentasComprobante` (cliente y entrega): desplegable de condición con «+ Agregar condición…» y su campo, y el botón de WhatsApp.
 - `VentasMostrador`: lista de resultados de la búsqueda y «No encontramos productos», marcas «disponibles», «Stock bajo», «Sin stock» y «Hay N», aviso de stock insuficiente, botones − y +, campo de cantidad y «Quitar».
 - `Opiniones`: fotos, datos de compra y confirmaciones de «Rechazar» y «Eliminar».
 - `StockTomaInventario`: campo «Contado» y su diferencia.
