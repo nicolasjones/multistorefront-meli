@@ -15,15 +15,14 @@ export const TEXTO_SIN_STOCK_LINEA = 'Sin stock hoy: lo confirmamos al responder
 export const TEXTO_PRECIO_A_CONFIRMAR = 'Precio a confirmar'
 
 // Una línea de la lista (MSF-176, B1, FR-021, P-4): miniatura (con zoom), nombre (enlace a la ficha), SKU y disponibilidad, precio de referencia con el anterior tachado (igual que la
-// ficha) o «Precio a confirmar», cantidad editable (entero de 1 a 9.999) entre «−» y «+», subtotal de referencia y «Quitar». Con cuenta mayorista se rotula la escala («Escala x10»).
+// ficha) o «Precio a confirmar», cantidad editable (entero de 1 a 9.999) entre «−» y «+», subtotal de referencia y «Quitar».
 // El texto de nombre y SKU va como nodo de React: un nombre con HTML se ve literal.
-export function LineaLista({ linea, cantidad, imagenUrl, alRenovarImagen, mostrarEscala, alCambiarCantidad, alQuitar }: {
+export function LineaLista({ linea, cantidad, imagenUrl, alRenovarImagen, alCambiarCantidad, alQuitar }: {
   linea: LineaRevalidada
   // Cantidad vigente en la lista local (la del servidor puede estar un paso atrás mientras se revalida).
   cantidad: number
   imagenUrl: string | null
   alRenovarImagen?: () => void
-  mostrarEscala: boolean
   alCambiarCantidad: (cantidad: number) => void
   alQuitar: () => void
 }) {
@@ -56,7 +55,6 @@ export function LineaLista({ linea, cantidad, imagenUrl, alRenovarImagen, mostra
               : <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'baseline', columnGap: 1 }}>
                   <Typography component="span" color="text.secondary" sx={{ fontSize: 13 /* estilos-sueltos: ok */ }}>Precio de referencia</Typography>
                   <PrecioTachado precio={linea.precioUnitario} precioAnterior={linea.precioAnterior} variant="body1" tamano={16} />
-                  {mostrarEscala ? <Typography component="span" color="text.secondary" sx={{ fontSize: 13 /* estilos-sueltos: ok */ }}>Escala {linea.escala}</Typography> : null}
                 </Box>}
           </Box>
         </Box>

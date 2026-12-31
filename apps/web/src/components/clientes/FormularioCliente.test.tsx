@@ -186,7 +186,7 @@ describe('FormularioCliente', () => {
   it('alta: el tipo arranca en minorista, se explica y viaja en el envío', async () => {
     const onGuardar = abrir()
     expect(screen.getByRole('button', { name: /Minorista/ })).toBeInTheDocument()
-    expect(screen.getByText('Compra al precio de lista (escala x1).')).toBeInTheDocument()
+    expect(screen.getByText('Compra al precio de lista, con los descuentos por cantidad del producto.')).toBeInTheDocument()
     expect(screen.queryByText(/próximas ventas/)).not.toBeInTheDocument()
     escribir(/nombre o razón social/i, 'Cliente')
     fireEvent.click(screen.getByRole('button', { name: 'Crear cliente' }))
@@ -196,7 +196,7 @@ describe('FormularioCliente', () => {
   it('alta como mayorista: envía el tipo elegido y cambia la explicación', async () => {
     const onGuardar = abrir()
     fireEvent.click(screen.getByRole('button', { name: /Mayorista/ }))
-    expect(screen.getByText('Compra con precio por cantidad.')).toBeInTheDocument()
+    expect(screen.getByText('Además ve la tabla de tramos por cantidad en la tienda.')).toBeInTheDocument()
     escribir(/nombre o razón social/i, 'Distribuidora')
     fireEvent.click(screen.getByRole('button', { name: 'Crear cliente' }))
     await waitFor(() => expect(onGuardar).toHaveBeenCalledWith(expect.objectContaining({ tipo: 'mayorista' }), expect.anything()))
@@ -207,7 +207,7 @@ describe('FormularioCliente', () => {
     expect(screen.getByRole('button', { name: /Mayorista/ })).toBeInTheDocument()
     expect(screen.queryByText(/próximas ventas/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Minorista/ }))
-    expect(screen.getByText(/próximas ventas usarán la escala/)).toBeInTheDocument()
+    expect(screen.getByText(/cambia lo que ve en la tienda/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Mayorista/ }))
     expect(screen.queryByText(/próximas ventas/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Minorista/ }))

@@ -42,6 +42,12 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_
 insert into dominio.cotizacion_inicial (organizacion_id, valor) values
   ('11111111-1111-1111-1111-111111111111', 1500);
 
+-- Precios fijos heredados (F-PRE-27: la tabla quedó congelada y `guardar_precios_escala` ya no la escribe; se siembran directo).
+insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
+  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 800),
+  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 700),
+  ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'x5', 5);
+
 -- Contrato con Clientes y proveedores (FR-027): `tipos_cliente.escala_precio` todavía no existe
 -- (es de otra historia); se simula un tipo «Mayorista» = x5 y el consumidor le pasa la escala a precio_para.
 create temp table tipos_cliente_simulado (nombre text, escala_precio text);
@@ -74,17 +80,17 @@ select is(
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 
-select lives_ok(
-  $$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000001', 800, 700, null)$$,
-  'administrador: guarda x5 y x10 de Joystick (x50 sin precio)'
+select is(
+  (select count(*)::int from dominio.producto_precios_escala where producto_id = 'a1000000-0000-0000-0000-000000000001' and escala in ('x5', 'x10')),
+  2, 'administrador: ve los precios heredados x5 y x10 de Joystick (x50 sin precio)'
 );
 select is(
   (select count(*)::int from dominio.producto_precios_escala where producto_id = 'a1000000-0000-0000-0000-000000000001'),
   2, 'solo quedan filas para las escalas con precio'
 );
-select lives_ok(
-  $$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000002', 5, null, null)$$,
-  'administrador: guarda x5 de Auricular (USD)'
+select is(
+  (select precio from dominio.producto_precios_escala where producto_id = 'a1000000-0000-0000-0000-000000000002' and escala = 'x5'),
+  5::numeric, 'administrador: ve el x5 heredado de Auricular (USD)'
 );
 
 -- Escala pedida con precio: el de la escala, con IVA (21 %) y sin regla de empresa (E2).
@@ -199,9 +205,9 @@ select throws_ok(
 select set_config('prueba.escala_ts',
   (select updated_at::text from dominio.producto_precios_escala
     where producto_id = 'a1000000-0000-0000-0000-000000000001' and escala = 'x5'), true);
-select lives_ok(
+select throws_ok(
   $$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000001', 800, 700, null)$$,
-  'repetir los mismos precios es idempotente'
+  '22023', null, 'la RPC ya no escribe la tabla heredada: convierte, y sin un concepto de 5 unidades responde 22023'
 );
 select is(
   (select updated_at::text from dominio.producto_precios_escala
@@ -210,9 +216,12 @@ select is(
 );
 
 -- Quitar una escala (precio nulo) vuelve a la lista.
-select lives_ok(
-  $$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000001', 800, null, null)$$,
-  'administrador: quita el precio de x10'
+reset role;
+update dominio.producto_precios_escala set precio = null where producto_id = 'a1000000-0000-0000-0000-000000000001' and escala = 'x10';
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select is(
+  (select precio from dominio.producto_precios_escala where producto_id = 'a1000000-0000-0000-0000-000000000001' and escala = 'x10'),
+  null::numeric, 'el precio x10 heredado sin valor'
 );
 select is(
   (select escala_usada from private.precio_para('a1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002', 'x10')),
@@ -225,9 +234,8 @@ reset role;
 -- ============================================================================
 
 select is(
-  (select count(*)::int from registro_actividad
-    where tipo = 'producto.precio_actualizado' and detalle like 'Cambió el precio de la escala%'),
-  4, 'cuatro cambios reales (x5 y x10 de Joystick, x5 de Auricular, x10 quitada); repetir no suma'
+  (select count(*)::int from registro_actividad where tipo = 'producto_escalas.guardado'),
+  0, 'la RPC convertidora no deja eventos cuando no pudo guardar nada'
 );
 
 -- ============================================================================
@@ -235,9 +243,9 @@ select is(
 -- ============================================================================
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000002');
-select lives_ok(
+select throws_ok(
   $$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000001', 800, null, null)$$,
-  'operador: edita productos, puede guardar escalas'
+  '22023', null, 'operador: edita productos y llega a la conversión (sin concepto de 5 unidades responde 22023, no 42501)'
 );
 -- F-VTA-06: la compuerta de precio_para acepta también `ventas`; el operador la tiene, así que cotiza.
 select is(

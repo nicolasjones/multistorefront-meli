@@ -103,12 +103,18 @@ insert into dominio.producto_empresa (producto_id, empresa_id, organizacion_id) 
   ('a2000000-0000-0000-0000-000000000005', 'e2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222');
 insert into dominio.productos_tienda (empresa_id, producto_id, organizacion_id, visible, destacado) values
   ('e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', false, false);
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900),
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 800),
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x50', 700),
-  ('a1000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'x10', 2000),
-  ('a1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'x10', 4500);
+-- Escalas por cantidad (F-PRE-27): Alfa con Pack −10 % (900), Caja −20 % (800) y Bulto −30 % (700); los productos 8 y 9 usan la Caja con
+-- un % propio (lista 3000 → 2000 y lista 5000 → 4500).
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10),
+  ('c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20),
+  ('c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Bulto', 50, 30);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id, unidades, descuento_pct) values
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', null, null),
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', null, null),
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', null, null),
+  ('a1000000-0000-0000-0000-000000000008', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', null, 33.333333333),
+  ('a1000000-0000-0000-0000-000000000009', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', null, 10);
 insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
   ('a1000000-0000-0000-0000-000000000010', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ARS', 950);
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
@@ -402,7 +408,7 @@ select is((select to_jsonb(c) - 'id' - 'numero' - 'numero_entero' - 'creado_en' 
              from dominio.comprobantes_venta c where c.id = (pg_temp.fila('panel_cab') ->> 'id')::uuid),
   '(d) la cabecera es igual a la que crea el panel (tipo, estado, canal, cliente, empresa, validez nula…), salvo número, fecha y operador');
 -- Cobertura de la paridad: la grilla tiene las situaciones pedidas.
-select is((select count(distinct fila ->> 'escala')::int from cols where lado = 'tienda'), 2, '(d) cobertura: líneas con escala x1 y x10');
+select is((select count(distinct coalesce(fila ->> 'escala_concepto', 'x1'))::int from cols where lado = 'tienda'), 2, '(d) cobertura: líneas sin escala y con la escala Caja');
 select cmp_ok((select count(*)::int from cols where lado = 'tienda' and (fila ->> 'descuento_pct')::numeric = 12.5), '>=', 2, '(d) cobertura: líneas con el descuento de la ficha del cliente (12,5 %)');
 select cmp_ok((select count(*)::int from cols where lado = 'tienda' and fila ->> 'promocion_id' is not null), '=', 1, '(d) cobertura: una línea donde GANA la promoción (con referencia y promoción guardadas)');
 select is((select (fila ->> 'precio_unitario')::numeric from cols where lado = 'tienda' and fila ->> 'codigo' = 'SKU-PRO10'), 831.25::numeric,
@@ -509,12 +515,12 @@ insert into res values ('crear_sucio', publico.crear_presupuesto_tienda('pres-a.
 reset role;
 select is(pg_temp.fila('cot_sucia') -> 'lineas', pg_temp.fila('cot_limpia') -> 'lineas', '(c) las claves ajenas (precio, escala, descuento, depósito, estado, canal, empresa, cliente, fecha…) no cambian la cotización');
 select is(pg_temp.fila('crear_sucio') ->> 'estado', 'ok', '(c) con claves ajenas se crea igual');
-select is((select jsonb_agg(jsonb_build_object('precio', l.precio_unitario, 'escala', l.escala, 'desc', l.descuento_pct, 'dep', l.deposito_id) order by l.orden)
+select is((select jsonb_agg(jsonb_build_object('precio', l.precio_unitario, 'escala', coalesce(l.escala_concepto, 'x1'), 'desc', l.descuento_pct, 'dep', l.deposito_id) order by l.orden)
              from dominio.comprobantes_venta_lineas l join dominio.presupuestos_tienda pt on pt.comprobante_id = l.comprobante_id where pt.clave_envio = 'c0000000-0000-0000-0000-000000000030'),
-  (select jsonb_agg(jsonb_build_object('precio', (x ->> 'precio_unitario')::numeric, 'escala', case when o = 1 then 'x10' else 'x1' end, 'desc', 12.5, 'dep',
+  (select jsonb_agg(jsonb_build_object('precio', (x ->> 'precio_unitario')::numeric, 'escala', case when o = 1 then 'Caja' else 'x1' end, 'desc', case when o = 1 then 0 else 12.5 end, 'dep',
                     (select d.id from dominio.depositos d where d.organizacion_id = '11111111-1111-1111-1111-111111111111' and d.por_defecto)) order by o)
      from jsonb_array_elements(pg_temp.fila('cot_limpia') -> 'lineas') with ordinality t(x, o)),
-  '(c) las líneas creadas con claves ajenas son las del servidor (precio, escala x10, descuento 12,5 % de la ficha y el depósito por defecto)');
+  '(c) las líneas creadas con claves ajenas son las del servidor (precio, escala Caja que gana al descuento de la ficha, y el depósito por defecto)');
 select is((select jsonb_build_object('cliente', pt.cliente_id, 'empresa', pt.empresa_id, 'org', pt.organizacion_id, 'canal', c.canal, 'estado', c.estado, 'tipo', c.tipo)
              from dominio.presupuestos_tienda pt join dominio.comprobantes_venta c on c.id = pt.comprobante_id where pt.clave_envio = 'c0000000-0000-0000-0000-000000000030'),
   '{"cliente":"c1000000-0000-0000-0000-000000000001","empresa":"e1000000-0000-0000-0000-000000000001","org":"11111111-1111-1111-1111-111111111111","canal":"tienda_online","estado":"pendiente","tipo":"presupuesto"}'::jsonb,

@@ -13,10 +13,10 @@ const MAYORISTA = {
   precios: [{
     producto_id: ID,
     escalas: [
-      { escala: 'x1', desde: 1, hasta: 4, final: '1210' },
-      { escala: 'x5', desde: 5, hasta: 9, final: 1089 },
-      { escala: 'x10', desde: 10, hasta: 49, final: 968 },
-      { escala: 'x50', desde: 50, hasta: null, final: null },
+      { desde: 1, hasta: 4, final: '1210' },
+      { desde: 5, hasta: 9, final: 1089 },
+      { desde: 10, hasta: 49, final: 968 },
+      { desde: 50, hasta: null, final: null },
     ],
   }],
 }
@@ -48,8 +48,8 @@ describe('leerPreciosCliente', () => {
         precios: [{
           producto_id: ID,
           escalas: [
-            { escala: 'x1', desde: 1, hasta: 4, final: '850', precio_anterior: '1000' },
-            { escala: 'x5', desde: 5, hasta: 9, final: 800 },
+            { desde: 1, hasta: 4, final: '850', precio_anterior: '1000' },
+            { desde: 5, hasta: 9, final: 800 },
           ],
         }],
       },
@@ -57,8 +57,8 @@ describe('leerPreciosCliente', () => {
     })
     const precios = await leerPreciosCliente('mundojc.localhost', ID)
     expect(precios?.escalas).toEqual([
-      { escala: 'x1', desde: 1, hasta: 4, final: 850, precioAnterior: 1000 },
-      { escala: 'x5', desde: 5, hasta: 9, final: 800, precioAnterior: null },
+      { desde: 1, hasta: 4, final: 850, precioAnterior: 1000 },
+      { desde: 5, hasta: 9, final: 800, precioAnterior: null },
     ])
   })
 
@@ -89,13 +89,13 @@ describe('leerPreciosCliente', () => {
   it('no guarda caché: cada carga llama de nuevo y refleja el tipo actual', async () => {
     const primera = await leerPreciosCliente('mundojc.localhost', ID)
     mocks.rpc.mockResolvedValue({
-      data: { tipo: 'minorista', precios: [{ producto_id: ID, escalas: [{ escala: 'x1', desde: 1, hasta: 4, final: 1210 }] }] },
+      data: { tipo: 'minorista', precios: [{ producto_id: ID, escalas: [{ desde: 1, hasta: 4, final: 1210 }] }] },
       error: null,
     })
     const segunda = await leerPreciosCliente('mundojc.localhost', ID)
     expect(mocks.rpc).toHaveBeenCalledTimes(2)
     expect(primera?.escalas).toHaveLength(4)
-    expect(segunda).toEqual({ tipo: 'minorista', escalas: [{ escala: 'x1', desde: 1, hasta: 4, final: 1210, precioAnterior: null }] })
+    expect(segunda).toEqual({ tipo: 'minorista', escalas: [{ desde: 1, hasta: 4, final: 1210, precioAnterior: null }] })
   })
 })
 
