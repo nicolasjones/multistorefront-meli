@@ -148,11 +148,11 @@ describe('PorProveedor', () => {
     await waitFor(() => expect(llamadas('eliminar_tipo_dolar')[0]?.[1]).toEqual({ p_id: 't-oficial' }))
   })
 
-  it('el diálogo abre con el rótulo «Todavía no se aplica a los precios» y solo ofrece tipos activos', async () => {
+  it('el diálogo ya no avisa que no se aplica a los precios y solo ofrece tipos activos', async () => {
     montar()
     fireEvent.click(await screen.findByRole('button', { name: 'Cambiar moneda y dólar de Importadora Demo SA' }))
     const dialogo = await screen.findByRole('dialog', { name: 'Moneda y dólar de Importadora Demo SA' })
-    expect(within(dialogo).getByText('Todavía no se aplica a los precios')).toBeInTheDocument()
+    expect(within(dialogo).queryByText('Todavía no se aplica a los precios')).not.toBeInTheDocument()
     expect(within(dialogo).getByRole('button', { name: 'Blue · $ 1.510' })).toHaveAttribute('aria-pressed', 'true')
     expect(within(dialogo).getByRole('button', { name: 'Oficial · $ 1.450' })).toBeInTheDocument()
     expect(within(dialogo).queryByText(/Viejo/)).not.toBeInTheDocument()
@@ -341,7 +341,7 @@ describe('PorProveedor', () => {
       const dialogo = await screen.findByRole('dialog', { name: 'Guardar cotizaciones' })
       expect(llamadas('previsualizar_cotizaciones_tipos')[0][1]).toEqual({ p_cambios: [{ tipo_dolar_id: 't-blue', valor: 1600, valor_esperado: 1510 }] })
       expect(llamadas('guardar_cotizaciones_tipos')).toHaveLength(0)
-      expect(within(dialogo).getByText('Todavía no se aplica a los precios')).toBeInTheDocument()
+      expect(within(dialogo).queryByText('Todavía no se aplica a los precios')).not.toBeInTheDocument()
       const tabla = await within(dialogo).findByRole('table', { name: 'Vista previa de las cotizaciones por tipo' })
       expect(within(tabla).getByText('38 producto(s)')).toBeInTheDocument()
       const tiposAntes = llamadas('listar_tipos_dolar').length

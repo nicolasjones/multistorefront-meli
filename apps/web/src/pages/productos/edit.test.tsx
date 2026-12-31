@@ -237,7 +237,8 @@ describe('ProductoEdit', () => {
     fireEvent.change(await screen.findByLabelText(/^x50 · 50 u\. o más/), { target: { value: '-3' } })
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     expect(await screen.findByText(/Ingresá un precio de cero o más/)).toBeInTheDocument()
-    expect(mocks.rpc).not.toHaveBeenCalled()
+    // Solo se lee el dólar del proveedor para la vista previa; no se escribe nada.
+    expect(mocks.rpc.mock.calls.filter(([nombre]) => nombre !== 'dolar_de_proveedor')).toEqual([])
   })
 
   it('si fallan los precios por escala el producto queda guardado y se ofrece reintentar', async () => {

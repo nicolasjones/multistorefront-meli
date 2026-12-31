@@ -9,9 +9,9 @@ import { formatearCosto as costoEnvio } from './ventas/formasEnvio'
 // `formatoImporte.ts`, que agrupa a mano. Cada uno conserva su semántica (decimales fijos o pesos enteros).
 describe('importes de cuatro dígitos con punto de miles', () => {
   it('listado de productos: precio y costo siempre con dos decimales', () => {
-    expect(formatearPrecioListado({ moneda: 'ARS', precioLista: 1234.5, precioArs: 1234.5 })).toBe('$ 1.234,50')
-    expect(formatearPrecioListado({ moneda: 'USD', precioLista: 1234, precioArs: 1570000 })).toBe('$ 1.570.000,00 (USD 1.234,00)')
-    expect(formatearPrecioListado({ moneda: 'ARS', precioLista: -5, precioArs: -5 })).toBe('$ -5,00')
+    expect(formatearPrecioListado({ moneda: 'ARS', precioLista: 1234.5, precioArs: 1234.5, margen: null })).toBe('$ 1.234,50')
+    expect(formatearPrecioListado({ moneda: 'USD', precioLista: 1234, precioArs: 1570000, margen: null })).toBe('$ 1.570.000,00 (USD 1.234,00)')
+    expect(formatearPrecioListado({ moneda: 'ARS', precioLista: -5, precioArs: -5, margen: null })).toBe('$ -5,00')
     expect(costoListado(1234.5)).toBe('1.234,50')
     expect(costoListado('999')).toBe('999,00')
     expect(costoListado(null)).toBe('—')

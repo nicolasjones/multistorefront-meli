@@ -206,18 +206,14 @@ describe('costo en el listado (F-CAT-16, FR-002)', () => {
 })
 
 describe('margenListado', () => {
-  it('en pesos es (precio − costo) / precio', () => {
-    expect(margenListado({ moneda: 'ARS', precioLista: 200, precioArs: 200 }, '150')).toBeCloseTo(0.25)
+  it('muestra el margen que calculó la base, con el dólar efectivo del producto', () => {
+    expect(margenListado({ moneda: 'ARS', precioLista: 200, precioArs: 200, margen: 0.25 })).toBe(0.25)
+    expect(margenListado({ moneda: 'USD', precioLista: 10, precioArs: 15100, margen: 0.6 })).toBe(0.6)
   })
 
-  it('en USD pasa el costo a pesos con la cotización con que la base convirtió el precio', () => {
-    expect(margenListado({ moneda: 'USD', precioLista: 100, precioArs: 150000 }, 12.5)).toBeCloseTo((150000 - 18750) / 150000)
-  })
-
-  it('sin precio en pesos, sin costo o con precio cero no inventa un margen', () => {
-    expect(margenListado(undefined, 5)).toBeNull()
-    expect(margenListado({ moneda: 'USD', precioLista: 100, precioArs: null }, 5)).toBeNull()
-    expect(margenListado({ moneda: 'ARS', precioLista: 100, precioArs: 100 }, undefined)).toBeNull()
-    expect(margenListado({ moneda: 'ARS', precioLista: 0, precioArs: 0 }, 5)).toBeNull()
+  it('sin precio o sin margen de la base no inventa uno', () => {
+    expect(margenListado(undefined)).toBeNull()
+    expect(margenListado({ moneda: 'USD', precioLista: 100, precioArs: null, margen: null })).toBeNull()
+    expect(margenListado({ moneda: 'ARS', precioLista: 0, precioArs: 0, margen: null })).toBeNull()
   })
 })

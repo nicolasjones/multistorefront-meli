@@ -9,7 +9,6 @@ import {
   type CambioTipo,
   type FilaVistaPreviaTipo,
   type VistaPreviaTipos,
-  ROTULO_SIN_APLICAR,
   formatearDolar,
   mensajeDeErrorDolar,
   textoVariacionInusual,
@@ -92,7 +91,6 @@ export function DialogoGuardarCotizaciones({ cambios, onCerrar, onGuardado, onPr
       <TituloDialogo id="titulo-guardar-cotizaciones" onCerrar={cerrar}>Guardar cotizaciones</TituloDialogo>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Alert severity="info">{ROTULO_SIN_APLICAR}</Alert>
           <Typography variant="s">Así cambian los tipos de dólar. Se guardan todos juntos y quedan en el historial.</Typography>
           {cuerpo}
           {error ? <Alert severity="error" role="alert">{error}</Alert> : null}

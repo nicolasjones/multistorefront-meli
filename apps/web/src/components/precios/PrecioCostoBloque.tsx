@@ -30,6 +30,8 @@ type Props = {
   costoEditable: boolean
   soloLectura: boolean
   cotizacion: Cotizacion | null
+  // Nombre del proveedor cuyo dólar (un tipo o un valor propio) rige este producto; sin él rige el General.
+  dolarDelProveedor?: string
   cargandoCotizacion: boolean
   errorCotizacion: boolean
   ayudaCosto?: string
@@ -39,7 +41,7 @@ type Props = {
 // que se muestra es una vista previa: la autoridad es la base (`productos_precio_costo`).
 export function PrecioCostoBloque({
   moneda, precioLista, costo, errorPrecio, errorCosto, onMoneda, onPrecio, onCosto, refPrecio, refCosto,
-  conCosto, costoEditable, soloLectura, cotizacion, cargandoCotizacion, errorCotizacion, ayudaCosto,
+  conCosto, costoEditable, soloLectura, cotizacion, dolarDelProveedor, cargandoCotizacion, errorCotizacion, ayudaCosto,
 }: Props) {
   const valorDolar = cotizacion?.valor ?? null
   const resumen = resumirPrecios({ moneda, precioLista, costo }, valorDolar)
@@ -49,12 +51,13 @@ export function PrecioCostoBloque({
   let ayudaPesos: string
   if (errorCotizacion) ayudaPesos = 'No pudimos cargar la cotización. Recargá la página.'
   else if (faltaCotizacion) ayudaPesos = AVISO_CARGAR_COTIZACION
+  else if (moneda === 'USD' && valorDolar !== null && dolarDelProveedor !== undefined) ayudaPesos = `Con el dólar de ${dolarDelProveedor} ${formatearCotizacion(valorDolar)}.`
   else if (moneda === 'USD' && valorDolar !== null) ayudaPesos = `Con dólar ${formatearCotizacion(valorDolar)}${fecha ? ` (${fecha})` : ''}.`
   else ayudaPesos = 'El precio ya está en pesos.'
 
   const hintCosto =
     conCosto && moneda === 'USD' && resumen.costoArs !== null && valorDolar !== null
-      ? `costo ${formatearPesosPrecio(resumen.costoArs)} · con dólar ${formatearCotizacion(valorDolar)}${fecha ? ` (${fecha})` : ''}`
+      ? `costo ${formatearPesosPrecio(resumen.costoArs)} · con dólar ${dolarDelProveedor !== undefined ? `de ${dolarDelProveedor} ` : ''}${formatearCotizacion(valorDolar)}${fecha ? ` (${fecha})` : ''}`
       : null
 
   return (

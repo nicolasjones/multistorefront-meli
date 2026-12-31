@@ -1,6 +1,7 @@
 import { type ChangeEvent, type ComponentProps, type FormEvent, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { useCotizacionInicial } from '../../hooks/useCotizacionInicial'
+import { useDolarProveedor } from '../../hooks/useDolarProveedor'
 import { type ProveedorBasico, useProveedoresBasico } from '../../hooks/useProveedoresBasico'
 import { useEmpresas } from '../../hooks/useEmpresas'
 import { useCategorias } from '../../hooks/useCategorias'
@@ -133,6 +134,10 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
   const opcionesProveedor = proveedores.filter((p) => p.activo || p.id === inicial.proveedor_id)
   const proveedorElegido = proveedores.find((p) => p.id === formulario.proveedor_id) ?? null
   const cotizacion = useCotizacionInicial()
+  // R1: un producto en USD de un proveedor con su propio dólar (un tipo o un valor propio) se calcula con ese dólar; el resto, con el General.
+  const dolarProveedor = useDolarProveedor(formulario.proveedor_id, formulario.moneda === 'USD')
+  const usaDolarDelProveedor = formulario.moneda === 'USD' && dolarProveedor.valor !== null
+  const cotizacionEfectiva = usaDolarDelProveedor ? { valor: dolarProveedor.valor as number, fecha: '' } : cotizacion.cotizacion
   const [empresaIds, setEmpresaIds] = useState<string[]>(() => [...empresasIniciales])
   const { empresas, isLoading: cargandoEmpresas, isError: errorEmpresas, refetch: recargarEmpresas } = useEmpresas()
   const [categoriaId, setCategoriaId] = useState<string>(categoriaInicial)
@@ -333,7 +338,8 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           conCosto={conCosto}
           costoEditable={costoEditable}
           soloLectura={soloLectura}
-          cotizacion={cotizacion.cotizacion}
+          cotizacion={cotizacionEfectiva}
+          dolarDelProveedor={usaDolarDelProveedor ? (proveedorElegido?.razon_social ?? 'su proveedor') : undefined}
           cargandoCotizacion={cotizacion.cargando}
           errorCotizacion={cotizacion.hayError}
           ayudaCosto={AYUDA_COSTO}
@@ -352,7 +358,7 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
             refsEscalas.current[escala] = elemento
           }}
           conMargen={conCosto}
-          cotizacion={cotizacion.cotizacion?.valor ?? null}
+          cotizacion={cotizacionEfectiva?.valor ?? null}
           soloLectura={soloLectura}
           deshabilitado={guardando}
         />

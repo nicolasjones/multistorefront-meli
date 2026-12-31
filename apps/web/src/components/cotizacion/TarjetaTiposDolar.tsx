@@ -7,7 +7,6 @@ import {
   type CambioTipo,
   type TipoDolar,
   MENSAJE_VALOR_TIPO_INVALIDO,
-  ROTULO_SIN_APLICAR,
   TEXTO_SIN_CAMBIOS,
   calcularCambiosTipos,
   formatearDolar,
@@ -173,7 +172,6 @@ export function TarjetaTiposDolar({
               <Typography variant="s" aria-live="polite" role={hayInvalido ? 'alert' : undefined}>{textoPendiente}</Typography>
               <Button color="inherit" disabled={!hayEdicion || escribiendo} onClick={onDescartar}>Descartar</Button>
               <Button variant="contained" disabled={cambios.length === 0 || hayInvalido || escribiendo} onClick={() => onGuardarCotizaciones(cambios)}>Guardar cotizaciones</Button>
-              <Typography variant="xs">{ROTULO_SIN_APLICAR}</Typography>
             </Stack>
           )}
           {aviso ? <Alert severity="warning" onClose={() => setAviso(null)}>{aviso}</Alert> : null}
