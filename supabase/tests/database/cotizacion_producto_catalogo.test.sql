@@ -55,8 +55,8 @@ insert into excepciones (objeto, motivo) values
   ('analitica.inventario_productos_stock', 'Vista de Superset: une analitica.dolares_proveedores() y usa el General como respaldo del dólar efectivo'),
   ('analitica.margen_producto_canal', 'Vista de Superset: une analitica.dolares_proveedores() y usa el General de la empresa como respaldo del dólar efectivo');
 
--- 1. Que el recorrido ande: el inventario encuentra un conjunto razonable (un regex roto no puede dar verde).
-select cmp_ok((select count(*)::int from convierten), '>=', 20, 'el inventario generado encuentra las funciones y vistas que convierten con el General');
+-- 1. Que el recorrido ande: el inventario encuentra un conjunto razonable (un regex roto no puede dar verde; tras migrar el motor quedan 18 objetos que aún nombran al General).
+select cmp_ok((select count(*)::int from convierten), '>=', 15, 'el inventario generado encuentra las funciones y vistas que convierten con el General');
 
 -- 2. Toda función o vista que convierte con el General está en la lista explícita de excepciones (SC-002).
 select is_empty(
