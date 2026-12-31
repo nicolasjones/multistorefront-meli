@@ -190,7 +190,8 @@ Spec: `specs/20261022-120000-precios-e-iva/`. Todo aditivo; el cálculo se hace 
   (no se inventa un valor). `private.precio_central_ars(producto)` es el precio de lista en pesos sin IVA.
 - Vista `public.productos_precio_costo` (`security_invoker`, lectura para `authenticated`): `precio_central_ars`, `cotizacion`,
   `cotizacion_fecha`, `costo_ars` y `margen` = (neto − costo en pesos) / neto. El costo sale de `producto_costos` con LEFT JOIN: sin la
-  sección `rentabilidad` la RLS no entrega esa fila y `costo_ars`/`margen` quedan en `null`.
+  sección `rentabilidad` la RLS no entrega esa fila y `costo_ars`/`margen` quedan en `null`. Con el dólar del proveedor (MSF-1070) el precio, el costo
+  y el margen de la fila usan el mismo dólar efectivo; el listado del panel muestra `precio_central_ars` y `margen` tal como salen de la vista y no los recalcula.
 - Actividad: `producto.precio_actualizado` ante un cambio de moneda, de precio de lista (antes → después) o de costo; sin evento si no
   cambió nada ni al crear el producto. El detalle del **costo no lleva importes** (la Actividad la ve quien no tiene `rentabilidad`).
   Convive con `producto.editado`.

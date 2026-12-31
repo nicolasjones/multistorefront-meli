@@ -127,3 +127,5 @@ IVA y «Precio en pesos» (MSF-114), variantes, relacionados, escalas de precio,
 Implementada. Ampliada después por [costo y disponibilidad (MSF-179)](catalogo-costo-y-disponibilidad.md).
 
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](catalogo-listado-y-categorias.md).
+
+> Nota (dólar del proveedor): en el bloque «Precio y costo» del alta y la edición, un producto en dólares se convierte con el dólar del proveedor elegido (si tiene uno propio) y el texto lo aclara; sin proveedor, o con uno que usa el General, se usa el dólar General (ver [Cotización por proveedor](../cotizacion-por-proveedor.md)).
