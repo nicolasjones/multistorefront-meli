@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { esSenal, planificar, formatear } from './limpiar-senales-tracker.mjs';
+import { esSenal, planificar, formatear, principal } from './limpiar-senales-tracker.mjs';
 
 const columns = [{ id: 11, name: 'Backlog' }, { id: 51, name: 'Review In DEV' }, { id: 58, name: 'Finalizada' }];
 const labels = [{ id: 1, name: 'cierre-administrativo' }, { id: 2, name: 'escalado' }, { id: 3, name: '🔴' }, { id: 4, name: 'sindrome-x' }, { id: 5, name: 'gate' }];
@@ -28,8 +28,6 @@ test('formatear informa el conteo y los labelIds previos para revertir', () => {
   const plan = planificar({ columns, labels, issues: [item(1, 51, [1, 2])] });
   assert.match(formatear(plan, { detalle: true }), /1\n.*MSF-1.*quitaría: escalado.*\[1,2\]/s);
 });
-
-import { principal } from './limpiar-senales-tracker.mjs';
 
 async function correr(args) {
   const llamadas = [];
