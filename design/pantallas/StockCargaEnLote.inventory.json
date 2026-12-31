@@ -1,0 +1,18 @@
+{
+  "pantalla": "Stock · Carga en lote",
+  "archivo": "StockCargaEnLote.dc.html",
+  "tablas": [],
+  "campos": [
+    "Proveedor",
+    "Fecha",
+    "Motivo",
+    "(buscar: Escribí el nombre, el código o escaneá, y Enter)"
+  ],
+  "botones": [
+    "Confirmar"
+  ],
+  "tabs": [
+    "Stock actualMovimientosIngreso de mercaderíaCarga en loteNuevo loteProveedor Opcional · texto libreFecha31/12/2026MotivoCompra··✕"
+  ],
+  "dialogos": []
+}
