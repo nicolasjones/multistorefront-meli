@@ -63,6 +63,11 @@ Ninguna.
 
 - Moto: se transforma la pestaña «Motos» sin quitar nada. «Registrar envío» suma motivo (Venta, Cambio, Devolución); en Cambio se cargan productos y se descuentan al entregarlos. El cliente pidió solo eso. Son propuesta propia, a confirmar con él: cerrar cada producto (Entregado, Volvió, No apareció), lo que trae del cliente (buen estado o fallado) y el resumen por mensajero. En una venta, lo que vuelve se repone con nota de crédito.
 
+## Reglas para todas las pantallas (pedido de Nicolás, 31-dic)
+
+- Ninguna pantalla se pasa del ancho de la ventana. Se corrige acomodando (juntar datos en una celda, bajar de renglón, desplazamiento dentro de la tabla), **sin quitar** columnas, datos ni acciones.
+- Toda notificación lleva a su contenido al tocarla, y en la campana aparece todo lo que genera una alerta (MSF-1141, historias MSF-1142 y MSF-1143). La campana no cambia de aspecto, así que no tiene maqueta aparte. Los avisos nuevos (por ejemplo «llegó tu pedido») cumplen la misma regla.
+
 ## Preguntas abiertas
 
 No inventar la respuesta: usar el supuesto, y dejarlo escrito en el spec para confirmarlo.
