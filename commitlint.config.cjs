@@ -28,6 +28,9 @@ module.exports = {
     // migraciones") no lleva `type(scope):`. Reescribirlo exigiría reescribir la historia compartida de la épica; se
     // exceptúa ESE mensaje exacto (no el patrón general `Merge origin/…`) para no abrir la regla a mensajes futuros.
     (message) => /^Merge origin\/dokploy en epic\/MSF-224 y renumerar migraciones(\r?\n|$)/.test(message || ""),
+    // MSF-1094: el merge de `dokploy` en la rama de la historia de fotos ("Merge dokploy en epic/MSF-1091-fotos-en-opiniones") no
+    // lleva `type(scope):` y ya está publicado; reescribirlo exigiría forzar el push. Se exceptúa ESE mensaje exacto.
+    (message) => /^Merge dokploy en epic\/MSF-1091-fotos-en-opiniones(\r?\n|$)/.test(message || ""),
     (message) =>
       /^(Especificación del correo masivo a clientes|Verificación nombrada por requisito en la spec del correo masivo|Verificación nombrada en cada requisito y tarea dueña del correo masivo) \(MSF-155\)$/.test(
         message || "",
