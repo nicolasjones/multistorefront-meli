@@ -2,7 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   type ConceptoEscala,
   type DatosConcepto,
+  type ModoCambioConcepto,
+  aplicarCambioConceptoRpc,
+  contarImpactoConceptoRpc,
   eliminarConceptoEscalaRpc,
+  listarImpactoConceptoRpc,
   guardarConceptoEscalaRpc,
   listarConceptosEscalaRpc,
   mensajeDeErrorConcepto,
@@ -63,5 +67,14 @@ export function useConceptosEscala(habilitado = true) {
   const guardar = useCallback((id: string | null, datos: DatosConcepto) => escribir(() => guardarConceptoEscalaRpc(supabaseClient, id, datos), 'No pudimos guardar el concepto de escala.'), [escribir])
   const eliminar = useCallback((id: string) => escribir(() => eliminarConceptoEscalaRpc(supabaseClient, id), 'No pudimos eliminar el concepto de escala.'), [escribir])
 
-  return { conceptos, cargando: habilitado && cargando, hayError, escribiendo, recargar: cargar, guardar, eliminar }
+  const aplicarCambio = useCallback(
+    (id: string, datos: DatosConcepto, actualizadoEn: string, modo: ModoCambioConcepto, productos: readonly string[]) =>
+      escribir(() => aplicarCambioConceptoRpc(supabaseClient, id, datos, actualizadoEn, modo, productos), 'No pudimos aplicar el cambio del concepto de escala.'),
+    [escribir],
+  )
+  // Lecturas del aviso (F-PRE-28): no escriben ni recargan el catálogo.
+  const contarImpacto = useCallback((id: string, datos: DatosConcepto) => contarImpactoConceptoRpc(supabaseClient, id, datos), [])
+  const listarImpacto = useCallback((id: string, datos: DatosConcepto, buscar: string, despues: string | null) => listarImpactoConceptoRpc(supabaseClient, id, datos, buscar, despues), [])
+
+  return { conceptos, cargando: habilitado && cargando, hayError, escribiendo, recargar: cargar, guardar, eliminar, aplicarCambio, contarImpacto, listarImpacto }
 }
