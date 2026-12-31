@@ -35,7 +35,7 @@ Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y 
 ## Piezas fuera de la base (`apps/web`)
 
 - `pages/mercado-libre/control-publicaciones/` (ruta lazy bajo Mercado Libre, tres pestañas), `lib/controlPublicaciones.ts` y hooks; `SelectorEmpresas` con `unica` (ya existía: no se extiende); diálogo con buscador de producto, `MiniaturaProducto`, `FiltroEmpresa` y `SelectorEmpresas`; entrada por el menú Canales (el botón en la pantalla de publicaciones queda para cuando exista esa pantalla); carga infinita con `IntersectionObserver` y «Cargar más».
-- `lib/exportarPublicacionesControl.ts` (patrón de `exportarClientes.ts`, con neutralización de fórmulas) y `lib/importarPublicacionesControl.ts` (`read-excel-file`, límites de tamaño y filas antes de parsear).
+- `lib/exportarPublicacionesControl.ts` (patrón de `exportarClientes.ts`, con neutralización de fórmulas) y `lib/importarPublicacionesControl.ts` (`read-excel-file`, tamaño y extensión antes de parsear; el tope de filas apenas leída la hoja, antes de enviar nada al servidor).
 - Ayuda de la pantalla (`ayuda/contenidos/…`, `manualPorDestino.ts`), manual de usuario con capturas (`pnpm docs:capturas`), `docs/` de plataforma y entrada del roadmap.
 - Sin `kestra`, `superset` ni `workers`; sin cambios en `openapi/*.json` (RPC del panel).
 
