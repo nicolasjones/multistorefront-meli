@@ -19,6 +19,7 @@ import {
   parsearCantidadLinea,
   parsearPrecioLinea,
   marcaListaLinea,
+  rotuloDescuentoPorCantidad,
   rotuloEscalaLinea,
   sinLinea,
   type EntradaLinea,
@@ -133,6 +134,22 @@ describe('ventasLineas · entradas y edición', () => {
     expect(normalizada.subtotal_sin_iva).toBe(2401.5)
     expect(normalizada.iva).toBe(504.32)
     expect(aLineas(null)).toEqual([])
+  })
+})
+
+describe('ventasLineas · descuento por cantidad (F-PRE-27)', () => {
+  it('muestra el concepto y el % con los que se vendió la línea', () => {
+    const l = linea({ escala: 'x1', escala_concepto: 'Caja', escala_unidades: 10, escala_descuento_pct: 10 })
+    expect(rotuloDescuentoPorCantidad(l)).toBe('Caja \u221210 %')
+    expect(rotuloEscalaLinea(l)).toBe('Caja \u221210 %')
+    expect(rotuloEscalaLinea({ ...l, escala_descuento_pct: 7.5 })).toBe('Caja \u22127,5 %')
+  })
+
+  it('sin escala aplicada sigue el rótulo de siempre y un precio manual o una promoción mandan', () => {
+    expect(rotuloDescuentoPorCantidad(linea({ escala_concepto: null }))).toBeNull()
+    expect(rotuloEscalaLinea(linea({ escala: 'x1', escala_concepto: null }))).toBe('escala x1')
+    expect(rotuloEscalaLinea(linea({ escala_concepto: 'Caja', escala_descuento_pct: 10, precio_manual: true }))).toBe('precio manual')
+    expect(rotuloEscalaLinea(linea({ escala_concepto: 'Caja', escala_descuento_pct: 10, precio_referencia: 2000, precio_unitario: 900 }))).toBe('promoción')
   })
 })
 

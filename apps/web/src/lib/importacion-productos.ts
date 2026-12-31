@@ -33,7 +33,7 @@ export const DESCRIPCION_COLUMNAS: readonly { columna: string; obligatoria: bool
   { columna: 'nombre', obligatoria: true, ejemplo: 'Vidrio templado Switch OLED' },
   { columna: 'categoria', obligatoria: true, ejemplo: 'Accesorios > Nintendo > Vidrios' },
   { columna: 'costo', obligatoria: false, ejemplo: '1200' },
-  { columna: 'precio_x1 / x5 / x10 / x50', obligatoria: false, ejemplo: '2500 / 2300 / 2100 / 1900' },
+  { columna: 'precio_x1 / x5 / x10 / x50', obligatoria: false, ejemplo: '2500 / 2300 / 2100 / 1900' }, // x5, x10 y x50 se convierten en descuentos por cantidad (Pack, Caja, Bulto)
   { columna: 'proveedor', obligatoria: false, ejemplo: 'Proveedor Ejemplo SA' },
   { columna: 'codigo_barras', obligatoria: false, ejemplo: '7790000000012' },
   { columna: 'tiendas', obligatoria: false, ejemplo: 'SJ|MJC' },

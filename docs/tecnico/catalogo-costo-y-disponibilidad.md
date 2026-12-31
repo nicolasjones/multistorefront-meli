@@ -146,8 +146,8 @@ La búsqueda por EAN-13 es una igualdad (`eq`) sobre `codigo_barras`, que usa el
 | Listado | `apps/web/src/pages/productos/list.tsx` | Columna Stock con la etiqueta; filtro Disponibilidad en el servidor; columna Costo condicionada por `useNivelSeccion('rentabilidad')`; Enter dispara la búsqueda |
 | Consulta | `apps/web/src/lib/productosListado.ts` | `COLUMNAS` suma `disponibilidad` y `codigo_barras`; `codigoBarrasBuscado` reconoce `^[0-9]{13}$`; `consultarCostos` lee `dominio.producto_costos` por los ids de la página; `formatearCosto` deja dos decimales |
 | Filtros | `apps/web/src/components/productos/FiltrosListado.tsx` | Selector «Disponibilidad» y `onBuscar` para Enter; rótulo «Buscar por nombre, SKU o código de barras»; el chip «Sin stock» deshabilitado de MSF-160 se reemplaza por el filtro |
-| Ficha | `apps/web/src/pages/productos/edit.tsx` | Lee `disponibilidad` de la vista y renderiza `EscalasPrecio` |
-| Escalas | `apps/web/src/components/productos/EscalasPrecio.tsx`, `apps/web/src/hooks/useEscalasPrecio.ts`, `apps/web/src/lib/escalasPrecio.ts` | Bloque «Precios por escala · sin IVA» en solo lectura; `leerEscalasPrecio` es el **único punto de enlace** con Precios y hoy devuelve `null` → «No disponible» |
+| Ficha | `apps/web/src/pages/productos/edit.tsx` | Lee `disponibilidad` de la vista y renderiza `EscalasCantidad` (F-PRE-27) |
+| Escalas | `apps/web/src/components/productos/EscalasCantidad.tsx`, `apps/web/src/lib/escalasCantidad.ts` | Tarjeta «Descuentos por cantidad» (F-PRE-27): reemplazó al bloque «Precios por escala» de solo lectura y a `leerEscalasPrecio`, que ya no existen |
 
 Detalles de comportamiento:
 
@@ -169,7 +169,7 @@ Detalles de comportamiento:
 - **Búsqueda (FR-012, FR-013).** `codigoBarrasBuscado` recorta el texto y exige exactamente 13 dígitos; si
   coincide, arma `eq('codigo_barras', …)` en lugar del `or` por nombre/SKU. Enter llama a `buscarYa`, que aplica
   el texto sin esperar los 300 ms de tipeo; el campo no se desmonta y conserva el foco.
-- **Escalas (FR-004).** Los rangos son fijos (`x1` 1 a 4 u., `x5` 5 a 9 u., `x10` 10 a 49 u., `x50` 50 u. o
+- **Escalas (FR-004).** Los rangos son fijos (`x1` 1 a 4 u., `x5` 5 a 9 u., `x10` 10 a 49 u., `x50` 50 u. o *(Historia: desde F-PRE-27 las escalas son descuentos por cantidad propios del producto; ver [Precios](../precios.md).)*
   más); el precio de cada escala vendrá de Precios (F-PRE-15, MSF-114). No se muestra la línea de margen.
 
 ## Flujos
@@ -224,7 +224,7 @@ sequenceDiagram
 | pgTAP de rendimiento | `supabase/tests/database/catalogo_disponibilidad_rendimiento.test.sql` (10 aserciones) | 10 000 productos: página y total por cada filtro como `authenticated`, con cota de humo de 10 s |
 | pgTAP de costo | `supabase/tests/database/catalogo_costo_visibilidad.test.sql` (11 aserciones) | Operador sin filas, vista sin costo, `anon`, aislamiento |
 | pgTAP de código de barras | `supabase/tests/database/catalogo_listado_codigo_barras.test.sql` (8 aserciones) | La vista expone `codigo_barras` solo de la organización y no expone costo |
-| Vitest | `apps/web/src/lib/productos.test.ts`, `lib/productosListado.test.ts`, `components/productos/EscalasPrecio.test.tsx`, `pages/productos/{create,edit,list}.test.tsx` | Formulario, etiquetas, filtro, costo por nivel, búsqueda por 13 dígitos + Enter, escalas y «No disponible» |
+| Vitest | `apps/web/src/lib/productos.test.ts`, `lib/productosListado.test.ts`, `components/productos/EscalasCantidad.test.tsx`, `pages/productos/{create,edit,list}.test.tsx` | Formulario, etiquetas, filtro, costo por nivel, búsqueda por 13 dígitos + Enter, escalas y «No disponible» |
 | E2E | `apps/web/e2e/catalogo-costo-disponibilidad.e2e.ts` | Administrador ve Costo y Operador no; ambos ven disponibilidad, filtran «A pedido» y escanean; el foco queda en el buscador |
 
 El E2E se omite sin `SUPABASE_URL` y `SUPABASE_SERVICE_ROLE_KEY`, aborta si el Supabase no es local y **no se
@@ -256,8 +256,7 @@ alter table dominio.productos drop column disponibilidad_manual;
   catálogo. El pgTAP de rendimiento usa una cota de humo de 10 s (el objetivo de producto es < 2 s) para no
   dar falsos rojos en el runner self-hosted. Si un catálogo la supera, materializar la disponibilidad
   (MSF-292).
-- `leerEscalasPrecio` devuelve `null` hasta que Precios publique el contrato de F-PRE-15 (MSF-114): la ficha
-  muestra «No disponible».
+- Las escalas de la ficha las lee `listar_escalas_producto` (F-PRE-27); `leerEscalasPrecio` ya no existe.
 - El lector es de teclado/USB (teclea y envía Enter); no hay lectura por cámara.
 - «A pedido» y «Stock entrante en breve» no reservan ni descuentan stock en esta épica (MSF-292).
 - El E2E de cierre quedó escrito pero sin ejecutar en el entorno del Desarrollador (sin Docker).

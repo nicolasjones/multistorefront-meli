@@ -103,9 +103,9 @@ test.describe('Capturas de la documentación de usuario', () => {
     await dialogo.getByLabel('Nota (opcional)').fill('Reposición del local')
     await capturar(dialogo, 'stock-traslados', '01-dialogo')
 
-    // Escalas de precio: bloque del formulario de un producto con escalas x5/x10/x50.
+    // Descuentos por cantidad: tarjeta del formulario de edición de un producto.
     await page.goto(`/productos/${await idProducto('JOY-DSENSE-NG')}/edit`)
-    const escalas = page.getByRole('region', { name: 'Precios por escala' }).first()
+    const escalas = page.getByRole('region', { name: 'Descuentos por cantidad' }).first()
     await expect(escalas).toBeVisible()
     await capturar(escalas, 'precios-escalas', '01-bloque-escalas')
   })

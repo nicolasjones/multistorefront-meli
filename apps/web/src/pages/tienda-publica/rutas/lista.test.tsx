@@ -456,15 +456,15 @@ describe('/lista · validación al salir de cada campo, límites y avisos (QA H-
 describe('/lista · con cuenta activa (FR-026)', () => {
   const conCuenta = (lineas: unknown[]) => respuestaLista(lineas, { con_cuenta: true, tipo: 'mayorista' })
 
-  it('no pide nombre ni contacto: «Vamos a usar los datos de tu cuenta.», rotula la escala y confirma con «Ir a Mi cuenta»', async () => {
+  it('no pide nombre ni contacto: «Vamos a usar los datos de tu cuenta.», no rotula ninguna escala (el descuento ya está en el precio) y confirma con «Ir a Mi cuenta»', async () => {
     mocks.sesionActivaEnTienda.mockResolvedValue({ estado: 'activa', tipo: 'mayorista' })
-    rpcs({ lista_pedido_por_dominio: conCuenta([linea(P1, { cantidad: 12, escala: 'x10', precio_unitario: 800, subtotal: 9600 }), linea(P2)]), enviar_lista_pedido: { estado: 'ok' } })
+    rpcs({ lista_pedido_por_dominio: conCuenta([linea(P1, { cantidad: 12, precio_unitario: 800, subtotal: 9600 }), linea(P2)]), enviar_lista_pedido: { estado: 'ok' } })
     montar()
     await screen.findAllByTestId('linea-lista')
     expect(screen.getByText('Vamos a usar los datos de tu cuenta.')).toBeInTheDocument()
     expect(screen.queryByLabelText(/^Nombre/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText(/^Correo o teléfono/)).not.toBeInTheDocument()
-    expect(screen.getByText('Escala x10')).toBeInTheDocument()
+    expect(screen.queryByText(/^Escala x/)).not.toBeInTheDocument()
     expect(screen.getByLabelText(/^Nota/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Enviar pedido' }))
     await screen.findByText('Recibimos tu pedido')
