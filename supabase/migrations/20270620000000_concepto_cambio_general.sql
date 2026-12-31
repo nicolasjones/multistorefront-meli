@@ -234,8 +234,10 @@ begin
   -- paralelo no se cruza con este cambio. Un alta de escala que llega en el mismo instante con exactamente las unidades nuevas valida
   -- contra las unidades confirmadas (las viejas); la revalida el disparador `producto_escalas_unidades_unicas_final` (más abajo), que
   -- corre después de la clave foránea, cuando ya ve el cambio confirmado.
-  perform pg_advisory_xact_lock(hashtextextended(x.producto_id::text, 0))
-    from (select distinct pe.producto_id from dominio.producto_escalas pe where pe.concepto_id = p_concepto order by 1) x;
+  if v_cambia_u or v_cambia_p then
+    perform pg_advisory_xact_lock(hashtextextended(x.producto_id::text, 0))
+      from (select distinct pe.producto_id from dominio.producto_escalas pe where pe.concepto_id = p_concepto order by 1) x;
+  end if;
 
   -- Los elegidos tienen que ser productos con valores propios de lo que cambia: lo contrario (ajeno, inexistente o sin valor propio) se rechaza igual.
   if p_modo = 'elegidos' and cardinality(v_ids) > 0 then

@@ -5,7 +5,7 @@
 -- propios, permisos (`lectura` y `anon`), aislamiento entre organizaciones y eventos de Actividad solo con conteos.
 begin;
 
-select plan(61);
+select plan(62);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -277,12 +277,16 @@ select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-000
 reset role;
 select is((select unidades from dominio.conceptos_escala where id = 'c1000000-0000-0000-0000-000000000009'), 80, 'y no se escribió nada');
 -- Renombrarlo, en cambio, no toma candados y sigue permitido aunque lo usen más de 5000.
+reset role;
+create temp table candados_antes as select count(*)::int as n from pg_locks where locktype = 'advisory' and pid = pg_backend_pid();
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select lives_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000009', 'Masivo 2', 80, 1,
   (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000009', 80, 1)), 'dejar', null)$$,
   'cambiar solo el nombre de un concepto muy usado se permite');
 reset role;
 select is((select nombre from dominio.conceptos_escala where id = 'c1000000-0000-0000-0000-000000000009'), 'Masivo 2', 'y el nombre cambió');
+select is((select count(*)::int from pg_locks where locktype = 'advisory' and pid = pg_backend_pid()), (select n from candados_antes),
+  'renombrar no toma ningún candado advisory (uno por producto agotaría la memoria de candados)');
 
 -- Respaldo contra la carrera con un alta de escala concurrente: el disparador de restricción revalida después de la clave foránea.
 select ok((select bool_and(pg_get_triggerdef(t.oid) ~ 'CONSTRAINT TRIGGER .* AFTER INSERT OR UPDATE OF unidades, concepto_id, producto_id ON dominio.producto_escalas')
