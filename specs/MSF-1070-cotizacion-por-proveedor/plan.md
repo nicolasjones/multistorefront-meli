@@ -20,13 +20,15 @@
 - **Carrera tipo↔asignación**: `guardar_tipo_dolar` (desactivar), `eliminar_tipo_dolar` y `asignar_dolar_proveedor` toman `select … for update` sobre la fila del tipo; `asignar` verifica `activo` en esa transacción.
 - `dominio.cotizaciones`: `tipo_dolar_id`, `proveedor_id`, `tipo_dolar_nombre`, `productos_alcanzados int default 0`, `check (tipo_dolar_id is null or proveedor_id is null)`; índice `(organizacion_id, tipo_dolar_id, proveedor_id, cargada_en desc)`. El trigger append-only `cotizaciones_inmutable_fila` compara la fila entera (`to_jsonb(new)`), así que ya cubre las columnas nuevas: se verifica con un pgTAP, no se reescribe.
 - **Variación por serie**: `listar_cotizaciones` calcula la variación con `partition by tipo_dolar_id, proveedor_id` antes de filtrar y paginar; el General solo se compara con el General (también para el aviso de Inicio y la variación inusual).
-- RLS: `organizacion_id = private.organizacion_id()` y `nivel_seccion('cotizacion_dolar')` ≥ `lectura`; sin política de escritura; `revoke all … from public, anon, authenticated`; `grant select … to authenticated`; `grant … to service_role`; cada tabla nueva entra en `conjuntos_exportacion_total()` **en la misma migración que la crea**, partiendo de la última versión vigente en `origin/dokploy` (trampas T1, T4, T6).
+- RLS: `organizacion_id = private.organizacion_id()` y `nivel_seccion('cotizacion_dolar')` ≥ `lectura`; sin política de escritura; `revoke all … from public, anon, authenticated`; `grant select … to authenticated`; `grant … to service_role`; cada tabla nueva tiene filas en `private.exportacion_total_columnas` **en la misma migración que la crea**, partiendo de la última versión vigente en `origin/dokploy` (trampas T1, T4, T6).
 - **Eventos de actividad** (y su seed en `registro_inalterable.test.sql`) viajan en la migración de cada RPC que los emite.
 - **Listado «Por proveedor»**: RPC `security invoker` que exige `proveedores`≥lectura y `cotizacion_dolar`≥lectura; devuelve nombre, moneda, dólar, valor y conteo (bajo RLS), sin CUIT ni contacto.
 - **Anulación de costos en el servidor**: `previsualizar_dolar_proveedor` devuelve `null` en `Costo USD`, `Costo hoy` y `Costo nuevo` si falta `rentabilidad`≥lectura.
 - **Confirmación por `confirmacion_pct`**: `guardar_cotizaciones_tipos` y `asignar_dolar_proveedor` calculan en el servidor la variación (valor del tipo; dólar efectivo del proveedor antes y después) y exigen `p_confirmar`; sin él, error `22023` con el detalle. Tope de rango por `check`.
 
-## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270608000100`; se re-verifica y renumera al implementar cada fase)
+## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270613000400`; se re-verifica y renumera al implementar cada fase)
+
+**Numeración vigente de migraciones: la de este plan** (`20270614…`); `tasks.md` conserva `20270609…` y se alinea al consolidar en el PR de cierre (T031).
 
 | Migración | Fase | Contenido (reversión en el encabezado) |
 |---|---|---|
@@ -63,3 +65,7 @@ Conversión `definer` que deduce la organización del producto (cuatro perfiles 
 3. **F-PRE-18a** · motor: todas las familias de SQL (costo y margen, precios, tienda y presupuesto, comprobantes, analítica, simulador e impacto). Primera tarea: el test de catálogo.
 4. **F-PRE-18b** · superficies web (panel, reportes, publicaciones) y verificación extremo a extremo; sin migraciones salvo hallazgos.
 5. **Cierre** · documentación, capturas, roadmap.
+
+## Excepción a la carga infinita: «Por proveedor» (FR-011)
+
+`listar_proveedores_dolar` y `TablaProveedoresDolar` devuelven el conjunto completo, sin tandas. Barrera real: los proveedores son pocos por organización (catálogo propio, de decenas y no de miles) y la tabla necesita todos los proveedores a la vez para mostrar el dólar efectivo de cada uno y calcular los conteos y el aviso de confirmación; una tanda parcial daría valores efectivos incompletos. La RPC es `security invoker` y está acotada por RLS a la organización. Si el volumen real lo exige, el seguimiento es paginar por clave en el servidor.

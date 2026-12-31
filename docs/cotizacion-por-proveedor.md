@@ -56,5 +56,5 @@ cierra con aviso sin guardar. Tests: `pages/cotizacion/PorProveedor.test.tsx`.
 ## Capturas del manual
 
 Pendiente: `pnpm docs:capturas` necesita el stack local con el dataset demo y las RPC migradas (ver
-`docs/dataset-demo.md`); no se pudo correr en esta entrega. Se rehacen las de `docs/producto/img/precios-dolar/` al
-integrar la base.
+`docs/dataset-demo.md`); no se pudo correr en esta entrega (no hay Docker en el nodo). Se rehacen las de `docs/producto/img/precios-dolar/` en
+T017 y T030 (fases 2 y 3 de la spec MSF-1070).

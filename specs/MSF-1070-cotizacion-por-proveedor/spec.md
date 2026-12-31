@@ -216,6 +216,10 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 
 Tipos compartidos entre empresas (D2) · un solo proveedor por producto (D3) · la moneda del producto manda sobre la del proveedor (D4) · sin pendiente de 24 h para tipos (D8; la confirmación usa `confirmacion_pct` del General) · «Venta» de la vista previa = precio central.
 
+## Excepción a la carga infinita
+
+El listado «Por proveedor» no carga por tandas (excepción a la regla de listados de CLAUDE.md). Barrera real: los proveedores por organización son un conjunto acotado y la tabla necesita todos para mostrar el valor efectivo de cada uno (su dólar propio, o el General si no tiene); una tanda parcial lo falsearía. Justificación y seguimiento en `plan.md`.
+
 ## Fuera de alcance
 
 Precargar la moneda del proveedor en el alta de producto o la importación (seguimiento); cambiar la pantalla actual del General; cambiar la ficha del proveedor; varios proveedores por producto; envío a Mercado Libre; «Precio calculado desde costo y margen» (MSF-1074).
