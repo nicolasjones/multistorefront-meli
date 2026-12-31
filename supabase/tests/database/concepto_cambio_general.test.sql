@@ -5,7 +5,7 @@
 -- propios, permisos (`lectura` y `anon`), aislamiento entre organizaciones y eventos de Actividad solo con conteos.
 begin;
 
-select plan(46);
+select plan(58);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -137,6 +137,15 @@ select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-000
 select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000001', 'Caja', 12, 10,
   (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000001', 12, 10)), 'elegidos',
   array['a1000000-0000-0000-0000-000000000001']::uuid[])$$, '22023', null, 'un producto que usa el general (no tiene valor propio) no se puede elegir');
+select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000005', 'beta ', 45, 4,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000005', 45, 4)), 'dejar', null)$$, '22023', 'Ya existe un concepto con ese nombre.',
+  'renombrar a un nombre que ya tiene otro concepto (sin distinguir mayúsculas ni espacios) se rechaza');
+select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000005', '   ', 45, 4,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000005', 45, 4)), 'dejar', null)$$, '22023', 'Escribí un nombre para el concepto.',
+  'un nombre vacío se rechaza al aplicar');
+select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000005', repeat('x', 61), 45, 4,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000005', 45, 4)), 'dejar', null)$$, '22023', 'El nombre del concepto admite hasta 60 caracteres.',
+  'un nombre de más de 60 caracteres se rechaza al aplicar');
 select throws_ok($$select public.guardar_concepto_escala('c1000000-0000-0000-0000-000000000001', 'Caja', 12, 10)$$, '22023', null,
   'guardar_concepto_escala sigue sin cambiar unidades o % de un concepto en uso: eso pasa por el aviso');
 
@@ -207,6 +216,65 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select lives_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000004', 'Tres', 5, 0,
   (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000004', 5, 0)), 'dejar', null)$$,
   'dejándolo con su valor propio el mismo cambio sí se aplica (no hay choque)');
+
+-- ============================================================================
+-- Pasar al general anula SOLO el campo que cambia: el otro valor propio se conserva
+-- ============================================================================
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000001', 'Caja', 12, 10,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000001', 12, 10)), 'todos', null)$$,
+  'Caja cambia solo las unidades (10 → 12) y se pasan todos al general');
+reset role;
+select is((select coalesce(unidades::text, 'general') || '/' || coalesce(trim_scale(descuento_pct)::text, 'general') from dominio.producto_escalas
+  where producto_id = 'a1000000-0000-0000-0000-000000000004'), 'general/30', 'el producto con unidades y % propios pasó al general solo en unidades: conserva su 30 %');
+select is((select coalesce(unidades::text, 'general') || '/' || coalesce(trim_scale(descuento_pct)::text, 'general') from dominio.producto_escalas
+  where producto_id = 'a1000000-0000-0000-0000-000000000003'), 'general/20', 'el que solo tenía % propio no lo pierde cuando cambian las unidades');
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000007', 'Gama', 65, 4,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000007', 65, 4)), 'todos', null)$$,
+  'Gama cambia solo el % (3 → 4) y se pasan todos al general');
+reset role;
+select is((select unidades::text from dominio.producto_escalas where producto_id = 'a1000000-0000-0000-0000-000000000013'), '62',
+  'el producto con unidades propias las conserva cuando solo cambia el %');
+
+-- ============================================================================
+-- Tope exacto de 200 ids y tope de productos por concepto
+-- ============================================================================
+reset role;
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista)
+select ('a3000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, '11111111-1111-1111-1111-111111111111', 'Producto doscientos ' || n, 'DC-' || n, 'ARS', 1000
+  from generate_series(1, 200) n;
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c1000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'Doscientos', 70, 1),
+  ('c1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'Masivo', 80, 1);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id, unidades, descuento_pct)
+select ('a3000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'c1000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 1000 + n, null
+  from generate_series(1, 200) n;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000008', 'Doscientos', 71, 1,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000008', 71, 1)), 'elegidos',
+  (select array_agg(producto_id) from dominio.producto_escalas where concepto_id = 'c1000000-0000-0000-0000-000000000008'))$$,
+  'exactamente 200 ids elegidos se aceptan');
+reset role;
+select is((select count(*)::int from dominio.producto_escalas where concepto_id = 'c1000000-0000-0000-0000-000000000008' and unidades is null), 200,
+  'los 200 elegidos pasaron al general');
+
+-- Un concepto usado por más de 5000 productos no se cambia de una vez (un candado por producto en una sola transacción).
+-- Se inserta sin disparadores (réplica) para no tomar 5001 candados al preparar el escenario.
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista)
+select ('a4000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, '11111111-1111-1111-1111-111111111111', 'Producto masivo ' || n, 'MS-' || n, 'ARS', 1000
+  from generate_series(1, 5001) n;
+set local session_replication_role = replica;
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id, unidades, descuento_pct)
+select ('a4000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'c1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', null, null
+  from generate_series(1, 5001) n;
+set local session_replication_role = origin;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000009', 'Masivo', 81, 1,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000009', 81, 1)), 'dejar', null)$$, '22023', null,
+  'un concepto usado por más de 5000 productos no se cambia de una vez');
+reset role;
+select is((select unidades from dominio.conceptos_escala where id = 'c1000000-0000-0000-0000-000000000009'), 80, 'y no se escribió nada');
 
 select * from finish();
 rollback;

@@ -219,12 +219,21 @@ begin
     return v_actual.updated_at;
   end if;
 
+  select count(*)::integer into v_usan from dominio.producto_escalas pe where pe.concepto_id = p_concepto and pe.organizacion_id = v_organizacion;
+
+  -- Tope: se toma un candado por producto en una sola transacción y la memoria compartida de candados es finita
+  -- (max_locks_per_transaction × max_connections, unos 6.400 por defecto): pasado el tope se rechaza con un mensaje claro en vez de fallar con 53200.
+  if v_usan > 5000 then
+    raise exception 'Este concepto lo usan % productos: con más de 5000 no se puede cambiar de una vez.', v_usan
+      using errcode = '22023', hint = 'concepto_muy_usado';
+  end if;
+
   -- Mismo candado por producto que los disparadores de unidades efectivas (en orden, sin interbloqueo): un producto editado en
-  -- paralelo no se cruza con este cambio.
+  -- paralelo no se cruza con este cambio. Límite conocido: no cubre un alta de escala que llega en el mismo instante con exactamente las
+  -- unidades nuevas (su disparador valida contra las unidades confirmadas); el disparador `after update` del concepto y el de cada
+  -- producto siguen de respaldo en la próxima escritura. Ver docs/precios.md.
   perform pg_advisory_xact_lock(hashtextextended(x.producto_id::text, 0))
     from (select distinct pe.producto_id from dominio.producto_escalas pe where pe.concepto_id = p_concepto order by 1) x;
-
-  select count(*)::integer into v_usan from dominio.producto_escalas pe where pe.concepto_id = p_concepto and pe.organizacion_id = v_organizacion;
 
   -- Los elegidos tienen que ser productos con valores propios de lo que cambia: lo contrario (ajeno, inexistente o sin valor propio) se rechaza igual.
   if p_modo = 'elegidos' and cardinality(v_ids) > 0 then
@@ -290,7 +299,7 @@ end;
 $$;
 
 comment on function public.aplicar_cambio_concepto(uuid, text, integer, numeric, timestamptz, text, uuid[]) is
-  'F-PRE-28: cambia nombre, unidades y % de un concepto y, según el modo (dejar, todos, elegidos hasta 200 ids), pasa los valores propios al general. Todo o nada: unidades repetidas 23505 sin escribir, concepto cambiado 40001, sin cambios devuelve el updated_at vigente. Exige edición en productos.';
+  'F-PRE-28: cambia nombre, unidades y % de un concepto y, según el modo (dejar, todos, elegidos hasta 200 ids), pasa los valores propios al general. Todo o nada: unidades repetidas 23505 sin escribir, concepto cambiado 40001, concepto usado por más de 5000 productos 22023 (hint concepto_muy_usado), sin cambios devuelve el updated_at vigente. Exige edición en productos.';
 
 revoke execute on function public.aplicar_cambio_concepto(uuid, text, integer, numeric, timestamptz, text, uuid[]) from public, anon;
 grant execute on function public.aplicar_cambio_concepto(uuid, text, integer, numeric, timestamptz, text, uuid[]) to authenticated;
