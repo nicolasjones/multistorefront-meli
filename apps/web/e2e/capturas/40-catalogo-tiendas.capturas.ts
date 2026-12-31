@@ -1,9 +1,12 @@
 import { expect, test, type Page } from '@playwright/test'
-import { capturar, elegir, ingresar, irA, leer, ocultar, quitarResaltados, resaltar, type Rol } from './lib'
+import { DESTINO, capturar, elegir, ingresar, irA, leer, ocultar, quitarResaltados, resaltar, type Rol } from './lib'
 
 // Catálogo, precios, tiendas y clientes. Solo lectura: se abren formularios y diálogos y se cierran sin confirmar.
-const SJ = 'http://demo-sanjavucho.localhost:4300'
-const JC = 'http://demo-mundojc.localhost:4300'
+// Producto del dataset demo (USD 5, con escalas x5/x10/x50) que se abre en las capturas de edición e IVA.
+const SKU_EDICION = 'REP-JOYCON-STICK'
+const PUERTO = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:4300').port
+const SJ = `http://demo-sanjavucho.localhost:${PUERTO}`
+const JC = `http://demo-mundojc.localhost:${PUERTO}`
 
 test.use({ actionTimeout: 8000 })
 test.beforeEach(async ({ page }) => { await page.setViewportSize({ width: 1440, height: 900 }) })
@@ -32,16 +35,20 @@ async function conTiendas(page: Page) {
   })
 }
 async function abrirTienda(page: Page, base: string, ruta = '/') {
+  await page.setViewportSize({ width: 1440, height: 1100 })
   await page.goto(base + ruta)
   await page.waitForLoadState('networkidle')
   await expect(page.getByText('Ingresar', { exact: true }).or(page.getByRole('button', { name: 'Ingresar' })).first()).toBeVisible({ timeout: 20_000 })
-  await page.waitForTimeout(800)
+  // El aviso de cookies tapa el pie de la tienda: se rechaza antes de capturar (queda guardado solo en este navegador).
+  const rechazar = page.getByRole('button', { name: 'Rechazar' })
+  if (await rechazar.isVisible().catch(() => false)) await rechazar.click()
+  await page.waitForLoadState('networkidle'); await page.waitForTimeout(3000)
 }
 
 // Recorta una franja vertical de un contenedor (para formularios largos).
 async function franja(page: Page, desde: number, hasta: number, guia: string, nombre: string, x = 240, ancho = 1180) {
   await page.evaluate(() => document.querySelectorAll('body *').forEach((e) => { const p = getComputedStyle(e).position; if ((p === 'fixed' || p === 'sticky') && !(e as HTMLElement).dataset.resaltado) (e as HTMLElement).style.visibility = 'hidden' }))
-  await page.screenshot({ path: `/destino/${guia}/${nombre}.png`, fullPage: true, clip: { x, y: desde, width: ancho, height: hasta - desde }, animations: 'disabled', caret: 'hide' })
+  await page.screenshot({ path: `${DESTINO}/${guia}/${nombre}.png`, fullPage: true, clip: { x, y: desde, width: ancho, height: hasta - desde }, animations: 'disabled', caret: 'hide' })
 }
 async function topDe(page: Page, texto: string | RegExp, nivel?: number) {
   const el = nivel ? page.getByRole('heading', { name: texto, level: nivel }).first() : page.getByText(texto, { exact: typeof texto === 'string' }).first()
@@ -73,9 +80,9 @@ test('productos: formulario de creación', async ({ page }) => {
   await resaltar(page, page.getByRole('button', { name: 'Nuevo producto' }).or(page.getByRole('link', { name: 'Nuevo producto' })), 1)
   await capturar(page, G1, '04-boton-nuevo'); await quitarResaltados(page)
   await irA(page, '/productos/create')
-  await page.getByLabel('Nombre', { exact: false }).first().fill('Joystick inalámbrico para Switch')
+  await page.getByRole('textbox', { name: /^Nombre/ }).first().fill('Joystick inalámbrico para Switch')
   await page.getByLabel('Descripción').fill('Joystick compatible con Nintendo Switch, batería de 20 horas.')
-  await page.getByLabel('SKU').fill('JOY-SW-INAL')
+  await page.getByLabel('SKU', { exact: true }).fill('JOY-SW-INAL')
   await page.getByLabel('Compatible con').fill('Switch, Switch OLED')
   await elegir(page, 'Proveedor', /Distribuidora/)
   await page.getByLabel('Código del proveedor').fill('NORTE-JOY-SW')
@@ -99,9 +106,10 @@ test('productos: formulario de creación', async ({ page }) => {
 
 test('productos: edición y desactivar', async ({ page }) => {
   await panel(page)
-  const p = await leer<{ id: string }>('admin', 'productos?select=id&id=eq.98facf37-a18c-4e12-a974-597f27dad302', 'dominio')
+  const p = await leer<{ id: string }>('admin', `productos?select=id&sku=eq.${SKU_EDICION}`, 'dominio')
+  if (!p[0]) throw new Error(`No hay un producto con SKU ${SKU_EDICION} en el dataset demo: ¿está cargado (pnpm demo:dataset)?`)
   await irA(page, `/productos/${p[0].id}/edit`)
-  await expect(page.getByLabel('Nombre', { exact: false }).first()).not.toHaveValue('')
+  await expect(page.getByRole('textbox', { name: /^Nombre/ }).first()).not.toHaveValue('')
   await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)
   const yPrecio = await topDe(page, 'Precio y costo')
   const yDisp = await topDe(page, 'Disponibilidad')
@@ -142,10 +150,10 @@ test('cotización: diálogo y historial', async ({ page }) => {
   await page.getByRole('button', { name: 'Cargar cotización' }).click()
   const d = page.getByRole('dialog')
   await expect(d).toBeVisible()
-  await d.getByLabel(/Dólar del día/).fill('1210')
+  await d.getByLabel(/Dólar del día/).fill('1600')
   await page.waitForTimeout(600)
-  await capturar(d, G2, '03-formulario-valor')   // sin enviar: «Cargar dólar» deja una cotización pendiente
-  await d.getByLabel(/Dólar del día/).fill('1700')
+  await capturar(d, G2, '03-formulario-valor')   // 1600 vs. el vigente 1570 (+1,9 %, sin aviso); sin enviar: «Cargar dólar» deja una cotización pendiente
+  await d.getByLabel(/Dólar del día/).fill('1850')
   await page.waitForTimeout(600)
   await capturar(d, G2, '04-variacion-inusual')
   await d.getByRole('button', { name: 'Cancelar' }).click()
@@ -179,7 +187,8 @@ test('precios: empresa, IVA y producto', async ({ page }) => {
   await page.getByRole('button', { name: 'Expandir todo' }).click().catch(() => {})
   await page.waitForTimeout(400)
   await capturar(page, G3, '05-iva-por-categoria')
-  const p = await leer<{ id: string }>('admin', 'productos?select=id&id=eq.98facf37-a18c-4e12-a974-597f27dad302', 'dominio')
+  const p = await leer<{ id: string }>('admin', `productos?select=id&sku=eq.${SKU_EDICION}`, 'dominio')
+  if (!p[0]) throw new Error(`No hay un producto con SKU ${SKU_EDICION} en el dataset demo: ¿está cargado (pnpm demo:dataset)?`)
   await irA(page, `/productos/${p[0].id}/edit`)
   await page.waitForTimeout(1200)
   const yIva = await topDe(page, 'Imágenes', 3).catch(() => topDe(page, 'Imágenes'))
@@ -233,7 +242,7 @@ test('tienda pública San Javucho', async ({ page }) => {
   await conTiendas(page)
   await abrirTienda(page, SJ)
   await capturar(page, G5, '01-inicio-san-javucho')
-  await page.locator('a', { hasText: 'Joysticks' }).first().click()
+  await page.locator('a', { hasText: 'Accesorios videojuegos' }).first().click()
   await page.waitForLoadState('networkidle'); await page.waitForTimeout(1000)
   await capturar(page, G5, '02-categoria')
   await page.goto(SJ + '/catalogo'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1000)
@@ -297,9 +306,9 @@ test('las dos tiendas', async ({ page }) => {
   await conTiendas(page)
   await abrirTienda(page, JC)
   await capturar(page, G6, '06-tienda-mundo-jc')
-  await page.screenshot({ path: '/destino/tienda-dominio-e-identidad/07-tienda-mundo-jc-completa.png', animations: 'disabled' })
+  await page.screenshot({ path: `${DESTINO}/tienda-dominio-e-identidad/07-tienda-mundo-jc-completa.png`, animations: 'disabled' })
   await abrirTienda(page, SJ)
-  await page.screenshot({ path: '/destino/tienda-dominio-e-identidad/08-tienda-san-javucho-arriba.png', animations: 'disabled' })
+  await page.screenshot({ path: `${DESTINO}/tienda-dominio-e-identidad/08-tienda-san-javucho-arriba.png`, animations: 'disabled' })
 })
 
 // ───────────────────────── cuenta-web-cliente ─────────────────────────
@@ -370,7 +379,7 @@ test('clientes: listado y filtros', async ({ page }) => {
 test('clientes: alta, ficha, archivar y exportar', async ({ page }) => {
   await panel(page)
   await irA(page, '/clientes')
-  await resaltar(page, page.getByRole('link', { name: 'Crear' }).or(page.getByRole('button', { name: 'Crear' })), 1)
+  await resaltar(page, page.getByRole('button', { name: 'Nuevo cliente' }).or(page.getByRole('link', { name: 'Nuevo cliente' })), 1)
   await capturar(page, G8, '05-boton-crear'); await quitarResaltados(page)
   await irA(page, '/clientes/create')
   await page.getByLabel(/Nombre o razón social/).fill('Tienda Gamer del Sur S.R.L.')

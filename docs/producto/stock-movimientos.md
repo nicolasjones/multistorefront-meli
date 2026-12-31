@@ -181,6 +181,10 @@ Se muestran de a 25 movimientos: cuando llegás al final se siguen cargando solo
 
 En **Stock actual**, **Movimientos** (resumen por producto), **Más vendidos** y **Toma de inventario** hay un selector **Lista / Por categorías**. La lista es la que se abre primero.
 
+![Pantalla Stock actual con el selector Lista y Por categorías resaltado con el número 1](img/stock/02-selector-vista.png)
+
+![Stock actual en la vista Por categorías con una fila por categoría: productos, stock, reservado, disponible y cuántos hay para reponer](img/stock/03-por-categorias.png)
+
 - **Por categorías** es una sola tabla, con las mismas columnas y acciones que la lista. Cada categoría es una fila que se abre y se cierra, con cuántos productos tiene y sus totales por columna, sumando **toda su rama** (la categoría y sus subcategorías). **Sin categoría** es una rama más. Las categorías sin productos no se muestran.
 - Al entrar queda abierta la primera categoría hasta sus subcategorías. Debajo de una categoría abierta aparecen sus subcategorías y después sus productos directos, con miniatura y «SKU · categoría». Cada categoría trae sus productos por tandas, a medida que se llega al final (o con **Cargar más**).
 - En **Stock actual**, la columna **Estado** de la categoría dice cuántos productos hay **para reponer** (sin stock o con stock bajo).

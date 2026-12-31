@@ -30,6 +30,8 @@ Cuando llega mercadería de un proveedor, la registrás acá y el stock sube en 
 
 ## Registrar un ingreso
 
+![Lista desplegada de Compra a nombre de, con las empresas, Todas las empresas y Mercado Libre](img/ingreso-de-mercaderia/10-compra-a-nombre-de.png)
+
 1. En **Compra a nombre de** elegí a nombre de quién se hizo la compra: una de tus empresas, **Todas las empresas**, **Mercado Libre** o un nombre que agregaste. Es una lista con buscador. Viene la empresa que tenés elegida en la barra superior (con «Todas mis empresas» arranca vacía) y, si elegís otra cosa, el cambio de empresa de la barra no la pisa. Si lo que buscás no está, escribilo y tocá **Agregar «nombre»**: no se repiten nombres (no importan mayúsculas ni espacios de los extremos) ni se puede usar el de una empresa. Cada organización admite hasta 200 nombres agregados.
 2. Elegí el **Proveedor**.
 3. Revisá la **Fecha** (hoy por defecto; no puede ser futura).

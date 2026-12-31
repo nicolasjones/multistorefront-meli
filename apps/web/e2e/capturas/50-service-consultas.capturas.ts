@@ -95,15 +95,18 @@ test('nueva reparación completada', async ({ page }) => {
 })
 
 test('detalle: estado, ítems y diálogos', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 })
+  await page.setViewportSize({ width: 1920, height: 1400 })
   await ingresar(page, 'operador')
   await abrirReparacion(page, /Recibido|En diagn|En reparaci|Esperando/)
   await capturar(page, SVC, '08-detalle-reparacion')
   const items = page.getByRole('heading', { name: 'Mano de obra y repuestos' }).locator('xpath=ancestor::*[contains(@class,"MuiCard-root")][1]')
   await capturar(items, REP, '01-items-con-repuestos')
-  await resaltar(page, page.getByRole('combobox', { name: 'Estado' }), 1)
+  // Lista de estados desplegada sobre la ficha, con el historial a la vista.
+  await page.getByRole('combobox', { name: 'Estado' }).click()
+  await expect(page.getByRole('listbox')).toBeVisible()
+  await page.waitForTimeout(400)
   await capturar(page, SVC, '10-cambiar-estado')
-  await quitarResaltados(page)
+  await page.keyboard.press('Escape')
   await page.getByRole('button', { name: 'Agregar repuesto' }).click()
   const dlg = page.getByRole('dialog')
   await expect(dlg).toBeVisible()
@@ -111,7 +114,8 @@ test('detalle: estado, ítems y diálogos', async ({ page }) => {
   await prod.fill('cable')
   await page.waitForTimeout(1200)
   const op = page.getByRole('option').first()
-  if (await op.count()) await op.click()
+  if (!(await op.count())) throw new Error('No hay un producto del catálogo con «cable» para el repuesto: ¿está cargado el dataset demo (pnpm demo:dataset)?')
+  await op.click()
   await dlg.getByLabel('Precio').fill('18500')
   await dlg.getByLabel('Cantidad').fill('1')
   await capturar(dlg, SVC, '11-agregar-repuesto')
@@ -142,7 +146,7 @@ test('detalle: estado, ítems y diálogos', async ({ page }) => {
 })
 
 test('reparación entregada, orden e informes por rol', async ({ page, browser }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 })
+  await page.setViewportSize({ width: 1600, height: 1400 })
   await ingresar(page, 'operador')
   await abrirReparacion(page, /Entregado/)
   await capturar(page, SVC, '15-reparacion-entregada')
@@ -239,6 +243,9 @@ test('consultas: detalle', async ({ page }) => {
   await ingresar(page, 'operador')
   await bandeja(page)
   await abrirConsulta(page, { hasText: 'Formulario' })
+  // El mensaje tiene un tooltip que aparece si el puntero queda encima: se aparta antes de capturar.
+  await page.mouse.move(2, 2)
+  await page.waitForTimeout(600)
   await capturar(page.getByRole('dialog'), CON, '05-detalle-formulario')
   await page.keyboard.press('Escape')
   await abrirConsulta(page, { hasText: 'WhatsApp' })
@@ -335,12 +342,11 @@ test('migración: informes', async ({ page }) => {
   await page.waitForTimeout(800)
   await capturar(page, MIG, '05-informes-de-conciliacion')
   const ver = page.getByText('Ver informe').first()
-  if (await ver.count()) {
-    await ver.click()
-    await page.waitForLoadState('networkidle')
-    await page.waitForTimeout(1000)
-    await capturar(page, MIG, '06-informe-de-una-carga')
-  }
+  if (!(await ver.count())) throw new Error('No hay informes de conciliación en el dataset demo: ¿se cargó la migración (pnpm demo:dataset)?')
+  await ver.click()
+  await page.waitForLoadState('networkidle')
+  await page.waitForTimeout(1000)
+  await capturar(page, MIG, '06-informe-de-una-carga')
 })
 
 test('migración: rol sin permiso', async ({ page }) => {
