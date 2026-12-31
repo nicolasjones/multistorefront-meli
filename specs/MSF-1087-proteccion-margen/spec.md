@@ -11,7 +11,7 @@ Al terminar, cada producto puede tener un **descuento máximo** que frena los de
 
 ## Qué ya existe (verificado en el código)
 
-- `dominio.productos` no tiene ningún campo de descuento máximo (`grep` de `descuento_maximo` y «descuento máximo» en migraciones, web y docs: sin resultados). Hay un precedente de campo opcional del producto: `disponibilidad_manual`, escrito por `crear_producto`/`actualizar_producto` (`security invoker`, última definición `20270507410000`, con bloqueo optimista `p_actualizado_en`).
+- `dominio.productos` no tiene ningún campo de descuento máximo (`grep` de `descuento_maximo` y «descuento máximo» en migraciones, web y docs: sin resultados). Hay un precedente de campo opcional del producto: `disponibilidad_manual`, escrito por `crear_producto`/`actualizar_producto` (`security invoker`; `actualizar_producto` vigente en `20270507410000`, con bloqueo optimista `p_actualizado_en`; `crear_producto` vigente en `20261022120900`). Los triggers `conservar_updated_at_producto` y `registrar_actividad_producto_editado` comparan una lista explícita de columnas (`20261022120900`).
 - Descuentos hoy: `clientes.descuento` (F-VTA-32), listas de precios (`ajuste_pct`) y escalas fijas x5/x10/x50 (`dominio.producto_precios_escala`). **Ninguno es un descuento por total ni por cantidad en porcentaje**: esos son MSF-1078 y MSF-1132, aún sin especificar en `specs/`.
 - El prototipo `ProductoEditar` ya dibuja la tarjeta «Descuento por monto» con el campo «Descuento máximo» y, en las escalas, la marca «Frenado por el máximo (N %)» (esta última es de MSF-1132).
 - Estado de las historias: F-PRE-30 **por hacer**; F-PRE-31 y F-PRE-32 **sin requisitos** (no hay nada que especificar).
@@ -71,20 +71,20 @@ Como equipo que construye el descuento por total y por cantidad, necesito una ú
 
 ### Funcionales
 - **FR-001** `dominio.productos` suma `descuento_maximo numeric(5,2)` nulable con `check` 0–100; nulo = sin máximo (D1).
-- **FR-002** `crear_producto` y `actualizar_producto` aceptan `p_descuento_maximo` y `p_cambiar_descuento_maximo`; el cambio exige `productos` = edición; llamar sin los parámetros nuevos no cambia el valor (D6).
+- **FR-002** `actualizar_producto` acepta `p_descuento_maximo` y `p_cambiar_descuento_maximo` y `crear_producto` acepta `p_descuento_maximo`; el cambio exige `productos` = edición con chequeo explícito `42501` dentro de la RPC; con `p_cambiar = false` el valor enviado se ignora y llamar sin los parámetros nuevos no cambia el valor; queda **una sola sobrecarga** de cada RPC (D6).
 - **FR-003** La ficha de producto (alta y edición) muestra la tarjeta «Descuento por monto» con el campo «Descuento máximo» como en el prototipo (título, texto de apoyo, placeholder, unidad %, ayuda).
 - **FR-004** Vacío se guarda como nulo y `0` como 0; los dos se distinguen al reabrir (escenarios 2–4).
 - **FR-005** Valores fuera de 0–100 o con más de 2 decimales se rechazan en la interfaz y en la base.
-- **FR-006** `private.descuento_con_tope(p_producto, p_organizacion, p_descuento)` devuelve el descuento topado según D3; no tiene `grant` a `anon`.
-- **FR-007** El máximo no se expone en la tienda, en `publico.*` ni en la API (D8).
+- **FR-006** `private.descuento_con_tope(p_producto, p_organizacion, p_descuento)` devuelve el descuento topado según D3 (`definer`, filtro explícito por organización, sin `grant` a `anon` ni `authenticated`).
+- **FR-007** El máximo no se expone en la tienda ni en `publico.*`, ni lo devuelve una fila completa de productos (D8).
 - **FR-008** Duplicar un producto copia el máximo (D9).
-- **FR-009** El cambio queda en Actividad como `producto.editado` (D11).
+- **FR-009** Cambiar solo el máximo mueve `updated_at` y deja `producto.editado`; los dos triggers incluyen la columna (D11).
 - **FR-010** Ningún precio ni descuento calculado hoy cambia (D2): los comprobantes, la tienda y los presupuestos dan el mismo resultado antes y después de la migración.
 
 ### Seguridad
-- **SR-001** Escribir el máximo exige `productos` = edición, en el servidor; la interfaz solo refleja el permiso.
-- **SR-002** La función de tope no lee productos de otra organización aunque la llame una RPC `definer` (recibe la organización).
-- **SR-003** `anon` sin ejecución ni acceso a la columna; un cliente con cuenta web no la ve.
+- **SR-001** Escribir el máximo exige `productos` = edición, en el servidor (chequeo `42501` dentro de las RPC y RLS en el `update` directo); la interfaz solo refleja el permiso.
+- **SR-002** La función de tope no lee productos de otra organización: filtra por `p_organizacion` y los consumidores la pasan desde `private.organizacion_id()` o un pedido validado, nunca del cliente. No es ejecutable por `authenticated` (sin oráculo).
+- **SR-003** `anon` sin ejecución ni `select` sobre la columna; una sesión de cuenta web (sin la sección `productos`) no la lee ni por consulta directa ni por RPC.
 
 ## Criterios de aceptación
 
@@ -92,12 +92,12 @@ Como equipo que construye el descuento por total y por cantidad, necesito una ú
 |---|---|---|
 | SC-001 | Guardar `15`, `0`, vacío y quitar un valor se reflejan al reabrir sin confundir `0` con vacío | FR-001, FR-004 |
 | SC-002 | `-1`, `101`, `abc`, `10.123` se rechazan en interfaz y base con el mensaje indicado | FR-005 |
-| SC-003 | La función devuelve 15/10/0/sin cambios en los cuatro casos del escenario 2.1–2.2 y sin cambios para producto ajeno o inexistente | FR-006, SR-002 |
-| SC-004 | Rol sin edición: campo deshabilitado y servidor `42501`; `anon` no ejecuta ni lee | SR-001, SR-003 |
-| SC-005 | Ninguna función pública ni vista de tienda devuelve la columna (prueba de catálogo) | FR-007 |
+| SC-003 | La función devuelve 15, 10, 0 y «sin cambios» (sin máximo) en los casos de los escenarios 2.1–2.2; sin cambios para producto ajeno o inexistente; llamada `definer` con producto de otra organización no devuelve su máximo; llamada sin permiso de lectura de `productos` da el mismo resultado que con permiso; `authenticated` no puede ejecutarla | FR-006, SR-002 |
+| SC-004 | Rol sin edición (incluido uno de solo lectura de `productos`): campo deshabilitado, ambas RPC con `42501` y `update` directo rechazado; `p_cambiar = false` ignora el valor; `anon` no lee la columna | SR-001, SR-003 |
+| SC-005 | Prueba de catálogo: (a) ninguna función de `publico` ni RPC de tienda referencia `descuento_maximo`; (b) ninguna función ni vista de `publico`/tienda devuelve la fila completa de `dominio.productos`; (c) `anon` sin `select`; (d) una sesión de cuenta web no la lee por consulta directa ni por RPC | FR-007, SR-003 |
 | SC-006 | Antes/después de la migración, los precios de lista, escala, cliente y promo de un producto con máximo dan lo mismo | FR-010 |
 | SC-007 | Alta y duplicado llevan el máximo | FR-003, FR-008 |
-| SC-008 | El cambio deja un evento `producto.editado` | FR-009 |
+| SC-008 | Cambiar solo el máximo mueve `updated_at` (el bloqueo optimista detecta la edición simultánea) y deja `producto.editado`; la exportación total sigue completa | FR-009 |
 
 ## Matriz pantalla↔criterios
 
@@ -120,7 +120,7 @@ D5 (el descuento del cliente y las listas no se frenan) · D7 (basta `productos`
 
 ## Riesgos y reversión
 
-- Aditiva: columna nulable sin efecto hasta que MSF-1078/1132 llamen la función. Reversión (migración posterior; exportar antes los valores): `alter table dominio.productos drop column descuento_maximo`, `drop function private.descuento_con_tope`, restaurar `crear_producto`/`actualizar_producto` a su definición anterior.
+- Aditiva: columna nulable sin efecto hasta que MSF-1078/1132 llamen la función. Reversión (migración posterior; exportar antes los valores): `alter table dominio.productos drop column descuento_maximo`, `drop function private.descuento_con_tope`, restaurar los dos triggers a su tupla anterior y recrear las firmas anteriores de `crear_producto` (`20261022120900`) y `actualizar_producto` (`20270507410000`) tras `drop` de las nuevas.
 - Riesgo: que un consumidor no llame la función. Mitigación: la prueba de contrato de SC-003 y la nota en `docs/` que los consumidores deben citar.
 
 ## Fuera de alcance
