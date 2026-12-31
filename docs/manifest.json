@@ -932,14 +932,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "c9178df2cb510dafa08e14f5bc194bc11145f8684bd37e84b04e5cc5676252b6",
-      "sourceHash": "cdc352ddab2421ac9bbaeac52891f30fada851201e8c17d7df77a672bed82efc",
-      "sourceAt": "bd0c28b66",
+      "pageHash": "1faaf6af9a6642bffb0281ad932d5430d4d7fe819af1ad59a3362a6c2a1f6f60",
+      "sourceHash": "2af6a6bb2c4221cfc042aa457e822b676ebe77314eebab5ef68672d2e95e8b6b",
+      "sourceAt": "605d30410",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "bd0c28b66"
+      "commit": "605d30410"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
