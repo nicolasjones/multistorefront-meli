@@ -87,7 +87,7 @@ La pantalla tiene un panel **Columnas de la plantilla** con el mismo detalle. Lo
 | `categoria` | Sí | La categoría, que ya tiene que existir. Para una subcategoría, el camino completo separado por `>`. | `Accesorios > Nintendo > Vidrios` |
 | `costo` | No | Lo que te cuesta. Solo se guarda si tenés acceso completo a Rentabilidad. | `1200` |
 | `precio_x1` | **Sí, en productos nuevos** | El precio de venta de una unidad. Tiene que ser mayor a cero. | `2500` |
-| `precio_x5`, `precio_x10`, `precio_x50` | No | Los precios por cantidad (desde 5, 10 y 50 unidades). | `2300`, `2100`, `1900` |
+| `precio_x5`, `precio_x10`, `precio_x50` | No | Los precios por cantidad (desde 5, 10 y 50 unidades). Se convierten en descuentos por cantidad del producto (Pack, Caja, Bulto) con el % que da ese precio; si el precio no es menor que el de lista, la fila se omite con el motivo. | `2300`, `2100`, `1900` |
 | `proveedor` | No | El nombre del proveedor, tal como figura cargado. | `Proveedor Ejemplo SA` |
 | `codigo_barras` | No | El código de barras, de 13 dígitos. | `7790000000012` |
 | `tiendas` | No | Los códigos de las tiendas donde se publica, separados por `|`. | `SJ|MJC` |

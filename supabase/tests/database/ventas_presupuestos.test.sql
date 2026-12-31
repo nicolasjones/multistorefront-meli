@@ -45,8 +45,11 @@ insert into dominio.categorias (id, organizacion_id, nombre) values
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, categoria_id, activo) values
   ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Joystick', 'JOY-1', 'ARS', 1000, 'c1000000-0000-0000-0000-000000000001', true),
   ('b1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Cable', 'CAB-1', 'ARS', 500, 'c1000000-0000-0000-0000-000000000001', true);
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900);
+-- Escalas por cantidad (F-PRE-27): reemplazan a los precios fijos x5/x10/x50 heredados.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111');
 
 insert into dominio.depositos_empresas (deposito_id, empresa_id, organizacion_id)
 select d.id, 'a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'
@@ -166,8 +169,7 @@ select throws_ok(format($$select public.aceptar_presupuesto(%L)$$, (select id fr
 select pg_temp.como('f1000000-0000-0000-0000-000000000001');
 reset role;
 -- Cambia la lista vigente: el Joystick x5 pasa de 900 a 850.
-update dominio.producto_precios_escala set precio = 850
- where producto_id = 'b1000000-0000-0000-0000-000000000001' and escala = 'x5';
+update dominio.conceptos_escala set descuento_pct = 15 where id = 'c9000000-0000-0000-0000-000000000001';
 update dominio.productos set precio_lista = 700 where id = 'b1000000-0000-0000-0000-000000000002';
 create temp table original as
   select c.estado, c.updated_at, c.total_con_iva,
@@ -198,7 +200,7 @@ select is((select count(*)::int from dominio.comprobantes_venta_lineas where com
   2, 'la copia trae las mismas líneas');
 select is(
   (select l.precio_unitario from dominio.comprobantes_venta_lineas l where l.comprobante_id = (select id from comps where clave = 'A2') and l.orden = 1),
-  850::numeric, 'el precio de la copia se recalcula con la lista vigente (x5 = 850)');
+  850::numeric, 'el precio de la copia se recalcula con la escala vigente (Pack −15 % = 850)');
 select is(
   (select l.precio_unitario || ':' || l.precio_manual from dominio.comprobantes_venta_lineas l where l.comprobante_id = (select id from comps where clave = 'A2') and l.orden = 2),
   '123.00:true', 'el precio manual se conserva');

@@ -25,7 +25,7 @@ const CLAVE = 'b1000000-0000-4000-8000-000000000001'
 
 const linea = (extra: Record<string, unknown> = {}) => ({
   producto_id: ID, nombre: 'Joystick', sku: 'JOY-1', imagen: 'org/prod/1.jpg', cantidad: 3, disponible: true,
-  precio_unitario: 2500, precio_anterior: null, escala: 'x1', subtotal: 7500, ...extra,
+  precio_unitario: 2500, precio_anterior: null, subtotal: 7500, ...extra,
 })
 
 beforeEach(() => {
@@ -41,7 +41,7 @@ describe('revalidarLista (FR-023)', () => {
     expect(mocks.rpc).toHaveBeenCalledWith('lista_pedido_por_dominio', { host: HOST, items: [{ producto_id: ID, cantidad: 3 }] })
     expect(lista).toEqual({
       conCuenta: false, tipo: null, noDisponibles: [], totalReferencia: 7500,
-      lineas: [{ productoId: ID, nombre: 'Joystick', sku: 'JOY-1', imagen: 'org/prod/1.jpg', cantidad: 3, disponible: true, precioUnitario: 2500, precioAnterior: null, escala: 'x1', subtotal: 7500 }],
+      lineas: [{ productoId: ID, nombre: 'Joystick', sku: 'JOY-1', imagen: 'org/prod/1.jpg', cantidad: 3, disponible: true, precioUnitario: 2500, precioAnterior: null, subtotal: 7500 }],
     })
   })
 
@@ -53,11 +53,10 @@ describe('revalidarLista (FR-023)', () => {
     expect(() => traducirListaRevalidada({ estado: 'ok', lineas: [linea({ precio_unitario: 'caro' })], no_disponibles: [] })).toThrow(ErrorListaPedido)
   })
 
-  it('con cuenta mayorista conserva el tipo y la escala; importes numéricos como texto se convierten', () => {
-    const lista = traducirListaRevalidada({ estado: 'ok', con_cuenta: true, tipo: 'mayorista', lineas: [linea({ escala: 'x10', precio_unitario: '800.50' })], no_disponibles: [], total_referencia: '9606' })
+  it('con cuenta mayorista conserva el tipo; importes numéricos como texto se convierten', () => {
+    const lista = traducirListaRevalidada({ estado: 'ok', con_cuenta: true, tipo: 'mayorista', lineas: [linea({ precio_unitario: '800.50' })], no_disponibles: [], total_referencia: '9606' })
     expect(lista.conCuenta).toBe(true)
     expect(lista.tipo).toBe('mayorista')
-    expect(lista.lineas[0].escala).toBe('x10')
     expect(lista.lineas[0].precioUnitario).toBe(800.5)
   })
 

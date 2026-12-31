@@ -106,8 +106,11 @@ select p.id, case when p.organizacion_id = '11111111-1111-1111-1111-111111111111
   from dominio.productos p where p.sku ~ '^(Q-|M-|TEC-)'
 on conflict (producto_id, deposito_id) do update set cantidad = excluded.cantidad, reservado = excluded.reservado;
 
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('b3000000-0000-0000-0000-000000000027', '11111111-1111-1111-1111-111111111111', 'x10', 800);
+-- Escalas por cantidad (F-PRE-27): reemplazan a los precios fijos x5/x10/x50 heredados.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b3000000-0000-0000-0000-000000000027', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111');
 
 -- Formas de pago para cobros y contrarreembolso; forma de envío moto de la tienda A.
 insert into dominio.formas_pago (id, organizacion_id, empresa_id, nombre, tipo, exige_cuenta_cobro, genera_deuda, activo) values
@@ -790,7 +793,7 @@ select pg_temp.promo('e3000000-0000-0000-0000-000000000027', 27, 'a1000000-0000-
 select pg_temp.como('f1000000-0000-0000-0000-000000000002');
 select pg_temp.crear('s20', 'factura', 'a1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000006');
 select pg_temp.guardar('s20', jsonb_build_array(pg_temp.q(27, 10)));
-select is(pg_temp.res('s20'), '800.00|-|0.00|x10|false', 'Mayorista: 10 unidades cobran la escala x10 (800) y no la promoción de 900');
+select is(pg_temp.res('s20'), '800.00|-|0.00|x1|false', 'Mayorista: 10 unidades cobran la escala Caja (800) y no la promoción de 900');
 select is(pg_temp.aux('s20'), 0, 'Mayorista: la guarda usa el tipo de cliente y la cantidad: no hay falso rechazo');
 select is(pg_temp.conf('s20'), 'ok', 'Mayorista: se confirma');
 select is(pg_temp.total('s20'), '8000.00/9680.00', 'Mayorista: cobra la escala');

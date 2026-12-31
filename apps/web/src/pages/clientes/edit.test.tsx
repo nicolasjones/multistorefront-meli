@@ -92,7 +92,7 @@ describe('ClienteEdit', () => {
   it('cambiar el tipo avisa y guarda el nuevo tipo', async () => {
     abrir()
     fireEvent.click(screen.getByRole('button', { name: /Mayorista/ }))
-    expect(screen.getByText(/próximas ventas usarán la escala/)).toBeInTheDocument()
+    expect(screen.getByText(/cambia lo que ve en la tienda/)).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
     await waitFor(() =>
       expect(mocks.mutateAsync).toHaveBeenCalledWith(
