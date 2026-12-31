@@ -1,6 +1,7 @@
 // Lógica de `opinion-foto` (F-OPI-22): subir, borrar, firmar y barrer las fotos de las opiniones de la tienda. Dependencias
 // inyectadas (cliente Supabase, almacenamiento, reloj) para probarla con `node --test` sin red (handler.test.ts); `index.ts` cablea
 // los clientes reales. La service-role vive solo en el servidor. Ninguna respuesta devuelve rutas: solo `foto_id` y URLs firmadas de 60 s.
+import { Buffer } from 'node:buffer'
 import { createHmac, timingSafeEqual } from 'node:crypto'
 import { registrarErrorDeBase } from '../_shared/log-seguro.ts'
 import { SIN_IP, ipDelCliente } from '../_shared/ip-cliente.ts'
@@ -12,6 +13,8 @@ export const SALTOS_PROXY_CONFIABLES = 1
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const HOST = /^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?$/i
 const RUTA = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}(\.(jpg|png|webp))?$/i
+// Prefijo de una reserva: la ruta sin extensión.
+const PREFIJO = /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}\/[0-9a-f-]{36}$/i
 const ESTADOS = new Set(['ok', 'sin_acceso', 'limite', 'tope', 'invalido', 'error'])
 
 const cors = {
@@ -101,14 +104,14 @@ async function subir(req: Request, url: URL, deps: Deps): Promise<Response> {
   let subido = false
   try {
     const rutaR = await deps.rpcServicio('ruta_foto_opinion', { p_foto_id: fotoId })
-    const prefijo = typeof rutaR.data === 'string' ? rutaR.data.replace(/\.$/, '') : null
-    if (rutaR.error || !prefijo || !RUTA.test(prefijo)) { await quitar(null, false); return responder({ estado: 'error' }) }
+    const prefijo = typeof rutaR.data === 'string' ? rutaR.data : null
+    if (rutaR.error || !prefijo || !PREFIJO.test(prefijo)) { await quitar(null, false); return responder({ estado: 'error' }) }
 
     const crudo = await leerConTope(req.body)
     const imagen = crudo ? validarYSanear(crudo) : null
     if (!imagen) { await quitar(null, false); return responder({ estado: 'invalido' }) }
 
-    ruta = `${prefijo.replace(/\.(jpg|png|webp)$/i, '')}.${imagen.tipo}`
+    ruta = `${prefijo}.${imagen.tipo}`
     const falloSubida = await deps.almacen.subir(ruta, imagen.bytes, imagen.contentType)
     if (falloSubida) { registrarErrorDeBase('opinion-foto: subir', falloSubida); await quitar(ruta, true); return responder({ estado: 'error' }) }
     subido = true
@@ -136,12 +139,14 @@ async function borrar(req: Request, url: URL, deps: Deps): Promise<Response> {
   const fotoId = url.searchParams.get('foto_id') ?? ''
   if (!HOST.test(host) || !UUID.test(fotoId)) return responder({ estado: 'invalido' })
   const rutaR = await deps.rpcServicio('ruta_foto_opinion', { p_foto_id: fotoId })
-  const ruta = !rutaR.error && typeof rutaR.data === 'string' && RUTA.test(rutaR.data.replace(/\.$/, '')) ? rutaR.data.replace(/\.$/, '') : null
+  const ruta = !rutaR.error && typeof rutaR.data === 'string' && RUTA.test(rutaR.data) ? rutaR.data : null
   const quitada = await deps.rpcUsuario(jwt, 'quitar_foto_opinion_por_dominio', { host, foto_id: fotoId })
   if (quitada.error) { registrarErrorDeBase('opinion-foto: quitar', quitada.error); return responder({ estado: 'error' }) }
   const estado = estadoDe(quitada.data)
   if (estado !== 'ok') return responder({ estado })
-  if (ruta) {
+  // Solo si la RPC borró una fila de ESTA cuenta (`borrada === true`): una foto ajena o inexistente responde ok sin borrada y su
+  // archivo no se toca (si no, cualquier cuenta podría borrar archivos ajenos).
+  if (ruta && (quitada.data as { borrada?: unknown } | null)?.borrada === true) {
     const falla = await deps.almacen.borrar(candidatas(ruta))
     if (falla) registrarErrorDeBase('opinion-foto: borrar objeto (lo recoge el barrido)', falla)
   }
@@ -189,14 +194,15 @@ async function barrer(req: Request, deps: Deps): Promise<Response> {
     if (org.error || typeof org.data !== 'string' || !UUID.test(org.data)) return sinCuerpo(403)
     organizacion = org.data
   }
+  const prefijo = organizacion ? `${organizacion}/` : ''
+  // Orden: PRIMERO el listado del bucket y DESPUÉS las rutas vigentes. Una subida concurrente que reserva, sube y confirma entre
+  // ambas lecturas queda en las vigentes (leídas después); al revés, su objeto aparecería «sin fila» y se borraría.
+  const objetos = (await deps.almacen.listar(prefijo)).filter((o) => o.startsWith(prefijo))
   const vigentesR = await deps.rpcServicio('rutas_fotos_vigentes', { p_organizacion: organizacion })
   if (vigentesR.error || !Array.isArray(vigentesR.data)) { registrarErrorDeBase('opinion-foto: rutas vigentes', vigentesR.error); return responder({ estado: 'error' }, 500) }
-  const vigentes = (vigentesR.data as unknown[]).filter((v): v is string => typeof v === 'string')
-  const prefijo = organizacion ? `${organizacion}/` : ''
-  const objetos = (await deps.almacen.listar(prefijo)).filter((o) => o.startsWith(prefijo))
-  // Una reserva sin confirmar figura sin extensión: el objeto con cualquier extensión bajo ese prefijo sigue vigente.
-  const enUso = (o: string) => vigentes.some((v) => o === v || (!/\.(jpg|png|webp)$/i.test(v) && o.startsWith(`${v}.`)))
-  const huerfanos = objetos.filter((o) => !enUso(o))
+  // Las reservas vigentes devuelven las tres extensiones posibles: la comparación es por igualdad exacta.
+  const vigentes = new Set((vigentesR.data as unknown[]).filter((v): v is string => typeof v === 'string'))
+  const huerfanos = objetos.filter((o) => !vigentes.has(o))
   let borrados = 0
   for (let i = 0; i < huerfanos.length; i += 100) {
     const lote = huerfanos.slice(i, i + 100)

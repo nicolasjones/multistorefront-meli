@@ -81,3 +81,38 @@ export function webpConGps(): Uint8Array {
   new DataView(riff.buffer).setUint32(4, cuerpo.length, true)
   return unir(riff, cuerpo)
 }
+
+function exifOrientacionYGps(orientacion: number): Uint8Array {
+  // «Exif\0\0» + TIFF little-endian con Orientation y un tag de GPS (0x8825) con la «ubicación» falsa a continuación.
+  const e = enc.encode(`Exif\0\0II*\0\x08\0\0\0\x02\0`)
+  const entradas = new Uint8Array([
+    0x12, 0x01, 0x03, 0x00, 0x01, 0x00, 0x00, 0x00, orientacion, 0x00, 0x00, 0x00,
+    0x25, 0x88, 0x04, 0x00, 0x01, 0x00, 0x00, 0x00, 0x26, 0x00, 0x00, 0x00,
+  ])
+  return unir(e, entradas, new Uint8Array(4), enc.encode(GPS))
+}
+
+/** JPEG con Orientation (en un EXIF que además trae GPS), listo para comprobar que solo sobrevive la orientación. */
+export function jpegConOrientacionYGps(orientacion = 6): Uint8Array {
+  return unir(
+    new Uint8Array([0xff, 0xd8]),
+    segmentoJpeg(0xe0, enc.encode('JFIF\0\x01\x01\0\0\x01\0\x01\0\0')),
+    segmentoJpeg(0xe1, exifOrientacionYGps(orientacion)),
+    segmentoJpeg(0xdb, new Uint8Array(65)),
+    segmentoJpeg(0xda, new Uint8Array([1, 1, 0, 0, 63, 0])),
+    new Uint8Array([0x12, 0x34, 0xff, 0x00, 0x56, 0xff, 0xd0, 0x78]),
+    new Uint8Array([0xff, 0xd9]),
+  )
+}
+
+/** JPEG válido con una segunda imagen (MPF) pegada tras el primer EOI, con su propio EXIF y GPS. */
+export function jpegConSegundaImagen(): Uint8Array {
+  return unir(
+    jpegConOrientacionYGps(1),
+    new Uint8Array([0xff, 0xd8]),
+    segmentoJpeg(0xe1, enc.encode(`Exif\0\0${GPS}-SECUNDARIA`)),
+    segmentoJpeg(0xda, new Uint8Array([1, 1, 0, 0, 63, 0])),
+    new Uint8Array([0x01, 0x02]),
+    new Uint8Array([0xff, 0xd9]),
+  )
+}

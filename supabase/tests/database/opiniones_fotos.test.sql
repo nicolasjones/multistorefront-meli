@@ -9,7 +9,7 @@
 --   * Catálogo de `anon`: ninguna de las funciones nuevas es ejecutable por `anon`.
 begin;
 
-select plan(118);
+select plan(120);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -280,7 +280,17 @@ select is(publico.confirmar_foto_opinion_por_dominio('fot-a.ejemplo.com', (selec
   '{"estado":"sin_acceso"}'::jsonb, 'otra cuenta no confirma una foto ajena');
 select pg_temp.como('f5000000-0000-0000-0000-000000000001');
 select is(publico.confirmar_foto_opinion_por_dominio('fot-a.ejemplo.com', (select (v ->> 'foto_id')::uuid from res where k = 'f1'), 'jpg'),
-  '{"estado":"ok"}'::jsonb, 'la cuenta autora confirma con la extensión detectada');
+  '{"estado":"invalido"}'::jsonb, 'confirmar sin que el archivo exista en el bucket: invalido');
+reset role;
+select is((select confirmada_en is null and extension is null from dominio.opiniones_fotos where id = (select (v ->> 'foto_id')::uuid from res where k = 'f1')), true,
+  'y la reserva sigue sin confirmar');
+-- El archivo lo crea la función de borde (service_role); acá se simula con la ruta <org>/<empresa>/<opinión>/<foto>.jpg.
+insert into storage.objects (bucket_id, name)
+select 'opiniones-fotos', f.organizacion_id::text || '/' || f.empresa_id::text || '/' || f.opinion_id::text || '/' || f.id::text || '.jpg'
+  from dominio.opiniones_fotos f where f.id = (select (v ->> 'foto_id')::uuid from res where k = 'f1');
+select pg_temp.como('f5000000-0000-0000-0000-000000000001');
+select is(publico.confirmar_foto_opinion_por_dominio('fot-a.ejemplo.com', (select (v ->> 'foto_id')::uuid from res where k = 'f1'), 'jpg'),
+  '{"estado":"ok"}'::jsonb, 'la cuenta autora confirma con la extensión detectada y el archivo presente');
 reset role;
 select is((select row(estado, moderada_por, moderada_en)::text from dominio.opiniones_producto where id = '0c000000-0000-0000-0000-000000000001'),
   row('pendiente', null::uuid, null::timestamptz)::text, 'confirmar devuelve la opinión a pendiente y limpia la moderación');
@@ -373,21 +383,21 @@ reset role;
 -- ---------------------------------------------------------------------------
 select pg_temp.como('f5000000-0000-0000-0000-000000000007');
 select is(publico.quitar_foto_opinion_por_dominio('fot-a.ejemplo.com', (select (v ->> 'foto_id')::uuid from res where k = 'f1')),
-  '{"estado":"ok"}'::jsonb, 'quitar la foto de otra cuenta responde ok (no distingue ajena de inexistente)');
+  '{"estado":"ok","borrada":false}'::jsonb, 'quitar la foto de otra cuenta responde ok con borrada=false (no distingue ajena de inexistente y no toca el archivo)');
 reset role;
 select is((select count(*)::int from dominio.opiniones_fotos where id = (select (v ->> 'foto_id')::uuid from res where k = 'f1')), 1,
   'la foto ajena no se borró');
 select pg_temp.como('f5000000-0000-0000-0000-000000000001');
 select is(publico.quitar_foto_opinion_por_dominio('fot-a.ejemplo.com', (select (v ->> 'foto_id')::uuid from res where k = 'f2')),
-  '{"estado":"ok"}'::jsonb, 'quitar una reserva (fallo de subida): ok');
+  '{"estado":"ok","borrada":true}'::jsonb, 'quitar una reserva (fallo de subida): ok y borrada');
 select is(publico.quitar_foto_opinion_por_dominio('fot-a.ejemplo.com', (select (v ->> 'foto_id')::uuid from res where k = 'f2')),
-  '{"estado":"ok"}'::jsonb, 'quitar otra vez: idempotente');
+  '{"estado":"ok","borrada":false}'::jsonb, 'quitar otra vez: idempotente, ya no hay fila que borrar');
 reset role;
 select is((select estado from dominio.opiniones_producto where id = '0c000000-0000-0000-0000-000000000001'), 'aceptada',
   'liberar una reserva no cambia el estado de la opinión');
 select pg_temp.como('f5000000-0000-0000-0000-000000000001');
 select is(publico.quitar_foto_opinion_por_dominio('fot-a.ejemplo.com', (select (v ->> 'foto_id')::uuid from res where k = 'f1')),
-  '{"estado":"ok"}'::jsonb, 'quitar una foto confirmada: ok');
+  '{"estado":"ok","borrada":true}'::jsonb, 'quitar una foto confirmada: ok y borrada');
 reset role;
 select is((select estado from dominio.opiniones_producto where id = '0c000000-0000-0000-0000-000000000001'), 'pendiente',
   'quitar una foto confirmada devuelve la opinión a pendiente');
@@ -498,7 +508,8 @@ insert into storage.objects (bucket_id, name) values
   ('opiniones-fotos', '11111111-1111-1111-1111-111111111111/e1000000-0000-0000-0000-000000000001/0c000000-0000-0000-0000-000000000002/f2000000-0000-0000-0000-000000000001.png'),
   ('opiniones-fotos', '22222222-2222-2222-2222-222222222222/e2000000-0000-0000-0000-000000000001/0c000000-0000-0000-0000-000000000005/f2000000-0000-0000-0000-000000000009.webp');
 select pg_temp.como('f5000000-0000-0000-0000-000000000005');
-select is((select count(*)::int from storage.objects where bucket_id = 'opiniones-fotos'), 1, 'el Administrador lee solo los archivos de su organización');
+-- Son 2: el de la confirmación simulada más arriba (Organización Uno; storage bloquea el borrado directo) y el de la prueba de acá.
+select is((select count(*)::int from storage.objects where bucket_id = 'opiniones-fotos'), 2, 'el Administrador lee solo los archivos de su organización');
 select pg_temp.como('f5000000-0000-0000-0000-000000000008');
 select is((select count(*)::int from storage.objects where bucket_id = 'opiniones-fotos' and name like '11111111-%'), 0, 'el Administrador de otra organización no lista los de la Uno');
 select pg_temp.como('f5000000-0000-0000-0000-000000000001');

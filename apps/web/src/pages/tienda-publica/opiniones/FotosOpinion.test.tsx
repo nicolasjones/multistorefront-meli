@@ -144,6 +144,28 @@ describe('FormularioOpinion · fotos', () => {
     expect(screen.queryByRole('button', { name: 'Quitar la foto 1' })).not.toBeInTheDocument()
   })
 
+  it('quitar una nueva suelta su vista previa (object URL)', async () => {
+    const crear = vi.fn(() => 'blob:vista-1')
+    const revocar = vi.fn()
+    Object.assign(URL, { createObjectURL: crear, revokeObjectURL: revocar })
+    montarFormulario()
+    await elegir(foto('mate.jpg'))
+    await screen.findByText('mate.jpg')
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar mate.jpg' }))
+    expect(revocar).toHaveBeenCalledWith('blob:vista-1')
+  })
+
+  it('cancelar avisa si se quitaron fotos ya guardadas', async () => {
+    const alCancelar = vi.fn()
+    montarFormulario({ fotosIniciales: [{ fotoId: F1, orden: 1 }], estadoInicial: 'aceptada', alCancelar })
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(alCancelar).toHaveBeenLastCalledWith(false)
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar la foto 1' }))
+    await waitFor(() => expect(mocks.borrar).toHaveBeenCalled())
+    fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+    expect(alCancelar).toHaveBeenLastCalledWith(true)
+  })
+
   it('en una opinión pendiente no muestra el aviso de revisión', async () => {
     montarFormulario({ fotosIniciales: [{ fotoId: F1, orden: 1 }], estadoInicial: 'pendiente' })
     fireEvent.click(await screen.findByRole('button', { name: 'Quitar la foto 1' }))
@@ -199,6 +221,24 @@ describe('MisOpiniones · fotos', () => {
     expect(await screen.findByText(TEXTO_FOTOS_REVISION)).toBeInTheDocument()
   })
 
+  it('quitar una foto y cancelar la edición recarga la lista (no queda «Publicada» con la foto borrada)', async () => {
+    const aceptada = { ...fila, estado: 'aceptada', fotos: [{ foto_id: F1, orden: 1 }] }
+    const pendiente = { ...fila, estado: 'pendiente', fotos: [] }
+    let llamadas = 0
+    mocks.rpc.mockImplementation(async () => {
+      llamadas += 1
+      return { data: { estado: 'ok', total: 1, siguiente: null, filas: [llamadas === 1 ? aceptada : pendiente] }, error: null }
+    })
+    montar()
+    expect(await screen.findByText('Publicada')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Editar mi opinión sobre Joystick' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar la foto 1' }))
+    await waitFor(() => expect(mocks.borrar).toHaveBeenCalled())
+    fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
+    expect(await screen.findByText('Pendiente de revisión')).toBeInTheDocument()
+    expect(screen.queryByText('Publicada')).not.toBeInTheDocument()
+  })
+
   it.each(ANCHOS_TIENDA)('no tiene violaciones de accesibilidad con fotos a %ipx', async (ancho) => {
     fijarAncho(ancho)
     mocks.rpc.mockResolvedValue({ data: { estado: 'ok', total: 1, siguiente: null, filas: [{ ...fila, fotos: [{ foto_id: F1, orden: 1 }] }] }, error: null })
@@ -206,5 +246,20 @@ describe('MisOpiniones · fotos', () => {
     await screen.findByRole('list', { name: 'Fotos de mi opinión sobre Joystick' })
     await screen.findByAltText('Foto 1 de la opinión')
     expect(await violacionesAxe(container)).toEqual([])
+  })
+})
+
+describe('FotoFirmadaOpinion · cambio de foto', () => {
+  it('una respuesta tardía de la foto anterior no pisa la nueva', async () => {
+    const { FotoFirmadaOpinion } = await import('./FotoFirmadaOpinion')
+    let soltarPrimera: (v: string) => void = () => undefined
+    mocks.firmar.mockImplementationOnce(() => new Promise<string>((r) => { soltarPrimera = r }))
+    mocks.firmar.mockImplementationOnce(async () => 'https://almacen.example/segunda')
+    const { rerender } = render(<FotoFirmadaOpinion host={HOST} fotoId={F1} alt="foto" />)
+    rerender(<FotoFirmadaOpinion host={HOST} fotoId={F2} alt="foto" />)
+    expect((await screen.findByAltText('foto')).getAttribute('src')).toBe('https://almacen.example/segunda')
+    soltarPrimera('https://almacen.example/primera')
+    await new Promise((r) => setTimeout(r, 10))
+    expect(screen.getByAltText('foto').getAttribute('src')).toBe('https://almacen.example/segunda')
   })
 })

@@ -211,6 +211,16 @@ begin
     return jsonb_build_object('estado', 'invalido');
   end if;
 
+  -- El archivo tiene que existir en el bucket: solo la función de borde (service_role) puede crearlo, así que confirmar sin subir
+  -- (o con otra extensión) no marca una foto como lista. La reserva sigue en pie.
+  perform 1 from storage.objects so
+   where so.bucket_id = 'opiniones-fotos'
+     and so.name = v_foto.organizacion_id::text || '/' || v_foto.empresa_id::text || '/' || v_foto.opinion_id::text || '/'
+                   || v_foto.id::text || '.' || extension;
+  if not found then
+    return jsonb_build_object('estado', 'invalido');
+  end if;
+
   update dominio.opiniones_fotos f
      set confirmada_en = pg_catalog.now(), extension = extension
    where f.id = v_foto.id;
@@ -232,7 +242,7 @@ revoke execute on function publico.confirmar_foto_opinion_por_dominio(text, uuid
 grant execute on function publico.confirmar_foto_opinion_por_dominio(text, uuid, text) to authenticated;
 
 comment on function publico.confirmar_foto_opinion_por_dominio(text, uuid, text) is
-  'MSF-1094 (D9): confirma la foto reservada de la opinión PROPIA (extensión jpg, png o webp detectada por la función de borde): la cuenta cuenta y la opinión vuelve a pendiente. Idempotente; una reserva vencida responde invalido. {estado: ok|sin_acceso|invalido|error}.';
+  'MSF-1094 (D9): confirma la foto reservada de la opinión PROPIA (extensión jpg, png o webp detectada por la función de borde): la cuenta cuenta y la opinión vuelve a pendiente. Exige que el objeto exista en storage (bucket opiniones-fotos, ruta con la extensión); si no, invalido y la reserva sigue. Idempotente; una reserva vencida responde invalido. {estado: ok|sin_acceso|invalido|error}.';
 
 -- ============================================================================
 -- Quitar la foto (borrar una subida fallida o una foto propia). Idempotente.
@@ -249,6 +259,7 @@ declare
   v_cuenta record;
   v_opinion uuid;
   v_confirmada timestamptz;
+  v_borradas integer;
 begin
   if not private.bandera_activa('tienda_opiniones') then
     return jsonb_build_object('estado', 'sin_acceso');
@@ -271,9 +282,9 @@ begin
      and o.cuenta_cliente_id = v_cuenta.cuenta_cliente_id
      and o.empresa_id = v_cuenta.empresa_id
      and o.organizacion_id = v_cuenta.organizacion_id;
-  -- Inexistente o ajena: ok, sin distinguirlas (idempotente).
+  -- Inexistente o ajena: ok, sin distinguirlas (idempotente), pero `borrada = false`: la función de borde NO toca el archivo.
   if v_opinion is null then
-    return jsonb_build_object('estado', 'ok');
+    return jsonb_build_object('estado', 'ok', 'borrada', false);
   end if;
 
   perform 1 from dominio.opiniones_producto o where o.id = v_opinion for update;
@@ -281,6 +292,7 @@ begin
   delete from dominio.opiniones_fotos f
    where f.id = foto_id and f.opinion_id = v_opinion
   returning f.confirmada_en into v_confirmada;
+  get diagnostics v_borradas = row_count;
 
   -- Solo una foto ya confirmada cambia el contenido de la opinión; una reserva liberada no la toca.
   if v_confirmada is not null then
@@ -290,7 +302,8 @@ begin
      where o.id = v_opinion;
   end if;
 
-  return jsonb_build_object('estado', 'ok');
+  -- `borrada = true` SOLO si se borró una fila de ESTA cuenta: es la única señal para que la función de borde borre el archivo.
+  return jsonb_build_object('estado', 'ok', 'borrada', v_borradas > 0);
 exception when others then
   raise warning 'quitar_foto_opinion_por_dominio falló: %', sqlstate;
   return jsonb_build_object('estado', 'error');
@@ -301,7 +314,7 @@ revoke execute on function publico.quitar_foto_opinion_por_dominio(text, uuid) f
 grant execute on function publico.quitar_foto_opinion_por_dominio(text, uuid) to authenticated;
 
 comment on function publico.quitar_foto_opinion_por_dominio(text, uuid) is
-  'MSF-1094 (D9): borra la fila de una foto de la opinión PROPIA (reservada o confirmada); si estaba confirmada, la opinión vuelve a pendiente. Idempotente: inexistente o ajena responde ok. El archivo lo borra la función de borde. {estado: ok|sin_acceso|invalido|error}.';
+  'MSF-1094 (D9): borra la fila de una foto de la opinión PROPIA (reservada o confirmada); si estaba confirmada, la opinión vuelve a pendiente. Idempotente: inexistente o ajena responde ok con borrada=false (la función de borde no toca el archivo); borrada=true solo si borró una fila de la propia cuenta. {estado: ok|sin_acceso|invalido|error, borrada}.';
 
 -- ============================================================================
 -- Solo service_role (Edge Function `opinion-foto`): rutas, firma y barrido

@@ -3377,9 +3377,9 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "2bdb82e8f04b46e54bbbdbb2f66a543df0380901711d7d7721f66c52a0a8a376",
-      "sourceHash": "cbd056b079ba36f70d30266c6a40bb9402ce70e48a763c75bfed136158cdd737",
-      "sourceAt": "4fee3447c",
+      "pageHash": "a39107dc07e704ce3c92d78df3fd70cd32faf9e0f1c6b973c8a04c911fec781e",
+      "sourceHash": "6a173af12402e005202d3dc9e76d5375e1da3a08897047eb3a5133cb578cfed5",
+      "sourceAt": "3d5cb1272",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -3396,7 +3396,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "4fee3447c"
+      "commit": "3d5cb1272"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
@@ -6708,9 +6708,9 @@
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "20d53ba64f86510fee4580d49c2041ef0cd85961b2a5139f3bfd5b70dd0754ca",
-      "sourceHash": "f9e1f2cda9a4f3ed4af4447f573068d85db6fca03189e351405ac06b266df07c",
-      "sourceAt": "650059a1b",
+      "pageHash": "9882cb3187c7cda632c508651774e7dc6999d17f6800cbfb26d35705cbcebf03",
+      "sourceHash": "5f27953f3a08058f929bca14624cc6a5965b376baee26df550a648a40be72c84",
+      "sourceAt": "3d5cb1272",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -6730,7 +6730,7 @@
         "scripts/verificar-bundle-tienda-opiniones.mjs"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "3d5cb1272"
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",

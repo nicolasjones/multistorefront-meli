@@ -1,7 +1,8 @@
 // Validación y saneado de la foto de una opinión (F-OPI-22). Sin Deno ni Supabase: se prueba con `node --test` (imagen.test.ts).
 // Solo se aceptan JPEG, PNG y WebP reconocidos por la FIRMA de bytes (nunca por la extensión ni el Content-Type que declara el
 // cliente) y con estructura completa: un SVG, un GIF o un archivo con datos pegados al final (polyglot) se rechazan. Se quitan los
-// metadatos que pueden traer la ubicación o texto libre: APP1 (EXIF/XMP), APP13 y comentarios en JPEG; eXIf, tEXt, iTXt, zTXt y tIME
+// metadatos que pueden traer la ubicación o texto libre: APP1 (EXIF/XMP), APP13 y comentarios en JPEG (solo se reescribe un APP1 mínimo con la
+// Orientation, para que la foto no se vea rotada, y se descarta todo lo posterior al primer EOI); eXIf, tEXt, iTXt, zTXt y tIME
 // en PNG; EXIF y XMP en WebP. El servidor fija el nombre y el Content-Type; el cliente no decide ninguno.
 
 export const TOPE_BYTES = 5 * 1024 * 1024
@@ -32,25 +33,95 @@ function juntar(partes: Uint8Array[]): Uint8Array {
   return salida
 }
 
-// JPEG: SOI, segmentos con largo hasta SOS, y el resto (datos entropía) tal cual hasta un EOI que debe ser el último byte.
+// Orientación EXIF (1-8) leída del APP1 original, o null. Solo se lee ese tag: del resto del EXIF no se conserva nada.
+function orientacionExif(datos: Uint8Array): number | null {
+  // datos = contenido del segmento sin marcador ni largo: «Exif\0\0» + cabecera TIFF.
+  if (datos.length < 14 || ascii(datos, 0, 4) !== 'Exif' || datos[4] !== 0 || datos[5] !== 0) return null
+  const tiff = datos.subarray(6)
+  const little = tiff[0] === 0x49 && tiff[1] === 0x49
+  if (!little && !(tiff[0] === 0x4d && tiff[1] === 0x4d)) return null
+  const v = new DataView(tiff.buffer, tiff.byteOffset, tiff.byteLength)
+  if (v.getUint16(2, little) !== 0x002a) return null
+  const ifd = v.getUint32(4, little)
+  if (ifd < 8 || ifd + 2 > tiff.length) return null
+  const entradas = v.getUint16(ifd, little)
+  for (let i = 0; i < entradas; i++) {
+    const e = ifd + 2 + i * 12
+    if (e + 12 > tiff.length) return null
+    if (v.getUint16(e, little) !== 0x0112) continue
+    if (v.getUint16(e + 2, little) !== 3 || v.getUint32(e + 4, little) !== 1) return null
+    const o = v.getUint16(e + 8, little)
+    return o >= 1 && o <= 8 ? o : null
+  }
+  return null
+}
+
+// APP1 Exif mínimo (big-endian) con SOLO el tag Orientation: sin GPS, fecha, modelo ni miniatura.
+function app1Orientacion(orientacion: number): Uint8Array {
+  const datos = new Uint8Array([
+    0x45, 0x78, 0x69, 0x66, 0x00, 0x00, // «Exif\0\0»
+    0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, // cabecera TIFF, IFD0 en el offset 8
+    0x00, 0x01, // una entrada
+    0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, orientacion, 0x00, 0x00, // Orientation, SHORT, 1 valor
+    0x00, 0x00, 0x00, 0x00, // sin IFD siguiente
+  ])
+  const largo = datos.length + 2
+  return juntar([new Uint8Array([0xff, 0xe1, largo >> 8, largo & 0xff]), datos])
+}
+
+// JPEG: SOI, segmentos con largo hasta SOS y datos de entropía hasta el PRIMER EOI real (FFD9 fuera de datos con relleno FF00 y de los
+// marcadores de reinicio FFD0-FFD7). Todo lo posterior se descarta (p. ej. la imagen secundaria MPF con su propio EXIF/GPS); si lo
+// que sigue al EOI no es otro JPEG (FFD8FF) el archivo se rechaza (polyglot). De los metadatos solo sobrevive la Orientation.
 function sanearJpeg(bytes: Uint8Array): Uint8Array | null {
-  if (bytes.length < 4 || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) return null
+  if (bytes.length < 4) return null
   const partes: Uint8Array[] = [bytes.subarray(0, 2)]
+  let orientacion: number | null = null
+  let lugarExif = -1 // posición en `partes` donde va el APP1 mínimo (donde estaba el primer Exif)
   let pos = 2
+  let hayScan = false
   while (pos < bytes.length) {
     if (bytes[pos] !== 0xff) return null
     while (bytes[pos + 1] === 0xff) pos++ // relleno
     const marcador = bytes[pos + 1]
     if (marcador === undefined || marcador === 0x00 || marcador === 0xd8) return null
-    if (marcador === 0xd9) return null // EOI antes del SOS: no hay imagen
+    if (marcador === 0xd9) return null // EOI antes de cualquier scan: no hay imagen
     if (pos + 4 > bytes.length) return null
     const largo = (bytes[pos + 2] << 8) | bytes[pos + 3]
     if (largo < 2 || pos + 2 + largo > bytes.length) return null
     const fin = pos + 2 + largo
     const quitar = marcador === 0xe1 || marcador === 0xed || marcador === 0xfe
+    if (marcador === 0xe1 && !hayScan && orientacion === null) {
+      const o = orientacionExif(bytes.subarray(pos + 4, fin))
+      if (o !== null) { orientacion = o; lugarExif = partes.length }
+    }
     if (!quitar) partes.push(bytes.subarray(pos, fin))
     pos = fin
-    if (marcador === 0xda) { partes.push(bytes.subarray(pos)); return juntar(partes) }
+    if (marcador === 0xda) {
+      hayScan = true
+      // Datos de entropía (y, en un JPEG progresivo, los scans siguientes) hasta el primer EOI real.
+      let desde = pos
+      for (;;) {
+        let i = pos
+        while (i < bytes.length && bytes[i] !== 0xff) i++
+        if (i + 1 >= bytes.length) return null
+        const m = bytes[i + 1]
+        if (m === 0xff) { pos = i + 1; continue }
+        if (m === 0x00 || (m >= 0xd0 && m <= 0xd7)) { pos = i + 2; continue }
+        if (m === 0xd9) {
+          partes.push(bytes.subarray(desde, i + 2))
+          const resto = bytes.subarray(i + 2)
+          if (resto.length > 0 && !empieza(resto, [0xff, 0xd8, 0xff])) return null
+          if (orientacion !== null) partes.splice(lugarExif, 0, app1Orientacion(orientacion))
+          return juntar(partes)
+        }
+        // Otro segmento entre scans (DHT, SOS, DRI…): se salta por su largo, nunca se busca un EOI dentro de él.
+        if (m === 0xd8 || i + 4 > bytes.length) return null
+        const l = (bytes[i + 2] << 8) | bytes[i + 3]
+        if (l < 2 || i + 2 + l > bytes.length) return null
+        if (m === 0xe1 || m === 0xed || m === 0xfe) { partes.push(bytes.subarray(desde, i)); desde = i + 2 + l }
+        pos = i + 2 + l
+      }
+    }
   }
   return null
 }

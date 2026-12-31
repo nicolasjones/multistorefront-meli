@@ -33,7 +33,8 @@ function montar(o: Opciones = {}) {
   const respuestas: Record<string, unknown> = {
     reservar_foto_opinion_por_dominio: o.reservar ?? { estado: 'ok', foto_id: FOTO, orden: 1 },
     confirmar_foto_opinion_por_dominio: o.confirmar ?? { estado: 'ok' },
-    quitar_foto_opinion_por_dominio: o.quitar ?? { estado: 'ok' },
+    // Forma real de la RPC: `borrada` es true solo si borró una fila de la propia cuenta.
+    quitar_foto_opinion_por_dominio: o.quitar ?? { estado: 'ok', borrada: true },
   }
   const servicio: Record<string, unknown> = {
     ruta_foto_opinion: 'ruta' in o ? o.ruta : BASE,
@@ -96,10 +97,12 @@ describe('subir', () => {
     assert.equal(m.subidos[0].ruta, `${BASE}.png`)
     assert.equal(m.subidos[0].contentType, 'image/png')
   })
-  it('un prefijo con punto final o con extensión también se normaliza', async () => {
-    const m = montar({ ruta: `${BASE}.` })
-    await manejar(subirReq(jpegConGps()), m.deps)
-    assert.equal(m.subidos[0].ruta, `${BASE}.jpg`)
+  it('un prefijo que ya trae extensión o punto final no es el de una reserva: error sin subir', async () => {
+    for (const ruta of [`${BASE}.`, `${BASE}.png`]) {
+      const m = montar({ ruta })
+      assert.deepEqual(await (await manejar(subirReq(jpegConGps()), m.deps)).json(), { estado: 'error' })
+      assert.equal(m.subidos.length, 0)
+    }
   })
   for (const [nombre, cuerpo] of [
     ['un SVG', '<svg xmlns="http://www.w3.org/2000/svg"><script>x()</script></svg>'],
@@ -202,7 +205,17 @@ describe('borrar', () => {
     assert.deepEqual(await (await manejar(req(), m.deps)).json(), { estado: 'ok' })
     assert.equal(m.borrados.length, 0)
   })
-  it('si la base no la deja quitar (foto ajena) no borra el objeto', async () => {
+  it('con una foto ajena o inexistente la RPC responde ok con borrada=false y NO se borra el objeto', async () => {
+    const m = montar({ ruta: `${BASE}.png`, quitar: { estado: 'ok', borrada: false } })
+    assert.deepEqual(await (await manejar(req(), m.deps)).json(), { estado: 'ok' })
+    assert.equal(m.borrados.length, 0)
+  })
+  it('un ok sin el campo borrada tampoco borra el objeto', async () => {
+    const m = montar({ ruta: `${BASE}.png`, quitar: { estado: 'ok' } })
+    await manejar(req(), m.deps)
+    assert.equal(m.borrados.length, 0)
+  })
+  it('si la base no la deja quitar (sin acceso) no borra el objeto', async () => {
     const m = montar({ quitar: { estado: 'sin_acceso' } })
     assert.deepEqual(await (await manejar(req(), m.deps)).json(), { estado: 'sin_acceso' })
     assert.equal(m.borrados.length, 0)
@@ -328,10 +341,37 @@ describe('barrer', () => {
     assert.equal(m.llamadas.find((l) => l.nombre === 'rutas_fotos_vigentes')?.args.p_organizacion, ORG)
   })
   it('una reserva sin extensión mantiene vivo el objeto subido con cualquier extensión', async () => {
-    const m = montar({ objetos: [`${BASE}.webp`, huerfana], vigentes: [BASE] })
+    // La RPC devuelve, para una reserva vigente, las tres rutas posibles (igualdad exacta).
+    const m = montar({ objetos: [`${BASE}.webp`, huerfana], vigentes: [`${BASE}.jpg`, `${BASE}.png`, `${BASE}.webp`] })
     const r = await manejar(req(SERVICIO), m.deps)
     assert.deepEqual(await r.json(), { borrados: 1 })
     assert.deepEqual(m.borrados.flat(), [huerfana])
+  })
+  it('lista el bucket ANTES de pedir las rutas vigentes', async () => {
+    const m = montar({ objetos: [huerfana], vigentes: [] })
+    const orden: string[] = []
+    const listar = m.deps.almacen.listar
+    const servicio = m.deps.rpcServicio
+    m.deps.almacen.listar = async (p) => { orden.push('listar'); return listar(p) }
+    m.deps.rpcServicio = async (n, a) => { if (n === 'rutas_fotos_vigentes') orden.push('vigentes'); return servicio(n, a) }
+    await manejar(req(SERVICIO), m.deps)
+    assert.deepEqual(orden, ['listar', 'vigentes'])
+  })
+  it('una subida concurrente confirmada entre el listado y las vigentes no se borra', async () => {
+    const nueva = `${ORG}/${EMP}/${OP}/cccccccc-cccc-4ccc-8ccc-cccccccccccc.png`
+    const m = montar({ objetos: [huerfana] })
+    // El listado no ve el objeto nuevo (todavía no existía); cuando se piden las vigentes ya está confirmado.
+    const servicio = m.deps.rpcServicio
+    m.deps.rpcServicio = async (n, a) => n === 'rutas_fotos_vigentes' ? { data: [nueva], error: null } : servicio(n, a)
+    const r = await manejar(req(SERVICIO), m.deps)
+    assert.deepEqual(await r.json(), { borrados: 1 })
+    assert.deepEqual(m.borrados.flat(), [huerfana])
+    // Y si el objeto sí estaba listado pero ya figura vigente, tampoco.
+    const m2 = montar({ objetos: [huerfana, nueva] })
+    const s2 = m2.deps.rpcServicio
+    m2.deps.rpcServicio = async (n, a) => n === 'rutas_fotos_vigentes' ? { data: [nueva], error: null } : s2(n, a)
+    await manejar(req(SERVICIO), m2.deps)
+    assert.deepEqual(m2.borrados.flat(), [huerfana])
   })
   it('si falla el listado de vigentes no borra nada', async () => {
     const m = montar({ objetos: [huerfana], vigentes: null })

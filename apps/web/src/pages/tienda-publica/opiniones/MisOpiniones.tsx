@@ -87,7 +87,7 @@ export function MisOpiniones({ host, alSinAcceso }: { host: string; alSinAcceso:
                     fotosIniciales={opinion.fotos}
                     estadoInicial={opinion.estado}
                     textoEnviar="Guardar cambios"
-                    alCancelar={() => setEditando(null)}
+                    alCancelar={(huboCambios) => { setEditando(null); if (huboCambios) listado.reintentar() }}
                     alSinAcceso={alSinAcceso}
                     alGuardar={() => { setEditando(null); publicar(TEXTO_GRACIAS); listado.reintentar() }}
                   />

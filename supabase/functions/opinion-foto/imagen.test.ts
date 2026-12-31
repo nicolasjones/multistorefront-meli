@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { crc32 } from 'node:zlib'
 import { TOPE_BYTES, detectarTipo, leerConTope, validarYSanear } from './imagen.ts'
-import { jpegConGps, pngConGps, webpConGps, contiene } from './fixtures.ts'
+import { jpegConGps, jpegConOrientacionYGps, jpegConSegundaImagen, pngConGps, webpConGps, contiene } from './fixtures.ts'
 
 const texto = (s: string) => new TextEncoder().encode(s)
 
@@ -33,6 +33,35 @@ describe('validarYSanear', () => {
     assert.equal(contiene(r.bytes, 'Exif'), false)
     assert.ok(contiene(r.bytes, 'JFIF'))
     assert.deepEqual([...r.bytes.slice(-2)], [0xff, 0xd9])
+  })
+  it('JPEG: conserva SOLO la orientación en un APP1 mínimo (sin GPS ni nada más)', () => {
+    const entrada = jpegConOrientacionYGps(6)
+    assert.ok(contiene(entrada, 'GPS-LATITUD-FALSA'))
+    const r = validarYSanear(entrada)!
+    assert.equal(contiene(r.bytes, 'GPS-LATITUD-FALSA'), false)
+    const pos = Buffer.from(r.bytes).indexOf(Buffer.from('Exif\0\0', 'latin1'))
+    assert.ok(pos > 0, 'queda un APP1 Exif')
+    // Segmento mínimo: marcador, largo 34, «Exif\0\0», cabecera TIFF y UNA entrada Orientation = 6.
+    assert.deepEqual([...r.bytes.slice(pos - 4, pos)], [0xff, 0xe1, 0x00, 0x22])
+    assert.deepEqual([...r.bytes.slice(pos + 6, pos + 6 + 26)], [
+      0x4d, 0x4d, 0x00, 0x2a, 0x00, 0x00, 0x00, 0x08, 0x00, 0x01,
+      0x01, 0x12, 0x00, 0x03, 0x00, 0x00, 0x00, 0x01, 0x00, 0x06, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00])
+    assert.equal(Buffer.from(r.bytes).indexOf(Buffer.from('Exif', 'latin1'), pos + 1), -1)
+    assert.deepEqual([...r.bytes.slice(-2)], [0xff, 0xd9])
+  })
+  it('JPEG sin orientación válida: no queda ningún APP1', () => {
+    assert.equal(contiene(validarYSanear(jpegConGps())!.bytes, 'Exif'), false)
+    assert.equal(contiene(validarYSanear(jpegConOrientacionYGps(9))!.bytes, 'Exif'), false)
+  })
+  it('JPEG: trunca en el primer EOI real y descarta la segunda imagen (MPF) con su EXIF', () => {
+    const entrada = jpegConSegundaImagen()
+    assert.ok(contiene(entrada, '-SECUNDARIA'))
+    const r = validarYSanear(entrada)!
+    assert.equal(contiene(r.bytes, '-SECUNDARIA'), false)
+    assert.equal(contiene(r.bytes, 'GPS-LATITUD-FALSA'), false)
+    assert.deepEqual([...r.bytes.slice(-2)], [0xff, 0xd9])
+    // Los FF00 y el reinicio FFD0 de los datos de entropía no cortan la imagen.
+    assert.ok(Buffer.from(r.bytes).includes(Buffer.from([0x12, 0x34, 0xff, 0x00, 0x56, 0xff, 0xd0, 0x78, 0xff, 0xd9])))
   })
   it('PNG: quita eXIf y los textos y deja IHDR, datos e IEND', () => {
     const r = validarYSanear(pngConGps())!

@@ -39,7 +39,9 @@ export function FormularioOpinion({ host, productoId, inicial = null, fotosInici
   estadoInicial?: EstadoOpinion | null
   textoEnviar?: string
   alGuardar: (opinion: Guardada) => void
-  alCancelar?: () => void
+  // `huboCambiosEnServidor`: se quitaron fotos ya guardadas (se borran al instante y la opinión vuelve a revisión): quien muestra la
+  // opinión debe recargarla.
+  alCancelar?: (huboCambiosEnServidor: boolean) => void
   alSinAcceso: () => void
 }) {
   const id = useId()
@@ -54,6 +56,7 @@ export function FormularioOpinion({ host, productoId, inicial = null, fotosInici
   const [fotosTocadas, setFotosTocadas] = useState(false)
   const [guardada, setGuardada] = useState<Guardada | null>(null)
   const [quitando, setQuitando] = useState<string | null>(null)
+  const [quitadasEnServidor, setQuitadasEnServidor] = useState(false)
   const claves = useRef(0)
   const entradaArchivos = useRef<HTMLInputElement>(null)
   const vistas = useRef<Array<string | null>>([])
@@ -80,6 +83,11 @@ export function FormularioOpinion({ host, productoId, inicial = null, fotosInici
   }
 
   const quitarNueva = (clave: string) => {
+    const quitada = nuevas.find((foto) => foto.clave === clave)
+    if (quitada) {
+      soltarVista(quitada.vista)
+      vistas.current = vistas.current.map((vista) => (vista === quitada.vista ? null : vista))
+    }
     const quedan = nuevas.filter((foto) => foto.clave !== clave)
     setNuevas(quedan)
     setErroresFotos([])
@@ -92,7 +100,7 @@ export function FormularioOpinion({ host, productoId, inicial = null, fotosInici
     setErroresFotos([])
     try {
       const resultado = await borrarFotoOpinion(host, foto.fotoId, await jwtDeSesion())
-      if (resultado.estado === 'ok') { setExistentes((previas) => previas.filter((otra) => otra.fotoId !== foto.fotoId)); setFotosTocadas(true) }
+      if (resultado.estado === 'ok') { setExistentes((previas) => previas.filter((otra) => otra.fotoId !== foto.fotoId)); setFotosTocadas(true); setQuitadasEnServidor(true) }
       else if (resultado.estado === 'sin_acceso') alSinAcceso()
       else setErroresFotos([resultado.estado === 'limite' ? MENSAJES_FOTO.limite : 'No pudimos quitar la foto. Probá de nuevo.'])
     } finally {
@@ -231,7 +239,7 @@ export function FormularioOpinion({ host, productoId, inicial = null, fotosInici
       <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
         <Button type="submit" variant="contained" disabled={bloqueado} sx={{ minHeight: (tema) => tema.spacing(5.5), width: { xs: '100%', sm: 'auto' } }}>{enviando ? 'Enviando…' : textoEnviar}</Button>
         {guardada && !enviando ? <Button type="button" variant="outlined" onClick={() => alGuardar(guardada)} sx={{ minHeight: (tema) => tema.spacing(5.5), width: { xs: '100%', sm: 'auto' } }}>Seguir sin esas fotos</Button> : null}
-        {alCancelar && !guardada ? <Button type="button" variant="outlined" disabled={enviando} onClick={alCancelar} sx={{ minHeight: (tema) => tema.spacing(5.5), width: { xs: '100%', sm: 'auto' } }}>Cancelar</Button> : null}
+        {alCancelar && !guardada ? <Button type="button" variant="outlined" disabled={enviando} onClick={() => alCancelar(quitadasEnServidor)} sx={{ minHeight: (tema) => tema.spacing(5.5), width: { xs: '100%', sm: 'auto' } }}>Cancelar</Button> : null}
       </Box>
     </Box>
   )

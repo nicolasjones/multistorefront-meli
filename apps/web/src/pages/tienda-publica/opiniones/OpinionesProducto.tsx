@@ -14,6 +14,8 @@ import { FotosOpinion } from './FotoFirmadaOpinion'
 import { FormularioOpinion, TEXTO_GRACIAS } from './FormularioOpinion'
 import { formatoFecha, textoResumen } from './textos'
 
+export const TEXTO_REEMPLAZA = 'Si ya opinaste sobre este producto, esta opinión reemplaza la anterior y vuelve a revisarse, pero conserva sus fotos. Las fotos de una opinión ya enviada se gestionan desde «Mis opiniones», en «Mi cuenta».'
+
 // Bloque «Opiniones» de la ficha (MSF-467, RF-OPI-11, US3): promedio y cantidad, las opiniones aceptadas por tandas con «Cargar más»
 // y, con sesión, el formulario «Tu opinión» (sin sesión, una invitación a ingresar). Solo se monta con la función encendida: con la
 // bandera apagada no dibuja nada ni hace llamadas de lectura. Todo texto de una opinión se pinta como texto (nunca como HTML).
@@ -58,7 +60,7 @@ function BloqueOpiniones({ host, productoId }: { host: string; productoId: strin
           ) : (
             <>
               <FormularioOpinion host={host} productoId={productoId} alGuardar={() => setEnviada(true)} alSinAcceso={alSinAcceso} />
-              <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 /* estilos-sueltos: ok */ }}>Si ya opinaste sobre este producto, esta opinión reemplaza la anterior y vuelve a revisarse.</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 /* estilos-sueltos: ok */ }}>{TEXTO_REEMPLAZA}</Typography>
             </>
           )
         ) : sesion.estado === 'sin_sesion' ? (
