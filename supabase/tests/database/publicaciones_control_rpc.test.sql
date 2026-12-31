@@ -81,9 +81,9 @@ select is((select cargado_por from dominio.publicaciones_control where id = (sel
   'd1000000-0000-0000-0000-000000000001'::uuid, 'alta: el responsable es quien cargó');
 select is((select count(*)::int from dominio.cuentas_control_publicaciones where nombre = 'M1' and empresa_id = 'e1000000-0000-0000-0000-000000000001'), 1,
   'alta: la cuenta nueva se crea en el mismo guardado');
-select is((select tipo from dominio.historial_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1')), 'registro',
+select is((select tipo from dominio.bitacora_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1')), 'registro',
   'alta Subida: historial «registro»');
-select is((select persona_id from dominio.historial_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1')),
+select is((select persona_id from dominio.bitacora_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1')),
   'd1000000-0000-0000-0000-000000000001'::uuid, 'el historial registra a quien actuó');
 
 -- Alta Vinculada: historial «vinculo»; la cuenta existente se reutiliza aunque cambie el formato del nombre.
@@ -92,7 +92,7 @@ insert into ids select 'p2', (public.guardar_publicacion_control(
   p_accion => 'Vinculada', p_cantidad => 3, p_suma_stock => true, p_estado => 'Analizar'
 ) ->> 'id')::uuid;
 select is((select count(*)::int from dominio.cuentas_control_publicaciones where empresa_id = 'e1000000-0000-0000-0000-000000000001'), 1, '«m1» es la misma cuenta que «M1»');
-select is((select tipo from dominio.historial_control_publicaciones where publicacion_id = (select id from ids where clave = 'p2')), 'vinculo', 'alta Vinculada: historial «vinculo»');
+select is((select tipo from dominio.bitacora_control_publicaciones where publicacion_id = (select id from ids where clave = 'p2')), 'vinculo', 'alta Vinculada: historial «vinculo»');
 select is((select cantidad from dominio.publicaciones_control where id = (select id from ids where clave = 'p2')), 3, 'alta: cantidad informada');
 
 -- Validaciones (CA-MLP-3).
@@ -126,7 +126,7 @@ insert into ids select 'p3', (public.guardar_publicacion_control(
 ) ->> 'id')::uuid;
 select is((select referencia from dominio.publicaciones_control where id = (select id from ids where clave = 'p3')), 'MLA123456789', 'un enlace se guarda como MLA + dígitos');
 select is((select count(*)::int from dominio.publicaciones_control p where p.referencia ~* '(secreto|clave|usuario|token)'), 0, 'ni el token ni las credenciales del enlace se guardan');
-select is((select count(*)::int from dominio.historial_control_publicaciones h where h.cambios::text ~* '(secreto|clave|usuario|token)'), 0, 'tampoco en el historial');
+select is((select count(*)::int from dominio.bitacora_control_publicaciones h where h.cambios::text ~* '(secreto|clave|usuario|token)'), 0, 'tampoco en el historial');
 select throws_ok($$select public.guardar_publicacion_control(p_empresa => 'e1000000-0000-0000-0000-000000000001', p_producto => 'b1000000-0000-0000-0000-000000000002', p_cuenta_nombre => 'M1', p_referencia => ' mla123456789 ')$$,
   'PT409', 'Esa publicación ya está registrada', 'el número MLA ya registrado por enlace se rechaza como duplicado');
 select throws_ok($$select public.guardar_publicacion_control(p_empresa => 'e1000000-0000-0000-0000-000000000001', p_producto => 'b1000000-0000-0000-0000-000000000002', p_cuenta_nombre => 'M1', p_referencia => 'MLA-123456789')$$,
@@ -160,17 +160,17 @@ select is((select hubo_cambios from jsonb_to_record(public.guardar_publicacion_c
   true, 'una edición con cambios informa hubo_cambios');
 select is((select cantidad from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')), 5, 'la edición cambia la cantidad');
 select is((select estado from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')), 'Revisar', 'lo no informado conserva su valor');
-select is((select tipo from dominio.historial_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
+select is((select tipo from dominio.bitacora_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
   'edicion', 'solo cambió la cantidad: historial «edicion»');
-select is((select cambios -> 'cantidad' from dominio.historial_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
+select is((select cambios -> 'cantidad' from dominio.bitacora_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
   '{"antes": 1, "despues": 5}'::jsonb, 'el historial guarda antes y después');
 select public.guardar_publicacion_control(
   p_empresa => 'e1000000-0000-0000-0000-000000000001', p_id => (select id from ids where clave = 'p1'),
   p_actualizado => (select updated_at from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')),
   p_estado => 'Publicar', p_cantidad => 6, p_suma_stock => true);
-select is((select tipo from dominio.historial_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
+select is((select tipo from dominio.bitacora_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
   'cambio_estado', 'cambió el estado (aunque cambien otros campos): historial «cambio_estado»');
-select is((select estado_nuevo from dominio.historial_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
+select is((select estado_nuevo from dominio.bitacora_control_publicaciones where publicacion_id = (select id from ids where clave = 'p1') order by created_at desc, id limit 1),
   'Publicar', 'el historial guarda el estado nuevo');
 select is((select fecha from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')),
   (now() at time zone 'America/Argentina/Buenos_Aires')::date, 'la edición conserva la fecha original');
@@ -185,14 +185,14 @@ select throws_ok(format($$select public.guardar_publicacion_control(p_empresa =>
 select is((select cantidad from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')), 6, 'el conflicto no pisa lo guardado');
 
 -- Edición sin cambios: no escribe, no deja historial y conserva updated_at (CA-MLP-24, RF-MLP-19).
-insert into huellas select 'hist_antes', count(*)::text from dominio.historial_control_publicaciones;
+insert into huellas select 'hist_antes', count(*)::text from dominio.bitacora_control_publicaciones;
 insert into huellas select 'upd_antes', updated_at::text from dominio.publicaciones_control where id = (select id from ids where clave = 'p1');
 select is((select hubo_cambios from jsonb_to_record(public.guardar_publicacion_control(
     p_empresa => 'e1000000-0000-0000-0000-000000000001', p_id => (select id from ids where clave = 'p1'),
     p_actualizado => (select updated_at from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')),
     p_cuenta_nombre => 'm1', p_cantidad => 6)) as x(hubo_cambios boolean)),
   false, 'una edición sin cambios informa hubo_cambios = false');
-select is((select count(*)::text from dominio.historial_control_publicaciones), (select valor from huellas where clave = 'hist_antes'), 'una edición sin cambios no deja historial');
+select is((select count(*)::text from dominio.bitacora_control_publicaciones), (select valor from huellas where clave = 'hist_antes'), 'una edición sin cambios no deja historial');
 select is((select updated_at::text from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')), (select valor from huellas where clave = 'upd_antes'),
   'una edición sin cambios no renueva updated_at');
 
@@ -227,7 +227,7 @@ select is((select nombre from public.personas_control_publicaciones() limit 1), 
 
 -- Tope de 120 altas o ediciones con cambios por persona y minuto, sobre el historial (RF-MLP-18).
 reset role;
-insert into dominio.historial_control_publicaciones (organizacion_id, empresa_id, publicacion_id, persona_id, tipo)
+insert into dominio.bitacora_control_publicaciones (organizacion_id, empresa_id, publicacion_id, persona_id, tipo)
 select p.organizacion_id, p.empresa_id, p.id, 'd1000000-0000-0000-0000-000000000002', 'edicion'
   from dominio.publicaciones_control p, generate_series(1, 119) g
  where p.id = (select id from ids where clave = 'p1');
@@ -240,11 +240,11 @@ reset role;
 select is((select count(*)::int from dominio.publicaciones_control where referencia = 'TOPE-2'), 0, 'lo rechazado por el tope no se escribe');
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 -- Ediciones sin cambios y cuentas nuevas no suman al tope: el historial de la persona no crece.
-insert into huellas select 'hist_u1', count(*)::text from dominio.historial_control_publicaciones where persona_id = 'd1000000-0000-0000-0000-000000000001';
+insert into huellas select 'hist_u1', count(*)::text from dominio.bitacora_control_publicaciones where persona_id = 'd1000000-0000-0000-0000-000000000001';
 select public.guardar_publicacion_control(
   p_empresa => 'e1000000-0000-0000-0000-000000000001', p_id => (select id from ids where clave = 'p1'),
   p_actualizado => (select updated_at from dominio.publicaciones_control where id = (select id from ids where clave = 'p1')), p_cantidad => 6);
-select is((select count(*)::text from dominio.historial_control_publicaciones where persona_id = 'd1000000-0000-0000-0000-000000000001'), (select valor from huellas where clave = 'hist_u1'),
+select is((select count(*)::text from dominio.bitacora_control_publicaciones where persona_id = 'd1000000-0000-0000-0000-000000000001'), (select valor from huellas where clave = 'hist_u1'),
   'una edición sin cambios no suma al tope (no deja historial)');
 
 -- Stock intacto (RF-MLP-6, CA-MLP-6): todo lo anterior, incluidas altas con «Suma stock» = Sí, no tocó ninguna tabla de stock.

@@ -15,7 +15,7 @@ insert into auth.users (id, email) values
 insert into usuarios_organizacion (user_id, organizacion_id, rol_id) values
   ('d1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'administrador'),
   ('d1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'administracion'),
-  ('d1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'ventas'),
+  ('d1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'consulta'),
   ('d2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'administrador');
 insert into dominio.empresas (id, organizacion_id, nombre, activa) values
   ('e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Tienda A1', true),
@@ -23,10 +23,10 @@ insert into dominio.empresas (id, organizacion_id, nombre, activa) values
   ('e2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Tienda B', true);
 insert into usuarios_empresas (user_id, empresa_id, organizacion_id, rol_id) values
   ('d1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'administracion'),
-  ('d1000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ventas');
+  ('d1000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'consulta');
 insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel) values
   ('11111111-1111-1111-1111-111111111111', 'administracion', 'mercado_libre', 'edicion'),
-  ('11111111-1111-1111-1111-111111111111', 'ventas', 'mercado_libre', 'lectura')
+  ('11111111-1111-1111-1111-111111111111', 'consulta', 'mercado_libre', 'lectura')
   on conflict (organizacion_id, rol_id, seccion) do update set nivel = excluded.nivel;
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
   ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Zapato', 'P-1', 'ARS', 10000),
@@ -98,13 +98,13 @@ select is((select cargado_por from dominio.publicaciones_control where id = (sel
 -- Aislamiento por RLS: la organización B no ve nada de A, ni siquiera por SELECT directo.
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select is((select count(*)::int from dominio.publicaciones_control), 0, 'RLS: otra organización no ve las publicaciones');
-select is((select count(*)::int from dominio.historial_control_publicaciones), 0, 'RLS: ni el historial');
+select is((select count(*)::int from dominio.bitacora_control_publicaciones), 0, 'RLS: ni el historial');
 select is((select count(*)::int from dominio.cuentas_control_publicaciones where organizacion_id = '11111111-1111-1111-1111-111111111111'), 0, 'RLS: ni las cuentas');
 reset role;
 
 -- Inmutabilidad (RF-MLP-19): historial sin UPDATE ni DELETE ni para el dueño; columnas protegidas fijas; sin borrado.
-select throws_ok($$update dominio.historial_control_publicaciones set tipo = 'edicion'$$, '42501', null, 'historial: UPDATE rechazado');
-select throws_ok($$delete from dominio.historial_control_publicaciones$$, '42501', null, 'historial: DELETE rechazado');
+select throws_ok($$update dominio.bitacora_control_publicaciones set tipo = 'edicion'$$, '42501', null, 'historial: UPDATE rechazado');
+select throws_ok($$delete from dominio.bitacora_control_publicaciones$$, '42501', null, 'historial: DELETE rechazado');
 select throws_ok($$delete from dominio.publicaciones_control$$, '42501', null, 'publicaciones: DELETE rechazado');
 select throws_ok($$update dominio.publicaciones_control set fecha = fecha - 1$$, '42501', null, 'la fecha no se puede cambiar');
 select throws_ok($$update dominio.publicaciones_control set cargado_por = 'd1000000-0000-0000-0000-000000000001'$$, '42501', null, 'el responsable no se puede cambiar');

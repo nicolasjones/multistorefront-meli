@@ -166,7 +166,7 @@ language sql
 security definer
 set search_path = ''
 as $$
-  insert into dominio.historial_control_publicaciones
+  insert into dominio.bitacora_control_publicaciones
     (organizacion_id, empresa_id, publicacion_id, persona_id, tipo, estado_nuevo, cambios, created_at)
   values (p_org, p_empresa, p_publicacion, p_persona, p_tipo, p_estado_nuevo, coalesce(p_cambios, '{}'::jsonb), clock_timestamp());
 $$;
@@ -229,7 +229,7 @@ begin
 
   -- Tope de altas y ediciones con cambios por persona y minuto, sobre el historial.
   select count(*) into v_n
-    from dominio.historial_control_publicaciones h
+    from dominio.bitacora_control_publicaciones h
    where h.persona_id = v_uid
      and h.tipo in ('registro', 'vinculo', 'edicion', 'cambio_estado')
      and h.created_at > v_ahora - interval '1 minute';

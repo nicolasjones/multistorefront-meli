@@ -3,7 +3,7 @@
 -- Esquema (Principio VII), verificado tabla por tabla:
 --   dominio.cuentas_control_publicaciones   dominio (nueva)     cuenta de Mercado Libre de una empresa: dato de negocio.
 --   dominio.publicaciones_control           dominio (nueva)     una publicación subida o vinculada: dato de negocio.
---   dominio.historial_control_publicaciones dominio (nueva)     eventos inmutables de cada publicación.
+--   dominio.bitacora_control_publicaciones dominio (nueva)     eventos inmutables de cada publicación.
 --   dominio.empresas / dominio.productos    dominio (existentes) se referencian con FK compuesta.
 --   public.organizaciones                   public (existente)  dueña multi-tenant.
 --   auth.users                              auth (existente)    quien cargó y quien actuó (la FK es a auth.users, no a perfiles).
@@ -27,8 +27,8 @@
 --
 -- Migración aditiva. Reversión (migración posterior; exportar antes los datos):
 --   delete from private.exportacion_total_columnas where esquema = 'dominio' and tabla in
---     ('cuentas_control_publicaciones', 'publicaciones_control', 'historial_control_publicaciones');
---   drop table dominio.historial_control_publicaciones;
+--     ('cuentas_control_publicaciones', 'publicaciones_control', 'bitacora_control_publicaciones');
+--   drop table dominio.bitacora_control_publicaciones;
 --   drop table dominio.publicaciones_control;
 --   drop table dominio.cuentas_control_publicaciones;
 --   drop function private.rechazar_cambio_control_publicaciones(); drop function private.proteger_publicacion_control();
@@ -103,7 +103,7 @@ create index if not exists publicaciones_control_cuenta_idx on dominio.publicaci
 create index if not exists publicaciones_control_producto_idx on dominio.publicaciones_control (producto_id, organizacion_id);
 create index if not exists publicaciones_control_cargado_por_idx on dominio.publicaciones_control (cargado_por);
 
-create table if not exists dominio.historial_control_publicaciones (
+create table if not exists dominio.bitacora_control_publicaciones (
   id uuid primary key default gen_random_uuid(),
   organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   empresa_id uuid not null,
@@ -119,24 +119,24 @@ create table if not exists dominio.historial_control_publicaciones (
     and (cambios - array['accion', 'cantidad', 'suma_stock', 'estado', 'referencia', 'cuenta', 'producto']) = '{}'::jsonb
   ),
   created_at timestamptz not null default now(),
-  constraint historial_control_publicaciones_empresa_fk foreign key (empresa_id, organizacion_id)
+  constraint bitacora_control_publicaciones_empresa_fk foreign key (empresa_id, organizacion_id)
     references dominio.empresas (id, organizacion_id) on delete cascade,
   -- Ver «Desvío declarado» del encabezado: cascade + trigger de inmutabilidad.
-  constraint historial_control_publicaciones_publicacion_fk foreign key (publicacion_id, empresa_id)
+  constraint bitacora_control_publicaciones_publicacion_fk foreign key (publicacion_id, empresa_id)
     references dominio.publicaciones_control (id, empresa_id) on delete cascade,
-  constraint historial_control_publicaciones_estado_nuevo_ck check ((tipo = 'cambio_estado') = (estado_nuevo is not null))
+  constraint bitacora_control_publicaciones_estado_nuevo_ck check ((tipo = 'cambio_estado') = (estado_nuevo is not null))
 );
 
-comment on table dominio.historial_control_publicaciones is
+comment on table dominio.bitacora_control_publicaciones is
   'Eventos inmutables de cada publicación (F-MLP-08/09). Sin UPDATE ni DELETE para ningún rol; se escribe solo dentro de las RPC.';
 
-create index if not exists historial_control_publicaciones_org_empresa_fecha_idx
-  on dominio.historial_control_publicaciones (organizacion_id, empresa_id, created_at desc, id);
+create index if not exists bitacora_control_publicaciones_org_empresa_fecha_idx
+  on dominio.bitacora_control_publicaciones (organizacion_id, empresa_id, created_at desc, id);
 -- Sostiene los topes por persona calculados sobre el propio historial (RF-MLP-13, RF-MLP-18).
-create index if not exists historial_control_publicaciones_persona_tipo_idx
-  on dominio.historial_control_publicaciones (persona_id, tipo, created_at desc);
-create index if not exists historial_control_publicaciones_publicacion_idx
-  on dominio.historial_control_publicaciones (publicacion_id, empresa_id);
+create index if not exists bitacora_control_publicaciones_persona_tipo_idx
+  on dominio.bitacora_control_publicaciones (persona_id, tipo, created_at desc);
+create index if not exists bitacora_control_publicaciones_publicacion_idx
+  on dominio.bitacora_control_publicaciones (publicacion_id, empresa_id);
 
 -- ============================================================================
 -- Triggers de inmutabilidad
@@ -162,14 +162,14 @@ $$;
 
 revoke execute on function private.rechazar_cambio_control_publicaciones() from public, anon, authenticated;
 
-drop trigger if exists historial_control_publicaciones_inmutable_fila on dominio.historial_control_publicaciones;
-create trigger historial_control_publicaciones_inmutable_fila
-  before update or delete on dominio.historial_control_publicaciones
+drop trigger if exists bitacora_control_publicaciones_inmutable_fila on dominio.bitacora_control_publicaciones;
+create trigger bitacora_control_publicaciones_inmutable_fila
+  before update or delete on dominio.bitacora_control_publicaciones
   for each row execute function private.rechazar_cambio_control_publicaciones();
 
-drop trigger if exists historial_control_publicaciones_inmutable_truncate on dominio.historial_control_publicaciones;
-create trigger historial_control_publicaciones_inmutable_truncate
-  before truncate on dominio.historial_control_publicaciones
+drop trigger if exists bitacora_control_publicaciones_inmutable_truncate on dominio.bitacora_control_publicaciones;
+create trigger bitacora_control_publicaciones_inmutable_truncate
+  before truncate on dominio.bitacora_control_publicaciones
   for each statement execute function private.rechazar_cambio_control_publicaciones();
 
 -- Publicaciones: sin DELETE (D9) ni TRUNCATE.
@@ -215,7 +215,7 @@ create trigger publicaciones_control_columnas_protegidas
 
 alter table dominio.cuentas_control_publicaciones enable row level security;
 alter table dominio.publicaciones_control enable row level security;
-alter table dominio.historial_control_publicaciones enable row level security;
+alter table dominio.bitacora_control_publicaciones enable row level security;
 
 drop policy if exists cuentas_control_publicaciones_select on dominio.cuentas_control_publicaciones;
 create policy cuentas_control_publicaciones_select on dominio.cuentas_control_publicaciones
@@ -235,8 +235,8 @@ create policy publicaciones_control_select on dominio.publicaciones_control
     and (select private.nivel_seccion('mercado_libre')) in ('lectura', 'edicion')
   );
 
-drop policy if exists historial_control_publicaciones_select on dominio.historial_control_publicaciones;
-create policy historial_control_publicaciones_select on dominio.historial_control_publicaciones
+drop policy if exists bitacora_control_publicaciones_select on dominio.bitacora_control_publicaciones;
+create policy bitacora_control_publicaciones_select on dominio.bitacora_control_publicaciones
   for select to authenticated
   using (
     organizacion_id = (select private.organizacion_id())
@@ -248,14 +248,14 @@ grant usage on schema dominio to authenticated;
 
 revoke all on dominio.cuentas_control_publicaciones from public, anon, authenticated;
 revoke all on dominio.publicaciones_control from public, anon, authenticated;
-revoke all on dominio.historial_control_publicaciones from public, anon, authenticated;
+revoke all on dominio.bitacora_control_publicaciones from public, anon, authenticated;
 grant select on dominio.cuentas_control_publicaciones to authenticated;
 grant select on dominio.publicaciones_control to authenticated;
-grant select on dominio.historial_control_publicaciones to authenticated;
+grant select on dominio.bitacora_control_publicaciones to authenticated;
 
 -- service_role (API admin, siembra de E2E, workers) opera las tablas como toda tabla operativa de dominio (pgTAP
 -- `service_role_privilegios`). Sigue sin acceso para `anon`; el historial y las publicaciones no se modifican ni se borran
 -- ni con este rol: lo impiden los triggers de arriba.
 grant select, insert, update, delete on dominio.cuentas_control_publicaciones to service_role;
 grant select, insert, update, delete on dominio.publicaciones_control to service_role;
-grant select, insert, update, delete on dominio.historial_control_publicaciones to service_role;
+grant select, insert, update, delete on dominio.bitacora_control_publicaciones to service_role;

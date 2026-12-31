@@ -12,7 +12,7 @@
 
 | Objeto | Esquema | Por qué |
 |---|---|---|
-| `cuentas_control_publicaciones`, `publicaciones_control`, `historial_control_publicaciones` | `dominio` | Datos de negocio de la empresa |
+| `cuentas_control_publicaciones`, `publicaciones_control`, `bitacora_control_publicaciones` | `dominio` | Datos de negocio de la empresa |
 | RPC `guardar_publicacion_control`, `personas_control_publicaciones`, `listar_publicaciones_control`, `contar_publicaciones_control`, `listar_historial_control`, `productividad_control`, `exportar_publicaciones_control`, `validar_importacion_control`, `importar_publicaciones_control`, `sugerir_cuentas_control` | `public` | Superficie de ejecución sin datos propios |
 | Funciones de apoyo (normalizar referencia, resolver persona, registrar historial) | `private` | Sin `execute` para `anon`/`authenticated` |
 

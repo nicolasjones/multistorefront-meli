@@ -14,7 +14,7 @@ Registro manual de las publicaciones subidas o vinculadas, sin integración con 
 
 - `cuentas_control_publicaciones`: cuentas de Mercado Libre por empresa (nombre normalizado único, tope de 200 por empresa). No hay pantalla de cuentas: se crean al registrar.
 - `publicaciones_control`: una fila por publicación (producto, cuenta, acción, cantidad, «suma stock», estado, referencia normalizada). `fecha` (día de Buenos Aires) y `cargado_por` los fija el servidor y no se pueden cambiar; no admite `DELETE`.
-- `historial_control_publicaciones`: inmutable (trigger que rechaza `UPDATE` y `DELETE`); una fila por alta y por edición con cambios.
+- `bitacora_control_publicaciones`: inmutable (trigger que rechaza `UPDATE` y `DELETE`); una fila por alta y por edición con cambios.
 
 ## RPC (esquema `public`, `security definer`, `search_path = ''`)
 

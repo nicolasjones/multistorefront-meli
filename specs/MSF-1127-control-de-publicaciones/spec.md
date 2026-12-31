@@ -42,7 +42,7 @@ Tablas nuevas, todas en `dominio` (datos de negocio de la empresa; Principio VII
 |---|---|---|
 | `dominio.cuentas_control_publicaciones` | nueva | Cuenta de Mercado Libre por empresa (nombre normalizado único) |
 | `dominio.publicaciones_control` | nueva | Una publicación subida o vinculada: producto, cuenta, acción, cantidad, marca «suma stock», estado, referencia, fecha y responsable |
-| `dominio.historial_control_publicaciones` | nueva | Eventos inmutables de cada publicación (registró, vinculó, editó, cambió el estado, importó) |
+| `dominio.bitacora_control_publicaciones` | nueva | Eventos inmutables de cada publicación (registró, vinculó, editó, cambió el estado, importó) |
 | `dominio.empresas` | existente | Dueña de cuentas y publicaciones |
 | `dominio.productos` | existente | Producto publicado (SKU único por organización) |
 | `public.organizaciones` | existente | Organización dueña de los datos |
@@ -56,8 +56,8 @@ erDiagram
   cuentas_control_publicaciones ||--o{ publicaciones_control : "en la cuenta"
   productos ||--o{ publicaciones_control : "se publica"
   perfiles_usuario ||--o{ publicaciones_control : "cargó"
-  publicaciones_control ||--o{ historial_control_publicaciones : "registra"
-  perfiles_usuario ||--o{ historial_control_publicaciones : "hizo"
+  publicaciones_control ||--o{ bitacora_control_publicaciones : "registra"
+  perfiles_usuario ||--o{ bitacora_control_publicaciones : "hizo"
 
   cuentas_control_publicaciones {
     uuid id PK "nueva"
@@ -83,7 +83,7 @@ erDiagram
     timestamptz created_at "nueva"
     timestamptz updated_at "nueva: bloqueo optimista"
   }
-  historial_control_publicaciones {
+  bitacora_control_publicaciones {
     uuid id PK "nueva"
     uuid organizacion_id FK "nueva"
     uuid empresa_id FK "nueva"
