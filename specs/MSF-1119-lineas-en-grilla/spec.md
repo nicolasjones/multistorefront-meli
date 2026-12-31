@@ -17,7 +17,8 @@ Que al definir una línea aparezca sola otra debajo, sin tocar «+ Agregar produ
 | Suma de una unidad si el producto ya está (`conProductoAgregado`, mismo producto y depósito sin precio manual) | **Existe** y se reutiliza |
 | «Agregar producto»: botón + ventana `AgregarProductoDialog` (nombre o SKU, muestra el disponible), **solo con el comprobante ya creado** | **Existe y se reemplaza** |
 | Comprobante nuevo: cabecera + «Guardar» (`crear_comprobante`); cambios posteriores con «Guardar cambios» (`guardar_comprobante` con `updated_at`) | **Existe y cambia** (autoguardado) |
-| Búsqueda de productos por nombre o SKU (`buscarProductosConAviso`) y por código de barras exacto (consulta de igualdad sobre `productos.codigo_barras`; la RPC del mostrador exige permiso de Ventas y no sirve para stock) | **Existen**; el renglón las combina |
+| Cliente «Consumidor final» (`obtenerConsumidorFinal`, `lib/ventasMostrador.ts`) | **Existe** y se reutiliza (no se duplica) |
+| Búsqueda de productos por nombre o SKU (`buscarProductosConAviso`, hoy en `lib/reparacionItems.ts`: se importa de ahí o se mueve a `lib/stock.ts` sin cambiar su comportamiento) y por código de barras exacto (consulta de igualdad sobre `productos.codigo_barras`; la RPC del mostrador exige permiso de Ventas y no sirve para stock) | **Existen**; el renglón las combina |
 | Ingreso de mercadería (`IngresoMercaderiaForm`) y carga en lote (`LoteStockForm`): una línea vacía obligatoria con desplegable de producto y botón «Agregar producto» (tope 100) | **Existen y cambian** |
 | Idempotencia, validaciones y tope de 100 líneas de ingreso y lote | **Existen** y no cambian |
 | «Agregar flete» y «Relacionados» del prototipo del comprobante | **No existen en el código**: son de otras épicas, no se tocan |
@@ -36,6 +37,7 @@ Detalle en `decisiones.md`. Los marcados **(confirmar)** los resuelve el dueño;
 | S3 | Se **quita «Guardar cambios»** en el borrador editable: el estado «Guardado automáticamente» lo reemplaza; ingreso y lote conservan su botón (D7, D13). | Decisión de la guía |
 | S4 | Un fallo entre crear el comprobante y guardar su primera línea puede dejar un **borrador vacío** (dos llamadas no atómicas); se avisa, se reintenta sobre el mismo y se acepta el hueco para no migrar la base (D9). | **(confirmar)** |
 | S5 | El autoguardado de la cabecera espera **1 s** tras el último cambio y guarda también al salir del campo (D7). | Supuesto técnico |
+| S7 | El renglón requiere acceso de lectura a Productos (igual que hoy); sin él avisa «No tenés acceso al catálogo de productos» (D12b). | Verificar contra roles semilla |
 | S6 | No se implementa a la vez que el **descuento por monto total (MSF-1078)**: mismas pantallas (D18). | Pedido del ticket |
 
 ## Modelo de datos (DER)
@@ -83,12 +85,14 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 - **RF-VTA-46-6** Un conflicto de edición (otra persona guardó antes) DEBE conservar el aviso y el flujo actuales y NO pisar los cambios ajenos (D10).
 - **RF-VTA-46-7** El estado de guardado DEBE anunciarse a lectores de pantalla (`role="status"`).
 
+**Entrega**: F-VTA-46 entrega el autoguardado de un borrador ya creado; RF-VTA-46-2 y RF-VTA-46-3 (crear al primer producto) se entregan y verifican con F-VTA-47, que trae el renglón (D17b). Un comprobante nuevo conserva «Crear» entre ambas historias.
+
 **Carga en grilla en el comprobante (F-VTA-47)**
 - **RF-VTA-47-1** Presupuesto y factura en borrador DEBEN mostrar siempre un renglón vacío que busca por nombre, código o código de barras; «Enter» agrega el producto y deja el renglón listo (D2, D3, D6).
 - **RF-VTA-47-2** Si el producto ya está, DEBE sumar una unidad (D5).
 - **RF-VTA-47-3** DEBE quitarse «Agregar producto» y su ventana; lo demás del encabezado de líneas queda como está (D17).
 - **RF-VTA-47-4** Precios, stock y totales DEBEN calcularse como hoy: el renglón nunca fija un precio, lo calcula la base al guardar las líneas.
-- **RF-VTA-47-5** La lista de coincidencias DEBE mostrarse al escribir, con miniatura y disponible, para elegir entre productos parecidos (D15, D16).
+- **RF-VTA-47-5** La lista de coincidencias DEBE mostrarse al escribir, con miniatura y, en el comprobante, el disponible (D14b), para elegir entre productos parecidos (D15, D16).
 - **RF-VTA-47-6** Sin coincidencias DEBE mostrar «No encontramos productos» y NO agregar nada ni borrar lo escrito (D4).
 - **RF-VTA-47-7** El renglón SOLO DEBE ofrecerse con nivel `edicion` y comprobante editable (D12).
 
@@ -103,8 +107,9 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 - **RF-LG-1** El renglón DEBE ser el mismo componente en las tres pantallas, operable solo con teclado (flechas para resaltar, «Enter» para agregar, «Escape» para cerrar la lista) y con rol de lista desplegable accesible; tras agregar, anuncia «Agregado: producto, cantidad N» (D2, D6).
 - **RF-LG-2** Un escaneo (código seguido de «Enter») DEBE agregar el producto sin esperar a que cargue la lista (D3).
 - **RF-LG-3** **Empresa activa** (Principio VIII): ver «Matriz pantalla↔criterios».
-- **RF-LG-5** Creación del borrador, líneas y cabecera DEBEN escribirse en una sola cola ordenada: dos «Enter» o escaneos seguidos antes de terminar de crear generan un solo comprobante y no se pisan las líneas (D8b).
+- **RF-LG-6** Quien no tiene acceso al catálogo DEBE ver un aviso distinto de «No encontramos productos» (D12b).
 - **RF-LG-4** El renglón NO DEBE armar consultas con el texto escrito: usa el filtro acotado y escapado del catálogo o el parámetro de la RPC de código de barras (D15, D19).
+- **RF-LG-5** Creación del borrador, líneas y cabecera DEBEN escribirse en una sola cola ordenada: dos «Enter» o escaneos seguidos antes de terminar de crear generan un solo comprobante y no se pisan las líneas (D8b).
 
 ## Criterios de aceptación
 
@@ -115,9 +120,10 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 | CA-VTA-46-3 | Al cambiar la fecha de un borrador y esperar 1 s, la cabecera queda guardada; dos cambios seguidos producen **una** escritura | US1 |
 | CA-VTA-46-4 | Si el guardado falla, se ve «No se pudo guardar» y «Reintentar», lo cargado sigue en pantalla y al reintentar se guarda sin duplicar el comprobante | US1 |
 | CA-VTA-46-5 | Un comprobante emitido o anulado no muestra renglón ni «Guardado automáticamente» y se comporta como hoy | US1 |
-| CA-VTA-46-6 | Con una cabecera inválida (p. ej. fecha vacía) no se guarda, se marca el campo y las líneas ya agregadas siguen guardadas | US1 |
-| CA-VTA-46-8 | Dos «Enter» seguidos en un comprobante nuevo crean un solo borrador con los dos productos; un fallo al guardar la primera línea se reintenta solo y, si persiste, el borrador vacío es anulable | US1 |
+| CA-VTA-46-6 | En un comprobante ya creado, con una cabecera inválida (p. ej. fecha vacía) no se guarda, se marca el campo y las líneas ya agregadas siguen guardadas | US1 |
+| CA-LG-1 | Con la sección Productos en ninguno el renglón muestra «No tenés acceso al catálogo de productos» y no «No encontramos productos»; con `productos` en lectura y Ventas en ninguno, un rol de stock igual resuelve el código de barras | US2, US3 |
 | CA-VTA-46-7 | Si otra persona guardó antes, aparece el aviso de conflicto de hoy y no se pisa nada | US1 |
+| CA-VTA-46-8 | Dos «Enter» seguidos en un comprobante nuevo crean un solo borrador con los dos productos; un fallo al guardar la primera línea se reintenta solo y, si persiste, el borrador vacío es anulable | US1 |
 | CA-VTA-47-1 | En un presupuesto, escribir un producto y «Enter» lo deja cargado y hay otro renglón vacío con el foco | US2 |
 | CA-VTA-47-2 | Con un lector de códigos, escanear en el renglón agrega el producto sin elegir de la lista | US2 |
 | CA-VTA-47-3 | Agregar un producto ya cargado sube su cantidad en 1 (no crea otra línea) | US2 |
@@ -139,7 +145,8 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 | RF-VTA-47-1…7, CA-VTA-47-1…7 | Vitest del renglón y de `LineasComprobante` (Enter, escáner, suma de unidad, lista, sin coincidencias, `lectura`, ausencia de «Agregar producto») |
 | RF-STK-21-1…5, CA-STK-21-1…5 | Vitest de `IngresoMercaderiaForm` y `LoteStockForm` (lista sin líneas vacías, suma, tope de 100, stock solo al confirmar, idempotencia) |
 | RF-LG-1, 2, 4 | Vitest del renglón: teclado (flechas, Enter, Escape), anuncio de lectura de pantalla, orden de resolución del Enter (código de barras → SKU → nombre; sin permiso de Ventas igual resuelve el código de barras), texto con caracteres del filtro (`,` `(` `%`) sin romper la consulta |
-| RF-LG-3 | Vitest «cambiar de empresa» en las tres pantallas (ver matriz) |
+| RF-LG-3 | Vitest «cambiar de empresa» y «Todas mis empresas» en las tres pantallas (ver matriz) |
+| RF-LG-5, RF-LG-6, CA-VTA-46-8, CA-LG-1 | Vitest de la cola (dos pasos seguidos, un solo borrador), del reintento de la primera línea y de que el borrador vacío que queda es anulable con la acción de anular de hoy; Vitest del aviso de acceso al catálogo |
 | Recorrido completo | E2E `apps/web/e2e/lineas-en-grilla.e2e.ts`: presupuesto nuevo → buscar y Enter → queda guardado solo → segundo producto → recargar la página y comprobar que están las dos líneas; ingreso de mercadería con dos productos y «Registrar ingreso» |
 
 ## Matriz pantalla↔criterios
@@ -150,17 +157,17 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 |---|---|---|
 | `VentasComprobante` · campo «(buscar: Escribí el nombre, el código o escaneá, y Enter)» bajo las líneas, con borde punteado | CA-VTA-47-1, 2 | Etiqueta accesible «Agregar producto a la línea nueva» |
 | `VentasComprobante` · lista de coincidencias (nombre, código, disponible, «Agregar») y «No encontramos productos» | CA-VTA-47-4, 5 | Miniatura con zoom del patrón compartido (D16), adición declarada |
-| `VentasComprobante` · texto «Guardado automáticamente» junto a los botones del encabezado | CA-VTA-46-1 | Se suman «Guardando…» y «No se pudo guardar» + «Reintentar» (no están en la maqueta; hacen cumplir RF-VTA-46-4) |
-| `VentasComprobante` · botón «Agregar producto» | CA-VTA-47-6 | **Se quita** (RF-VTA-47-3) |
+| `VentasComprobante` · texto «Guardado automáticamente» (está en el `.dc.html`, no en el inventario) junto a los botones del encabezado | CA-VTA-46-1 | Se suman «Guardando…» y «No se pudo guardar» + «Reintentar» (no están en la maqueta; hacen cumplir RF-VTA-46-4) |
+| Botón «Agregar producto» y su ventana **del código actual** (el inventario del prototipo no lo trae: la maqueta ya no los tiene) | CA-VTA-47-6 | **Se quita** (RF-VTA-47-3) |
 | `VentasComprobante` · columnas Producto, Cantidad, Precio, Importe y demás campos y botones del inventario | CA-VTA-47-7 | Sin cambios: el cálculo es el de hoy |
 | `VentasComprobante` · «Agregar flete», «Relacionados», «Facturar», «Copiar», cliente y entrega, «Ir a Pagos →» | — | Fuera de alcance: de otras épicas o ya existentes, no se tocan |
 | `IngresoMercaderia` · campo «(buscar: Escribí el nombre, el código o escaneá, y Enter)» bajo la lista, texto «Cargá al menos un producto para registrar el ingreso.», «Limpiar», «Registrar ingreso» | CA-STK-21-1, 2, 4 | «Limpiar» vacía la lista y deja el renglón |
 | `IngresoMercaderia` · lista de coincidencias y «No encontramos productos» | CA-STK-21-1 | Mismo componente que el comprobante |
-| `IngresoMercaderia` · botón «Agregar producto» | CA-STK-21-3 | **Se quita** |
+| Botón «Agregar producto» **del código actual** del ingreso (no está en el inventario) | CA-STK-21-3 | **Se quita** |
 | `IngresoMercaderia` · Compra a nombre de, Proveedor, Fecha, Remito, Depósito de destino, «Actualizar el costo…», historial, pestañas | — | Sin cambios |
 | `StockCargaEnLote` · campo «(buscar: Escribí el nombre, el código o escaneá, y Enter)», «Confirmar», Proveedor, Fecha, Motivo | CA-STK-21-1…4 | Mismo componente |
-| `StockCargaEnLote` · botón «Agregar producto» y desplegables por línea | CA-STK-21-3 | **Se quitan** |
-| **Empresa activa** | RF-LG-3 | **Comprobante**: la pantalla ya sigue la empresa activa. En un comprobante nuevo, mientras no se creó el borrador, cambiar la empresa en la barra superior cambia la tienda del formulario y conserva el producto elegido y lo escrito (el catálogo es de la organización y la búsqueda no filtra por tienda); una vez creado, cambiar de empresa cierra el comprobante con el aviso de hoy y **nunca se autoguarda con la tienda anterior** (se cancela el autoguardado pendiente y no queda ningún diálogo abierto). **Ingreso de mercadería**: la tienda es un campo del formulario; cambiarla en la barra superior no borra las líneas cargadas (productos de la organización) y el ingreso se registra con la tienda del campo. **Carga en lote**: no depende de la empresa (Empresa activa: no aplica; el lote es de la organización y la búsqueda no filtra por tienda). En ninguna se muestra columna «Empresa» ni selección que invalidar. Un test Vitest por pantalla cambia de empresa con el renglón y las líneas cargados |
+| Botón «Agregar producto» y desplegables por línea **del código actual** de la carga en lote (no están en el inventario) | CA-STK-21-3 | **Se quitan** |
+| **Empresa activa** | RF-LG-3 | **Comprobante**: con una empresa activa, el comprobante nuevo toma esa tienda; con «Todas mis empresas» (sin empresa activa) la tienda queda sin elegir, no se crea el borrador y el renglón avisa «Elegí la tienda para empezar a guardar» conservando el producto elegido. Mientras no se creó el borrador, cambiar la empresa en la barra superior cambia la tienda del formulario y conserva el producto y lo escrito (el catálogo es de la organización y la búsqueda no filtra por tienda); una vez creado, cambiar de empresa cierra el comprobante con el aviso de hoy y **nunca se autoguarda con la tienda anterior** (se cancela el autoguardado pendiente; no hay diálogo abierto). **Ingreso de mercadería**: «Compra a nombre de» sigue a la empresa activa mientras nadie la elija a mano (comportamiento de hoy, que no cambia); cambiar la empresa en la barra superior no borra las líneas cargadas y el ingreso se registra con el valor que tenga el campo; con «Todas mis empresas» el campo queda sin valor y «Registrar ingreso» pide elegirlo. **Carga en lote**: Empresa activa: no aplica (el lote es de la organización y la búsqueda no filtra por tienda). Ninguna muestra columna «Empresa» ni selección que invalidar. Un test Vitest por pantalla cambia de empresa y de «Todas mis empresas» con el renglón y las líneas cargados |
 
 No se absorbe en otra pantalla: las tres ya existen. **Ayuda y manual**: se actualizan la ayuda de la pantalla (`ayuda/contenidos/…`) y las páginas del manual de comprobantes, ingreso de mercadería y carga en lote, y se rehacen las capturas (`pnpm docs:capturas`).
 
