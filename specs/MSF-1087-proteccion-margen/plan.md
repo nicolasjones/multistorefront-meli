@@ -10,7 +10,7 @@ Aditivo y sin efecto en precios: una columna nulable, dos parámetros opcionales
 
 Columna en `dominio.productos` (dato de negocio del producto); función en `private`; RPC existentes en `public`. Sin tabla nueva (por eso no aplican `grant … service_role` de T1 ni la exportación total de T4: la tabla ya está incluida).
 
-## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270609000000`; MSF-1070 reserva `20270609…`; se re-verifica y renumera al implementar)
+## Migraciones (numeración por encima de la máxima de `origin/dokploy`; al implementar se renumeraron a `20270617…`, por encima de `20270616000900`)
 
 | Migración | Contenido |
 |---|---|
