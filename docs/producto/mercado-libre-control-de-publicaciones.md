@@ -26,7 +26,13 @@ La pantalla **Control de publicaciones** reemplaza el Excel con el que se llevab
 
 En el menú de la izquierda: **Canales → Control de publicaciones**.
 
+Así se ve la pantalla con las pestañas **Registro**, **Historial** y **Productividad**, el filtro de tienda y los filtros del Registro:
+
+![Pantalla Control de publicaciones con el filtro de tienda, las pestañas Registro, Historial y Productividad y los filtros del Registro](img/mercado-libre-control-de-publicaciones/01-registro.png)
+
 ## Cómo registrar una publicación
+
+![Pantalla Control de publicaciones con el botón Registrar publicación resaltado con el número 1](img/mercado-libre-control-de-publicaciones/02-boton-registrar.png)
 
 1. Pulsá **+ Registrar publicación**.
 2. Si hay más de una tienda, elegí **a cuál** pertenece.
@@ -34,6 +40,8 @@ En el menú de la izquierda: **Canales → Control de publicaciones**.
 4. Opcional: pegá el **número o enlace** de la publicación. Se guarda sin parámetros ni credenciales del enlace y no puede repetirse en la misma cuenta («Esa publicación ya está registrada»). Si el enlace trae una `@` después de un `?` o un `#`, se rechaza con «La referencia no es válida: quitá lo que sigue a «?» o «#»»: pegá el enlace sin esa parte.
 5. Elegí la **acción**, la **cuenta** (una existente o escribí una nueva), si **suma stock** y el **estado** (Revisar, Analizar, Publicar o Sumar).
 6. Pulsá **Guardar**: aparece arriba del listado con la fecha de hoy y tu nombre.
+
+![Diálogo Registrar publicación con la tienda, el producto, la cantidad, el número o enlace, Subida o Vinculada, la cuenta, Suma stock y el estado](img/mercado-libre-control-de-publicaciones/03-dialogo-registrar.png)
 
 ## Cómo editar
 
@@ -43,9 +51,13 @@ Pulsá **Editar** en la fila. La fecha y quién la cargó no cambian. Si otra pe
 
 La pestaña **Historial** lista, de lo más reciente a lo más antiguo, **cuándo** pasó, **quién** lo hizo, **qué hizo** y **la publicación** (producto, cuenta y número). Cada alta queda como «Registró la publicación» o «Vinculó la publicación»; cada edición, como «Editó la publicación» o «Cambió el estado a «X»» (si el estado cambió, aunque cambien otros datos). Se filtra por **Persona**, **Cuenta**, **Período** y **Desde–hasta**, igual que el Registro, y carga más al llegar al final de la lista (o con **Cargar más**). Es de solo lectura: nadie puede modificar ni borrar una línea del historial.
 
+![Pestaña Historial del control de publicaciones con los filtros por persona, cuenta y período](img/mercado-libre-control-de-publicaciones/04-historial.png)
+
 ## Productividad por persona
 
 La pestaña **Productividad** muestra, por cada persona que cargó publicaciones, cuántas **cargó**, cuántas fueron **subidas** y cuántas **vinculadas**, cuántas están **pendientes de publicar** (estado «Publicar») y cuántas **unidades** suman. La barra de **Comparación** indica qué parte del total cargado le corresponde a cada persona: las barras suman 100 %. Se filtra por **Persona**, **Cuenta**, **Período** y **Desde–hasta** (no por estado). Si en el período no hay publicaciones se lee «Sin publicaciones en el período». Solo aparecen las personas que cargaron algo en ese filtro y las tiendas a las que tenés acceso.
+
+![Pestaña Productividad del control de publicaciones con los filtros por persona, cuenta y período](img/mercado-libre-control-de-publicaciones/05-productividad.png)
 
 ## Exportar e importar el Excel
 

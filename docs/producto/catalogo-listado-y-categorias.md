@@ -42,6 +42,8 @@ Referencia general del módulo: [Catálogo de productos](../catalogo.md).
 
 ## Vista «Por categoría» (F-CAT-19 y F-CAT-20)
 
+![Pantalla Productos con el selector Listado y Por categoría resaltado con el número 1](img/catalogo-productos/16-selector-vista.png)
+
 Productos tiene un selector **Listado / Por categoría** (visible con acceso a Stock). «Listado» sigue siendo la vista con
 la que se abre. «Por categoría» muestra, para la tienda elegida (o «Todas») y la categoría elegida con todas sus
 subcategorías (o «Sin categoría»):
@@ -53,6 +55,14 @@ subcategorías (o «Sin categoría»):
 - los accesos **Inactivos · N** y **Stock bajo · N** (con la cantidad de la categoría; el stock bajo cuenta solo activos);
 - **Ordenar por** producto, SKU, estado, stock o más vendidos;
 - carga por tandas con «Cargar más» y estados de carga, error con «Reintentar» y vacío.
+
+![Vista Por categoría de Productos con las columnas SKU, código web, stock real, tomado, disponible, vendidos y estado, y los accesos Inactivos y Stock bajo](img/catalogo-productos/17-por-categoria.png)
+
+Los accesos **Inactivos · N** y **Stock bajo · N** filtran la categoría elegida:
+
+![Vista Por categoría con los accesos Inactivos y Stock bajo, el primero resaltado con el número 2](img/catalogo-productos/18-filtro-inactivos-y-stock-bajo.png)
+
+![Vista Por categoría filtrada por Stock bajo, con los productos de la categoría que están por debajo del mínimo](img/catalogo-productos/19-por-categoria-stock-bajo.png)
 
 El **código web** es un campo propio del producto (opcional, hasta 60 caracteres, sin unicidad, distinto del SKU) que se
 carga en el alta y en la edición. Importar y exportar productos por planilla no lo incluye.

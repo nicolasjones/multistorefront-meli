@@ -45,7 +45,17 @@ Por defecto la cotización es una sola para todo el negocio y no cambia según l
 
 ## Cotización por proveedor
 
-Arriba de la pantalla elegí **Por proveedor** (**General** vuelve a la pantalla de siempre). Ahí el Administrador crea **tipos de dólar** con **+ Nuevo tipo de dólar** (nombre y cotización) y, en la tabla de proveedores, pulsa **Cambiar** para elegir la **moneda de costo** (Dólares o Pesos) y el **dólar que usa** el proveedor: **General**, uno de los tipos o un **Propio**. Un tipo que algún proveedor usa no se puede desactivar ni eliminar; uno con historial se desactiva pero no se elimina. Si el cambio mueve mucho el dólar del proveedor, el sistema pide confirmar. Con permiso de lectura ves los tipos y proveedores sin botones.
+Arriba de la pantalla (selector **General / Por proveedor**) elegí **Por proveedor** (**General** vuelve a la pantalla de siempre). Ahí el Administrador crea **tipos de dólar** con **+ Nuevo tipo de dólar** (nombre y cotización) y, en la tabla de proveedores, pulsa **Cambiar** para elegir la **moneda de costo** (Dólares o Pesos) y el **dólar que usa** el proveedor: **General**, uno de los tipos o un **Propio**. Un tipo que algún proveedor usa no se puede desactivar ni eliminar; uno con historial se desactiva pero no se elimina. Si el cambio mueve mucho el dólar del proveedor, el sistema pide confirmar. Con permiso de lectura ves los tipos y proveedores sin botones.
+
+![Pantalla Cotización del dólar con la vista Por proveedor resaltada: tipos de dólar y tabla de proveedores con su moneda de costo, dólar que usan, cotización y productos](img/precios-dolar/07-por-proveedor.png)
+
+El botón **+ Nuevo tipo de dólar** abre el alta en línea (nombre y cotización, con **Crear** y **Cancelar**):
+
+![Tarjeta Tipos de dólar con el alta en línea abierta: campos Nombre y Cotización y los botones Crear y Cancelar](img/precios-dolar/09-nuevo-tipo-de-dolar.png)
+
+**Cambiar** abre el cuadro del proveedor, con la moneda de costo, el dólar que usa y la vista previa de costos y precios de venta:
+
+![Cuadro de moneda y dólar de un proveedor con la moneda de costo, el dólar que usa y la vista previa de costo y venta hoy y nuevos](img/precios-dolar/10-cambiar-dolar-del-proveedor.png)
 
 Para cambiar el valor de uno o varios tipos, editá su campo: aparece «N cambio(s) sin guardar» y se habilita **Guardar cotizaciones** (**Descartar** deja todo como estaba). Antes de guardar ves el impacto por tipo (cuántos proveedores y productos en dólares alcanza) y, si algún valor se mueve más de lo configurado, el sistema te pide confirmar la variación inusual. Si otra persona cambió el mismo tipo mientras editabas, te avisa y no pisa su valor. Al elegir moneda y dólar de un proveedor ves además una **vista previa** de cómo cambian los costos y los precios de venta de una muestra de sus productos (los costos solo si tenés acceso a Rentabilidad). Más abajo, el **Historial de cargas** muestra cada carga con su tipo de dólar: filtrá por **Todos**, **General**, un tipo o **Propio**, buscá por nombre y usá **Cargar más** para ver las anteriores. Por ahora nada de esto cambia los precios de los productos.
 
