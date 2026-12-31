@@ -5856,19 +5856,19 @@
     },
     "docs/tecnico/stock-movimientos.md": {
       "title": "Stock · movimientos, historial y estados (MSF-136)",
-      "pageHash": "b4f8291215ab1c61ed576675a2b516b3f9b2191e713675c5d13ee08217a03f58",
-      "sourceHash": "d504d3bd2774ea8f8656631d02c07e436aa0c4590328a603f0335b1b5612802d",
-      "sourceAt": "7010eac3d",
+      "pageHash": "b6672467751f72604de5a8abbd3bdbdeb6c1c83bd4e639e9796a853bc477a5ad",
+      "sourceHash": "5b4545310029b97f5e25a63bfb20211e8bd9ceb284fa6689b15190ce31f3613a",
+      "sourceAt": "6b5f09351",
       "sources": [
         "supabase/migrations",
         "supabase/migrations/20270610000300_stock_categorias.sql",
-        "supabase/migrations/20270619000000_stock_categorias_tabla.sql",
+        "supabase/migrations/20270620000000_stock_categorias_tabla.sql",
         "supabase/tests/database/stock_resumen_categorias.test.sql",
         "apps/web/src/lib/stockCategorias.ts",
         "specs/20261017-120000-stock-movimientos"
       ],
       "owner": "tecnico",
-      "commit": "7010eac3d"
+      "commit": "6b5f09351"
     },
     "docs/tecnico/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas: cola de eventos y Realtime (MSF-231)",
