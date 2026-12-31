@@ -26,6 +26,8 @@ type Props = {
   tipos: ReadonlyArray<{ id: string; nombre: string }>
   // Empresa con la que se piden las cargas del General (alcance «una por empresa»); nula si no hay.
   empresaId: string | null
+  // Alcance «una por empresa» sin empresa elegida («Todas mis empresas»): el General es de una empresa, así que su filtro se deshabilita.
+  variaPorEmpresa?: boolean
   habilitado: boolean
   // Cambia al guardar cotizaciones o asignar un valor propio: vuelve a la primera tanda.
   version: number
@@ -56,7 +58,7 @@ const columnas: ColumnaAdaptable<CargaCotizacion>[] = [
 // o del proveedor. Carga por tandas con «Cargar más» (sin paginación numerada); buscar o filtrar vuelve a la primera tanda, y
 // cambiar de organización o de empresa descarta lo acumulado. La `Variación` de cada fila la mide el servidor contra la carga anterior
 // de su misma serie. Los tipos y los valores propios son de la organización; el General sigue a la empresa activa.
-export function HistorialCargasTipos({ tipos, empresaId, habilitado, version }: Props) {
+export function HistorialCargasTipos({ tipos, empresaId, variaPorEmpresa = false, habilitado, version }: Props) {
   const { organizacionId } = useOrganizacionDeTrabajo()
   const [tipo, setTipo] = useState('todos')
   const [texto, setTexto] = useState('')
@@ -69,7 +71,7 @@ export function HistorialCargasTipos({ tipos, empresaId, habilitado, version }: 
   }, [texto, buscar])
 
   // Un tipo que ya no existe (se eliminó) no puede quedar elegido: vuelve a «Todos».
-  const filtroValido = tipo === 'todos' || tipo === 'general' || tipo === 'propio' || tipos.some((t) => t.id === tipo)
+  const filtroValido = tipo === 'todos' || (tipo === 'general' && !variaPorEmpresa) || tipo === 'propio' || tipos.some((t) => t.id === tipo)
   const tipoEfectivo = filtroValido ? tipo : 'todos'
 
   const clave = useMemo(
@@ -121,6 +123,7 @@ export function HistorialCargasTipos({ tipos, empresaId, habilitado, version }: 
           <Stack spacing={0.25}>
             <Typography id="titulo-historial-tipos" component="h2" variant="t3">Historial de cargas</Typography>
             <Typography variant="s">El mismo de la pantalla de cotización, ahora con el tipo de dólar.</Typography>
+            {variaPorEmpresa ? <Typography variant="s">«General» es de cada empresa: elegí una empresa para filtrarlo.</Typography> : null}
           </Stack>
           <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} sx={{ alignItems: 'center' }}>
             <ToggleButtonGroup
@@ -132,7 +135,7 @@ export function HistorialCargasTipos({ tipos, empresaId, habilitado, version }: 
               onChange={(_, nuevo: string | null) => { if (nuevo) setTipo(nuevo) }}
             >
               <ToggleButton value="todos">Todos</ToggleButton>
-              <ToggleButton value="general">General</ToggleButton>
+              <ToggleButton value="general" disabled={variaPorEmpresa} title={variaPorEmpresa ? 'Elegí una empresa' : undefined}>General</ToggleButton>
               {tipos.map((t) => <ToggleButton key={t.id} value={t.id}>{t.nombre}</ToggleButton>)}
               <ToggleButton value="propio">Propio</ToggleButton>
             </ToggleButtonGroup>

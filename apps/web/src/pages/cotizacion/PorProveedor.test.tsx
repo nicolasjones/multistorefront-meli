@@ -430,6 +430,24 @@ describe('PorProveedor', () => {
       expect(llamadas('listar_cotizaciones').at(-1)?.[1]).toMatchObject({ p_empresa: 'e-2' })
     })
 
+    it('con alcance por empresa y «Todas mis empresas», «General» del historial se deshabilita y el resto sigue andando', async () => {
+      montar({ config: CONFIG_EMPRESA, valorFiltro: null })
+      const general = await screen.findByRole('button', { name: 'General' })
+      expect(general).toBeDisabled()
+      expect(general).toHaveAttribute('title', 'Elegí una empresa')
+      expect(screen.getByText(/elegí una empresa para filtrarlo/)).toBeInTheDocument()
+      await waitFor(() => expect(llamadas('listar_cotizaciones').length).toBeGreaterThan(0))
+      expect(llamadas('listar_cotizaciones').every((l) => l[1].p_tipo !== 'general')).toBe(true)
+    })
+
+    it('con una empresa elegida «General» del historial se puede pedir con esa empresa', async () => {
+      montar({ config: CONFIG_EMPRESA, valorFiltro: 'e-1' })
+      const general = await screen.findByRole('button', { name: 'General' })
+      expect(general).toBeEnabled()
+      fireEvent.click(general)
+      await waitFor(() => expect(llamadas('listar_cotizaciones').at(-1)?.[1]).toMatchObject({ p_tipo: 'general', p_empresa: 'e-1' }))
+    })
+
     it('el historial muestra las columnas con el tipo, «Mercado Libre» en «—» y los costos alcanzados', async () => {
       responder({
         listar_cotizaciones: () => ({

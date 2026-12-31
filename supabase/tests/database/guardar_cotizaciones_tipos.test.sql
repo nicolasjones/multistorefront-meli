@@ -6,7 +6,7 @@
 -- aislamiento entre organizaciones y `anon`.
 begin;
 
-select plan(87);
+select plan(93);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -376,6 +376,12 @@ select is(
   5, 'tipos y valores propios son de la organización: no dependen de la empresa'
 );
 select throws_ok($$select public.listar_cotizaciones(10, null, null)$$, '22023', null, 'el General sin empresa sigue pidiendo elegir una');
+select throws_ok($$select public.listar_cotizaciones(10, null, null, 'general')$$, '22023', null, 'el filtro «general» sin empresa también pide elegir una (la pantalla lo deshabilita)');
+select is(
+  (select count(*)::int from jsonb_array_elements(public.listar_cotizaciones(20, null, null, 'propio') -> 'filas')),
+  (select count(*)::int from jsonb_array_elements(public.listar_cotizaciones(20, null, null, 'todos') -> 'filas') f where f ->> 'tipo' = 'Propio'),
+  'sin empresa, «propio» y «todos» no fallan y coinciden en los valores propios'
+);
 
 reset role;
 update dominio.cotizacion_configuracion set alcance = 'sistema' where organizacion_id = '11111111-1111-1111-1111-111111111111';
@@ -486,5 +492,33 @@ select throws_ok($$select public.previsualizar_cotizaciones_tipos('[]'::jsonb)$$
 select throws_ok($$select public.previsualizar_dolar_proveedor('b1000000-0000-0000-0000-000000000001', 'USD', 'general')$$, '42501', null, 'anon no previsualiza el dólar de un proveedor');
 
 reset role;
+-- ============================================================================
+-- Vista previa y guardado cuentan el mismo alcance aunque quien edita no lea productos
+-- ============================================================================
+
+reset role;
+insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel) values
+  ('11111111-1111-1111-1111-111111111111', 'consulta', 'productos', 'ninguno')
+on conflict (organizacion_id, rol_id, seccion) do update set nivel = 'ninguno';
+select set_config('prueba.blue', (select valor::text from dominio.tipos_dolar where id = 'f1000000-0000-0000-0000-000000000001'), true);
+select pg_temp.como('d1000000-0000-0000-0000-000000000004');
+
+select is(
+  (select f ->> 'productos' from jsonb_array_elements(public.previsualizar_cotizaciones_tipos(
+     jsonb_build_array(jsonb_build_object('tipo_dolar_id', 'f1000000-0000-0000-0000-000000000001', 'valor', round(current_setting('prueba.blue')::numeric * 1.01, 2), 'valor_esperado', current_setting('prueba.blue')::numeric))) -> 'filas') f),
+  '2', 'sin lectura de productos la vista previa igual cuenta los 2 productos en USD que alcanza Blue'
+);
+select is(
+  (select f ->> 'proveedores' from jsonb_array_elements(public.previsualizar_cotizaciones_tipos(
+     jsonb_build_array(jsonb_build_object('tipo_dolar_id', 'f1000000-0000-0000-0000-000000000001', 'valor', round(current_setting('prueba.blue')::numeric * 1.01, 2), 'valor_esperado', current_setting('prueba.blue')::numeric))) -> 'filas') f),
+  '2', 'y los 2 proveedores que lo usan'
+);
+select lives_ok($q$select public.guardar_cotizaciones_tipos(jsonb_build_array(jsonb_build_object('tipo_dolar_id', 'f1000000-0000-0000-0000-000000000001', 'valor', round(current_setting('prueba.blue')::numeric * 1.01, 2), 'valor_esperado', current_setting('prueba.blue')::numeric)))$q$, 'guarda sin lectura de productos');
+reset role;
+select is(
+  (select productos_alcanzados from dominio.cotizaciones where tipo_dolar_id = 'f1000000-0000-0000-0000-000000000001' order by cargada_en desc, id desc limit 1),
+  2, 'lo que registra el guardado coincide con lo que mostró la vista previa'
+);
+
 select * from finish();
 rollback;

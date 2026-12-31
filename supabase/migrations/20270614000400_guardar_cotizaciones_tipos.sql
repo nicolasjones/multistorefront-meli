@@ -5,6 +5,7 @@
 --
 -- Esquema (Principio VII), objeto por objeto: ninguna tabla nueva ni alterada (sin cambios de esquema de datos).
 --   private.a_pesos_con_tasa             private  función pura: importe en pesos con una tasa dada (no lee ninguna tabla).
+--   private.alcance_tipo_dolar           private  proveedores y productos en USD que alcanza un tipo; la usan igual la vista previa y el guardado.
 --   private.cambios_tipos_dolar          private  valida y expande el JSON de cambios (tipo, valor, valor esperado) que reciben las dos RPC.
 --   public.previsualizar_cotizaciones_tipos  public  RPC SECURITY INVOKER (sin escritura): por tipo, valor actual, variación,
 --                                        proveedores y productos en USD alcanzados y si exige confirmación o hay conflicto.
@@ -41,6 +42,7 @@
 --      drop function public.previsualizar_cotizaciones_tipos(jsonb);
 --      drop function public.previsualizar_dolar_proveedor(uuid, text, text, uuid, numeric, integer);
 --      drop function private.cambios_tipos_dolar(jsonb, boolean);
+--      drop function private.alcance_tipo_dolar(uuid);
 --      drop function private.a_pesos_con_tasa(numeric, text, numeric);
 --   2. drop function public.listar_cotizaciones(integer, text, uuid, text, text); y recrear la de 20270614000200 (3 argumentos);
 --   3. delete from public.tipos_evento_actividad where tipo = 'tipo_dolar.valor_actualizado';  (solo si no hay eventos de ese tipo)
@@ -151,6 +153,32 @@ revoke execute on function private.cambios_tipos_dolar(jsonb, boolean) from publ
 grant execute on function private.cambios_tipos_dolar(jsonb, boolean) to authenticated;
 
 -- ============================================================================
+-- Alcance de un tipo (proveedores y productos en USD): una sola definición para la vista previa y el guardado
+-- ============================================================================
+
+-- SECURITY DEFINER a propósito: la vista previa (invoker) y el guardado (definer) tienen que contar lo mismo aunque quien edita la
+-- cotización no tenga lectura de productos. Solo devuelve dos cantidades de SU organización (sale de la sesión), ningún dato.
+create or replace function private.alcance_tipo_dolar(p_tipo uuid)
+returns table (proveedores integer, productos integer)
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select
+    (select count(*)::integer from dominio.proveedor_moneda_dolar a
+      where a.tipo_dolar_id = p_tipo and a.organizacion_id = (select private.organizacion_id())
+        and a.moneda_costo = 'USD' and a.dolar_modo = 'tipo'),
+    (select count(*)::integer from dominio.proveedor_moneda_dolar a
+      join dominio.productos x on x.proveedor_id = a.proveedor_id and x.organizacion_id = a.organizacion_id
+      where a.tipo_dolar_id = p_tipo and a.organizacion_id = (select private.organizacion_id())
+        and a.moneda_costo = 'USD' and a.dolar_modo = 'tipo' and x.moneda = 'USD' and x.activo);
+$$;
+
+revoke execute on function private.alcance_tipo_dolar(uuid) from public, anon;
+grant execute on function private.alcance_tipo_dolar(uuid) to authenticated;
+
+-- ============================================================================
 -- Evento de Actividad (FR-010): no sensible; nombre y valores del tipo, nunca costos ni datos de proveedores
 -- ============================================================================
 
@@ -187,15 +215,10 @@ begin
 
   for v_fila in
     select c.tipo_dolar_id, c.valor, c.valor_esperado, t.nombre, t.valor as valor_actual, t.activo,
-           (select count(*)::integer from dominio.proveedor_moneda_dolar a
-             where a.tipo_dolar_id = t.id and a.organizacion_id = t.organizacion_id
-               and a.moneda_costo = 'USD' and a.dolar_modo = 'tipo') as proveedores,
-           (select count(*)::integer from dominio.proveedor_moneda_dolar a
-             join dominio.productos x on x.proveedor_id = a.proveedor_id and x.organizacion_id = a.organizacion_id
-            where a.tipo_dolar_id = t.id and a.organizacion_id = t.organizacion_id
-              and a.moneda_costo = 'USD' and a.dolar_modo = 'tipo' and x.moneda = 'USD' and x.activo) as productos
+           al.proveedores, al.productos
       from private.cambios_tipos_dolar(p_cambios, false) c
       left join dominio.tipos_dolar t on t.id = c.tipo_dolar_id and t.organizacion_id = v_organizacion
+      left join lateral private.alcance_tipo_dolar(t.id) al on true
      order by c.tipo_dolar_id
   loop
     if v_fila.nombre is null then
@@ -244,6 +267,7 @@ declare
   v_usuario uuid := (select auth.uid());
   v_confirmacion numeric;
   v_cambio record;
+  v_cambios jsonb;
   v_tipo dominio.tipos_dolar;
   v_variacion numeric;
   v_inusuales text := '';
@@ -260,7 +284,11 @@ begin
   select k.confirmacion_pct into v_confirmacion from private.cotizacion_config(v_organizacion) k;
 
   -- Pasada 1: toma cada tipo en orden de id (sin interbloqueos), detecta conflictos y variaciones inusuales. No escribe.
-  for v_cambio in select * from private.cambios_tipos_dolar(p_cambios, true) c order by c.tipo_dolar_id loop
+  -- La validación del JSON se hace una sola vez; las dos pasadas recorren el resultado ya ordenado por id.
+  select jsonb_agg(to_jsonb(c) order by c.tipo_dolar_id) into v_cambios from private.cambios_tipos_dolar(p_cambios, true) c;
+
+  for v_cambio in select (e ->> 'tipo_dolar_id')::uuid as tipo_dolar_id, (e ->> 'valor')::numeric as valor, (e ->> 'valor_esperado')::numeric as valor_esperado
+                    from jsonb_array_elements(v_cambios) e loop
     select * into v_tipo
       from dominio.tipos_dolar t
      where t.id = v_cambio.tipo_dolar_id and t.organizacion_id = v_organizacion
@@ -301,7 +329,8 @@ begin
   v_nombre := coalesce(v_nombre, 'Usuario');
 
   -- Pasada 2: escribe (los bloqueos de la pasada 1 siguen tomados).
-  for v_cambio in select * from private.cambios_tipos_dolar(p_cambios, true) c order by c.tipo_dolar_id loop
+  for v_cambio in select (e ->> 'tipo_dolar_id')::uuid as tipo_dolar_id, (e ->> 'valor')::numeric as valor, (e ->> 'valor_esperado')::numeric as valor_esperado
+                    from jsonb_array_elements(v_cambios) e loop
     select * into v_tipo
       from dominio.tipos_dolar t
      where t.id = v_cambio.tipo_dolar_id and t.organizacion_id = v_organizacion
@@ -312,11 +341,7 @@ begin
     end if;
     v_variacion := round((v_cambio.valor / v_tipo.valor - 1) * 100, 4);
 
-    select count(*)::integer into v_alcanzados
-      from dominio.proveedor_moneda_dolar a
-      join dominio.productos x on x.proveedor_id = a.proveedor_id and x.organizacion_id = a.organizacion_id
-     where a.tipo_dolar_id = v_tipo.id and a.organizacion_id = v_organizacion
-       and a.moneda_costo = 'USD' and a.dolar_modo = 'tipo' and x.moneda = 'USD' and x.activo;
+    select al.productos into v_alcanzados from private.alcance_tipo_dolar(v_tipo.id) al;
 
     insert into dominio.cotizaciones (
       organizacion_id, valor, valor_anterior, variacion_pct, cargada_por, cargada_por_nombre,

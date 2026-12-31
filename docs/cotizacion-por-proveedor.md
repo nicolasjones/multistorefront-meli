@@ -35,8 +35,8 @@ por producto llega con F-PRE-18 (el rótulo «Todavía no se aplica a los precio
   transacción. Si algún tipo varía más que `confirmacion_pct` del General (15 % de fábrica) aparece la alerta de
   «Variación inusual» y el botón pasa a «Confirmar variación y guardar» (el servidor lo exige con `p_confirmar`). Si otra
   persona cambió el tipo entre medio, el servidor rechaza con el aviso de conflicto y la pantalla relee los valores.
-- **Historial de cargas** (`HistorialCargasTipos`, F-PRE-17): `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`,
-  `Precios` y `Mercado Libre` («—»). Filtro `Todos`, `General`, un tipo o `Propio` y campo `Buscar` por nombre del tipo o del
+- **Historial de cargas** (`HistorialCargasTipos`, F-PRE-17; no tiene exportación, el historial de cotizaciones nunca la tuvo): `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`,
+  `Precios` y `Mercado Libre` («—»). Filtro `Todos`, `General` (con «Todas mis empresas» y alcance por empresa se deshabilita: «Elegí una empresa»), un tipo o `Propio` y campo `Buscar` por nombre del tipo o del
   proveedor. Carga por tandas de 20 con «Cargar más» (`IntersectionObserver`), sin paginación numerada; el contador es
   el de las filas mostradas porque el servidor pagina por cursor y no cuenta el total. La `Variación` la mide el servidor
   contra la carga anterior de la misma serie (General, cada tipo, cada valor propio).
@@ -77,7 +77,7 @@ cargas del General; las de tipos y valores propios son de la organización. Test
   `variacion_inusual`); sin cambio de valor no escribe. Por cada tipo cambiado deja una fila en el historial con
   `cargada_por` (lo fija la base) y `productos_alcanzados` (calculado en el servidor) y el evento
   `tipo_dolar.valor_actualizado`, que lleva nombre y valores pero nunca costos ni datos de proveedores.
-- `previsualizar_cotizaciones_tipos(p_cambios)`: lo mismo sin escribir; marca `inusual` y `conflicto` por tipo.
+- `previsualizar_cotizaciones_tipos(p_cambios)`: lo mismo sin escribir; marca `inusual` y `conflicto` por tipo. Los proveedores y productos en USD alcanzados salen de `private.alcance_tipo_dolar` (definer), la misma cuenta que usa el guardado: quien edita la cotización pero no lee productos ve el mismo número que después se registra.
 - `previsualizar_dolar_proveedor(...)`: invoker; exige edición en `cotizacion_dolar` y lectura en `proveedores`; los costos
   salen `null` sin `rentabilidad`.
 - `listar_cotizaciones(p_limite, p_cursor, p_empresa, p_tipo, p_buscar)`: sin `p_tipo` es el historial del General de
@@ -88,4 +88,4 @@ cargas del General; las de tipos y valores propios son de la organización. Test
 
 Pendiente: `pnpm docs:capturas` necesita el stack local con el dataset demo y las RPC migradas (ver
 `docs/dataset-demo.md`); no se pudo correr en esta entrega (no hay Docker en el nodo). Se rehacen las de `docs/producto/img/precios-dolar/` en
-T017 y T030 (fases 2 y 3 de la spec MSF-1070).
+T030 (fase 3 de la spec MSF-1070).

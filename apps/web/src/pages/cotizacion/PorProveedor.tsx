@@ -167,7 +167,7 @@ export function PorProveedor() {
           />
         </Suspense>
       ) : null}
-      <HistorialCargasTipos tipos={tipos.tipos} empresaId={empresaId} habilitado={alcanceListo} version={versionHistorial} />
+      <HistorialCargasTipos tipos={tipos.tipos} empresaId={empresaId} variaPorEmpresa={variaPorEmpresa} habilitado={alcanceListo} version={versionHistorial} />
       <Snackbar open={aviso !== null} autoHideDuration={4000} onClose={() => setAviso(null)}>
         <Alert severity="success" onClose={() => setAviso(null)}>{aviso}</Alert>
       </Snackbar>
