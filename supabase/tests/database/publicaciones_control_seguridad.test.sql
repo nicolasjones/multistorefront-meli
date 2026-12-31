@@ -112,7 +112,8 @@ select is((select cargado_por from dominio.publicaciones_control where id = (sel
 
 -- Aislamiento por RLS: la organización B no ve nada de A, ni siquiera por SELECT directo.
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
-select is((select count(*)::int from dominio.publicaciones_control), 0, 'RLS: otra organización no ve las publicaciones');
+select is((select count(*)::int from dominio.publicaciones_control where organizacion_id = '11111111-1111-1111-1111-111111111111'), 0, 'RLS: otra organización no ve las publicaciones de A');
+select is((select count(*)::int from dominio.publicaciones_control), 1, 'RLS: y sí ve la suya');
 select is((select count(*)::int from dominio.bitacora_control_publicaciones), 0, 'RLS: ni el historial');
 select is((select count(*)::int from dominio.cuentas_control_publicaciones where organizacion_id = '11111111-1111-1111-1111-111111111111'), 0, 'RLS: ni las cuentas');
 reset role;
