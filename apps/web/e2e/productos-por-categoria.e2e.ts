@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { CONTRASENA_E2E, altaUsuario, borrar, borrarUsuario, cabeceras, rest, serviceKey, url } from './soporte/fixtures'
 
 // Productos · vista «Por categoría» (F-CAT-19 y F-CAT-20). El Administrador abre Productos (se ve el listado de siempre), cambia a
-// «Por categoría», elige una categoría con 22 unidades y 5 tomadas y ve 22 / 5 / 17; con «Stock bajo» y «Más vendidos» acota y ordena.
+// «Por categoría», elige una categoría con 22 unidades y 5 tomadas y ve 22 / 5 / 17; ordena por «Stock» (disponible) y con «Stock bajo» (incluye sin stock) acota.
 // Requiere el stack local y la web servida; siembra con la API admin desde Node (la service-role key nunca llega al navegador).
 // Sin SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY se omite: ver docs/e2e-app.md.
 
