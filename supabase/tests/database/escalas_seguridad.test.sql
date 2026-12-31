@@ -4,7 +4,7 @@
 -- conteos y sin el nombre del concepto.
 begin;
 
-select plan(26);
+select plan(28);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -170,6 +170,27 @@ select is((select count(*)::int from dominio.producto_escalas), 0, 'la otra orga
 select throws_ok(
   $$select public.listar_escalas_producto('a1000000-0000-0000-0000-000000000001')$$,
   'PT404', 'El producto no existe', 'ni las lista por la RPC'
+);
+
+-- ============================================================================
+-- Borrar una organización con escalas no lo traba el `restrict` del concepto
+-- ============================================================================
+reset role;
+insert into organizaciones (id, nombre) values ('33333333-3333-3333-3333-333333333333', 'Organización Tres');
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
+  ('a3000000-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'Producto tres', 'SE-3', 'ARS', 1000);
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c3000000-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333', 'Caja', 10, 10);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('a3000000-0000-0000-0000-000000000001', 'c3000000-0000-0000-0000-000000000001', '33333333-3333-3333-3333-333333333333');
+select lives_ok(
+  $$delete from public.organizaciones where id = '33333333-3333-3333-3333-333333333333'$$,
+  'borrar una organización con conceptos en uso por sus productos no choca con el restrict del concepto'
+);
+select is(
+  (select count(*)::int from dominio.producto_escalas where organizacion_id = '33333333-3333-3333-3333-333333333333')
+  + (select count(*)::int from dominio.conceptos_escala where organizacion_id = '33333333-3333-3333-3333-333333333333'),
+  0, 'y se van las escalas y los conceptos junto con la organización'
 );
 
 select * from finish();
