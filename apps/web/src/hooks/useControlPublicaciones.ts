@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  contarPublicacionesControl, listarPersonasControl, listarPublicacionesControl, sugerirCuentasControl, TAMANO_TANDA_CONTROL,
+  type CuentaControl, type FiltrosControl, type PersonaControl, type PublicacionControl,
+} from '../lib/controlPublicaciones'
+
+// Registro con carga infinita por cursor (fecha desc, id) y total (F-MLP-08). Cambiar cualquier filtro o la empresa reinicia
+// la lista desde la primera tanda y descarta lo cargado (Principio VIII); «última petición gana».
+export function useRegistroControl(filtros: FiltrosControl) {
+  const [filas, setFilas] = useState<PublicacionControl[]>([])
+  const [total, setTotal] = useState<number | null>(null)
+  const [hayMas, setHayMas] = useState(false)
+  const [cargando, setCargando] = useState(true)
+  const [cargandoMas, setCargandoMas] = useState(false)
+  const [hayError, setHayError] = useState(false)
+  const [errorTanda, setErrorTanda] = useState(false)
+  const peticion = useRef(0)
+  const ultima = useRef<PublicacionControl | null>(null)
+  const claveCargada = useRef<string | null>(null)
+  const clave = JSON.stringify(filtros)
+
+  const recargar = useCallback(async () => {
+    const f = JSON.parse(clave) as FiltrosControl
+    const numero = ++peticion.current
+    setCargando(true)
+    setHayError(false)
+    setErrorTanda(false)
+    setCargandoMas(false)
+    if (claveCargada.current !== clave) {
+      claveCargada.current = clave
+      setFilas([])
+      setTotal(null)
+      setHayMas(false)
+      ultima.current = null
+    }
+    try {
+      const [tanda, cantidad] = await Promise.all([listarPublicacionesControl(f, null), contarPublicacionesControl(f)])
+      if (numero !== peticion.current) return
+      setFilas(tanda)
+      setTotal(cantidad)
+      setHayMas(tanda.length === TAMANO_TANDA_CONTROL)
+      ultima.current = tanda[tanda.length - 1] ?? null
+    } catch {
+      if (numero !== peticion.current) return
+      setFilas([])
+      setTotal(null)
+      setHayMas(false)
+      setHayError(true)
+    } finally {
+      if (numero === peticion.current) setCargando(false)
+    }
+  }, [clave])
+
+  useEffect(() => {
+    void recargar()
+    const actual = peticion
+    return () => { actual.current += 1 }
+  }, [recargar])
+
+  const cargarMas = useCallback(async () => {
+    const cursor = ultima.current
+    if (!cursor || cargando || cargandoMas) return
+    const numero = peticion.current
+    setCargandoMas(true)
+    setErrorTanda(false)
+    try {
+      const tanda = await listarPublicacionesControl(JSON.parse(clave) as FiltrosControl, { fecha: cursor.fecha, id: cursor.id })
+      if (numero !== peticion.current) return
+      setFilas((actuales) => [...actuales, ...tanda])
+      setHayMas(tanda.length === TAMANO_TANDA_CONTROL)
+      ultima.current = tanda[tanda.length - 1] ?? cursor
+    } catch {
+      if (numero !== peticion.current) return
+      setErrorTanda(true)
+    } finally {
+      if (numero === peticion.current) setCargandoMas(false)
+    }
+  }, [clave, cargando, cargandoMas])
+
+  return { filas, total, hayMas, cargando, cargandoMas, hayError, errorTanda, recargar, cargarMas }
+}
+
+// Opciones de los filtros Persona y Cuenta: salen de los datos reales de la empresa elegida (o de todas las accesibles). Al cambiar
+// la empresa se vacían al instante para no ofrecer personas o cuentas de la anterior.
+export function useOpcionesFiltroControl(empresaId: string | null, recarga: number) {
+  const [personas, setPersonas] = useState<PersonaControl[]>([])
+  const [cuentas, setCuentas] = useState<CuentaControl[]>([])
+  const [claveCargada, setClaveCargada] = useState<string | null>(null)
+  const clave = `${empresaId ?? ''}|${recarga}`
+
+  useEffect(() => {
+    let vigente = true
+    Promise.all([listarPersonasControl(empresaId), sugerirCuentasControl(empresaId)])
+      .then(([p, c]) => { if (vigente) { setPersonas(p); setCuentas(c); setClaveCargada(clave) } })
+      .catch(() => { if (vigente) { setPersonas([]); setCuentas([]); setClaveCargada(clave) } })
+    return () => { vigente = false }
+  }, [empresaId, recarga, clave])
+
+  const vigente = claveCargada === clave
+  return { personas: vigente ? personas : [], cuentas: vigente ? cuentas : [] }
+}
