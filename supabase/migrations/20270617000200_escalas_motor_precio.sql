@@ -1,7 +1,7 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), fase 2: el motor del precio de línea aplica la escala por cantidad.
 -- ESTA MIGRACIÓN CAMBIA LO QUE SE COBRA: la escala x5/x10/x50 por tipo de cliente deja de leerse y rige la escala por cantidad
 -- (`producto_escalas`) para TODOS los clientes (RF-PRE-27-4). La conversión de los precios fijos ya cargados la hace
--- 20270615000300 en el mismo despliegue; un producto sin escalas da exactamente el precio de antes (pgTAP de paridad).
+-- 20270617000300 en el mismo despliegue; un producto sin escalas da exactamente el precio de antes (pgTAP de paridad).
 --
 -- Esquemas (Principio VII): sin tablas nuevas; todo el cálculo en `private`, sin `execute` para ningún rol de la API.
 --
@@ -71,7 +71,7 @@ security definer
 set search_path = ''
 as $$
   select private.aplicar_regla_precio(
-           private.a_pesos(p.precio_lista * (1 - p_pct / 100), p.moneda, p.organizacion_id, e.id),
+           private.a_pesos_producto(p.precio_lista * (1 - p_pct / 100), p.moneda, p.id, e.id),
            coalesce(r.base, 'central'), coalesce(r.ajuste_pct, 0), coalesce(r.redondeo_pesos, 10))
     from dominio.productos p
     join dominio.empresas e on e.id = p_empresa and e.organizacion_id = p.organizacion_id

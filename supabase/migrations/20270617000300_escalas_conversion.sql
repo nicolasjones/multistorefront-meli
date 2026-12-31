@@ -1,5 +1,5 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), conversión de los precios fijos x5/x10/x50 a escalas por cantidad (D9, D10).
--- Mismo despliegue que 20270615000200 (motor): el motor ya no lee `producto_precios_escala`, así que esta migración pasa cada precio fijo cargado a una
+-- Mismo despliegue que 20270617000200 (motor): el motor ya no lee `producto_precios_escala`, así que esta migración pasa cada precio fijo cargado a una
 -- escala PROPIA del producto (Pack 5 u., Caja 10 u., Bulto 50 u.) con `descuento_pct = (1 − precio_fijo / precio_de_lista) × 100`.
 --
 -- Garantías (RF-PRE-27-5, RF-DQ-5):
@@ -33,7 +33,7 @@ security definer
 set search_path = ''
 as $$
   select private.aplicar_regla_precio(
-           private.a_pesos(p_precio, p.moneda, p.organizacion_id, e.id),
+           private.a_pesos_producto(p_precio, p.moneda, p.id, e.id),
            coalesce(r.base, 'central'), coalesce(r.ajuste_pct, 0), coalesce(r.redondeo_pesos, 10))
     from dominio.productos p
     join dominio.empresas e on e.id = p_empresa and e.organizacion_id = p.organizacion_id

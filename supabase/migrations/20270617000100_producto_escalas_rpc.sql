@@ -1,6 +1,6 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), fase 2, primera migración: las RPC de las escalas de un
 -- producto y las columnas de snapshot de la línea de venta. NO cambia ningún precio: el motor sigue sin leer `producto_escalas`
--- (lo hace 20270615000200).
+-- (lo hace 20270617000200).
 --
 -- Esquema (Principio VII), objeto por objeto:
 --   public.guardar_escalas_producto / listar_escalas_producto   public   RPC (no almacenan datos). SECURITY DEFINER: verifican
