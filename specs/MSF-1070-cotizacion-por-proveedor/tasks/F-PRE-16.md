@@ -13,3 +13,5 @@ Fase 1 de MSF-1070: revisada y aprobada (QA, código y seguridad) en el PR de la
 - [x] T009
 - [x] T010
 - [x] T011
+
+Seguimiento: las capturas del manual de la fase 1 se rehacen en T031 (pendiente anotado en MSF-1071).

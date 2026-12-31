@@ -23,14 +23,14 @@
 -- y todavía sin cargas se puede eliminar (US1·5). Editar un tipo existente cambia solo su nombre: el valor se carga con
 -- «Guardar cotizaciones» (F-PRE-17) para que cada cambio de valor quede en el historial con su variación.
 -- Carrera tipo↔asignación: desactivar y eliminar toman `select … for update` sobre la fila del tipo; `asignar_dolar_proveedor`
--- (20270609000300) toma el mismo bloqueo y verifica `activo` en su transacción.
+-- (20270614000300) toma el mismo bloqueo y verifica `activo` en su transacción.
 --
 -- Códigos de error: 42501 sin edición (o sin lectura al listar); 22023 regla de negocio, con `hint` (nombre_vacio, nombre_largo,
 -- nombre_reservado, nombre_repetido, valor_invalido, valor_no_editable, estado_obligatorio, tipo_en_uso, tipo_con_historial);
 -- PT404 el tipo no existe o es de otra organización (HTTP 404).
 --
--- Dependencias de ejecución: las RPC de esta migración leen `dominio.cotizaciones.tipo_dolar_id` (20270609000200) y
--- `dominio.proveedor_moneda_dolar` (20270609000300) al EJECUTARSE (plpgsql resuelve nombres en ejecución, no al crearlas); las tres
+-- Dependencias de ejecución: las RPC de esta migración leen `dominio.cotizaciones.tipo_dolar_id` (20270614000200) y
+-- `dominio.proveedor_moneda_dolar` (20270614000300) al EJECUTARSE (plpgsql resuelve nombres en ejecución, no al crearlas); las tres
 -- migraciones van juntas y no se llaman entre una y otra.
 --
 -- Exportación total (MSF-817): una tabla de dominio sin decisión por columna en `private.exportacion_total_columnas` no sale en el
@@ -43,7 +43,7 @@
 --   drop function public.eliminar_tipo_dolar(uuid);
 --   drop function public.cambiar_estado_tipo_dolar(uuid, boolean);
 --   drop function public.guardar_tipo_dolar(uuid, text, numeric);
---   drop table dominio.tipos_dolar;   -- solo si 20270609000200 y 20270609000300 ya se revirtieron (sus claves apuntan acá)
+--   drop table dominio.tipos_dolar;   -- solo si 20270614000200 y 20270614000300 ya se revirtieron (sus claves apuntan acá)
 
 create table if not exists dominio.tipos_dolar (
   id uuid primary key default gen_random_uuid(),
