@@ -179,7 +179,7 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 | CA-PRE-29-4 | El buscador filtra por nombre o código y combina con el filtro de valores propios | US4 |
 | CA-DQ-7 | Con un % que deja el neto en menos de $ 0,01 la escala no se aplica y rige el precio normal | US2 |
 | CA-DQ-8 | Reintentar una aplicación o guardado ya hecho no duplica ni cambia nada (con la versión vieja responde `40001`; con el mismo contenido y la versión vigente es éxito sin cambios); una lista de ids de más de 200 se rechaza | US3 |
-| CA-DQ-9 | La tienda, el presupuesto y el mostrador aplican la misma escala a un consumidor sin tipo; las RPC públicas no devuelven concepto, unidades ni %; un cliente sin tipo o sin cuenta no recibe tramos desde `precios_cliente` y uno mayorista recibe unidades y precio por unidad sin concepto ni % | US2 |
+| CA-DQ-9 | La tienda, el presupuesto y el mostrador aplican la misma escala a un consumidor sin tipo; las RPC públicas no devuelven concepto, unidades ni % (salvo los tramos de `precios_cliente`, abajo); un cliente sin tipo o sin cuenta no recibe tramos desde `precios_cliente` y uno mayorista recibe unidades y precio por unidad sin concepto ni % | US2 |
 | CA-DQ-10 | Los listados de escalas no devuelven costo ni margen; «Queda debajo del costo» solo aparece a quien ya ve costos | US2 |
 | CA-DQ-5 | Una persona con solo `lectura` ve todo y no tiene botones de edición; las RPC de escritura y las de impacto (`contar_impacto_concepto`, `listar_impacto_concepto`) responden `42501` | todas |
 | CA-DQ-6 | Aislamiento: otra organización no lee ni escribe nada y recibe el mismo error que ante un id inexistente; `anon` no ejecuta nada | todas |
