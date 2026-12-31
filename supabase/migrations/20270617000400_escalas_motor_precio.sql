@@ -65,8 +65,9 @@ $$;
 
 revoke execute on function private.descuento_escala_aplicable(uuid, integer) from public, anon, authenticated, service_role;
 
--- Neto en pesos de la escala (D6): precio de lista × (1 − %) → pesos → regla de la tienda. Nulo si falta la cotización.
-create or replace function private.neto_escala(p_producto uuid, p_empresa uuid, p_pct numeric)
+-- Neto en pesos de un precio sin IVA en la moneda del producto: a pesos → regla de la tienda. Es la cadena única: la usan la escala (D6) y la
+-- conversión de un precio fijo (la verificación «al centavo» compara las dos por el mismo camino). Nulo si falta la cotización.
+create or replace function private.neto_precio_fijo(p_producto uuid, p_empresa uuid, p_precio numeric)
 returns numeric
 language sql
 stable
@@ -74,11 +75,26 @@ security definer
 set search_path = ''
 as $$
   select private.aplicar_regla_precio(
-           private.a_pesos_producto(p.precio_lista * (1 - p_pct / 100), p.moneda, p.id, e.id),
+           private.a_pesos_producto(p_precio, p.moneda, p.id, e.id),
            coalesce(r.base, 'central'), coalesce(r.ajuste_pct, 0), coalesce(r.redondeo_pesos, 10))
     from dominio.productos p
     join dominio.empresas e on e.id = p_empresa and e.organizacion_id = p.organizacion_id
     left join dominio.precios_empresa r on r.empresa_id = e.id and r.organizacion_id = e.organizacion_id
+   where p.id = p_producto;
+$$;
+
+revoke execute on function private.neto_precio_fijo(uuid, uuid, numeric) from public, anon, authenticated, service_role;
+
+-- Neto en pesos de la escala (D6): precio de lista × (1 − %) → pesos → regla de la tienda.
+create or replace function private.neto_escala(p_producto uuid, p_empresa uuid, p_pct numeric)
+returns numeric
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select private.neto_precio_fijo(p_producto, p_empresa, p.precio_lista * (1 - p_pct / 100))
+    from dominio.productos p
    where p.id = p_producto;
 $$;
 
@@ -1007,3 +1023,8 @@ begin
   return v_fila;
 end;
 $function$;
+
+comment on function private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid) is
+  'Precio de línea. p_tipo_cliente se conserva solo por compatibilidad con los llamadores: desde F-PRE-27 el motor pide siempre x1 y la escala rige por cantidad para todos los clientes.';
+comment on function private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid) is
+  'Cálculo del precio de línea. p_tipo_cliente se conserva solo por compatibilidad con los llamadores: desde F-PRE-27 el motor pide siempre x1 y la escala rige por cantidad para todos los clientes.';

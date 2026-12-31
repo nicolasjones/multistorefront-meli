@@ -168,8 +168,8 @@ El IVA se define por categoría y, si hace falta, por producto:
 
 - **Quiero que una tienda venda 10 % más caro.** En su pestaña **Precios y moneda**, elegí «Central con ajuste» y escribí 10.
 - **Quiero que una tienda muestre los precios con IVA.** En **Precios que ve el cliente**, elegí «Con IVA incluido».
-- **Un mayorista compra 12 unidades.** Se le aplica el precio de la escala x10 (de 10 a 49 unidades).
-- **No cargué precio en x10.** Esa escala usa el precio de lista.
+- **Alguien compra 12 unidades de un producto con el descuento «Caja» desde 10 unidades.** Se cobra el menor entre el precio normal y el de la escala.
+- **El producto no tiene descuentos por cantidad.** Se cobra el precio de lista.
 
 ## Si algo no sale
 

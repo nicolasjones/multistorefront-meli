@@ -10,9 +10,9 @@ sources:
 > **Reemplazado por F-PRE-27 (MSF-1134).** Los precios fijos x5/x10/x50 por tipo de cliente quedaron **congelados** (`dominio.producto_precios_escala` ya no se escribe ni se lee para cobrar) y se convirtieron en **descuentos por cantidad** de cada producto, que rigen para todos los clientes por la cantidad de la línea. Lo vigente está en [Precios · Escalas por cantidad en cada producto](precios.md). Este documento conserva el modelo anterior como referencia de lo que se convirtió; donde contradiga a `precios.md`, manda `precios.md`.
 
 - **Esquema** (Principio VII): `dominio.producto_precios_escala` es un dato de negocio del producto → `dominio`. La RPC `public.guardar_precios_escala` es superficie de ejecución en `public` y no guarda datos; `private.precio_para` es una función de cálculo en `private`. Migraciones aditivas `20261022150000` y `20261022150100`; la reversión está en el encabezado de cada una.
-- **Modelo**: x1 es el **precio de lista** del producto (no se duplica); la tabla guarda solo x5, x10 y x50, sin IVA y en la moneda del producto. `precio` nulo = «escala sin precio cargado»: como la tabla no tiene `DELETE`, así se quita una escala.
+- **Modelo**: x1 es el **precio de lista** del producto (no se duplica); la tabla guarda solo x5, x10 y x50, sin IVA y en la moneda del producto. `precio` nulo = «escala sin precio cargado»: como la tabla no tiene `DELETE`, así se quitaba una escala (tabla congelada desde F-PRE-27: ver el aviso del comienzo).
 - **Permisos**: lectura con `productos` ≥ lectura, escritura con `productos` = edición (RLS por organización, FK compuesta `(producto_id, organizacion_id)`). `anon` sin privilegios; la RPC lleva `revoke … from public, anon` y `grant execute … to authenticated`.
-- **`public.guardar_precios_escala(producto, x5, x10, x50)`**: guarda las tres escalas de una vez (nulo = sin precio), es idempotente y deja el evento `producto.precio_actualizado` («Cambió el precio de la escala x5 de …», sin importes) solo ante un cambio real. Errores: `42501` sin permiso, producto inexistente o ajeno («no existe», ver [errores de negocio](errores-negocio-postgrest.md)), `23514` precio negativo o con más de 2 decimales, `22003` importe demasiado grande.
+- **`public.guardar_precios_escala(producto, x5, x10, x50)`**: desde F-PRE-27 convierte cada precio no nulo en una escala por cantidad propia del producto (un nulo no toca nada) y deja el evento `producto_escalas.guardado` solo ante un cambio real; antes guardaba las tres escalas de una vez (nulo = sin precio) con el evento `producto.precio_actualizado`. Errores: `42501` sin permiso, producto inexistente o ajeno («no existe», ver [errores de negocio](errores-negocio-postgrest.md)), `23514` precio negativo o con más de 2 decimales, `22003` importe demasiado grande.
 
 ## Contrato `private.precio_para(producto, empresa, escala default 'x1')`
 
@@ -27,12 +27,12 @@ Devuelve `escala_usada`, `neto`, `alicuota_id`, `alicuota_nombre`, `alicuota_por
 
 `precio_para` **no consulta `tipos_cliente`**: quien necesita el precio (Ventas, cuenta web) lee `tipos_cliente.escala_precio` (texto, p. ej. `x5` para «Mayorista») y se lo pasa. La pantalla Tipos de cliente es de Clientes y proveedores. Mientras la tabla no exista, el contrato se prueba con un tipo simulado (`supabase/tests/database/precios_escala.test.sql`) y `escalaDeTipoCliente` (`apps/web/src/lib/escalas.ts`) hace el mapeo: sin escala = `x1`, valor inválido = error.
 
-La selección automática de escala por **cantidad** de la línea queda abierta (spec, decisión 2): la define Ventas (F-VTA-06). Por eso el texto del prototipo «Mayorista usa la escala según la cantidad» se adapta a «cada tipo de cliente usa su escala».
+La selección de escala por **cantidad** de la línea la resolvió F-PRE-27: rige la de mayores unidades alcanzada, para todos los clientes. Por eso el texto del prototipo «Mayorista usa la escala según la cantidad» se adapta a «cada tipo de cliente usa su escala».
 
 ## Formulario de producto
 
 - La tarjeta **«Precios por escala · sin IVA»** (`components/precios/EscalasPrecio.tsx`) ya no existe: la reemplaza la tarjeta **«Descuentos por cantidad»** (`components/productos/EscalasCantidad.tsx`), que solo aparece en un producto ya creado, con concepto, desde unidades, descuento y precio c/u. Ya no hay «Reintentar precios por escala».
-- `docs/schema.html` no se regeneró: necesita el Supabase local corriendo y expone `public`; la tabla de `dominio` queda documentada en la migración `20261022150000`. La guía general `docs/precios.md` la escribe la tarea de cierre (T041).
+- `docs/schema.html` no se regeneró: necesita el Supabase local corriendo y expone `public`; la tabla de `dominio` queda documentada en la migración `20261022150000`. La guía general es [Precios](precios.md).
 
 ## Precios de la tienda según el tipo de cliente (F-CLI-07, MSF-432)
 

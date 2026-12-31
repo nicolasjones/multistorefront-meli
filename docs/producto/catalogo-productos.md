@@ -122,11 +122,11 @@ Cuando elegís «A pedido» o «Stock entrante en breve» en un producto, esa el
 6. Elegí la **Categoría** (opcional; hasta dos niveles: categoría y subcategoría).
 7. En **IVA** dejá «Heredar de la categoría» o elegí una alícuota propia para este producto.
 
-![Bloque Precios por escala, opciones de Disponibilidad y selectores de Categoría e IVA del formulario de producto](img/catalogo-productos/07-form-escalas-disponibilidad.png)
+![Descuentos por cantidad, opciones de Disponibilidad y selectores de Categoría e IVA del formulario de producto](img/catalogo-productos/07-form-escalas-disponibilidad.png)
 
 *Pasos 4 a 7: descuentos por cantidad, disponibilidad, categoría e IVA. La captura de este bloque se rehace en el cierre de la épica (MSF-1132).*
 
-> **Conceptos de escala.** Debajo de los descuentos por cantidad hay un botón «Conceptos…» que abre el catálogo de conceptos de descuento por cantidad (Pack, Caja, Bulto): nombre, unidades y % general. Quien tiene permiso de edición puede agregar, cambiar el nombre y eliminar conceptos que ningún producto usa; con solo lectura se ven sin botones. Todavía no cambian ningún precio: las escalas por producto llegan en la próxima entrega.
+> **Conceptos de escala.** Debajo de los descuentos por cantidad hay un botón «Conceptos…» que abre el catálogo de conceptos de descuento por cantidad (Pack, Caja, Bulto): nombre, unidades y % general. Quien tiene permiso de edición puede agregar, cambiar el nombre y eliminar conceptos que ningún producto usa; con solo lectura se ven sin botones. Cada producto elige cuáles usa en su tarjeta «Descuentos por cantidad», y esas escalas sí cambian el precio de venta.
 
 8. En **Imágenes** hacé clic en **Agregar imágenes**: hasta 4 fotos JPG, PNG o WebP de hasta 15 MB cada una; se optimizan solas (se achican y pasan a WebP, típicamente a un peso mucho menor) y no hace falta reducirlas antes. La primera es la principal. Las fotos se suben al guardar.
 9. En **Empresas que lo venden**, activá el interruptor de cada tienda donde querés vender el producto. Debajo se lee en qué tiendas va a estar visible («Visible en San Javucho y Mundo JC»). Si no activás ninguna, el producto no aparece en ninguna tienda online.
@@ -143,7 +143,7 @@ Si salís del formulario con datos sin guardar, el sistema pregunta «Descartar 
 1. En el listado, hacé clic en **Editar** en la fila del producto.
 2. Cambiá lo que necesites.
 
-![Formulario de edición de un producto existente con precio de lista, costo, margen y las cuatro escalas de precio cargadas](img/catalogo-productos/09-edicion-precios-escalas.png)
+![Formulario de edición de un producto existente con precio de lista, costo, margen y sus descuentos por cantidad](img/catalogo-productos/09-edicion-precios-escalas.png)
 
 *Al editar un producto con descuentos por cantidad ves cada escala con su precio por unidad (la captura se rehace en el cierre de la épica).*
 

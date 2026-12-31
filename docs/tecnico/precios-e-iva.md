@@ -251,7 +251,7 @@ Se escriben con `private.insertar_actividad`, en la **misma transacción** que e
 
 | Tipo | Cuándo | Detalle |
 |---|---|---|
-| `producto.precio_actualizado` | Cambia la moneda o el precio de lista del producto; cambia el costo; cambia el IVA del producto; cambia el precio de una escala | «Cambió el precio de lista de …», «Cambió el costo de …», «Cambió el IVA de …», «Cambió el precio de la escala x5 de …». **Sin importes en el detalle del costo** (lo ve quien no tiene `rentabilidad`). |
+| `producto.precio_actualizado` | Cambia la moneda o el precio de lista del producto; cambia el costo; cambia el IVA del producto | «Cambió el precio de lista de …», «Cambió el costo de …», «Cambió el IVA de …». Los cambios de escalas por cantidad dejan el evento `producto_escalas.guardado` (ver Actividad). **Sin importes en el detalle del costo** (lo ve quien no tiene `rentabilidad`). |
 | `empresa.regla_precio_actualizada` | Cambia la base o el ajuste de la regla; cambia el interruptor de IVA | «Cambió la regla de precio de …: Igual al central → Central con ajuste +8 %», «Los precios de … que ve el cliente pasaron a Con IVA incluido». |
 
 Guardar lo mismo **no** deja evento: los triggers comparan antes/después.

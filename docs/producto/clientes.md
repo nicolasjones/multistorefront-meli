@@ -97,7 +97,7 @@ En cada fila tenés **Ver ficha** y, si podés editar, **Editar**. Los clientes 
    - **Número**: lo asigna el sistema solo («Se asigna solo»).
    - **DNI/CUIT**: opcional, pero no puede repetirse entre clientes. Si lo cargás, tiene que ser un DNI de 7 u 8 dígitos o un CUIT válido (11 dígitos, con o sin guiones); si no, ves «Ingresá un DNI de 7 u 8 dígitos o un CUIT válido (11 dígitos, con o sin guiones).».
    - **Nombre o razón social** (obligatorio).
-   - **Tipo de cliente**: **Minorista** (compra al precio de lista, escala x1) o **Mayorista** (compra con precio por cantidad). Ver [Precios e IVA](precios-e-iva.md).
+   - **Tipo de cliente**: **Minorista** o **Mayorista**. Los descuentos por cantidad del producto rigen para los dos; el mayorista con cuenta además ve la tabla de tramos en la tienda. Ver [Precios e IVA](precios-e-iva.md).
    - **Habilitado en**: las tiendas donde el cliente puede comprar. El cliente es único para todo el negocio.
    - **Cuenta web**: **Sin cuenta**, **Activa** o **Suspendida** (ver [Cuenta web del cliente](cuenta-web-cliente.md)).
    - **Condición de IVA**: opcional, se imprime en la factura. Elegí **Responsable Inscripto**, **Monotributista**, **Exento**, **Consumidor Final**, **No Responsable** o **Sin indicar**; con **Otra** se abre el campo **Otra condición** para escribirla (hasta 60 caracteres).
@@ -165,7 +165,7 @@ Si la base no responde, el bloque muestra «No pudimos cargar la cuenta corrient
 
 ## Descuento por cliente
 
-Un cliente puede tener un **descuento propio**: un porcentaje que se le descuenta del precio de escala en
+Un cliente puede tener un **descuento propio**: un porcentaje que se le descuenta del precio del producto en
 cada venta. Lo usa el Administrador para no editar los precios línea por línea.
 
 ### Fijar el descuento
@@ -189,11 +189,11 @@ tiene descuento, muestra «—».
 
 ### Cómo se aplica en las ventas
 
-- El descuento se resta **del precio de escala** de cada línea, **antes** del IVA.
-- Si el cliente es mayorista, primero se aplica la escala por cantidad y después el descuento.
+- El descuento se resta **del precio de lista** de cada línea, **antes** del IVA.
+- Si la línea alcanza un descuento por cantidad del producto, se cobra el menor de los dos precios: no se suman, y esa línea no lleva el descuento del cliente.
 - Si en una línea el precio está **cargado a mano**, ese precio **no** lleva descuento: el precio manual
   es una decisión explícita de quien lo cargó.
-- En la línea del comprobante se lee de dónde salió el precio: «escala x1 · 5 % de descuento».
+- En la línea del comprobante se lee de dónde salió el precio: «5 % de descuento».
 - **Lo ya vendido no cambia**: si después editás el descuento del cliente, las facturas viejas siguen
   con el precio con el que se hicieron. El descuento nuevo se aplica a las ventas siguientes.
 

@@ -34,7 +34,7 @@ Ordenado por tema. Si buscás una palabra puntual, usá la búsqueda del navegad
 |---|---|
 | **SKU** | Código propio de cada producto. |
 | **Descuento por cantidad (escala)** | Descuento de un producto desde cierta cantidad de unidades (por ejemplo «Caja», desde 10 unidades, −10 %), definido por un concepto de la organización y ajustable en cada producto. Rige para todos los clientes por la cantidad de la línea; nunca encarece (se cobra el menor precio). Reemplazó a los precios fijos x5, x10 y x50. |
-| **Cliente minorista / mayorista** | Tipo de cliente. El minorista paga el precio x1; el mayorista accede a las escalas por cantidad. |
+| **Cliente minorista / mayorista** | Tipo de cliente. Los descuentos por cantidad rigen para ambos; el mayorista con cuenta activa además ve la tabla de tramos en la ficha de la tienda. |
 | **Descuento por cliente** | Porcentaje propio de un cliente que se le descuenta del precio de escala en cada venta. Lo fija el Administrador. Ver [Clientes](clientes.md#descuento-por-cliente). |
 | **Precio neto** | Precio sin IVA. |
 | **Margen** | Lo que queda después de restar el costo al precio neto. El **margen %** lo expresa como porcentaje del precio neto. |

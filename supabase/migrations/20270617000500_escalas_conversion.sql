@@ -7,7 +7,9 @@
 --     tienda) debe ser IGUAL, al centavo, al neto que daba el precio fijo (precio fijo → pesos → regla de la tienda). Lo que no coincide NO se convierte.
 --   · No convertible: sin precio de lista, precio fijo mayor o igual que la lista o cero, neto que no coincide, nombre Pack/Caja/Bulto ocupado por otras
 --     unidades, o unidades repetidas en el producto. No se aborta (no se bloquea un despliegue con datos reales): se informa con `raise notice` y en el
---     resumen de Actividad; esos precios quedan solo en la tabla heredada, que el motor no lee (nadie paga más que antes: rige el precio normal).
+--     resumen de Actividad; esos precios quedan solo en la tabla heredada, que el motor no lee: ESE cliente pasa a pagar el precio normal, o sea MÁS que con
+--     el precio fijo (la conversión es lo único que lo evita). Por eso `private.escalas_no_convertibles()` es un PASO OBLIGATORIO antes de desplegar
+--     en cada entorno: lista producto por producto qué precios fijos se pierden y permite corregirlos antes (spec, plan y docs/precios.md).
 --   · La tabla heredada NO se borra (migraciones aditivas): queda congelada. Su borrado es una migración posterior.
 --   · Un concepto de la organización con las mismas unidades se REUTILIZA; si no hay, se crea con el nombre de partida y % general 0. Como todos los valores
 --     convertidos son propios, el general no cambia ningún precio.
@@ -23,25 +25,8 @@
 -- las escalas convertidas son datos del producto y se conservan.
 
 -- ============================================================================
--- 1. Neto de un precio fijo (la cadena de siempre)
+-- 1. Neto de un precio fijo: `private.neto_precio_fijo` se define en 20270617000400 (la cadena única que comparte con `private.neto_escala`)
 -- ============================================================================
-create or replace function private.neto_precio_fijo(p_producto uuid, p_empresa uuid, p_precio numeric)
-returns numeric
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select private.aplicar_regla_precio(
-           private.a_pesos_producto(p_precio, p.moneda, p.id, e.id),
-           coalesce(r.base, 'central'), coalesce(r.ajuste_pct, 0), coalesce(r.redondeo_pesos, 10))
-    from dominio.productos p
-    join dominio.empresas e on e.id = p_empresa and e.organizacion_id = p.organizacion_id
-    left join dominio.precios_empresa r on r.empresa_id = e.id and r.organizacion_id = e.organizacion_id
-   where p.id = p_producto;
-$$;
-
-revoke execute on function private.neto_precio_fijo(uuid, uuid, numeric) from public, anon, authenticated, service_role;
 
 -- ============================================================================
 -- 2. Evaluación (sin escribir) de convertir un precio fijo a una escala
@@ -142,6 +127,7 @@ declare
   v_ev record;
   v_org uuid;
   v_concepto uuid;
+  v_filas integer;
 begin
   select * into v_ev from private.evaluar_conversion_escala(p_producto, p_unidades, p_precio);
   if not v_ev.r_ok then
@@ -179,11 +165,13 @@ begin
     on conflict (producto_id, concepto_id) do update
       set unidades = null, descuento_pct = excluded.descuento_pct, updated_at = now()
       where pe.unidades is not null or pe.descuento_pct is distinct from excluded.descuento_pct;
+    get diagnostics v_filas = row_count;
   exception when unique_violation then
     return query select false, 'unidades_repetidas_en_el_producto';
     return;
   end;
-  return query select true, 'ok';
+  -- Idempotente: si la escala ya estaba como se pedía no cambió nada (el llamador no deja un evento de Actividad).
+  return query select true, case when v_filas = 0 then 'sin_cambios' else 'ok' end;
 end;
 $$;
 
@@ -237,6 +225,11 @@ begin
         from private.convertir_precio_escala(
           v_fila.producto_id, case v_fila.escala when 'x5' then 5 when 'x10' then 10 when 'x50' then 50 end, v_fila.precio, true) r;
     exception when others then
+      -- Un error transitorio (deadlock/serialización 40, recursos 53, objeto ocupado 55, operador 57) no se traga: aborta el despliegue
+      -- para que se reintente, en vez de dejar esa fila sin convertir para siempre.
+      if sqlstate like '40%' or sqlstate like '53%' or sqlstate like '55%' or sqlstate like '57%' then
+        raise;
+      end if;
       v_bien := false;
       v_motivo := 'error_inesperado ' || sqlstate;
     end;
@@ -325,7 +318,9 @@ begin
         end
         using errcode = '22023', hint = v_res.r_motivo;
     end if;
-    v_cambios := v_cambios + 1;
+    if v_res.r_motivo is distinct from 'sin_cambios' then
+      v_cambios := v_cambios + 1;
+    end if;
   end loop;
 
   if v_cambios > 0 then

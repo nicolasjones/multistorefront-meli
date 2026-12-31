@@ -92,8 +92,9 @@ export function validarEscalasProducto(escalas: readonly EscalaProducto[]): { po
   for (const fila of escalas) {
     const errores: ErroresEscalaProducto = {}
     if (fila.unidades.trim() !== '') {
-      const u = parsearNumero(fila.unidades)
-      if (u === null || !Number.isInteger(u) || u < 2 || u > UNIDADES_MAXIMAS) errores.unidades = MENSAJE_UNIDADES_ESCALAS
+      // Solo dígitos: el servidor exige ^[0-9]{1,9}$ y «5,0» o «5.00» no es un entero para él.
+      const u = /^\d{1,9}$/.test(fila.unidades.trim()) ? Number(fila.unidades.trim()) : null
+      if (u === null || u < 2 || u > UNIDADES_MAXIMAS) errores.unidades = MENSAJE_UNIDADES_ESCALAS
     }
     if (fila.descuento.trim() !== '') {
       const p = parsearNumero(fila.descuento)

@@ -33,6 +33,8 @@ describe('escalasCantidad (F-PRE-27)', () => {
     expect(validarEscalasProducto([fila()]).hayErrores).toBe(false)
     expect(validarEscalasProducto([fila({ unidades: '1' })]).porConcepto.c1.unidades).toBeDefined()
     expect(validarEscalasProducto([fila({ unidades: '100001' })]).hayErrores).toBe(true)
+    expect(validarEscalasProducto([fila({ unidades: '5,0' })]).porConcepto.c1.unidades).toBeDefined()
+    expect(validarEscalasProducto([fila({ unidades: '5.00' })]).hayErrores).toBe(true)
     expect(validarEscalasProducto([fila({ unidades: '2,5' })]).hayErrores).toBe(true)
     expect(validarEscalasProducto([fila({ descuento: '100' })]).porConcepto.c1.descuento).toBeDefined()
     expect(validarEscalasProducto([fila({ descuento: '0' })]).hayErrores).toBe(false)

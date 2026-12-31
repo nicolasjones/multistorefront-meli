@@ -186,13 +186,16 @@ begin
                           || case when p.gana then jsonb_build_object('precio_anterior', p.normal) else '{}'::jsonb end
                           order by t.desde)
                    -- F-PRE-27: los tramos son «desde cuántas unidades» de las escalas del producto (sin concepto ni %), con el precio por unidad.
+                   -- Acotado a 12 tramos por producto (el costo por llamada crece con los tramos: hasta 50 productos × 51 tramos sin tope);
+                   -- `hasta` se calcula antes del corte, así que los tramos mostrados siguen siendo correctos.
                    from (select d.desde, lead(d.desde) over (order by d.desde) - 1 as hasta
                            from (select 1 as desde
                                  union
                                  select coalesce(pe.unidades, c.unidades)
                                    from dominio.producto_escalas pe
                                    join dominio.conceptos_escala c on c.id = pe.concepto_id and c.organizacion_id = pe.organizacion_id
-                                  where pe.producto_id = x.producto_id) d) t
+                                  where pe.producto_id = x.producto_id) d
+                          order by d.desde limit 12) t
                   -- Gana el más bajo, sin acumular (igual que el local y que `private.precio_referencia_pedido`): la
                   -- promoción reemplaza al precio de la escala (o de la lista del cliente) SOLO si, visto como lo ve el
                   -- cliente (alícuota e interruptor de IVA), es estrictamente menor.
