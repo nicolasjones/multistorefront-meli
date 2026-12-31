@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "14798a7242cca791ca656dce7abe8d5ce3dd08b8a32fbe077d8d27bd82ab5c2c",
+      "pageHash": "9d6c59b58b7f78026f51ec5984730e03ee6f62bb6bfa5dee2651d6d37b19457c",
       "sourceHash": "315aea14c9eab1b54dacdef69ae28a3bf5702431e27410e4853e90c1faccb675",
-      "sourceAt": "e033071a3",
+      "sourceAt": "584b37240",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "584b37240"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -441,7 +441,7 @@
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
       "pageHash": "a45ba1289600332ba2374b37bf59d89bc7b72d0a4f05039823b3fc8fd343509b",
       "sourceHash": "26399035df4ee7fff44184e6ead5bcb1eedd2692834c6b290902a09275ec5c9a",
-      "sourceAt": "abbc6cd2f",
+      "sourceAt": "0e40e5e84",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "abbc6cd2f"
+      "commit": "0e40e5e84"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -654,7 +654,7 @@
       "title": "Configuración del dólar y precio propio (épica MSF-352)",
       "pageHash": "85447a47a80cdc0cdada61490d5df07db46024cb0ac7a150472194fef5dc3183",
       "sourceHash": "93fce164fb4cbb65d30323bd4b2d8a1f4b47c936efff2ec9f5766dac847a41d2",
-      "sourceAt": "0423c7987",
+      "sourceAt": "0e40e5e84",
       "sources": [
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
         "supabase/migrations/20270213100001_cotizacion_configuracion.sql",
@@ -681,7 +681,7 @@
         "apps/web/src/lib/formatoImporte.ts"
       ],
       "owner": "tecnico",
-      "commit": "0423c7987"
+      "commit": "0e40e5e84"
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
@@ -934,12 +934,12 @@
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
       "pageHash": "27ceaba9f7e5370717745ea15f4c02b939b3be4e61677d503b282e402b80ffee",
       "sourceHash": "2af6a6bb2c4221cfc042aa457e822b676ebe77314eebab5ef68672d2e95e8b6b",
-      "sourceAt": "605d30410",
+      "sourceAt": "0e40e5e84",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "605d30410"
+      "commit": "0e40e5e84"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -1127,7 +1127,7 @@
       "title": "Empresas: datos generales y estado de la tienda",
       "pageHash": "4829cfcfca53209bd83b092ea15a6d5ea90cba1df79e539a337283ada9156eca",
       "sourceHash": "8f1ba179a22667bccdacf2889d94ade420db2e0cc5149038668a850bccc6e2d5",
-      "sourceAt": "0752f25a3",
+      "sourceAt": "0e40e5e84",
       "sources": [
         "specs/20261012-140000-empresas",
         "specs/20261015-100000-alta-de-empresas",
@@ -1150,7 +1150,7 @@
         "apps/web/e2e/avisos-acceso.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "0752f25a3"
+      "commit": "0e40e5e84"
     },
     "docs/endurecimiento-infra.md": {
       "title": "Endurecimiento de la infraestructura (lote 99)",
@@ -1949,9 +1949,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "000f1a8fb64942c7cdb0e79b3432e5ea5347ffb3e6b2e4dc98be4a52ae2f1979",
+      "pageHash": "5ac448fa89387f0b8190150cce7d0edf7af20ed0433f2bb4583de381327fcd3e",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "e033071a3",
+      "sourceAt": "0319c45e4",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1960,7 +1960,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "e033071a3"
+      "commit": "0319c45e4"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2062,7 +2062,7 @@
       "title": "Catálogo: alta y edición (MSF-456)",
       "pageHash": "123b46e9ef25d0a42c95aa6d83f03a0d2bd14b115480cfcd1513e09627fdf765",
       "sourceHash": "91e8e1d70a95f3f4125c55590307f94f20e8b17fa07c4dedda00d3396c6de5c8",
-      "sourceAt": "e033071a3",
+      "sourceAt": "584b37240",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "apps/web/src/pages/productos/create.tsx",
@@ -2074,7 +2074,7 @@
         "supabase/migrations/20261017120300_catalogo_sku_unico.sql"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "584b37240"
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
@@ -2140,7 +2140,7 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "c62639360ed3be8ad79d98c03fea3cfb08ff84a6df2dcd3bd4498754e4b59d54",
+      "pageHash": "39b29dc4cb6f51f197679791e44b20ec4bb9d28e245d7793edb78b9ceecd79d0",
       "sourceHash": "82c52723b544645e20adf682c1cd4ae3d45653bd1ba74ca0eb0d634f9c8c0bbe",
       "sourceAt": "e033071a3",
       "sources": [
@@ -2410,14 +2410,14 @@
       "title": "Tu organización y tus empresas",
       "pageHash": "230d77a78ee01781bde2faee72140a2cf1b5538c1415b816d4431039196c820a",
       "sourceHash": "0cbfefeb3240d4058e62806b56778aaeeee9a26264eaceeaa2a3d25794aa6890",
-      "sourceAt": "898c5f339",
+      "sourceAt": "0e40e5e84",
       "sources": [
         "apps/web/src/pages/empresas",
         "apps/web/src/pages/organizacion",
         "apps/web/src/components/empresas/CampoDominioEmpresa.tsx"
       ],
       "owner": "producto",
-      "commit": "898c5f339"
+      "commit": "0e40e5e84"
     },
     "docs/producto/perfil-propio.md": {
       "title": "Tu perfil: nombre, foto, contraseña y correo",
@@ -2457,12 +2457,12 @@
       "title": "Actualizar precios en bloque",
       "pageHash": "76e6c9af37c9b79a5ae360943b746670ab168ee9533022f4136729bfa7ae15e7",
       "sourceHash": "3965c95bf849c8d34f9eb77f03cff6ca07c4b605d4034d5cfac70a823b9f5971",
-      "sourceAt": "e033071a3",
+      "sourceAt": "0e40e5e84",
       "sources": [
         "apps/web/src/pages/productos/precios-masivos.tsx"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "0e40e5e84"
     },
     "docs/producto/promociones.md": {
       "title": "Promociones de precio por empresa",
@@ -3060,8 +3060,8 @@
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
       "pageHash": "feccc4bc19d4380f4f6ed5d69bfdc129d053cdd9c68aeae311fc377422712d76",
-      "sourceHash": "56f93e7264928bf12763d9c54828f99166758afa6e1e7ab4667ca257967872f5",
-      "sourceAt": "6c51dd931",
+      "sourceHash": "f0bf757900602f6cec744acc9c73322208100463547db8f3974056eb88025483",
+      "sourceAt": "584b37240",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
@@ -3074,7 +3074,7 @@
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "6c51dd931"
+      "commit": "584b37240"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
@@ -4447,7 +4447,7 @@
       "title": "Configuración del dólar y precio propio",
       "pageHash": "8ed33daad72a23a27ec8bfbf076dfc9fe7fe1c4ceabe10024551165fca1b5382",
       "sourceHash": "11b81490dca3a4d7bc55253132769fd85c981541f4e799ef425fd32a47449954",
-      "sourceAt": "9961cf06e",
+      "sourceAt": "0e40e5e84",
       "sources": [
         "apps/web/e2e/configuracion-dolar-precio-propio.e2e.ts",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -4478,7 +4478,7 @@
         "apps/web/src/pages/empresas/precios.tsx"
       ],
       "owner": "tecnico",
-      "commit": "9961cf06e"
+      "commit": "0e40e5e84"
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",

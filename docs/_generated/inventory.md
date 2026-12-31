@@ -5,7 +5,7 @@
 - Rutas del panel: **287**
 - Tablas en migraciones: **229**
 - Variables de entorno: **114**
-- Specs: **169**
+- Specs: **170**
 - Páginas de documentación: **364**
 
 ## Rutas del panel
@@ -815,6 +815,7 @@
 - `MSF-1091-calidad-de-la-tienda` — Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)
 - `MSF-1096-estadisticas-de-la-tienda` — Feature Specification: Tienda · Estadísticas
 - `MSF-1106-stock-y-listado-de-productos` — Spec · MSF-1106 · Stock y listado de productos
+- `MSF-1119-lineas-en-grilla` — Feature Specification: Líneas en grilla (F-VTA-46, F-VTA-47, F-STK-21)
 - `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
 - `MSF-1132-descuentos-por-cantidad` — Feature Specification: Descuentos por cantidad (F-PRE-26…29)
 - `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)
