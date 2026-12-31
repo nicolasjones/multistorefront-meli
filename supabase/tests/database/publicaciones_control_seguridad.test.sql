@@ -115,7 +115,7 @@ select throws_ok($$update dominio.publicaciones_control set created_at = created
 -- Funciones: search_path fijo, security definer y sin ejecución para anon/public.
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname in ('guardar_publicacion_control', 'listar_publicaciones_control', 'contar_publicaciones_control',
-              'sugerir_cuentas_control', 'personas_control_publicaciones') and p.prosecdef and p.proconfig @> array['search_path='']), 5,
+              'sugerir_cuentas_control', 'personas_control_publicaciones') and p.prosecdef and p.proconfig @> array['search_path=""']), 5,
   'las cinco RPC son security definer con search_path vacío');
 select is((select count(*)::int from pg_proc p join pg_namespace n on n.oid = p.pronamespace
             where n.nspname = 'public' and p.proname in ('guardar_publicacion_control', 'listar_publicaciones_control', 'contar_publicaciones_control',
