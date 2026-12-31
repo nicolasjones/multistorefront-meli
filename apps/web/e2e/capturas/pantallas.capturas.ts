@@ -86,7 +86,7 @@ test.describe('Capturas de la documentación de usuario', () => {
     await page.getByLabel('Costo unit. USD').first().fill('54')
     // El formulario muestra un texto desactualizado que habla de una «épica» interna (BUG-319 del backlog): se oculta en la
     // captura para que el manual no muestre jerga interna; cuando se corrija la pantalla, este paso sobra.
-    await page.getByText(/épica/).first().evaluate((el) => { (el as HTMLElement).style.visibility = 'hidden' }).catch(() => {})
+    await page.getByText(/épica/).first().evaluate((el) => { (el as HTMLElement).style.visibility = 'hidden' }, undefined, { timeout: 1500 }).catch(() => {})
     await capturar(page, 'ingreso-de-mercaderia', '01-formulario')
     await page.getByRole('table').first().scrollIntoViewIfNeeded()
     await capturar(page, 'ingreso-de-mercaderia', '02-historial')

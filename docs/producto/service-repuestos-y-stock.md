@@ -47,6 +47,8 @@ Por ahora el sistema tampoco avisa si falta stock de un repuesto ni permite eleg
 
 *El diálogo para agregar un repuesto: producto del catálogo, precio y cantidad.*
 
+Si tu organización tiene más de un depósito, el diálogo también muestra los botones de **Depósito de mercadería de donde se descuenta**: los nombres largos se parten en dos líneas dentro del botón, sin cortarse.
+
 El repuesto aparece en la tabla con su código SKU (si es del catálogo), la cantidad, el precio y el subtotal. Para detalles del resto de la ficha, mirá [Service técnico: registrar y seguir las reparaciones](service-listado-items-impresion.md).
 
 ## Cómo se relacionan con precios y totales

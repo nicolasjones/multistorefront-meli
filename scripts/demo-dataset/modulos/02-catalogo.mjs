@@ -110,6 +110,11 @@ export async function sembrar(ctx) {
   // — Cotización inicial del dólar: sin esto los productos en USD no tienen precio en pesos —
   await adm.rpc('fijar_cotizacion_inicial', { p_valor: 1180 })
 
+  // — Conceptos de escala: guardar_precios_escala exige un concepto por cada tramo (5, 10 y 50 unidades) —
+  for (const [nombre, unidades, pct] of [['Pack x5', 5, 5], ['Caja x10', 10, 10], ['Bulto x50', 50, 15]]) {
+    await adm.rpc('guardar_concepto_escala', { p_id: null, p_nombre: nombre, p_unidades: unidades, p_descuento_pct: pct })
+  }
+
   // — Productos —
   ctx.productos = {}
   let n = 0
