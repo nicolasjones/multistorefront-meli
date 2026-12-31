@@ -25,7 +25,7 @@
 | `20270613000200_control_publicaciones_exportacion_total.sql` | 1 | Decide cada columna de las tres tablas con `exportar = true` en `private.exportacion_total_columnas` (desde MSF-817 la función lee esa lista blanca: no se redefine `conjuntos_exportacion_total()`; trampas T4/T6) |
 | `20270613000300_control_publicaciones_consulta.sql` | 1 | `listar_publicaciones_control`, `contar_publicaciones_control` |
 | `20270613000350_control_publicaciones_historial_consulta.sql` | 2 | `listar_historial_control` |
-| `20270613000360_control_publicaciones_productividad.sql` | 3 | índice `(organizacion_id, empresa_id, cargado_por, fecha)` y `productividad_control` |
+| `20270613000355_control_publicaciones_productividad.sql` | 3 | índice `(organizacion_id, empresa_id, cargado_por, fecha)` y `productividad_control` |
 | `20270613000400_control_publicaciones_importacion.sql` | 4 | `exportar_*`, `validar_importacion_control`, `importar_publicaciones_control`, tope por persona sobre el historial |
 
 El orden del Registro es `fecha desc, created_at desc, id desc` (lo recién cargado queda arriba) y el cursor lleva los tres valores. Una migración por fase: ninguna ya mergeada se amplía después. Los topes de uso se calculan sobre el propio historial: **no hay tabla de contadores** (no se reutiliza el cupo de IA ni el de accesos de cliente, que son de otro dominio).

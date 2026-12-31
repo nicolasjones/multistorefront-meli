@@ -122,7 +122,7 @@ create temp table medida as select clock_timestamp() as inicio;
 grant select on medida to public;
 create temp table resultado as select * from public.productividad_control(p_periodo => '7dias');
 select cmp_ok(clock_timestamp() - (select inicio from medida), '<', interval '2 seconds', 'con ~50.000 publicaciones el cálculo tarda menos de 2 segundos');
-select is((select sum(cargadas) from resultado), public.contar_publicaciones_control(p_periodo => '7dias'), 'y sigue coincidiendo con el conteo del Registro');
+select is((select sum(cargadas)::bigint from resultado), public.contar_publicaciones_control(p_periodo => '7dias'), 'y sigue coincidiendo con el conteo del Registro');
 
 -- Sin permiso y anónimo.
 reset role;

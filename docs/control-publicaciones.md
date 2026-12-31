@@ -6,7 +6,7 @@ sources:
   - supabase/migrations/20270613000200_control_publicaciones_exportacion_total.sql
   - supabase/migrations/20270613000300_control_publicaciones_consulta.sql
   - supabase/migrations/20270613000350_control_publicaciones_historial_consulta.sql
-  - supabase/migrations/20270613000360_control_publicaciones_productividad.sql
+  - supabase/migrations/20270613000355_control_publicaciones_productividad.sql
   - apps/web/src/pages/mercado-libre/control-publicaciones
 ---
 
