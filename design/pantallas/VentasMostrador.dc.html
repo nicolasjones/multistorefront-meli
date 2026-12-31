@@ -121,7 +121,7 @@ h1,h2,h3,p{margin:0;}
 <sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><div class="card" style="padding:48px;text-align:center;"><p class="t3">Todavía no hay productos</p><p class="s">Escaneá un código de barras o buscá un producto para empezar la venta.</p></div></sc-if>
 <sc-if value="{{has}}" hint-placeholder-val="{{true}}">
 <div class="card" style="overflow:hidden;">
-<table class="tbl"><thead><tr><th>Producto</th><th>Stock</th><th class="c">Cantidad</th><th class="r">Precio s/IVA</th><th class="r">Subtotal</th><th>Quitar</th></tr></thead>
+<table class="tbl"><thead><tr><th>Producto</th><th>Stock</th><th class="c">Cantidad</th><th class="r">Precio</th><th class="r">Subtotal</th><th>Quitar</th></tr></thead>
 <tbody><sc-for list="{{lines}}" as="l" hint-placeholder-count="3"><tr>
 <td><span style="font-weight:600;display:block;">{{l.name}}</span><span class="xs">{{l.web}} · Precio unitario</span></td>
 <td><span class="chip {{l.tone}}">{{l.stockText}}</span></td>
@@ -131,7 +131,7 @@ h1,h2,h3,p{margin:0;}
 </tr></sc-for></tbody></table>
 </div>
 <div style="display:flex;justify-content:flex-end;align-items:flex-end;gap:32px;">
-  <div style="width:300px;"><p class="s num">Subtotal sin IVA: {{subtotal}}</p><p class="s num">IVA: {{iva}}</p><p class="t1 num">Total: {{total}}</p></div>
+  <div style="width:300px;"><p class="t1 num">Total: {{total}}</p></div>
   <label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Forma de pago</span><select value="{{pago}}" onChange="{{setPago}}" style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Efectivo</option><option value="t">Transferencia</option><option>Tarjeta de débito</option><option>Tarjeta de crédito</option><option>Mercado Pago</option><option>Cuenta corriente</option></select><span class="xs" style="display:block;margin-top:5px;">Las activas de la tienda</span></label>
   <sc-if value="{{cuenta}}" hint-placeholder-val="{{false}}"><label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Cuenta de cobro</span><select style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Banco · caja de ahorro</option></select></label></sc-if>
   <button class="btn p" style="height:40px;" onClick="{{pay}}" disabled="{{warn}}">Cobrar</button>
@@ -159,12 +159,12 @@ class Component extends DCLogic {
     const set = (id, qty) => this.setState({ lines: this.state.lines.map(l => l.id === id ? { id, qty } : l) });
     let sub = 0, warn = false;
     const rows = lines.map(l => { const p = P.find(x => x.id === l.id); const s = st(p, l.qty); sub += p.price * l.qty; if (l.qty > p.stock) warn = true;
-      return { name: p.name, web: p.web, tone: s[0], stockText: s[1], qty: l.qty, price: $(p.price), sub: $(p.price * l.qty),
+      return { name: p.name, web: p.web, tone: s[0], stockText: s[1], qty: l.qty, price: $(p.price * 1.21), sub: $(p.price * 1.21 * l.qty),
         typeQty: (e) => { const v = parseInt(e.target.value, 10); if (v >= 1) set(l.id, v); }, less: () => set(l.id, Math.max(1, l.qty - 1)), more: () => set(l.id, l.qty + 1), del: () => this.setState({ lines: this.state.lines.filter(x => x.id !== l.id) }) }; });
     return { q, cobrada, warn, pago: this.state.pago, cuenta: this.state.pago === "t", setPago: (e) => this.setState({ pago: e.target.value }), lines: rows, has: rows.length > 0, empty: rows.length === 0, open: !!n, none: !!n && !found.length,
-      results: found.map(p => { const s = st(p, 1); return { name: p.name, web: p.web, ean: p.ean, price: $(p.price), tone: s[0], stockText: s[1], add: () => this.add(p.id) }; }),
+      results: found.map(p => { const s = st(p, 1); return { name: p.name, web: p.web, ean: p.ean, price: $(p.price * 1.21), tone: s[0], stockText: s[1], add: () => this.add(p.id) }; }),
       type: (e) => this.setState({ q: e.target.value }), addFirst: () => { if (found.length) this.add(found[0].id); },
-      subtotal: $(sub), iva: $(sub * 0.21), total: $(sub * 1.21),
+      total: $(sub * 1.21),
       pay: () => this.setState({ cobrada: $(sub * 1.21), lines: [] }) };
   }
 }
