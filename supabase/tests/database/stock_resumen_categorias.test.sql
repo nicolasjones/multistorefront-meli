@@ -339,8 +339,8 @@ select is(
 );
 select results_eq(
   $$select sku, vendidas::int from public.listar_movimientos_resumen('e1060000-0000-0000-0000-000000000001', null, null, 'todos', null, false,
-       date '2026-10-01', date '2026-10-31', 0, 25) where sku in ('P-1', 'P-5') order by sku$$,
-  $$values ('P-1', 3), ('P-5', 0)$$,
+       date '2026-10-01', date '2026-10-31', 0, 25) where sku in ('P-1', 'P_5%') order by sku$$,
+  $$values ('P-1', 3), ('P_5%', 0)$$,
   'Movimientos descuenta las notas de crédito'
 );
 select is(
