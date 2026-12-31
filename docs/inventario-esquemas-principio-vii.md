@@ -23,11 +23,11 @@ Aplicado tabla por tabla, la lista del hallazgo se parte así:
 | Grupo | Tablas | Veredicto |
 |---|---|---|
 | A. Deuda real (negocio en `public`) | 5 | Mover a `dominio` |
-| B. Zona gris (decisión del dueño) | 9 | Quedan en `public` salvo decisión contraria |
-| C. Plataforma legítima | el resto (77) | Sin deuda |
+| B. Zona gris (decisión del dueño) | 8 | Quedan en `public` salvo decisión contraria |
+| C. Plataforma legítima | el resto (78) | Sin deuda |
 
 La deuda real es de **5 tablas**, no 1 (MSF-505, ya cerrada por MSF-882) ni 11. De la lista del hallazgo, `alertas`,
-`alertas_monitoreo`, `api_*`, `avisos_pendientes`, `capacidades_ejecucion`, `cola_eventos`, `conexiones`,
+`alertas_monitoreo`, `api_*`, `capacidades_ejecucion`, `cola_eventos`, `conexiones`,
 `conexiones_oauth` y `conversaciones_chat_ia` son **plataforma** (observabilidad, API pública, orquestación,
 integraciones, IA transversal) y **no** son deuda; sólo `clientes_empresas` lo es, y la lista «sigue» con otras cuatro.
 
@@ -44,16 +44,18 @@ e `infra` (`cod`); `pol` = políticas RLS.
 | `limite_pedidos_publicos` | Límite de pedidos por visitante de la tienda | 7 / 10 / 0 / 1 | Bajo |
 | `consultas_publicas_intentos` | Intentos del formulario público de consultas | 2 / 2 / 0 / 1 | Bajo |
 
-Receta (la misma de `20270418000401_clientes_a_dominio.sql`, probada con `clientes`):
+Receta (la de `20270418000401_clientes_a_dominio.sql`, probada con `clientes`, con sus detalles):
 
 1. `alter table public.<t> set schema dominio`: arrastra políticas, disparadores, índices, constraints y privilegios
    (viven en el OID), sin reescribir RLS. Toma `ACCESS EXCLUSIVE` el tiempo de la migración.
 2. Recrear las funciones cuyo **cuerpo** nombra `public.<t>` (el cuerpo es texto: si no, falla en runtime, no en la
    migración). El barrido usa `pg_proc` y se autocomprueba.
 3. Si la tabla tiene `organizacion_id`, actualizar `private.conjuntos_exportacion_total()` (`('dominio','<t>')`) rebasando
-   sobre la última migración que la define (trampa T6 de `CLAUDE.md`).
-4. `grant ... to service_role` en `dominio` (trampa T1) y revisar `anon`: las tablas nuevas de `public` nacen sin
-   privilegios para `anon`; en `dominio` no hay que ampliarlos.
+   sobre la última migración que la define, y declarar antes de la función `-- exportacion-total: se quita public.<t> (motivo)`;
+   sin esa línea el check T6 de `CLAUDE.md` falla.
+4. Los privilegios de `public` viajan con la tabla: `revoke all on table dominio.<t> from service_role;` y
+   `grant select, insert, update, delete on table dominio.<t> to service_role;` (convención del test
+   `service_role_privilegios`, trampa T1). `anon` y `authenticated` no se tocan: la migración de `clientes` no los modifica.
 5. Cliente: `.schema('dominio')` en supabase-js / `Accept-Profile` y `Content-Profile`; PostgREST no usa
    `extra_search_path`. Sin esto la API responde 404.
 6. pgTAP de aislamiento: recorre ambos esquemas, no cambia; ajustar los tests que nombran `public.<t>`.
@@ -89,12 +91,12 @@ API pública (`api_claves`, `api_llamadas`, `api_entregas`, `api_suscripciones`)
 
 ## Superficie expuesta
 
-Toda tabla de `public` es alcanzable por PostgREST, pero todas tienen RLS por organización y la prueba de aislamiento
+Toda tabla de `public` es alcanzable por PostgREST, pero todas tienen RLS activada (con políticas por organización donde corresponde; p. ej. `limite_pedidos_publicos` no tiene políticas ni privilegios para `anon`/`authenticated`) y la prueba de aislamiento
 (pgTAP) recorre `public` y `dominio`: mover a `dominio` no cierra una brecha, ordena la propiedad. Los grants a `anon` ya
 están cerrados (migración `20261013130000`).
 
 ## Método y límites
 
 La base DEV no estaba accesible desde esta corrida; el inventario sale de repetir las migraciones en orden (crear, borrar,
-renombrar y `set schema`). No ve tablas creadas por SQL dinámico. Antes de abrir cada traslado se contrasta con
+renombrar y `set schema`) con un script de análisis de texto descartable, sin ejecutarlas. No ve tablas creadas por SQL dinámico. Antes de abrir cada traslado se contrasta con
 `select table_schema, count(*) from information_schema.tables where table_type='BASE TABLE' group by 1`.
