@@ -32,7 +32,7 @@ export const ayudaAdministracion: AyudaPorDestino = {
       'Tocá «Cargar cotización» e ingresá el dólar del día. Si aparece la cotización sugerida, usá «Usar este valor»; si no, cargalo a mano.',
       'Si tu organización trabaja por empresa, elegí primero la empresa.',
       'Revisá la cotización vigente y el historial para ver los valores anteriores.',
-      'Con «Por proveedor» creás tipos de dólar y, con «Cambiar», elegís moneda y dólar de cada proveedor. Todavía no se aplica a los precios.',
+      'Con «Por proveedor» creás tipos de dólar, editás su valor y lo guardás con «Guardar cotizaciones» (con vista previa del impacto), y con «Cambiar» elegís moneda y dólar de cada proveedor viendo cómo cambian costos y precios de venta; abajo, el historial de cargas por tipo. Todavía no se aplica a los precios.',
     ],
   },
   'listas-configurables': {

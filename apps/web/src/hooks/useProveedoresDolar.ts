@@ -2,11 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import {
   type ErrorServidor,
   type ParametrosAsignacion,
+  type ParametrosVistaPreviaProveedor,
   type ProveedorDolar,
   asignarDolarProveedorRpc,
   exigeConfirmacion,
   listarProveedoresDolarRpc,
   mensajeDeErrorDolar,
+  previsualizarDolarProveedorRpc,
 } from '../lib/cotizacionProveedor'
 import { supabaseClient } from '../lib/supabase'
 import { useOrganizacionDeTrabajo } from './useOrganizacionDeTrabajo'
@@ -67,5 +69,8 @@ export function useProveedoresDolar(empresaId: string | null, habilitado = true)
     }
   }, [cargar])
 
-  return { proveedores, cargando: habilitado && cargando, hayError, sinAcceso, recargar: cargar, asignar }
+  // Vista previa (F-PRE-17, FR-006): no escribe; el servidor anula los costos sin la sección Rentabilidad.
+  const previsualizar = useCallback((parametros: ParametrosVistaPreviaProveedor) => previsualizarDolarProveedorRpc(supabaseClient, parametros), [])
+
+  return { proveedores, previsualizar, cargando: habilitado && cargando, hayError, sinAcceso, recargar: cargar, asignar }
 }
