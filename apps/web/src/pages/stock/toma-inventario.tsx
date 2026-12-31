@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 import {
   Alert, Box, Button, FormControl, FormHelperText, InputLabel, MenuItem, Select, Stack, Table, TableBody, TableCell, TableContainer,
-  TableHead, TableRow, TextField, Typography,
+  TableHead, TableRow, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
@@ -18,6 +18,11 @@ import {
 } from '../../lib/tomaInventario'
 import { MiniaturaProducto } from '../../components/base/MiniaturaProducto'
 import { useImagenesProductos } from '../../hooks/useImagenesProductos'
+import { ArbolCategoriasStock } from '../../components/stock/ArbolCategoriasStock'
+import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
+import { useArbolStock } from '../../hooks/useArbolStock'
+import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
+import { listarTomaDeRama, type FilaTomaCategoria, type TandaStock } from '../../lib/stockCategorias'
 import { PestanasStock } from './PestanasStock'
 
 type Resultado = { ajustes: AjusteToma[]; nombres: Record<string, string>; deposito: string | null }
@@ -26,6 +31,66 @@ type Resultado = { ajustes: AjusteToma[]; nombres: Record<string, string>; depos
 function idsDeOpcion(categorias: readonly Categoria[], categoriaId: string): string[] {
   const raiz = armarArbol(categorias).find((nodo) => nodo.id === categoriaId)
   return raiz ? [raiz.id, ...raiz.hijos.map((hijo) => hijo.id)] : [categoriaId]
+}
+
+// Productos de una rama de la vista «Por categorías»: el contado se escribe acá y comparte estado con la confirmación.
+function TablaTomaRama({ filas, contados, error, enviando, onContado, onFilas }: {
+  filas: FilaTomaCategoria[]
+  contados: Record<string, string>
+  error: (id: string) => string | undefined
+  enviando: boolean
+  onContado: (id: string, valor: string) => void
+  onFilas: (filas: FilaTomaCategoria[]) => void
+}) {
+  const imagenes = useImagenesProductos(filas.map((fila) => fila.producto_id))
+  useEffect(() => { onFilas(filas) }, [filas, onFilas])
+  return (
+    <TableContainer tabIndex={0} role="region" aria-label="Productos de la categoría (se desplaza)">
+      <Table size="small" aria-label="Productos de la categoría">
+        <TableHead>
+          <TableRow>
+            <TableCell>Producto / SKU</TableCell>
+            <TableCell align="right">Stock en el sistema</TableCell>
+            <TableCell align="right">Contado</TableCell>
+            <TableCell align="right">Diferencia</TableCell>
+          </TableRow>
+        </TableHead>
+        <TableBody>
+          {filas.map((fila) => {
+            const diferencia = diferenciaToma(fila.sistema, contados[fila.producto_id])
+            const mensaje = error(fila.producto_id)
+            return (
+              <TableRow key={fila.producto_id}>
+                <TableCell>
+                  <Stack direction="row" spacing={1.5} alignItems="center">
+                    <MiniaturaProducto alt="" src={imagenes.get(fila.producto_id)} />
+                    <Box>
+                      <Typography variant="body2">{fila.nombre}</Typography>
+                      {fila.sku && <Typography variant="caption" color="text.secondary">{fila.sku}</Typography>}
+                    </Box>
+                  </Stack>
+                </TableCell>
+                <TableCell align="right">{fila.sistema}</TableCell>
+                <TableCell align="right">
+                  <TextField
+                    size="small"
+                    value={contados[fila.producto_id] ?? ''}
+                    onChange={(evento) => onContado(fila.producto_id, evento.target.value)}
+                    error={Boolean(mensaje)}
+                    helperText={mensaje}
+                    disabled={enviando}
+                    slotProps={{ htmlInput: { 'aria-label': `Contado de ${fila.nombre}`, inputMode: 'numeric' } }}
+                    sx={{ width: 140 }}
+                  />
+                </TableCell>
+                <TableCell align="right">{diferencia === null ? '—' : rotularDiferencia(diferencia)}</TableCell>
+              </TableRow>
+            )
+          })}
+        </TableBody>
+      </Table>
+    </TableContainer>
+  )
 }
 
 // F-STK-11: pestaña «Toma de inventario» dentro de Stock. Se elige una categoría, se carga lo contado
@@ -57,6 +122,32 @@ export function TomaInventario() {
   const [recargaCategorias, setRecargaCategorias] = useState(0)
   const [recargaFilas, setRecargaFilas] = useState(0)
   const imagenes = useImagenesProductos(filas.map((fila) => fila.producto_id))
+  // Vista «Por categorías» (F-STK-19): el conteo es por el depósito elegido y la tienda sigue a la empresa activa.
+  const [vista, setVista] = useState<'lista' | 'categorias'>('lista')
+  const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
+  const [filasArbol, setFilasArbol] = useState<Record<string, FilaTomaCategoria>>({})
+  const filtrosArbol = useMemo(() => ({ empresaId, depositoId: depositoId || null }), [empresaId, depositoId])
+  const arbol = useArbolStock(filtrosArbol, vista === 'categorias' && depositoId !== '')
+  // Cambió la tienda o el depósito: lo contado y lo cargado se descartan (nunca se confirma un conteo de otro contexto).
+  const [contextoArbol, setContextoArbol] = useState(arbol.clave)
+  if (contextoArbol !== arbol.clave) {
+    setContextoArbol(arbol.clave)
+    setFilasArbol({})
+    setContados({})
+    setIntentoConfirmar(false)
+  }
+  const cargarProductosRama = useCallback(
+    (categoriaId: string | null, desde: number, limite: number): Promise<TandaStock<FilaTomaCategoria>> => listarTomaDeRama(filtrosArbol, categoriaId, desde, limite),
+    [filtrosArbol],
+  )
+  const registrarFilasArbol = useCallback((lista: FilaTomaCategoria[]) => {
+    setFilasArbol((previas) => {
+      if (lista.every((fila) => previas[fila.producto_id])) return previas
+      const siguientes = { ...previas }
+      for (const fila of lista) siguientes[fila.producto_id] = fila
+      return siguientes
+    })
+  }, [])
 
   useEffect(() => {
     let vigente = true
@@ -115,14 +206,15 @@ export function TomaInventario() {
 
   const opciones = useMemo(() => opcionesCategoriaProducto(categorias), [categorias])
   const erroresContado = validarToma(contados)
-  const hayContados = armarItemsToma(filas, contados).length > 0
+  const filasConteo = useMemo(() => (vista === 'lista' ? filas : Object.values(filasArbol)), [vista, filas, filasArbol])
+  const hayContados = armarItemsToma(filasConteo, contados).length > 0
   const puedeConfirmar = nivel === 'edicion'
 
   const confirmar = useCallback(async () => {
     if (enviando) return
     setIntentoConfirmar(true)
     if (Object.keys(validarToma(contados)).length > 0) return
-    const items = armarItemsToma(filas, contados)
+    const items = armarItemsToma(filasConteo, contados)
     if (items.length === 0) return
     setEnviando(true)
     setErrorEnvio(null)
@@ -130,7 +222,7 @@ export function TomaInventario() {
       const ajustes = await confirmarToma(items, depositoId)
       setResultado({
         ajustes,
-        nombres: Object.fromEntries(filas.map((fila) => [fila.producto_id, fila.nombre])),
+        nombres: Object.fromEntries(filasConteo.map((fila) => [fila.producto_id, fila.nombre])),
         deposito: depositos.find((deposito) => deposito.id === depositoId)?.nombre ?? null,
       })
     } catch (error) {
@@ -138,7 +230,7 @@ export function TomaInventario() {
     } finally {
       setEnviando(false)
     }
-  }, [contados, depositoId, depositos, enviando, filas])
+  }, [contados, depositoId, depositos, enviando, filasConteo])
 
   const nuevaToma = () => {
     setResultado(null)
@@ -178,6 +270,70 @@ export function TomaInventario() {
               </Select>
               <FormHelperText>La toma corrige el stock de este depósito.</FormHelperText>
             </FormControl>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              aria-label="Vista de la toma"
+              value={vista}
+              onChange={(_, valor: 'lista' | 'categorias' | null) => { if (valor) setVista(valor) }}
+              sx={{ alignSelf: 'flex-start' }}
+            >
+              <ToggleButton value="lista">Por categoría</ToggleButton>
+              <ToggleButton value="categorias">Por categorías (árbol)</ToggleButton>
+            </ToggleButtonGroup>
+            {vista === 'categorias' ? (
+              <Stack spacing={2}>
+                {cargandoTiendas || errorTiendas || empresas.length > 0 ? (
+                  <FiltroEmpresa
+                    variante="desplegable"
+                    empresas={empresas}
+                    valor={empresaId}
+                    onCambiar={elegirEmpresa}
+                    cargando={cargandoTiendas}
+                    hayError={errorTiendas}
+                    textoAyuda="Las categorías se ven por tienda. El conteo es por el depósito elegido."
+                  />
+                ) : null}
+                {depositos.length === 0 ? (
+                  <EstadoVacio titulo="No hay depósitos activos" descripcion="Activá un depósito desde Stock · Depósitos para hacer la toma." />
+                ) : (
+                  <ArbolCategoriasStock<FilaTomaCategoria>
+                    nodos={arbol.nodos}
+                    cargando={arbol.cargando}
+                    hayError={arbol.hayError}
+                    onReintentar={arbol.reintentar}
+                    claveRecarga={arbol.clave}
+                    limite={50}
+                    cargarProductos={cargarProductosRama}
+                    renderProductos={(filasRama) => (
+                      <TablaTomaRama
+                        filas={filasRama}
+                        contados={contados}
+                        error={(id) => (intentoConfirmar || contados[id] ? erroresContado[id] : undefined)}
+                        enviando={enviando}
+                        onContado={(id, valor) => setContados((previo) => ({ ...previo, [id]: valor }))}
+                        onFilas={registrarFilasArbol}
+                      />
+                    )}
+                  />
+                )}
+                {errorEnvio && <Alert severity="error">{errorEnvio}</Alert>}
+                {puedeConfirmar && (
+                  <Box>
+                    <Button variant="contained" onClick={confirmar} disabled={enviando || !hayContados}>
+                      {enviando ? 'Confirmando…' : 'Confirmar'}
+                    </Button>
+                    {!hayContados && (
+                      <Typography variant="caption" color="text.secondary" sx={{ ml: 2 }}>
+                        Cargá el contado de al menos un producto. Los que dejes vacíos no se tocan.
+                      </Typography>
+                    )}
+                  </Box>
+                )}
+              </Stack>
+            ) : null}
+            {vista === 'lista' ? (
+            <Stack spacing={2}>
             <FormControl sx={{ maxWidth: 420 }}>
               <InputLabel id="toma-categoria-etiqueta">Categoría</InputLabel>
               <Select
@@ -262,6 +418,8 @@ export function TomaInventario() {
                 )}
               </>
             )}
+            </Stack>
+            ) : null}
           </Stack>
         )}
       </ContenedorSeccion>

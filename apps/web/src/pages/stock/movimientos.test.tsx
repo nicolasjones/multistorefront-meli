@@ -35,6 +35,9 @@ vi.mock('../../lib/supabase', () => ({
     }),
   },
 }))
+vi.mock('../../hooks/useEmpresasAccesibles', () => ({
+  useEmpresasAccesibles: () => ({ empresas: [], empresaActivaId: null, isLoading: false, isError: false }),
+}))
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => mocks.imagenes }))
 vi.mock('../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => null }))
 

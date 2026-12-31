@@ -3,6 +3,9 @@ owner: producto
 sources:
   - apps/web/src/pages/stock/movimientos.tsx
   - apps/web/src/pages/stock/list.tsx
+  - apps/web/src/pages/stock/mas-vendidos.tsx
+  - apps/web/src/pages/stock/toma-inventario.tsx
+  - apps/web/src/components/stock/ArbolCategoriasStock.tsx
 ---
 
 # Stock: ver, mover y controlar
@@ -166,6 +169,22 @@ Se muestran de a 25 movimientos: cuando llegás al final se siguen cargando solo
 
 *Con el producto elegido (1), el resumen muestra su situación actual y el historial lista solo sus movimientos, incluidas las entregas de productos «a pedido» y los traslados.*
 
+## Stock por categorías
+
+En **Stock actual**, **Movimientos** (resumen por producto), **Más vendidos** y **Toma de inventario** hay un selector **Lista / Por categorías**. La lista de siempre sigue siendo la que se abre primero.
+
+- En **Por categorías** cada categoría es una fila que se abre. Muestra cuántos productos tiene, el stock, lo reservado, lo disponible y cuántos hay **para reponer** (sin stock o con stock bajo), sumando **toda su rama** (la categoría y sus subcategorías). **Sin categoría** es una rama más.
+- Una categoría con subcategorías muestra sus subcategorías; **Ver los N productos de toda la rama** muestra todos juntos. Las categorías sin subcategorías muestran sus productos de a 25 (siguen cargando al llegar al final o con **Cargar más**).
+- Las categorías se ven **por tienda**. El desplegable de tienda tiene buscador y arranca en la tienda activa de la barra superior; **Todas las tiendas** suma todo. Si una tienda no usa una categoría, un aviso dice cuántos productos de la tienda quedan fuera de la vista. El **stock es uno solo y compartido**: la tienda no cambia las cantidades.
+- La vista se combina con el depósito, la búsqueda y el estado. En **Movimientos** y **Más vendidos** las filas suman también las **unidades vendidas del período** (en Movimientos, los últimos 30 días; netas de notas de crédito). En **Toma de inventario** el conteo es por el depósito elegido.
+- La columna **Mercado Libre** (Stock actual y resumen de Movimientos) dice **Sin publicar** hasta que se conecten las cuentas; después mostrará las unidades publicadas y, con más de una cuenta, «en N cuentas» con el detalle.
+
+### ¿Qué es «Reservado»?
+
+Son las unidades **vendidas «a pedido»** que esperan mercadería. Los pedidos y presupuestos de la tienda web **no reservan** stock. La pantalla lo explica debajo de los filtros.
+
+Al cambiar la tienda activa se recarga todo, se descartan las categorías que esa tienda no usa y, si estabas cargando un movimiento, se cierra con un aviso.
+
 ## Motivos de movimiento
 
 Cada movimiento lleva un motivo. El Administrador puede agregar, renombrar o desactivar motivos con el botón **Motivos de movimiento** de la pantalla Stock actual. Entre los de uso habitual están «Compra a proveedor», «Venta en local», «Devolución» y «Rotura o pérdida».
@@ -178,6 +197,6 @@ Cada movimiento lleva un motivo. El Administrador puede agregar, renombrar o des
 
 *Así ve Stock actual el rol Consulta: puede mirar y exportar, pero no hay botones para cambiar nada.*
 
-**¿El stock cambia por empresa?** No. Hay un solo stock para todo el negocio; cambiar la empresa de la barra superior no cambia estas pantallas.
+**¿El stock cambia por empresa?** No. Hay un solo stock para todo el negocio; cambiar la empresa de la barra superior no cambia las cantidades. Solo cambia qué categorías y productos muestra la vista **Por categorías**.
 
 **Me equivoqué en un movimiento, ¿cómo lo corrijo?** Registrá un movimiento nuevo que lo compense, o un ajuste con el stock contado.

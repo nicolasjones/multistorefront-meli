@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
-import { Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { usePuedeEscribir } from '../../hooks/usePuedeEscribir'
 import { supabaseClient } from '../../lib/supabase'
@@ -22,6 +22,11 @@ import { CargaInfinita } from '../../components/pagina/CargaInfinita'
 import { useListadoAcumulado } from '../../hooks/useListadoAcumulado'
 import { useImagenesProductos } from '../../hooks/useImagenesProductos'
 import type { ColumnaCsv } from '../../lib/exportarCsv'
+import { ArbolCategoriasStock } from '../../components/stock/ArbolCategoriasStock'
+import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
+import { useArbolStock } from '../../hooks/useArbolStock'
+import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
+import { etiquetaMercadoLibre, listarStockDeRama, TEXTO_RESERVADO, type CuentaMercadoLibre, type TandaStock } from '../../lib/stockCategorias'
 import { PestanasStock } from './PestanasStock'
 import { tokens } from '../../tema/tokens'
 
@@ -46,7 +51,12 @@ type FilaStock = {
   minimo: number
   estado: EstadoStock
   ultimo_movimiento_en: string | null
+  // Mercado Libre (F-STK-19): preparado; sin publicaciones se dice «Sin publicar».
+  ml_total?: number | null
+  ml_cuentas?: CuentaMercadoLibre[]
 }
+
+type VistaStock = 'lista' | 'categorias'
 
 type FiltroEstado = 'todos' | 'alertas' | EstadoStock
 
@@ -90,8 +100,33 @@ const columnasStock = (cifrasDe: (fila: FilaStock) => Cifras, imagenes: Readonly
       return <EtiquetaEstado texto={estado?.etiqueta ?? fila.estado} variante={estado?.variante ?? 'neutral'} />
     },
   },
+  {
+    clave: 'mercadolibre',
+    encabezado: 'Mercado Libre',
+    align: 'right',
+    valor: (fila) => etiquetaMercadoLibre(fila.ml_total ?? null, fila.ml_cuentas ?? []).texto,
+    render: (fila) => {
+      const etiqueta = etiquetaMercadoLibre(fila.ml_total ?? null, fila.ml_cuentas ?? [])
+      if (etiqueta.cuentas.length <= 1) return <Typography variant="s">{etiqueta.texto}</Typography>
+      const detalle = etiqueta.cuentas.map((cuenta) => `${cuenta.cuenta}: ${cuenta.unidades}`).join(' · ')
+      return (
+        <Tooltip title={detalle}>
+          <Button size="small" aria-label={`${etiqueta.texto}: ${detalle}`}>{etiqueta.texto}</Button>
+        </Tooltip>
+      )
+    },
+  },
   { clave: 'ultimo', encabezado: 'Último movimiento', valor: (fila) => ultimoMovimiento(fila.ultimo_movimiento_en), render: (fila) => <Typography variant="s">{ultimoMovimiento(fila.ultimo_movimiento_en)}</Typography> },
 ]
+
+// Tabla de los productos de una rama de la vista «Por categorías»: mismas columnas que la lista (con Mercado Libre).
+function TablaStockRama({ filas }: { filas: FilaStock[] }) {
+  const imagenes = useImagenesProductos(filas.map((fila) => fila.producto_id))
+  const columnas = useMemo(() => columnasStock((fila) => fila, imagenes), [imagenes])
+  return (
+    <ContenidoAdaptable items={filas} columnas={columnas} obtenerClave={(fila) => fila.producto_id} etiquetaTabla="Productos de la categoría" />
+  )
+}
 
 // Stock actual (F-STK-02, FR-009; F-STK-05, FR-015): producto, SKU, cantidad, mínimo, estado y
 // último movimiento, leídos de la vista `stock_estados`. Búsqueda por nombre o SKU, filtro por
@@ -125,6 +160,10 @@ export function StockList() {
   const [edicionMinimo, setEdicionMinimo] = useState<FilaStock | null>(null)
   const [traslado, setTraslado] = useState<FilaStock | null>(null)
   const ultimaPeticion = useRef(0)
+  // Vista «Por categorías» (F-STK-19): la tienda sigue a la empresa activa de la barra superior y se puede cambiar acá.
+  const [vista, setVista] = useState<VistaStock>('lista')
+  const { empresas, valor: empresaId, cambiar: elegirEmpresa, empresaActivaId, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
+  const [avisoEmpresa, setAvisoEmpresa] = useState(false)
 
   const cargarResumen = useCallback(async () => {
     try {
@@ -231,6 +270,25 @@ export function StockList() {
   const listado = useListadoAcumulado({ items: filas ?? SIN_FILAS, pagina, setPagina, total, cargando, reinicio: [busqueda, filtro, depositoId] })
   const imagenes = useImagenesProductos(listado.filas.map((fila) => fila.producto_id))
   const columnas = columnasStock(cifrasDe, imagenes)
+  const filtrosArbol = useMemo(
+    () => ({ empresaId, depositoId: depositoId === 'todos' ? null : depositoId, busqueda, estado: filtro }),
+    [empresaId, depositoId, busqueda, filtro],
+  )
+  const arbol = useArbolStock(filtrosArbol, vista === 'categorias')
+  const cargarProductosRama = useCallback(
+    (categoriaId: string | null, desde: number, limite: number): Promise<TandaStock<FilaStock>> => listarStockDeRama(filtrosArbol, categoriaId, desde, limite),
+    [filtrosArbol],
+  )
+
+  // Cambió la empresa activa: un «Nuevo movimiento» abierto se cierra con aviso (nunca guarda con la tienda anterior).
+  const [empresaVista, setEmpresaVista] = useState(empresaActivaId)
+  if (empresaVista !== empresaActivaId) {
+    setEmpresaVista(empresaActivaId)
+    if (dialogo.abierto) {
+      setDialogo({ abierto: false, productoId: '' })
+      setAvisoEmpresa(true)
+    }
+  }
 
   // Exportar (F-STK-08): la misma consulta y filtros, todas las filas por lotes. Con un depósito
   // elegido, las cifras de cada lote se completan igual que en pantalla.
@@ -306,6 +364,16 @@ export function StockList() {
                 contador={`${total} ${total === 1 ? 'producto' : 'productos'}`}
                 ayuda="El stock es único por organización y compartido entre empresas. El control de depósito cambia las cifras, no el estado (se calcula sobre el disponible total)."
               >
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  aria-label="Vista del stock"
+                  value={vista}
+                  onChange={(_, valor: VistaStock | null) => { if (valor) setVista(valor) }}
+                >
+                  <ToggleButton value="lista">Lista</ToggleButton>
+                  <ToggleButton value="categorias">Por categorías</ToggleButton>
+                </ToggleButtonGroup>
                 {depositos.length > 0 ? (
                   <FormControl size="small" sx={{ minWidth: { xs: '100%', sm: 240 } }}>
                     <InputLabel id="deposito-stock">Depósito de mercadería</InputLabel>
@@ -343,7 +411,36 @@ export function StockList() {
                   {ESTADOS_STOCK.map((estado) => <ToggleButton key={estado.valor} value={estado.valor}>{estado.etiqueta}</ToggleButton>)}
                 </ToggleButtonGroup>
               </BarraHerramientas>
-              {listado.filas.length === 0 ? (
+              <Typography variant="xs" component="p">{TEXTO_RESERVADO}</Typography>
+              {avisoEmpresa ? (
+                <Alert severity="info" onClose={() => setAvisoEmpresa(false)}>
+                  Cambió la tienda activa: cerramos el movimiento que estabas cargando para no guardarlo en la tienda anterior.
+                </Alert>
+              ) : null}
+              {vista === 'categorias' ? (
+                <>
+                  {cargandoTiendas || errorTiendas || empresas.length > 0 ? (
+                    <FiltroEmpresa
+                      variante="desplegable"
+                      empresas={empresas}
+                      valor={empresaId}
+                      onCambiar={elegirEmpresa}
+                      cargando={cargandoTiendas}
+                      hayError={errorTiendas}
+                      textoAyuda="Las categorías se ven por tienda. El stock es uno solo y compartido entre tiendas."
+                    />
+                  ) : null}
+                  <ArbolCategoriasStock<FilaStock>
+                    nodos={arbol.nodos}
+                    cargando={arbol.cargando}
+                    hayError={arbol.hayError}
+                    onReintentar={arbol.reintentar}
+                    claveRecarga={arbol.clave}
+                    cargarProductos={cargarProductosRama}
+                    renderProductos={(filasRama) => <TablaStockRama filas={filasRama} />}
+                  />
+                </>
+              ) : listado.filas.length === 0 ? (
                 <EstadoVacio titulo="Ningún producto coincide con la búsqueda o el filtro." />
               ) : (
                 <ContenidoAdaptable
@@ -370,12 +467,14 @@ export function StockList() {
                   }
                 />
               )}
-              <CargaInfinita
-                hayMas={listado.hayMas}
-                cargando={listado.cargandoMas}
-                hayError={hayError && pagina > 1}
-                onCargarMas={hayError && pagina > 1 ? () => void cargar() : listado.cargarMas}
-              />
+              {vista === 'lista' ? (
+                <CargaInfinita
+                  hayMas={listado.hayMas}
+                  cargando={listado.cargandoMas}
+                  hayError={hayError && pagina > 1}
+                  onCargarMas={hayError && pagina > 1 ? () => void cargar() : listado.cargarMas}
+                />
+              ) : null}
             </>
           )}
         </Stack>
