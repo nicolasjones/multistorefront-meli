@@ -76,12 +76,18 @@ update dominio.existencias set cantidad = 0 where producto_id = 'a1000000-0000-0
 insert into dominio.producto_imagenes (producto_id, organizacion_id, posicion, ruta) values
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 1, '11111111-1111-1111-1111-111111111111/a1000000-0000-0000-0000-000000000001/alfa-1.jpg'),
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 2, '11111111-1111-1111-1111-111111111111/a1000000-0000-0000-0000-000000000001/alfa-2.jpg');
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900),
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 800),
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x50', 700),
-  ('a1000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'x10', 2000),
-  ('a1000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'x10', 4500);
+-- Escalas por cantidad (F-PRE-27): Alfa con Pack −10 % (900), Caja −20 % (800) y Bulto −30 % (700); los productos 8 y 9 usan la Caja con un % propio
+-- (lista 3000 → 2000 y lista 5000 → 4500). Rigen para todos, también para el visitante.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10),
+  ('c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20),
+  ('c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Bulto', 50, 30);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id, unidades, descuento_pct) values
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', null, null),
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', null, null),
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', null, null),
+  ('a1000000-0000-0000-0000-000000000008', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', null, 33.333333333),
+  ('a1000000-0000-0000-0000-000000000009', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', null, 10);
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
 insert into dominio.promociones_precio (organizacion_id, empresa_id, producto_id, precio_promocional, desde, hasta) values
   ('11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000008', 2400, now() - interval '1 day', now() + interval '1 day'),
@@ -381,7 +387,7 @@ select is((select v -> 'lineas' -> 0 ->> 'imagen' from res where k = 'lista_vis'
 -- Paridad con la ficha: mismo precio y mismo precio_anterior (D-28).
 select is(
   (select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_vis'),
-  (select (v ->> 'precio')::numeric from res where k = 'ficha_alfa'), 'paridad: Alfa tiene el mismo precio que la ficha (el visitante no tiene escala)');
+  800::numeric, 'Alfa con 12 unidades: la escala Caja (800) rige también para el visitante, no el precio de la ficha');
 select is(
   (select (v -> 'lineas' -> 1 ->> 'precio_unitario')::numeric from res where k = 'lista_vis'),
   (select (v ->> 'precio')::numeric from res where k = 'ficha_beta'), 'paridad: Beta tiene el mismo precio que la ficha');
@@ -397,8 +403,8 @@ select is(
   (select (v -> 'lineas' -> 4 ->> 'precio_unitario')::numeric from res where k = 'lista_vis'),
   (select (v ->> 'precio')::numeric from res where k = 'ficha_p9'), 'paridad: segundo producto en promoción');
 select is((select (v -> 'lineas' -> 0 ->> 'subtotal')::numeric from res where k = 'lista_vis'),
-  (select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric * 12 from res where k = 'lista_vis'), 'subtotal = precio × cantidad (visitante: sin escala)');
-select is((select v -> 'lineas' -> 0 ->> 'escala' from res where k = 'lista_vis'), 'x1', 'el visitante siempre ve la escala x1');
+  (select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric * 12 from res where k = 'lista_vis'), 'subtotal = precio × cantidad (visitante, con la escala que corresponde)');
+select is((select v -> 'lineas' -> 0 ->> 'escala' from res where k = 'lista_vis'), 'x1', 'la columna escala de la respuesta pública queda en x1 (la escala se aplica por cantidad)');
 -- Sin stock: se puede agregar, marcada (FR-024).
 select is((select (v -> 'lineas' -> 2 ->> 'disponible')::boolean from res where k = 'lista_vis'), false, 'sin stock: la línea está y figura no disponible');
 select is((select (v ->> 'disponible')::boolean from res where k = 'ficha_sin_stock'), false, 'coincide con la ficha');
@@ -463,20 +469,20 @@ insert into res values
 reset role;
 select is((select v ->> 'con_cuenta' from res where k = 'lista_may'), 'true', 'cuenta activa: con_cuenta = true');
 select is((select v ->> 'tipo' from res where k = 'lista_may'), 'mayorista', 'cuenta activa: el tipo sale de la base');
-select is((select v -> 'lineas' -> 0 ->> 'escala' from res where k = 'lista_may'), 'x10', 'mayorista con 12 unidades: escala x10');
-select is((select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_may'), 800::numeric, 'mayorista x10: precio de la escala');
+select is((select v -> 'lineas' -> 0 ->> 'escala' from res where k = 'lista_may'), 'x1', 'la respuesta pública no devuelve la escala aplicada (queda x1)');
+select is((select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_may'), 800::numeric, 'mayorista con 15 unidades: precio de la escala Caja');
 select is(
   (select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_may'),
-  (select (e ->> 'final')::numeric from jsonb_array_elements((select v -> 'precios' -> 0 -> 'escalas' from res where k = 'precios_may')) e where e ->> 'escala' = 'x10'),
-  'paridad: el precio de la línea es el final x10 de precios_cliente_por_dominio');
+  (select (e ->> 'final')::numeric from jsonb_array_elements((select v -> 'precios' -> 0 -> 'escalas' from res where k = 'precios_may')) e where (e ->> 'desde')::int = 10),
+  'paridad: el precio de la línea es el del tramo de 10 unidades de precios_cliente_por_dominio');
 select is(
   (select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_may_x5'),
-  (select (e ->> 'final')::numeric from jsonb_array_elements((select v -> 'precios' -> 0 -> 'escalas' from res where k = 'precios_may')) e where e ->> 'escala' = 'x5'),
-  'paridad: 6 unidades = escala x5 de precios_cliente_por_dominio');
+  (select (e ->> 'final')::numeric from jsonb_array_elements((select v -> 'precios' -> 0 -> 'escalas' from res where k = 'precios_may')) e where (e ->> 'desde')::int = 5),
+  'paridad: 6 unidades = tramo de 5 unidades de precios_cliente_por_dominio');
 select is(
   (select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_may_x50'),
-  (select (e ->> 'final')::numeric from jsonb_array_elements((select v -> 'precios' -> 0 -> 'escalas' from res where k = 'precios_may')) e where e ->> 'escala' = 'x50'),
-  'paridad: 50 unidades = escala x50 de precios_cliente_por_dominio');
+  (select (e ->> 'final')::numeric from jsonb_array_elements((select v -> 'precios' -> 0 -> 'escalas' from res where k = 'precios_may')) e where (e ->> 'desde')::int = 50),
+  'paridad: 50 unidades = tramo de 50 unidades de precios_cliente_por_dominio');
 select is((select (v -> 'lineas' -> 0 ->> 'subtotal')::numeric from res where k = 'lista_may'), 12000::numeric, 'subtotal = escala × cantidad (15 × 800)');
 select is((select jsonb_array_length(v -> 'lineas') from res where k = 'lista_may'), 4, 'el repetido se sumó (12 + 3 = 15): cuatro líneas en total');
 select is((select (v -> 'lineas' -> 0 ->> 'cantidad')::int from res where k = 'lista_may'), 15, 'la cantidad sumada del repetido es 15 y la escala sale de la suma');
@@ -484,10 +490,10 @@ select is((select (v -> 'lineas' -> 1 ->> 'precio_unitario')::numeric from res w
 select is((select v -> 'lineas' -> 1 -> 'precio_anterior' from res where k = 'lista_may'), 'null'::jsonb, 'si gana la escala no hay precio anterior');
 select is((select (v -> 'lineas' -> 2 ->> 'precio_unitario')::numeric from res where k = 'lista_may'), 3000::numeric, 'la promoción menor que la escala gana: precio promocional');
 select is((select (v -> 'lineas' -> 2 ->> 'precio_anterior')::numeric from res where k = 'lista_may'), 4500::numeric, 'y la escala queda como precio anterior (gana el más bajo, sin acumular)');
-select is((select v -> 'lineas' -> 3 ->> 'escala' from res where k = 'lista_may'), 'x50', '60 unidades: escala x50');
+select is((select v -> 'lineas' -> 3 ->> 'escala' from res where k = 'lista_may'), 'x1', '60 unidades de un producto sin escalas: sin descuento');
 select is((select v ->> 'con_cuenta' from res where k = 'lista_min'), 'true', 'minorista activo: con_cuenta');
-select is((select v -> 'lineas' -> 0 ->> 'escala' from res where k = 'lista_min'), 'x1', 'minorista: siempre x1');
-select is((select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_min'), 1000::numeric, 'minorista: precio normal');
+select is((select v -> 'lineas' -> 0 ->> 'escala' from res where k = 'lista_min'), 'x1', 'minorista: la columna escala queda en x1');
+select is((select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_min'), 800::numeric, 'minorista con 12 unidades: la escala Caja rige para todos los clientes');
 select is(
   (select count(*)::int from res where k in ('lista_susp', 'lista_nohab', 'lista_panel', 'lista_may_otra_tienda') and v ->> 'con_cuenta' = 'false' and v -> 'tipo' = 'null'::jsonb),
   4, 'cuenta suspendida, no habilitada, usuario del panel y cuenta de otra tienda: se tratan como visitantes (sin escala)');

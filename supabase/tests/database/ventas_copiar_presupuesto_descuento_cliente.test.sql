@@ -50,8 +50,11 @@ select ('b9000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, '11111111-1
   from generate_series(1, 4) n;
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, categoria_id, disponibilidad_manual, activo) values
   ('b9200000-0000-0000-0000-000000000005', '22222222-2222-2222-2222-222222222222', 'Ajeno 5', 'S2-5', 'ARS', 500, 'c2900000-0000-0000-0000-000000000001', null, true);
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('b9000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'x5', 900);
+-- Escalas por cantidad (F-PRE-27): reemplazan a los precios fijos x5/x10/x50 heredados.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b9000000-0000-0000-0000-000000000004', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111');
 
 insert into dominio.depositos_empresas (deposito_id, empresa_id, organizacion_id)
 select d.id, 'a9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'
@@ -147,7 +150,7 @@ select is(pg_temp.res('k_c2_p2'), '900.00|0.00|950.00|true|x1|1800.00', 'copia: 
 select is(pg_temp.res('k_c2_p3'), '950.00|5.00|-|false|x1|1900.00', 'copia: cliente 5 % (950) contra promoción 980: gana el descuento, no la promoción más cara');
 select is(pg_temp.res('k_c1_p1'), '1000.00|0.00|-|false|x1|2000.00', 'copia: cliente sin descuento ni promoción: precio de lista, como siempre');
 select is(pg_temp.res('k_c1_p2'), '900.00|0.00|1000.00|true|x1|1800.00', 'copia: cliente sin descuento con promoción 900: gana la promoción con referencia 1000');
-select is(pg_temp.res('k_c4_p4'), '810.00|10.00|-|false|x5|4050.00', 'copia: mayorista 10 % con cantidad 5: escala x5 (900) menos 10 % = 810');
+select is(pg_temp.res('k_c4_p4'), '810.00|10.00|-|false|x1|4050.00', 'copia: mayorista 10 % con cantidad 5: el descuento personal (810) es menor que la escala Pack (900)');
 select is(pg_temp.res('k_mix'), '950.00|5.00|-|false|x1|950.00 900.00|0.00|950.00|true|x1|900.00 950.00|5.00|-|false|x1|950.00 640.00|0.00|-|false|x1|640.00 700.00|0.00|-|false|x1|700.00',
   'copia con varias líneas: descuento, promoción, descuento contra promoción más cara y precios manuales conservados (640 y 700 sobre un producto con promoción: sin descuento, referencia ni promoción)');
 

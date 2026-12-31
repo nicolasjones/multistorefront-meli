@@ -54,10 +54,15 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_
   ('b2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Teclado ajeno', 'TEC-1', 'ARS', 500, 'c2000000-0000-0000-0000-000000000001', null, true),
   ('b1000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'Producto inactivo', 'INA-1', 'ARS', 100, 'c1000000-0000-0000-0000-000000000001', null, false);
 
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900),
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 800),
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x50', 700);
+-- Escalas por cantidad (F-PRE-27): reemplazan a los precios fijos x5/x10/x50 heredados.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10),
+  ('c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20),
+  ('c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Bulto', 50, 30);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111');
 
 update dominio.productos
    set alicuota_iva_id = (select a.id from dominio.alicuotas_iva a
@@ -113,7 +118,7 @@ begin
     jsonb_build_array(jsonb_build_object('producto_id', 'b1000000-0000-0000-0000-000000000001', 'cantidad', p_cantidad)),
     (select c.updated_at from dominio.comprobantes_venta c where c.id = (select id from comps where clave = p_clave))
   );
-  select l.escala || ':' || l.precio_unitario::text into v_escala
+  select coalesce(l.escala_concepto, 'x1') || ':' || l.precio_unitario::text into v_escala
     from dominio.comprobantes_venta_lineas l where l.comprobante_id = (select id from comps where clave = p_clave);
   return v_escala;
 end $$;
@@ -183,12 +188,12 @@ select lives_ok(
   'el operador (sin sección empresas) guarda una línea: precio_para acepta a ventas'
 );
 select is(
-  (select escala from dominio.comprobantes_venta_lineas where comprobante_id = (select id from comps where clave = 'mayorista')),
-  'x10', 'mayorista, 12 unidades: escala x10'
+  (select escala_concepto from dominio.comprobantes_venta_lineas where comprobante_id = (select id from comps where clave = 'mayorista')),
+  'Caja', 'mayorista, 12 unidades: escala Caja (queda en el snapshot de la línea)'
 );
 select is(
   (select precio_unitario from dominio.comprobantes_venta_lineas where comprobante_id = (select id from comps where clave = 'mayorista')),
-  800.00, 'mayorista x10: precio 800 sin IVA'
+  800.00, 'mayorista Caja: precio 800 sin IVA'
 );
 select is(
   (select deposito_id from dominio.comprobantes_venta_lineas where comprobante_id = (select id from comps where clave = 'mayorista')),
@@ -204,11 +209,11 @@ select is(
 );
 
 select is(pg_temp.escala_de('mayorista', 4), 'x1:1000.00', 'mayorista, 4 unidades: x1 a la lista');
-select is(pg_temp.escala_de('mayorista', 5), 'x5:900.00', 'mayorista, 5 unidades: x5');
-select is(pg_temp.escala_de('mayorista', 49), 'x10:800.00', 'mayorista, 49 unidades: x10');
-select is(pg_temp.escala_de('mayorista', 50), 'x50:700.00', 'mayorista, 50 unidades: x50');
-select is(pg_temp.escala_de('minorista', 50), 'x1:1000.00', 'minorista, 50 unidades: siempre la lista (x1)');
-select is(pg_temp.escala_de('minorista', 1), 'x1:1000.00', 'minorista, 1 unidad: x1');
+select is(pg_temp.escala_de('mayorista', 5), 'Pack:900.00', 'mayorista, 5 unidades: Pack');
+select is(pg_temp.escala_de('mayorista', 49), 'Caja:800.00', 'mayorista, 49 unidades: Caja');
+select is(pg_temp.escala_de('mayorista', 50), 'Bulto:700.00', 'mayorista, 50 unidades: Bulto');
+select is(pg_temp.escala_de('minorista', 50), 'Bulto:700.00', 'minorista, 50 unidades: la escala rige para todos los clientes');
+select is(pg_temp.escala_de('minorista', 1), 'x1:1000.00', 'minorista, 1 unidad: sin escala');
 
 -- ============================================================================
 -- IVA por categoría y por override (FR-015) y totales con varias líneas

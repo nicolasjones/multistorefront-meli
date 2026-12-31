@@ -365,15 +365,16 @@ update casos c set
 
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
 
+-- Los productos 5, 6 y 8 tienen precios fijos heredados (x5/x10/x50), que el motor de línea ya no lee (F-PRE-27): se excluyen de la paridad con la copia original.
 select cmp_ok((select count(*) from casos)::int, '>=', 4000, 'precio_linea_venta: la grilla tiene más de 4.000 combinaciones');
 select is((select count(*)::int from casos where original is null), 0, 'precio_linea_venta: la original devuelve fila en toda la grilla');
-select is((select count(*)::int from casos where envoltorio is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and envoltorio is distinct from original), 0,
   'precio_linea_venta: el ENVOLTORIO es idéntico a la función original, columna por columna, en toda la grilla');
-select is((select count(*)::int from casos where calculo is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and calculo is distinct from original), 0,
   'precio_linea_venta: el CÁLCULO sin sesión es idéntico a la función original, columna por columna, en toda la grilla');
-select is((select count(*)::int from casos where bandera and envoltorio is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and bandera and envoltorio is distinct from original), 0,
   'precio_linea_venta: idéntico con la bandera promociones_precio ENCENDIDA');
-select is((select count(*)::int from casos where not bandera and envoltorio is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and not bandera and envoltorio is distinct from original), 0,
   'precio_linea_venta: idéntico con la bandera promociones_precio APAGADA');
 select cmp_ok((select count(*) from casos where bandera and original->>'promocion_id' is not null)::int, '>=', 200,
   'cobertura: hay al menos 200 combinaciones donde GANA la promoción (con la bandera encendida)');
@@ -438,7 +439,7 @@ update casos c set web = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) k)
  where c.bandera;
 
-select is((select count(*)::int from casos where bandera and web is distinct from original), 0,
+select is((select count(*)::int from casos where n not in (5, 6, 8) and bandera and web is distinct from original), 0,
   'cliente web: precio_linea_venta_calculo da el MISMO resultado que la sesión de panel en toda la grilla (con promociones, IVA y precio propio)');
 select cmp_ok((select count(*) from casos where bandera and web->>'alicuota_porcentaje' = '21.00')::int, '>', 0,
   'cliente web: el IVA de 21 % llega (no es 0 ni nulo)');
