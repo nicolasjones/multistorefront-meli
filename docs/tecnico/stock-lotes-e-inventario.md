@@ -126,11 +126,12 @@ confirmar_toma_inventario(p_items jsonb, p_fecha date default current_date)
   formulario, historial y detalle. Sin `edicion` se oculta el formulario y se muestra un aviso; el historial queda
   visible. La clave de idempotencia se renueva al editar el formulario y se conserva para reintentar el mismo envío.
   Si el catálogo de productos llega al tope de 500, el formulario avisa que puede faltar alguno.
-- `apps/web/src/pages/stock/toma-inventario.tsx` + `apps/web/src/lib/tomaInventario.ts`: selector de categoría (una
-  raíz incluye sus subcategorías), tabla con diferencia y resultado con los ajustes. Sin `edicion` se oculta
-  «Confirmar». El máximo de 1000 productos se valida en cliente y en la RPC.
-- Ninguna de las dos pantallas consulta ni filtra por empresa: el stock es único por organización (Principio VIII: no
-  aplica) y la toma usa el depósito por defecto.
+- `apps/web/src/pages/stock/toma-inventario.tsx` + `apps/web/src/lib/tomaInventario.ts`: depósito, lista de todos los
+  productos activos (RPC `listar_toma_inventario`, carga diferida) con filtro opcional de categoría, vista por
+  categorías, tienda, diferencia y resultado con los ajustes. Sin `edicion` se oculta «Confirmar». El máximo de 1000
+  productos por confirmación se valida en la RPC.
+- El stock es único por organización; la tienda (sigue a la empresa activa) solo filtra qué productos se muestran y, al
+  cambiar, descarta lo contado (Principio VIII).
 
 ## Pruebas
 

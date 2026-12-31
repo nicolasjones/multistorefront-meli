@@ -89,6 +89,7 @@ Como administrador quiero filtrar el stock por ramas de categorías y entender q
 - **RF-STK-19-4** Las categorías se ven por tienda (una, o «Todas»); el stock es uno solo y compartido.
 - **RF-STK-19-5** Al elegir una tienda que no usa una categoría se avisa cuántos productos quedan fuera.
 - **RF-STK-19-6** La vista se combina con depósito, búsqueda y estado.
+- **RF-STK-19-12** «Por categorías» es una sola tabla (como el prototipo): mismas columnas y acciones que la lista, filas de categoría con totales por columna y «SKU · categoría» en cada producto. Abre con la primera categoría desplegada hasta sus subcategorías. Cada categoría carga sus productos directos por tandas, sin repetirlos.
 - **RF-STK-19-7** La pantalla explica que «Reservado» son unidades vendidas «a pedido» que esperan mercadería y que los pedidos y presupuestos de la web no reservan.
 - **RF-STK-19-8** La misma vista «Por categorías» (categorías por tienda y sumas por rama) está en Stock actual, Movimientos → resumen por producto, Más vendidos y Toma de inventario, con un único componente compartido (un test comprueba que las cuatro lo usan). El árbol suma, por rama, stock, reservado, disponible y a reponer (siempre actuales, de la tienda y el depósito elegidos) y, en Movimientos y Más vendidos, también las unidades vendidas del período de la pantalla. «Sin categoría» es una rama más.
 - **RF-STK-19-9** Columna «Mercado Libre» en Stock actual y en Movimientos → resumen por producto, con desglose por cuenta y «Sin publicar» cuando corresponda. Preparada; los datos reales llegan con MSF-1127.
@@ -146,7 +147,7 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 
 ## Casos borde
 
-- Producto sin categoría: fila «Sin categoría». Categoría vacía: se muestra con 0.
+- Producto sin categoría: fila «Sin categoría». Categoría sin productos en la tienda o con los filtros elegidos: no se muestra (como el prototipo).
 - Producto inactivo: cuenta en «Inactivos» y no en las sumas de stock bajo.
 - Reservado mayor al stock o disponible negativo: se muestra tal cual; no se corrige en pantalla.
 - Más de 2.000 productos: lista por tandas con carga infinita; el árbol se calcula en el servidor.
@@ -200,12 +201,14 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 | Stock · texto «Reservado: …» y nota «Un solo stock…» | RF-STK-19-7 | Texto literal de la maqueta |
 | Stock · columna «Mercado Libre» y detalle «en N cuentas» | RF-STK-19-9, RF-STK-19-10, CA-STK-19-6 | Sin datos: «Sin publicar» |
 | Stock · filtros Depósito y estado, búsqueda | RF-STK-19-6, CA-STK-19-2 | Combinables |
-| Stock · «Más vendidos», «Toma de inventario», «Ingreso de mercadería», «Nuevo movimiento», pestañas, «Actualizar por Excel», «Ver solo alertas» | Fuera de alcance | Ya existen; no cambian |
-| Stock · diálogo «Registrar movimiento de stock» | Fuera de alcance | No cambia; se cierra al cambiar de empresa (ver «Empresa activa») |
+| Stock · «Más vendidos», «Toma de inventario», «Ingreso de mercadería», «Nuevo movimiento», «Ver solo alertas», subtítulo, orden de columnas y de la barra de filtros, estado vacío | RF-STK-19-12 | Como el prototipo |
+| Stock · pestañas, «Actualizar por Excel», «Exportar», «Editar mínimo», «Trasladar», «Motivos de movimiento» | Fuera de alcance | Funciones existentes que el prototipo no dibuja; se conservan hasta que se decida |
+| Stock · diálogo «Registrar movimiento de stock»: orden, segmentados, ayudas, motivo por defecto, «Stock resultante» | RF-STK-19-12 | Se cierra al cambiar de empresa (ver «Empresa activa») |
+| Stock · diálogo «Tienda o canal», estados «A pedido»/«Entrante», costos | Fuera de alcance | Sin datos todavía |
 | Movimientos · «Lista / Por categorías», «Categoría: ·», columna «Mercado Libre», tienda | RF-STK-19-8, RF-STK-19-9, RF-STK-19-10 | Resumen por producto |
-| Movimientos · detalle al clic, «Exportar», «Nuevo movimiento» | Fuera de alcance | No cambian |
-| Más vendidos · «Lista / Por categorías», «Buscar tienda» | RF-STK-19-8, RF-STK-19-10 | Mismas sumas |
-| Toma de inventario · «Lista / Por categorías», «Buscar tienda», conteo por depósito | RF-STK-19-8 | El campo «Contado» no cambia |
+| Movimientos · tablero por período (Inicial, Entradas, Ventas, Devol., Ajustes, Cobertura, Última venta), detalle al clic, «Exportar», «Nuevo movimiento» | Fuera de alcance | El tablero se construye en otra tanda |
+| Más vendidos · «Lista / Por categorías», «Buscar tienda», columna «Stock actual» | RF-STK-19-8, RF-STK-19-10, RF-STK-19-12 | Mismas sumas |
+| Toma de inventario · «Lista / Por categorías», «Buscar tienda», conteo por depósito, lista de todos los productos | RF-STK-19-8, RF-STK-19-12 | El campo «Contado» no cambia |
 | Ingreso · desplegable «Compra a nombre de» con «Buscar o escribir uno nuevo» | RF-STK-20-1, RF-STK-20-2, CA-STK-20-1, CA-STK-20-3 | Con «Agregar» |
 | Ingreso · columna «A nombre de» del historial | RF-STK-20-4, CA-STK-20-2 | Reemplaza la columna «Tienda» actual |
 | Ingreso · filtro «Ver compras de» | RF-STK-20-5, CA-STK-20-4 | |

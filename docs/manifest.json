@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "6b017911ae1ceabe8761e238a5397fea23f14e28f599d2eb45e143dc2fcbd55b",
-      "sourceHash": "5454e8a3bcf9fc075e36ccc48513e2ac93e5b3e7995a8e5c2e603aa1d249d477",
-      "sourceAt": "e033071a3",
+      "pageHash": "d115e95987390ee2841941d23db057225df857257e54bf7d34704848bbbe900d",
+      "sourceHash": "7c79c37117287cf0f1f9f77adca829c55fd0a98c702a459b3b4e408611abbb17",
+      "sourceAt": "abbc6cd2f",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "abbc6cd2f"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -2665,47 +2665,47 @@
     },
     "docs/producto/stock-carga-exportacion-y-avisos.md": {
       "title": "Cargar stock desde una planilla, exportar y recibir avisos",
-      "pageHash": "1a1a15e66c16f40c86ab6b9330f382a2f6a57345534de8afb89e2b5d9afad7f8",
+      "pageHash": "a35ff76bf289effdde88c1a7798cf65b9b0fc56730d0ac83baef0a5b300bf90f",
       "sourceHash": "4db41de680fce93f405c26c1a1a6ae8218207acec94fbd5f5f57c6d8eba1df51",
-      "sourceAt": "fb6a5c7a1",
+      "sourceAt": "6b5f09351",
       "sources": [
         "apps/web/src/pages/stock/excel.tsx",
         "apps/web/src/pages/stock/faltantes.tsx"
       ],
       "owner": "producto",
-      "commit": "fb6a5c7a1"
+      "commit": "6b5f09351"
     },
     "docs/producto/stock-depositos-y-reservas.md": {
       "title": "Depósitos, traslados y reservas de stock",
-      "pageHash": "e63365552f07b5779ea1b9a08716234a732ec8bb5f90a5b17b920256faa51924",
+      "pageHash": "12ae3d9216881a1efed00e056e70a60fc58c1d129f5ee9e6e50da11f1c556dad",
       "sourceHash": "f45614f2b5a881b93111dac52e2e7b9cebae5b2a2e68fde8b835ecac485671d8",
-      "sourceAt": "fb6a5c7a1",
+      "sourceAt": "58b75e2e4",
       "sources": [
         "apps/web/src/pages/stock/depositos.tsx",
         "apps/web/src/pages/stock/DepositoDialog.tsx",
         "apps/web/src/pages/stock/TrasladarDialog.tsx"
       ],
       "owner": "producto",
-      "commit": "fb6a5c7a1"
+      "commit": "58b75e2e4"
     },
     "docs/producto/stock-lotes-e-inventario.md": {
       "title": "Cargar mercadería en lote y hacer la toma de inventario",
-      "pageHash": "3e7d1f0dbebb7b3c3163c0588e7a161f6770a0b88fc494293c6001ee777caee9",
-      "sourceHash": "199785731d4512919083d35466560897240ee83d3081a9a53f3748ec3bf9d302",
-      "sourceAt": "eedac66aa",
+      "pageHash": "a322128a616f6c94fbb1125d05eb1a1afbd39847e57147e2e2a5c97405f90d78",
+      "sourceHash": "f2b994b3d8471dc916fbd450fb3d5f542b5d5d97ca1bf64ad66b8c7271179e3a",
+      "sourceAt": "6b5f09351",
       "sources": [
         "apps/web/src/pages/stock/lote.tsx",
         "apps/web/src/pages/stock/toma-inventario.tsx",
         "apps/web/src/lib/tomaInventario.ts"
       ],
       "owner": "producto",
-      "commit": "eedac66aa"
+      "commit": "6b5f09351"
     },
     "docs/producto/stock-movimientos.md": {
       "title": "Stock: ver, mover y controlar",
-      "pageHash": "3fa1245988ac65e5fffff3807229c7e098eabe7036aedb2732f74612a37fd18f",
-      "sourceHash": "c1f253c6e54420900c31439046bf00610486e4911c6d772a0274f9bb4f17e906",
-      "sourceAt": "4865432dc",
+      "pageHash": "e1815eb4beef1c892514faa4659517f175dadea41b7426f1f8f067476cb15f84",
+      "sourceHash": "877887afb1b1a842b1d3ae2dba3d61e8b4495378b94b070bc2f5630e18100a0c",
+      "sourceAt": "6b5f09351",
       "sources": [
         "apps/web/src/pages/stock/movimientos.tsx",
         "apps/web/src/pages/stock/list.tsx",
@@ -2714,7 +2714,7 @@
         "apps/web/src/components/stock/ArbolCategoriasStock.tsx"
       ],
       "owner": "producto",
-      "commit": "4865432dc"
+      "commit": "6b5f09351"
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
@@ -3892,9 +3892,9 @@
     },
     "docs/stock.md": {
       "title": "Stock · movimientos, alertas e historial (MSF-136 y MSF-231)",
-      "pageHash": "5c418220bf1fe84147e25f513e521b59a372aa474a3b125f6b7e47d2733e2f3f",
-      "sourceHash": "48ba1770f6c36f50b9c25019dc22f359ebebbc2dc3e4d9d13b1117db13f6da51",
-      "sourceAt": "93b23190d",
+      "pageHash": "93bb0784de593eaf43662f5d30a9164e0e186941a458b172b85c07cbb4e5334c",
+      "sourceHash": "eee52b5847edbfe02445124abd15945740c9758d23c38225258a32218601cee8",
+      "sourceAt": "abbc6cd2f",
       "sources": [
         "specs/20261017-120000-stock-movimientos",
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -3918,7 +3918,7 @@
         "supabase/tests/database/stock_historial.test.sql"
       ],
       "owner": "producto",
-      "commit": "93b23190d"
+      "commit": "abbc6cd2f"
     },
     "docs/system-design/README.md": {
       "title": "System design · San Javucho / Mundo JC",
@@ -5781,9 +5781,9 @@
     },
     "docs/tecnico/stock-carga-exportacion-y-avisos.md": {
       "title": "Stock · carga inicial, exportación y avisos (MSF-368)",
-      "pageHash": "8e6c7e7d974c946c14fc4921bdee07a72831de4466fe319e97343e8058de6abc",
-      "sourceHash": "1e24fdc9873aa4c604340b0b85cae74a43eff09a32a42ea889dd645f68e3d83f",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "bf5b065cea02994c283f1b8c7853aad248261e1e8da50aa26072f8cd201c3094",
+      "sourceHash": "1a36d2d19dd1b39f6b1888341f94cf87a6d877729cf75fb8b1b5fb3a3565e447",
+      "sourceAt": "8e3a68bdc",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "supabase/migrations/20261212140000_stock_avisos_reposicion.sql",
@@ -5808,12 +5808,12 @@
         "apps/web/src/lib/periodosRanking.ts",
         "apps/web/src/lib/stock.ts",
         "apps/web/src/hooks/useExportarCsv.ts",
-        "apps/web/src/hooks/useMasVendidos.ts",
+        "apps/web/src/hooks/useTandas.ts",
         "apps/web/src/components/stock/ExportarCsvBoton.tsx",
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "7b86ffa33"
+      "commit": "8e3a68bdc"
     },
     "docs/tecnico/stock-depositos-y-reservas.md": {
       "title": "Stock · depósitos, traslados y reservas (MSF-292)",
@@ -5850,29 +5850,30 @@
     },
     "docs/tecnico/stock-lotes-e-inventario.md": {
       "title": "Stock · lotes e inventario (MSF-131)",
-      "pageHash": "8a9ec5f1f24295f3f2de7ac6e72be236e631a7da3ab5dc1e5475c8d319e4412d",
-      "sourceHash": "13612bc55c702e3a8b6e7688d347a065b8d9f85cfb36344748c56c7a23bc7059",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "b44e43f9dc072046ccbbe79f88ff0dd5c81da5adc7b2acf65abd0cbe249cb576",
+      "sourceHash": "5cd4fdb4f3aaabff2f74f653b2731042dfdd547a92d7667e9b40304b848efff3",
+      "sourceAt": "6b5f09351",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "6b5f09351"
     },
     "docs/tecnico/stock-movimientos.md": {
       "title": "Stock · movimientos, historial y estados (MSF-136)",
-      "pageHash": "db048c9248dcba99912801a661b239effcd90755558a638c5987a3d4bf079f12",
-      "sourceHash": "0d68d99897f5cfe6b78d827c815f3569866e5a411bd45d8cfff535dc6d08c47e",
-      "sourceAt": "7010eac3d",
+      "pageHash": "7c6f8d7df017d2c40e98936cf66382da878fffe66d765fe8e4f64c65c628da28",
+      "sourceHash": "b51ec0447d391f99f046a8661620cb547977c1ea5f69d7b5c4aee33ddedef545",
+      "sourceAt": "58b75e2e4",
       "sources": [
         "supabase/migrations",
         "supabase/migrations/20270610000300_stock_categorias.sql",
+        "supabase/migrations/20270620000000_stock_categorias_tabla.sql",
         "supabase/tests/database/stock_resumen_categorias.test.sql",
         "apps/web/src/lib/stockCategorias.ts",
         "specs/20261017-120000-stock-movimientos"
       ],
       "owner": "tecnico",
-      "commit": "7010eac3d"
+      "commit": "58b75e2e4"
     },
     "docs/tecnico/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas: cola de eventos y Realtime (MSF-231)",

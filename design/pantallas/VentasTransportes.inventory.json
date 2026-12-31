@@ -18,15 +18,20 @@
     {
       "columnas": [
         "Fecha",
-        "Tienda",
-        "Comprobante",
-        "Cliente",
+        "Comprobante y cliente",
         "Mensajero",
-        "Guía",
-        "Costo de envío",
-        "Abona al recibir",
+        "Mercadería",
+        "Costo",
+        "Abona",
         "Enviado",
         "Rendido"
+      ]
+    },
+    {
+      "columnas": [
+        "Mensajero",
+        "Unidades en la calle",
+        "No aparecieron"
       ]
     },
     {
@@ -42,6 +47,13 @@
     }
   ],
   "campos": [
+    "Comprobante",
+    "Cliente",
+    "Productos que lleva",
+    "Mensajero",
+    "Guía",
+    "Costo de envío",
+    "Abona al recibir",
     "Empresa de transporte",
     "Tipo",
     "CUIT",
@@ -56,7 +68,9 @@
     "Plazo de rendición",
     "Orden",
     "Activa",
-    "Empresas donde se usa"
+    "Empresas donde se usa",
+    "(buscar: SKU o nombre, y Enter)",
+    "(buscar: Opcional)"
   ],
   "botones": [
     "Exportar",
@@ -67,8 +81,18 @@
     "Devoluciones (RMA)",
     "Transportes y contrarreembolsos",
     "Marcar cobrado",
+    "Registrar envío",
+    "Editar",
     "Nueva empresa",
     "Cancelar",
+    "Guardar",
+    "Entregado",
+    "Volvió",
+    "No apareció",
+    "En buen estado",
+    "Fallado",
+    "+ Trajo un producto del cliente",
+    "Listo",
     "Guardar empresa"
   ],
   "tabs": [
@@ -80,6 +104,22 @@
     "Transportes y contrarreembolsos"
   ],
   "dialogos": [
+    {
+      "titulo": "Registrar envío",
+      "campos": [
+        "Comprobante",
+        "Cliente",
+        "Productos que lleva",
+        "Mensajero",
+        "Guía",
+        "Costo de envío",
+        "Abona al recibir"
+      ]
+    },
+    {
+      "titulo": "Mercadería del envío",
+      "campos": []
+    },
     {
       "titulo": "·",
       "campos": [
