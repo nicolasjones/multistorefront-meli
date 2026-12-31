@@ -58,6 +58,7 @@ declare
   v_lista numeric;
   v_pct numeric;
   v_nombre text;
+  v_nombre_existente text;
   v_concepto uuid;
   v_empresa uuid;
   v_viejo numeric;
@@ -108,7 +109,7 @@ begin
   end loop;
 
   -- Concepto: el de la organización con esas unidades; si no hay, se propone el de partida salvo que el nombre esté tomado con otras unidades.
-  select c.id, c.nombre into v_concepto, v_nombre
+  select c.id, c.nombre into v_concepto, v_nombre_existente
     from dominio.conceptos_escala c
    where c.organizacion_id = v_org and c.unidades = p_unidades
    order by (c.nombre_normalizado = lower(btrim(v_nombre))) desc, c.created_at, c.id
@@ -119,7 +120,7 @@ begin
     return;
   end if;
 
-  return query select true, 'ok', v_pct, v_concepto, v_nombre;
+  return query select true, 'ok', v_pct, v_concepto, coalesce(v_nombre_existente, v_nombre);
 end;
 $$;
 

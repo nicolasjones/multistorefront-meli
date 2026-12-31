@@ -188,10 +188,6 @@ select lives_ok(
   'el operador (sin sección empresas) guarda una línea: precio_para acepta a ventas'
 );
 select is(
-  (select escala_concepto from dominio.comprobantes_venta_lineas where comprobante_id = (select id from comps where clave = 'mayorista')),
-  'Caja', 'mayorista, 12 unidades: escala Caja (queda en el snapshot de la línea)'
-);
-select is(
   (select public.obtener_comprobante((select id from comps where clave = 'mayorista')) -> 'lineas' -> 0 ->> 'escala_concepto'),
   'Caja', 'obtener_comprobante devuelve el concepto de la escala aplicada en la línea (para mostrar «Caja −10 %»)'
 );

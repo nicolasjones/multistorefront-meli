@@ -375,7 +375,14 @@ select is(pg_temp.dif_baseline('d15'), 0, 'baseline apagada (descuento 15 %): ce
 select pg_temp.guardar('base', jsonb_build_array(pg_temp.l(2, 1), pg_temp.l(8, 3), pg_temp.l(12, 2), pg_temp.l(1, 3, 777)));
 select is(pg_temp.dif_baseline('base'), 0, 'baseline apagada (precio propio, exento, lista y manual en un mismo comprobante): cero distintas');
 select pg_temp.guardar('base5', jsonb_build_array(pg_temp.l(1, 10), pg_temp.l(4, 10), pg_temp.l(8, 1)));
-select is(pg_temp.dif_baseline('base5'), 0, 'baseline apagada (mayorista con 5 % que no es descuento: tipo mayorista, escala x10): cero distintas');
+-- F-PRE-27 (D17): la escala rige para todos los clientes, también el minorista con descuento personal del 5 %; gana el menor entre ese precio (950) y la
+-- escala (800), sin sumarlos, así que ya no coincide con la expresión legada (que solo la daba al mayorista): se fija el valor exacto.
+create function pg_temp.precios_de(p_clave text) returns numeric[] language sql security definer as $f$
+  select array_agg(l.precio_unitario order by l.orden) from dominio.comprobantes_venta_lineas l
+   where l.comprobante_id = (select id from comps where clave = p_clave) $f$;
+grant execute on function pg_temp.precios_de(text) to public;
+select is((pg_temp.precios_de('base5'))[1:2], array[800.00, 800.00]::numeric[],
+  'bandera apagada (minorista con 5 %): con 10 unidades la escala Caja (800) es menor que su descuento (950) y rige, sin acumular');
 select is((select count(*)::int from dominio.comprobantes_venta_lineas where precio_referencia is not null or promocion_id is not null),
   0, 'bandera apagada: ninguna línea guardó referencia ni promoción');
 select is(pg_temp.total('base'), (select (sum(l.subtotal_sin_iva))::text || '/' || (sum(l.subtotal_sin_iva + l.iva))::text

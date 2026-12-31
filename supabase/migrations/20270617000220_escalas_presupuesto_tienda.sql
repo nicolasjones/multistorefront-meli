@@ -62,7 +62,7 @@ begin
     into v_org, v_empresa, v_cliente, v_tipo, v_descuento
     from public.cuentas_cliente cc
     join dominio.empresas e on e.id = cc.empresa_id and e.organizacion_id = cc.organizacion_id and e.activa
-    join public.clientes cl on cl.id = cc.cliente_id and cl.organizacion_id = cc.organizacion_id
+    join dominio.clientes cl on cl.id = cc.cliente_id and cl.organizacion_id = cc.organizacion_id
    where cc.id = p_cuenta and cc.estado = 'activa';
   if v_org is null then
     return;

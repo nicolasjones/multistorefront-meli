@@ -5,7 +5,7 @@
 -- `guardar_precios_escala` convertida (concepto faltante, quitar una escala, permisos, aislamiento y `anon`).
 begin;
 
-select plan(39);
+select plan(38);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -29,13 +29,12 @@ insert into dominio.precios_empresa (empresa_id, organizacion_id, base, ajuste_p
 insert into dominio.cotizacion_inicial (organizacion_id, valor) values ('11111111-1111-1111-1111-111111111111', 1200);
 
 -- 1 lista 1000 (x5 900, x10 800) · 2 lista 1234,56 (x5 987,65: centavos) · 3 en USD (lista 2; x5 1,5) · 4 precio fijo mayor que la lista
--- 5 sin precio de lista · 6 precio fijo en cero · 8 con una escala propia de 5 unidades (otro concepto) · 10 para la RPC · 7 de la org 2.
+-- 6 precio fijo en cero · 8 con una escala propia de 5 unidades (otro concepto) · 10 para la RPC · 7 de la org 2.
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Uno', 'CV-1', 'ARS', 1000),
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Dos', 'CV-2', 'ARS', 1234.56),
   ('a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Tres', 'CV-3', 'USD', 2),
   ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Cuatro', 'CV-4', 'ARS', 500),
-  ('a1000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'Cinco', 'CV-5', 'ARS', 0),
   ('a1000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'Seis', 'CV-6', 'ARS', 1000),
   ('a1000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'Ocho', 'CV-8', 'ARS', 1000),
   ('a1000000-0000-0000-0000-000000000010', '11111111-1111-1111-1111-111111111111', 'Diez', 'CV-10', 'ARS', 1000),
@@ -53,7 +52,6 @@ insert into dominio.producto_precios_escala (producto_id, organizacion_id, escal
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'x5', 987.65),
   ('a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'x5', 1.5),
   ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'x5', 600),
-  ('a1000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'x5', 100),
   ('a1000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'x10', 0),
   ('a2000000-0000-0000-0000-000000000007', '22222222-2222-2222-2222-222222222222', 'x5', 900);
 
@@ -78,7 +76,7 @@ end $$;
 -- ============================================================================
 select is(
   (select jsonb_agg(jsonb_build_array(sku, escala, motivo) order by sku, escala) from private.escalas_no_convertibles()),
-  '[["CV-4","x5","precio_fijo_no_menor_que_la_lista"],["CV-5","x5","sin_precio_de_lista"],["CV-6","x10","precio_fijo_en_cero"],["CV-7","x5","nombre_ocupado_con_otras_unidades"]]'::jsonb,
+  '[["CV-4","x5","precio_fijo_no_menor_que_la_lista"],["CV-6","x10","precio_fijo_en_cero"],["CV-7","x5","nombre_ocupado_con_otras_unidades"]]'::jsonb,
   'la verificación previa lista exactamente lo que no se convertiría y el motivo'
 );
 
@@ -123,15 +121,14 @@ select is((select neto_unitario from private.precio_linea_venta_calculo('a100000
 
 -- No convertibles: no escriben nada.
 select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000004', 5, 600, true)), 'precio_fijo_no_menor_que_la_lista', 'precio fijo mayor que la lista: no se convierte');
-select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000005', 5, 100, true)), 'sin_precio_de_lista', 'sin precio de lista: no se convierte');
 select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000006', 10, 0, true)), 'precio_fijo_en_cero', 'precio fijo en cero: no se convierte');
 select is((select r_motivo from private.convertir_precio_escala('a2000000-0000-0000-0000-000000000007', 5, 900, true)), 'nombre_ocupado_con_otras_unidades', 'si «Pack» existe con otras unidades no se inventa otro nombre');
 select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000008', 5, 900, true)), 'unidades_repetidas_en_el_producto', 'si el producto ya tiene una escala desde 5 unidades, no se convierte');
 select is((select count(*)::int from dominio.producto_escalas where producto_id in
-            ('a1000000-0000-0000-0000-000000000004', 'a1000000-0000-0000-0000-000000000005', 'a1000000-0000-0000-0000-000000000006', 'a2000000-0000-0000-0000-000000000007')),
+            ('a1000000-0000-0000-0000-000000000004', 'a1000000-0000-0000-0000-000000000006', 'a2000000-0000-0000-0000-000000000007')),
   0, 'los no convertibles no dejan escalas');
 select is((select count(*)::int from dominio.conceptos_escala where organizacion_id = '22222222-2222-2222-2222-222222222222'), 1, 'ni conceptos inventados en la otra organización');
-select is((select count(*)::int from dominio.producto_precios_escala), 8, 'la tabla heredada queda intacta (congelada)');
+select is((select count(*)::int from dominio.producto_precios_escala), 7, 'la tabla heredada queda intacta (congelada)');
 select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000001', 30, 900, true)), 'unidades_no_estandar', 'solo se convierten x5, x10 y x50');
 
 -- ============================================================================

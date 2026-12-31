@@ -150,7 +150,7 @@ select is(pg_temp.res('k_c2_p2'), '900.00|0.00|950.00|true|x1|1800.00', 'copia: 
 select is(pg_temp.res('k_c2_p3'), '950.00|5.00|-|false|x1|1900.00', 'copia: cliente 5 % (950) contra promoción 980: gana el descuento, no la promoción más cara');
 select is(pg_temp.res('k_c1_p1'), '1000.00|0.00|-|false|x1|2000.00', 'copia: cliente sin descuento ni promoción: precio de lista, como siempre');
 select is(pg_temp.res('k_c1_p2'), '900.00|0.00|1000.00|true|x1|1800.00', 'copia: cliente sin descuento con promoción 900: gana la promoción con referencia 1000');
-select is(pg_temp.res('k_c4_p4'), '810.00|10.00|-|false|x1|4050.00', 'copia: mayorista 10 % con cantidad 5: el descuento personal (810) es menor que la escala Pack (900)');
+select is(pg_temp.res('k_c4_p4'), '900.00|10.00|-|false|x1|4500.00', 'copia: mayorista 10 % con cantidad 5: el descuento personal (900) iguala a la escala Pack (900) y no se suman (810 sería acumular)');
 select is(pg_temp.res('k_mix'), '950.00|5.00|-|false|x1|950.00 900.00|0.00|950.00|true|x1|900.00 950.00|5.00|-|false|x1|950.00 640.00|0.00|-|false|x1|640.00 700.00|0.00|-|false|x1|700.00',
   'copia con varias líneas: descuento, promoción, descuento contra promoción más cara y precios manuales conservados (640 y 700 sobre un producto con promoción: sin descuento, referencia ni promoción)');
 

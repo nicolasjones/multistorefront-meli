@@ -500,7 +500,7 @@ select is(
 select is(
   (select count(distinct v)::int from res where k in ('lista_susp', 'lista_nohab', 'lista_panel', 'lista_may_otra_tienda')),
   1, 'y las cuatro respuestas son idénticas: no se distingue por qué no hay cuenta');
-select is((select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_susp'), 1000::numeric, 'suspendida: precio de visitante');
+select is((select (v -> 'lineas' -> 0 ->> 'precio_unitario')::numeric from res where k = 'lista_susp'), 800::numeric, 'suspendida: precio de visitante (la escala Caja rige también para él con 12 unidades)');
 
 -- ============================================================================
 -- lista_pedido_por_dominio: entradas inválidas, cupo de lecturas y 50 líneas (amenaza 1.9)

@@ -360,7 +360,7 @@ select is((select neto_unitario from pg_temp.lin(4, 'A', 5, 5)), 800::numeric, '
 select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 50)), 700::numeric, 'D5 · cantidad 50: rige la escala de mayores unidades alcanzadas (Caja, 700)');
 select is((select escala_usada from pg_temp.lin(4, 'B', 5, 50)), 'x1', 'D5 · la columna heredada de escala queda en x1');
 select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 1)), 800::numeric, 'D5 · el mayorista que compra 1 unidad paga la lista (800)');
-select is((select neto_unitario from pg_temp.lin(4, 'B', 4, 10)), 800::numeric, 'D8 · el minorista nunca usa escalas: con la lista paga 800 aunque compre 10');
+select is((select neto_unitario from pg_temp.lin(4, 'B', 4, 10)), 700::numeric, 'D17 · la escala rige para todos los clientes: el minorista con la lista que compra 10 paga la Caja (700), no 800');
 select is((select neto_unitario from pg_temp.lin(10, 'A', 5, 1)), 950::numeric, 'D5 · precio propio y escala en el mismo producto: con 1 unidad rige el precio propio (950)');
 select is((select neto_unitario from pg_temp.lin(10, 'A', 5, 5)), 950::numeric, 'D5 · y con 5 unidades el precio propio (950) es menor que la escala (1040) y rige');
 
