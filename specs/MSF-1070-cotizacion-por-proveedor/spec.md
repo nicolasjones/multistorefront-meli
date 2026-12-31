@@ -133,8 +133,8 @@ El administrador crea tipos de dólar y fija, por proveedor, su moneda de costo 
 9b. **Given** una asignación de proveedor cuyo dólar efectivo antes o después no existe (por ejemplo, un cambio de moneda), **When** pulsa «Aplicar», **Then** el servidor compara contra el dólar General; y exige confirmar (`p_confirmar`, con la alerta en el diálogo) si cambia la moneda con productos en USD o si el dólar efectivo del proveedor se mueve más de 15 %. El diálogo se rotuló «Todavía no se aplica a los precios» en las fases 1 y 2, mientras el motor no usaba el dólar del proveedor; la fase 4 retira el rótulo.
 10. **Given** un proveedor con 38 productos, **When** cambia su dólar, **Then** la tabla muestra el nuevo `Usa`/`Cotización` y la columna `Productos` cuenta los productos del proveedor.
 11. **Given** un usuario con solo lectura, **When** abre la vista, **Then** ve tipos y proveedores sin botones de escritura; sin `cotizacion_dolar` no entra.
-13. **Given** la empresa activa A con la vista y un diálogo de proveedor abiertos, **When** cambia a la empresa B o a «Todas mis empresas», **Then** se recargan tipos, proveedores, historial y vista previa, el diálogo se cierra con aviso y nada se guarda con datos de A; la columna `Cotización` de quien usa General muestra el de la empresa activa.
 12. **Given** dos organizaciones, **When** una crea tipos o asigna dólares, **Then** la otra no los ve y no puede asignar un tipo ajeno.
+13. **Given** la empresa activa A con la vista y un diálogo de proveedor abiertos, **When** cambia a la empresa B o a «Todas mis empresas», **Then** se recargan tipos, proveedores, historial y vista previa, el diálogo se cierra con aviso y nada se guarda con datos de A; la columna `Cotización` de quien usa General muestra el de la empresa activa.
 
 ### User Story 2 · Carga de cotizaciones con vista previa e historial (F-PRE-17, P1, talla M)
 

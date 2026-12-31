@@ -53,7 +53,7 @@ export function PrecioCostoBloque({
   const fecha = cotizacion ? formatearFechaCotizacion(cotizacion.fecha) : ''
 
   let ayudaPesos: string
-  if (errorDolarProveedor) ayudaPesos = 'No pudimos leer el dólar del proveedor.'
+  if (errorDolarProveedor) ayudaPesos = 'Sin ese dólar no se puede calcular el precio en pesos.'
   else if (moneda === 'USD' && cargandoCotizacion && valorDolar === null) ayudaPesos = 'Leyendo la cotización…'
   else if (errorCotizacion) ayudaPesos = 'No pudimos cargar la cotización. Recargá la página.'
   else if (faltaCotizacion) ayudaPesos = AVISO_CARGAR_COTIZACION
