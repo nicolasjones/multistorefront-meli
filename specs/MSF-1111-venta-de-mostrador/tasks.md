@@ -46,8 +46,8 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 | T014 | US3 | Funciones `cambiarCantidadLinea` y `quitarLinea` sobre `guardar_lineas_comprobante` con versión | `apps/web/src/lib/ventasMostrador.ts` |
 | T015 | US3 | Extender la cola serializada a cantidad y quitar | `apps/web/src/pages/ventas/mostrador.tsx` |
 | T016 | US3 | Controles −, campo «Cantidad», + y «Quitar» por línea | `apps/web/src/pages/ventas/mostrador.tsx` |
-| T017 | US3 | Presentación con IVA: «Precio», «Subtotal» y un solo «Total»; se quitan «Subtotal sin IVA» e «IVA» (CA-VTA-43-1) | `apps/web/src/pages/ventas/mostrador.tsx` |
-| T018 | US3 | Antes de T017: regresión, suite existente de forma de pago, cuenta de cobro, reintento y avisos en verde (CA-VTA-43-3) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
+| T017 | US3 | Antes de T018: regresión, suite existente de forma de pago, cuenta de cobro, reintento y avisos en verde (CA-VTA-43-3) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
+| T018 | US3 | Presentación con IVA: «Precio», «Subtotal» y un solo «Total»; se quitan «Subtotal sin IVA» e «IVA» (CA-VTA-43-1) | `apps/web/src/pages/ventas/mostrador.tsx` |
 | T019 | US3 | E2E: cambiar la cantidad, quitar y cobrar con el total de la base | `apps/web/e2e/ventas-mostrador.e2e.ts` |
 
 **Checkpoint:** US3 demostrable; ninguna tarea abierta.
