@@ -66,7 +66,7 @@ function FilaConcepto({ concepto, conceptos, soloLectura, escribiendo, onGuardar
       {soloLectura ? null : (
         <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center' }}>
           {cambiado ? <Button size="small" variant="contained" disabled={escribiendo} aria-label={`Aplicar cambios de ${concepto.nombre}`} onClick={() => void aplicar()}>Aplicar</Button> : null}
-          <Button size="small" color="inherit" disabled={escribiendo || enUso} aria-label={`Eliminar ${concepto.nombre}`} title={enUso ? motivoEliminar : undefined} onClick={() => void eliminar()}>Eliminar</Button>
+          <Button size="small" color="inherit" disabled={escribiendo || enUso} aria-label={`Eliminar ${concepto.nombre}`} onClick={() => void eliminar()}>Eliminar</Button>
         </Stack>
       )}
       {enUso ? <Typography variant="xs" sx={{ width: '100%' }}>{`${motivoEliminar} ${soloLectura ? '' : MENSAJE_CONCEPTO_EN_USO}`.trim()}</Typography> : null}
@@ -106,12 +106,13 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
   else if (conceptos.length === 0) contenido = <EstadoVacio titulo="Todavía no hay conceptos" descripcion={soloLectura ? 'Quien administra productos los puede crear.' : 'Agregá el primero abajo: por ejemplo, Caja x12.'} />
   else {
     contenido = (
-      <Stack component="ul" spacing={1.5} sx={{ m: 0, p: 0 }} aria-label="Conceptos de escala">
+      <Stack spacing={1.5}>
         <Stack direction="row" spacing={1} aria-hidden="true">
           <Typography variant="xs" sx={{ flex: 1, minWidth: 160 }}>Nombre</Typography>
           <Typography variant="xs" sx={{ width: 96 }}>Unidades</Typography>
           <Typography variant="xs" sx={{ width: 104 }}>% general</Typography>
         </Stack>
+        <Stack component="ul" spacing={1.5} sx={{ m: 0, p: 0 }} aria-label="Conceptos de escala">
         {conceptos.map((concepto) => (
           <FilaConcepto
             key={`${concepto.id}:${concepto.nombre}:${concepto.unidades}:${concepto.descuentoPct}`}
@@ -124,6 +125,7 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
             onAviso={setAviso}
           />
         ))}
+        </Stack>
       </Stack>
     )
   }

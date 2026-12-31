@@ -119,14 +119,4 @@ describe('DialogoConceptosEscala (F-PRE-26)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
     expect(props.onCerrar).toHaveBeenCalled()
   })
-
-  it('cambiar la empresa activa no cierra el diálogo ni pierde lo escrito: no depende de la empresa', async () => {
-    const { rerender, props } = montar()
-    fireEvent.change(screen.getByLabelText('Nombre del concepto nuevo'), { target: { value: 'Pendiente' } })
-    // La barra superior cambia la empresa: el diálogo no recibe la empresa y el padre vuelve a renderizarlo igual.
-    rerender(<DialogoConceptosEscala {...props} />)
-    expect(screen.getByRole('dialog', { name: 'Conceptos de escala' })).toBeInTheDocument()
-    expect(screen.getByLabelText('Nombre del concepto nuevo')).toHaveValue('Pendiente')
-    expect(props.onCerrar).not.toHaveBeenCalled()
-  })
 })

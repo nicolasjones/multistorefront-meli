@@ -16,12 +16,12 @@
 | RPC `guardar_concepto_escala`, `eliminar_concepto_escala`, `listar_conceptos_escala`, `listar_escalas_producto`, `guardar_escalas_producto`, `contar_impacto_concepto`, `listar_impacto_concepto`, `aplicar_cambio_concepto`, `listar_escalas_productos`, `contar_escalas_productos` | `public` | Superficie de ejecución sin datos propios |
 | `descuento_escala_aplicable`, `escala_para_linea` (cambia), validadores y disparadores | `private` | Sin `execute` para `anon`/`authenticated` |
 
-## Migraciones (aditivas; la máxima hoy es `20270609000000`; se propone `20270611…` y se renumera al integrar con `verificar-migraciones --estricto`)
+## Migraciones (aditivas; la máxima hoy es `20270609000000`; se propone `20270611…` (la fase 1 se numeró `20270615…` porque la máxima de `dokploy` ya era `20270614000400`; las siguientes se renumeran igual al integrar) y se renumera al integrar con `verificar-migraciones --estricto`)
 
 | Migración | Fase | Contenido |
 |---|---|---|
-| `20270611000000_conceptos_escala.sql` | 1 | **Las dos tablas** `conceptos_escala` y `producto_escalas` (FK compuestas, `on delete restrict` al concepto, `check`, único normalizado), disparador de unicidad efectiva sobre ambas, RLS, grants (incl. `service_role`), RPC `guardar_concepto_escala` (cambia unidades/% solo si el concepto no está en uso, D19), `eliminar_concepto_escala`, `listar_conceptos_escala` (con conteo de uso), Actividad |
-| `20270611000100_conceptos_escala_exportacion_total.sql` | 1 | Las dos tablas en `private.conjuntos_exportacion_total()` partiendo de la última versión vigente en `origin/dokploy` (T4/T6) |
+| `20270615000000_conceptos_escala.sql` (renumerada) | 1 | **Las dos tablas** `conceptos_escala` y `producto_escalas` (FK compuestas, `on delete restrict` al concepto, `check`, único normalizado), disparador de unicidad efectiva sobre ambas, RLS, grants (incl. `service_role`), RPC `guardar_concepto_escala` (cambia unidades/% solo si el concepto no está en uso, D19), `eliminar_concepto_escala`, `listar_conceptos_escala` (con conteo de uso), Actividad |
+| `20270611000100_conceptos_escala_exportacion_total.sql` | 1 | **No existe** (desvío): la exportación total se declara por columna en `private.exportacion_total_columnas` dentro de `20270615000000_conceptos_escala.sql`, como `tipos_dolar`; `conjuntos_exportacion_total()` no se toca |
 | `20270611000200_producto_escalas_rpc.sql` | 2 | `guardar_escalas_producto` (versión, choques, tope de 50, Actividad) y `listar_escalas_producto`; columnas de snapshot en la línea (con `check`, `escala_concepto` ≤ 60) |
 | `20270611000300_escalas_motor_precio.sql` | 2 | Funciones del motor según el inventario de abajo (D22), con `drop function` y recreación donde cambia un `returns table`, siempre desde la última versión vigente |
 | `20270611000400_escalas_conversion.sql` | 2 | Conversión x5/x10/x50 → escalas propias verificada contra el motor por producto y empresa (lo que no coincide no se convierte y se informa; no aborta); resumen en Actividad; `guardar_precios_escala` pasa a convertir (RF-DQ-6) |

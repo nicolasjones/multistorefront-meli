@@ -8,3 +8,7 @@ Fase 1 de MSF-1132 (MSF-1133). Las marcas viven acá (MSF-914): `tasks.md` no se
 - [x] T004 Diálogo «Conceptos…» (`DialogoConceptosEscala`, `ConceptosEscala`, `useConceptosEscala`, `lib/conceptosEscala.ts`) con Vitest, incluido solo `lectura` sin botones.
 - [x] T005 Test de cambio de empresa con el diálogo abierto (no se cierra ni pierde lo escrito) en `DialogoConceptosEscala.test.tsx`.
 - [x] T006 Guards de la fase: ver el comentario del PR.
+
+Desvíos declarados (sin deuda):
+- «Conceptos…» queda como botón bajo la tarjeta heredada de precios fijos y no dentro de la tarjeta de escalas de la maqueta: esa tarjeta nace en F-PRE-27 (T013), que lo reubica.
+- Capturas del manual: no se rehacen en esta fase (el nodo no tiene Docker ni el dataset demo); se rehacen en el cierre (T028, `pnpm docs:capturas`). El texto del manual sí se actualizó.

@@ -95,7 +95,7 @@ Primera fase de los descuentos por cantidad: el **catálogo de conceptos** (Pack
 
 - **Tablas** (`dominio`): `conceptos_escala` (nombre único sin distinguir mayúsculas ni espacios) y `producto_escalas` (qué concepto usa cada producto y valores propios; nulo = general). La segunda nace acá porque el uso de un concepto la necesita; sin RPC de escritura hasta la fase siguiente. Ambas con RLS por organización, sin escritura directa y exportadas en la exportación total.
 - **RPC** (`public`): `guardar_concepto_escala`, `eliminar_concepto_escala` (solo con `edicion` en `productos`) y `listar_conceptos_escala` (con `lectura`; incluye cuántos productos usan cada concepto). Códigos: `42501` sin permiso, `22023` regla de negocio (con `hint`), `PT404` concepto inexistente o ajeno.
-- **Reglas**: un concepto en uso **no se elimina**; mientras no exista el aviso de F-PRE-28, uno en uso **solo cambia de nombre** (nunca cambia un general sin avisar a los productos). Dos escalas de un mismo producto no pueden tener las mismas unidades efectivas: lo respaldan un disparador sobre ambas tablas.
+- **Reglas**: un concepto en uso **no se elimina**; mientras no exista el aviso de F-PRE-28, uno en uso **solo cambia de nombre** (nunca cambia un general sin avisar a los productos). Dos escalas de un mismo producto no pueden tener las mismas unidades efectivas: lo respaldan dos disparadores, uno por tabla, que toman un candado por producto.
 - **Actividad**: `concepto_escala.creado|editado|eliminado`, solo con conteos.
 - **Reversión**: migración posterior con `drop` de las RPC, las dos tablas y las funciones `private` (ver el encabezado de `20270615000000_conceptos_escala.sql`); exportar antes los datos.
 

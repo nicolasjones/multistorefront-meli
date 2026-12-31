@@ -183,6 +183,11 @@ as $$
 declare
   v_productos integer;
 begin
+  -- Mismo candado por producto que el disparador de `producto_escalas` (en orden, sin interbloqueo): una escala que se inserta en
+  -- paralelo no se cruza con este cambio de unidades.
+  perform pg_advisory_xact_lock(hashtextextended(x.producto_id::text, 0))
+    from (select distinct pe.producto_id from dominio.producto_escalas pe where pe.concepto_id = new.id order by 1) x;
+
   select count(distinct a.producto_id)::integer into v_productos
     from dominio.producto_escalas a
     join dominio.conceptos_escala ca on ca.id = a.concepto_id and ca.organizacion_id = a.organizacion_id
@@ -243,7 +248,7 @@ begin
   end if;
   if p_descuento_pct is null or p_descuento_pct::text in ('NaN', 'Infinity', '-Infinity')
      or p_descuento_pct < 0 or p_descuento_pct >= 100 or p_descuento_pct <> round(p_descuento_pct, 9) then
-    raise exception 'El descuento debe ser de 0 a menos de 100 %, con hasta 9 decimales.' using errcode = '22023', hint = 'descuento_invalido';
+    raise exception 'El descuento debe ser de 0 a menos de 100 %%, con hasta 9 decimales.' using errcode = '22023', hint = 'descuento_invalido';
   end if;
 
   if p_id is null then
@@ -299,9 +304,14 @@ begin
       using errcode = '22023', hint = 'concepto_en_uso';
   end if;
 
-  update dominio.conceptos_escala
-     set nombre = v_nombre, unidades = p_unidades, descuento_pct = p_descuento_pct, updated_at = now()
-   where id = p_id;
+  begin
+    update dominio.conceptos_escala
+       set nombre = v_nombre, unidades = p_unidades, descuento_pct = p_descuento_pct, updated_at = now()
+     where id = p_id;
+  exception when unique_violation then
+    -- Otra sesión tomó el nombre entre la comprobación y el update.
+    raise exception 'Ya existe un concepto con ese nombre.' using errcode = '22023', hint = 'nombre_repetido';
+  end;
 
   perform private.insertar_actividad(
     v_organizacion, v_usuario, 'concepto_escala.editado',
