@@ -35,7 +35,7 @@ MSF-1078 y MSF-1132 usan el descuento máximo (MSF-1087). MSF-1083 necesita las 
 
 ### Sin trabajar
 
-—. No se especifican todavía.
+Ninguna.
 
 ## Decisiones ya tomadas
 
