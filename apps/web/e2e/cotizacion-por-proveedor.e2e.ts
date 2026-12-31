@@ -17,7 +17,7 @@ async function ingresar(page: Page, correo: string) {
   await expect(page).not.toHaveURL(/\/login/)
 }
 
-test.describe('Cotización por proveedor (MSF-1070)', () => {
+test.describe('Cotización por proveedor', () => {
   test.skip(!url || !serviceKey, 'Requiere el stack local de Supabase (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY).')
 
   test('crear un tipo de dólar, asignarlo a un proveedor y cambiar su valor', async ({ page }) => {

@@ -27,7 +27,8 @@ update dominio.publicaciones_control p
   from asig a where a.id = p.id;
 update dominio.bitacora_control_publicaciones b
    set persona_id = p.cargado_por,
-       created_at = p.created_at + case b.tipo when 'registro' then interval '0' when 'vinculo' then interval '0' else interval '3 hours' end
+       created_at = least(p.created_at + case b.tipo when 'registro' then interval '0' when 'vinculo' then interval '0' else interval '3 hours' end,
+                          p.created_at + (now() - p.created_at) / 2)
   from dominio.publicaciones_control p
  where p.id = b.publicacion_id and p.empresa_id = b.empresa_id
    and p.organizacion_id = (select id from public.organizaciones where nombre = :'org');

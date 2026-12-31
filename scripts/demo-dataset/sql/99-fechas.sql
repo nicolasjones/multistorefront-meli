@@ -182,7 +182,7 @@ select c.id, (row_number() over (order by c.cargada_en, c.id) - 1)::int as i,
   from dominio.cotizaciones c, _f f where c.organizacion_id = :'org_id'::uuid and c.tipo_dolar_id is null and c.proveedor_id is null;
 -- Cargas de un tipo de dólar o de un proveedor (módulo 09): días finales, en su orden, sin entrar en la cadena del General.
 insert into _t_cot
-select c.id, 0, pg_temp.en_jornada(pg_temp.sin_domingo(f.hoy - 3), 0.1 + 0.03 * row_number() over (order by c.cargada_en, c.id))
+select c.id, -(row_number() over (order by c.cargada_en, c.id))::int, pg_temp.en_jornada(pg_temp.sin_domingo(f.hoy - 3), 0.1 + 0.03 * row_number() over (order by c.cargada_en, c.id))
   from dominio.cotizaciones c, _f f
  where c.organizacion_id = :'org_id'::uuid and (c.tipo_dolar_id is not null or c.proveedor_id is not null);
 
@@ -962,6 +962,7 @@ begin
       ('cliente / usuario < organización', $q$select (select count(*) from dominio.clientes c join public.organizaciones o on o.id = c.organizacion_id where c.organizacion_id = $1 and c.created_at < o.created_at) + (select count(*) from public.usuarios_organizacion u join public.organizaciones o on o.id = u.organizacion_id where u.organizacion_id = $1 and u.created_at < o.created_at)$q$),
       ('cotizaciones: la cadena valor_anterior no sigue el orden de carga', $q$select count(*) from (select valor_anterior, lag(valor) over (order by cargada_en, id) as prev from dominio.cotizaciones where organizacion_id = $1 and tipo_dolar_id is null and proveedor_id is null) x where x.prev is not null and x.valor_anterior is distinct from x.prev$q$),
       ('la última cotización no es de hoy', $q$select case when (select max(cargada_en at time zone 'America/Argentina/Buenos_Aires')::date from dominio.cotizaciones where organizacion_id = $1) = (now() at time zone 'America/Argentina/Buenos_Aires')::date then 0 else 1 end$q$),
+      ('publicaciones de Mercado Libre / bitácora: en el futuro o antes de la publicación', $q$select (select count(*) from dominio.publicaciones_control p where p.organizacion_id = $1 and (p.created_at > now() or p.fecha > (now() at time zone 'America/Argentina/Buenos_Aires')::date)) + (select count(*) from dominio.bitacora_control_publicaciones b join dominio.publicaciones_control p on p.id = b.publicacion_id and p.empresa_id = b.empresa_id where b.organizacion_id = $1 and (b.created_at > now() or b.created_at < p.created_at))$q$),
       ('cola de eventos: ocurrido_en distinto de created_at', $q$select count(*) from public.cola_eventos where organizacion_id = $1 and (carga->>'ocurrido_en')::timestamptz <> created_at$q$)
     ) as v(nombre, consulta)
   loop

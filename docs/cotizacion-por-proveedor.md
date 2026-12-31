@@ -86,6 +86,4 @@ cargas del General; las de tipos y valores propios son de la organización. Test
 
 ## Capturas del manual
 
-Pendiente: `pnpm docs:capturas` necesita el stack local con el dataset demo y las RPC migradas (ver
-`docs/dataset-demo.md`); no se pudo correr en esta entrega (no hay Docker en el nodo). Se rehacen las de `docs/producto/img/precios-dolar/` en
-T030 (fase 3 de la spec MSF-1070).
+Las de `docs/producto/img/precios-dolar/` (06 a 10: «Por proveedor», alta de un tipo y cuadro «Cambiar») se rehicieron en el PR #1345 con el dataset demo (módulo 09); T030 (fase 3 de la spec MSF-1070) las actualiza al retirar el rótulo «Todavía no se aplica a los precios».
