@@ -266,3 +266,11 @@ también los fecha: los eventos `concepto_escala.creado` quedan un minuto antes 
 reparten en orden sobre los productos que tienen escalas (a los 10 segundos de su alta) y las dos tablas nuevas reciben esas fechas. La
 verificación «producto_empresa/precios/costos < producto» ahora cubre `producto_escalas` (contra el producto y contra su concepto), porque
 `producto_precios_escala` queda vacía con el flujo nuevo.
+
+### Alta de clientes y domingos en el reparto de fechas
+
+`sql/99-fechas.sql` fecha el alta de cada cliente entre 1 y 3 días antes de su primer documento. Esa fecha antes se corría con
+`sin_domingo`, que mueve un domingo al **lunes**: con el desplazamiento mínimo (1 día) y el primer documento un lunes, el alta caía el
+mismo lunes y, según la hora sorteada, **después** del comprobante, y la verificación «comprobante < cliente» abortaba el dataset. Era
+intermitente porque el sorteo depende de los ids, que cambian en cada corrida. Ahora usa `sin_domingo_atras` (un domingo se corre al
+sábado). Las demás fechas que no deben quedar antes de un hito siguen con `sin_domingo`.
