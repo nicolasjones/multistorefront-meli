@@ -260,6 +260,7 @@ test.describe('Ventas', () => {
     await dlg.getByRole('button', { name: 'Cancelar' }).click()
     const deu = await comprobantes('administracion', { p_estado: 'deuda' })
     await page.setViewportSize({ width: 1280, height: 3000 })
+    if (!deu[0]) throw new Error('No hay un comprobante con deuda en el dataset demo: ¿está cargado el dataset (pnpm demo:dataset)?')
     await irA(page, `/ventas/comprobantes/${deu[0].id}`)
     await limpiarJerga(page)
     await capturar(tarjeta(page, 'Cobros'), K, '03-cobros-deuda')

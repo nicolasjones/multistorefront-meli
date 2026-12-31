@@ -2,6 +2,8 @@ import { expect, test, type Page } from '@playwright/test'
 import { DESTINO, capturar, elegir, ingresar, irA, leer, ocultar, quitarResaltados, resaltar, type Rol } from './lib'
 
 // Catálogo, precios, tiendas y clientes. Solo lectura: se abren formularios y diálogos y se cierran sin confirmar.
+// Producto del dataset demo (USD 5, con escalas x5/x10/x50) que se abre en las capturas de edición e IVA.
+const SKU_EDICION = 'REP-JOYCON-STICK'
 const PUERTO = new URL(process.env.E2E_BASE_URL ?? 'http://localhost:4300').port
 const SJ = `http://demo-sanjavucho.localhost:${PUERTO}`
 const JC = `http://demo-mundojc.localhost:${PUERTO}`
@@ -104,7 +106,8 @@ test('productos: formulario de creación', async ({ page }) => {
 
 test('productos: edición y desactivar', async ({ page }) => {
   await panel(page)
-  const p = await leer<{ id: string }>('admin', 'productos?select=id&sku=eq.REP-JOYCON-STICK', 'dominio')
+  const p = await leer<{ id: string }>('admin', `productos?select=id&sku=eq.${SKU_EDICION}`, 'dominio')
+  if (!p[0]) throw new Error(`No hay un producto con SKU ${SKU_EDICION} en el dataset demo: ¿está cargado (pnpm demo:dataset)?`)
   await irA(page, `/productos/${p[0].id}/edit`)
   await expect(page.getByRole('textbox', { name: /^Nombre/ }).first()).not.toHaveValue('')
   await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)
@@ -184,7 +187,8 @@ test('precios: empresa, IVA y producto', async ({ page }) => {
   await page.getByRole('button', { name: 'Expandir todo' }).click().catch(() => {})
   await page.waitForTimeout(400)
   await capturar(page, G3, '05-iva-por-categoria')
-  const p = await leer<{ id: string }>('admin', 'productos?select=id&sku=eq.REP-JOYCON-STICK', 'dominio')
+  const p = await leer<{ id: string }>('admin', `productos?select=id&sku=eq.${SKU_EDICION}`, 'dominio')
+  if (!p[0]) throw new Error(`No hay un producto con SKU ${SKU_EDICION} en el dataset demo: ¿está cargado (pnpm demo:dataset)?`)
   await irA(page, `/productos/${p[0].id}/edit`)
   await page.waitForTimeout(1200)
   const yIva = await topDe(page, 'Imágenes', 3).catch(() => topDe(page, 'Imágenes'))

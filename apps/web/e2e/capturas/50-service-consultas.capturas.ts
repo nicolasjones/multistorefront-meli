@@ -95,7 +95,7 @@ test('nueva reparación completada', async ({ page }) => {
 })
 
 test('detalle: estado, ítems y diálogos', async ({ page }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 })
+  await page.setViewportSize({ width: 1600, height: 1400 })
   await ingresar(page, 'operador')
   await abrirReparacion(page, /Recibido|En diagn|En reparaci|Esperando/)
   await capturar(page, SVC, '08-detalle-reparacion')
@@ -142,7 +142,7 @@ test('detalle: estado, ítems y diálogos', async ({ page }) => {
 })
 
 test('reparación entregada, orden e informes por rol', async ({ page, browser }) => {
-  await page.setViewportSize({ width: 1280, height: 1400 })
+  await page.setViewportSize({ width: 1600, height: 1400 })
   await ingresar(page, 'operador')
   await abrirReparacion(page, /Entregado/)
   await capturar(page, SVC, '15-reparacion-entregada')

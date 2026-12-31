@@ -442,6 +442,7 @@ test.describe('Stock y compras', () => {
 
     // Ficha de un proveedor con productos vinculados.
     const prov = await leer<{ id: string }>('admin', 'proveedores?select=id&razon_social=ilike.*Gamer Norte*', 'dominio')
+    if (!prov[0]) throw new Error('No hay un proveedor «Gamer Norte» en el dataset demo: ¿está cargado el dataset (pnpm demo:dataset)?')
     await irA(page, `/proveedores/show/${prov[0].id}`)
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(900)
     await capturar(page, 'proveedores', '05-ficha')
