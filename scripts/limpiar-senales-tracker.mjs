@@ -4,9 +4,11 @@
 // `espera-dependencia`, `sindrome-*`, ...) no significan nada y el watchdog puede tomarlas como trabajo pendiente.
 // Por defecto es SOLO LECTURA (simulacro): lista qué se quitaría. Con `--aplicar` hace `PATCH /issues/<id>` con
 // `labelIds` = las etiquetas actuales menos las de señal (no toca columna, asignación ni otras etiquetas).
-// Reversión: `PATCH /issues/<id>` con las `labelIds` anteriores, que el simulacro imprime con `--detalle`.
+// Reversión: con `--aplicar` se imprime, ANTES de cada PATCH, el ítem con sus `labelIds` anteriores (un corte a mitad no
+// pierde el rastro): revertir es `PATCH /issues/<id>` con esos `labelIds`. Los lee del tablero un instante antes: si
+// alguien cambió etiquetas en el medio, el último que escribe gana.
 //
-// Uso: node scripts/limpiar-senales-tracker.mjs [--proyecto MSF] [--aplicar] [--detalle] [--permitir-otra-api [--permitir-http-local]]
+// Uso: node scripts/limpiar-senales-tracker.mjs [--proyecto MSF] [--aplicar] [--detalle] [--permitir-otra-api] [--permitir-http-local (solo junto con --permitir-otra-api)]
 // Salida: 0 sin pendientes (o aplicado), 1 simulacro con ítems por limpiar, 2 error.
 import { fileURLToPath } from 'node:url';
 import { COLUMNAS_ENTREGADAS, pedir, resolverApi, validarProyecto } from './verificar-tracker-vs-repo.mjs';
@@ -44,10 +46,10 @@ async function modificar(api, ruta, clave, cuerpo) {
   if (!r.ok) throw new Error(`El tracker respondió ${r.status} en PATCH ${ruta}`);
 }
 
-async function principal(args) {
-  const clave = process.env.ITSAPLAN_API_KEY;
+export async function principal(args, env = process.env) {
+  const clave = env.ITSAPLAN_API_KEY;
   if (!clave) { console.error('Falta ITSAPLAN_API_KEY en el entorno.'); return 2; }
-  const api = resolverApi({ valor: process.env.ITSAPLAN_API_URL, args });
+  const api = resolverApi({ valor: env.ITSAPLAN_API_URL, args });
   const i = args.indexOf('--proyecto');
   const proyecto = validarProyecto(i >= 0 && args[i + 1] ? args[i + 1] : 'MSF');
   const [board, meta] = await Promise.all([pedir(api, `/projects/${encodeURIComponent(proyecto)}/issues/board`, clave), pedir(api, `/projects/${encodeURIComponent(proyecto)}`, clave)]);
@@ -55,7 +57,12 @@ async function principal(args) {
   if (!Array.isArray(issues) || !issues.length || !Array.isArray(meta.columns) || !Array.isArray(meta.labels)) { console.error('Lectura del tracker vacía o con forma inesperada.'); return 2; }
   const plan = planificar({ issues, columns: meta.columns, labels: meta.labels });
   const aplicar = args.includes('--aplicar');
-  if (aplicar) for (const p of plan) await modificar(api, `/issues/${p.id}`, clave, { labelIds: p.conservar });
+  if (aplicar) {
+    for (const p of plan) {
+      console.log(`${p.identifier} [${p.columna}] quita: ${p.quitar.join(', ')} (labelIds antes: ${JSON.stringify(p.antes)})`);
+      await modificar(api, `/issues/${p.id}`, clave, { labelIds: p.conservar });
+    }
+  }
   console.log(formatear(plan, { detalle: args.includes('--detalle'), aplicado: aplicar }));
   return plan.length && !aplicar ? 1 : 0;
 }
