@@ -40,57 +40,57 @@ Columna en `dominio.productos` (dato de negocio del producto); función en `priv
 
 # F-PRE-31 · Margen mínimo (MSF-1089)
 
-**Rama**: `epic/MSF-1087-margen-minimo` · decisiones D13–D20, D24–D26.
+**Rama**: `epic/MSF-1087-margen-minimo` · decisiones D13–D20, D24–D29.
 
 ## Enfoque
 
-Dos columnas nulables, tres RPC con parámetros opcionales, dos funciones de cálculo y el aviso al guardar. Aditivo: sin mínimo cargado, nada cambia.
+Dos columnas nulables, cinco RPC de escritura con parámetros opcionales, dos RPC de aviso, tres funciones de cálculo y el aviso al guardar. Aditivo: sin mínimo cargado, nada cambia.
 
 ## Esquemas (Principio VII; re-verificado)
 
-Columnas en `dominio.precios_empresa` y `dominio.productos`; funciones en `private`; RPC en `public`. Sin tabla nueva (no aplican T1 ni T4: las dos tablas ya están en la exportación total, pero hay que **agregar las dos columnas nuevas a `private.exportacion_total_columnas`**, como se hizo con `descuento_maximo`; no se redefine `conjuntos_exportacion_total()`).
+Columnas en `dominio.precios_empresa` y `dominio.productos`; funciones en `private`; RPC en `public`. Sin tabla nueva (no aplican T1 ni T4; T6 tampoco: no se redefine `conjuntos_exportacion_total()`). Las dos columnas nuevas se agregan a `private.exportacion_total_columnas` (se actualizan `exportacion_total.test.sql` y `docs/exportacion-total.md`).
 
-## Migraciones (numeración por encima de la máxima de `origin/dokploy` al implementar; re-verificar y renumerar con `git mv`)
+## Migraciones (numeración por encima de la máxima de `origin/dokploy` **al implementar**; re-verificar con `git ls-tree origin/dokploy` y renumerar con `git mv`)
 
 | Migración | Contenido |
 |---|---|
-| `…_margen_minimo.sql` | Columnas con `check` ≥ 0; `grant insert, update (margen_minimo)` a `authenticated` en `dominio.productos` (en `precios_empresa` la escritura es solo por RPC, sin grant directo; verificar al implementar); `private.margen_minimo_efectivo` y `private.producto_bajo_minimo` (`security definer`, `search_path = ''`, filtro explícito de organización, `revoke … from public, anon, authenticated`, `grant … to service_role`); filas de `exportacion_total_columnas`; tipos de evento en `public.tipos_evento_actividad` (sensibles); reversión en el encabezado |
-| `…_margen_minimo_rpc.sql` | `drop function` de la **firma vigente exacta** y `create` de `guardar_regla_precio_empresa` (parte de la vigente en `20270507420000`; re-verificar con `grep`), `crear_producto` y `actualizar_producto` (parten de `20270617000100`) con los parámetros nuevos; `revoke`/`grant` sobre la firma nueva; chequeo `42501` dentro; registro de `producto.precio_bajo_minimo` y `precios.bajo_minimo_lote` por cálculo del servidor; redefine los dos triggers de `updated_at` y Actividad con `margen_minimo` en las tuplas. `fijar_precio_propio` y `aplicar_actualizacion_precios` se redefinen **partiendo de su última versión** para registrar el evento |
-| `…_margen_minimo_previa.sql` | RPC de solo lectura `public.previsualizar_margen_minimo(p_producto, p_precio, p_empresa)` y la de cantidad para regla de empresa y masivo (`security invoker`, exige `rentabilidad` ≥ lectura, `42501`; revoke/grant explícitos) que alimentan el aviso sin que la web calcule con el costo |
+| `…_margen_minimo.sql` | Columnas con `check` ≥ 0; `grant insert, update (margen_minimo)` a `authenticated` en `dominio.productos` y en `dominio.precios_empresa` (la RPC es `invoker`); `private.evaluar_margen` (núcleo: `definer`, `search_path = ''`, organización explícita, valida producto y empresa, `revoke … from public, anon, authenticated`, solo `service_role`), `private.margen_de_sesion` (`definer`, compuerta `rentabilidad` dentro, `grant` a `authenticated`, `revoke … from public, anon`) y `private.registrar_bajo_minimo` (`definer`, `productos` = edición, no devuelve nada); `private.tocar_precios_empresa()` con la columna en la tupla; filas de `exportacion_total_columnas`; los dos tipos de evento en `public.tipos_evento_actividad` (no sensibles); reversión en el encabezado |
+| `…_margen_minimo_rpc.sql` | `drop function if exists` de la **firma vigente exacta** y `create`, partiendo de la última definición de cada una, de: `crear_producto` y `actualizar_producto` (`20270617000100`), `guardar_regla_precio_empresa` y `fijar_precio_propio` (`20270507420000`) y `aplicar_actualizacion_precios` (`20270507470000`), con `p_confirmo_bajo_minimo` y, según la RPC, `p_margen_minimo` y `p_cambiar_margen_minimo`; `revoke … from public, anon` y `grant … to authenticated` sobre cada firma nueva; `42501` dentro; la rama idempotente y `private.registrar_regla_precio_empresa()` consideran el mínimo; redefine los triggers `conservar_updated_at_producto` y `registrar_actividad_producto_editado` con `margen_minimo` en las tuplas; llaman a `private.registrar_bajo_minimo` solo cuando el guardado cambia precio, costo o mínimo (D18) y no devuelven ningún indicador |
+| `…_margen_minimo_previa.sql` | `public.previsualizar_margen_minimo` y `public.previsualizar_margen_minimo_regla` (D27, `security invoker`, `rentabilidad` ≥ lectura o `42501`, validan que producto y empresa son de la organización de la sesión, `revoke … from public, anon`, `grant … to authenticated`); la vista previa masiva existente (`previsualizar_actualizacion_precios`, partiendo de su versión vigente) suma `bajo_minimo` (nula sin `rentabilidad`) |
 
 ## Web
 
-- `lib/productos.ts` y `duplicarProducto.ts`: campo `margen_minimo` (validación ≥ 0 con ≤ 2 decimales, vacío = nulo, coma, mensaje «Ingresá un porcentaje de 0 o más.»).
-- Ficha: campo «Margen mínimo» junto a «Descuento por monto» (componente propio chico, con ayuda «sobre el costo», no «sobre el precio»); `pages/empresas/precios.tsx`: campo en `ReglaPrecioEmpresa` (deshabilitado sin `empresas` = edición).
-- Aviso: diálogo «Queda bajo el margen mínimo» (componentes del template; patrón de `DialogoCargarDolar`) llamado antes de guardar en la ficha y el precio propio, y aviso con cantidad en regla de empresa y vista previa masiva; solo con `rentabilidad`; **nunca bloquea**.
-- `lib/actividad.ts` con las etiquetas de los dos tipos; ayuda (`ayuda/contenidos`, `manualPorDestino.ts` si corresponde); `docs/proteccion-margen.md`, `docs/precios.md` y las páginas de usuario con capturas (`pnpm docs:capturas`).
+- `lib/productos.ts` y `duplicarProducto.ts`: campo `margen_minimo` (≥ 0, ≤ 2 decimales, coma, vacío = nulo, mensaje «Ingresá un porcentaje de 0 o más.»); llamadores de las cinco RPC con la firma nueva: `lib/productos.ts`, `lib/precios.ts` (también el dataset demo, `scripts/demo-dataset/modulos/02-catalogo.mjs`), `lib/preciosPropios.ts`, `lib/preciosMasivos.ts`, `pages/productos/create.tsx` y `edit.tsx`.
+- Ficha: campo «Margen mínimo» junto a «Descuento por monto»; `pages/empresas/precios.tsx`: campo en `ReglaPrecioEmpresa` (deshabilitado sin `empresas` = edición).
+- Aviso: diálogo «Queda bajo el margen mínimo» (patrón de `DialogoCargarDolar`) llamado antes de guardar, con la RPC de aviso, solo con `rentabilidad`; aviso con cantidad en la regla de empresa y en la vista previa masiva; **nunca bloquea**.
+- `lib/actividad.ts` (etiquetas y `actividad.tipos.test.ts`), ayuda (`ayuda/contenidos`, `manualPorDestino.ts` si corresponde), `docs/proteccion-margen.md`, `docs/precios.md`, `docs/actividad.md` y las páginas de usuario con capturas (`pnpm docs:capturas`).
 
 ## Pruebas por riesgo
 
-- **pgTAP (primero)**: columnas y `check`; funciones (cuenta 130/129,99, pisa el producto, sin costo, sin mínimo, precio propio y regla, aislamiento por organización, sin ejecución para `authenticated`/`anon`); RPC (una sola sobrecarga de cada una, `42501`, `update` directo sin efecto, `p_cambiar = false`); eventos (tipo, sensible, confirmó o no, el servidor registra igual); nunca rechaza; catálogo (SC-015); exportación total; seed de `registro_inalterable.test.sql`.
-- **Vitest**: validación; campos de ficha y empresa (permisos, vacío vs `0`); diálogo (guardar igual, volver, sin `rentabilidad`); cambio de empresa activa.
+- **pgTAP (primero)**: columnas, `check` y grants (`update` directo sin permiso = 0 filas); núcleo y funciones (cuenta 130,00/129,99, costo `0`, USD con dólar de proveedor, de empresa y General, precio propio en USD, producto y empresa de organizaciones distintas, `execute` solo para quien corresponde, compuerta `rentabilidad`); **las cinco RPC y las dos de aviso con un rol `authenticated` real** (el guardado funciona; una sola sobrecarga; `anon` sin ejecución; `42501`; un llamador sin los parámetros nuevos no borra el mínimo); disparador acotado (guardar solo el nombre no registra; subir el mínimo de la empresa registra el lote); eventos (tipo, no sensible, sin importes, con y sin confirmar, un fallo de registro no revierte); lectura de Actividad (detalle, lista y CSV) con rol sin `rentabilidad`; catálogo SC-015 incluidas las dos columnas contra `anon` y cuenta web; exportación total; seed de `registro_inalterable.test.sql`; firmas literales actualizadas en los pgTAP existentes (`catalogo_actualizar_producto`, `catalogo_productos`, `lote38_producto_borrar_costo`, `proveedores_productos`, `precios_empresa`, `precios_propios_empresa`, conteo de `catalogo_codigo_barras`).
+- **Vitest**: validación; campos de ficha y empresa (permisos, vacío vs `0`); diálogo (guardar igual, volver, sin `rentabilidad`); llamadores con la firma nueva; cambio de empresa activa.
 - **E2E**: fijar el mínimo de la empresa y de un producto, guardar un precio bajo el mínimo y confirmar.
 
 ## Documentación
 
-`docs/proteccion-margen.md`, `docs/actividad.md`, ayuda y manual, `pnpm der:check`, `pnpm docs:check`, `pnpm matriz:check`, `pnpm prototipo:check`.
+`docs/proteccion-margen.md`, `docs/actividad.md`, `docs/exportacion-total.md`, ayuda y manual, `pnpm der:check`, `pnpm docs:check`, `pnpm matriz:check`, `pnpm prototipo:check`.
 
 ---
 
 # F-PRE-32 · Reportes de margen (MSF-1090) — va última
 
-**Rama**: `epic/MSF-1087-reportes-de-margen` · decisiones D21–D23. Se implementa **después** de F-PRE-31 y se re-verifica el estado de MSF-1132 y MSF-1078 antes de empezar (D23).
+**Rama**: `epic/MSF-1087-reportes-de-margen` · decisiones D21–D23, D30. Alcance de entrega: `refine`, `supabase`, `superset`. Se implementa **después** de F-PRE-31; al empezar se re-verifica el estado de MSF-1132 y MSF-1078 (D23).
 
-## Migraciones
+## Migraciones (numeración por encima de la máxima de `origin/dokploy` al implementar)
 
 | Migración | Contenido |
 |---|---|
-| `…_margen_minimo_reportes.sql` | Columna calculada «ganancia sobre el costo» y marca «bajo el mínimo» en `public.productos_precio_costo` (vista vigente en `20270616000100`; **se redefine partiendo de ella**, `security_invoker`, solo con `rentabilidad`) y en la vista de Rentabilidad de productos (`analitica`, partiendo de su última versión); filtro «bajo el mínimo» expuesto a la lista; tipo de alerta `margen_bajo_minimo` en `recalcular_alertas_inicio` (partiendo de su última versión) |
+| `…_margen_minimo_reportes.sql` | `v_productos_listado` (partiendo de su última versión, `security_invoker`) suma `empresas_bajo_minimo uuid[]` y la ganancia peor, calculadas con `private.margen_de_sesion` (vacías sin `rentabilidad`); la vista de `analitica` de Rentabilidad de productos (`margen_producto_canal`, partiendo de su última versión) suma ganancia sobre el costo, mínimo y marca con su **propia conversión de dólar** (el rol de Superset no ejecuta funciones de `private`, precedente `20270616000600`) y un pgTAP de contrato que compara su resultado con el núcleo; alterar los cuatro `check` de `dominio.alertas_inicio` (tipo, sección, enlace y `alertas_inicio_tipo_coherente`) con reversión; `recalcular_alertas_inicio` (partiendo de su última versión) emite `margen_bajo_minimo` con `seccion = 'rentabilidad'` usando `private.evaluar_margen`; medición de rendimiento del listado con un catálogo grande |
 
-## Web
+## Web y tablero
 
-`pages/productos/list.tsx` y `lib/productosListado.ts` (columna, marca y filtro; carga infinita, el filtro reinicia la lista; empresa por `useFiltroPorEmpresaActiva`); `pages/rentabilidad/…` (idem); `lib/inicio.ts` (`TipoAlerta`, `ENLACE_ALERTA`, `ORDEN_ALERTA`) y `AlertasInicio`.
+`pages/productos/list.tsx`, `lib/productosListado.ts` y `FiltrosListado.tsx` (columna, marca, filtro resuelto en la consulta del servidor; sigue paginado, D30; empresa por `useFiltroPorEmpresaActiva`); tablero de Superset de Rentabilidad de productos (YAML versionado en el repo, `tableroPorProducto.contrato.test.ts` actualizado); `lib/inicio.ts` (`TipoAlerta`, `ENLACE_ALERTA` con el enlace nuevo, `ORDEN_ALERTA`) y `AlertasInicio`.
 
 ## Pruebas
 
-pgTAP (vistas con y sin `rentabilidad`, empresas, la alerta cuenta por empresa), Vitest (columna, filtro, alerta, cambio de empresa) y un E2E del filtro.
+pgTAP (vistas con y sin `rentabilidad`, filtro armado a mano sin permiso, contador, empresa activa y todas, alerta por empresa y sección, `check` ampliados, contrato `analitica` vs núcleo), Vitest (columna, filtro, alerta, cambio de empresa), contrato del tablero y un E2E del filtro.

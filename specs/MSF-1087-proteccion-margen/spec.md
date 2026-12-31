@@ -1,9 +1,9 @@
 # Feature Specification: Precios y dólar · Protección de margen
 
-**Épica**: MSF-1087 · **Spec**: `proteccion-margen` · **Prioridad**: P1 · **Pedido por**: Cliente (propuesta comercial, sección 5, y decisiones del 29-dic)
+**Épica**: MSF-1087 · **Spec**: `proteccion-margen` · **Prioridad**: P1 (F-PRE-30) y P3 (F-PRE-31/32) · **Pedido por**: Cliente (propuesta comercial, sección 5, y decisiones del 29-dic)
 **Historias** (un PR por historia, en este orden): F-PRE-30 (MSF-1088, **entregada**) · F-PRE-31 (MSF-1089, margen mínimo) · F-PRE-32 (MSF-1090, reportes; va última, D23)
-**Alcance de entrega**: `refine`, `supabase` (sin `kestra`, `superset` ni `workers`: son campos, funciones de cálculo y una alerta que ya recalcula el proceso existente de Inicio).
-**Fuentes**: ticket MSF-1087, `design/pantallas/ProductoEditar.dc.html` (+ inventario), `design/GUIA-pedidos-cliente.md`. Decisiones y alternativas en `decisiones.md` (D1–D26; D12 reemplazada: el dueño delegó F-PRE-31/32 el 2026-12-31). Esta spec **traduce**; no agrega alcance. Bloquea a «Descuento por total de la compra» (MSF-1078) y «Descuentos por cantidad» (MSF-1132).
+**Alcance de entrega**: `refine`, `supabase` y, en F-PRE-32, `superset` (columna y filtro en el tablero de Rentabilidad de productos, YAML versionado). Sin `kestra` ni `workers`: la alerta de Inicio la recalcula el proceso que ya existe.
+**Fuentes**: ticket MSF-1087, `design/pantallas/ProductoEditar.dc.html` (+ inventario), `design/GUIA-pedidos-cliente.md`. Decisiones y alternativas en `decisiones.md` (D1–D30; D12 reemplazada: el dueño delegó F-PRE-31/32 el 2026-12-31). Esta spec **traduce**; no agrega alcance. Bloquea a «Descuento por total de la compra» (MSF-1078) y «Descuentos por cantidad» (MSF-1132).
 
 ## Objetivo
 
@@ -11,7 +11,7 @@ Al terminar, cada producto puede tener un **descuento máximo** que frena los de
 
 ## Qué ya existe (verificado en el código)
 
-- `dominio.productos` no tiene ningún campo de descuento máximo (`grep` de `descuento_maximo` y «descuento máximo» en migraciones, web y docs: sin resultados). Hay un precedente de campo opcional del producto: `disponibilidad_manual`, escrito por `crear_producto`/`actualizar_producto` (`security invoker`; `actualizar_producto` vigente en `20270507410000`, con bloqueo optimista `p_actualizado_en`; `crear_producto` vigente en `20261022120900`). Los triggers `conservar_updated_at_producto` y `registrar_actividad_producto_editado` comparan una lista explícita de columnas (`20261022120900`).
+- F-PRE-30 ya está entregada (PR #1351): `dominio.productos.descuento_maximo`, `crear_producto`/`actualizar_producto` vigentes en `20270617000100` y `private.descuento_con_tope`. `dominio.precios_empresa` no tiene ningún campo de margen mínimo (`grep` de `margen_minimo`: sin resultados). Los triggers `conservar_updated_at_producto` y `registrar_actividad_producto_editado` comparan una lista explícita de columnas (vigentes en `20270617000100`).
 - Descuentos hoy: `clientes.descuento` (F-VTA-32), listas de precios (`ajuste_pct`) y escalas fijas x5/x10/x50 (`dominio.producto_precios_escala`). **Ninguno es un descuento por total ni por cantidad en porcentaje**: esos son MSF-1078 y MSF-1132, aún sin especificar en `specs/`.
 - El prototipo `ProductoEditar` ya dibuja la tarjeta «Descuento por monto» con el campo «Descuento máximo» y, en las escalas, la marca «Frenado por el máximo (N %)» (esta última es de MSF-1132).
 - Estado de las historias: F-PRE-30 **entregada** (PR #1351). F-PRE-31 y F-PRE-32 **por hacer**, con las decisiones D13–D26.
@@ -29,7 +29,8 @@ Al terminar, cada producto puede tener un **descuento máximo** que frena los de
 | `dominio.empresas` | existente | Empresa dueña de la regla de precios |
 | `dominio.producto_costos` | existente | Costo del producto (base de la ganancia sobre el costo) |
 | `dominio.precios_propios_empresa` | existente | Precio propio por empresa; entra al precio neto evaluado |
-| `dominio.alertas_inicio` | existente | Recibe el tipo de alerta `margen_bajo_minimo` (F-PRE-32); solo cambia el dato, no la tabla |
+| `dominio.alertas_inicio` | alterada | F-PRE-32: se amplían sus `check` (tipo `margen_bajo_minimo`, sección `rentabilidad` y el enlace al listado filtrado, y `alertas_inicio_tipo_coherente`); sin columnas nuevas |
+| `dominio.proveedor_moneda_dolar`, `dominio.tipos_dolar`, `dominio.cotizaciones`, `dominio.cotizacion_inicial` | existente | Dólar efectivo con el que `private.a_pesos_producto` convierte el costo (D13); solo lectura |
 | `public.tipos_evento_actividad` | existente | Dos tipos nuevos de evento (filas, no columnas) |
 | `dominio.producto_precios_escala` | existente | Escalas fijas x5/x10/x50; no se frenan (D2) |
 | `public.organizaciones` | existente | Organización dueña de todo lo anterior |
@@ -44,6 +45,15 @@ erDiagram
   productos ||--o| producto_costos : "costo"
   productos ||--o{ producto_precios_escala : "escalas"
   empresas ||--o{ alertas_inicio : "alertas"
+  productos ||--o| proveedor_moneda_dolar : "dólar del proveedor"
+  proveedor_moneda_dolar }o--|| tipos_dolar : "tipo de dólar"
+  tipos_dolar ||--o{ cotizaciones : "cotizaciones"
+  organizaciones ||--o| cotizacion_inicial : "cotización inicial"
+  alertas_inicio {
+    text tipo "alterada: check admite margen_bajo_minimo"
+    text seccion "alterada: check admite rentabilidad para esta alerta"
+    text enlace "alterada: check admite el enlace al listado filtrado"
+  }
   tipos_evento_actividad {
     text tipo
     boolean sensible "filas nuevas: producto.precio_bajo_minimo, precios.bajo_minimo_lote"
@@ -94,26 +104,27 @@ Como equipo que construye el descuento por total y por cantidad, necesito una ú
 Como administrador quiero definir cuánto como mínimo debo ganar sobre el costo en cada empresa, y que el panel me avise cuando un precio queda por debajo, para no vender sin ganancia por distracción.
 
 **Escenarios**
-1. **Mínimo de la empresa.** En «Precios y moneda» de una empresa escribo `30` en «Margen mínimo» y guardo; al reabrir, `30`. Vacío = sin mínimo. Solo lo edita quien tiene `empresas` = edición; el resto lo ve deshabilitado.
-2. **Pisar por producto.** En la ficha escribo `50` en «Margen mínimo» del producto: para ese producto rige 50 en todas las empresas. Vacío = rige el de la empresa. `0` es un mínimo real (no vender bajo el costo).
-3. **Cuenta.** Costo 100 y mínimo 30: el precio neto 130 está en el límite (no avisa); 129,99 sí. Con mínimo 0: avisa si el precio neto es menor al costo.
-4. **Aviso al guardar el precio.** Al guardar un precio de lista (ficha) o un precio propio que deja el producto bajo el mínimo en alguna empresa, el panel muestra «Queda bajo el margen mínimo» con la empresa, el mínimo y la ganancia que queda, y pide **Guardar igual** o **Volver**. Guardar igual guarda.
-5. **Regla de la empresa y edición masiva.** Cambiar el ajuste de la empresa o aplicar una actualización masiva avisa **cuántos** productos quedarían bajo el mínimo y pide confirmar (en masivo, dentro de la confirmación que ya existe).
-6. **Sin costo, sin mínimo, sin `rentabilidad`.** Sin costo cargado o sin mínimo efectivo no se evalúa nada. Quien no tiene `rentabilidad` no ve costos: no recibe el aviso (guarda sin pantalla extra), pero el servidor igual registra el evento.
-7. **No bloquea.** Ningún guardado se rechaza por el margen mínimo.
-8. **Actividad.** Cada guardado que deja un producto bajo el mínimo queda registrado: `producto.precio_bajo_minimo` (ficha y precio propio) o `precios.bajo_minimo_lote` (regla de empresa y masivo), con si la persona confirmó.
-9. **Inválidos.** `-1`, `abc` o más de 2 decimales no se guardan («Ingresá un porcentaje de 0 o más.»); el servidor también los rechaza.
-10. **Duplicado y alta.** Duplicar un producto conserva su mínimo; el alta lleva el campo.
+1. **Mínimo de la empresa.** En «Precios y moneda» de una empresa escribo `30` en «Margen mínimo» y guardo; al reabrir, `30`. Vacío = sin mínimo. Solo lo edita quien tiene `empresas` = edición; el resto lo ve deshabilitado. Un cliente que guarda la regla sin enviar el mínimo **no** lo borra (D28).
+2. **Pisar por producto.** En la ficha escribo `50` en «Margen mínimo» del producto: rige en todas las empresas. Vacío = rige el de la empresa. `0` es un mínimo real (no vender bajo el costo).
+3. **Cuenta.** Costo 100 y mínimo 30: precio neto 130,00 está en el límite (no avisa); 129,99 sí (se compara contra `round(costo × (1 + mínimo/100), 2)`). Con mínimo 0 avisa si el neto es menor al costo. Costo vacío o `0`: no se evalúa.
+4. **Dólar.** Costo en USD y precio de la empresa en pesos: el costo se convierte con el **mismo dólar que el precio** (de la empresa o General según su alcance; el del proveedor si lo tiene), y un precio propio en USD entra con ese dólar.
+5. **Aviso al guardar.** Si guardar **cambia precio, costo o mínimo del producto** y el resultado lo deja bajo el mínimo en alguna empresa, el panel muestra «Queda bajo el margen mínimo» (empresa, mínimo, ganancia que queda) y pide **Guardar igual** o **Volver**. Guardar igual guarda. Rutas: ficha (precio de lista y costo), precio propio, regla y mínimo de la empresa (avisa **cuántos** productos quedarían bajo el mínimo, también al **subir** el mínimo) y edición masiva (la vista previa suma la cantidad y la confirmación que ya existe la cubre).
+6. **Sin ruido.** Un guardado que no cambia precio, costo ni mínimo (por ejemplo, el nombre) no avisa ni registra nada, aunque el producto ya estuviera bajo el mínimo; si el cambio lo saca de «bajo el mínimo», tampoco.
+7. **Sin `rentabilidad`.** No ve costos: la previsualización le da `42501` y la interfaz no la llama, guarda sin pantalla extra, y las RPC de guardado no devuelven ningún indicador. El servidor igual registra el evento.
+8. **No bloquea.** Ningún guardado se rechaza por el margen mínimo, ni siquiera si falla el registro en Actividad.
+9. **Actividad.** El guardado que deja el producto bajo el mínimo registra `producto.precio_bajo_minimo` (ficha y precio propio) o `precios.bajo_minimo_lote` (regla de empresa y masivo): producto o cantidad, empresa, el mínimo configurado y si la persona confirmó; **sin precio, costo ni ganancia** (D20). Con y sin confirmar el servidor registra igual.
+10. **Inválidos.** `-1`, `abc` o más de 2 decimales no se guardan («Ingresá un porcentaje de 0 o más.»); el servidor también los rechaza.
+11. **Duplicado y alta.** Duplicar un producto conserva su mínimo; el alta lleva el campo.
 
 ### Historia 4 — Reportes de margen (F-PRE-32, P3)
 
 Como administrador quiero ver qué productos están fuera de margen, para corregirlos.
 
 **Escenarios**
-1. **Listado de productos.** Con `rentabilidad`, aparece la columna «Ganancia sobre el costo» con la marca «Bajo el mínimo» y el filtro «Bajo el mínimo»; sin `rentabilidad` no hay columna ni filtro. El filtro reinicia la lista y el contador total refleja el resultado.
-2. **Rentabilidad de productos.** Misma columna, marca y filtro.
-3. **Alerta de Inicio.** «N productos bajo el mínimo de margen» (por empresa), con enlace al listado ya filtrado; solo para quien tiene `rentabilidad`.
-4. **Empresa.** Con una empresa activa se evalúa esa empresa; con «Todas mis empresas», un producto está bajo el mínimo si lo está en alguna empresa y la columna muestra la peor. Cambiar de empresa recarga todo y reencuadra la lista.
+1. **Listado de productos.** Con `rentabilidad`, aparece la columna «Ganancia sobre el costo» con la marca «Bajo el mínimo» y el filtro «Bajo el mínimo»; el filtro y el contador se resuelven en el servidor (el total refleja el resultado) y reinician la lista. El listado **sigue paginado** (D30). Sin `rentabilidad`: columna y marca vacías, el filtro no cambia el resultado ni el contador.
+2. **Rentabilidad de productos (Superset).** El tablero suma la columna, la marca y el filtro desde la vista de `analitica`; compara todas las empresas y no depende de la empresa activa.
+3. **Alerta de Inicio.** «N productos bajo el mínimo de margen» por empresa, con enlace al listado ya filtrado; solo para quien tiene `rentabilidad` (sección de la fila).
+4. **Empresa.** En el listado, con una empresa activa se evalúa esa empresa; con «Todas mis empresas», un producto está bajo el mínimo si lo está en alguna y la columna muestra la peor. Cambiar de empresa recarga todo y reencuadra la lista.
 5. **Con lo que haya (D23).** Se evalúa con el precio neto vigente de la empresa (lista o precio propio), sin descuentos por cantidad ni por total.
 
 ## Requirements
@@ -129,20 +140,22 @@ Como administrador quiero ver qué productos están fuera de margen, para correg
 - **FR-008** Duplicar un producto copia el máximo (D9).
 - **FR-009** Cambiar solo el máximo mueve `updated_at` y deja `producto.editado`; los dos triggers incluyen la columna (D11).
 - **FR-010** Ningún precio ni descuento calculado hoy cambia (D2): los comprobantes, la tienda y los presupuestos dan el mismo resultado antes y después de la migración.
-- **FR-011** (F-PRE-31) `dominio.precios_empresa.margen_minimo` y `dominio.productos.margen_minimo` (`numeric(6,2)` nulables, `check` ≥ 0); `guardar_regla_precio_empresa`, `crear_producto` y `actualizar_producto` los escriben con una sola sobrecarga cada una, chequeo `42501` dentro y `p_cambiar_margen_minimo` en la edición del producto (D14, D15, D17).
-- **FR-012** (F-PRE-31) `private.margen_minimo_efectivo` y `private.producto_bajo_minimo` calculan D13/D16 (precio neto sin IVA contra costo en pesos con el dólar efectivo); sin costo o sin mínimo no evalúan.
-- **FR-013** (F-PRE-31) El panel avisa y pide confirmación al guardar un precio de lista, un precio propio, la regla de la empresa o una actualización masiva que deja productos bajo el mínimo; nunca bloquea (D18, D19).
-- **FR-014** (F-PRE-31) El servidor registra en Actividad `producto.precio_bajo_minimo` o `precios.bajo_minimo_lote` (sensibles) por su propio cálculo, con la confirmación como dato (D20).
+- **FR-011** (F-PRE-31) `dominio.precios_empresa.margen_minimo` y `dominio.productos.margen_minimo` (`numeric(6,2)` nulables, `check` ≥ 0); grants por columna a `authenticated`; `private.tocar_precios_empresa()` y los dos triggers de `productos` las incluyen (D14, D15, D29).
+- **FR-012** (F-PRE-31) El cálculo de D13/D16: núcleo `private.evaluar_margen` (solo `service_role`, organización explícita, valida producto y empresa), `private.margen_de_sesion` (compuerta `rentabilidad` dentro, `grant` a `authenticated`) y `private.registrar_bajo_minimo` (no devuelve nada). Sin costo, con costo `0` o sin mínimo no evalúan.
+- **FR-013** (F-PRE-31) El panel avisa y pide confirmación según el disparador de D18 (escenarios 5–6) y nunca bloquea; las RPC de aviso son las de D27.
+- **FR-014** (F-PRE-31) El servidor registra `producto.precio_bajo_minimo` o `precios.bajo_minimo_lote` (no sensibles, sin importes) por su propio cálculo, con la confirmación solo como dato (D20); las RPC de guardado no devuelven ningún indicador de «bajo el mínimo».
 - **FR-015** (F-PRE-31) La ficha (alta, edición, duplicado) y «Precios y moneda» llevan el campo «Margen mínimo» con ayuda que distingue «sobre el costo» de «sobre el precio» (D13, D25, D26).
-- **FR-016** (F-PRE-32) El listado de productos y Rentabilidad de productos muestran «Ganancia sobre el costo», la marca y el filtro «Bajo el mínimo» (carga infinita, sin paginación), solo con `rentabilidad` (D21, D22).
-- **FR-017** (F-PRE-32) Alerta de Inicio `margen_bajo_minimo` por empresa con enlace al listado filtrado (D21).
+- **FR-016** (F-PRE-32) Listado de productos: columna, marca y filtro con `empresas_bajo_minimo` en `v_productos_listado`; Rentabilidad de productos: columna, marca y filtro en la vista de `analitica` y el tablero de Superset; todo con la compuerta `rentabilidad` en el servidor (D21, D22).
+- **FR-017** (F-PRE-32) Alerta de Inicio `margen_bajo_minimo` con `seccion = 'rentabilidad'`, por empresa y con enlace al listado filtrado; los `check` de `dominio.alertas_inicio` se amplían con su reversión (D21).
+- **FR-018** (F-PRE-31) Las cinco RPC de escritura de D28 quedan con una sola sobrecarga, `anon` sin ejecución y los parámetros nuevos opcionales (un llamador viejo no cambia ni borra el mínimo).
 
 ### Seguridad
 - **SR-001** Escribir el máximo exige `productos` = edición, en el servidor (chequeo `42501` dentro de las RPC; en el `update` directo la RLS deja 0 filas afectadas); la interfaz solo refleja el permiso.
 - **SR-002** La función de tope no lee productos de otra organización: filtra por `p_organizacion` y los consumidores la pasan desde `private.organizacion_id()` o un pedido validado, nunca del cliente. No es ejecutable por `authenticated` (sin oráculo).
 - **SR-003** `anon` sin ejecución ni `select` sobre la columna; una sesión de cuenta web (sin la sección `productos`) no la lee ni por consulta directa ni por RPC.
-- **SR-004** El margen mínimo y el cálculo de «bajo el mínimo» no se exponen en la tienda ni en `publico.*`; las funciones `private` no son ejecutables por `anon` ni `authenticated`; las vistas de reporte son `security_invoker` o filtran por organización y exigen `rentabilidad`, de modo que quien no ve costos no puede deducirlos del reporte (D19).
-- **SR-005** El valor de la empresa se escribe solo con `empresas` = edición y el del producto solo con `productos` = edición, en el servidor (`42501`); la interfaz solo refleja el permiso. El evento de Actividad lo decide el servidor, nunca el parámetro de confirmación.
+- **SR-004** Ni el margen mínimo ni el cálculo «bajo el mínimo» se exponen en la tienda ni en `publico.*`; el núcleo `private.evaluar_margen` es solo `service_role`; las funciones con `grant` a `authenticated` tienen la compuerta `rentabilidad` **dentro**; el filtro, el contador, la marca, la columna, la alerta y las RPC de aviso la exigen en el servidor (no en la interfaz), de modo que quien no ve costos no puede deducirlos ni con un filtro armado a mano (D19).
+- **SR-005** El valor de la empresa se escribe solo con `empresas` = edición y el del producto solo con `productos` = edición, en el servidor (`42501`); el `update` directo sin permiso afecta 0 filas. El evento de Actividad lo decide el servidor y no incluye importes; el parámetro de confirmación no decide nada.
+- **SR-006** Las funciones y RPC que reciben `p_producto` o `p_empresa` del cliente validan que pertenecen a la organización de la sesión antes de calcular.
 
 ## Criterios de aceptación
 
@@ -156,13 +169,14 @@ Como administrador quiero ver qué productos están fuera de margen, para correg
 | SC-006 | Antes/después de la migración, los precios de lista, escala, cliente y promo de un producto con máximo dan lo mismo | FR-010 |
 | SC-007 | Alta y duplicado llevan el máximo | FR-003, FR-008 |
 | SC-008 | Cambiar solo el máximo mueve `updated_at` (el bloqueo optimista detecta la edición simultánea) y deja `producto.editado`; la exportación total sigue completa | FR-009 |
-| SC-009 | Guardar y reabrir el mínimo de la empresa y el del producto (vacío vs `0`); inválidos rechazados en interfaz y base; una sola sobrecarga de cada RPC; `42501` sin el permiso; `update` directo sin efecto | FR-011, FR-015, SR-005 |
-| SC-010 | Cuenta: costo 100 y mínimo 30 → 130 no está bajo el mínimo y 129,99 sí; el del producto pisa al de la empresa; sin costo o sin mínimo no evalúa; precio propio y regla de la empresa entran al precio evaluado; aislamiento por organización | FR-012 |
-| SC-011 | Aviso con «Guardar igual» en ficha, precio propio, regla de empresa (cantidad) y masivo; sin `rentabilidad` no hay aviso; nunca se rechaza un guardado | FR-013 |
-| SC-012 | Cada guardado bajo el mínimo deja el evento correcto (sensible, declarado en el seed), con la confirmación como dato; con y sin confirmar el servidor registra igual | FR-014, SR-005 |
-| SC-013 | Listado y Rentabilidad: columna, marca y filtro solo con `rentabilidad`; filtro reinicia la lista y el total; empresa activa y «Todas mis empresas»; cambiar de empresa recarga y reencuadra | FR-016 |
-| SC-014 | La alerta cuenta por empresa, enlaza al listado filtrado y solo la ve quien tiene `rentabilidad` | FR-017 |
-| SC-015 | Ninguna función, vista ni RPC de `publico`/tienda referencia `margen_minimo`; `anon` sin ejecución sobre las funciones | SR-004 |
+| SC-009 | Guardar y reabrir el mínimo de la empresa y del producto (vacío vs `0`); inválidos rechazados en interfaz y base; `update` directo sin permiso = 0 filas; un guardado de regla **sin** el parámetro nuevo no borra el mínimo y cambiar solo el mínimo mueve `updated_at` | FR-011, FR-015, SR-005 |
+| SC-010 | Cuenta: 130,00 no está bajo el mínimo y 129,99 sí; el del producto pisa al de la empresa; sin costo, costo `0` o sin mínimo no evalúa; **costo en USD con dólar de proveedor, de empresa y General**, y precio propio en USD; regla de la empresa; producto y empresa de organizaciones distintas no se mezclan (SR-006) | FR-012 |
+| SC-011 | Aviso con «Guardar igual» en ficha (precio y costo), precio propio, regla y mínimo de la empresa (cantidad, también al subir el mínimo) y masivo; guardar solo el nombre no avisa ni registra; sin `rentabilidad` la previsualización da `42501` y no hay aviso; nunca se rechaza un guardado y las RPC de guardado no devuelven indicador | FR-013, SR-004 |
+| SC-012 | Cada guardado que deja el producto bajo el mínimo escribe el evento correcto (no sensible, sin importes), con la confirmación como dato y con o sin confirmar; el evento está declarado en los cuatro sitios; una persona con `actividad` y sin `rentabilidad` lee el detalle, la lista y el CSV sin poder despejar el costo; un fallo de registro no revierte el guardado | FR-014 |
+| SC-013 | Listado: columna, marca, filtro y contador correctos con `rentabilidad`; **sin `rentabilidad` la columna y la marca vienen vacías, el filtro armado a mano no cambia el resultado ni el contador**; empresa activa y «Todas mis empresas»; cambiar de empresa recarga y reencuadra. Superset: la vista de `analitica` da el mismo resultado que el núcleo para los mismos datos (prueba de contrato) y el tablero conserva su contrato | FR-016, SR-004 |
+| SC-014 | La alerta cuenta por empresa, lleva `seccion = 'rentabilidad'`, enlaza al listado filtrado, la ve solo quien tiene `rentabilidad` y acceso a la empresa; los `check` ampliados siguen rechazando tipos y enlaces no declarados | FR-017 |
+| SC-015 | Ninguna función, vista ni RPC de `publico`/tienda referencia `margen_minimo`; `anon` y una cuenta web sin la sección no leen las columnas `productos.margen_minimo` ni `precios_empresa.margen_minimo` por consulta directa ni por RPC; `anon` sin ejecución sobre las funciones | SR-004 |
+| SC-016 | Las cinco RPC de D28 y las de aviso (D27) tienen una sola sobrecarga y `anon` sin ejecución; el guardado funciona con un rol `authenticated` real (las funciones con `grant` se pueden llamar desde RPC `invoker`); las firmas literales de los pgTAP y de la web quedan actualizadas | FR-018 |
 
 ## Matriz pantalla↔criterios
 
@@ -184,9 +198,10 @@ Como administrador quiero ver qué productos están fuera de margen, para correg
 | Campo «Margen mínimo» (%) de la empresa en «Precios y moneda», con ayuda «Ganancia mínima sobre el costo» | FR-011, FR-015, SC-009 | Solo `empresas` = edición; si no, deshabilitado |
 | Campo «Margen mínimo» del producto en la ficha (alta, edición, duplicado) | FR-011, FR-015, SC-009 | `productos` = edición; vacío = rige el de la empresa |
 | Diálogo «Queda bajo el margen mínimo» (empresa, mínimo, ganancia, «Guardar igual», «Volver») y aviso con cantidad en regla de empresa y masivo | FR-013, SC-011 | Solo con `rentabilidad` |
-| Columna «Ganancia sobre el costo», marca «Bajo el mínimo» y filtro en el listado de productos y en Rentabilidad de productos | FR-016, SC-013 | Solo con `rentabilidad`; carga infinita |
+| Columna «Ganancia sobre el costo», marca «Bajo el mínimo» y filtro en el listado de productos (paginado, D30) | FR-016, SC-013 | Solo con `rentabilidad` |
+| Columna, marca y filtro en el tablero «Rentabilidad de productos» (Superset) | FR-016, SC-013 | Compara todas las empresas |
 | Alerta de Inicio «N productos bajo el mínimo de margen» | FR-017, SC-014 | Lista cerrada de `lib/inicio.ts` |
-| **Empresa activa** | D22, D24 | **Valor de la empresa**: se edita en la pestaña de la empresa elegida. **Valor del producto**: no aplica (toda la organización). **Listado y Rentabilidad**: filtran por la empresa activa; con «Todas mis empresas» evalúan todas y muestran la peor; al cambiar de empresa se invalidan y recargan todas las consultas, se reencuadra la lista y se descarta la selección; un diálogo de aviso abierto se cierra con aviso y nunca guarda con datos de la empresa anterior. Un test cambia de empresa |
+| **Empresa activa** | D22, D24 | **Valor de la empresa**: se edita en la pestaña de la empresa elegida. **Valor del producto**: no aplica (toda la organización). **Listado de productos**: filtra por la empresa activa; con «Todas mis empresas» evalúa todas y muestra la peor; al cambiar de empresa se invalidan y recargan todas las consultas, se reencuadra la lista y se descarta la selección; un diálogo de aviso abierto se cierra con aviso y nunca guarda con datos de la empresa anterior; un test cambia de empresa. **Rentabilidad (Superset)**: no aplica, compara todas las empresas. **Alerta de Inicio**: por empresa |
 
 Diferencia anotada para el PR: el prototipo ubica la tarjeta entre «Precio y costo» y «Variantes»; se respeta ese orden.
 
@@ -199,9 +214,9 @@ D5 (el descuento del cliente y las listas no se frenan) · D7 (basta `productos`
 - Aditiva: columna nulable sin efecto hasta que MSF-1078/1132 llamen la función. Reversión (migración posterior; exportar antes los valores): `alter table dominio.productos drop column descuento_maximo`, `drop function private.descuento_con_tope`, restaurar los dos triggers a su tupla anterior y recrear las firmas anteriores de `crear_producto` (`20261022120900`) y `actualizar_producto` (`20270507410000`) tras `drop` de las nuevas.
 - Riesgo: que un consumidor no llame la función. Mitigación: la prueba de contrato de SC-003 y la nota en `docs/` que los consumidores deben citar.
 - F-PRE-31 es aditiva (dos columnas nulables; sin mínimo cargado nada cambia). Reversión (migración posterior; exportar antes los valores): quitar las dos columnas, las dos funciones `private`, y restaurar las firmas anteriores de `guardar_regla_precio_empresa`, `crear_producto` y `actualizar_producto` y los triggers, tras `drop` de las nuevas. Los eventos de Actividad ya escritos quedan (el registro es inalterable).
-- F-PRE-32 es aditiva (vistas y un tipo de alerta). Reversión: quitar las vistas y el tipo de alerta de la función de recálculo y de `lib/inicio.ts`.
+- F-PRE-32 es aditiva salvo los `check` de `dominio.alertas_inicio`. Reversión (migración posterior): borrar las alertas `margen_bajo_minimo`, restaurar los cuatro `check` anteriores, quitar la columna `empresas_bajo_minimo` de `v_productos_listado` y las columnas de la vista de `analitica`, y sacar el tipo de la función de recálculo y de `lib/inicio.ts`.
 - Riesgo: confundir «ganancia sobre el costo» con el «margen» del listado (sobre el precio). Mitigación: rótulos distintos y ayuda en pantalla (D13).
 
 ## Fuera de alcance
 
-Topes por proveedor, generales o por tienda · frenar lista mayorista, promociones, descuento del cliente o escalas fijas actuales · columna en la importación CSV (de máximo y de mínimo) · el descuento por total y por cantidad en sí (MSF-1078, MSF-1132) y, hasta que entreguen, su efecto en el margen evaluado (D23) · avisar o confirmar en promociones, listas de precios y escalas por cantidad (D18) · un mínimo por producto y por empresa a la vez · bloquear el guardado por el margen mínimo.
+Topes por proveedor, generales o por tienda · frenar lista mayorista, promociones, descuento del cliente o escalas fijas actuales · columna en la importación CSV (de máximo y de mínimo) · el descuento por total y por cantidad en sí (MSF-1078, MSF-1132) y, hasta que entreguen, su efecto en el margen evaluado (D23) · avisar o confirmar en promociones, listas de precios y escalas por cantidad (D18) · un mínimo por producto y por empresa a la vez · bloquear el guardado por el margen mínimo · restar comisión y `costos_adicionales_canal` del margen mínimo (límite declarado, D13) · migrar el listado de productos a carga infinita (D30).

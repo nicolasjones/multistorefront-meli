@@ -1,23 +1,23 @@
 # Tasks: Protección de margen (MSF-1087)
 
 **Spec**: [`spec.md`](./spec.md) · **Plan**: [`plan.md`](./plan.md)
-**Formato**: tabla `| Tarea | Descripción | Estado |` (`T### [P] [Historia] descripción (FR/SC)`); al iniciar la implementación pasan a casillas `[ ]` y ninguna queda abierta (regla del repo).
+**Formato**: tabla `| Tarea | Descripción | Estado |` (`T### [P] [Historia] descripción (FR/SC)`). Las marcas de cada historia viven en su side-car `tasks/<HISTORIA>.md` (no se edita este archivo en los PR de historia); `pnpm tareas:consolidar` las vuelca al cerrar la spec y ninguna queda abierta (regla del repo).
 **Validación**: `pnpm test:db`, `pnpm lint`, `pnpm build`, `pnpm test:web`, `pnpm der:check`, `pnpm docs:check`, `pnpm prepush`. Esquema re-verificado (Principio VII).
 
 ## Fase 1: F-PRE-30 · Descuento máximo por producto (única fase)
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| T001 | [F-PRE-30] pgTAP `supabase/tests/database/productos_descuento_maximo.test.sql`: columna y `check` (SC-002), `descuento_con_tope` con sus casos de aislamiento y permisos (SC-003), RPC (una sola sobrecarga, `42501` en las dos RPC; `update` directo sin edición = 0 filas afectadas y valor intacto (no `42501`), rol de solo lectura, `p_cambiar = false`, `default` no pisa, vacío vs `0`, conflicto), `anon` y cuenta web (SC-004), `updated_at` y `producto.editado` al cambiar solo el máximo y exportación total (SC-008), regresión de precios (SC-006) | pendiente |
-| T002 | [F-PRE-30] Migración `20270610000000_productos_descuento_maximo.sql`: columna, `check`, grants por columna, `private.descuento_con_tope` (`definer`, sin `grant` a `authenticated`), reversión en el encabezado; renumerar sobre `origin/dokploy` (FR-001, FR-006) | pendiente |
-| T003 | [F-PRE-30] Migración `20270610000100_productos_rpc_descuento_maximo.sql`: `drop function` + `create` de `actualizar_producto` (desde `20270507410000`) y `crear_producto` (desde `20261022120900`) con `revoke`/`grant` sobre la firma nueva, y redefinición de los dos triggers con `descuento_maximo` en las tuplas; renumerar sobre `origin/dokploy` (FR-002, FR-009) | pendiente |
-| T004 | [F-PRE-30] Auditar con `grep` las vistas y RPC con `p.*`/`to_jsonb(p)` sobre `dominio.productos`, listarlas en el encabezado y escribir el pgTAP de catálogo SC-005 (a–d), que cubre funciones **y vistas** (FR-007) | pendiente |
-| T005 | [P] [F-PRE-30] Vitest primero de `productos.ts`: validación 0–100, ≤ 2 decimales, coma, vacío vs `0`, mapeo a los parámetros nuevos (SC-001, SC-002) | pendiente |
-| T006 | [F-PRE-30] `productos.ts` y `duplicarProducto.ts`: campo, validación, mapeo y copia al duplicar (FR-004, FR-005, FR-008) | pendiente |
-| T007 | [F-PRE-30] Tarjeta «Descuento por monto» en el formulario compartido (alta y edición), deshabilitada sin edición; mensaje «Ingresá un porcentaje entre 0 y 100.»; `pnpm prototipo:inventario` y matriz (FR-003, SC-004, SC-007) | pendiente |
-| T008 | [F-PRE-30] Vitest de la tarjeta: valor, vacío, `0`, errores, permiso, alta, duplicado y **cambio de empresa activa** (Principio VIII) | pendiente |
-| T009 | [F-PRE-30] E2E Playwright: guardar `15`, recargar, vaciar | pendiente |
-| T010 | [F-PRE-30] Documentación: `docs/proteccion-margen.md` (contrato D4 para MSF-1078/1132), ayuda y manual, `pnpm docs:capturas`, fila de `docs/roadmap-template.md` y validaciones de la fase | pendiente |
+| T001 | [F-PRE-30] pgTAP `supabase/tests/database/productos_descuento_maximo.test.sql`: columna y `check` (SC-002), `descuento_con_tope` con sus casos de aislamiento y permisos (SC-003), RPC (una sola sobrecarga, `42501` en las dos RPC; `update` directo sin edición = 0 filas afectadas y valor intacto (no `42501`), rol de solo lectura, `p_cambiar = false`, `default` no pisa, vacío vs `0`, conflicto), `anon` y cuenta web (SC-004), `updated_at` y `producto.editado` al cambiar solo el máximo y exportación total (SC-008), regresión de precios (SC-006) | hecha (PR #1351) |
+| T002 | [F-PRE-30] Migración `20270617000000_productos_descuento_maximo.sql`: columna, `check`, grants por columna, `private.descuento_con_tope` (`definer`, sin `grant` a `authenticated`), reversión en el encabezado; renumerar sobre `origin/dokploy` (FR-001, FR-006) | hecha (PR #1351) |
+| T003 | [F-PRE-30] Migración `20270617000100_productos_rpc_descuento_maximo.sql`: `drop function` + `create` de `actualizar_producto` (desde `20270507410000`) y `crear_producto` (desde `20261022120900`) con `revoke`/`grant` sobre la firma nueva, y redefinición de los dos triggers con `descuento_maximo` en las tuplas; renumerar sobre `origin/dokploy` (FR-002, FR-009) | hecha (PR #1351) |
+| T004 | [F-PRE-30] Auditar con `grep` las vistas y RPC con `p.*`/`to_jsonb(p)` sobre `dominio.productos`, listarlas en el encabezado y escribir el pgTAP de catálogo SC-005 (a–d), que cubre funciones **y vistas** (FR-007) | hecha (PR #1351) |
+| T005 | [P] [F-PRE-30] Vitest primero de `productos.ts`: validación 0–100, ≤ 2 decimales, coma, vacío vs `0`, mapeo a los parámetros nuevos (SC-001, SC-002) | hecha (PR #1351) |
+| T006 | [F-PRE-30] `productos.ts` y `duplicarProducto.ts`: campo, validación, mapeo y copia al duplicar (FR-004, FR-005, FR-008) | hecha (PR #1351) |
+| T007 | [F-PRE-30] Tarjeta «Descuento por monto» en el formulario compartido (alta y edición), deshabilitada sin edición; mensaje «Ingresá un porcentaje entre 0 y 100.»; `pnpm prototipo:inventario` y matriz (FR-003, SC-004, SC-007) | hecha (PR #1351) |
+| T008 | [F-PRE-30] Vitest de la tarjeta: valor, vacío, `0`, errores, permiso, alta, duplicado y **cambio de empresa activa** (Principio VIII) | hecha (PR #1351) |
+| T009 | [F-PRE-30] E2E Playwright: guardar `15`, recargar, vaciar | hecha (PR #1351) |
+| T010 | [F-PRE-30] Documentación: `docs/proteccion-margen.md` (contrato D4 para MSF-1078/1132), ayuda y manual, `pnpm docs:capturas`, fila de `docs/roadmap-template.md` y validaciones de la fase | hecha (PR #1351) |
 
 **Checkpoint F-PRE-30**: entregada (PR #1351); marcas en `tasks/F-PRE-30.md`.
 
@@ -25,15 +25,16 @@
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| T011 | [F-PRE-31] pgTAP `supabase/tests/database/margen_minimo.test.sql`: columnas y `check` (SC-009), funciones y cuenta (SC-010), RPC (sobrecarga única, `42501`, `update` directo, `p_cambiar`), eventos de Actividad y que nunca rechaza (SC-011, SC-012), catálogo (SC-015), exportación total; declarar los dos tipos de evento en el seed de `registro_inalterable.test.sql` | pendiente |
-| T012 | [F-PRE-31] Migración de columnas, funciones `private`, filas de exportación total y tipos de evento (FR-011, FR-012) | pendiente |
-| T013 | [F-PRE-31] Migración de RPC: `guardar_regla_precio_empresa`, `crear_producto`, `actualizar_producto`, `fijar_precio_propio`, `aplicar_actualizacion_precios` y los dos triggers, partiendo de la última definición de cada una; registro de eventos por el servidor (FR-011, FR-013, FR-014) | pendiente |
-| T014 | [F-PRE-31] Migración de las RPC de solo lectura para el aviso (`rentabilidad`, `42501`, revoke/grant) (FR-013) | pendiente |
-| T015 | [P] [F-PRE-31] Vitest primero de `productos.ts` y del campo: validación, vacío vs `0`, coma, permisos, duplicado (SC-009) | pendiente |
-| T016 | [F-PRE-31] `productos.ts`, `duplicarProducto.ts`, campo «Margen mínimo» de la ficha y de «Precios y moneda» (FR-015) | pendiente |
-| T017 | [F-PRE-31] Diálogo «Queda bajo el margen mínimo» en ficha y precio propio y aviso con cantidad en regla de empresa y masivo; solo con `rentabilidad`; nunca bloquea; etiquetas de Actividad (FR-013, SC-011) | pendiente |
-| T018 | [F-PRE-31] Vitest del diálogo y de los campos, incluido el **cambio de empresa activa** (Principio VIII); E2E (SC-009, SC-011) | pendiente |
-| T019 | [F-PRE-31] Documentación (`docs/proteccion-margen.md`, `docs/actividad.md`, ayuda, manual, capturas), `pnpm prototipo:inventario`, matriz, DER y validaciones | pendiente |
+| T011 | [F-PRE-31] pgTAP `supabase/tests/database/margen_minimo.test.sql` (SC-009–SC-012, SC-015, SC-016): columnas, grants y `update` directo; núcleo y funciones (cuenta 130,00/129,99, costo `0`, USD con dólar de proveedor, empresa y General, precio propio en USD, organizaciones cruzadas, compuerta `rentabilidad`); las cinco RPC y las dos de aviso con un rol `authenticated` real, una sola sobrecarga, `anon` sin ejecución, llamador viejo sin borrar el mínimo; disparador acotado; eventos sin importes con y sin confirmar, fallo de registro que no revierte, lectura de Actividad (detalle, lista, CSV) sin `rentabilidad`; catálogo de las dos columnas contra `anon` y cuenta web; exportación total; declarar los dos tipos de evento en `registro_inalterable.test.sql` | pendiente |
+| T012 | [F-PRE-31] Migración de columnas, grants, funciones `evaluar_margen`/`margen_de_sesion`/`registrar_bajo_minimo`, `tocar_precios_empresa`, filas de exportación total y tipos de evento (FR-011, FR-012) | pendiente |
+| T013 | [F-PRE-31] Migración de RPC: las cinco de D28 y los dos triggers de `productos`, partiendo de la última definición de cada una; registro del evento solo si cambia precio, costo o mínimo; sin indicador en la respuesta (FR-011, FR-014, FR-018) | pendiente |
+| T014 | [F-PRE-31] Migración de las RPC de aviso (`previsualizar_margen_minimo`, `previsualizar_margen_minimo_regla`) y `bajo_minimo` en la vista previa masiva (FR-013) | pendiente |
+| T015 | [F-PRE-31] Actualizar las firmas literales de los pgTAP existentes (`catalogo_actualizar_producto`, `catalogo_productos`, `lote38_producto_borrar_costo`, `proveedores_productos`, `precios_empresa`, `precios_propios_empresa`, conteo de `catalogo_codigo_barras`), `exportacion_total.test.sql` y `docs/exportacion-total.md` (FR-018) | pendiente |
+| T016 | [P] [F-PRE-31] Vitest primero de `productos.ts` y de los campos: validación, vacío vs `0`, coma, permisos, duplicado (SC-009) | pendiente |
+| T017 | [F-PRE-31] `productos.ts`, `duplicarProducto.ts`, llamadores de las cinco RPC (`precios.ts`, `preciosPropios.ts`, `preciosMasivos.ts`, `create.tsx`, `edit.tsx`, dataset demo), campo «Margen mínimo» de la ficha y de «Precios y moneda» (FR-015, FR-018) | pendiente |
+| T018 | [F-PRE-31] Diálogo «Queda bajo el margen mínimo» en ficha y precio propio y aviso con cantidad en regla de empresa y masivo; solo con `rentabilidad`; nunca bloquea; etiquetas de Actividad y `actividad.tipos.test.ts` (FR-013, SC-011) | pendiente |
+| T019 | [F-PRE-31] Vitest del diálogo y de los campos, incluido el **cambio de empresa activa** (Principio VIII); E2E (SC-009, SC-011) | pendiente |
+| T020 | [F-PRE-31] Documentación (`docs/proteccion-margen.md`, `docs/actividad.md`, ayuda, manual, capturas), `pnpm prototipo:inventario`, matriz, DER y validaciones | pendiente |
 
 **Checkpoint F-PRE-31**: validaciones verdes y PR propio con las tres revisiones y merge por el script.
 
@@ -41,12 +42,13 @@
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| T020 | [F-PRE-32] Re-verificar el estado de MSF-1132 y MSF-1078 y anotar en `docs/` con qué precio se evalúa (D23) | pendiente |
-| T021 | [F-PRE-32] pgTAP `margen_minimo_reportes.test.sql`: vistas con y sin `rentabilidad`, empresa activa y todas, alerta por empresa (SC-013, SC-014) | pendiente |
-| T022 | [F-PRE-32] Migración: columna, marca y filtro en `productos_precio_costo` y en la vista de Rentabilidad; tipo `margen_bajo_minimo` en `recalcular_alertas_inicio`, partiendo de cada versión vigente (FR-016, FR-017) | pendiente |
-| T023 | [P] [F-PRE-32] Vitest primero del listado, de Rentabilidad y de la alerta (columna, marca, filtro que reinicia la lista, permiso, cambio de empresa) | pendiente |
-| T024 | [F-PRE-32] `pages/productos/list.tsx`, `productosListado.ts`, Rentabilidad de productos y `lib/inicio.ts` con `AlertasInicio` (FR-016, FR-017) | pendiente |
-| T025 | [F-PRE-32] E2E del filtro «Bajo el mínimo» y documentación (manual, capturas, ayuda, roadmap al cierre de la spec) y validaciones | pendiente |
+| T021 | [F-PRE-32] Re-verificar el estado de MSF-1132 y MSF-1078 y anotar en `docs/` con qué precio se evalúa (D23) | pendiente |
+| T022 | [F-PRE-32] pgTAP `margen_minimo_reportes.test.sql` (SC-013, SC-014): vistas con y sin `rentabilidad`, filtro armado a mano sin permiso, contador, empresa activa y todas, alerta por empresa y sección, `check` ampliados, contrato `analitica` vs núcleo | pendiente |
+| T023 | [F-PRE-32] Migración: `empresas_bajo_minimo` en `v_productos_listado`, columnas en la vista de `analitica`, `check` de `dominio.alertas_inicio` y `recalcular_alertas_inicio`, partiendo de cada versión vigente; medición de rendimiento (FR-016, FR-017) | pendiente |
+| T024 | [P] [F-PRE-32] Vitest primero del listado y de la alerta (columna, marca, filtro, permiso, cambio de empresa) | pendiente |
+| T025 | [F-PRE-32] `pages/productos/list.tsx`, `productosListado.ts`, `FiltrosListado.tsx`, `lib/inicio.ts` y `AlertasInicio` (FR-016, FR-017) | pendiente |
+| T026 | [F-PRE-32] Tablero de Superset de Rentabilidad de productos (YAML) y su contrato (`tableroPorProducto.contrato.test.ts`) (FR-016) | pendiente |
+| T027 | [F-PRE-32] E2E del filtro «Bajo el mínimo» y documentación (manual, capturas, ayuda) y validaciones | pendiente |
 
 **Checkpoint F-PRE-32**: validaciones verdes y PR propio con las tres revisiones y merge por el script. Al mergear, cierre de la spec: consolidar `tasks.md` y pasar la fila del roadmap a «Implementado».
 
