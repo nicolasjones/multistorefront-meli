@@ -2665,7 +2665,7 @@
     },
     "docs/producto/stock-carga-exportacion-y-avisos.md": {
       "title": "Cargar stock desde una planilla, exportar y recibir avisos",
-      "pageHash": "1a1a15e66c16f40c86ab6b9330f382a2f6a57345534de8afb89e2b5d9afad7f8",
+      "pageHash": "a35ff76bf289effdde88c1a7798cf65b9b0fc56730d0ac83baef0a5b300bf90f",
       "sourceHash": "4db41de680fce93f405c26c1a1a6ae8218207acec94fbd5f5f57c6d8eba1df51",
       "sourceAt": "fb6a5c7a1",
       "sources": [
@@ -2690,8 +2690,8 @@
     },
     "docs/producto/stock-lotes-e-inventario.md": {
       "title": "Cargar mercadería en lote y hacer la toma de inventario",
-      "pageHash": "3e7d1f0dbebb7b3c3163c0588e7a161f6770a0b88fc494293c6001ee777caee9",
-      "sourceHash": "199785731d4512919083d35466560897240ee83d3081a9a53f3748ec3bf9d302",
+      "pageHash": "a322128a616f6c94fbb1125d05eb1a1afbd39847e57147e2e2a5c97405f90d78",
+      "sourceHash": "2aa85aa0db31db2e81d06f77a05c4d845c87ce8fb24116640c13e67873f3e557",
       "sourceAt": "eedac66aa",
       "sources": [
         "apps/web/src/pages/stock/lote.tsx",
@@ -2703,8 +2703,8 @@
     },
     "docs/producto/stock-movimientos.md": {
       "title": "Stock: ver, mover y controlar",
-      "pageHash": "9d7583be122705b52a1faddb7b95a2f981fb94381136b68c22a2762412cb3cf6",
-      "sourceHash": "f9e8abe4702af81166fa95179718f773fcaf110d32d75ed1fc09e5b4116e6f8f",
+      "pageHash": "16c22276c7243d70793101c40440e7826082aeb4076530a4c57aae97a15272a6",
+      "sourceHash": "e542892bc5dcf015d53a2337ad9e2afff809ae20b54eeea6230129f80fe52bc4",
       "sourceAt": "7010eac3d",
       "sources": [
         "apps/web/src/pages/stock/movimientos.tsx",
@@ -5845,7 +5845,7 @@
     },
     "docs/tecnico/stock-lotes-e-inventario.md": {
       "title": "Stock · lotes e inventario (MSF-131)",
-      "pageHash": "8a9ec5f1f24295f3f2de7ac6e72be236e631a7da3ab5dc1e5475c8d319e4412d",
+      "pageHash": "b44e43f9dc072046ccbbe79f88ff0dd5c81da5adc7b2acf65abd0cbe249cb576",
       "sourceHash": "13612bc55c702e3a8b6e7688d347a065b8d9f85cfb36344748c56c7a23bc7059",
       "sourceAt": "c7860a7c9",
       "sources": [
@@ -5856,12 +5856,13 @@
     },
     "docs/tecnico/stock-movimientos.md": {
       "title": "Stock · movimientos, historial y estados (MSF-136)",
-      "pageHash": "db048c9248dcba99912801a661b239effcd90755558a638c5987a3d4bf079f12",
-      "sourceHash": "0d68d99897f5cfe6b78d827c815f3569866e5a411bd45d8cfff535dc6d08c47e",
+      "pageHash": "b4f8291215ab1c61ed576675a2b516b3f9b2191e713675c5d13ee08217a03f58",
+      "sourceHash": "d504d3bd2774ea8f8656631d02c07e436aa0c4590328a603f0335b1b5612802d",
       "sourceAt": "7010eac3d",
       "sources": [
         "supabase/migrations",
         "supabase/migrations/20270610000300_stock_categorias.sql",
+        "supabase/migrations/20270619000000_stock_categorias_tabla.sql",
         "supabase/tests/database/stock_resumen_categorias.test.sql",
         "apps/web/src/lib/stockCategorias.ts",
         "specs/20261017-120000-stock-movimientos"

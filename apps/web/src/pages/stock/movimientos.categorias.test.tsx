@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -49,23 +49,25 @@ describe('MovimientosStock · resumen por categorías', () => {
     mocks.empresaActiva = 'e-1'
     mocks.leerArbol.mockResolvedValue(NODOS)
     mocks.listarRama.mockResolvedValue({
-      filas: [{ producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', cantidad: 6, reservado: 1, disponible: 5, estado: 'disponible', vendidas: 4, ml_total: null, ml_cuentas: [], total_filas: 1 }],
+      filas: [{ producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', cantidad: 6, reservado: 1, disponible: 5, estado: 'disponible', vendidas: 4, ml_total: null, ml_cuentas: [], total_filas: 1, categoria: 'Consolas' }],
       total: 1,
     })
   })
 
-  it('suma las vendidas de los últimos 30 días y muestra la columna Mercado Libre «Sin publicar»', async () => {
+  it('suma las ventas de los últimos 30 días en una sola tabla, con la columna Mercado Libre', async () => {
     render(<MemoryRouter><MovimientosStock /></MemoryRouter>)
     fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
-    const fila = await screen.findByRole('button', { name: /Consolas/ })
-    expect(fila).toHaveTextContent('Vendidas 4')
+    const tabla = await screen.findByRole('table', { name: 'Resumen por categorías' })
+    const categoria = within(tabla).getByRole('button', { name: /Consolas/ })
+    expect(categoria).toHaveTextContent('· 1')
+    expect(within(categoria.closest('tr') as HTMLElement).getByText('4')).toBeInTheDocument()
     const filtros = mocks.leerArbol.mock.calls.at(-1)![0]
     expect(filtros.empresaId).toBe('e-1')
     expect(filtros.periodo.desde < filtros.periodo.hasta).toBe(true)
-    fireEvent.click(fila)
-    expect(await screen.findByRole('columnheader', { name: 'Mercado Libre' })).toBeInTheDocument()
-    expect(screen.getByText('Sin publicar')).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: 'Vendidas (30 días)' })).toBeInTheDocument()
+    expect(await within(tabla).findByText('Joystick')).toBeInTheDocument()
+    expect(within(tabla).getByText('En stock')).toBeInTheDocument()
+    expect(within(tabla).getByRole('columnheader', { name: 'Mercado Libre' })).toBeInTheDocument()
+    expect(within(tabla).getByRole('columnheader', { name: 'Ventas (30 días)' })).toBeInTheDocument()
   })
 
   it('al cambiar la tienda activa recarga el árbol con la nueva tienda', async () => {

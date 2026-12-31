@@ -5,7 +5,7 @@
 -- corren como `authenticated` (request.jwt.claims, igual que PostgREST).
 begin;
 
-select plan(40);
+select plan(46);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -197,13 +197,39 @@ select is(
   'más vendidos por categoría sin ventas devuelve cero filas'
 );
 
+-- Solo directos, nombre de categoría y tienda en la lista (tabla en árbol)
+select is(
+  (select string_agg(sku, ',') from public.listar_stock(p_categoria => 'c1060000-0000-0000-0000-000000000001', p_solo_directos => true)),
+  'P-1', 'solo directos no repite los productos de las subcategorías'
+);
+select is(
+  (select categoria from public.listar_stock(p_categoria => 'c1060000-0000-0000-0000-000000000002', p_solo_directos => true)),
+  'Hija', 'cada fila trae el nombre de su categoría'
+);
+select is(
+  (select max(total_filas) from public.listar_stock('e1060000-0000-0000-0000-000000000002')), 2::bigint,
+  'con una tienda, la lista deja afuera los productos de categorías que no usa'
+);
+select is(
+  (select count(*)::int from public.listar_toma_inventario(null, (select id from dominio.depositos where organizacion_id = '11111111-1111-1111-1111-111111111111' and por_defecto))),
+  5, 'la toma lista todos los productos sin exigir categoría'
+);
+select is(
+  (select count(*)::int from public.listar_movimientos_resumen(p_producto => 'a1060000-0000-0000-0000-000000000001')), 1,
+  'el resumen de movimientos se puede acotar a un producto'
+);
+select is(
+  (select sum(productos)::int from public.stock_resumen_categorias(p_periodo_desde => date '2026-10-01', p_periodo_hasta => date '2026-10-31', p_solo_vendidos => true)),
+  0, 'con solo vendidos y sin ventas, el árbol no cuenta productos'
+);
+
 -- ============================================================================
 -- Valores inválidos y aislamiento
 -- ============================================================================
 select throws_ok($$select * from public.stock_resumen_categorias(null, null, null, 'inventado')$$, '22023', null, 'un estado fuera de la lista cerrada se rechaza');
 select throws_ok($$select * from public.stock_resumen_categorias(null, null, null, 'todos', date '2026-10-01', null)$$, '22023', null, 'un período incompleto se rechaza');
 select throws_ok($$select * from public.stock_resumen_categorias(null, null, null, 'todos', date '2026-10-31', date '2026-10-01')$$, '22023', null, 'un período invertido se rechaza');
-select throws_ok($$select * from public.stock_resumen_categorias(null, null, null, 'todos', date '2025-01-01', date '2026-10-01')$$, '22023', null, 'un período de más de 366 días se rechaza');
+select throws_ok($$select * from public.stock_resumen_categorias(null, null, null, 'todos', date '2020-01-01', date '2026-10-01')$$, '22023', null, 'un período de más de 5 años se rechaza');
 select throws_ok($$select * from public.stock_resumen_categorias(null, null, repeat('x', 101))$$, '22023', null, 'una búsqueda de más de 100 caracteres se rechaza');
 select throws_ok($$select * from public.stock_resumen_categorias('e2060000-0000-0000-0000-000000000001')$$, '42501', null, 'la tienda de otra organización se rechaza');
 select throws_ok($$select * from public.listar_stock(null, 'de000000-0000-0000-0000-000000000000')$$, '42501', null, 'un depósito inexistente o ajeno se rechaza');
@@ -222,9 +248,9 @@ select is(
 -- anon
 reset role;
 select is(
-  has_function_privilege('anon', 'public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean)', 'execute')
-  or has_function_privilege('anon', 'public.listar_stock(uuid, uuid, text, text, uuid, boolean, integer, integer)', 'execute')
-  or has_function_privilege('anon', 'public.listar_toma_inventario(uuid, uuid, text, uuid, boolean, integer, integer)', 'execute'),
+  has_function_privilege('anon', 'public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean)', 'execute')
+  or has_function_privilege('anon', 'public.listar_stock(uuid, uuid, text, text, uuid, boolean, integer, integer, boolean)', 'execute')
+  or has_function_privilege('anon', 'public.listar_toma_inventario(uuid, uuid, text, uuid, boolean, integer, integer, boolean)', 'execute'),
   false, 'anon no ejecuta ninguna de las RPC nuevas'
 );
 

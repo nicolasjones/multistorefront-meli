@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -26,12 +26,6 @@ vi.mock('../../lib/depositos', () => ({
   listarStockPorDepositoDe: vi.fn().mockResolvedValue({}),
 }))
 vi.mock('../../lib/useExistenciasRealtime', () => ({ useExistenciasRealtime: () => undefined }))
-vi.mock('../../lib/supabase', () => {
-  const constructor: Record<string, unknown> = {}
-  for (const nombre of ['select', 'in', 'eq', 'or', 'order', 'range']) constructor[nombre] = () => constructor
-  constructor.returns = () => Promise.resolve({ data: [FILA], error: null, count: 1 })
-  return { supabaseClient: { from: () => ({ ...constructor, select: (_: string, o?: { head?: boolean }) => (o?.head ? { eq: () => Promise.resolve({ count: 0, error: null }) } : constructor) }) } }
-})
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => new Map() }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: () => ({ nivel: 'edicion', isLoading: false }) }))
 vi.mock('../../hooks/usePuedeEscribir', () => ({ usePuedeEscribir: () => ({ puedeEscribir: false, isLoading: false }) }))
@@ -42,7 +36,7 @@ vi.mock('./NuevoMovimientoDialog', () => ({
 
 import { StockList } from './list'
 
-const FILA = { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', cantidad: 6, reservado: 1, disponible: 5, minimo: 5, estado: 'disponible', ultimo_movimiento_en: null }
+const FILA = { producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY-1', cantidad: 6, reservado: 1, disponible: 5, minimo: 5, estado: 'disponible', ultimo_movimiento_en: null, categoria: 'Consolas' }
 const NODOS = [{
   categoria_id: 'c-1', padre_id: null, nombre: 'Consolas', posicion: 1, nivel: 1, productos: 1, stock: 6, reservado: 1, disponible: 5,
   a_reponer: 0, vendidas: null, fuera_de_tienda: 0,
@@ -58,28 +52,33 @@ describe('StockList · vista por categorías', () => {
     mocks.listarRama.mockResolvedValue({ filas: [{ ...FILA, ml_total: null, ml_cuentas: [], total_filas: 1 }], total: 1 })
   })
 
-  it('explica qué es «Reservado» y que los pedidos y presupuestos de la web no reservan', async () => {
+  it('explica «Reservado» y «Mercado Libre» con el texto del prototipo', async () => {
     abrir()
-    expect(await screen.findByText(/Reservado: unidades vendidas «a pedido» que esperan mercadería/)).toBeInTheDocument()
-    expect(screen.getByText(/Los pedidos y presupuestos de la web no reservan stock/)).toBeInTheDocument()
+    expect(await screen.findByText(/unidades vendidas «a pedido» que esperan mercadería. Los pedidos y presupuestos de la web no reservan/)).toBeInTheDocument()
+    expect(screen.getByText('El stock es uno solo para todas las tiendas.')).toBeInTheDocument()
   })
 
   it('abre en la lista y «Por categorías» pide el árbol de la tienda activa con los filtros de la pantalla', async () => {
     abrir()
     await screen.findByText('Joystick')
-    expect(mocks.leerArbol).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Por categorías' }))
-    await screen.findByRole('button', { name: /Consolas/ })
+    await screen.findByRole('table', { name: 'Stock por categorías' })
     expect(mocks.leerArbol).toHaveBeenLastCalledWith({ empresaId: 'e-1', depositoId: null, busqueda: '', estado: 'todos' })
     expect(screen.getByRole('combobox', { name: 'Filtrar por tienda' })).toHaveValue('Tienda Uno')
   })
 
-  it('al abrir una categoría muestra sus productos con la columna Mercado Libre «Sin publicar»', async () => {
+  it('es una sola tabla: la categoría abierta, con sus totales, y sus productos con las acciones de la lista', async () => {
     abrir()
     fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
-    fireEvent.click(await screen.findByRole('button', { name: /Consolas/ }))
-    expect(await screen.findByRole('table', { name: 'Productos de la categoría' })).toBeInTheDocument()
-    expect(screen.getAllByText('Sin publicar').length).toBeGreaterThan(0)
+    const tabla = await screen.findByRole('table', { name: 'Stock por categorías' })
+    const categoria = within(tabla).getByRole('button', { name: /Consolas/ })
+    expect(categoria).toHaveAttribute('aria-expanded', 'true')
+    expect(categoria).toHaveTextContent('· 1 producto')
+    expect(await within(tabla).findByText('JOY-1 · Consolas')).toBeInTheDocument()
+    expect(within(tabla).getByRole('button', { name: 'Nuevo movimiento de Joystick' })).toBeInTheDocument()
+    expect(within(tabla).getByText('sin publicar')).toBeInTheDocument()
+    fireEvent.click(categoria)
+    await waitFor(() => expect(within(tabla).queryByText('Joystick')).not.toBeInTheDocument())
   })
 
   it('al cambiar la tienda activa recarga el árbol con la nueva tienda y cierra «Nuevo movimiento» con aviso', async () => {
