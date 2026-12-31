@@ -1,10 +1,11 @@
 -- F-PRE-18a (MSF-1073, épica MSF-1070, spec cotizacion-por-proveedor): precio central y neto por empresa con el dólar efectivo.
 --
--- Familia «precio central y neto por empresa». Cada objeto de abajo pasa de convertir con el General (`private.a_pesos`, `private.cotizacion_para`) a usar el
--- dólar efectivo del producto (R1, `private.cotizacion_producto` y `private.a_pesos_producto`, migración 20270616000000). Cada uno parte
--- de su definición VIGENTE (la última migración que lo define) y solo cambia la conversión: firma, columnas, volatilidad, `security` y
--- `search_path` no cambian, así que `create or replace` conserva sus privilegios. Sin asignaciones de dólar (sin fila en
--- proveedor_moneda_dolar) el resultado es idéntico al anterior.
+-- Familia «precio central y neto por empresa». Las funciones pasan de convertir con el General (`private.a_pesos`, `private.cotizacion_para`) al
+-- dólar efectivo del producto (R1): `private.precio_neto_empresa` usa `private.a_pesos_producto` y `private.precio_propio_empresa` usa
+-- `private.cotizacion_producto` (migración 20270616000000). La vista `public.precios_empresa_neto` une una sola vez
+-- `private.dolares_proveedores()` y convierte con `private.a_pesos_con_tasa`, sin una llamada por fila. Cada objeto parte de su definición
+-- VIGENTE y solo cambia la conversión: firma, columnas, volatilidad, `security` y `search_path` no cambian, así que `create or replace`
+-- conserva sus privilegios. Sin asignaciones de dólar (sin fila en proveedor_moneda_dolar) el resultado es idéntico al anterior.
 -- Esquema (Principio VII): ninguna tabla nueva ni alterada.
 --
 -- Migración aditiva. Reversión: volver a aplicar la definición anterior de cada objeto:

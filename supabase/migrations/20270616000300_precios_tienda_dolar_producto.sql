@@ -1,10 +1,10 @@
 -- F-PRE-18a (MSF-1073, épica MSF-1070, spec cotizacion-por-proveedor): precio final de la tienda (con y sin escala, con y sin cliente) con el dólar efectivo.
 --
--- Familia «precio central, final y escalas de la tienda». Cada objeto de abajo pasa de convertir con el General (`private.a_pesos`, `private.cotizacion_para`) a usar el
--- dólar efectivo del producto (R1, `private.cotizacion_producto` y `private.a_pesos_producto`, migración 20270616000000). Cada uno parte
--- de su definición VIGENTE (la última migración que lo define) y solo cambia la conversión: firma, columnas, volatilidad, `security` y
--- `search_path` no cambian, así que `create or replace` conserva sus privilegios. Sin asignaciones de dólar (sin fila en
--- proveedor_moneda_dolar) el resultado es idéntico al anterior.
+-- Familia «precio final de la tienda». `private.precio_final_publico` y `private.precio_final_publico_escala` pasan de convertir con el General
+-- (`private.a_pesos`, `private.cotizacion_para`) al dólar efectivo del producto (R1): usan `private.a_pesos_producto` y, para un precio
+-- propio, `private.neto_precio_propio_producto` (migración 20270616000000). Cada una parte de su definición VIGENTE y solo cambia la
+-- conversión: firma, volatilidad, `security` y `search_path` no cambian, así que `create or replace` conserva sus privilegios. Sin
+-- asignaciones de dólar (sin fila en proveedor_moneda_dolar) el resultado es idéntico al anterior.
 -- Esquema (Principio VII): ninguna tabla nueva ni alterada.
 --
 -- Migración aditiva. Reversión: volver a aplicar la definición anterior de cada objeto:

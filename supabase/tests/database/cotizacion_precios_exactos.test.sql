@@ -3,7 +3,7 @@
 -- alcance y los números que devuelven `confirmar_cotizacion` y `cambiar_alcance_cotizacion`.
 begin;
 
-select plan(12);
+select plan(13);
 
 insert into organizaciones (id, nombre) values ('11111111-1111-1111-1111-111111111111', 'Organización Uno');
 insert into auth.users (id, email) values
@@ -54,12 +54,15 @@ begin
   set local role authenticated;
 end $$;
 
+-- Las pruebas de `private.precios_usd_por_empresa` corren como el dueño (`authenticated` no la ejecuta) pero con la sesión (claims) de la
+-- persona: `dolares_proveedores()` se acota a la organización de la sesión.
 -- Dos productos en USD activos: A (proveedor con el tipo Blue) y D (sin proveedor). Solo D depende del General.
--- `private.precios_usd_por_empresa` no la ejecuta `authenticated`: se prueba como el dueño pero con la sesión (claims) de la persona, porque
--- `dolares_proveedores()` se acota a la organización de la sesión.
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 reset role;
 select is((select precios from private.precios_usd_por_empresa('11111111-1111-1111-1111-111111111111') where empresa_id = 'e1000000-0000-0000-0000-000000000001'), 1, 'precios_usd_por_empresa cuenta solo el producto que usa el General (A usa el dólar de su proveedor)');
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+reset role;
+select is((select precios from private.precios_usd_por_empresa('11111111-1111-1111-1111-111111111111') where empresa_id = 'e1000000-0000-0000-0000-000000000001'), 1, 'precios_usd_por_empresa un operador sin la sección cotizacion_dolar obtiene el mismo conteo (la cuenta no depende de la RLS)');
 
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
@@ -79,8 +82,6 @@ insert into dominio.producto_empresa (producto_id, empresa_id, organizacion_id) 
 insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
   ('a1000000-0000-0000-0000-00000000000a', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'USD', 20),
   ('a1000000-0000-0000-0000-00000000000f', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'USD', 3);
--- `private.precios_usd_por_empresa` no la ejecuta `authenticated`: se prueba como el dueño pero con la sesión (claims) de la persona, porque
--- `dolares_proveedores()` se acota a la organización de la sesión.
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 reset role;
 select is((select precios from private.precios_usd_por_empresa('11111111-1111-1111-1111-111111111111') where empresa_id = 'e1000000-0000-0000-0000-000000000001'), 2, 'un precio propio en USD del producto del proveedor no cuenta; uno sobre un producto en pesos sí (D y F)');

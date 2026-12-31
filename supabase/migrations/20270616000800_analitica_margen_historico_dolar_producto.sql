@@ -1,9 +1,9 @@
 -- F-PRE-18a (MSF-1073, épica MSF-1070, spec cotizacion-por-proveedor): margen histórico por producto y canal (analítica) con el dólar del proveedor.
 --
--- Familia «analítica del margen histórico». Cada objeto de abajo pasa de convertir con el General (`private.a_pesos`, `private.cotizacion_para`) a usar el
--- dólar efectivo del producto (R1, `private.cotizacion_producto` y `private.a_pesos_producto`, migración 20270616000000). Cada uno parte
--- de su definición VIGENTE (la última migración que lo define) y solo cambia la conversión: firma, columnas, volatilidad, `security` y
--- `search_path` no cambian, así que `create or replace` conserva sus privilegios. Sin asignaciones de dólar (sin fila en
+-- Familia «analítica del margen histórico». La vista `analitica.margen_historico_producto_canal` deja de usar la cotización general más cercana a
+-- cada fecha para los productos con dólar de proveedor: une la asignación del proveedor (`analitica.dolares_proveedores()` como respaldo) y
+-- toma la carga más cercana a la fecha del tipo o del valor propio con un `lateral` acotado; no llama a `private.cotizacion_producto`
+-- ni a `private.a_pesos_producto`. Parte de su definición VIGENTE: mismas columnas. Sin asignaciones de dólar (sin fila en
 -- proveedor_moneda_dolar) el resultado es idéntico al anterior.
 -- Esquema (Principio VII): ninguna tabla nueva ni alterada.
 -- Sin funciones nuevas: la asignación del proveedor se une como tabla y la carga más cercana a la fecha sale de un `lateral` acotado

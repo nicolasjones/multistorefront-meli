@@ -54,7 +54,7 @@ Todas son aditivas. Las versiones se asignaron al integrar la épica con `dokplo
 | `20270213100007_alertas_inicio_respeta_aviso.sql` | `recalcular_alertas_inicio` respeta el aviso configurado | `public` (solo `service_role`) |
 | `20270213200001_simulador_precio_propio.sql` | `previsualizar_precios_empresa` suma `precio_propio` | `public` |
 | `20270216400000_confirmar_comprobante_cotizacion_por_empresa.sql` | `confirmar_comprobante` guarda costo y cotización de cada línea con la cotización de la empresa del comprobante (`private.cotizacion_para`) | `public` |
-| `20270213200002_precio_propio_tienda_y_lineas.sql` | el precio propio rige en la tienda pública (`precio_final_publico*`) y en las líneas (`precio_para`); `private.neto_precio_propio` | `private` |
+| `20270213200002_precio_propio_tienda_y_lineas.sql` | el precio propio rige en la tienda pública (`precio_final_publico*`) y en las líneas (`precio_para`); `private.neto_precio_propio` (retirada después: hoy es `private.neto_precio_propio_producto`) | `private` |
 | `20270213200003_margen_respeta_precio_propio.sql` | `analitica.margen_producto_canal` usa el precio propio | `analitica` (vista) |
 | `20270218500100_cotizacion_alcance_independiente_de_sesion.sql` | `private.cotizacion_alcance`; `cotizacion_para` ya no depende de la sesión | `private` |
 | `20270218500200_cotizacion_medida_contra_aplicada_y_confirmacion.sql` | umbral y variación contra la cotización aplicada; `confirmar_cotizacion(p_empresa, p_variacion_vista)`; `estado_cotizacion.aplicada`; muestra con precio propio | `public` |

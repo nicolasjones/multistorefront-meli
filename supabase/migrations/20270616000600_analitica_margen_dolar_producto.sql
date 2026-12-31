@@ -1,10 +1,10 @@
 -- F-PRE-18a (MSF-1073, épica MSF-1070, spec cotizacion-por-proveedor): margen por producto y canal (analítica) con el dólar efectivo.
 --
--- Familia «analítica de margen y rentabilidad». Cada objeto de abajo pasa de convertir con el General (`private.a_pesos`, `private.cotizacion_para`) a usar el
--- dólar efectivo del producto (R1, `private.cotizacion_producto` y `private.a_pesos_producto`, migración 20270616000000). Cada uno parte
--- de su definición VIGENTE (la última migración que lo define) y solo cambia la conversión: firma, columnas, volatilidad, `security` y
--- `search_path` no cambian, así que `create or replace` conserva sus privilegios. Sin asignaciones de dólar (sin fila en
--- proveedor_moneda_dolar) el resultado es idéntico al anterior.
+-- Familia «analítica de margen y rentabilidad». La vista `analitica.margen_producto_canal` pasa de convertir con la cotización de la empresa al
+-- dólar efectivo del producto (R1): une `analitica.dolares_proveedores()` (el rol de Superset solo ejecuta `analitica`, no `private`) y
+-- usa el General de la empresa como respaldo; no llama a `private.cotizacion_producto` ni a `private.a_pesos_producto` (migración
+-- 20270616000000 para las funciones de apoyo). Parte de su definición VIGENTE y solo cambia la conversión: mismas columnas. Sin
+-- asignaciones de dólar (sin fila en proveedor_moneda_dolar) el resultado es idéntico al anterior.
 -- Esquema (Principio VII): ninguna tabla nueva ni alterada.
 -- El margen histórico (`analitica.margen_historico_producto_canal`) se trata aparte: ver la migración `…000800`.
 --

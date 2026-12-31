@@ -78,10 +78,8 @@ begin
 
   -- F-REN-09 (FR-007) + MSF-352 + F-PRE-18 (FR-008): costo en pesos y cotización del momento, por línea, con el dólar EFECTIVO del
   -- producto (`private.cotizacion_producto`: el de su proveedor si está en USD y el proveedor trabaja en dólares; si no, la cotización de
-  -- la EMPRESA del comprobante según el alcance). La calcula el servidor: el cliente nunca la envía. Cada línea es de un solo producto: la
-  -- subconsulta nunca devuelve varias filas.
-  -- Antes: F-REN-09. Corre una sola vez: un reintento sobre
-  -- una `confirmada` ya salió arriba (idempotencia) y nada posterior reescribe estas columnas.
+  -- la EMPRESA del comprobante según el alcance). La calcula el servidor: el cliente nunca la envía. Corre una sola vez: un reintento
+  -- sobre una `confirmada` ya salió arriba (idempotencia) y nada posterior reescribe estas columnas.
   update dominio.comprobantes_venta_lineas l
      set costo_unitario = private.a_pesos_producto(k.costo, p.moneda, p.id, v_c.empresa_id),
          cotizacion = private.cotizacion_producto(p.id, v_c.empresa_id)
