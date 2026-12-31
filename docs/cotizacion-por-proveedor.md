@@ -12,10 +12,8 @@ revisada: 2026-12-31
 Historias F-PRE-16 (MSF-1071) y F-PRE-17 (MSF-1072) de la épica MSF-1070 (`specs/MSF-1070-cotizacion-por-proveedor/`).
 F-PRE-16: tipos de dólar y moneda y dólar de cada proveedor. F-PRE-17: carga de los valores de los tipos con vista previa,
 vista previa del dólar de un proveedor e historial por tipo. F-PRE-18a: **la base ya calcula con el dólar efectivo** (tienda, listados de
-costo y margen, presupuestos, comprobantes y analítica). Las pantallas del panel y el cliente web siguen convirtiendo con el General hasta
-F-PRE-18b (T026–T030), que retira el rótulo «Todavía no se aplica a los precios»: entre las dos fases el panel puede mostrar en la ficha
-un precio distinto del que ya calcula la base si alguien asigna un dólar, por eso F-PRE-18b se mergea a continuación de esta fase y la
-asignación de dólares no se anuncia a quien opera hasta entonces.
+costo y margen, presupuestos, comprobantes y analítica). F-PRE-18b (T026–T030): las superficies del panel muestran lo que calcula
+la base con el dólar efectivo (ver «Superficies del panel»), y se retiró el rótulo «Todavía no se aplica a los precios».
 
 ## Qué se ve
 
@@ -28,8 +26,7 @@ asignación de dólares no se anuncia a quien opera hasta entonces.
 - **Proveedores** (`TablaProveedoresDolar`): `Proveedor`, `Moneda de costo`, `Usa`, `Cotización`, `Productos` y `Cambiar`.
   Sin CUIT ni contacto. El servidor entrega todos los proveedores de una vez, sin paginación ni tandas.
 - **Diálogo «Moneda y dólar de …»** (`DialogoDolarProveedor`): `Dólares`/`Pesos`, los dólares activos con su valor
-  (más «General» y «Propio» con `Valor propio (pesos por dólar)`), los avisos de la maqueta y el rótulo «Todavía no se
-  aplica a los precios». Debajo, la **vista previa** «así cambian costos y precios de venta» (F-PRE-17): hasta 8 productos en
+  (más «General» y «Propio» con `Valor propio (pesos por dólar)`), los avisos de la maqueta. Debajo, la **vista previa** «así cambian costos y precios de venta» (F-PRE-17): hasta 8 productos en
   USD del proveedor con `Producto`, `Costo USD`, `Costo hoy`, `Costo nuevo`, `Venta hoy` y `Venta nueva` (sin escribir
   nada); se recalcula al cambiar la moneda, el dólar o el valor propio, y sin la sección Rentabilidad el servidor manda
   los costos nulos y la tabla solo muestra la venta.
@@ -122,11 +119,30 @@ convertían con el General:
 - **`productos_precio_costo.cotizacion`** sigue siendo el General de la organización (referencia de la fila); el costo y el margen de la
   misma fila sí usan el dólar efectivo del producto.
 - Sin asignaciones (sin fila en `proveedor_moneda_dolar`) todo da lo mismo que antes: borrar las asignaciones es la reversión funcional.
-- Las superficies web (guardián de conversión en el cliente, panel, reportes, publicaciones, E2E y el retiro del rótulo «Todavía no se aplica
-  a los precios») son la fase 4 (F-PRE-18b); hasta entonces el rótulo sigue en las pantallas de esta vista.
+
+## Superficies del panel (F-PRE-18b)
+
+- **Guardián** (`apps/web/src/guardianConversionDolar.test.ts`): ningún archivo del panel multiplica un importe por una cotización por su
+  cuenta; la única excepción es `lib/precios.ts`, que espeja la multiplicación para la vista previa del formulario con el dólar que
+  entrega el servidor.
+- **Listado de productos**: `Precio` y `Margen` salen de `productos_precio_costo` (`precio_central_ars` y `margen`, calculados por la base con el
+  dólar efectivo); el cliente ya no deduce una tasa ni recalcula el margen.
+- **Ficha de producto («Precio y costo»)**: el precio en pesos, el costo y el margen de la vista previa usan el dólar del proveedor elegido
+  (`public.dolar_de_proveedor`, migración `20270617000200`: devuelve solo el dólar del proveedor, acotado a la organización de la sesión y sin exigir
+  `cotizacion_dolar`, porque el precio no puede depender del rol) o el General; el texto lo aclara («Con el dólar de <proveedor> …»). Si la lectura
+  falla, el campo «Precio en pesos» queda en «—» con el aviso «No pudimos leer el dólar del proveedor» y un botón «Reintentar» (no se muestra el General, porque el servidor guarda con el dólar del proveedor); mientras lee, dice «Leyendo la cotización…».
+- **Simulador de precios, impacto del dólar y «Guardar cotizaciones»** ya muestran el cálculo del servidor (fase 3): la vista previa coincide con lo que se
+  ve después de guardar.
+- **Reportes de margen y rentabilidad**: leen las vistas de analítica y las RPC de la fase 3; el panel no recalcula.
+- **Publicaciones**: la pantalla de control de publicaciones de Mercado Libre no calcula ni muestra un precio a publicar, y esta épica no envía nada a Mercado
+  Libre (D14); cuando exista un precio a publicar debe salir del precio de venta que calcula el servidor (`private.precio_neto_empresa`), y el guardián y el
+  catálogo SQL fallan si alguien lo convierte por su cuenta.
+- **E2E** `apps/web/e2e/cotizacion-por-proveedor.e2e.ts`: crear un tipo → asignarlo a un proveedor → el precio del listado cambia → vender (la línea guarda la
+  cotización y el costo con ese dólar) → mover el tipo → el precio se mueve y la línea vendida no.
 
 ## Capturas del manual
 
-Pendiente: `pnpm docs:capturas` necesita el stack local con el dataset demo y las RPC migradas (ver
-`docs/dataset-demo.md`); no se pudo correr en esta entrega (no hay Docker en el nodo). Se rehacen las de `docs/producto/img/precios-dolar/` en
-T030 (fase 4 de la spec MSF-1070, F-PRE-18b), cuando cambian las pantallas con precios visibles; esta fase no modifica ninguna pantalla.
+Esta épica cambió la ficha de producto («Precio y costo») y la vista «Por proveedor»; sus capturas del manual no se rehacen en este PR (`pnpm docs:capturas` necesita
+el stack local con el dataset demo, ver `docs/dataset-demo.md`, y el nodo de esta entrega no tiene Docker). Las rehace el PR #1345 (rama `docs/capturas-manual-pantallas-nuevas`), que ya trae las de `docs/producto/img/precios-dolar/`
+(01 a 10) y las de catálogo y stock, y se rehace sobre `dokploy` **después** de mergear el PR #1350 para que no muestren el rótulo retirado ni un precio con el General.
+Hasta entonces las capturas vigentes de `precios-dolar` y `cotizacion` ilustran la vista «General».

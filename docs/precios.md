@@ -12,6 +12,8 @@ sources:
 
 Guía de la épica: cuatro historias entregadas (F-PRE-01, F-PRE-07, F-PRE-12, F-PRE-15). El detalle fino de cada una vive en [`iva-precio-final.md`](./iva-precio-final.md) y [`precios-escalas.md`](./precios-escalas.md); la fuente de requisitos es `specs/20261022-120000-precios-e-iva/spec.md`.
 
+> **Dólar por proveedor (MSF-1070):** un producto en USD se convierte con el dólar de su proveedor (un tipo de dólar o un valor propio) y, si no tiene, con el General; ver [`cotizacion-por-proveedor.md`](./cotizacion-por-proveedor.md). Lo descripto acá como «la cotización» es el dólar General.
+
 ## Modelo (Principio VII)
 
 | Objeto | Esquema | Naturaleza |

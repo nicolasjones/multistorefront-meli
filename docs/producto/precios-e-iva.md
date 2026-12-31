@@ -38,7 +38,7 @@ En **Catálogo → Productos**, en el bloque **Precio y costo** del formulario d
 
 - **Moneda**: «USD · dólares» o «ARS · pesos».
 - **Precio de lista (sin IVA)**: obligatorio y mayor que cero. El precio de lista siempre se carga sin IVA.
-- **Precio en pesos**: es solo informativo. Si el producto está en dólares, muestra el valor convertido («Con dólar $ 1.570…»). Si no hay cotización cargada, dice «Cargá la cotización» y no inventa un precio.
+- **Precio en pesos**: es solo informativo. Si el producto está en dólares, muestra el valor convertido («Con dólar $ 1.570…»). Si el proveedor elegido trabaja en dólares con su propio dólar (un tipo o un valor propio), se convierte con ese dólar y lo dice («Con el dólar de Proveedor Blue $ 1.510»). Si no hay cotización cargada, dice «Cargá la cotización» y no inventa un precio.
 - **Costo**: solo lo ven quienes pueden ver costos. El margen se calcula sobre el precio sin IVA, así que mostrar o no el IVA no cambia el margen.
 
 ![Bloque Precio y costo del formulario de producto con la moneda, el precio de lista sin IVA, el precio en pesos, el costo y el margen estimado](img/catalogo-productos/06-form-precio-costo.png)

@@ -12,6 +12,6 @@ Fase 1 de MSF-1070: revisada y aprobada (QA, código y seguridad) en el PR de la
 - [x] T008
 - [x] T009
 - [x] T010
-- [x] T011 Ayuda, `docs/cotizacion-por-proveedor.md` y validaciones de la fase. Desvío: capturas diferidas a T030 (no hay Docker en el nodo).
+- [x] T011 Ayuda, `docs/cotizacion-por-proveedor.md` y validaciones de la fase. Desvío: capturas diferidas (no hay Docker en el nodo); las rehace el PR #1345 (rama `docs/capturas-manual-pantallas-nuevas`) sobre `dokploy` después de mergear #1350.
 
-Seguimiento: las capturas del manual de la fase 1 se rehacen en T030 (tarea de la fase 3 de `tasks.md`).
+Seguimiento: las capturas del manual de la fase 1 las rehace el PR #1345 (rama `docs/capturas-manual-pantallas-nuevas`) sobre `dokploy` después de mergear el PR #1350 (T030 lo declara).

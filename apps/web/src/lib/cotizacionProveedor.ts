@@ -15,7 +15,6 @@ export const NOMBRES_RESERVADOS = ['general', 'propio'] as const
 export const VALOR_MINIMO_TIPO = 1
 export const VALOR_MAXIMO_TIPO = 1_000_000
 
-export const ROTULO_SIN_APLICAR = 'Todavía no se aplica a los precios'
 export const AVISO_CAMBIO_MONEDA = 'Al cambiar la moneda, los costos ya cargados no se convierten solos: hay que cargar los nuevos.'
 export const AVISO_MONEDA_PESOS = 'En pesos no se usa ningún dólar. El costo cambia solo cuando se carga uno nuevo, en la ficha del producto o con la lista del proveedor.'
 export const MENSAJE_VALOR_PROPIO_INVALIDO = 'Cargá un valor propio mayor que cero.'

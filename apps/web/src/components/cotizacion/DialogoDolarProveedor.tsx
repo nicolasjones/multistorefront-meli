@@ -7,7 +7,6 @@ import {
   AVISO_CAMBIO_MONEDA,
   AVISO_MONEDA_PESOS,
   MENSAJE_VALOR_PROPIO_INVALIDO,
-  ROTULO_SIN_APLICAR,
   type MonedaCosto,
   type ParametrosAsignacion,
   type ParametrosVistaPreviaProveedor,
@@ -45,8 +44,8 @@ function seleccionInicial(proveedor: ProveedorDolar): string {
 
 // «Moneda y dólar de …» (F-PRE-16, FR-002; F-PRE-17, FR-006; CotizacionProveedor.dc.html). Moneda de costo, dólar que usa
 // (General, un tipo activo o «Propio»), avisos y la vista previa «así cambian costos y precios de venta» (muestra de
-// productos en USD; sin la sección Rentabilidad el servidor anula las columnas de costo). Sin efecto en los precios hasta
-// F-PRE-18: se rotula «Todavía no se aplica a los precios». Si la base exige confirmar (variación mayor al umbral o
+// productos en USD; sin la sección Rentabilidad el servidor anula las columnas de costo). El dólar elegido rige en todos
+// los precios y costos (F-PRE-18). Si la base exige confirmar (variación mayor al umbral o
 // cambio de moneda con productos en USD) se muestra su alerta y «Aplicar» pasa a «Confirmar y aplicar». El dueño lo
 // MONTA al abrir y lo desmonta al cerrar (también al cambiar de empresa), así nunca guarda datos de la anterior.
 export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar, onAplicado, onAsignar, onPrevisualizar }: Props) {
@@ -146,7 +145,6 @@ export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar
       <TituloDialogo id="titulo-dolar-proveedor" onCerrar={cerrar}>{`Moneda y dólar de ${proveedor.nombre}`}</TituloDialogo>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
-          <Alert severity="info">{ROTULO_SIN_APLICAR}</Alert>
           <Stack spacing={0.75}>
             <Typography variant="s" sx={{ fontWeight: 600 }}>Moneda de costo</Typography>
             <ToggleButtonGroup

@@ -117,12 +117,12 @@ const columnaCosto = (costos: ReadonlyMap<string, number | string>): ColumnaAdap
 })
 
 // «Margen»: (precio − costo) / precio de cada producto de la página; «—» si falta el precio o el costo.
-const columnaMargen = (precios: ReadonlyMap<string, PrecioListado>, costos: ReadonlyMap<string, number | string>): ColumnaAdaptable<FilaProducto> => ({
+const columnaMargen = (precios: ReadonlyMap<string, PrecioListado>): ColumnaAdaptable<FilaProducto> => ({
   clave: 'margen',
   encabezado: 'Margen',
   align: 'right',
   render: (producto) => {
-    const margen = margenListado(precios.get(producto.id), costos.get(producto.id))
+    const margen = margenListado(precios.get(producto.id))
     return (
       <Tooltip title="Estimado: (precio de lista − costo) / precio de lista, en pesos. No incluye impuestos ni descuentos.">
         <Typography variant="b" color={margen === null ? 'text.secondary' : undefined}>{formatearMargen(margen)}</Typography>
@@ -286,7 +286,7 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
       ...(puedeEditar ? [columnaSeleccion] : []),
       producto,
       columnaPrecio(precios),
-      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios, costos)] : []),
+      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios)] : []),
       ...resto,
       columnaVisibleEn(empresas),
       columnaEstado,
