@@ -12,6 +12,8 @@ module.exports = {
   // MSF-804: el merge "Merge base de la épica en <rama>" lo produce la herramienta que sincroniza una rama de
   // historia con su épica; no lleva `type(scope):` y dejaba `quality` en rojo en cada historia que sincroniza.
   ignores: [
+    // MSF-1106: títulos de más de 100 caracteres ya publicados en la rama de la épica (reescribirlos exigiría forzar el push).
+    (message) => /^(docs\(stock\): notas de correspondencia y excepción de commitlint|test\(stock\): los pgTAP existentes reflejan el código web|fix\(catalogo\): la vista del listado conserva las categorías de tres niveles|feat\(productos\): vista Por categoría con stock real, tomado y disponible|feat\(stock\): vista por categorías en Movimientos, Más vendidos y Toma de inventario)/.test(message || ""),
     // MSF-1106: los tres merges que integran las historias de la épica en su rama (ya publicados; reescribirlos exigiría forzar el push).
     (message) => /^Integra (la historia de stock por categorías \(MSF-1107\)|la compra a nombre de \(MSF-1108\)|la vista por categoría de Productos \(MSF-1109 y MSF-1110\))(\r?\n|$)/.test(message || ""),
     (message) => /^(Merge (pull request|branch|remote-tracking|tag)|MSF-\d+: F-[A-Z]+-\d+ · )/.test(message || ""),

@@ -19,7 +19,7 @@ vi.mock('../../hooks/useEsAdministrador', () => ({ useEsAdministrador: mocks.use
 vi.mock('../../hooks/useCategorias', () => ({ useCategorias: () => ({ categorias: [], isLoading: false, isError: false, refetch: vi.fn() }) }))
 vi.mock('../../hooks/useFiltroPorEmpresaActiva', () => ({ useFiltroPorEmpresaActiva: mocks.useFiltro }))
 vi.mock('../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => null }))
-vi.mock('../../lib/productoImagenes', () => ({ firmarImagenes: vi.fn().mockResolvedValue([]) }))
+vi.mock('../../lib/productoImagenes', () => ({ firmarImagenes: vi.fn().mockResolvedValue([]), SEGUNDOS_URL_FIRMADA: 3600 }))
 vi.mock('../../components/productos/DialogoExportarProductos', () => ({
   DialogoExportarProductos: ({ consulta, totalFiltrado, onExportado }: { consulta: { empresaId: string | null }; totalFiltrado: number; onExportado: (p: number, c: number, r?: number) => void }) => (
     <div role="dialog" aria-label="Exportar productos">

@@ -530,8 +530,8 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "79b442402d3c64497edb76117594a1811e360f80e721ed2666293e27b7761f5a",
-      "sourceHash": "c95e9ec58487f2f95d87346f248a52ff78adee6269d4b770e268fa568f31d66d",
+      "pageHash": "9758d1f108b4fd2605be94f175d34254b1b04c96f286f41af23a0307c89aff14",
+      "sourceHash": "6cee8a73c875d450d3018b6df1b752bed21a89d0078d9fb3f1b76da300b4094b",
       "sourceAt": "ebd02c6d5",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -1576,7 +1576,7 @@
     },
     "docs/listados.md": {
       "title": "Listados: carga infinita e imagen de producto",
-      "pageHash": "6c49dc0df4a539c7e4fd9a9f19483c0b559a477d3ad2b3bd67d0e35b2ea97cfe",
+      "pageHash": "0c07f765873b8173b0ae33ae73bf16ceceb8185bd067c759369eee93fb0110de",
       "sourceHash": "ce2b691e38622ea00af0f1b60ac47dc5f4593d5eb3879ec72e2afbadf970f986",
       "sourceAt": "c7860a7c9",
       "sources": [
@@ -2027,8 +2027,8 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "c6bb8249c9f1101f1b7c18dc8ce5ad58842b0399d457317d76fad3912609b95d",
-      "sourceHash": "1862c1c2af0458438ff2eece354ed0a55dccc6d7b66060de1ccfd8ba2acbb7bf",
+      "pageHash": "e33f1966a389d2067558e1cf882e55f1a99e91385c9252352d16bbac695da45e",
+      "sourceHash": "230d1341ec19f644a5814297c9f1019c508d62dcc1c5cc054ae70ceefd1e1f71",
       "sourceAt": "528b92a99",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -2090,8 +2090,8 @@
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
-      "pageHash": "d44ffa3ce400fc9a947ab8e4dc72e9937c053216d8a17d67831cab49a42bb5c0",
-      "sourceHash": "127571e11f8215aed101a03959fcdf82e729ec059c204f914b0722b792a5c7e8",
+      "pageHash": "3cf00f564801a8ce5a63e270184a1f669b22911f3a4856f13b29abbcba6801aa",
+      "sourceHash": "48b125a82354c452838f5e52a3bc142a54cc64a54caabde7b1c76cbab5cf9596",
       "sourceAt": "85ab27635",
       "sources": [
         "specs/20261103-100000-catalogo-productividad",
@@ -2107,8 +2107,8 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "374146fb7c15c29db090698332faadd45f6da7c5edd6e4fee55b1ff1d532ef16",
-      "sourceHash": "469defcf0985aaa408ec199266ecef3d922a8621b02cbd4a038bd313769eb870",
+      "pageHash": "5652be61e9c64a680e4e887315b43408cd674f26de0ef93b2c9e2a8fac6eed12",
+      "sourceHash": "ce8cb2bb4009e49b8457d57696c755d50931d1ddbbcffacc3dbe0b74b9317efd",
       "sourceAt": "528b92a99",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
@@ -4211,8 +4211,8 @@
     },
     "docs/tecnico/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456), construcción interna",
-      "pageHash": "c68d5a47e22a0f01fdf432200e3c0c66d7cbafd16714b9042b49031260910df4",
-      "sourceHash": "1b185cfc19dd9c4ea9eb16f1b5f12d40d0a179abf25368899aebf4b19e12a858",
+      "pageHash": "de6e6806b212aa7590738b0029b81887d8277228ced0e9ac5277cc1aec7b9133",
+      "sourceHash": "856f602fe0e118b5c661676b3982bf2c6cd1f6f85ac7f308eb6517a27e5ff442",
       "sourceAt": "650059a1b",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -4292,8 +4292,8 @@
     },
     "docs/tecnico/catalogo-productividad.md": {
       "title": "Catálogo: productividad (edición masiva y duplicar)",
-      "pageHash": "3ac954d1fb71e6c2945152811f274f81defe9f304a0eada3166fdc17b6bbfa5a",
-      "sourceHash": "73eb6db7c992da720b86ed16d70ba88700d07de04590cc0e543bc05224fc3d90",
+      "pageHash": "777cd38cc9cc5dad7b563d1b21b600282b0d3ed0ba3df5a189068bff7e359f26",
+      "sourceHash": "2fadf2bb98a6ebf713c5ec8fea68678ba46f30d7aedef6916d3a02bc724596ed",
       "sourceAt": "247ee6547",
       "sources": [
         "specs",
@@ -5132,8 +5132,8 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "c485b5bb3f7148ee01bd008881df20a6c55cb37e8e21812019958cea69fe8418",
-      "sourceHash": "21417e10b866fbd672fb99954080c3c7289633df05a44c61416d805ac554bbee",
+      "pageHash": "5e328effb02c09ced961c1f7a56fb3d5f6a270c3956d0bb83264a0c6d37da0a5",
+      "sourceHash": "46f1f139a23409407fe5e9f79655d9a367965a5ba8d88c903bf0952fa08b97ce",
       "sourceAt": "1c9a75402",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",

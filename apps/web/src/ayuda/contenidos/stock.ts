@@ -28,7 +28,7 @@ export const ayudaStock: AyudaPorDestino = {
     resumen:
       'Sirve para registrar la mercadería que llega de un proveedor: sube el stock y queda el historial de cada ingreso. Con permiso de edición en Stock podés cargar ingresos y anularlos con un motivo; con solo lectura ves el historial. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
     pasos: [
-      'Completá «Compra a nombre de» (una empresa, «Todas las empresas», «Mercado Libre» o un nombre que agregues desde la misma lista), el proveedor, la fecha y el remito o factura de compra.',
+      'Elegí «Compra a nombre de» (empresa, «Todas las empresas», «Mercado Libre» o un nombre nuevo), el proveedor, la fecha y el remito.',
       'Agregá cada producto con su cantidad y su costo unitario en USD.',
       'Pulsá «Registrar ingreso» para que el stock se actualice.',
       'Si te equivocaste, anulá el ingreso desde el historial indicando el motivo.',
