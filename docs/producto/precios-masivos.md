@@ -84,12 +84,12 @@ Lo mismo pasa si hacés doble clic o reintentás: la operación se aplica **una 
 | Sí cambia | No cambia |
 |---|---|
 | El precio de lista del producto | La moneda del producto (dólares o pesos) |
-| El costo del producto (si tu rol lo ve) | Los precios por escala (x5, x10, x50) |
+| El costo del producto (si tu rol lo ve) | Los descuentos por cantidad (su %, los conceptos y las unidades) |
 | | Los precios propios de una empresa, si los cargaste |
 | | Las promociones de precio ya programadas |
 | | Nada de Mercado Libre |
 
-Los **precios por escala** quedan como estaban: si subís el precio de lista, una escala puede quedar por debajo. Es una historia aparte.
+Los **descuentos por cantidad** quedan como estaban: son un porcentaje sobre el precio de lista, así que su precio por unidad se mueve junto con la lista.
 
 ## Qué queda registrado
 
