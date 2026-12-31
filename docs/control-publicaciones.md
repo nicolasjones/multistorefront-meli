@@ -55,6 +55,19 @@ Límite aceptado y declarado: llamar a `exportar_publicaciones_control` muchas v
 
 Los dos eventos de Actividad nuevos están en el catálogo de tipos (no sensibles) y su etiqueta es «Control de publicaciones exportado/importado».
 
+## Revisión de seguridad integral (cierre de la épica)
+
+Resumen de lo verificado por las revisiones independientes de las cuatro historias y por los pgTAP (`publicaciones_control_seguridad`, `…_rpc`, `…_consulta`, `…_historial`, `…_productividad`, `…_importacion`):
+
+- **RLS y `anon`:** las tres tablas (`dominio.publicaciones_control`, `dominio.cuentas_publicacion`, `dominio.bitacora_control_publicaciones`) nacen con RLS y sin privilegios para `anon`; el historial es inmutable (trigger) y las cinco columnas protegidas de la publicación no se editan. Ninguna RPC del control es ejecutable por `anon` (`revoke … from public, anon` y `grant execute … to authenticated` en cada migración; el evaluador de la importación es privado y sin grants).
+- **`security definer`:** todas con `set search_path = ''`; la organización sale de la sesión, nunca de un parámetro; una empresa de otra organización o sin acceso da el mismo error que «no existe» (`PT404`).
+- **Permisos:** `lectura` ve, exporta y ve la productividad de las personas de sus empresas; `edicion` registra, edita e importa (sección `mercado_libre`, ver [permisos por rol](permisos-por-rol.md)).
+- **Importación:** el navegador no es de confianza: el servidor revalida cada fila con el mismo evaluador que la vista previa; «Cargó» se resuelve solo en el servidor, entre personas activas de la organización con acceso a la empresa, y devuelve el mismo «Persona no válida» ante inexistente, ambiguo, de otra organización o sin acceso; el historial siempre registra a quien importó. Topes: 2000 filas por vista previa, 200 por tanda, 200 cuentas por empresa y 2000 filas cada 10 minutos por persona (serializado con un lock por persona).
+- **Exportación:** celdas con `=`, `+`, `-`, `@`, tab o retorno se neutralizan; cada lote deja un evento de Actividad con solo el conteo (un cursor forjado no evade la auditoría).
+- **Límites aceptados y declarados:** (1) con `edicion` se puede sondear si un correo o nombre pertenece a una persona de la empresa (válido vs «Persona no válida»); el listado de personas del control ya lo expone a esa misma audiencia. (2) Llamar muchas veces a `exportar_publicaciones_control` escribe un evento por llamada sin tope propio; el riesgo se limita a personas autenticadas con `lectura`. (3) Un `.xlsx` muy comprimido se descomprime en el navegador de quien lo sube antes de rechazarse por filas; el servidor no se ve afectado.
+
 ## Pendiente
 
-Las capturas del manual (MSF-644) se rehacen en el cierre de la épica.
+- Las capturas del manual de usuario (MSF-644, `docs/producto/img/mercado-libre-control-de-publicaciones/`) no se rehicieron: `pnpm docs:capturas` necesita el stack local con el dataset demo y el nodo de ejecución no tiene Docker. Seguimiento trazado en el tracker.
+- Verificación en el entorno de desarrollo de las cuatro historias: el entorno no es alcanzable desde el nodo de ejecución. Seguimiento trazado en el tracker.
+- Confirmar con el dueño los supuestos S1–S6 de la spec (suma stock, estado «Publicada», cuentas reales, visibilidad de la productividad, formato del Excel real).

@@ -2,11 +2,11 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **280**
-- Tablas en migraciones: **222**
+- Rutas del panel: **285**
+- Tablas en migraciones: **225**
 - Variables de entorno: **114**
 - Specs: **167**
-- Páginas de documentación: **360**
+- Páginas de documentación: **362**
 
 ## Rutas del panel
 
@@ -117,6 +117,11 @@
 - `/inicio/tablero/TableroInicio`
 - `/integraciones-oauth/administrar`
 - `/login`
+- `/mercado-libre/control-publicaciones`
+- `/mercado-libre/control-publicaciones/DialogoImportacion`
+- `/mercado-libre/control-publicaciones/DialogoPublicacion`
+- `/mercado-libre/control-publicaciones/TablaHistorial`
+- `/mercado-libre/control-publicaciones/TablaProductividad`
 - `/migracion/AsistenteImportacion`
 - `/migracion/InformeConciliacion`
 - `/migracion/importar`
@@ -313,6 +318,7 @@
 - `dominio.alertas_inicio_calculos`
 - `dominio.alicuotas_iva`
 - `dominio.archivo_ingresos_mercaderia`
+- `dominio.bitacora_control_publicaciones`
 - `dominio.campana_correo_destinatarios`
 - `dominio.campanas_correo`
 - `dominio.cargas_iniciales_stock`
@@ -344,6 +350,7 @@
 - `dominio.cotizaciones`
 - `dominio.cuentas_cobro`
 - `dominio.cuentas_cobro_empresas`
+- `dominio.cuentas_control_publicaciones`
 - `dominio.depositos`
 - `dominio.depositos_empresas`
 - `dominio.empresas`
@@ -399,6 +406,7 @@
 - `dominio.proveedores_condiciones_compra`
 - `dominio.proveedores_contactos`
 - `dominio.proveedores_empresas`
+- `dominio.publicaciones_control`
 - `dominio.rentabilidad_config`
 - `dominio.reparacion_adjuntos`
 - `dominio.reparacion_avisos`
