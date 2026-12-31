@@ -39,7 +39,7 @@ export function SelectorDepositoRepuesto({ depositos, valor, cantidad, cargando,
           onChange={(_evento, nuevo: string | null) => nuevo && onElegir(nuevo)}
         >
           {depositos.map((deposito) => (
-            <ToggleButton key={deposito.deposito_id} value={deposito.deposito_id} sx={{ textTransform: 'none' }}>
+            <ToggleButton key={deposito.deposito_id} value={deposito.deposito_id} sx={{ textTransform: 'none', height: 'auto', py: 0.75, lineHeight: 1.25 }}>
               {deposito.nombre}
             </ToggleButton>
           ))}

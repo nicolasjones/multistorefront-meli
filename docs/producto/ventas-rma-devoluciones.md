@@ -76,7 +76,7 @@ Arriba hay una fila de botones para filtrar por forma (**Todas**, **Cambio direc
 
 ![Pantalla Devoluciones con los botones de forma de RMA señalados y la lista de devoluciones de una tienda](img/ventas-rma-devoluciones/01-rma-san-javucho.png)
 
-*Los botones de arriba filtran por forma de RMA. La lista de ejemplo muestra devoluciones Abiertas y Cerradas.*
+*Los botones de arriba filtran por forma de RMA. La lista de ejemplo muestra devoluciones Abiertas, En gestión y Cerradas.*
 
 ## Estados y cómo se cierra una devolución
 

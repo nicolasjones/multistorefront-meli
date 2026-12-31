@@ -173,6 +173,10 @@ Se muestran de a 25 movimientos: cuando llegás al final se siguen cargando solo
 
 En **Stock actual**, **Movimientos** (resumen por producto), **Más vendidos** y **Toma de inventario** hay un selector **Lista / Por categorías**. La lista de siempre sigue siendo la que se abre primero.
 
+![Pantalla Stock actual con el selector Lista y Por categorías resaltado con el número 1](img/stock/02-selector-vista.png)
+
+![Stock actual en la vista Por categorías con una fila por categoría: productos, stock, reservado, disponible y cuántos hay para reponer](img/stock/03-por-categorias.png)
+
 - En **Por categorías** cada categoría es una fila que se abre. Muestra cuántos productos tiene, el stock, lo reservado, lo disponible y cuántos hay **para reponer** (sin stock o con stock bajo), sumando **toda su rama** (la categoría y sus subcategorías). **Sin categoría** es una rama más.
 - Una categoría con subcategorías muestra sus subcategorías; **Ver los N productos de toda la rama** muestra todos juntos. Las categorías sin subcategorías muestran sus productos de a 25 (siguen cargando al llegar al final o con **Cargar más**).
 - Las categorías se ven **por tienda**. El desplegable de tienda tiene buscador y arranca en la tienda activa de la barra superior; **Todas las tiendas** suma todo. Si una tienda no usa una categoría, un aviso dice cuántos productos de la tienda quedan fuera de la vista. El **stock es uno solo y compartido**: la tienda no cambia las cantidades.

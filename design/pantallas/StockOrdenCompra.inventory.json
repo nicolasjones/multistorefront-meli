@@ -1,0 +1,20 @@
+{
+  "pantalla": "Stock · Órdenes de compra",
+  "archivo": "StockOrdenCompra.dc.html",
+  "tablas": [],
+  "campos": [
+    "Empresa de la compra",
+    "Proveedor (opcional)",
+    "Fecha de la orden",
+    "Pedido por",
+    "Observaciones (opcional)",
+    "(buscar: Escribí el SKU o el nombre, y Enter)"
+  ],
+  "botones": [
+    "Sumar los que están por faltar",
+    "Cancelar",
+    "Crear orden"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

@@ -22,12 +22,13 @@ Una organización, **«San Javucho y Mundo JC (demo)»**, con 2 empresas y 7 usu
 | Módulo | Qué siembra |
 |---|---|
 | 01 · Organización | 2 empresas (San Javucho, CABA · Mundo JC, Córdoba) con razón social, CUIT, contacto y horarios; 7 usuarios con nombre y apellido y sus asignaciones por empresa; habilita la funcionalidad Service técnico (sin ella el Administrador ve la pantalla bloqueada) |
-| 02 · Catálogo y precios | 8 proveedores; 28 categorías (raíces tomadas de los menús de los sitios del cliente) con su IVA; 99 productos con proveedor, código de barras, empresas y escalas x5/x10/x50; regla de precio por empresa (San Javucho 0 % con IVA, Mundo JC +8 % sin IVA); dólar de 1180 a 1420 en 12 cargas semanales confirmadas |
+| 02 · Catálogo y precios | Tres conceptos de escala (Pack x5, Caja x10, Bulto x50) que exige `guardar_precios_escala`; 8 proveedores; 28 categorías (raíces tomadas de los menús de los sitios del cliente) con su IVA; 99 productos con proveedor, código de barras, empresas y escalas x5/x10/x50; regla de precio por empresa (San Javucho 0 % con IVA, Mundo JC +8 % sin IVA); dólar de 1180 a 1420 en 12 cargas semanales confirmadas |
 | 03 · Stock y compras | 4 depósitos (uno cerrado); stock inicial de 90 productos; 25 ingresos de mercadería en 88 días (3 anulados); 12 traslados; reservas del PS5 Pro (activas, descontadas, liberadas); toma de inventario; productos en cero, bajo mínimo y con exceso |
 | 04 · Clientes y configuración comercial | 60 clientes de las 24 jurisdicciones (35 % mayoristas, 4 archivados, casos borde de datos); formas de pago y de envío por empresa, 7 transportes (5 con contrarreembolso), 4 cuentas de cobro; 12 cuentas web; 10 identificadores externos |
 | 05 · Ventas, cobros, despacho y RMA | 158 comprobantes en 90 días (facturas, presupuestos vencidos y aceptados, 9 notas de crédito); cobros parciales y totales; deuda abierta; contrarreembolsos; faltantes de despacho; 10 RMA (las 5 formas × 3 estados); anulaciones; 25 impresiones |
 | 06 · Service técnico | 27 modelos de equipo; 3 estados propios; 40 reparaciones en todos los estados (entregadas, anuladas, vencidas, re-ingreso por garantía) con ítems y costos |
 | 07 · Tiendas online y consultas | Identidad visual distinta para cada tienda, textos, catálogo publicado (con categorías y productos ocultos), formas de envío, 5 estados de consulta; ~45 consultas de formulario y WhatsApp en ~58 días con responsables y notas; ~90 intereses de WhatsApp (los toques de interés, paso 7, van por la RPC interna con la service-role key); como la app lee el interés por WhatsApp de las consultas de origen WhatsApp (MSF-993), `90-consultas.sql` también siembra cada toque como una consulta «resuelta» del visitante sin datos y `99-fechas.sql` le copia la fecha del toque; avisos en todos los estados |
+| 09 · Pantallas recientes | Una devolución de importe **abierta** (sin nota de crédito) para la guía de Devoluciones (RMA), 18 productos con **código web**, 3 productos **inactivos**, 24 publicaciones de **Mercado Libre** (2 empresas, 4 cuentas, estados y acciones mezclados, con cambios de estado para el Historial) cargadas por tres personas y repartidas en 25 días (`sql/92-publicaciones-control.sql`), y **tipos de dólar** «Dólar mayorista» y «Dólar importación» con 4 proveedores asignados (uno con dólar propio) y uno con costo en pesos |
 | 08 · Dólar de hoy | Una última cotización de **1.570** (valor de mercado del 31/10/2026: el blue y el MEP cerraron entre ~$1.565 y ~$1.574), cargada al final para que las ventas ya hechas conserven el dólar de su momento; recalcula los precios en pesos de los productos en USD |
 
 Incluye **casos borde a propósito**: stock en cero, ventas con stock insuficiente rechazadas, clientes con deuda,
@@ -82,6 +83,10 @@ node scripts/demo-dataset/index.mjs --desde=03       # del 03 en adelante (tambi
 ```
 
 Los módulos no son idempotentes: para repetir uno hay que hacer `--reset` completo.
+
+`99-fechas.sql` también fecha las cargas de tipos de dólar (módulo 09) fuera de la cadena del General y la actividad de tipos de dólar, de productos desactivados y de publicaciones de la tienda. `99-fechas.sql` sí es idempotente y se puede volver a correr solo (`psql … -v org=… -v sufijo=… < scripts/demo-dataset/sql/99-fechas.sql`). Su verificación
+final exige que `ocurrido_en` y `created_at` de la cola de eventos coincidan: desde que existen los eventos `precio.actualizado` y `venta.registrada`
+(no nacen de un movimiento ni de una reserva) el reparto de fechas fallaba con «417 violaciones» y revertía todo el paso; ahora los iguala.
 
 ## Capturas para la documentación de usuario
 

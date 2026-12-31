@@ -68,6 +68,6 @@ Resumen de lo verificado por las revisiones independientes de las cuatro histori
 
 ## Pendiente
 
-- Las capturas del manual de usuario (MSF-644, `docs/producto/img/mercado-libre-control-de-publicaciones/`) no se rehicieron: `pnpm docs:capturas` necesita el stack local con el dataset demo y el nodo de ejecución no tiene Docker. Seguimiento trazado en el tracker.
+- Las capturas del manual de usuario (MSF-644, `docs/producto/img/mercado-libre-control-de-publicaciones/`) se rehicieron en el PR #1345 con el dataset demo (módulo 09).
 - Verificación en el entorno de desarrollo de las cuatro historias: el entorno no es alcanzable desde el nodo de ejecución. Seguimiento trazado en el tracker.
 - Confirmar con el dueño los supuestos S1–S6 de la spec (suma stock, estado «Publicada», cuentas reales, visibilidad de la productividad, formato del Excel real).

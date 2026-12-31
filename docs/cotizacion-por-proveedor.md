@@ -142,7 +142,4 @@ convertían con el General:
 
 ## Capturas del manual
 
-Esta épica cambió la ficha de producto («Precio y costo») y la vista «Por proveedor»; sus capturas del manual no se rehacen en este PR (`pnpm docs:capturas` necesita
-el stack local con el dataset demo, ver `docs/dataset-demo.md`, y el nodo de esta entrega no tiene Docker). Las rehace el PR #1345 (rama `docs/capturas-manual-pantallas-nuevas`), que ya trae las de `docs/producto/img/precios-dolar/`
-(01 a 10) y las de catálogo y stock, y se rehace sobre `dokploy` **después** de mergear el PR #1350 para que no muestren el rótulo retirado ni un precio con el General.
-Hasta entonces las capturas vigentes de `precios-dolar` y `cotizacion` ilustran la vista «General».
+Las capturas de `docs/producto/img/precios-dolar/` (01 a 10), de la ficha de producto y de catálogo y stock se rehicieron en el PR #1345 con el dataset demo (módulo 09), sobre `dokploy` con el PR #1350 ya integrado: no muestran el rótulo retirado y los precios salen del dólar del proveedor.
