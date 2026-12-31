@@ -15,7 +15,7 @@ Armar una orden de compra en segundos aunque no se sepa el proveedor, cargar el 
 |---|---|
 | Órdenes de compra (`dominio.ordenes_compra`, `_items`, RPC `crear_orden_compra`, `cambiar_estado_orden_compra`, `listar_`/`detalle_orden_compra`, pantalla `pages/stock/ordenes-compra.tsx`, `OrdenCompraFormDialog`) — MSF-454 | Existe. **Hoy** exige proveedor, que cada producto sea de ese proveedor y siga en alerta; no tiene número ni «pedido por». |
 | Ingreso de mercadería (`registrar_ingreso_mercaderia` con `p_nombre_compra`, `IngresoMercaderiaForm`, historial) — MSF-219 y MSF-1106 | Existe. No sabe de órdenes ni de Excel. |
-| Carga masiva por Excel de **cantidades contadas** (`/stock/excel`, `validar_carga_stock`) — MSF-380 | Existe pero es otra cosa (ajusta stock, no ingresa mercadería). Se reutiliza su lector de `.xlsx`. |
+| Carga masiva por Excel de **cantidades contadas** (`/stock/excel`, `validar_carga_stock`) — MSF-380 | Existe pero es otra cosa (ajusta stock, no ingresa mercadería). Se reutiliza su lector de `.xlsx` (`lib/cargaStock.ts`). |
 | Avisos al registrar un ingreso («Para avisar» de faltantes) — MSF-270 | Existe. No se toca; debe seguir funcionando con los ingresos nuevos. |
 | Campanita y cola de avisos (`tipos_aviso`, `avisos_pendientes`, preferencias) — F-NOT-01/02 | Existe. Se suma un tipo. |
 | Recepción manual de una orden («Marcar como recibida», no mueve stock) | Existe. Pasa a avisar también (US3). |
@@ -57,8 +57,7 @@ erDiagram
   }
   ingresos_mercaderia ||--|{ ingresos_mercaderia_lineas : contiene
   productos ||--o{ ingresos_mercaderia_lineas : "se ingresa"
-  ordenes_compra ||--o| avisos_pendientes : "avisa a quien pidió"
-  tipos_aviso ||--o{ avisos_pendientes : tipo
+    tipos_aviso ||--o{ avisos_pendientes : tipo
 ```
 
 Esquema (Principio VII): las dos columnas viven en tablas de negocio → `dominio`; las RPC en `public`. Migraciones aditivas; reversión en [`plan.md`](./plan.md).
@@ -74,6 +73,7 @@ Como responsable de compras quiero crear una orden sin tener que elegir proveedo
 - **RF-PRV-10-3** Cualquier producto activo de la organización se puede agregar, con o sin proveedor y esté o no en alerta. Cantidad entera mayor a cero; un producto una sola vez.
 - **RF-PRV-10-4** «Sumar los que están por faltar» agrega los productos en alerta de reposición (con el proveedor elegido: los de ese proveedor; sin proveedor: todos) con su cantidad sugerida, sin duplicar los ya cargados, hasta 200 por orden.
 - **RF-PRV-10-5** «Pedido por» lista personas de la organización con acceso a Stock (nombre y rol; sin correo) y arranca en quien crea. Al crear, el aviso «Orden creada · pedida por <nombre>».
+- **RF-PRV-10-6a** El listado de órdenes carga por tandas con «Cargar más» (sin paginación), con total visible y los estados compartidos; buscar o filtrar reinicia la lista.
 - **RF-PRV-10-6** Cada orden lleva un número correlativo de la organización, visible en el listado, el detalle y el selector del ingreso.
 - **RF-PRV-10-7** El listado y el detalle muestran número, «Pedido por» y «Sin definir» cuando no hay proveedor; el filtro por proveedor sigue funcionando.
 - **RF-PRV-10-8** Se puede definir el proveedor de una orden `emitida` que no lo tenía.  *(supuesto a confirmar: la maqueta no lo dibuja; es lo mínimo para que «completar después» sea posible; si el dueño no lo quiere, se retira RF-PRV-10-8 y CA-PRV-10-4)*
@@ -84,8 +84,9 @@ Como depósito quiero traer los productos de una orden al ingreso para no volver
 
 - **RF-PRV-11-1** En «Nuevo ingreso», el selector «Traer de una orden…» lista las órdenes `emitida` («Orden 14 · pedida por Emilse») de las empresas accesibles.
 - **RF-PRV-11-2** Al elegir una, se cargan sus productos y cantidades y aparece el aviso «Cargamos los productos de la orden N. Revisá las cantidades que llegaron.»; las cantidades se pueden corregir, quitar y sumar productos.
-- **RF-PRV-11-3** Si la orden tiene proveedor, el proveedor del ingreso se precarga con él y el resto del ingreso no cambia (depósito, fecha, comprobante, costo).
-- **RF-PRV-11-4** «Registrar ingreso» con una orden cargada registra el ingreso por el camino de siempre (el stock sube y MSF-270 marca «Para avisar») y, en la **misma transacción**, deja la orden `recibida` con fecha de recepción igual a la del ingreso y vincula `orden_compra_id`. Aviso «Orden N recibida · le avisamos a <nombre> que llegó su pedido».
+- **RF-PRV-11-3** Si la orden tiene proveedor, el proveedor del ingreso se precarga con él (se puede cambiar) y el resto del ingreso no cambia (depósito, fecha, comprobante, costo). Si la orden no tiene proveedor, se elige el del ingreso (obligatorio como hoy) y la orden lo toma al recibirse (CA-PRV-11-8).
+- **RF-PRV-11-4** «Registrar ingreso» con una orden cargada registra el ingreso por el camino de siempre (el stock sube y MSF-270 marca «Para avisar») y, en la **misma transacción**, deja la orden `recibida` con fecha de recepción igual a la del ingreso y vincula `orden_compra_id`. Aviso «Orden N recibida · le avisamos a <nombre> que llegó su pedido» solo si el aviso se encoló; si no (pidió quien recibe, falló, sin acceso, tipo apagado o sin correo) el aviso es «Orden N recibida».
+- **RF-PRV-11-5a** La fecha del ingreso no puede ser anterior a la fecha de la orden: rechazo completo con «La fecha del ingreso no puede ser anterior a la de la orden N (dd/mm)».
 - **RF-PRV-11-5** Si la orden dejó de estar `emitida` (la recibieron o anularon mientras tanto) el registro se rechaza completo con un mensaje claro y no mueve stock.
 - **RF-PRV-11-6** Quitar la orden o «Limpiar» desvincula; el ingreso sin orden funciona como hoy.
 - **RF-PRV-11-7** El historial de ingresos y el detalle de la orden se enlazan (la orden muestra su ingreso; el ingreso, su número de orden).
@@ -94,10 +95,10 @@ Como depósito quiero traer los productos de una orden al ingreso para no volver
 
 Como persona que pidió la mercadería quiero enterarme de que llegó.
 
-- **RF-PRV-12-1** Al pasar una orden a `recibida` —por ingreso o por «Marcar como recibida»— se avisa a «Pedido por»: campanita y, si no apagó ese tipo en «Avisos por correo», correo. Texto: «Llegó tu pedido: la orden N (<proveedor o “sin proveedor”>) se recibió el <fecha>». Sin precios ni costos.
-- **RF-PRV-12-2** Una sola vez por orden. No se avisa si quien recibe es quien pidió, ni si «Pedido por» ya no tiene acceso a Stock.
+- **RF-PRV-12-1** Al pasar una orden a `recibida` —por ingreso o por «Marcar como recibida»— se avisa a «Pedido por» por la cola de avisos existente (campanita y correo comparten cola). Texto: «Llegó tu pedido: la orden N (<proveedor o “sin proveedor”>) se recibió el <fecha>». Sin precios, costos ni texto libre (ni observaciones). Si dentro de la ventana de agrupación se reciben varias órdenes, el aviso las agrupa como cualquier otro tipo.
+- **RF-PRV-12-2** Una sola vez por orden. No se avisa si quien recibe es quien pidió, ni si «Pedido por» ya no tiene acceso a Stock o a la empresa de la orden. «Pedido por» se valida contra Stock **y** contra la empresa de la orden al crearla.
 - **RF-PRV-12-3** Un fallo al encolar el aviso no impide el ingreso ni la recepción.
-- **RF-PRV-12-4** El tipo aparece en «Avisos por correo» (`/cuenta/avisos`) con nombre claro, activo por omisión, y respeta la baja personal.
+- **RF-PRV-12-4** El tipo aparece en «Avisos por correo» (`/cuenta/avisos`) con nombre claro, activo por omisión, y respeta la baja personal: apagar el tipo apaga campanita y correo, y quien no tiene correo registrado no recibe el aviso.
 - **RF-PRV-12-5** Las órdenes anuladas no avisan.
 
 ### US4 · F-STK-22 (MSF-1105) — Ingreso por Excel (P2)
@@ -126,11 +127,15 @@ Como depósito quiero cargar el ingreso desde una planilla.
 | CA-PRV-11-2 | Orden cargada y cantidades revisadas | «Registrar ingreso» | Stock sube por lo ingresado; orden `recibida` con la fecha del ingreso y `orden_compra_id` |
 | CA-PRV-11-3 | Otra persona recibió la orden antes | Registro | Rechazo completo: ni ingreso ni stock |
 | CA-PRV-11-4 | `orden_compra_id` de otra organización o de una empresa fuera de mi alcance | Registro | Rechazo `42501`; nada se guarda |
+| CA-PRV-11-6 | Fecha del ingreso anterior a la de la orden | Registro | Rechazo completo con el mensaje de RF-PRV-11-5a; ni stock ni orden cambian |
+| CA-PRV-11-7 | Orden de la empresa A e ingreso «a nombre de» B | Registro | Se registra (decisión 14); si la empresa A no es accesible para mí, se rechaza |
+| CA-PRV-11-8 | Orden sin proveedor | Registro el ingreso con un proveedor | La orden queda `recibida` con ese proveedor y el aviso lo nombra |
 | CA-PRV-11-5 | Un faltante abierto del producto | Registro el ingreso desde orden | Se marca «Para avisar» (MSF-270) |
 | CA-PRV-12-1 | Emilse pidió, otra persona registra el ingreso | Registro | Emilse ve «Llegó tu pedido…» en la campanita |
-| CA-PRV-12-2 | Emilse apagó el tipo por correo | Registro | Campanita sí, correo no |
+| CA-PRV-12-2 | Emilse apagó el tipo, o no tiene correo | Registro | No se encola aviso; el ingreso se registra y el mensaje es «Orden N recibida» |
 | CA-PRV-12-3 | Quien pidió registra la recepción | Registro | No hay aviso |
 | CA-PRV-12-4 | Recepción repetida (reintento) | Se repite | Un solo aviso |
+| CA-PRV-12-6 | «Pedido por» sin acceso a la empresa de la orden | Creo la orden / se recibe | Se rechaza al crear (`22023`); si perdió el acceso después, no se avisa |
 | CA-PRV-12-5 | Falla el encolado | Registro | El ingreso queda hecho |
 | CA-STK-22-1 | Excel con 2 SKU válidos y 1 inexistente | Lo subo | Dos líneas cargadas y aviso «…1 fila no se reconoció: SKU 9999x» |
 | CA-STK-22-2 | Excel con SKU repetido | Lo subo | La segunda fila se informa como repetida |
@@ -144,7 +149,7 @@ Orden sin productos o cantidad 0 → rechazo. Fecha futura → rechazo (como hoy
 ## Empresa activa
 
 - **Orden de compra (diálogo):** «Empresa de la compra» arranca en la empresa activa; con «Todas mis empresas» hay que elegirla (no se preselecciona). Si cambia la empresa activa con el diálogo abierto, se cierra con aviso y no se guarda nada. «Sumar los que están por faltar» y el buscador no dependen de la empresa (el stock es uno solo).
-- **Listado de órdenes:** filtra por empresa activa (o todas las accesibles, con columna Empresa); al cambiar se recargan listado y contadores, se reencuadra la carga infinita y se descarta la selección.
+- **Listado de órdenes (carga infinita, decisión 17):** filtra por empresa activa (o todas las accesibles, con columna Empresa); al cambiar se recargan listado y contadores, se reencuadra la carga infinita y se descarta la selección.
 - **Ingreso desde orden:** «Traer de una orden…» lista solo las `emitida` de la empresa activa (con «Todas», de todas las accesibles, mostrando la empresa). Al cambiar la empresa, la orden cargada y sus líneas se descartan con aviso; nunca se registra un ingreso con una orden de otra empresa.
 - **Excel:** el stock es único; las líneas del Excel no pertenecen a una empresa y no se descartan al cambiar, pero «Compra a nombre de» se reencuadra como ya hace el formulario.
 - **Aviso «llegó tu pedido»:** la campanita es personal (no se reencuadra); un aviso solo se genera por órdenes de empresas a las que «Pedido por» accede.
@@ -163,10 +168,12 @@ Orden sin productos o cantidad 0 → rechazo. Fecha futura → rechazo (como hoy
 | Órdenes · buscador «Escribí el SKU o el nombre, y Enter» y «No encontramos productos» | RF-PRV-10-3, CA-PRV-10-2 | |
 | Órdenes · «Sumar los que están por faltar» y resumen | RF-PRV-10-4, CA-PRV-10-3 | |
 | Órdenes · «Observaciones (opcional)» | RF-PRV-10-1 | Como hoy |
+| Órdenes · listado (carga infinita) | RF-PRV-10-6a, RF-PRV-10-7 | Reemplaza `TablePagination` |
 | Órdenes · «Orden creada · pedida por …» | RF-PRV-10-5 | |
 | Ingreso · «Traer de una orden…» y «Orden 14 · pedida por Emilse» | RF-PRV-11-1, CA-PRV-11-1 | |
 | Ingreso · aviso «Cargamos los productos de la orden…» | RF-PRV-11-2 | |
 | Ingreso · «Orden N recibida · le avisamos a …» | RF-PRV-11-4, RF-PRV-12-1 | |
+| Ingreso · buscador «Buscar o escribir uno nuevo» (Compra a nombre de), buscador de producto, «Buscar» | Fuera de alcance | Existen y no cambian |
 | Ingreso · «Subir Excel» y «Cargamos N productos del Excel…» | RF-STK-22-1, RF-STK-22-3, CA-STK-22-1 | |
 | Ingreso · «Actualizar por Excel» (pestaña), pestañas de Stock, «Limpiar», «Registrar ingreso», «Actualizar el costo…», columnas del historial, Proveedor, Fecha, Remito, Depósito, «Compra a nombre de» | Fuera de alcance | Existen y no cambian (MSF-219, MSF-1106, MSF-380); «Limpiar» y «Registrar ingreso» se adaptan a la orden (RF-PRV-11-4, -6) |
 | **Empresa activa** | Ver sección «Empresa activa» | Test que cambia de empresa en el diálogo, el listado y el ingreso |
@@ -177,4 +184,4 @@ Orden sugerida y envío por correo al proveedor (MSF-1019/1044); recepciones par
 
 ## Supuestos a confirmar con el dueño
 
-Decisiones 2, 5, 6, 8 y 11 de [`decisiones.md`](./decisiones.md) y RF-PRV-10-8. Si no hay respuesta se implementan con la recomendación escrita.
+Decisiones 2, 5, 6, 8, 11 y 14 de [`decisiones.md`](./decisiones.md) y RF-PRV-10-8. Si no hay respuesta se implementan con la recomendación escrita.

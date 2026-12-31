@@ -18,10 +18,10 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 |---|---|---|---|
 | T001 | US1 | pgTAP primero: proveedor opcional, `numero` (correlativo, por organización, concurrencia), `pedido_por` válido/ inválido, producto libre sin proveedor ni alerta, `definir_proveedor_orden_compra`, permisos, `anon`, aislamiento (CA-PRV-10-1…7) | `supabase/tests/database/ordenes_compra_rapida.test.sql` |
 | T002 | US1 | Migración: columnas, relleno de `numero`, `unique`, `crear_orden_compra` y `productos_en_reposicion_de_proveedor` con firma nueva, `definir_proveedor_orden_compra`, `listar_personas_orden_compra`, búsqueda de productos, filas de exportación total y eventos de actividad; reversión en el encabezado | `supabase/migrations/…_ordenes_compra_rapida.sql` |
-| T003 | US1 | Migración de `listar_ordenes_compra` y `detalle_orden_compra` con número, «pedido por» y proveedor nulo; ajustar pgTAP existente de órdenes (regla «producto del proveedor») | `supabase/migrations/…`, `supabase/tests/database/` |
+| T003 | US1 | pgTAP primero y migración de `listar_ordenes_compra` (por tandas con total) y `detalle_orden_compra` con número, «pedido por» y proveedor nulo (también `productos_en_reposicion_de_proveedor`: misma firma, cuerpo nuevo); ajustar pgTAP existente de órdenes (regla «producto del proveedor») | `supabase/migrations/…`, `supabase/tests/database/` |
 | T004 | US1 | Vitest primero: diálogo (proveedor opcional, buscador, «Sumar los que están por faltar», Pedido por, empresa «Todas» sin preselección) | `apps/web/src/components/stock/OrdenCompraFormDialog.test.tsx` |
 | T005 | US1 | `OrdenCompraFormDialog` y `lib/ordenesCompra.ts` según la maqueta | `apps/web/src/components/stock/`, `apps/web/src/lib/` |
-| T006 | US1 | Listado y detalle: número, Pedido por, «Sin definir», definir proveedor | `apps/web/src/pages/stock/ordenes-compra.tsx`, `OrdenCompraDetalleDialog.tsx` |
+| T006 | US1 | Listado (carga infinita con «Cargar más», sin `TablePagination`) y detalle: número, Pedido por, «Sin definir», definir proveedor | `apps/web/src/pages/stock/ordenes-compra.tsx`, `OrdenCompraDetalleDialog.tsx` |
 | T007 | US1 | Vitest: cambiar de empresa cierra el diálogo con aviso y recarga el listado (Principio VIII) | `apps/web/src/pages/stock/ordenes-compra.empresa.test.tsx` |
 | T008 | US1 | E2E: crear orden sin proveedor y completarlo después (CA-PRV-10-1, -4) | `apps/web/e2e/ordenes-compra-rapida.e2e.ts` |
 | T009 | US1 | Documentación (`docs/ordenes-compra.md`, manual de Stock, ayuda) y capturas | `docs/` |
@@ -33,8 +33,8 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T011 | US2 | pgTAP primero: ingreso con orden (todo o nada, recepción, fecha, vínculo), orden recibida/anulada/ajena/fuera de alcance, doble recepción concurrente, faltantes de MSF-270 siguen marcándose, firma única, `anon` (CA-PRV-11-1…5) | `supabase/tests/database/ingreso_desde_orden.test.sql` |
-| T012 | US2 | Migración: `orden_compra_id`, `registrar_ingreso_mercaderia` con `p_orden_compra` (parte de la última definición), `private.recibir_orden_compra` y reutilización en `cambiar_estado_orden_compra`, `listar_ordenes_para_ingreso`, `lineas_orden_para_ingreso`, exportación total | `supabase/migrations/…_ingreso_desde_orden.sql` |
+| T011 | US2 | pgTAP primero: ingreso con orden (todo o nada, recepción, fecha, vínculo), orden recibida/anulada/ajena/fuera de alcance, doble recepción concurrente (por ingreso y por «Marcar como recibida»), fecha del ingreso anterior a la de la orden, «a nombre de» distinto de la empresa de la orden, faltantes de MSF-270 siguen marcándose, firma única, `anon` (CA-PRV-11-1…5) | `supabase/tests/database/ingreso_desde_orden.test.sql` |
+| T012 | US2 | Migración (declara el evento `orden_compra.recibida` en `tipos_evento_actividad` y el seed de `registro_inalterable.test.sql`): `orden_compra_id`, `registrar_ingreso_mercaderia` con `p_orden_compra` (parte de la última definición), `private.recibir_orden_compra` y reutilización en `cambiar_estado_orden_compra`, `listar_ordenes_para_ingreso`, `lineas_orden_para_ingreso`, exportación total | `supabase/migrations/…_ingreso_desde_orden.sql` |
 | T013 | US2 | Vitest primero: selector «Traer de una orden…», carga de líneas editables, proveedor precargado, «Limpiar» y quitar la orden, rechazo si la orden dejó de estar emitida | `apps/web/src/components/stock/IngresoMercaderiaForm.orden.test.tsx` |
 | T014 | US2 | Formulario de ingreso: selector, aviso, registro con orden y mensajes | `apps/web/src/components/stock/IngresoMercaderiaForm.tsx` |
 | T015 | US2 | Historial y detalle: enlace ingreso ↔ orden | `HistorialIngresos.tsx`, `OrdenCompraDetalleDialog.tsx` |
@@ -49,8 +49,8 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T020 | US3 | pgTAP primero: un aviso por orden, no a sí mismo, sin acceso, tipo apagado, anulada sin aviso, falla del encolado no rompe, regresión de los demás tipos, sin costos en `datos`, `anon` (CA-PRV-12-1…5) | `supabase/tests/database/aviso_llego_pedido.test.sql` |
-| T021 | US3 | Migración: tipo `orden_compra_recibida`, destinatario único en `private.emitir_aviso` (sin cambiar los demás tipos), encolado en `recibir_orden_compra` | `supabase/migrations/…_aviso_llego_pedido.sql` |
+| T020 | US3 | pgTAP primero: un aviso por orden, no a sí mismo, sin acceso a Stock o a la empresa, `p_user_id` de otra organización/inactivo = 0 filas y sin ejecución para `authenticated`/`anon`, tipo apagado, anulada sin aviso, falla del encolado no rompe, regresión de los demás tipos, sin costos en `datos`, `anon` (CA-PRV-12-1…5) | `supabase/tests/database/aviso_llego_pedido.test.sql` |
+| T021 | US3 | Migración: tipo `orden_compra_recibida`, quinto parámetro `p_user_id` en `private.emitir_aviso` (drop de la firma de 4, revoke, sin cambiar los demás tipos), encolado en `recibir_orden_compra` | `supabase/migrations/…_aviso_llego_pedido.sql` |
 | T022 | US3 | Vitest: la campanita y «Avisos por correo» muestran el tipo con su texto | `apps/web/src/components/navegacion/`, `apps/web/src/pages/cuenta/` |
 | T023 | US3 | Texto del aviso y del tipo en el panel y en el correo (plantilla vigente, sin precios) | `apps/web/src/`, `supabase/functions/` si corresponde |
 | T024 | US3 | E2E: otra persona recibe y quien pidió ve el aviso (CA-PRV-12-1) | `apps/web/e2e/aviso-llego-pedido.e2e.ts` |
@@ -63,7 +63,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T027 | US4 | pgTAP primero: `resolver_skus_ingreso` (motivos, repetidos, tope 500, cantidades, otra organización, permisos, `anon`) (CA-STK-22-1…3) | `supabase/tests/database/ingreso_excel.test.sql` |
+| T027 | US4 | pgTAP primero: `resolver_skus_ingreso` (motivos, repetidos, tope 500 y tipo de `jsonb` en el servidor, cantidades, otra organización, permisos, `anon`) (CA-STK-22-1…3) | `supabase/tests/database/ingreso_excel.test.sql` |
 | T028 | US4 | Migración de `resolver_skus_ingreso`; reversión en el encabezado | `supabase/migrations/…_ingreso_excel.sql` |
 | T029 | US4 | Vitest primero: `leerPlanillaIngreso` (tipo, tamaño, encabezados, SKU numérico como texto, filas en blanco, 500 filas) | `apps/web/src/lib/planillaIngreso.test.ts` |
 | T030 | US4 | `leerPlanillaIngreso` y plantilla `ingreso.xlsx` descargable | `apps/web/src/lib/planillaIngreso.ts` |
