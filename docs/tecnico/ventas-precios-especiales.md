@@ -257,3 +257,5 @@ calculados: al revertir, `guardar_lineas_comprobante` vuelve al precio de escala
   inventaron imágenes.** Para generarlas: levantar `pnpm dev:supabase` + `pnpm dev`, poner un descuento
   a un cliente y capturar (1) el formulario de edición con el campo visible y (2) la línea de la
   factura con el descuento aplicado.
+
+> Nota (MSF-1134): `LineaComprobante` (`apps/web/src/lib/ventasLineas.ts`) suma `escala_concepto`, `escala_unidades` y `escala_descuento_pct` (el snapshot de la escala por cantidad que fijó el precio) y `rotuloEscalaLinea` muestra «Caja −10 %» cuando existe; sin snapshot conserva los rótulos de siempre (precio manual, promoción, escala xN de las líneas anteriores). Ver `docs/precios.md`.

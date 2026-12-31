@@ -66,10 +66,10 @@ MSF-317) y presupuestos (**F-VTA-08**, MSF-331). La vista de producto está en
 - **Stock**: `Disp.` = existencias del depósito − reservado; `Res.` = reservado (FR-017). Si la cantidad
   supera el disponible se muestra el aviso de faltante, que **no impide guardar el borrador** (FR-018). Los
   productos «A pedido» muestran «A pedido · no descuenta stock» y no tienen disponible.
-- El **precio y la escala** (x1/x5/x10/x50) los calcula la base con `private.precio_para` según el tipo de
-  cliente y la cantidad de la línea (FR-014): minorista siempre x1; mayorista x1 (1-4), x5 (5-9), x10
-  (10-49) y x50 (50 o más). Cambiar cantidad, depósito o cliente reenvía las líneas y se relee el
-  comprobante. La regla de escala vive solo en `private.escala_para_linea` (*Decisiones abiertas* 8).
+- El **precio y el descuento por cantidad** los calcula la base con `private.precio_linea_venta` según la cantidad de la línea
+  (FR-014): desde F-PRE-27 rige el menor entre el precio normal y el de la escala por cantidad del producto, para todos los
+  clientes (la línea guarda `escala_concepto`, `escala_unidades` y `escala_descuento_pct`). Cambiar cantidad, depósito o cliente
+  reenvía las líneas y se relee el comprobante. La escala vigente la elige `private.escala_por_cantidad`.
 - **Precio manual** (FR-016): con la acción `editar_precio` de Ventas el precio es editable; la RPC lo
   vuelve a verificar y marca la línea. Sin la acción, el precio es de solo lectura (se puede re-guardar un
   precio manual ya guardado sin cambiarlo).
