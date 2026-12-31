@@ -13,7 +13,8 @@
 --   private.precio_para_calculo, private.escala_para_linea            SIN CAMBIOS (el motor de línea pide siempre 'x1': la tabla heredada
 --                                                                      de precios fijos queda congelada y `escala_para_linea` sin llamadores en el motor de línea, T032)
 --   private.lineas_con_promocion_desactualizada y la guarda de facturar_presupuesto: SIN CAMBIOS; llaman a `precio_linea_venta_calculo`
---   con la cantidad de cada línea, por lo que recalculan con la escala (si cambió entre guardar y confirmar, responde 40001 precios_cambiaron).
+--   con la cantidad de cada línea, pero solo para las líneas con promoción o lista: un cambio de escala entre guardar y confirmar NO se detecta
+--   (limitación declarada; cuando la guarda rechaza, responde PT412 con hint precios_cambiaron).
 --
 -- Regla (D5, D6, D7, RF-DQ-1…3): rige la escala de MAYORES unidades efectivas ≤ cantidad; su neto es `precio de lista × (1 − %)` → pesos →
 -- regla de la tienda (la misma cadena del precio fijo de antes). El precio de la línea es el MENOR entre el precio normal (lista del cliente,

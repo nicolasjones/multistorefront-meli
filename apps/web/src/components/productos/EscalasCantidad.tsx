@@ -87,9 +87,10 @@ export function EscalasCantidad({ productoId, moneda, precioLista, costo, descue
     }
   }
 
+  // Al cerrar «Conceptos…» se recargan los conceptos; las escalas solo si no hay filas sin guardar (recargar las descartaría).
   const alCerrarConceptos = () => {
     void recargarConceptos()
-    void recargar()
+    if (!sucio && !hayFilaSinConcepto) void recargar()
   }
 
   let contenido
@@ -121,7 +122,7 @@ export function EscalasCantidad({ productoId, moneda, precioLista, costo, descue
                 const precio = sinConcepto ? null : precioPorUnidad(precioLista, pct)
                 const debajo = costo !== null && !sinConcepto ? quedaDebajoDelCosto({ moneda, precioLista, costo }, pct, cotizacion) : null
                 return (
-                  <TableRow key={fila.conceptoId || `nueva-${i}`}>
+                  <TableRow key={`fila-${i}`}>
                     <TableCell>
                       <TextField
                         select

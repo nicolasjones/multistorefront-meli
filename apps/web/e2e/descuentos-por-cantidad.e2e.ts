@@ -87,7 +87,7 @@ test.describe('Descuentos por cantidad · escala en un producto y venta que la a
       expect(larga.linea.escala_concepto).toBe('Caja')
       expect(Number(larga.linea.escala_descuento_pct)).toBe(10)
 
-      // El comprobante muestra la marca de la escala; cambiar el concepto después no mueve lo vendido.
+      // El comprobante muestra la marca de la escala que cobró la línea.
       await page.goto(`/ventas/comprobantes/${larga.id}`)
       await expect(page.getByText(`Caja ${MENOS}10 %`)).toBeVisible()
     } finally {

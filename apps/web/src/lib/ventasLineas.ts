@@ -56,12 +56,12 @@ export const CANTIDAD_MAXIMA_LINEA = 99_999
 export const PRECIO_MAXIMO_LINEA = 99_999_999.99
 
 export const TEXTO_AYUDA_LINEAS =
-  'El precio sale de la escala del producto según el tipo de cliente y la cantidad. Disp. = stock del depósito elegido menos lo reservado. Al confirmar la factura se descuenta el stock de cada producto; solo los «A pedido» quedan reservados y se descuentan al entregarlos.'
+  'El precio sale del precio de lista del producto y, si la cantidad alcanza una escala, de su descuento por cantidad (rige el menor). Disp. = stock del depósito elegido menos lo reservado. Al confirmar la factura se descuenta el stock de cada producto; solo los «A pedido» quedan reservados y se descuentan al entregarlos.'
 export const ETIQUETA_A_PEDIDO = 'A pedido · no descuenta stock'
 export const MENSAJE_SIN_LINEAS = 'Todavía no agregaste productos. Usá «Agregar producto» para empezar.'
 export const MENSAJE_CANTIDAD_LINEA = `Ingresá una cantidad entera de 1 a ${CANTIDAD_MAXIMA_LINEA}.`
 export const MENSAJE_PRECIO_LINEA = 'Ingresá un precio de cero o más, con hasta dos decimales.'
-export const MENSAJE_SIN_PERMISO_PRECIO = 'Tu rol no puede editar precios: el precio sale de la escala del producto.'
+export const MENSAJE_SIN_PERMISO_PRECIO = 'Tu rol no puede editar precios: el precio sale del precio de lista del producto o de su descuento por cantidad.'
 
 export const ROTULO_PROMOCION = 'Promoción'
 export const TEXTO_PRECIO_PROMOCIONAL = 'Precio promocional'

@@ -77,7 +77,13 @@ describe('escalasCantidad (F-PRE-27)', () => {
     expect((await listarEscalasProducto({ rpc }, 'p1')).version).toBe('v')
     expect(rpc).toHaveBeenLastCalledWith('listar_escalas_producto', { p_producto: 'p1' })
     expect(await guardarEscalasProducto({ rpc }, 'p1', 'v', [fila({ unidades: '8', descuento: '' })])).toBe('v2')
-    expect(rpc).toHaveBeenLastCalledWith('guardar_escalas_producto', { p_producto: 'p1', p_version: 'v', p_escalas: [{ concepto_id: 'c1', unidades: 8, descuento_pct: null }] })
+    expect(rpc).toHaveBeenLastCalledWith('guardar_escalas_producto', { p_producto: 'p1', p_version: 'v', p_escalas: [{ concepto_id: 'c1', unidades: '8', descuento_pct: null }] })
     await expect(guardarEscalasProducto({ rpc }, 'p1', 'v', [])).rejects.toMatchObject({ code: '40001' })
+  })
+
+  it('un % menor a 0,000001 viaja como texto (un número JS saldría como 5e-7 y la base lo rechazaría)', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: 'v2', error: null })
+    await guardarEscalasProducto({ rpc }, 'p1', 'v', [fila({ descuento: '0,0000005' })])
+    expect(rpc).toHaveBeenCalledWith('guardar_escalas_producto', { p_producto: 'p1', p_version: 'v', p_escalas: [{ concepto_id: 'c1', unidades: null, descuento_pct: '0.0000005' }] })
   })
 })

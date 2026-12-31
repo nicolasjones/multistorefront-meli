@@ -52,6 +52,20 @@ describe('EscalasCantidad (F-PRE-27)', () => {
     expect(within(filas[1]).getByText('Frenado por el máximo (8 %)')).toBeInTheDocument()
   })
 
+  it('cambiar el concepto de una fila nueva no la remonta (conserva el foco) y cerrar «Conceptos…» con filas sin guardar no las descarta', () => {
+    dibujar()
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar escala' }))
+    const antes = screen.getAllByRole('row').slice(1)[2]
+    fireEvent.mouseDown(within(antes).getByRole('combobox'))
+    fireEvent.click(screen.getByRole('option', { name: /Bulto/ }))
+    expect(screen.getAllByRole('row').slice(1)[2]).toBe(antes)
+    mocks.recargar.mockClear()
+    fireEvent.click(screen.getByRole('button', { name: /Conceptos/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Cerrar/ }))
+    expect(mocks.recargar).not.toHaveBeenCalled()
+    expect(screen.getAllByRole('row').slice(1)).toHaveLength(3)
+  })
+
   it('«+ Agregar escala» suma una fila donde el concepto se elige de la lista y solo ofrece los no usados', () => {
     dibujar()
     fireEvent.click(screen.getByRole('button', { name: '+ Agregar escala' }))
@@ -94,8 +108,8 @@ describe('EscalasCantidad (F-PRE-27)', () => {
         p_producto: 'p-1',
         p_version: 'v1',
         p_escalas: [
-          { concepto_id: 'c-pack', unidades: null, descuento_pct: 7.5 },
-          { concepto_id: 'c-caja', unidades: 12, descuento_pct: 15 },
+          { concepto_id: 'c-pack', unidades: null, descuento_pct: '7.5' },
+          { concepto_id: 'c-caja', unidades: '12', descuento_pct: '15' },
         ],
       }),
     )
@@ -112,7 +126,7 @@ describe('EscalasCantidad (F-PRE-27)', () => {
       expect(mocks.rpc).toHaveBeenCalledWith('guardar_escalas_producto', {
         p_producto: 'p-1',
         p_version: 'v1',
-        p_escalas: [{ concepto_id: 'c-caja', unidades: 12, descuento_pct: null }],
+        p_escalas: [{ concepto_id: 'c-caja', unidades: '12', descuento_pct: null }],
       }),
     )
   })

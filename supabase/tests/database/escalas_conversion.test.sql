@@ -5,7 +5,7 @@
 -- `guardar_precios_escala` convertida (concepto faltante, quitar una escala, permisos, aislamiento y `anon`).
 begin;
 
-select plan(38);
+select plan(40);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -124,6 +124,11 @@ select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0
 select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000006', 10, 0, true)), 'precio_fijo_en_cero', 'precio fijo en cero: no se convierte');
 select is((select r_motivo from private.convertir_precio_escala('a2000000-0000-0000-0000-000000000007', 5, 900, true)), 'nombre_ocupado_con_otras_unidades', 'si «Pack» existe con otras unidades no se inventa otro nombre');
 select is((select r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000008', 5, 900, true)), 'unidades_repetidas_en_el_producto', 'si el producto ya tiene una escala desde 5 unidades, no se convierte');
+-- Un producto que todavía no está en ninguna tienda se verifica contra todas las de la organización (no se salta la verificación).
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
+  ('a1000000-0000-0000-0000-000000000011', '11111111-1111-1111-1111-111111111111', 'Once', 'CV-11', 'ARS', 1000);
+select is((select r_ok::text || ':' || r_motivo from private.convertir_precio_escala('a1000000-0000-0000-0000-000000000011', 5, 900, true)), 'true:ok', 'un producto sin tiendas se convierte verificando contra las tiendas de la organización');
+select is((select count(*)::int from dominio.conceptos_escala where organizacion_id = '11111111-1111-1111-1111-111111111111' and unidades = 5), 1, 'y reutiliza el concepto de 5 unidades (no deja uno huérfano ni repetido)');
 select is((select count(*)::int from dominio.producto_escalas where producto_id in
             ('a1000000-0000-0000-0000-000000000004', 'a1000000-0000-0000-0000-000000000006', 'a2000000-0000-0000-0000-000000000007')),
   0, 'los no convertibles no dejan escalas');
@@ -154,8 +159,8 @@ select is((select pe.descuento_pct::text from dominio.producto_escalas pe where 
 select throws_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', null, null, 700)$$, '22023', null, 'sin concepto de 50 unidades falla con un error claro');
 select is((select count(*)::int from dominio.producto_escalas where producto_id = 'a1000000-0000-0000-0000-000000000010'), 1, 'y no deja nada a medias');
 select throws_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', 1200, null, null)$$, '22023', null, 'un precio fijo mayor que la lista no se puede guardar');
-select lives_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', null, null, null)$$, 'con los tres precios en nulo se quitan las escalas de 5, 10 y 50 unidades');
-select is((select count(*)::int from dominio.producto_escalas where producto_id = 'a1000000-0000-0000-0000-000000000010'), 0, 'el producto queda sin escalas');
+select lives_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', null, null, null)$$, 'un precio nulo (o ausente) significa «no tocar»: no quita ninguna escala');
+select is((select count(*)::int from dominio.producto_escalas where producto_id = 'a1000000-0000-0000-0000-000000000010'), 1, 'y la escala propia que ya tenía sigue ahí (una llamada parcial no borra lo cargado desde la ficha)');
 select lives_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', null, null, null)$$, 'repetirlo no falla ni cambia nada');
 select throws_ok($$select public.guardar_precios_escala('a1000000-0000-0000-0000-000000000010', -1, null, null)$$, '23514', null, 'un precio negativo se rechaza como antes');
 select throws_ok($$select public.guardar_precios_escala('a2000000-0000-0000-0000-000000000007', 900, null, null)$$, 'PT404', null, 'un producto de otra organización no existe');

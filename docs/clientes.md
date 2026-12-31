@@ -175,7 +175,7 @@ organización y se habilita en N tiendas.**
 
 Contrato de lectura para Ventas y Service técnico: `x1` para minorista y `por_cantidad`
 para mayorista; nulo si el cliente no existe o no es visible (security invoker, hereda RLS).
-Es un contrato de lectura que **no define el precio**: la escala de cada línea de una venta la elige Ventas (F-VTA-06, `private.escala_para_linea`: minorista x1; mayorista x1/x5/x10/x50 según la cantidad). Sigue vigente porque el tipo de cliente son dos valores fijos (minorista/mayorista); la tabla `tipos_cliente` con `escala_precio` (contrato de Precios, F-PRE-15) todavía **no existe** en la base. Cuando exista, solo cambia el cuerpo de esta función.
+Es un contrato de lectura que **no define el precio**: el precio de cada línea de una venta lo calcula Ventas (desde F-PRE-27 la escala por cantidad rige para todos los clientes según la cantidad; `private.escala_para_linea` ya no decide el precio). Sigue vigente porque el tipo de cliente son dos valores fijos (minorista/mayorista); la tabla `tipos_cliente` con `escala_precio` (contrato de Precios, F-PRE-15) todavía **no existe** en la base. Cuando exista, solo cambia el cuerpo de esta función.
 Ejecutable por `authenticated`; `anon` y `public` sin acceso (FR-013).
 
 - Columnas: Cliente (nombre, N.º y DNI/CUIT), Tipo, Contacto (correo y teléfono), Localidad, más

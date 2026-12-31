@@ -93,12 +93,14 @@ begin
   end if;
 
   -- Verificación contra el motor, por tienda del producto: el neto nuevo debe ser igual al viejo al centavo (y no bajar de $ 0,01).
+  -- Tiendas del producto; si todavía no está en ninguna (p. ej. un alta que asigna las tiendas después), se verifica contra todas las de la organización.
   for v_empresa in
-    select pe.empresa_id
-      from dominio.producto_empresa pe
-      join dominio.empresas e on e.id = pe.empresa_id and e.organizacion_id = pe.organizacion_id
-     where pe.producto_id = p_producto and pe.organizacion_id = v_org
-     order by pe.empresa_id
+    select e.id
+      from dominio.empresas e
+     where e.organizacion_id = v_org
+       and (exists (select 1 from dominio.producto_empresa pe where pe.producto_id = p_producto and pe.empresa_id = e.id and pe.organizacion_id = v_org)
+            or not exists (select 1 from dominio.producto_empresa pe2 where pe2.producto_id = p_producto and pe2.organizacion_id = v_org))
+     order by e.id
   loop
     v_viejo := round(private.neto_precio_fijo(p_producto, v_empresa, p_precio), 2);
     v_nuevo := round(private.neto_escala(p_producto, v_empresa, v_pct), 2);
@@ -149,17 +151,29 @@ begin
   select p.organizacion_id into v_org from dominio.productos p where p.id = p_producto;
 
   v_concepto := v_ev.r_concepto;
-  if v_concepto is null then
-    if not p_crear_concepto then
-      return query select false, 'no_hay_concepto_con_esas_unidades';
-      return;
-    end if;
-    insert into dominio.conceptos_escala (organizacion_id, nombre, unidades, descuento_pct)
-    values (v_org, v_ev.r_nombre, p_unidades, 0)
-    returning id into v_concepto;
+  if v_concepto is null and not p_crear_concepto then
+    return query select false, 'no_hay_concepto_con_esas_unidades';
+    return;
   end if;
 
+  -- Concepto y escala en un solo subbloque: si la escala no entra, el concepto recién creado se deshace con ella (sin huérfanos).
   begin
+    if v_concepto is null then
+      insert into dominio.conceptos_escala (organizacion_id, nombre, unidades, descuento_pct)
+      values (v_org, v_ev.r_nombre, p_unidades, 0)
+      on conflict (organizacion_id, nombre_normalizado) do nothing
+      returning id into v_concepto;
+      if v_concepto is null then
+        -- Otra sesión lo creó en paralelo: se reutiliza si tiene esas unidades.
+        select c.id into v_concepto from dominio.conceptos_escala c
+         where c.organizacion_id = v_org and c.unidades = p_unidades order by c.created_at, c.id limit 1;
+        if v_concepto is null then
+          return query select false, 'nombre_ocupado_con_otras_unidades';
+          return;
+        end if;
+      end if;
+    end if;
+
     insert into dominio.producto_escalas as pe (producto_id, concepto_id, organizacion_id, unidades, descuento_pct)
     values (p_producto, v_concepto, v_org, null, v_ev.r_pct)
     on conflict (producto_id, concepto_id) do update
@@ -275,6 +289,9 @@ begin
     raise exception 'El producto no existe' using errcode = 'PT404';
   end if;
 
+  -- Mismo candado por producto que `guardar_escalas_producto` y los disparadores: no se cruza con una edición de la ficha.
+  perform pg_advisory_xact_lock(hashtextextended(p_producto::text, 0));
+
   for v_escala, v_precio in
     select t.escala, t.precio from (values ('x5', p_x5), ('x10', p_x10), ('x50', p_x50)) as t (escala, precio)
   loop
@@ -288,15 +305,9 @@ begin
     v_unidades := case v_escala when 'x5' then 5 when 'x10' then 10 else 50 end;
 
     if v_precio is null then
-      -- Sin precio: se quita la escala propia de esas unidades (si la hay), como antes se borraba el precio fijo.
-      delete from dominio.producto_escalas pe
-       using dominio.conceptos_escala c
-       where pe.producto_id = p_producto and pe.organizacion_id = v_org
-         and c.id = pe.concepto_id and c.organizacion_id = pe.organizacion_id
-         and coalesce(pe.unidades, c.unidades) = v_unidades;
-      if found then
-        v_cambios := v_cambios + 1;
-      end if;
+      -- Sin precio (nulo o ausente): no se toca nada. Antes un nulo borraba el precio fijo; ahora las escalas de esas unidades pueden venir de la
+      -- ficha (con concepto, % o unidades propios) y una llamada parcial no debe borrarlas ni saltarse la versión (D21): se quitan con
+      -- `guardar_escalas_producto`.
       continue;
     end if;
 
@@ -329,4 +340,4 @@ revoke execute on function public.guardar_precios_escala(uuid, numeric, numeric,
 grant execute on function public.guardar_precios_escala(uuid, numeric, numeric, numeric) to authenticated;
 
 comment on function public.guardar_precios_escala(uuid, numeric, numeric, numeric) is
-  'F-PRE-27: convierte los precios fijos x5/x10/x50 recibidos (importación, API, panel anterior) a escalas propias del producto: % = 1 − precio/lista, verificado al centavo contra la cadena del motor en cada tienda; falla con 22023 (y el motivo en hint) si no hay un concepto con esas unidades o la conversión no es posible; un precio nulo quita la escala de esas unidades. Exige edición de productos.';
+  'F-PRE-27: convierte los precios fijos x5/x10/x50 recibidos (importación, API, panel anterior) a escalas propias del producto: % = 1 − precio/lista, verificado al centavo contra la cadena del motor en cada tienda; falla con 22023 (y el motivo en hint) si no hay un concepto con esas unidades o la conversión no es posible; un precio nulo no toca nada (las escalas se quitan con guardar_escalas_producto). Exige edición de productos.';

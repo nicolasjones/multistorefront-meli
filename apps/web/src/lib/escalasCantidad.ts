@@ -57,8 +57,9 @@ export async function listarEscalasProducto(cliente: Pick<SupabaseClient, 'rpc'>
   return aEscalasCargadas(data as RespuestaRpc)
 }
 
-const aUnidades = (texto: string) => (texto.trim() === '' ? null : parsearNumero(texto))
-const aDescuento = (texto: string) => (texto.trim() === '' ? null : parsearNumero(texto))
+const aNumeroOpcional = (texto: string) => (texto.trim() === '' ? null : parsearNumero(texto))
+// Al servidor viaja el texto normalizado (punto decimal): un número JS muy chico se serializa con exponente (5e-7) y la base lo rechaza.
+const aTextoOpcional = (texto: string) => (texto.trim() === '' ? null : texto.trim().replace(',', '.'))
 
 export async function guardarEscalasProducto(
   cliente: Pick<SupabaseClient, 'rpc'>,
@@ -69,14 +70,14 @@ export async function guardarEscalasProducto(
   const { data, error } = await cliente.rpc('guardar_escalas_producto', {
     p_producto: productoId,
     p_version: version,
-    p_escalas: escalas.map((e) => ({ concepto_id: e.conceptoId, unidades: aUnidades(e.unidades), descuento_pct: aDescuento(e.descuento) })),
+    p_escalas: escalas.map((e) => ({ concepto_id: e.conceptoId, unidades: aTextoOpcional(e.unidades), descuento_pct: aTextoOpcional(e.descuento) })),
   })
   if (error) throw error
   return data as string
 }
 
-export const unidadesEfectivas = (e: EscalaProducto): number => aUnidades(e.unidades) ?? e.unidadesGeneral
-export const descuentoEfectivo = (e: EscalaProducto): number => aDescuento(e.descuento) ?? e.descuentoGeneral
+export const unidadesEfectivas = (e: EscalaProducto): number => aNumeroOpcional(e.unidades) ?? e.unidadesGeneral
+export const descuentoEfectivo = (e: EscalaProducto): number => aNumeroOpcional(e.descuento) ?? e.descuentoGeneral
 
 export const hayCambiosEscalasProducto = (a: readonly EscalaProducto[], b: readonly EscalaProducto[]) =>
   a.length !== b.length || a.some((fila, i) => fila.conceptoId !== b[i]?.conceptoId || fila.unidades.trim() !== b[i].unidades.trim() || fila.descuento.trim() !== b[i].descuento.trim())
@@ -84,7 +85,7 @@ export const hayCambiosEscalasProducto = (a: readonly EscalaProducto[], b: reado
 export type ErroresEscalaProducto = { unidades?: string; descuento?: string }
 
 // Mismas reglas que la base (D3, D4): unidades enteras de 2 a 100000, % de 0 a menos de 100 con hasta 9 decimales, sin unidades efectivas
-// repetidas. Vacío es válido (usa el general). Devuelve un mapa por concepto y un mensaje general si hay algo que corregir.
+// repetidas. Vacío es válido (usa el general). Devuelve un mapa de errores por concepto y si hay alguno.
 export function validarEscalasProducto(escalas: readonly EscalaProducto[]): { porConcepto: Record<string, ErroresEscalaProducto>; hayErrores: boolean } {
   const porConcepto: Record<string, ErroresEscalaProducto> = {}
   const vistas = new Map<number, number>()

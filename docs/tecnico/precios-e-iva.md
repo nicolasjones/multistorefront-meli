@@ -138,7 +138,7 @@ $ 38.998,30 (con la regla vigente al centavo; el ejemplo original, al peso enter
 | `previsualizar_precios_empresa(p_empresa, p_base, p_ajuste_pct, p_muestra default 6)` | tabla `{ producto_id, nombre, sku, moneda, central_ars, neto_ars, final_ars }` | `security invoker`, `stable`. Exige `empresas` ≥ lectura. Muestra de productos **activos** de la organización (los primeros por nombre), con tope de 20. La muestra se recorta **antes** de resolver el IVA. |
 | `guardar_alicuota_categoria(p_categoria, p_alicuota)` | `uuid` | `security invoker`. Exige `categorias` = edición. Idempotente. |
 | `asignar_alicuota_producto(p_producto, p_alicuota)` | `uuid` | `security invoker`. Exige `productos` = edición. `p_alicuota` nulo = el producto **hereda** la de su categoría. Idempotente. |
-| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | `void` | `security invoker`. Exige `productos` = edición. Guarda las tres escalas de una vez (nulo = sin precio). Idempotente: solo escribe si el precio cambió. |
+| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | `void` | `security definer`. Exige `productos` = edición. Desde F-PRE-27 convierte cada precio no nulo en una escala propia del producto (sin escribir la tabla heredada); un precio nulo o ausente no toca nada. Idempotente. |
 
 Códigos de error que devuelve la base y la UI traduce: `42501` (sin permiso), `23514` (valor inválido:
 ajuste ≤ −100 %, más de 3 decimales, alícuota inactiva, precio negativo, cotización ≤ 0), `22003` (fuera de
