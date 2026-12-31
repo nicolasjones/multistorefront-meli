@@ -4,7 +4,7 @@ import {
   type CuentaControl, type FiltrosControl, type PersonaControl, type PublicacionControl,
 } from '../lib/controlPublicaciones'
 
-// Registro con carga infinita por cursor (fecha desc, id) y total (F-MLP-08). Cambiar cualquier filtro o la empresa reinicia
+// Registro con carga infinita por cursor (fecha desc, creado desc, id desc) y total (F-MLP-08). Cambiar cualquier filtro o la empresa reinicia
 // la lista desde la primera tanda y descarta lo cargado (Principio VIII); «última petición gana».
 export function useRegistroControl(filtros: FiltrosControl) {
   const [filas, setFilas] = useState<PublicacionControl[]>([])

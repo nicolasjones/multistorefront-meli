@@ -62,6 +62,10 @@ begin
   if p_estado is not null and p_estado not in ('Revisar', 'Analizar', 'Publicar', 'Sumar') then
     raise exception 'El estado debe ser Revisar, Analizar, Publicar o Sumar' using errcode = '22023', detail = 'estado';
   end if;
+  -- El cursor viaja entero (fecha, momento de carga e id) o no viaja: uno a medias repetiría o saltearía filas sin avisar.
+  if (p_cursor_fecha is null) <> (p_cursor_id is null) or (p_cursor_fecha is null) <> (p_cursor_creado is null) then
+    raise exception 'El cursor debe traer fecha, momento de carga e id, o ninguno' using errcode = '22023', detail = 'cursor';
+  end if;
   select r.desde, r.hasta into v_desde, v_hasta from private.rango_fechas_control(p_periodo, p_desde, p_hasta) r;
   return query
     select p.id, p.empresa_id, e.nombre, p.fecha, p.producto_id, pr.nombre, pr.sku, p.cuenta_id, c.nombre,
@@ -86,15 +90,15 @@ begin
             or strpos(lower(coalesce(pr.sku, '')), v_texto) > 0
             or strpos(lower(coalesce(p.referencia, '')), v_texto) > 0)
        and (p_cursor_fecha is null or p.fecha < p_cursor_fecha
-            or (p.fecha = p_cursor_fecha and (p_cursor_creado is null or p.created_at < p_cursor_creado
-                or (p.created_at = p_cursor_creado and p.id < coalesce(p_cursor_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))))
+            or (p.fecha = p_cursor_fecha and (p.created_at < p_cursor_creado
+                or (p.created_at = p_cursor_creado and p.id < p_cursor_id))))
      order by p.fecha desc, p.created_at desc, p.id desc
      limit greatest(1, least(coalesce(p_limite, 50), 200));
 end;
 $$;
 
 comment on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, timestamptz, integer) is
-  'F-MLP-08: tanda de publicaciones (cursor fecha desc, created_at desc, id desc; tope 200) de las empresas accesibles, con nombre visible de quien cargó (sin correo). 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro inválido.';
+  'F-MLP-08: tanda de publicaciones (cursor fecha desc, created_at desc, id desc; tope 200) de las empresas accesibles, con nombre visible de quien cargó (sin correo). 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro o cursor inválido.';
 
 create or replace function public.contar_publicaciones_control(
   p_empresa uuid default null,

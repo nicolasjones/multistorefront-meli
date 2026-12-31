@@ -150,8 +150,11 @@ select is((select count(*)::int from public.sugerir_cuentas_control() t where t:
 reset role;
 select is(private.normalizar_referencia_control('https://u:p@host.com/ruta?token=x#f'), 'host.com/ruta', 'quita usuario, contraseña, query y fragmento');
 select is(private.normalizar_referencia_control('https://usuario:cla/ve@host.com/x'), 'host.com/x', 'una contraseña con barra sin codificar no queda en la ruta');
-select is(private.normalizar_referencia_control('https://host.com/ruta#a@b'), 'host.com/ruta', 'una arroba en el fragmento no corta la ruta ni deja el fragmento');
-select is(private.normalizar_referencia_control('https://host.com/ruta?x=a@b'), 'host.com/ruta', 'una arroba en la query no deja la query');
+select throws_ok($$select private.normalizar_referencia_control('https://host.com/ruta#a@b')$$, '22023', null, 'una arroba en el fragmento es ambigua: se rechaza');
+select throws_ok($$select private.normalizar_referencia_control('https://host.com/ruta?x=a@b')$$, '22023', null, 'una arroba en la query es ambigua: se rechaza');
+select throws_ok($$select private.normalizar_referencia_control('https://user:pa?ss@host.com/x')$$, '22023', null, 'una contraseña con «?» sin codificar no se guarda a medias');
+select throws_ok($$select private.normalizar_referencia_control('https://user:pa#ss@host.com/x')$$, '22023', null, 'una contraseña con «#» sin codificar no se guarda a medias');
+select is(private.normalizar_referencia_control('https://mla123.ejemplo.com/x'), 'mla123.ejemplo.com/x', 'el número MLA se busca en la ruta, no en el host');
 select is(private.normalizar_referencia_control('https://u:p@host.com'), 'host.com', 'sin ruta: solo el host');
 select is(private.normalizar_referencia_control('HTTPS://Host.COM/Ruta/'), 'host.com/ruta', 'minúsculas y sin barra final');
 select is(private.normalizar_referencia_control('www.Host.com/x?y=1'), 'www.host.com/x', 'sin esquema, con www');

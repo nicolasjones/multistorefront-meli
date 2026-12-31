@@ -1,5 +1,5 @@
 -- F-MLP-08 (MSF-1128, RF-MLP-15, trampas T4/T6): `dominio.cuentas_control_publicaciones`, `dominio.publicaciones_control` y
--- `dominio.bitacora_control_publicaciones` (20270610000000) tienen `organizacion_id`: son datos de negocio de la organización y SE
+-- `dominio.bitacora_control_publicaciones` (20270613000000) tienen `organizacion_id`: son datos de negocio de la organización y SE
 -- EXPORTAN en el volcado total (la prueba de completitud de `exportacion_total.test.sql` lo exige).
 --
 -- Desde 20270516000100 (MSF-817) `private.conjuntos_exportacion_total()` lee la lista blanca por columna

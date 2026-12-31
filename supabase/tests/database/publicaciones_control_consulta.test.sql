@@ -47,6 +47,11 @@ insert into dominio.publicaciones_control (id, organizacion_id, empresa_id, cuen
 insert into dominio.publicaciones_control (id, organizacion_id, empresa_id, cuenta_id, producto_id, accion, cantidad, suma_stock, estado, referencia, fecha, cargado_por, created_at, updated_at)
 values ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000002', 'c1000000-0000-0000-0000-000000000003', 'b1000000-0000-0000-0000-000000000001',
   'Subida', 1, false, 'Analizar', 'MLA300', (select d from hoy), 'd1000000-0000-0000-0000-000000000001', now() + interval '1 hour', now() + interval '1 hour');
+-- Empate completo (misma fecha y mismo momento de carga, p. ej. una importación): el id desempata. Organización B.
+insert into dominio.publicaciones_control (id, organizacion_id, empresa_id, cuenta_id, producto_id, accion, cantidad, referencia, fecha, cargado_por, created_at, updated_at)
+select i, '22222222-2222-2222-2222-222222222222', 'e2000000-0000-0000-0000-000000000001', 'c2000000-0000-0000-0000-000000000001', 'b2000000-0000-0000-0000-000000000001',
+  'Subida', 1, 'MLAB' || right(i::text, 2), (select d from hoy), 'd2000000-0000-0000-0000-000000000001', now() + interval '2 hours', now() + interval '2 hours'
+  from unnest(array['a2000000-0000-0000-0000-000000000002', 'a2000000-0000-0000-0000-000000000003']::uuid[]) i;
 grant select on hoy to public;
 
 create function pg_temp.como(p_user uuid) returns void language plpgsql as $$
@@ -118,8 +123,18 @@ select throws_ok($$select * from public.listar_publicaciones_control(p_empresa =
 
 -- Organización B no ve nada de A.
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
-select is((select count(*)::int from public.listar_publicaciones_control()), 1, 'otra organización: solo lo suyo');
-select is((select public.contar_publicaciones_control()), 1::bigint, 'y su conteo es el suyo');
+select is((select count(*)::int from public.listar_publicaciones_control()), 3, 'otra organización: solo lo suyo');
+select is((select public.contar_publicaciones_control()), 3::bigint, 'y su conteo es el suyo');
+-- Con tres filas del mismo día y dos con el mismo momento de carga, recorrer de a una no repite ni saltea (rama del empate por id).
+select is((select id from public.listar_publicaciones_control(p_limite => 1)), 'a2000000-0000-0000-0000-000000000003'::uuid, 'primera: el empate se resuelve por id descendente');
+select is((select id from public.listar_publicaciones_control(
+    p_cursor_fecha => (select d from hoy), p_cursor_creado => now() + interval '2 hours', p_cursor_id => 'a2000000-0000-0000-0000-000000000003', p_limite => 1)),
+  'a2000000-0000-0000-0000-000000000002'::uuid, 'segunda: la otra del empate, sin repetir la primera');
+select is((select id from public.listar_publicaciones_control(
+    p_cursor_fecha => (select d from hoy), p_cursor_creado => now() + interval '2 hours', p_cursor_id => 'a2000000-0000-0000-0000-000000000002', p_limite => 1)),
+  'a2000000-0000-0000-0000-000000000001'::uuid, 'tercera: la cargada antes, sin saltear nada');
+select throws_ok($$select * from public.listar_publicaciones_control(p_cursor_fecha => current_date)$$, '22023', null, 'un cursor a medias (solo fecha) se rechaza');
+select throws_ok($$select * from public.listar_publicaciones_control(p_cursor_fecha => current_date, p_cursor_id => 'a2000000-0000-0000-0000-000000000001')$$, '22023', null, 'un cursor sin momento de carga se rechaza');
 
 select * from finish();
 rollback;
