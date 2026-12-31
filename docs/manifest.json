@@ -733,9 +733,9 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "62e3d0557e005283ed0e4f58be453dcaafea2f575d2a7d1627ac5bd2907346db",
-      "sourceHash": "3dbef53530ebfa9a59e5f952f765aa29d2e19f22504c1a80cba5b3eedadcceed",
-      "sourceAt": "002367610",
+      "pageHash": "ef87c932f2432eb69338941bf24f77401db2a14670d05c6d87389da7421618aa",
+      "sourceHash": "5f89568eb5bccf6b9f0a272b35bc4bedb5125f9a480afbb9355cb25e6df55c1b",
+      "sourceAt": "e5d1baa47",
       "sources": [
         "infra/runner",
         "scripts/ci-lane.mjs",
@@ -752,7 +752,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "plataforma",
-      "commit": "002367610"
+      "commit": "e5d1baa47"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -1247,7 +1247,7 @@
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
       "pageHash": "dadc9ed5e7572ca670826f361b798c991c9f633f7c9ace90fdc18dc23f3e8fc8",
       "sourceHash": "3c970a2de0441e3f367ed470abb43b1b22566725b4ab8fd5ab98ae5122c8b4bc",
-      "sourceAt": null,
+      "sourceAt": "7602e3ffb",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "infra/kestra/compose.yaml",
@@ -1266,7 +1266,19 @@
         "supabase/tests/database/lote111_menores_lote101.test.sql"
       ],
       "owner": "tecnico",
-      "commit": null
+      "commit": "7602e3ffb"
+    },
+    "docs/flujo-sdlc.md": {
+      "title": "Flujo SDLC agéntico (spec → implementación → revisión → merge)",
+      "pageHash": "42331cc92c4a90c80c724a486bb521573fe8cc82b86bfeec1891c1833b5d58f2",
+      "sourceHash": "2edf5c051363d504da68fb2359215ffcd3180b31862c26652dc2910479e91a9b",
+      "sourceAt": "08077012d",
+      "sources": [
+        "scripts/merge-con-revisiones.sh",
+        ".claude/agents"
+      ],
+      "owner": "plataforma",
+      "commit": "08077012d"
     },
     "docs/funciones-edge-endurecimiento.md": {
       "title": "Funciones edge de IA y correo: endurecimiento (auditoría MSF-647, lote 25)",
@@ -1494,6 +1506,20 @@
       ],
       "owner": "plataforma",
       "commit": "333f68570"
+    },
+    "docs/inventario-esquemas-principio-vii.md": {
+      "title": "Inventario de tablas en `public` frente al Principio VII (MSF-921)",
+      "pageHash": "19c9c98175537666cb69c9346d2ed877644c287385b53ec5cf2f536d98fd2e71",
+      "sourceHash": "80f6b43736593cbed5a8b27079fad947dba62856c9cfd009628c5d80e539907f",
+      "sourceAt": null,
+      "sources": [
+        ".specify/memory/constitution.md",
+        "supabase/migrations/20270418000401_clientes_a_dominio.sql",
+        "supabase/migrations/20270516000400_resumen_semanal_a_dominio.sql",
+        "docs/tecnico/datos.md"
+      ],
+      "owner": "plataforma",
+      "commit": null
     },
     "docs/invitar-usuarios.md": {
       "title": "Invitar usuarios (F-USR-01, MSF-211)",
@@ -1755,9 +1781,9 @@
     },
     "docs/operar-superset.md": {
       "title": "Operar Superset local",
-      "pageHash": "d73b15218e4814dbb42559fc3def81bcf4ca7ee7f5a4dd21800ae4638c84a9a0",
-      "sourceHash": "a93afd7cc83f93801189e331a664bd1d9329637aa85fb7ed596eb4f0cb3545d6",
-      "sourceAt": "95ec89587",
+      "pageHash": "fbde37fb2a8e6b0eae2b57f958e658eb16c258ad6d7cd8411599fcdb2411ecc9",
+      "sourceHash": "e376e1b43dce53e078c3747214c473ca7b6a9183ae70104beb28759318ccc83e",
+      "sourceAt": "f4d516a07",
       "sources": [
         "infra/superset/compose.yaml",
         "infra/superset/compose.estricto.yaml",
@@ -1772,7 +1798,7 @@
         "apps/web/src/components/ReporteEmbebido.tsx"
       ],
       "owner": "tecnico",
-      "commit": "95ec89587"
+      "commit": "f4d516a07"
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
@@ -3033,9 +3059,9 @@
     },
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
-      "pageHash": "23d3432cfa5f6f15ef3dc89fa49034ff6196d3787f9b69a633da718a826ca466",
-      "sourceHash": "424a1e86297adb099f86f6c60da859c699e49a05a22d5558d530356d6484dc30",
-      "sourceAt": "528b92a99",
+      "pageHash": "8c721026ac8695bcf954ad537235efe6b26240229ee11c7f19cf9eb8391f01bf",
+      "sourceHash": "a6f90ed11acabe02025942a3fe5f78d98d5fdc000c6c77c137ccf8c3bad6f1e1",
+      "sourceAt": "35ce556b0",
       "sources": [
         "scripts/tests-afectados.mjs",
         "scripts/tests-afectados.test.mjs",
@@ -3050,7 +3076,7 @@
         ".github/workflows/quality.yml"
       ],
       "owner": "plataforma",
-      "commit": "528b92a99"
+      "commit": "35ce556b0"
     },
     "docs/registrar-funcionalidad-desde-migracion.md": {
       "title": "Registrar una funcionalidad desde una migración",
@@ -6223,9 +6249,9 @@
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
-      "pageHash": "01e6ab0950eca5f83a2e06ed9c52bf68901b8ae73e62fe03f54c55cb9042a98b",
+      "pageHash": "a24f802a2a03ac2170c3aa3620e1965dfdd9a6504e6e69ecbbb1ebb5579eba78",
       "sourceHash": "ed75e5246891a7b72d2f8919905e4e0fb1bea88738ec44e69ff681c82f0e1a4a",
-      "sourceAt": "f9c62b1d5",
+      "sourceAt": "db2f7bee5",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/cierre-caja.tsx",
@@ -6235,7 +6261,7 @@
         "supabase/migrations/20270607000200_bloqueo_cobros_cerrados.sql"
       ],
       "owner": "tecnico",
-      "commit": "f9c62b1d5"
+      "commit": "db2f7bee5"
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",

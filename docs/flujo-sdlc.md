@@ -1,3 +1,10 @@
+---
+owner: plataforma
+sources:
+  - scripts/merge-con-revisiones.sh
+  - .claude/agents
+---
+
 # Flujo SDLC agéntico (spec → implementación → revisión → merge)
 
 MSF trabaja igual que UDS: tres skills globales llevan un ticket del tracker hasta el merge, y el repo aporta las compuertas.
