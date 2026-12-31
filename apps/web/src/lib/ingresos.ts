@@ -20,8 +20,10 @@ export type LineaIngreso = {
   costo_unitario_usd: string
 }
 
+// «Compra a nombre de» (F-STK-20): exactamente una de las dos referencias, una empresa o un nombre de compra.
 export type FormularioIngreso = {
   empresa_id: string
+  nombre_compra_id: string
   proveedor_id: string
   fecha: string
   comprobante: string
@@ -44,12 +46,14 @@ export function lineaVacia(): LineaIngreso {
 }
 
 export function formularioIngresoVacio(fecha: string = fechaDeHoy()): FormularioIngreso {
-  return { empresa_id: '', proveedor_id: '', fecha, comprobante: '', lineas: [lineaVacia()] }
+  return { empresa_id: '', nombre_compra_id: '', proveedor_id: '', fecha, comprobante: '', lineas: [lineaVacia()] }
 }
 
 export function validarIngreso(formulario: FormularioIngreso, hoy: string = fechaDeHoy()): ErroresIngreso {
   const errores: ErroresIngreso = {}
-  if (!UUID.test(formulario.empresa_id)) errores.empresa_id = 'Elegí la empresa de la compra.'
+  const tieneEmpresa = UUID.test(formulario.empresa_id)
+  const tieneNombre = UUID.test(formulario.nombre_compra_id)
+  if (tieneEmpresa === tieneNombre) errores.empresa_id = 'Elegí a nombre de quién es la compra.'
   if (!UUID.test(formulario.proveedor_id)) errores.proveedor_id = 'Elegí el proveedor.'
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(formulario.fecha)) {
@@ -154,6 +158,8 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
     if (mensaje.includes('comprobante')) return 'El comprobante admite hasta 100 caracteres.'
     if (mensaje.includes('fecha')) return 'La fecha del ingreso no puede ser futura.'
     if (mensaje.includes('proveedor')) return 'Elegí un proveedor activo de la organización.'
+    if (mensaje.includes('nombre de compra')) return 'Elegí un nombre de compra de la organización.'
+    if (mensaje.includes('a nombre de quién')) return 'Elegí a nombre de quién es la compra.'
     if (mensaje.includes('empresa')) return 'Elegí una empresa activa a la que tengas acceso.'
     if (mensaje.includes('producto')) return 'Revisá los productos: alguno no existe, está inactivo o es de otra organización.'
     if (mensaje.includes('cantidad')) return 'La cantidad debe ser un entero mayor a cero.'

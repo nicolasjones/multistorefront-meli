@@ -31,6 +31,7 @@ describe('useRegistrarIngreso', () => {
 
     expect(mocks.rpc).toHaveBeenCalledWith('registrar_ingreso_mercaderia', {
       p_empresa: parametros.empresaId,
+      p_nombre_compra: null,
       p_proveedor: parametros.proveedorId,
       p_fecha: parametros.fecha,
       p_comprobante: 'R-1',
@@ -39,6 +40,18 @@ describe('useRegistrarIngreso', () => {
       p_clave_idempotencia: parametros.claveIdempotencia,
     })
     expect(respuesta!.ok).toBe(true)
+  })
+
+  it('a nombre de un nombre de compra manda p_nombre_compra y deja la empresa en nulo', async () => {
+    mocks.rpc.mockResolvedValue({ data: { id: 'ingreso-2' }, error: null })
+    const { result } = renderHook(() => useRegistrarIngreso())
+    await act(async () => {
+      await result.current.registrar({ ...parametros, empresaId: null, nombreCompraId: '55555555-5555-5555-5555-555555555555' })
+    })
+    expect(mocks.rpc).toHaveBeenCalledWith('registrar_ingreso_mercaderia', expect.objectContaining({
+      p_empresa: null,
+      p_nombre_compra: '55555555-5555-5555-5555-555555555555',
+    }))
   })
 
   it('devuelve el error de la RPC sin lanzar', async () => {
