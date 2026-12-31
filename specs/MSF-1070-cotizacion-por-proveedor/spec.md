@@ -168,7 +168,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 7. **Given** los reportes de margen, rentabilidad y analítica, **When** se consultan, **Then** usan el dólar efectivo en costo y venta; una venta ya hecha usa su cotización guardada.
 8. **Given** una publicación (precio a publicar), **When** se prepara, **Then** el precio es el de venta calculado con el dólar efectivo; sin envío a Mercado Libre en esta épica (D14).
 9. **Given** el inventario de lugares que convierten USD→pesos, **When** corre el test de catálogo, **Then** falla si una función o vista con producto a mano llama a `a_pesos` sin el dólar efectivo y no está en la lista explícita de excepciones (D11).
-10. **Given** dos organizaciones, **When** una cambia sus dólares, **Then** la otra no varía y nadie puede consultar la cotización de un producto ajeno.
+10. **Given** dos organizaciones, **When** una cambia sus dólares, **Then** la otra no varía; ninguna RPC de `public` ni vista devuelve el dólar de un producto ajeno, y `private.cotizacion_producto` no se expone por la API (D13, ajustes de la fase 3).
 11. **Given** `Costo` y `Rentabilidad`, **When** una persona sin sección `rentabilidad` consulta, **Then** sigue sin ver costo ni margen (no se debilita nada).
 
 ## Requisitos funcionales
@@ -207,7 +207,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 
 ## Success Criteria
 
-- **SC-001** pgTAP: dólar efectivo (R1) en todos los casos de US3·1–3, aislamiento entre organizaciones, permisos por rol y `anon` sin ejecución.
+- **SC-001** pgTAP: dólar efectivo (R1) en todos los casos de US3·1–3, aislamiento entre organizaciones (por los listados y las RPC de `public`; `private.cotizacion_producto` no se compara con la sesión, D13), permisos por rol y `anon` sin ejecución.
 - **SC-002** El test de catálogo (FR-009) pasa y falla ante una llamada nueva sin cubrir.
 - **SC-003** Comprobante confirmado no cambia al mover el dólar (US3·6).
 - **SC-004** Vitest de la vista, diálogos y cambio de empresa; E2E del flujo crear tipo → asignar → ver precio.

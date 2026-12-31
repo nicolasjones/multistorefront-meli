@@ -3,7 +3,7 @@
 -- Regla R1 (D5): un producto en USD cuyo proveedor trabaja en dólares usa el dólar de ese proveedor (un tipo de dólar o su valor propio);
 -- cualquier otro caso (sin proveedor, proveedor en pesos, sin asignación o asignado a «General») usa el General de la empresa según el
 -- alcance (`private.cotizacion_para`). Un producto en pesos no usa ningún dólar. Esta migración solo agrega las funciones; las que hoy
--- convierten con `private.a_pesos` pasan a usarlas en las migraciones siguientes (`…000600` a `…001200`).
+-- convierten con `private.a_pesos` pasan a usarlas en las migraciones siguientes (`…000600` a `…001300`).
 --
 -- Esquema (Principio VII), objeto por objeto: ninguna tabla nueva ni alterada.
 --   private.cotizacion_producto(uuid, uuid)            private  SECURITY DEFINER: el dólar efectivo del producto (R1); deduce la organización

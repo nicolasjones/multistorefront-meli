@@ -6,64 +6,11 @@
 -- `search_path` no cambian, así que `create or replace` conserva sus privilegios. Sin asignaciones de dólar (sin fila en
 -- proveedor_moneda_dolar) el resultado es idéntico al anterior.
 -- Esquema (Principio VII): ninguna tabla nueva ni alterada.
--- Función nueva: analitica.cotizacion_cercana_producto(uuid, timestamptz, uuid, uuid) (definer, solo `superset_analitica`).
--- Reversión de la función nueva: drop function analitica.cotizacion_cercana_producto(uuid, timestamptz, uuid, uuid) (después de restaurar la vista).
+-- Sin funciones nuevas: la asignación del proveedor se une como tabla y la carga más cercana a la fecha sale de un `lateral` acotado
+-- (sin llamada por fila a una función que consulte tablas, criterio de rendimiento del plan).
 --
 -- Migración aditiva. Reversión: volver a aplicar la definición anterior de cada objeto:
 --   analitica.margen_historico_producto_canal: 20270614000200_cotizaciones_tipo_dolar.sql
-
-create or replace function analitica.cotizacion_cercana_producto(p_organizacion uuid, p_fecha timestamptz, p_empresa uuid, p_producto uuid)
-returns numeric
-language plpgsql
-stable
-security definer
-set search_path = ''
-as $$
-declare
-  v_proveedor uuid;
-  v_moneda text;
-  v_asignacion dominio.proveedor_moneda_dolar;
-  v_valor numeric;
-begin
-  select p.proveedor_id, p.moneda into v_proveedor, v_moneda
-    from dominio.productos p
-   where p.id = p_producto and p.organizacion_id = p_organizacion;
-
-  if v_moneda = 'USD' and v_proveedor is not null then
-    select * into v_asignacion
-      from dominio.proveedor_moneda_dolar a
-     where a.proveedor_id = v_proveedor and a.organizacion_id = p_organizacion
-       and a.moneda_costo = 'USD' and a.dolar_modo in ('tipo', 'propio');
-    if found then
-      -- La carga del tipo (o del valor propio) más cercana a la fecha; si todavía no tiene ninguna, su valor vigente (crear un tipo no
-      -- escribe historial). No hay historia de asignaciones: se usa la asignación actual del proveedor.
-      select c.valor into v_valor
-        from dominio.cotizaciones c
-       where c.organizacion_id = p_organizacion
-         and ((v_asignacion.dolar_modo = 'tipo' and c.tipo_dolar_id = v_asignacion.tipo_dolar_id and c.proveedor_id is null)
-           or (v_asignacion.dolar_modo = 'propio' and c.proveedor_id = v_proveedor and c.tipo_dolar_id is null))
-       order by abs(extract(epoch from (c.cargada_en - p_fecha))), c.cargada_en, c.id
-       limit 1;
-      if v_valor is null then
-        v_valor := case v_asignacion.dolar_modo
-                     when 'propio' then v_asignacion.valor_propio
-                     else (select t.valor from dominio.tipos_dolar t
-                            where t.id = v_asignacion.tipo_dolar_id and t.organizacion_id = p_organizacion)
-                   end;
-      end if;
-      return v_valor;
-    end if;
-  end if;
-
-  return analitica.cotizacion_cercana(p_organizacion, p_fecha, p_empresa);
-end;
-$$;
-
-comment on function analitica.cotizacion_cercana_producto(uuid, timestamptz, uuid, uuid) is
-  'F-PRE-18: cotización más cercana a una fecha para un producto: la del tipo o del valor propio de su proveedor (si el producto está en USD y el proveedor trabaja en dólares); si no, la del General (analitica.cotizacion_cercana). Para la historia de márgenes de Superset.';
-
-revoke execute on function analitica.cotizacion_cercana_producto(uuid, timestamptz, uuid, uuid) from public, anon, authenticated;
-grant execute on function analitica.cotizacion_cercana_producto(uuid, timestamptz, uuid, uuid) to superset_analitica;
 
 create or replace view analitica.margen_historico_producto_canal as
 select f.organizacion_id, e.id as empresa_id, e.nombre as empresa_nombre, p.id as producto_id, p.nombre as producto_nombre, p.sku,
@@ -81,8 +28,24 @@ from (
 join dominio.productos p on p.id = f.producto_id and p.organizacion_id = f.organizacion_id
 join dominio.empresas e on e.organizacion_id = p.organizacion_id and (f.empresa_carga is null or f.empresa_carga = e.id)
 left join dominio.precios_empresa r on r.empresa_id = e.id and r.organizacion_id = e.organizacion_id
--- F-PRE-18: con el dólar de un tipo o de un valor propio del proveedor del producto, el valor de ese tipo más cercano a la fecha.
-cross join lateral (select analitica.cotizacion_cercana_producto(f.organizacion_id, f.fecha, e.id, p.id) as cotizacion) q
+-- F-PRE-18: con el dólar de un tipo o de un valor propio del proveedor del producto (asignación actual: no hay historia de asignaciones),
+-- la carga de ese tipo más cercana a la fecha; si todavía no tiene ninguna, su valor vigente. Sin asignación, el General como antes.
+left join dominio.proveedor_moneda_dolar a on p.moneda = 'USD' and a.proveedor_id = p.proveedor_id and a.organizacion_id = p.organizacion_id
+  and a.moneda_costo = 'USD' and a.dolar_modo in ('tipo', 'propio')
+left join dominio.tipos_dolar td on td.id = a.tipo_dolar_id and td.organizacion_id = a.organizacion_id
+left join lateral (
+  select c.valor from dominio.cotizaciones c
+   where a.proveedor_id is not null and c.organizacion_id = f.organizacion_id
+     and ((a.dolar_modo = 'tipo' and c.tipo_dolar_id = a.tipo_dolar_id and c.proveedor_id is null)
+       or (a.dolar_modo = 'propio' and c.proveedor_id = a.proveedor_id and c.tipo_dolar_id is null))
+   order by abs(extract(epoch from (c.cargada_en - f.fecha))), c.cargada_en, c.id
+   limit 1
+) near on true
+cross join lateral (
+  select case when a.proveedor_id is not null
+              then coalesce(near.valor, case a.dolar_modo when 'propio' then a.valor_propio else td.valor end)
+              else analitica.cotizacion_cercana(f.organizacion_id, f.fecha, e.id) end as cotizacion
+) q
 cross join lateral (
   select case when p.moneda = 'ARS' then p.precio_lista when p.moneda = 'USD' then round(p.precio_lista * q.cotizacion, 2) else null end as lista
 ) l

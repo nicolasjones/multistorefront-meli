@@ -166,21 +166,33 @@ insert into dominio.cotizaciones (organizacion_id, valor, cargada_por_nombre, ca
 insert into dominio.cotizaciones (organizacion_id, valor, valor_anterior, cargada_por_nombre, cargada_en, tipo_dolar_id, tipo_dolar_nombre, productos_alcanzados) values
   ('11111111-1111-1111-1111-111111111111', 1400, 1300, 'Sistema', now() - interval '10 days', 'f1000000-0000-0000-0000-000000000001', 'Blue', 1),
   ('11111111-1111-1111-1111-111111111111', 1600, 1400, 'Sistema', now() - interval '1 day', 'f1000000-0000-0000-0000-000000000001', 'Blue', 1);
+-- Historia determinista: costo de A y D desde hace 12 días y desde hace 3 (las fechas del disparador se reemplazan).
+delete from dominio.producto_costos_historial where organizacion_id = '11111111-1111-1111-1111-111111111111';
+insert into dominio.producto_costos_historial (organizacion_id, producto_id, costo, vigente_desde) values
+  ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 4, now() - interval '12 days'),
+  ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 4, now() - interval '3 days'),
+  ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000d', 4, now() - interval '12 days');
 select is(
-  analitica.cotizacion_cercana_producto('11111111-1111-1111-1111-111111111111', now() - interval '9 days', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-00000000000a'),
-  1400.0000, 'histórico: un producto con el tipo Blue toma la carga del tipo más cercana a la fecha'
+  (select array_agg(cotizacion order by fecha) from analitica.margen_historico_producto_canal
+    where producto_id = 'a1000000-0000-0000-0000-00000000000a'),
+  array[1400, 1400, 1600]::numeric[], 'histórico: un producto con el tipo Blue toma en cada fecha la carga del tipo más cercana'
 );
 select is(
-  analitica.cotizacion_cercana_producto('11111111-1111-1111-1111-111111111111', now() - interval '2 days', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-00000000000a'),
-  1600.0000, 'y otra fecha toma la carga más cercana a ella'
-);
-select is(
-  analitica.cotizacion_cercana_producto('11111111-1111-1111-1111-111111111111', now() - interval '9 days', 'e1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-00000000000d'),
-  1000.0000, 'un producto sin proveedor toma el General más cercano (analitica.cotizacion_cercana)'
+  (select cotizacion from analitica.margen_historico_producto_canal
+    where producto_id = 'a1000000-0000-0000-0000-00000000000d' order by fecha limit 1),
+  analitica.cotizacion_cercana('11111111-1111-1111-1111-111111111111', (select min(fecha) from analitica.margen_historico_producto_canal
+    where producto_id = 'a1000000-0000-0000-0000-00000000000d')),
+  'un producto sin proveedor toma el General más cercano (analitica.cotizacion_cercana)'
 );
 select ok(
-  (select definition from pg_views where schemaname = 'analitica' and viewname = 'margen_historico_producto_canal') ~ 'cotizacion_cercana_producto',
-  'la vista del margen histórico usa la cotización cercana por producto'
+  (select definition from pg_views where schemaname = 'analitica' and viewname = 'margen_historico_producto_canal') !~ 'cotizacion_cercana_producto'
+  and (select definition from pg_views where schemaname = 'analitica' and viewname = 'margen_historico_producto_canal') ~ 'proveedor_moneda_dolar',
+  'la vista une la asignación del proveedor como tabla, sin una función por fila'
+);
+select ok(
+  not exists (select 1 from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+               where n.nspname = 'analitica' and p.proname = 'cotizacion_cercana_producto'),
+  'no queda una función de cotización por producto en analitica'
 );
 
 select * from finish();

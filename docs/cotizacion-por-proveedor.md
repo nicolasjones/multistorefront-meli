@@ -11,8 +11,11 @@ revisada: 2026-12-31
 
 Historias F-PRE-16 (MSF-1071) y F-PRE-17 (MSF-1072) de la épica MSF-1070 (`specs/MSF-1070-cotizacion-por-proveedor/`).
 F-PRE-16: tipos de dólar y moneda y dólar de cada proveedor. F-PRE-17: carga de los valores de los tipos con vista previa,
-vista previa del dólar de un proveedor e historial por tipo. **Todavía no se aplica a los precios**: el dólar efectivo
-por producto llega con F-PRE-18 (el rótulo «Todavía no se aplica a los precios» se retira en T030).
+vista previa del dólar de un proveedor e historial por tipo. F-PRE-18a: **la base ya calcula con el dólar efectivo** (tienda, listados de
+costo y margen, presupuestos, comprobantes y analítica). Las pantallas del panel y el cliente web siguen convirtiendo con el General hasta
+F-PRE-18b (T026–T030), que retira el rótulo «Todavía no se aplica a los precios»: entre las dos fases el panel puede mostrar en la ficha
+un precio distinto del que ya calcula la base si alguien asigna un dólar, por eso F-PRE-18b se mergea a continuación de esta fase y la
+asignación de dólares no se anuncia a quien opera hasta entonces.
 
 ## Qué se ve
 
@@ -111,6 +114,13 @@ convertían con el General:
   convierte con el General (`a_pesos(`, `cotizacion_para(`, `cotizacion_vigente(`, `cotizacion_vigente_para(`) sin estar en la lista
   explícita y justificada de excepciones. Pruebas: `cotizacion_producto.test.sql` (R1, perfiles de seguridad),
   `cotizacion_producto_familias.test.sql` (cada familia) y `confirmar_comprobante_dolar_producto.test.sql`.
+- **Margen histórico** (`analitica.margen_historico_producto_canal`): usa la asignación **actual** del proveedor (no hay historia de
+  asignaciones) y la carga del tipo (o del valor propio) más cercana a cada fecha; los puntos de fecha siguen saliendo del historial de
+  costos y de las cargas del General, no de las cargas de los tipos. La asignación se une como tabla, sin una función por fila.
+- **«Precios que cambian»** de las vistas previas del General (`private.precios_usd_por_empresa`) no cuenta los productos cuyo proveedor usa
+  un tipo o un valor propio: el General no los mueve.
+- **`productos_precio_costo.cotizacion`** sigue siendo el General de la organización (referencia de la fila); el costo y el margen de la
+  misma fila sí usan el dólar efectivo del producto.
 - Sin asignaciones (sin fila en `proveedor_moneda_dolar`) todo da lo mismo que antes: borrar las asignaciones es la reversión funcional.
 - Las superficies web (guardián de conversión en el cliente, panel, reportes, publicaciones, E2E y el retiro del rótulo «Todavía no se aplica
   a los precios») son la fase 4 (F-PRE-18b); hasta entonces el rótulo sigue en las pantallas de esta vista.
@@ -119,4 +129,4 @@ convertían con el General:
 
 Pendiente: `pnpm docs:capturas` necesita el stack local con el dataset demo y las RPC migradas (ver
 `docs/dataset-demo.md`); no se pudo correr en esta entrega (no hay Docker en el nodo). Se rehacen las de `docs/producto/img/precios-dolar/` en
-T030 (fase 3 de la spec MSF-1070).
+T030 (fase 4 de la spec MSF-1070, F-PRE-18b), cuando cambian las pantallas con precios visibles; esta fase no modifica ninguna pantalla.
