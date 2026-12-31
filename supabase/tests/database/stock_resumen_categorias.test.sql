@@ -5,7 +5,7 @@
 -- corren como `authenticated` (request.jwt.claims, igual que PostgREST).
 begin;
 
-select plan(46);
+select plan(57);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -248,7 +248,7 @@ select is(
 -- anon
 reset role;
 select is(
-  has_function_privilege('anon', 'public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean)', 'execute')
+  has_function_privilege('anon', 'public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean, uuid)', 'execute')
   or has_function_privilege('anon', 'public.listar_stock(uuid, uuid, text, text, uuid, boolean, integer, integer, boolean)', 'execute')
   or has_function_privilege('anon', 'public.listar_toma_inventario(uuid, uuid, text, uuid, boolean, integer, integer, boolean)', 'execute'),
   false, 'anon no ejecuta ninguna de las RPC nuevas'
@@ -265,6 +265,117 @@ select is(
 select is(
   (select productos::text from public.stock_resumen_categorias() where categoria_id = 'c1060000-0000-0000-0000-000000000003'),
   '1', 'sin el parámetro, el producto inactivo sigue contando'
+);
+
+
+-- ============================================================================
+-- Con ventas: notas de crédito, neto cero, posición global, vendido sin publicar y permiso de ventas por tienda
+-- ============================================================================
+reset role;
+insert into public.roles_organizacion (id, descripcion) values
+  ('vendedor', 'Stock y ventas en lectura.'),
+  ('depositero', 'Stock en lectura y sin ventas.');
+insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel) values
+  ('11111111-1111-1111-1111-111111111111', 'vendedor', 'stock', 'lectura'),
+  ('11111111-1111-1111-1111-111111111111', 'vendedor', 'ventas', 'lectura'),
+  ('11111111-1111-1111-1111-111111111111', 'depositero', 'stock', 'lectura'),
+  ('11111111-1111-1111-1111-111111111111', 'depositero', 'ventas', 'ninguno')
+on conflict (organizacion_id, rol_id, seccion) do update set nivel = excluded.nivel;
+insert into auth.users (id, email) values ('d1060000-0000-0000-0000-000000000003', 'una-tienda-1106@example.com');
+insert into usuarios_organizacion (user_id, organizacion_id, rol_id, estado) values
+  ('d1060000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'depositero', 'activo');
+insert into public.usuarios_empresas (user_id, empresa_id, organizacion_id, rol_id) values
+  ('d1060000-0000-0000-0000-000000000003', 'e1060000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'vendedor'),
+  ('d1060000-0000-0000-0000-000000000003', 'e1060000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'depositero');
+
+-- P7 está publicado solo en Tienda Dos, pero se vendió en Tienda Uno.
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, categoria_id) values
+  ('a1060000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', 'P7 sin publicar', 'P-7', 'ARS', 10, 'c1060000-0000-0000-0000-000000000004');
+insert into dominio.producto_empresa (producto_id, empresa_id, organizacion_id) values
+  ('a1060000-0000-0000-0000-000000000007', 'e1060000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111');
+insert into dominio.clientes (id, organizacion_id, numero, nombre, tipo) values
+  ('cc060000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 10, 'Cliente', 'minorista');
+insert into dominio.comprobantes_venta
+  (id, organizacion_id, empresa_id, cliente_id, tipo, numero, fecha, estado, total_sin_iva, total_con_iva, comprobante_origen_id, nc_tipo)
+values
+  ('f1060000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'e1060000-0000-0000-0000-000000000001',
+   'cc060000-0000-0000-0000-000000000001', 'factura', '0001-00000001', date '2026-10-05', 'confirmada', 100, 121, null, null),
+  ('f1060000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'e1060000-0000-0000-0000-000000000002',
+   'cc060000-0000-0000-0000-000000000001', 'factura', '0001-00000002', date '2026-10-06', 'confirmada', 100, 121, null, null),
+  ('f1060000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'e1060000-0000-0000-0000-000000000001',
+   'cc060000-0000-0000-0000-000000000001', 'nota_credito', '0001-00000091', date '2026-10-07', 'confirmada', 40, 48,
+   'f1060000-0000-0000-0000-000000000001', 'devolucion_productos');
+insert into dominio.comprobantes_venta_lineas
+  (organizacion_id, comprobante_id, orden, producto_id, descripcion, cantidad, precio_unitario, escala, deposito_id, a_pedido, subtotal_sin_iva, iva)
+select '11111111-1111-1111-1111-111111111111', v.comprobante::uuid, v.orden, v.producto::uuid, 'línea', v.cantidad, 10, 'x1', d.id, false, v.cantidad * 10, 0
+  from (values
+    ('f1060000-0000-0000-0000-000000000001', 1, 'a1060000-0000-0000-0000-000000000001', 5),
+    ('f1060000-0000-0000-0000-000000000001', 2, 'a1060000-0000-0000-0000-000000000002', 3),
+    ('f1060000-0000-0000-0000-000000000001', 3, 'a1060000-0000-0000-0000-000000000005', 2),
+    ('f1060000-0000-0000-0000-000000000001', 4, 'a1060000-0000-0000-0000-000000000007', 4),
+    ('f1060000-0000-0000-0000-000000000002', 1, 'a1060000-0000-0000-0000-000000000001', 10),
+    ('f1060000-0000-0000-0000-000000000003', 1, 'a1060000-0000-0000-0000-000000000001', 2),
+    ('f1060000-0000-0000-0000-000000000003', 2, 'a1060000-0000-0000-0000-000000000005', 2)
+  ) as v(comprobante, orden, producto, cantidad)
+  join dominio.depositos d on d.organizacion_id = '11111111-1111-1111-1111-111111111111' and d.por_defecto;
+
+select pg_temp.como('d1060000-0000-0000-0000-000000000001');
+select results_eq(
+  $$select posicion::int, sku, unidades::int, categoria, stock from public.listar_mas_vendidos_categoria(null, date '2026-10-01', date '2026-10-31') order by posicion$$,
+  $$values (1, 'P-1', 13, 'Raíz', 10), (2, 'P-7', 4, 'Otra', 0), (3, 'P-2', 3, 'Hija', 4)$$,
+  'más vendidos: unidades netas de notas de crédito, sin las de neto cero, con categoría y stock'
+);
+select is(
+  (select posicion::int || '|' || total_filas::int from public.listar_mas_vendidos_categoria(
+     null, date '2026-10-01', date '2026-10-31', 'c1060000-0000-0000-0000-000000000002', false, 0, 25, true)),
+  '3|1', 'al abrir una categoría la posición sigue siendo la del ranking completo'
+);
+select results_eq(
+  $$select sku, unidades::int from public.listar_mas_vendidos_categoria('e1060000-0000-0000-0000-000000000001', date '2026-10-01', date '2026-10-31') order by posicion$$,
+  $$values ('P-7', 4), ('P-1', 3), ('P-2', 3)$$,
+  'en la tienda, lo vendido cuenta aunque el producto no esté publicado en ella'
+);
+select is(
+  (select count(*)::int from public.listar_movimientos_resumen('e1060000-0000-0000-0000-000000000001', null, null, 'todos', null, false,
+     date '2026-10-01', date '2026-10-31', 0, 25) where sku = 'P-7'),
+  0, 'Movimientos no suma lo vendido sin publicar'
+);
+select results_eq(
+  $$select sku, vendidas::int from public.listar_movimientos_resumen('e1060000-0000-0000-0000-000000000001', null, null, 'todos', null, false,
+       date '2026-10-01', date '2026-10-31', 0, 25) where sku in ('P-1', 'P-5') order by sku$$,
+  $$values ('P-1', 3), ('P-5', 0)$$,
+  'Movimientos descuenta las notas de crédito'
+);
+select is(
+  (select productos || '|' || vendidas || '|' || stock from public.stock_resumen_categorias(
+     'e1060000-0000-0000-0000-000000000001', null, null, 'todos', date '2026-10-01', date '2026-10-31', false, true)
+    where categoria_id = 'c1060000-0000-0000-0000-000000000004'),
+  '1|4|0', 'árbol de más vendidos: cuenta el vendido sin publicar y deja afuera el de neto cero'
+);
+select is(
+  (select productos || '|' || vendidas || '|' || stock from public.stock_resumen_categorias(
+     'e1060000-0000-0000-0000-000000000001', null, null, 'todos', date '2026-10-01', date '2026-10-31', false, true)
+    where categoria_id = 'c1060000-0000-0000-0000-000000000001'),
+  '2|6|14', 'árbol de más vendidos: la rama suma vendidas y stock'
+);
+select is(
+  (select productos || '|' || stock from public.stock_resumen_categorias(
+     'e1060000-0000-0000-0000-000000000001', null, null, 'todos', date '2026-10-01', date '2026-10-31')
+    where categoria_id = 'c1060000-0000-0000-0000-000000000004'),
+  '1|3', 'el árbol de Movimientos solo cuenta lo publicado en la tienda'
+);
+select is(
+  (select sum(productos)::int from public.stock_resumen_categorias(p_producto => 'a1060000-0000-0000-0000-000000000001') where padre_id is null),
+  1, 'el árbol se puede acotar a un producto'
+);
+select lives_ok(
+  $$select * from public.listar_mas_vendidos_categoria(null, date '2024-01-01', date '2026-10-31')$$,
+  'un período de más de 366 días se acepta'
+);
+select pg_temp.como('d1060000-0000-0000-0000-000000000003');
+select is(
+  (select unidades::int from public.listar_mas_vendidos_categoria(null, date '2026-10-01', date '2026-10-31') where sku = 'P-1'),
+  3, 'no suman las ventas de la tienda sin permiso de ventas'
 );
 
 select * from finish();

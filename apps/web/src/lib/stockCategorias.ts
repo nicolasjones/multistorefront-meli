@@ -29,7 +29,7 @@ export type FiltrosArbolStock = {
   soloActivos?: boolean
   // Más vendidos: las filas de categoría cuentan solo los productos vendidos en el período.
   soloVendidos?: boolean
-  // Movimientos: filtro por producto del resumen en lista.
+  // Movimientos: filtro por producto del resumen (lista y árbol).
   productoId?: string | null
 }
 
@@ -87,6 +87,7 @@ export async function leerArbolStock(filtros: FiltrosArbolStock): Promise<NodoCa
     p_periodo_hasta: filtros.periodo?.hasta ?? null,
     p_solo_activos: filtros.soloActivos ?? false,
     p_solo_vendidos: filtros.soloVendidos ?? false,
+    p_producto: filtros.productoId ?? null,
   })
   if (error) throw error
   return (data ?? []) as unknown as NodoCategoriaStock[]

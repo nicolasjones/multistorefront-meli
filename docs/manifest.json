@@ -2677,7 +2677,7 @@
     },
     "docs/producto/stock-depositos-y-reservas.md": {
       "title": "Depósitos, traslados y reservas de stock",
-      "pageHash": "e63365552f07b5779ea1b9a08716234a732ec8bb5f90a5b17b920256faa51924",
+      "pageHash": "12ae3d9216881a1efed00e056e70a60fc58c1d129f5ee9e6e50da11f1c556dad",
       "sourceHash": "f45614f2b5a881b93111dac52e2e7b9cebae5b2a2e68fde8b835ecac485671d8",
       "sourceAt": "fb6a5c7a1",
       "sources": [
@@ -5856,9 +5856,9 @@
     },
     "docs/tecnico/stock-movimientos.md": {
       "title": "Stock · movimientos, historial y estados (MSF-136)",
-      "pageHash": "b6672467751f72604de5a8abbd3bdbdeb6c1c83bd4e639e9796a853bc477a5ad",
-      "sourceHash": "5b4545310029b97f5e25a63bfb20211e8bd9ceb284fa6689b15190ce31f3613a",
-      "sourceAt": "6b5f09351",
+      "pageHash": "7c6f8d7df017d2c40e98936cf66382da878fffe66d765fe8e4f64c65c628da28",
+      "sourceHash": "79534990df56a4fbd50ce76fd3b027c7527dde98d2b16295907b87892bba03f7",
+      "sourceAt": "560e824ba",
       "sources": [
         "supabase/migrations",
         "supabase/migrations/20270610000300_stock_categorias.sql",
@@ -5868,7 +5868,7 @@
         "specs/20261017-120000-stock-movimientos"
       ],
       "owner": "tecnico",
-      "commit": "6b5f09351"
+      "commit": "560e824ba"
     },
     "docs/tecnico/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas: cola de eventos y Realtime (MSF-231)",

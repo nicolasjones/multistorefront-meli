@@ -148,14 +148,15 @@ export function MovimientosStock() {
   const [vistaResumen, setVistaResumen] = useState<'lista' | 'categorias'>('lista')
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
   const periodo = useMemo(() => periodoUltimosDias(DIAS_VENDIDAS), [])
-  const filtrosArbol = useMemo(() => ({ empresaId, periodo }), [empresaId, periodo])
+  // «Filtrar por producto» acota la lista y el árbol.
+  const filtrosArbol = useMemo(() => ({ empresaId, periodo, productoId: productoId || null }), [empresaId, periodo, productoId])
   const arbol = useArbolStock(filtrosArbol, vistaResumen === 'categorias' || empresaId !== null)
   const cargarProductosRama = useCallback(
     (categoriaId: string | null, desde: number, limite: number): Promise<TandaStock<FilaResumenCategoria>> => listarResumenDeRama(filtrosArbol, categoriaId, desde, limite),
     [filtrosArbol],
   )
   const resumen = useTandas<FilaResumenCategoria>(
-    (desde, limite) => listarResumenDeRama({ ...filtrosArbol, productoId: productoId || null }, undefined, desde, limite),
+    (desde, limite) => listarResumenDeRama(filtrosArbol, undefined, desde, limite),
     `${empresaId ?? 'todas'}|${productoId}`,
     TAMANO_TANDA_STOCK,
     vistaResumen === 'lista',
@@ -287,7 +288,7 @@ export function MovimientosStock() {
                 nodos={arbol.nodos}
                 cargando={arbol.cargando}
                 hayError={arbol.hayError}
-                onReintentar={arbol.reintentar}
+                onReintentar={arbol.recargar}
                 claveRecarga={arbol.clave}
                 columnas={columnasResumen}
                 cargarProductos={cargarProductosRama}

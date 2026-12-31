@@ -1,9 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   empresaActiva: 'e-1' as string | null,
+  alCambiarEnVivo: null as null | (() => void),
   leerArbol: vi.fn(),
   listarRama: vi.fn(),
 }))
@@ -25,7 +26,9 @@ vi.mock('../../lib/depositos', () => ({
   listarDepositosActivos: vi.fn().mockResolvedValue([]),
   listarStockPorDepositoDe: vi.fn().mockResolvedValue({}),
 }))
-vi.mock('../../lib/useExistenciasRealtime', () => ({ useExistenciasRealtime: () => undefined }))
+vi.mock('../../lib/useExistenciasRealtime', () => ({
+  useExistenciasRealtime: (alCambiar: () => void) => { mocks.alCambiarEnVivo = alCambiar },
+}))
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => new Map() }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: () => ({ nivel: 'edicion', isLoading: false }) }))
 vi.mock('../../hooks/usePuedeEscribir', () => ({ usePuedeEscribir: () => ({ puedeEscribir: false, isLoading: false }) }))
@@ -103,5 +106,61 @@ describe('StockList · vista por categorías', () => {
     fireEvent.mouseDown(campo)
     fireEvent.click(screen.getByRole('option', { name: 'Todas las tiendas' }))
     await waitFor(() => expect(mocks.leerArbol).toHaveBeenLastCalledWith(expect.objectContaining({ empresaId: null })))
+  })
+
+  it('un aviso en vivo actualiza el árbol sin desmontarlo y conserva las tandas cargadas y el foco', async () => {
+    const fila = (id: string, nombre: string) => ({ ...FILA, producto_id: id, nombre, ml_total: null, ml_cuentas: [], total_filas: 2 })
+    mocks.leerArbol.mockResolvedValue([{ ...NODOS[0], productos: 2 }])
+    mocks.listarRama.mockImplementation((_f: unknown, categoria: unknown, desde: number, limite: number) => Promise.resolve(
+      categoria === undefined || limite === 1
+        ? { filas: [fila('p-1', 'Joystick')], total: 1 }
+        : { filas: desde === 0 ? [fila('p-1', 'Joystick')] : [fila('p-2', 'Teclado')], total: 2 },
+    ))
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
+    const tabla = await screen.findByRole('table', { name: 'Stock por categorías' })
+    fireEvent.click(await within(tabla).findByRole('button', { name: 'Cargar más' }))
+    await within(tabla).findByText('Teclado')
+    const boton = within(tabla).getByRole('button', { name: 'Nuevo movimiento de Teclado' })
+    boton.focus()
+
+    mocks.leerArbol.mockResolvedValue([{ ...NODOS[0], productos: 2, stock: 99 }])
+    mocks.listarRama.mockImplementation(() => Promise.resolve({ filas: [{ ...fila('p-1', 'Joystick'), cantidad: 41 }, fila('p-2', 'Teclado')], total: 2 }))
+    act(() => mocks.alCambiarEnVivo?.())
+    // Mientras llega lo nuevo no desaparece nada.
+    expect(screen.getByRole('table', { name: 'Stock por categorías' })).toBe(tabla)
+    expect(within(tabla).getByText('Teclado')).toBeInTheDocument()
+    expect(await within(tabla).findByText('99')).toBeInTheDocument()
+    expect(await within(tabla).findByText('41')).toBeInTheDocument()
+    expect(within(tabla).getByRole('button', { name: 'Nuevo movimiento de Teclado' })).toBe(boton)
+    expect(boton).toHaveFocus()
+  })
+
+  it('al cambiar de tienda no quedan filas, total ni resumen de la anterior, aunque su respuesta llegue tarde', async () => {
+    type Filtros = { empresaId: string | null }
+    const pendientes: Array<{ tienda: string | null; limite: number; resolver: (valor: unknown) => void }> = []
+    mocks.listarRama.mockImplementation((filtros: Filtros, _c: unknown, _d: number, limite: number) =>
+      new Promise((resolver) => { pendientes.push({ tienda: filtros.empresaId, limite, resolver }) }))
+    const responder = (tienda: string, nombre: string, total: number) => act(async () => {
+      for (const p of pendientes.filter((x) => x.tienda === tienda)) {
+        p.resolver({ filas: [{ ...FILA, nombre, ml_total: null, ml_cuentas: [] }], total: p.limite === 1 ? total * 10 : total })
+      }
+    })
+    const { rerender } = abrir()
+    mocks.empresaActiva = 'e-2'
+    rerender(<MemoryRouter><StockList /></MemoryRouter>)
+    await waitFor(() => expect(pendientes.some((p) => p.tienda === 'e-2')).toBe(true))
+    await responder('e-2', 'De la dos', 2)
+    await responder('e-1', 'De la uno', 7)
+    expect(screen.getByText('De la dos')).toBeInTheDocument()
+    expect(screen.queryByText('De la uno')).not.toBeInTheDocument()
+    expect(screen.getByText('2 productos')).toBeInTheDocument()
+    expect(screen.getByText('20 productos sin stock y 20 con stock bajo.')).toBeInTheDocument()
+
+    mocks.empresaActiva = 'e-1'
+    rerender(<MemoryRouter><StockList /></MemoryRouter>)
+    expect(screen.queryByText('De la dos')).not.toBeInTheDocument()
+    expect(screen.queryByText('2 productos')).not.toBeInTheDocument()
+    expect(screen.queryByText(/con stock bajo\./)).not.toBeInTheDocument()
   })
 })

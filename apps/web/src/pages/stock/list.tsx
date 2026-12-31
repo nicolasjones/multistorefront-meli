@@ -37,6 +37,7 @@ const TrasladarDialog = lazy(() => import('./TrasladarDialog'))
 const TAMANO_PAGINA = 25
 const SIN_FILAS: FilaStock[] = []
 const LOTE_EXPORTACION = 200
+const ESPERA_BUSQUEDA_MS = 300
 const nombreArchivoStock = () => nombreArchivoCsv('stock-actual')
 
 type FilaStock = FilaStockCategoria
@@ -96,17 +97,19 @@ export function StockList() {
   const { nivel, isLoading: verificandoPermiso } = useNivelSeccion('stock')
   const { puedeEscribir } = usePuedeEscribir()
   const puedeEditar = !verificandoPermiso && nivel === 'edicion'
-  const [filas, setFilas] = useState<FilaStock[] | null>(null)
-  const [cantidadTotal, setTotal] = useState(0)
+  // Lo cargado queda atado a la tienda con la que se pidió (Principio VIII): de otra tienda no se muestra nada.
+  const [lista, setLista] = useState<{ tienda: string | null; filas: FilaStock[]; total: number } | null>(null)
   const [pagina, setPagina] = useState(1)
   const [busqueda, setBusqueda] = useState('')
+  // La consulta sigue a lo escrito con una espera, para no pedir por cada tecla.
+  const [busquedaAplicada, setBusquedaAplicada] = useState('')
   // Inicio (F-INI-04, FR-005) enlaza acá ya filtrado: `?filtro=sin_stock|stock_bajo&deposito=<id>`.
   const [parametrosUrl] = useSearchParams()
   const [filtro, setFiltro] = useState<FiltroEstado>(() => {
     const pedido = parametrosUrl.get('filtro')
     return pedido === 'sin_stock' || pedido === 'stock_bajo' ? pedido : 'todos'
   })
-  const [resumen, setResumen] = useState<{ sinStock: number; stockBajo: number } | null>(null)
+  const [resumenTienda, setResumen] = useState<{ tienda: string | null; sinStock: number; stockBajo: number } | null>(null)
   const [hayError, setHayError] = useState(false)
   const [cargando, setCargando] = useState(false)
   // Control de depósito (D-4): «todos» muestra los totales únicos; un depósito, sus cifras.
@@ -119,25 +122,40 @@ export function StockList() {
   const [edicionMinimo, setEdicionMinimo] = useState<FilaStock | null>(null)
   const [traslado, setTraslado] = useState<FilaStock | null>(null)
   const ultimaPeticion = useRef(0)
+  const ultimoResumen = useRef(0)
   // La tienda sigue a la empresa activa de la barra superior, se puede cambiar acá y filtra la lista y el árbol (F-STK-19).
   const [vista, setVista] = useState<VistaStock>('lista')
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, empresaActivaId, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
   const [avisoEmpresa, setAvisoEmpresa] = useState(false)
   const filtrosArbol = useMemo(
-    () => ({ empresaId, depositoId: depositoId === 'todos' ? null : depositoId, busqueda, estado: filtro }),
-    [empresaId, depositoId, busqueda, filtro],
+    () => ({ empresaId, depositoId: depositoId === 'todos' ? null : depositoId, busqueda: busquedaAplicada, estado: filtro }),
+    [empresaId, depositoId, busquedaAplicada, filtro],
   )
+  const listaVigente = lista !== null && lista.tienda === empresaId
+  const filas = listaVigente ? lista.filas : SIN_FILAS
+  const cantidadTotal = listaVigente ? lista.total : 0
+  const resumen = resumenTienda !== null && resumenTienda.tienda === empresaId ? resumenTienda : null
+
+  useEffect(() => {
+    if (busqueda === busquedaAplicada) return
+    const espera = setTimeout(() => {
+      setBusquedaAplicada(busqueda)
+      setPagina(1)
+    }, ESPERA_BUSQUEDA_MS)
+    return () => clearTimeout(espera)
+  }, [busqueda, busquedaAplicada])
 
   const cargarResumen = useCallback(async () => {
+    const peticion = ++ultimoResumen.current
     try {
       // El total de filas de cada estado en la tienda elegida: alcanza con pedir una.
       const contar = async (estado: EstadoStock) => (await listarStockDeRama({ empresaId, estado }, undefined, 0, 1)).total
       const [sinStock, stockBajo] = await Promise.all([contar('sin_stock'), contar('stock_bajo')])
-      setResumen({ sinStock, stockBajo })
+      if (peticion === ultimoResumen.current) setResumen({ tienda: empresaId, sinStock, stockBajo })
     } catch (error) {
       // El resumen es un extra: si falla, el listado sigue; queda en consola.
       console.error('No pudimos calcular el resumen de reposición.', error)
-      setResumen(null)
+      if (peticion === ultimoResumen.current) setResumen(null)
     }
   }, [empresaId])
 
@@ -148,9 +166,12 @@ export function StockList() {
     try {
       const tanda = await listarStockDeRama(filtrosArbol, undefined, (pagina - 1) * TAMANO_PAGINA, TAMANO_PAGINA)
       if (peticion !== ultimaPeticion.current) return
-      setFilas(tanda.filas)
       // Una tanda vacía no informa el total: se conserva el anterior salvo en la primera.
-      if (pagina === 1 || tanda.filas.length > 0) setTotal(tanda.total)
+      setLista((previa) => ({
+        tienda: filtrosArbol.empresaId,
+        filas: tanda.filas,
+        total: pagina === 1 || tanda.filas.length > 0 ? tanda.total : previa?.total ?? 0,
+      }))
     } catch (error) {
       console.error('No pudimos cargar el stock.', error)
       if (peticion === ultimaPeticion.current) setHayError(true)
@@ -189,11 +210,11 @@ export function StockList() {
     if (pagina !== 1) setPagina(1)
     else void cargar()
     void cargarResumen()
-    if (vista === 'categorias' || empresaId !== null) arbol.reintentar()
+    if (vista === 'categorias' || empresaId !== null) arbol.recargar()
   }
 
   // En vivo (F-STK-01, FR-010/011): cada aviso agrupado vuelve a pedir listado y resumen con la
-  // búsqueda, el filtro y la página actuales; no se vacía la tabla, así que el foco no se mueve.
+  // búsqueda, el filtro y la página actuales; no se vacía la tabla ni el árbol, así que el foco no se mueve.
   useExistenciasRealtime(refrescar)
 
   const abrirDialogo = (productoId = '') => setDialogo({ abierto: true, productoId })
@@ -201,10 +222,11 @@ export function StockList() {
     setFiltro(nuevo)
     setPagina(1)
   }
-  const hayFiltros = busqueda.trim() !== '' || filtro !== 'todos'
+  const hayFiltros = busquedaAplicada.trim() !== '' || filtro !== 'todos'
   const hayAlertas = resumen !== null && resumen.sinStock + resumen.stockBajo > 0
-  const listado = useListadoAcumulado({ items: filas ?? SIN_FILAS, pagina, setPagina, total: cantidadTotal, cargando, reinicio: [busqueda, filtro, depositoId, empresaId] })
-  const imagenes = useImagenesProductos(listado.filas.map((fila) => fila.producto_id))
+  const listado = useListadoAcumulado({ items: filas, pagina, setPagina, total: cantidadTotal, cargando, reinicio: [busquedaAplicada, filtro, depositoId, empresaId] })
+  const filasVisibles = listaVigente ? listado.filas : SIN_FILAS
+  const imagenes = useImagenesProductos(filasVisibles.map((fila) => fila.producto_id))
   const columnas = columnasStock(imagenes)
   const cargarProductosRama = useCallback(
     (categoriaId: string | null, desde: number, limite: number): Promise<TandaStock<FilaStock>> => listarStockDeRama(filtrosArbol, categoriaId, desde, limite),
@@ -268,11 +290,11 @@ export function StockList() {
       <ContenedorSeccion>
         <PestanasStock activa="stock" />
         <Stack spacing={2}>
-          {hayError && pagina === 1 ? (
+          {hayError && pagina === 1 && !(vista === 'categorias' && listaVigente) ? (
             <EstadoError descripcion="No pudimos cargar el stock." reintentar={() => void cargar()} />
-          ) : filas === null ? (
+          ) : lista === null ? (
             <EstadoCargaPagina />
-          ) : filas.length === 0 && !hayFiltros && empresaId === null ? (
+          ) : listaVigente && filas.length === 0 && !hayFiltros && empresaId === null ? (
             <EstadoVacio titulo="Todavía no hay productos para llevar stock." descripcion="Cargá productos en el catálogo y acá vas a ver su stock." />
           ) : (
             <>
@@ -303,7 +325,7 @@ export function StockList() {
                       size="small"
                       placeholder="Buscar por nombre o SKU"
                       value={busqueda}
-                      onChange={(evento) => { setBusqueda(evento.target.value); setPagina(1) }}
+                      onChange={(evento) => setBusqueda(evento.target.value)}
                       slotProps={{ htmlInput: { maxLength: 80, 'aria-label': 'Buscar por nombre o SKU' } }}
                       sx={{ width: { xs: '100%', sm: 300 } }}
                     />
@@ -337,7 +359,7 @@ export function StockList() {
                     </ToggleButtonGroup>
                     <ExportarCsvBoton {...exportacion} />
                     <Box sx={{ flexGrow: 1 }} />
-                    <Typography component="span" variant="s">{`${cantidadTotal} ${cantidadTotal === 1 ? 'producto' : 'productos'}`}</Typography>
+                    <Typography component="span" variant="s">{listaVigente ? `${cantidadTotal} ${cantidadTotal === 1 ? 'producto' : 'productos'}` : ''}</Typography>
                     <ToggleButtonGroup
                       exclusive
                       size="small"
@@ -368,20 +390,23 @@ export function StockList() {
                     nodos={arbol.nodos}
                     cargando={arbol.cargando}
                     hayError={arbol.hayError}
-                    onReintentar={arbol.reintentar}
+                    onReintentar={arbol.recargar}
                     claveRecarga={arbol.clave}
+                    version={arbol.version}
                     columnas={columnasStock}
                     acciones={acciones}
                     textoConteo={(n) => `· ${n} ${n === 1 ? 'producto' : 'productos'}`}
                     hojasAbiertas={2}
                     cargarProductos={cargarProductosRama}
                   />
-                ) : listado.filas.length === 0 ? (
+                ) : !listaVigente ? (
+                  <Typography variant="s" role="status" sx={{ p: 2, display: 'block' }}>Cargando productos…</Typography>
+                ) : filasVisibles.length === 0 ? (
                   <EstadoVacio titulo="Sin resultados" descripcion="Probá con otra búsqueda o cambiá el filtro." />
                 ) : (
                   <>
                     <ContenidoAdaptable
-                      items={listado.filas}
+                      items={filasVisibles}
                       columnas={columnas}
                       obtenerClave={(fila) => fila.producto_id}
                       etiquetaTabla="Stock actual"

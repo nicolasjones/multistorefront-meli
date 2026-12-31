@@ -98,7 +98,7 @@ export function MasVendidosStock() {
           nodos={arbol.nodos}
           cargando={arbol.cargando}
           hayError={arbol.hayError}
-          onReintentar={arbol.reintentar}
+          onReintentar={arbol.recargar}
           claveRecarga={arbol.clave}
           columnas={columnasMasVendidos}
           cargarProductos={cargarProductosRama}

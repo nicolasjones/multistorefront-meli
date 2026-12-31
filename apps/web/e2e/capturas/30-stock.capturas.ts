@@ -48,7 +48,7 @@ test.describe('Stock y compras', () => {
     await resaltar(page, page.getByRole('button', { name: 'Stock bajo', exact: true }), 1)
     await capturar(page, 'stock-movimientos', '03-filtro-stock-bajo'); await quitarResaltados(page)
 
-    await page.getByRole('button', { name: 'Todos', exact: true }).click()
+    await page.getByRole('group', { name: 'Filtrar por estado' }).getByRole('button', { name: 'Todos', exact: true }).click()
     await page.getByLabel('Buscar por nombre o SKU').fill('PlayStation 5 Pro')
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)
     await resaltar(page, page.getByRole('button', { name: /Nuevo movimiento de PlayStation 5 Pro/ }), 1)

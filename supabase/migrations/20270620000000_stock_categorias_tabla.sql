@@ -5,9 +5,10 @@
 --   * Las listas devuelven el nombre de la categoría del producto («SKU · Categoría»); Más vendidos suma el stock actual.
 --   * Con una tienda elegida, la lista sin categoría deja afuera los productos cuya categoría no se usa en ella (igual que el árbol).
 --   * `p_solo_vendidos` en el árbol: en Más vendidos las filas de categoría cuentan solo los productos vendidos en el período.
---   * El período admite hasta 5 años y lo vendido cuenta aunque el producto no esté publicado (misma regla que el reporte
---     de más vendidos, que ahora lee de acá).
---   * `p_producto` en el resumen de Movimientos (filtro por producto de la pantalla).
+--   * El período admite hasta 5 años. Solo en Más vendidos lo vendido cuenta aunque el producto no esté publicado (misma regla
+--     que el reporte de más vendidos, que ahora lee de acá); el ranking deja afuera las unidades netas en cero o menos y la
+--     «Posición» es la del ranking completo, también al abrir una categoría.
+--   * `p_producto` en el árbol y en el resumen de Movimientos (filtro por producto de la pantalla).
 --
 -- Sin tablas nuevas ni cambios de permisos: mismas validaciones (helper `private.stock_productos_filtrados`), `security definer`,
 -- `search_path = ''`, cerradas a `anon`; no exponen costos ni márgenes. Las firmas cambian, así que cada función se borra y se crea
@@ -26,7 +27,8 @@ create or replace function private.stock_productos_filtrados(
   p_busqueda text,
   p_estado text,
   p_periodo_desde date,
-  p_periodo_hasta date
+  p_periodo_hasta date,
+  p_incluir_vendidos boolean default false
 )
 returns table (
   producto_id uuid,
@@ -85,6 +87,11 @@ begin
   return query
   with visibles as (
     select c from private.stock_categorias_visibles(p_empresa) c
+  ), empresas_con_ventas as materialized (
+    -- Una vez por empresa, no por línea vendida.
+    select e.id from dominio.empresas e
+     where p_periodo_desde is not null and e.organizacion_id = v_org
+       and private.nivel_ventas_en_empresa(e.id) in ('lectura', 'edicion')
   ), vendidas as (
     select l.producto_id as pid,
            sum(case when v.tipo = 'nota_credito' then -l.cantidad else l.cantidad end)::bigint as unidades
@@ -96,7 +103,7 @@ begin
        and v.fecha between p_periodo_desde and p_periodo_hasta
        and private.comprobante_cuenta_como_facturado(v.tipo, v.estado)
        and (p_empresa is null or v.empresa_id = p_empresa)
-       and (select private.nivel_ventas_en_empresa(v.empresa_id)) in ('lectura', 'edicion')
+       and v.empresa_id in (select ev.id from empresas_con_ventas ev)
      group by l.producto_id
   ), base as (
     select p.id as pid, p.nombre as pnombre, p.sku as psku, p.activo as pactivo, p.categoria_id as pcat,
@@ -129,8 +136,8 @@ begin
                        where pe.producto_id = p.id and pe.organizacion_id = v_org
                          and pe.empresa_id in (select private.empresas_accesibles()))
          )
-         -- Lo vendido en el período cuenta aunque el producto ya no esté publicado en la tienda (como el reporte de más vendidos).
-         or vd.pid is not null
+         -- Más vendidos: lo vendido cuenta aunque el producto ya no esté publicado en la tienda.
+         or p_incluir_vendidos and vd.unidades > 0
        )
        and (v_busqueda is null
             or p.nombre ilike '%' || v_busqueda || '%' escape '\'
@@ -145,7 +152,7 @@ begin
 end;
 $$;
 
-revoke execute on function private.stock_productos_filtrados(uuid, uuid, text, text, date, date) from public, anon, authenticated;
+revoke execute on function private.stock_productos_filtrados(uuid, uuid, text, text, date, date, boolean) from public, anon, authenticated;
 
 create or replace function public.stock_resumen_categorias(
   p_empresa uuid default null,
@@ -155,7 +162,8 @@ create or replace function public.stock_resumen_categorias(
   p_periodo_desde date default null,
   p_periodo_hasta date default null,
   p_solo_activos boolean default false,
-  p_solo_vendidos boolean default false
+  p_solo_vendidos boolean default false,
+  p_producto uuid default null
 )
 returns table (
   categoria_id uuid,
@@ -182,9 +190,10 @@ begin
   -- La validación completa (sección, tienda, depósito, estado, búsqueda y período) vive en el helper que arma la base.
   return query
   with recursive base as (
-    select f.* from private.stock_productos_filtrados(p_empresa, p_deposito, p_busqueda, p_estado, p_periodo_desde, p_periodo_hasta) f
+    select f.* from private.stock_productos_filtrados(p_empresa, p_deposito, p_busqueda, p_estado, p_periodo_desde, p_periodo_hasta, coalesce(p_solo_vendidos, false)) f
      where (not coalesce(p_solo_activos, false) or f.activo)
-       and (not coalesce(p_solo_vendidos, false) or f.vendidas is not null)
+       and (not coalesce(p_solo_vendidos, false) or f.vendidas > 0)
+       and (p_producto is null or f.producto_id = p_producto)
   ), cats as (
     select c.id, c.padre_id, c.nombre, c.posicion
       from dominio.categorias c
@@ -232,11 +241,11 @@ begin
 end;
 $$;
 
-comment on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean) is
+comment on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean, uuid) is
   'MSF-1106/1107: árbol de categorías visibles de la tienda con sumas por rama, más «Sin categoría»; p_solo_vendidos cuenta solo los productos con ventas en el período. Exige Stock en lectura/edición.';
 
-revoke execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean) from public, anon;
-grant execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean) to authenticated;
+revoke execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean, uuid) from public, anon;
+grant execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean, boolean, uuid) to authenticated;
 
 create or replace function public.listar_stock(
   p_empresa uuid default null,
@@ -383,25 +392,24 @@ begin
   end if;
   perform private.stock_validar_pagina(p_categoria, p_sin_categoria, p_desde, p_limite);
   return query
-  with filtrado as (
-    select b.producto_id as pid, b.nombre as pnombre, b.sku as psku, b.vendidas as punidades,
-           c.nombre as pcategoria, b.cantidad as pstock
-      from private.stock_productos_filtrados(p_empresa, null, null, 'todos', p_periodo_desde, p_periodo_hasta) b
-      left join dominio.categorias c on c.id = b.categoria_id and c.organizacion_id = (select private.organizacion_id())
-     where b.vendidas is not null
-       and ((p_categoria is null and not coalesce(p_sin_categoria, false)
-             and (p_empresa is null or b.categoria_visible))
-         or (coalesce(p_sin_categoria, false) and b.categoria_id is null)
-         or (p_categoria is not null and b.categoria_visible
-             and case when coalesce(p_solo_directos, false) then b.categoria_id = p_categoria
-                      else b.categoria_id in (select private.categoria_rama(p_categoria)) end))
-  ), ordenado as (
-    select f.*, row_number() over (order by f.punidades desc, lower(f.pnombre), f.pid) as pos, count(*) over () as filas
-      from filtrado f
+  with ranking as (
+    -- Posición sobre el ranking completo de la tienda: abrir una categoría no la renumera.
+    select b.producto_id as pid, b.nombre as pnombre, b.sku as psku, b.vendidas as punidades, b.categoria_id as pcat,
+           b.categoria_visible as pvisible, b.cantidad as pstock,
+           row_number() over (order by b.vendidas desc, lower(b.nombre), b.producto_id) as pos
+      from private.stock_productos_filtrados(p_empresa, null, null, 'todos', p_periodo_desde, p_periodo_hasta, true) b
+     where b.vendidas > 0
+       and (p_empresa is null or b.categoria_visible)
   )
-  select o.pos, o.pid, o.pnombre, o.psku, o.punidades, o.filas, o.pcategoria, o.pstock
-    from ordenado o
-   order by o.pos
+  select r.pos, r.pid, r.pnombre, r.psku, r.punidades, count(*) over (), c.nombre, r.pstock
+    from ranking r
+    left join dominio.categorias c on c.id = r.pcat and c.organizacion_id = (select private.organizacion_id())
+   where (p_categoria is null and not coalesce(p_sin_categoria, false))
+      or (coalesce(p_sin_categoria, false) and r.pcat is null)
+      or (p_categoria is not null and r.pvisible
+          and case when coalesce(p_solo_directos, false) then r.pcat = p_categoria
+                   else r.pcat in (select private.categoria_rama(p_categoria)) end)
+   order by r.pos
    offset p_desde limit p_limite;
 end;
 $$;

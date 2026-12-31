@@ -167,7 +167,7 @@ export function TomaInventario() {
     setIntentoConfirmar(false)
     setErrorEnvio(null)
     setRecargaFilas((valor) => valor + 1)
-    if (vista === 'categorias' || empresaId !== null) arbol.reintentar()
+    if (vista === 'categorias' || empresaId !== null) arbol.recargar()
   }
 
   // Columnas de la toma, iguales en la lista y en la vista por categorías (orden del prototipo).
@@ -299,7 +299,7 @@ export function TomaInventario() {
                   nodos={arbol.nodos}
                   cargando={arbol.cargando}
                   hayError={arbol.hayError}
-                  onReintentar={arbol.reintentar}
+                  onReintentar={arbol.recargar}
                   claveRecarga={claveContexto}
                   limite={TANDA_TOMA}
                   columnas={columnas}

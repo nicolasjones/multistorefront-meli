@@ -21,7 +21,7 @@ vi.mock('../../lib/supabase', () => {
     supabaseClient: {
       rpc: () => Promise.resolve({ data: [], error: null }),
       from: () => constructor,
-      schema: () => ({ from: () => ({ select: () => ({ order: () => ({ limit: () => ({ returns: () => Promise.resolve({ data: [], error: null }) }) }) }) }) }),
+      schema: () => ({ from: () => ({ select: () => ({ order: () => ({ limit: () => ({ returns: () => Promise.resolve({ data: [{ id: 'p-1', nombre: 'Joystick', sku: 'JOY-1' }], error: null }) }) }) }) }) }),
     },
   }
 })
@@ -77,5 +77,16 @@ describe('MovimientosStock · resumen por categorías', () => {
     mocks.empresaActiva = 'e-2'
     rerender(<MemoryRouter><MovimientosStock /></MemoryRouter>)
     await waitFor(() => expect(mocks.leerArbol).toHaveBeenLastCalledWith(expect.objectContaining({ empresaId: 'e-2' })))
+  })
+
+  it('«Filtrar por producto» acota también el árbol', async () => {
+    render(<MemoryRouter><MovimientosStock /></MemoryRouter>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Por categorías' }))
+    await screen.findByRole('button', { name: /Consolas/ })
+    expect(mocks.leerArbol).toHaveBeenLastCalledWith(expect.objectContaining({ productoId: null }))
+    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Filtrar por producto' }))
+    fireEvent.click(await screen.findByRole('option', { name: /Joystick/ }))
+    await waitFor(() => expect(mocks.leerArbol).toHaveBeenLastCalledWith(expect.objectContaining({ productoId: 'p-1' })))
+    await waitFor(() => expect(mocks.listarRama).toHaveBeenLastCalledWith(expect.objectContaining({ productoId: 'p-1' }), 'c-1', 0, 25))
   })
 })

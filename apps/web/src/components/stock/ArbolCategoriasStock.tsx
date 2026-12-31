@@ -25,6 +25,8 @@ type Props<P extends { producto_id: string }> = {
   onReintentar: () => void
   // Cambia cuando cambia algo que invalida lo cargado (tienda, depósito, búsqueda, estado, período): se recargan las tandas.
   claveRecarga: string
+  // Sube cuando hubo cambios: las tandas cargadas se actualizan sin desmontarse.
+  version?: number
   etiqueta: string
   // La primera columna es la del producto (y, en las filas de categoría, la del nombre).
   columnas: (imagenes: ReadonlyMap<string, string>) => Array<ColumnaStock<P>>
@@ -83,7 +85,7 @@ function abiertasDeArranque(raices: Rama[], hojas: number): Set<string> {
 
 export function ArbolCategoriasStock<P extends { producto_id: string }>({
   nodos, cargando, hayError, onReintentar, claveRecarga, etiqueta, columnas, acciones, cargarProductos, onFilas,
-  textoConteo = (n) => `· ${unidades.format(n)}`, hojasAbiertas = 1, limite = TAMANO_TANDA_STOCK,
+  textoConteo = (n) => `· ${unidades.format(n)}`, hojasAbiertas = 1, limite = TAMANO_TANDA_STOCK, version = 0,
 }: Props<P>) {
   // Lo que la persona abrió o cerró; el resto sigue la apertura de arranque.
   const [elegidas, setElegidas] = useState<ReadonlyMap<string, boolean>>(new Map())
@@ -124,6 +126,7 @@ export function ArbolCategoriasStock<P extends { producto_id: string }>({
         <FilasDeCategoria<P>
           key={`productos|${claveRecarga}|${clave}`}
           claveRecarga={`${claveRecarga}|${clave}`}
+          version={version}
           categoriaId={nodo.categoria_id}
           sangria={SANGRIA_PRODUCTO + nivel * SANGRIA_NIVEL}
           anchoTotal={anchoTotal}
@@ -154,6 +157,7 @@ export function ArbolCategoriasStock<P extends { producto_id: string }>({
 
 type PropsFilas<P extends { producto_id: string }> = Pick<Props<P>, 'columnas' | 'acciones' | 'cargarProductos' | 'onFilas'> & {
   claveRecarga: string
+  version: number
   categoriaId: string | null
   sangria: number
   anchoTotal: number
@@ -161,9 +165,9 @@ type PropsFilas<P extends { producto_id: string }> = Pick<Props<P>, 'columnas' |
 }
 
 function FilasDeCategoria<P extends { producto_id: string }>({
-  claveRecarga, categoriaId, sangria, anchoTotal, columnas, acciones, cargarProductos, onFilas, limite,
+  claveRecarga, version, categoriaId, sangria, anchoTotal, columnas, acciones, cargarProductos, onFilas, limite,
 }: PropsFilas<P>) {
-  const tandas = useTandas<P>((desde, cuantos) => cargarProductos(categoriaId, desde, cuantos), claveRecarga, limite)
+  const tandas = useTandas<P>((desde, cuantos) => cargarProductos(categoriaId, desde, cuantos), claveRecarga, limite, true, version)
   const imagenes = useImagenesProductos(tandas.filas.map((fila) => fila.producto_id))
   const { filas, total } = tandas
   useEffect(() => { if (filas.length > 0) onFilas?.(filas) }, [filas, onFilas])
