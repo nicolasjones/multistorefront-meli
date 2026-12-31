@@ -7,7 +7,7 @@ import { useImagenesProductos } from '../../hooks/useImagenesProductos'
 import type { ConceptoEscala } from '../../lib/conceptosEscala'
 import { formatearPct } from '../../lib/conceptosEscala'
 import { guardarEscalasProducto, hayCambiosEscalasProducto, mensajeErrorEscalasProducto, validarEscalasProducto } from '../../lib/escalasCantidad'
-import { type FilaEscalasListado, conEscalaCambiada, textoCelda, valorDeCelda } from '../../lib/escalasListado'
+import { type EscalaPropia, type FilaEscalasListado, conEscalaCambiada, textoCelda, valorDeCelda } from '../../lib/escalasListado'
 import { supabaseClient } from '../../lib/supabase'
 import { tokens } from '../../tema/tokens'
 import { MiniaturaProducto } from '../base/MiniaturaProducto'
@@ -20,7 +20,7 @@ const ESPERA_BUSQUEDA_MS = 300
 
 type Celda = { fila: FilaEscalasListado; concepto: ConceptoEscala }
 
-type VentanaProps = { celda: Celda; soloLectura: boolean; onCerrar: () => void; onGuardado: () => void }
+type VentanaProps = { celda: Celda; soloLectura: boolean; onCerrar: () => void; onGuardado: (productoId: string, escalas: EscalaPropia[]) => void }
 
 // Ventana de una casilla: cambia, agrega o quita la escala de ESE producto y concepto. Guarda con `guardar_escalas_producto` (el conjunto
 // completo del producto y su versión: otra edición concurrente da 40001 y se recarga lo vigente).
@@ -49,7 +49,7 @@ function VentanaEscala({ celda, soloLectura, onCerrar, onGuardado }: VentanaProp
     setError(null)
     try {
       await guardarEscalasProducto(supabaseClient, fila.productoId, datos.version, escalas)
-      onGuardado()
+      onGuardado(fila.productoId, escalas.map((e) => ({ conceptoId: e.conceptoId, unidadesPropias: e.unidades.trim() === '' ? null : Number(e.unidades), descuentoPropio: e.descuento.trim() === '' ? null : Number(e.descuento.trim().replace(',', '.')) })))
       onCerrar()
     } catch (e) {
       console.error('No pudimos guardar la escala del producto.', e)
@@ -220,11 +220,11 @@ export function VistaDescuentosPorCantidad({ soloLectura }: Props) {
         cargados={listado.filas.length}
       />
       {celda ? (
-        <VentanaEscala celda={celda} soloLectura={soloLectura} onCerrar={() => setCelda(null)} onGuardado={() => void listado.cargarPrimera()} />
+        <VentanaEscala celda={celda} soloLectura={soloLectura} onCerrar={() => setCelda(null)} onGuardado={listado.actualizarFila} />
       ) : null}
       {fichaId ? (
         <Suspense fallback={null}>
-          <DialogoProducto productoId={fichaId} onCerrar={() => setFichaId(undefined)} onGuardado={() => void listado.cargarPrimera()} />
+          <DialogoProducto productoId={fichaId} onCerrar={() => setFichaId(undefined)} onGuardado={() => void listado.refrescar()} />
         </Suspense>
       ) : null}
     </Stack>

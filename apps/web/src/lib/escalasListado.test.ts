@@ -42,6 +42,8 @@ describe('RPC del listado', () => {
     const rpc = vi.fn().mockResolvedValue({ data: [{ producto_id: 'p-1', sku: null, nombre: 'A', orden_nombre: 'a', escalas: [{ concepto_id: 'c-1', unidades_propias: 6, descuento_propio: '7.5' }] }], error: null })
     const filas = await listarEscalasProductosRpc({ rpc } as never, { buscar: ' joy ', soloPropios: true, despues: { orden: 'a', id: 'p-0' } }, 50)
     expect(rpc).toHaveBeenCalledWith('listar_escalas_productos', { p_buscar: 'joy', p_solo_propios: true, p_despues_orden: 'a', p_despues_id: 'p-0', p_limite: 50 })
+    // La empresa activa no entra en la consulta: solo estos parámetros.
+    expect(Object.keys(rpc.mock.calls[0][1]).sort()).toEqual(['p_buscar', 'p_despues_id', 'p_despues_orden', 'p_limite', 'p_solo_propios'])
     expect(filas[0].escalas[0]).toEqual({ conceptoId: 'c-1', unidadesPropias: 6, descuentoPropio: 7.5 })
   })
   it('un error de la base se propaga', async () => {
