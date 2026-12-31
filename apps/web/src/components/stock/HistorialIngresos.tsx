@@ -61,7 +61,9 @@ export function HistorialIngresos({ revision }: Props) {
   const [operadores, setOperadores] = useState<OperadorOpcion[]>([])
   const [errorFiltros, setErrorFiltros] = useState(false)
   const [ingresoAAnular, setIngresoAAnular] = useState<IngresoAAnular | null>(null)
+  useEffect(() => { anulandoRef.current = ingresoAAnular !== null }, [ingresoAAnular])
   const [aviso, setAviso] = useState<string | null>(null)
+  const anulandoRef = useRef(false)
   const { nivel } = useNivelSeccion('stock')
   const puedeAnular = nivel === 'edicion'
 
@@ -95,6 +97,11 @@ export function HistorialIngresos({ revision }: Props) {
   useEffect(() => {
     if (cargandoEmpresas) return
     setANombreId(empresaActivaId ?? '')
+    // Un diálogo de anulación abierto se cierra con aviso: nunca anula un ingreso de la empresa anterior.
+    if (anulandoRef.current) {
+      setIngresoAAnular(null)
+      setAviso('Cambiaste de tienda: cerramos la anulación que tenías abierta.')
+    }
   }, [empresaActivaId, cargandoEmpresas])
 
   // Si al cambiar la empresa activa la opción elegida ya no existe en la lista, el filtro vuelve a «Todas».

@@ -117,6 +117,18 @@ describe('HistorialIngresos', () => {
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: null }))
   })
 
+  it('al cambiar la empresa activa cierra con aviso la anulación abierta', async () => {
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: 'empresa-1', isLoading: false, isError: false })
+    const { rerender } = abrir()
+    await screen.findByText('Producto Uno')
+    fireEvent.click(screen.getByRole('button', { name: 'Anular' }))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: 'empresa-2', isLoading: false, isError: false })
+    rerender(<HistorialIngresos revision={0} />)
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(await screen.findByText('Cambiaste de tienda: cerramos la anulación que tenías abierta.')).toBeInTheDocument()
+  })
+
   it('avisa cuando la lista de «Ver compras de» se cortó en el tope', async () => {
     mocks.useOpcionesCompra.mockReturnValue(opcionesCompra(OPCIONES, { truncado: true }))
     abrir()

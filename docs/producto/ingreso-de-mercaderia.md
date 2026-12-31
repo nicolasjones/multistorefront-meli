@@ -156,3 +156,5 @@ El stock baja en todas las cantidades del ingreso, descontando del depósito don
 **¿El costo es obligatorio?** No. Si no lo cargás, la línea se guarda sin costo y el producto no cambia de costo. Después podés ver el costo de cada compra en la [evolución del costo del proveedor](proveedores.md#ver-la-evolucion-del-costo-de-un-producto).
 
 **Si dejé el costo vacío, ¿el producto quedó sin costo?** No: el costo del producto solo cambia si marcaste **Actualizar el costo del producto con este ingreso** y esa línea traía costo.
+
+> Nota (MSF-1106): al cambiar la empresa activa, el historial de ingresos cierra con aviso una anulación abierta.
