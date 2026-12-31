@@ -56,7 +56,7 @@ describe('FormularioProducto · regresión sin variantes (F-CAT-15, FR-004, SC-0
     expect(screen.queryByText(/Stock del producto/)).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
     await waitFor(() => expect(onGuardar).toHaveBeenCalledTimes(1))
-    expect(onGuardar.mock.calls[0][7]).toEqual([])
+    expect(onGuardar.mock.calls[0][6]).toEqual([])
   })
 
   it('sin acceso a Stock la columna muestra «—» y el formulario sigue igual', () => {

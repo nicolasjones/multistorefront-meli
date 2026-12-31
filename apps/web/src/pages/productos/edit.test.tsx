@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   useEmpresas: vi.fn(),
   useAlicuotas: vi.fn(),
   empresasProducto: vi.fn(),
-  escalasProducto: vi.fn(),
   disponibilidad: vi.fn(),
   relacionados: vi.fn(),
   variantes: vi.fn(),
@@ -43,9 +42,7 @@ vi.mock('../../lib/supabase', () => ({
               ? { order: () => ({ returns: mocks.imagenes }), returns: mocks.imagenes }
               : tabla === 'producto_empresa'
                 ? { returns: mocks.empresasProducto }
-                : tabla === 'producto_precios_escala'
-                  ? { returns: mocks.escalasProducto }
-                  : { maybeSingle: tabla === 'productos' ? mocks.producto : mocks.costo },
+                : { maybeSingle: tabla === 'productos' ? mocks.producto : mocks.costo },
         }),
         insert: mocks.insertarImagen,
         delete: () => ({ eq: () => ({ select: mocks.eliminarImagen }) }),
@@ -53,6 +50,11 @@ vi.mock('../../lib/supabase', () => ({
     }),
     storage: { from: () => ({ createSignedUrls: mocks.firmar, upload: mocks.subir, remove: mocks.quitarArchivo }) },
   },
+}))
+vi.mock('../../components/productos/EscalasCantidad', () => ({
+  EscalasCantidad: ({ productoId, costo }: { productoId: string; costo: string | null }) => (
+    <div data-testid="escalas-cantidad" data-producto={productoId} data-costo={costo ?? ''} />
+  ),
 }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../hooks/useCategorias', () => ({ useCategorias: mocks.useCategorias }))
@@ -134,7 +136,6 @@ describe('ProductoEdit', () => {
       isLoading: false, isError: false, refetch: vi.fn(),
     })
     mocks.empresasProducto.mockResolvedValue({ data: [{ empresa_id: 'emp-1' }], error: null })
-    mocks.escalasProducto.mockResolvedValue({ data: [{ escala: 'x5', precio: '40.00' }], error: null })
     mocks.disponibilidad.mockResolvedValue({ data: { disponibilidad: 'sin_stock' }, error: null })
     mocks.relacionados.mockResolvedValue({ data: [], error: null })
     mocks.variantes.mockResolvedValue({ data: [], error: null })
@@ -217,41 +218,6 @@ describe('ProductoEdit', () => {
         expect.objectContaining({ p_proveedor_id: 'prv-2', p_codigo_proveedor: 'VIEJO-1' }),
       ),
     )
-  })
-
-  it('carga los precios por escala y guarda solo ellos con guardar_precios_escala (sin tocar actualizar_producto)', async () => {
-    abrir()
-    expect(await screen.findByLabelText(/^x5 · 5 a 9 u\./)).toHaveValue('40,00')
-    expect(screen.getByLabelText(/^x10 · 10 a 49 u\./)).toHaveValue('')
-    fireEvent.change(screen.getByLabelText(/^x10 · 10 a 49 u\./), { target: { value: '35,5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    await waitFor(() =>
-      expect(mocks.rpc).toHaveBeenCalledWith('guardar_precios_escala', { p_producto: 'p-1', p_x5: 40, p_x10: 35.5, p_x50: null }),
-    )
-    expect(mocks.rpc).not.toHaveBeenCalledWith('actualizar_producto', expect.anything())
-    expect(await screen.findByText('Producto guardado')).toBeInTheDocument()
-  })
-
-  it('un precio por escala inválido no viaja y deja el error en el campo', async () => {
-    abrir()
-    fireEvent.change(await screen.findByLabelText(/^x50 · 50 u\. o más/), { target: { value: '-3' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    expect(await screen.findByText(/Ingresá un precio de cero o más/)).toBeInTheDocument()
-    // Solo se lee el dólar del proveedor para la vista previa; no se escribe nada.
-    expect(mocks.rpc.mock.calls.filter(([nombre]) => nombre !== 'dolar_de_proveedor')).toEqual([])
-  })
-
-  it('si fallan los precios por escala el producto queda guardado y se ofrece reintentar', async () => {
-    mocks.rpc.mockImplementation(async (nombre: string) =>
-      nombre === 'guardar_precios_escala' ? { data: null, error: { code: '42501', message: 'x' } } : { data: PRODUCTO, error: null },
-    )
-    abrir()
-    fireEvent.change(await screen.findByLabelText(/^x10 · 10 a 49 u\./), { target: { value: '35' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    expect(await screen.findByText(/no pudimos guardar los precios por escala/)).toBeInTheDocument()
-    mocks.rpc.mockResolvedValue({ data: null, error: null })
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar precios por escala' }))
-    await waitFor(() => expect(screen.queryByText(/no pudimos guardar los precios por escala/)).not.toBeInTheDocument())
   })
 
   it('muestra el código de barras y lo reenvía al guardar', async () => {
@@ -463,13 +429,17 @@ describe('ProductoEdit', () => {
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_costo: null })))
   })
 
-  it('la ficha muestra «Precios por escala · sin IVA» con «No disponible» mientras Precios no entrega las escalas (F-CAT-16, FR-004)', async () => {
+  it('la ficha incluye la tarjeta de descuentos por cantidad del producto, con su precio de lista y el costo solo a quien lo ve', async () => {
+    abrir()
+    const tarjeta = await screen.findByTestId('escalas-cantidad')
+    expect(tarjeta).toHaveAttribute('data-producto', 'p-1')
+    expect(tarjeta).toHaveAttribute('data-costo', '20')
+  })
+
+  it('sin ver costos la tarjeta no recibe el costo', async () => {
     niveles('edicion', 'ninguno')
     abrir()
-    expect(await screen.findByRole('heading', { level: 2, name: 'Precios por escala · sin IVA' })).toBeInTheDocument()
-    expect(screen.getByText('Minorista usa x1 · Mayorista usa la escala según la cantidad')).toBeInTheDocument()
-    expect(await screen.findByText('No disponible')).toBeInTheDocument()
-    expect(screen.queryByText(/Margen/)).not.toBeInTheDocument()
+    expect(await screen.findByTestId('escalas-cantidad')).toHaveAttribute('data-costo', '')
   })
 
   it('con solo lectura muestra la ficha sin acción de guardar', async () => {

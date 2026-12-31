@@ -303,7 +303,6 @@ export function PantallaLista({ host }: { host: string }) {
                           cantidad={linea.cantidad}
                           imagenUrl={imagen ? renovadas[imagen] ?? imagenes[imagen] ?? null : null}
                           alRenovarImagen={imagen ? () => renovarImagen(imagen) : undefined}
-                          mostrarEscala={datosServidor.conCuenta && datosServidor.tipo === 'mayorista'}
                           alCambiarCantidad={(cantidad) => lista.fijar(linea.productoId, cantidad)}
                           alQuitar={() => lista.quitar(linea.productoId)}
                         />
