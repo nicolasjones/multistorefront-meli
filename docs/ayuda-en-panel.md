@@ -123,3 +123,5 @@ independiente; las afirmaciones no respaldadas se corrigieron antes del PR. Si c
 La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar, su carga con vista previa y el dólar de cada proveedor); un paso de la ayuda no pasa de 140 caracteres. Detalle en `docs/cotizacion-por-proveedor.md`.
 
 > Nota (MSF-1134): la ayuda de «Comprobantes» (`ventas-comprobantes`) aclara que un precio manual o propio manda y que un descuento por cantidad rige si es menor que el precio de la lista del cliente.
+
+> Nota (MSF-1089): la ayuda de Productos menciona el «Margen mínimo» junto al «Descuento máximo». Ver [Protección de margen](proteccion-margen.md).

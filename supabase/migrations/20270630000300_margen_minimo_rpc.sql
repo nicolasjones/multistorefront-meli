@@ -357,12 +357,13 @@ begin
     raise exception 'La empresa no existe en tu organización' using errcode = 'PT404';
   end if;
 
-  select * into v_actual from dominio.precios_empresa r where r.empresa_id = p_empresa for update;
-
   -- Marcas locales para los triggers diferidos de registro (D16c); el evento de lote lo escribe el trigger de `precios_empresa`.
+  -- Van ANTES del `select … into`: `perform` reescribe `found` y el `if not found` de abajo depende de ese select.
   perform set_config('margen.registrar', 'on', true);
   perform set_config('margen.confirmo', case when coalesce(p_confirmo_bajo_minimo, false) then 'on' else 'off' end, true);
   perform set_config('margen.vez', gen_random_uuid()::text, true);
+
+  select * into v_actual from dominio.precios_empresa r where r.empresa_id = p_empresa for update;
 
   if not found then
     if p_updated_at is not null then

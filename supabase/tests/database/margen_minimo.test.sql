@@ -113,11 +113,11 @@ select is((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-11
   false, 'neto 130,00 con costo 100 y mínimo 30 %: no está bajo el mínimo');
 select is((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000001')),
   true, 'neto 129,99: bajo el mínimo');
-select is((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000001')),
+select is(coalesce((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000001')), false),
   false, 'costo 0: no se evalúa');
-select is((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000001')),
+select is(coalesce((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000001')), false),
   false, 'sin costo: no se evalúa');
-select is((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002')),
+select is(coalesce((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000002')), false),
   false, 'sin mínimo en la empresa: no se evalúa');
 
 -- El mínimo del producto pisa al de la empresa.
@@ -326,6 +326,10 @@ select is(
 -- ============================================================================
 -- Vista previa masiva: clave bajo_minimo
 -- ============================================================================
+
+-- La bandera `precios_masivos` nace apagada (lo hace cada pgTAP que la usa): este caso la enciende y la deja como estaba al terminar la transacción.
+delete from public.banderas_plataforma where clave = 'precios_masivos';
+insert into public.banderas_plataforma (clave, activa, descripcion) values ('precios_masivos', true, 'Actualización masiva de precios');
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select ok(

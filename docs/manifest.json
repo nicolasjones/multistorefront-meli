@@ -439,8 +439,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "d115e95987390ee2841941d23db057225df857257e54bf7d34704848bbbe900d",
-      "sourceHash": "7c79c37117287cf0f1f9f77adca829c55fd0a98c702a459b3b4e408611abbb17",
+      "pageHash": "a45ba1289600332ba2374b37bf59d89bc7b72d0a4f05039823b3fc8fd343509b",
+      "sourceHash": "26399035df4ee7fff44184e6ead5bcb1eedd2692834c6b290902a09275ec5c9a",
       "sourceAt": "abbc6cd2f",
       "sources": [
         "infra/docs",
@@ -652,8 +652,8 @@
     },
     "docs/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio (épica MSF-352)",
-      "pageHash": "33ac1c1cd686251e438c60ac96453acae4448e05b113469949a6f4176a87f79b",
-      "sourceHash": "a9176bb83a971e12086bf633b9a2c5b24865d4c53eca7935a83c87eb4ab0d9fc",
+      "pageHash": "85447a47a80cdc0cdada61490d5df07db46024cb0ac7a150472194fef5dc3183",
+      "sourceHash": "93fce164fb4cbb65d30323bd4b2d8a1f4b47c936efff2ec9f5766dac847a41d2",
       "sourceAt": "0423c7987",
       "sources": [
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -932,7 +932,7 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "1faaf6af9a6642bffb0281ad932d5430d4d7fe819af1ad59a3362a6c2a1f6f60",
+      "pageHash": "27ceaba9f7e5370717745ea15f4c02b939b3be4e61677d503b282e402b80ffee",
       "sourceHash": "2af6a6bb2c4221cfc042aa457e822b676ebe77314eebab5ef68672d2e95e8b6b",
       "sourceAt": "605d30410",
       "sources": [
@@ -1125,8 +1125,8 @@
     },
     "docs/empresas.md": {
       "title": "Empresas: datos generales y estado de la tienda",
-      "pageHash": "f39b7208feebe6508cb3e202a8e6190a69522c2cd80ccc9c9bd213bf44b45cab",
-      "sourceHash": "c9dcda012858ad918dda90f1953f623c0a76ebfc85dffbc77b4e0c86223bd6d8",
+      "pageHash": "4829cfcfca53209bd83b092ea15a6d5ea90cba1df79e539a337283ada9156eca",
+      "sourceHash": "8f1ba179a22667bccdacf2889d94ade420db2e0cc5149038668a850bccc6e2d5",
       "sourceAt": "0752f25a3",
       "sources": [
         "specs/20261012-140000-empresas",
@@ -2408,8 +2408,8 @@
     },
     "docs/producto/organizacion-y-empresas.md": {
       "title": "Tu organización y tus empresas",
-      "pageHash": "b2cd504d85b615e3c6f96156cc7e8ad620c3a49c8e83b6d4932afe8afa8aa316",
-      "sourceHash": "5d4b48cb619b857306b8d5423c14d79e82f6b3dbefe5425c836c0562bc3189f6",
+      "pageHash": "230d77a78ee01781bde2faee72140a2cf1b5538c1415b816d4431039196c820a",
+      "sourceHash": "0cbfefeb3240d4058e62806b56778aaeeee9a26264eaceeaa2a3d25794aa6890",
       "sourceAt": "898c5f339",
       "sources": [
         "apps/web/src/pages/empresas",
@@ -2455,8 +2455,8 @@
     },
     "docs/producto/precios-masivos.md": {
       "title": "Actualizar precios en bloque",
-      "pageHash": "1a7950cb0a6c4eac5bbfdac7d69a9db838fb4006460e11cec37bbfeff4c72db7",
-      "sourceHash": "3b1a5b78d2a1a7da62310306a4597a96c62f4b635fe623bbb57af845f83fab34",
+      "pageHash": "76e6c9af37c9b79a5ae360943b746670ab168ee9533022f4136729bfa7ae15e7",
+      "sourceHash": "3965c95bf849c8d34f9eb77f03cff6ca07c4b605d4034d5cfac70a823b9f5971",
       "sourceAt": "e033071a3",
       "sources": [
         "apps/web/src/pages/productos/precios-masivos.tsx"
@@ -4445,9 +4445,9 @@
     },
     "docs/tecnico/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio",
-      "pageHash": "9f59057f9fdb46923e7fa8f8f43d2fa0905c5f4a691b999598a7eeb105af337f",
-      "sourceHash": "7ffc3fd5c1897c2db4fc2804bb729056cdbcf5cf982da05e67ed95a9b55b1cd0",
-      "sourceAt": "2b9c406be",
+      "pageHash": "8ed33daad72a23a27ec8bfbf076dfc9fe7fe1c4ceabe10024551165fca1b5382",
+      "sourceHash": "11b81490dca3a4d7bc55253132769fd85c981541f4e799ef425fd32a47449954",
+      "sourceAt": "9961cf06e",
       "sources": [
         "apps/web/e2e/configuracion-dolar-precio-propio.e2e.ts",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -4478,7 +4478,7 @@
         "apps/web/src/pages/empresas/precios.tsx"
       ],
       "owner": "tecnico",
-      "commit": "2b9c406be"
+      "commit": "9961cf06e"
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
