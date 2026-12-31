@@ -39,6 +39,10 @@ En el menú de la izquierda: **Canales → Control de publicaciones**.
 
 Pulsá **Editar** en la fila. La fecha y quién la cargó no cambian. Si otra persona editó la misma publicación mientras la tenías abierta, se avisa y hay que volver a abrirla: no se pisa su cambio.
 
+## Historial de cambios
+
+La pestaña **Historial** lista, de lo más reciente a lo más antiguo, **cuándo** pasó, **quién** lo hizo, **qué hizo** y **la publicación** (producto, cuenta y número). Cada alta queda como «Registró la publicación» o «Vinculó la publicación»; cada edición, como «Editó la publicación» o «Cambió el estado a «X»» (si el estado cambió, aunque cambien otros datos). Se filtra por **Persona**, **Cuenta**, **Período** y **Desde–hasta**, igual que el Registro, y carga más al llegar al final de la lista (o con **Cargar más**). Es de solo lectura: nadie puede modificar ni borrar una línea del historial.
+
 ## Qué cambia al cambiar de empresa
 
-La lista se acota a la tienda activa de la barra superior; con **Todas las tiendas** se suma la columna **Empresa**. Si cambiás de empresa con el diálogo abierto, se cierra con un aviso y no se guarda nada.
+La lista (Registro e Historial) se acota a la tienda activa de la barra superior; con **Todas las tiendas** se suma la columna **Empresa**. Si cambiás de empresa con el diálogo abierto, se cierra con un aviso y no se guarda nada.

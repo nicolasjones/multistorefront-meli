@@ -5,6 +5,7 @@ sources:
   - supabase/migrations/20270613000100_control_publicaciones_rpc.sql
   - supabase/migrations/20270613000200_control_publicaciones_exportacion_total.sql
   - supabase/migrations/20270613000300_control_publicaciones_consulta.sql
+  - supabase/migrations/20270613000350_control_publicaciones_historial_consulta.sql
   - apps/web/src/pages/mercado-libre/control-publicaciones
 ---
 
@@ -24,14 +25,18 @@ Registro manual de las publicaciones subidas o vinculadas, sin integración con 
 |---|---|---|
 | `guardar_publicacion_control` | `edicion` | Alta y edición (bloqueo optimista por `updated_at`, tope de 120 cambios por minuto) |
 | `listar_publicaciones_control`, `contar_publicaciones_control` | `lectura` | Registro con cursor `(fecha desc, created_at desc, id desc)` (lo recién cargado queda arriba; un cursor a medias da `22023`) y filtros |
-| `sugerir_cuentas_control`, `personas_control_publicaciones` | `lectura` | Opciones de los filtros y del diálogo |
+| `listar_historial_control`, `contar_historial_control` | `lectura` | Historial con cursor `(created_at desc, id desc)` (entero o ninguno: a medias da `22023`), filtros de empresa, persona (quien actuó), cuenta, período y Desde–hasta con la fecha de Buenos Aires del evento; devuelve el texto de «Qué hizo» ya armado y el nombre visible, nunca el correo |
+| `sugerir_cuentas_control`, `personas_control_publicaciones` | `lectura` | Opciones de los filtros y del diálogo (Persona del Registro: quienes cargaron) |
+| `personas_historial_control` | `lectura` | Opciones del filtro Persona del Historial: quienes actuaron (editaron, cambiaron el estado o importaron), aunque nunca hayan cargado una publicación |
 
 Todas se acotan a las empresas accesibles de la organización; una empresa, producto o cuenta ajenos contestan igual que «no existe» (`PT404`). `anon` no ejecuta ninguna. Ninguna lee ni escribe tablas de stock: «Suma stock» es una marca.
 
 ## Pantalla
 
-`/mercado-libre/control-publicaciones` (menú Canales). Registro con carga infinita; al cambiar la empresa activa se recarga todo y el diálogo abierto se cierra con aviso. La referencia se muestra como texto, nunca como enlace.
+`/mercado-libre/control-publicaciones` (menú Canales). Pestañas **Registro** e **Historial**, ambas con carga infinita y los mismos filtros de empresa, persona, cuenta, período y Desde–hasta; el Historial no usa estado ni búsqueda y es de solo lectura (lo escriben las RPC de guardado). La pestaña que no se ve no consulta nada. Al cambiar la empresa activa se recarga todo y el diálogo abierto se cierra con aviso. La referencia se muestra como texto, nunca como enlace.
+
+«Qué hizo»: «Registró la publicación» (acción Subida), «Vinculó la publicación» (Vinculada), «Editó la publicación», «Cambió el estado a «X»» (cuando el estado cambió, aunque cambien otros campos) e «Importó la publicación». Nadie puede modificar ni borrar una fila del historial: la tabla no admite `UPDATE` ni `DELETE` para ningún rol.
 
 ## Pendiente (fases siguientes)
 
-Historial (MSF-1129), productividad (MSF-1130) e importar/exportar (MSF-1131).
+Productividad (MSF-1130) e importar/exportar (MSF-1131).

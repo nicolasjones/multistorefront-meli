@@ -1,13 +1,13 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import {
-  Alert, Box, Button, MenuItem, Snackbar, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
+  Alert, Box, Button, MenuItem, Snackbar, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import { useNivelSeccion } from '../../../hooks/useNivelSeccion'
 import { useFiltroPorEmpresaActiva } from '../../../hooks/useFiltroPorEmpresaActiva'
-import { useOpcionesFiltroControl, useRegistroControl } from '../../../hooks/useControlPublicaciones'
+import { useHistorialControl, useOpcionesFiltroControl, useRegistroControl } from '../../../hooks/useControlPublicaciones'
 import {
   ESTADOS_CONTROL, FILTROS_CONTROL_VACIOS, PERIODOS_CONTROL, SECCION_MERCADO_LIBRE, textoFechaControl,
-  type EstadoControl, type FiltrosControl, type PeriodoControl, type PublicacionControl,
+  type EstadoControl, type FiltrosControl, type FiltrosHistorial, type PeriodoControl, type PublicacionControl,
 } from '../../../lib/controlPublicaciones'
 import { FiltroEmpresa } from '../../../components/pagina/FiltroEmpresa'
 import { CargaInfinita } from '../../../components/pagina/CargaInfinita'
@@ -19,12 +19,15 @@ import { BarraHerramientas } from '../../../components/pagina/BarraHerramientas'
 import { ContextoOrganizacionActiva } from '../../../components/pagina/ContextoOrganizacionActiva'
 import { MiniaturaProducto } from '../../../components/base/MiniaturaProducto'
 import { useImagenesProductos } from '../../../hooks/useImagenesProductos'
+import { TablaHistorial } from './TablaHistorial'
 
 const DialogoPublicacion = lazy(() => import('./DialogoPublicacion').then((m) => ({ default: m.DialogoPublicacion })))
 
 // Diálogo abierto con la empresa activa de la barra superior con la que se abrió (`base`): si la activa cambia, ya no vale y se
 // cierra con aviso, sin guardar nada (Principio VIII).
 type Abierto = { publicacion: PublicacionControl | null; base: string | null }
+
+type Pestana = 'registro' | 'historial'
 
 const DURACION_AVISO_CAMBIO_MS = 8000
 const ESPERA_BUSQUEDA_MS = 300
@@ -56,6 +59,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   const [abierto, setAbierto] = useState<Abierto | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
   const [recargaOpciones, setRecargaOpciones] = useState(0)
+  const [pestana, setPestana] = useState<Pestana>('registro')
 
   useEffect(() => {
     const temporizador = setTimeout(() => setTexto(textoBusqueda), ESPERA_BUSQUEDA_MS)
@@ -86,8 +90,15 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   const abrir = (publicacion: PublicacionControl | null) => { setAviso(null); setCerradoPorCambio(false); setAbierto({ publicacion, base: empresaActivaId }) }
 
   const consulta = useMemo<FiltrosControl>(() => ({ ...filtros, empresaId, texto }), [filtros, empresaId, texto])
-  const { filas, total, hayMas, cargando, cargandoMas, hayError, errorTanda, recargar, cargarMas } = useRegistroControl(consulta)
-  const { personas, cuentas } = useOpcionesFiltroControl(empresaId, recargaOpciones)
+  const { filas, total, hayMas, cargando, cargandoMas, hayError, errorTanda, recargar, cargarMas } = useRegistroControl(consulta, pestana === 'registro')
+  // El Historial comparte empresa, persona, cuenta, período y Desde–hasta con el Registro; no usa estado ni búsqueda.
+  const consultaHistorial = useMemo<FiltrosHistorial>(() => ({
+    empresaId, personaId: filtros.personaId, cuentaId: filtros.cuentaId, periodo: filtros.periodo, desde: filtros.desde, hasta: filtros.hasta,
+  }), [empresaId, filtros.personaId, filtros.cuentaId, filtros.periodo, filtros.desde, filtros.hasta])
+  const historial = useHistorialControl(consultaHistorial, pestana === 'historial')
+  // Solo se recarga la pestaña que se ve: la otra consulta de nuevo al reactivarse (la pestaña oculta no consulta nada).
+  const recargarActiva = () => { if (pestana === 'registro') void recargar(); else void historial.recargar() }
+  const { personas, cuentas } = useOpcionesFiltroControl(empresaId, recargaOpciones, pestana === 'historial')
   const imagenes = useImagenesProductos(filas.map((f) => f.productoId))
   const verEmpresa = empresaId === null && empresas.length > 1
 
@@ -125,6 +136,9 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   const sinResultados = !cargando && !hayError && filas.length === 0
   const hayFiltros = texto !== '' || filtros.personaId !== null || filtros.cuentaId !== null || filtros.estado !== null || conFechas
     || filtros.periodo !== FILTROS_CONTROL_VACIOS.periodo
+  const hayFiltrosHistorial = filtros.personaId !== null || filtros.cuentaId !== null || conFechas || filtros.periodo !== FILTROS_CONTROL_VACIOS.periodo
+  const totalVisible = pestana === 'registro' ? total : historial.total
+  const conteoEtiqueta = (n: number) => (pestana === 'registro' ? (n === 1 ? 'publicación' : 'publicaciones') : (n === 1 ? 'movimiento' : 'movimientos'))
 
   return (
     <Box>
@@ -145,15 +159,21 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             hayError={errorTiendas}
             textoAyuda="Por defecto se ve la tienda activa de la barra superior; elegí «Todas las tiendas» para sumarlas."
           />
-          <BarraHerramientas contador={total === null ? undefined : `${total} ${total === 1 ? 'publicación' : 'publicaciones'}`}>
-            <TextField
-              size="small"
-              label="Buscar"
-              placeholder="Buscar producto, SKU o publicación"
-              value={textoBusqueda}
-              onChange={(evento) => setTextoBusqueda(evento.target.value)}
-              slotProps={{ htmlInput: { maxLength: 100 } }}
-            />
+          <Tabs value={pestana} onChange={(_, valor: Pestana) => { setPestana(valor); cambiar({ personaId: null }) }} aria-label="Secciones del control de publicaciones">
+            <Tab value="registro" label="Registro" id="pestana-registro" aria-controls="panel-control" />
+            <Tab value="historial" label="Historial" id="pestana-historial" aria-controls="panel-control" />
+          </Tabs>
+          <BarraHerramientas contador={totalVisible === null ? undefined : `${totalVisible} ${conteoEtiqueta(totalVisible)}`}>
+            {pestana === 'registro' ? (
+              <TextField
+                size="small"
+                label="Buscar"
+                placeholder="Buscar producto, SKU o publicación"
+                value={textoBusqueda}
+                onChange={(evento) => setTextoBusqueda(evento.target.value)}
+                slotProps={{ htmlInput: { maxLength: 100 } }}
+              />
+            ) : null}
             <TextField size="small" select label="Persona" value={filtros.personaId ?? ''} onChange={(e) => cambiar({ personaId: e.target.value || null })} sx={{ minWidth: 160 }}>
               <MenuItem value="">Todas</MenuItem>
               {personas.map((p) => <MenuItem key={p.id} value={p.id}>{p.nombre}</MenuItem>)}
@@ -162,10 +182,12 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
               <MenuItem value="">Todas</MenuItem>
               {cuentas.map((c) => <MenuItem key={c.id} value={c.id}>{verEmpresa ? `${c.nombre} · ${empresas.find((e) => e.id === c.empresaId)?.nombre ?? ''}` : c.nombre}</MenuItem>)}
             </TextField>
-            <TextField size="small" select label="Estado" value={filtros.estado ?? ''} onChange={(e) => cambiar({ estado: (e.target.value || null) as EstadoControl | null })} sx={{ minWidth: 140 }}>
-              <MenuItem value="">Todos</MenuItem>
-              {ESTADOS_CONTROL.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
-            </TextField>
+            {pestana === 'registro' ? (
+              <TextField size="small" select label="Estado" value={filtros.estado ?? ''} onChange={(e) => cambiar({ estado: (e.target.value || null) as EstadoControl | null })} sx={{ minWidth: 140 }}>
+                <MenuItem value="">Todos</MenuItem>
+                {ESTADOS_CONTROL.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
+              </TextField>
+            ) : null}
           </BarraHerramientas>
           <Stack direction="row" spacing={1.5} useFlexGap sx={{ flexWrap: 'wrap', alignItems: 'center' }}>
             <ToggleButtonGroup
@@ -181,8 +203,21 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             <TextField size="small" type="date" label="Desde" value={filtros.desde ?? ''} onChange={(e) => cambiar({ desde: e.target.value || null, periodo: null })} slotProps={{ inputLabel: { shrink: true } }} />
             <TextField size="small" type="date" label="Hasta" value={filtros.hasta ?? ''} onChange={(e) => cambiar({ hasta: e.target.value || null, periodo: null })} slotProps={{ inputLabel: { shrink: true } }} />
           </Stack>
-          <Box aria-busy={cargando}>
-            {cargando && filas.length === 0 && !hayError ? (
+          <Box id="panel-control" role="tabpanel" aria-labelledby={`pestana-${pestana}`} aria-busy={pestana === 'registro' ? cargando : historial.cargando}>
+            {pestana === 'historial' ? (
+              <TablaHistorial
+                filas={historial.filas}
+                hayMas={historial.hayMas}
+                cargando={historial.cargando}
+                cargandoMas={historial.cargandoMas}
+                hayError={historial.hayError}
+                errorTanda={historial.errorTanda}
+                hayFiltros={hayFiltrosHistorial}
+                verEmpresa={verEmpresa}
+                recargar={() => void historial.recargar()}
+                cargarMas={() => void historial.cargarMas()}
+              />
+            ) : cargando && filas.length === 0 && !hayError ? (
               <EstadoCargaPagina />
             ) : hayError ? (
               <EstadoError descripcion="No pudimos cargar las publicaciones." reintentar={() => void recargar()} />
@@ -218,12 +253,12 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             empresas={empresas}
             empresaInicialId={empresaId ?? empresaActivaId}
             onCerrar={() => setAbierto(null)}
-            onConflicto={() => void recargar()}
+            onConflicto={recargarActiva}
             onGuardado={(alta, huboCambios) => {
               setAbierto(null)
               setAviso(alta ? 'Publicación registrada.' : huboCambios ? 'Publicación actualizada.' : 'No había cambios que guardar.')
               setRecargaOpciones((n) => n + 1)
-              void recargar()
+              recargarActiva()
             }}
           />
         ) : null}
