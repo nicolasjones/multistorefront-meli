@@ -29,16 +29,7 @@ import {
 import { type CambiosImagenes, type ImagenExistente, SIN_CAMBIOS_IMAGENES, hayCambiosImagenes } from '../../lib/productoImagenes'
 import { EstadoError } from '../estados/EstadosPagina'
 import { PrecioCostoBloque } from '../precios/PrecioCostoBloque'
-import { EscalasPrecio } from '../precios/EscalasPrecio'
-import { ConceptosEscala } from './ConceptosEscala'
-import {
-  ESCALAS_CON_PRECIO,
-  type ErroresEscala,
-  type PreciosEscala,
-  PRECIOS_ESCALA_VACIOS,
-  hayCambiosEscalas,
-  validarPreciosEscala,
-} from '../../lib/escalas'
+import { EscalasCantidad } from './EscalasCantidad'
 import { IvaProducto } from '../precios/IvaProducto'
 import { SIN_ALICUOTA_PRODUCTO } from '../../lib/iva'
 import { TituloDialogo } from '../base/TituloDialogo'
@@ -61,8 +52,6 @@ type Props = {
   categoriaInicial?: string
   // Alícuota propia del producto (edición, F-PRE-12); '' = hereda la de su categoría.
   alicuotaInicial?: string
-  // Precios por escala del producto (edición, F-PRE-15); en el alta no hay (sin precio = usa la lista).
-  escalasIniciales?: PreciosEscala
   // Disponibilidad vigente del producto (edición, F-CAT-17); la deriva la base. En el alta no hay.
   disponibilidadActual?: Disponibilidad | null
   // Productos relacionados del producto (edición, F-CAT-18); en el alta no hay. `productoId` lo excluye del buscador.
@@ -82,7 +71,7 @@ type Props = {
   costoEditable?: boolean
   etiquetaGuardar: string
   // Rechaza con el error del servidor; el formulario conserva lo escrito.
-  onGuardar: (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, escalas: PreciosEscala, relacionadosIds: string[], variantes: FilaVariante[]) => Promise<void>
+  onGuardar: (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[]) => Promise<void>
   rutaCancelar: string
   // Dentro de un popup no se navega: al cancelar (o descartar) se avisa al que lo abrió.
   onCancelar?: () => void
@@ -111,7 +100,7 @@ const ETIQUETAS: Readonly<Record<CampoProducto, string>> = {
 // (FR-001, FR-003, FR-004). Sin stock inicial (FR-002).
 const AYUDA_COSTO = 'Si lo dejás vacío se conserva el costo actual: todavía no se puede quitar un costo ya cargado.'
 
-export function FormularioProducto({ inicial, imagenesExistentes = [], empresasIniciales = [], categoriaInicial = '', alicuotaInicial = SIN_ALICUOTA_PRODUCTO, escalasIniciales = PRECIOS_ESCALA_VACIOS, disponibilidadActual = null, productoId = null, relacionadosIniciales = [], errorRelacionados = false, variantesIniciales = [], errorVariantes = false, verStock = false, editarStock = false, conCosto, costoEditable = conCosto, etiquetaGuardar, onGuardar, rutaCancelar, onCancelar, soloLectura = false, onRecargar }: Props) {
+export function FormularioProducto({ inicial, imagenesExistentes = [], empresasIniciales = [], categoriaInicial = '', alicuotaInicial = SIN_ALICUOTA_PRODUCTO, disponibilidadActual = null, productoId = null, relacionadosIniciales = [], errorRelacionados = false, variantesIniciales = [], errorVariantes = false, verStock = false, editarStock = false, conCosto, costoEditable = conCosto, etiquetaGuardar, onGuardar, rutaCancelar, onCancelar, soloLectura = false, onRecargar }: Props) {
   const navigate = useNavigate()
   const salir = () => (onCancelar ? onCancelar() : navigate(rutaCancelar))
   const [formulario, setFormulario] = useState<DatosFormulario>(inicial)
@@ -140,14 +129,11 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
   const [alicuotaId, setAlicuotaId] = useState<string>(alicuotaInicial)
   const { alicuotas, porId: alicuotaPorId, isLoading: cargandoAlicuotas, isError: errorAlicuotas, refetch: recargarAlicuotas } = useAlicuotas()
   const alicuotaCategoria = alicuotaPorId.get(categorias.find((categoria) => categoria.id === categoriaId)?.alicuota_iva_id ?? '') ?? null
-  const [escalas, setEscalas] = useState<PreciosEscala>(escalasIniciales)
   const [relacionados, setRelacionados] = useState<Relacionado[]>(() => [...relacionadosIniciales])
   const [variantes, setVariantes] = useState<FilaVariante[]>(() => [...variantesIniciales])
   const [erroresVariantes, setErroresVariantes] = useState<Record<string, ErrorVariante>>({})
-  const [erroresEscalas, setErroresEscalas] = useState<ErroresEscala>({})
-  const refsEscalas = useRef<Partial<Record<(typeof ESCALAS_CON_PRECIO)[number], HTMLInputElement | null>>>({})
   const netoEnPesos = formulario.moneda === 'ARS' ? parsearImporte(formulario.precio_lista) : null
-  const sucio = hayCambios(formulario, inicial) || hayCambiosImagenes(imagenes) || empresasCambiaron(empresaIds, empresasIniciales) || categoriaId !== categoriaInicial || alicuotaId !== alicuotaInicial || hayCambiosEscalas(escalas, escalasIniciales) || relacionadosCambiaron(relacionados.map((r) => r.id), relacionadosIniciales.map((r) => r.id)) || variantesCambiaron(variantes, variantesIniciales)
+  const sucio = hayCambios(formulario, inicial) || hayCambiosImagenes(imagenes) || empresasCambiaron(empresaIds, empresasIniciales) || categoriaId !== categoriaInicial || alicuotaId !== alicuotaInicial || relacionadosCambiaron(relacionados.map((r) => r.id), relacionadosIniciales.map((r) => r.id)) || variantesCambiaron(variantes, variantesIniciales)
 
   // «Sale» por cierre o recarga de la pestaña: el navegador pide confirmar.
   useEffect(() => {
@@ -183,22 +169,15 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
     setConflicto(false)
     const nuevos = validarProducto(formulario, { conCosto, costoInicial: inicial.costo })
     setErrores(nuevos)
-    const nuevosEscalas = validarPreciosEscala(escalas)
-    setErroresEscalas(nuevosEscalas)
     const primero = (Object.keys(nuevos) as CampoProducto[])[0]
     if (primero) {
       refs.current[primero]?.focus()
       return
     }
-    const primeraEscala = ESCALAS_CON_PRECIO.find((escala) => nuevosEscalas[escala])
-    if (primeraEscala) {
-      refsEscalas.current[primeraEscala]?.focus()
-      return
-    }
     enVuelo.current = true
     setGuardando(true)
     try {
-      await onGuardar(formulario, imagenes, empresaIds, categoriaId === '' ? null : categoriaId, alicuotaId === SIN_ALICUOTA_PRODUCTO ? null : alicuotaId, escalas, relacionados.map((r) => r.id), variantes)
+      await onGuardar(formulario, imagenes, empresaIds, categoriaId === '' ? null : categoriaId, alicuotaId === SIN_ALICUOTA_PRODUCTO ? null : alicuotaId, relacionados.map((r) => r.id), variantes)
     } catch (error) {
       if (error instanceof ErrorGuardarVariantes) {
         setErroresVariantes(erroresPorFila(error.origen, variantes))
@@ -338,25 +317,17 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           errorCotizacion={cotizacion.hayError}
           ayudaCosto={AYUDA_COSTO}
         />
-        <EscalasPrecio
-          moneda={formulario.moneda}
-          precioLista={formulario.precio_lista}
-          costo={formulario.costo}
-          valores={escalas}
-          errores={erroresEscalas}
-          onCambiar={(escala, valor) => {
-            setEscalas((actual) => ({ ...actual, [escala]: valor }))
-            setErroresEscalas((actual) => ({ ...actual, [escala]: undefined }))
-          }}
-          refEscala={(escala) => (elemento: HTMLInputElement | null) => {
-            refsEscalas.current[escala] = elemento
-          }}
-          conMargen={conCosto}
-          cotizacion={cotizacion.cotizacion?.valor ?? null}
-          soloLectura={soloLectura}
-          deshabilitado={guardando}
-        />
-        <ConceptosEscala soloLectura={soloLectura} />
+        {productoId ? (
+          <EscalasCantidad
+            key={productoId}
+            productoId={productoId}
+            moneda={formulario.moneda}
+            precioLista={formulario.precio_lista}
+            costo={conCosto ? formulario.costo : null}
+            cotizacion={cotizacion.cotizacion?.valor ?? null}
+            soloLectura={soloLectura}
+          />
+        ) : null}
         <FormControl component="fieldset" disabled={soloLectura || guardando}>
           <FormLabel component="legend">{ETIQUETAS.disponibilidad_manual}</FormLabel>
           <RadioGroup
