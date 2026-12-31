@@ -749,6 +749,10 @@ update public.cola_eventos q set created_at = t.ts, updated_at = t.ts, proximo_i
   from (select r.id, r.creado + interval '1 second' as ts, 'reserva' as tipo from _rs r
         union all select r.id, coalesce(r.resuelto, r.creado) + interval '1 second', 'liberacion' from _rs r) t
  where q.organizacion_id = :'org_id'::uuid and q.carga->>'reserva_id' = t.id::text and q.carga->>'tipo_movimiento' = t.tipo;
+-- Eventos que no nacen de un movimiento ni de una reserva (p. ej. precio.actualizado, venta.registrada): la RPC los encola con
+-- `ocurrido_en` y `created_at` tomados a microsegundos de distancia; se igualan para que la verificación final no los cuente.
+update public.cola_eventos q set created_at = (q.carga->>'ocurrido_en')::timestamptz
+ where q.organizacion_id = :'org_id'::uuid and (q.carga->>'ocurrido_en')::timestamptz <> q.created_at;
 update dominio.reservas_stock r set creado_en = x.creado, resuelto_en = x.resuelto, updated_at = coalesce(x.resuelto, x.creado) from _rs x where x.id = r.id;
 -- Existencias: el último movimiento (o reserva) de cada producto / depósito
 update dominio.existencias e set ultimo_movimiento_en = x.ts, updated_at = greatest(x.ts, coalesce(y.ts, x.ts))

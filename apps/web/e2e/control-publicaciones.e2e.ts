@@ -137,7 +137,7 @@ test.describe('Control de publicaciones de Mercado Libre', () => {
       await rotulo(page, 'Confirma: se carga lo válido')
       await dialogo.getByRole('button', { name: 'Importar 1 fila' }).click()
       await expect(dialogo.getByText(/Se cargaron 1 publicación/)).toBeVisible({ timeout: 20_000 })
-      await dialogo.getByRole('button', { name: 'Cerrar' }).click()
+      await dialogo.getByRole('button', { name: 'Cerrar' }).last().click()  // hay dos: la X del título y el botón del pie
 
       await rotulo(page, 'La fila importada aparece en el Registro y en el Historial')
       await expect(page.getByRole('table', { name: 'Publicaciones registradas' }).getByText(producto)).toBeVisible()

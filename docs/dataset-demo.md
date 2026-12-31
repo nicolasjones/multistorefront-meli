@@ -83,6 +83,10 @@ node scripts/demo-dataset/index.mjs --desde=03       # del 03 en adelante (tambi
 
 Los módulos no son idempotentes: para repetir uno hay que hacer `--reset` completo.
 
+`99-fechas.sql` sí es idempotente y se puede volver a correr solo (`psql … -v org=… -v sufijo=… < scripts/demo-dataset/sql/99-fechas.sql`). Su verificación
+final exige que `ocurrido_en` y `created_at` de la cola de eventos coincidan: desde que existen los eventos `precio.actualizado` y `venta.registrada`
+(no nacen de un movimiento ni de una reserva) el reparto de fechas fallaba con «417 violaciones» y revertía todo el paso; ahora los iguala.
+
 ## Capturas para la documentación de usuario
 
 Con el dataset cargado (guía completa: [Capturas del manual de usuario](capturas-documentacion.md)), los specs de `apps/web/e2e/capturas/*.capturas.ts` recorren las pantallas y guardan los PNG que

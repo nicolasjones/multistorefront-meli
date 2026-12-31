@@ -37,6 +37,18 @@ Todo PR que cambia una pantalla rehace las capturas del manual que esa pantalla 
 qué no corresponde. La regla y el estado (MSF-877) están en
 [Documentación y control de cambios](documentacion-cambios.md#capturas-del-manual-regla-de-proceso-y-estado-msf-644-msf-877).
 
+## Pantallas de las épicas MSF-1127, MSF-1106 y MSF-1070
+
+El spec `apps/web/e2e/capturas/60-pantallas-nuevas.capturas.ts` (`pnpm docs:capturas 60-pantallas`) guarda, sin confirmar nada:
+Control de publicaciones de Mercado Libre (`mercado-libre-control-de-publicaciones/01…05`: Registro, botón y diálogo «Registrar
+publicación», Historial y Productividad); Productos «Por categoría» con la columna «Código web» y los accesos «Inactivos» y
+«Stock bajo» (`catalogo-productos/16…19`); Stock «Por categorías» (`stock/02` y `03`); la lista de «Compra a nombre de»
+(`ingreso-de-mercaderia/10`) y la Cotización «Por proveedor» con el alta en línea de un tipo de dólar y el cuadro «Cambiar» de un
+proveedor (`precios-dolar/06…10`). Límites: el dataset demo no trae publicaciones de Mercado Libre, productos inactivos, códigos web
+ni tipos de dólar propios, así que el Registro se ve vacío, «Inactivos · 0», «Código web» con «—» y solo el tipo «General». Para
+capturar sin pisar una organización demo ya cargada se usa una paralela: `DEMO_ORGANIZACION="… (demo capturas)" DEMO_SUFIJO=-cap pnpm demo:dataset`
+y `DEMO_SUFIJO=-cap pnpm docs:capturas` (las capturas muestran ese nombre de organización).
+
 ## Revisión visual de «Rentabilidad · Comparativo» (MSF-570)
 
 La pestaña Comparativo no existe en el prototipo (`design/pantallas/*.dc.html`), así que no se compara contra un diseño sino
