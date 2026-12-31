@@ -31,6 +31,7 @@ import { EstadoError } from '../estados/EstadosPagina'
 import { DescuentoMaximoProducto } from './DescuentoMaximoProducto'
 import { PrecioCostoBloque } from '../precios/PrecioCostoBloque'
 import { EscalasPrecio } from '../precios/EscalasPrecio'
+import { ConceptosEscala } from './ConceptosEscala'
 import {
   ESCALAS_CON_PRECIO,
   type ErroresEscala,
@@ -367,6 +368,7 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           soloLectura={soloLectura}
           deshabilitado={guardando}
         />
+        <ConceptosEscala soloLectura={soloLectura} />
         <FormControl component="fieldset" disabled={soloLectura || guardando}>
           <FormLabel component="legend">{ETIQUETAS.disponibilidad_manual}</FormLabel>
           <RadioGroup

@@ -1,0 +1,67 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import {
+  type ConceptoEscala,
+  type DatosConcepto,
+  eliminarConceptoEscalaRpc,
+  guardarConceptoEscalaRpc,
+  listarConceptosEscalaRpc,
+  mensajeDeErrorConcepto,
+} from '../lib/conceptosEscala'
+import { supabaseClient } from '../lib/supabase'
+import { useOrganizacionDeTrabajo } from './useOrganizacionDeTrabajo'
+
+export type ResultadoEscrituraConcepto = { ok: true } | { ok: false; mensaje: string }
+
+// Conceptos de escala de la ORGANIZACIÓN (F-PRE-26). No dependen de la empresa: cambiar la empresa activa no los recarga ni toca el
+// diálogo abierto (Empresa activa: no aplica). «Última petición gana»; un error no se traga. `habilitado` en false no llama a la base.
+export function useConceptosEscala(habilitado = true) {
+  const { organizacionId } = useOrganizacionDeTrabajo()
+  const [conceptos, setConceptos] = useState<ConceptoEscala[]>([])
+  const [cargando, setCargando] = useState(habilitado)
+  const [hayError, setHayError] = useState(false)
+  const [escribiendo, setEscribiendo] = useState(false)
+  const ultimaPeticion = useRef(0)
+
+  const cargar = useCallback(async () => {
+    const peticion = ++ultimaPeticion.current
+    setCargando(true)
+    setHayError(false)
+    try {
+      const resultado = await listarConceptosEscalaRpc(supabaseClient)
+      if (peticion === ultimaPeticion.current) setConceptos(resultado)
+    } catch (error) {
+      console.error('No pudimos leer los conceptos de escala.', error)
+      if (peticion === ultimaPeticion.current) {
+        setConceptos([])
+        setHayError(true)
+      }
+    } finally {
+      if (peticion === ultimaPeticion.current) setCargando(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    setConceptos([])
+    if (habilitado) void cargar()
+    else ultimaPeticion.current++
+  }, [cargar, organizacionId, habilitado])
+
+  const escribir = useCallback(async (accion: () => Promise<unknown>, falla: string): Promise<ResultadoEscrituraConcepto> => {
+    setEscribiendo(true)
+    try {
+      await accion()
+      await cargar()
+      return { ok: true }
+    } catch (error) {
+      console.error(falla, error)
+      return { ok: false, mensaje: mensajeDeErrorConcepto(error as { code?: string; message?: string }) }
+    } finally {
+      setEscribiendo(false)
+    }
+  }, [cargar])
+
+  const guardar = useCallback((id: string | null, datos: DatosConcepto) => escribir(() => guardarConceptoEscalaRpc(supabaseClient, id, datos), 'No pudimos guardar el concepto de escala.'), [escribir])
+  const eliminar = useCallback((id: string) => escribir(() => eliminarConceptoEscalaRpc(supabaseClient, id), 'No pudimos eliminar el concepto de escala.'), [escribir])
+
+  return { conceptos, cargando: habilitado && cargando, hayError, escribiendo, recargar: cargar, guardar, eliminar }
+}

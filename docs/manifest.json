@@ -55,8 +55,8 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "68da60cbca2a75324c274cb78d008b7a65224a10571e8b8be50bceffd0f0bf2a",
-      "sourceHash": "9f1737b6b38f33fd1c490f0a6e5afb4396423f1b84801b15da69bc57f92c8b3e",
+      "pageHash": "2812fb4239694f2b99166e9613673356d39e70fcbd207e19005b7c66c02d20bc",
+      "sourceHash": "03640e97eb8059b402d87e6d3d238238e00d4cc21389b6d66543491913915788",
       "sourceAt": "83b4d7ee5",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
@@ -652,7 +652,7 @@
     },
     "docs/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio (épica MSF-352)",
-      "pageHash": "3fadfb76a6e4c6fa394850dd5678b48986e1c85274348e61cb45fafd8f3792b1",
+      "pageHash": "86a05f306f4a41ce9ed195e6ce5ca5126ca12fa1e01e97ee91d694206c832498",
       "sourceHash": "a9176bb83a971e12086bf633b9a2c5b24865d4c53eca7935a83c87eb4ab0d9fc",
       "sourceAt": "333f68570",
       "sources": [
@@ -857,9 +857,9 @@
       "commit": "333f68570"
     },
     "docs/cotizacion-por-proveedor.md": {
-      "title": "Cotización por proveedor (F-PRE-16 y F-PRE-17)",
-      "pageHash": "8e0d6c65c6a9a4ed6d516aca6946fbcdf5f41efea8957f5a0314ce7a6e0dca5a",
-      "sourceHash": "bbd9467dd7348ef4fce484a87076510068752782447da4eb659ab9f09f019508",
+      "title": "Cotización por proveedor (F-PRE-16, F-PRE-17 y F-PRE-18a)",
+      "pageHash": "4f55efb3cee064a970297e1a0a464766be54cfc2207fd0672c1d4cdaa173c7da",
+      "sourceHash": "32e2c266610a8b202b70abca348a97c6ecc837e598751b845d3e1fbed0bd4991",
       "sourceAt": "e24f62495",
       "sources": [
         "specs/MSF-1070-cotizacion-por-proveedor",
@@ -1949,7 +1949,7 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "a55ec23809566cf98b4d503dcef86436e508cc4c00c84bce33908d175ac60d04",
+      "pageHash": "3deb7ad310c836d4e7ba32a0791f00a5e9f2e3e06eae0526d152f8135824b97c",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
       "sourceAt": "056192c57",
       "sources": [
@@ -2140,16 +2140,16 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "0a69beaf5a9122224efc6cde6362ade6e21a3e11a5f73e31dc6d465c154cc15d",
+      "pageHash": "f7c1f166a64847377bb3483bfac1e1fa37a7b8cd0cd8aab54c43312138c3cdc3",
       "sourceHash": "478be70ac0276447cd9199a253c161c8b2070cb12d692fc399977484ed80359f",
-      "sourceAt": "331521d0f",
+      "sourceAt": "7a6b7a458",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "331521d0f"
+      "commit": "7a6b7a458"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -3059,17 +3059,17 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo por producto",
-      "pageHash": "b7c666a14d4b00be9a7d3ab2c86c113589ac33715eabdecf4747bf2719f2852d",
-      "sourceHash": "b66e2ea3c60b1970a676fadffb0c2e49360c72dcdd42e623a1f30374e349d9e9",
-      "sourceAt": "423f2ccf2",
+      "pageHash": "22f95cb2cd25f7fc7dd7111003b6d4bd7bf43b6372eb5a93ab7579391def6fa8",
+      "sourceHash": "3e151fb74237d84dbf1aa2874daabf8e494939eec29858a9495a9253a0230eb0",
+      "sourceAt": "6c51dd931",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
-        "supabase/migrations/20270615000000_productos_descuento_maximo.sql",
-        "supabase/migrations/20270615000100_productos_rpc_descuento_maximo.sql",
+        "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
+        "supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql",
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "423f2ccf2"
+      "commit": "6c51dd931"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
@@ -3170,7 +3170,7 @@
     },
     "docs/rentabilidad.md": {
       "title": "Rentabilidad (margen por producto y canal)",
-      "pageHash": "51558f52b1c29de05d39eb265c2bde745ec83326c730ba0267e9facf7d3fa29d",
+      "pageHash": "4d391267963173c633ef61cddf1127aa2d3d1a80564771255d8828f0ae77799e",
       "sourceHash": "9c1d65682905ec57e3c605ff4f267fb4359b4326bfb15c9ef5c01bf3d3c0b27c",
       "sourceAt": "7d9d16b64",
       "sources": [
@@ -4440,8 +4440,8 @@
     },
     "docs/tecnico/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio",
-      "pageHash": "cbac195533a001ad1c9c6b1ff273b41e743cda9daad2d3ec0475609eb4bf90d4",
-      "sourceHash": "f0ca9f97e4c4c2fd0293c61a93a12a1e2e71c52db9fbd0756cee6514de83658e",
+      "pageHash": "9f59057f9fdb46923e7fa8f8f43d2fa0905c5f4a691b999598a7eeb105af337f",
+      "sourceHash": "7ffc3fd5c1897c2db4fc2804bb729056cdbcf5cf982da05e67ed95a9b55b1cd0",
       "sourceAt": "2b9c406be",
       "sources": [
         "apps/web/e2e/configuracion-dolar-precio-propio.e2e.ts",
@@ -5190,9 +5190,9 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "5e328effb02c09ced961c1f7a56fb3d5f6a270c3956d0bb83264a0c6d37da0a5",
-      "sourceHash": "46f1f139a23409407fe5e9f79655d9a367965a5ba8d88c903bf0952fa08b97ce",
-      "sourceAt": "1c9a75402",
+      "pageHash": "5941df442bfd53e898a4da17c85dd75e7881503431264ac6ab57f6ccfc42cd76",
+      "sourceHash": "68f3b8318be645a7da750e7c4e8e1cb92e6f0db23e5a518ac3e325b410d46f4f",
+      "sourceAt": "331521d0f",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
         "apps/web/src/App.tsx",
@@ -5236,7 +5236,7 @@
         "supabase/tests/database/rls_en_toda_tabla.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "1c9a75402"
+      "commit": "331521d0f"
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
@@ -5368,8 +5368,8 @@
     },
     "docs/tecnico/rentabilidad.md": {
       "title": "Rentabilidad: datos, RPC y tableros (MSF-120, MSF-127, MSF-192)",
-      "pageHash": "e515ba3043fb815ac1c47fe4ca163e495db51060d37a8e6c68f19c2cbf4aad96",
-      "sourceHash": "905416a181cee83d1ee371c3121a07d207ecc734a91ab6c0e344ee0bde8b8487",
+      "pageHash": "abb18dc12adf3819b14b11b7598f080308607321024130b8879934397f32b582",
+      "sourceHash": "937488e75a601c175cc8ec549f3ac05b0be2a8e94a5c4c9a6c7f40e94a4a56ab",
       "sourceAt": "95ec89587",
       "sources": [
         "apps/web/e2e/rentabilidad-real-reportes-roles.e2e.ts",
@@ -6650,7 +6650,7 @@
     },
     "docs/tienda-compra-y-cuentas.md": {
       "title": "Tienda online · Compra y cuentas (MSF-176)",
-      "pageHash": "f3dc4284d00ad9df2401c83b0620ad8f46a295428899fd1dedb552b11b9dbe7b",
+      "pageHash": "97cb2991f8b250c6023ee30ba5fc4b85d64a850e0d508164460c90f3b8bb2d40",
       "sourceHash": "298bbbbfd67707dada004011de85896950d37a177b67f6eb303eb7a55f6e2b73",
       "sourceAt": "0c44c05e7",
       "sources": [
