@@ -136,11 +136,11 @@ Ejemplo: un producto con 10 unidades y 3 reservadas tiene 7 disponibles. Una sal
 
 Estas cifras las ves en **Stock actual** (columnas **Stock**, **Reservado** y **Disponible**) y en el resumen de **Movimientos**.
 
-En **Stock actual**, el selector **Depósito de mercadería** te deja ver las cifras de un depósito puntual:
+En **Stock actual**, los botones de **Depósito de mercadería** permiten ver las cifras de un depósito puntual:
 
-![Stock actual con el selector de depósito abierto, con las opciones Todos los depósitos, Depósito principal, Depósito Córdoba y Local Corrientes](img/stock-depositos-y-reservas/05-selector-deposito.png)
+![Stock actual con los botones de depósito: Todos, Depósito principal, Depósito Córdoba y Local Corrientes](img/stock-depositos-y-reservas/05-selector-deposito.png)
 
-*Elegí «Todos los depósitos» para ver el total del negocio o un depósito para ver solo lo que hay ahí.*
+*Elegir «Todos» para ver el total del negocio o un depósito para ver solo lo que hay ahí.*
 
 ![Stock actual con el depósito Local Corrientes elegido: las columnas Stock, Reservado y Disponible muestran las cifras de ese depósito](img/stock-depositos-y-reservas/06-stock-de-un-deposito.png)
 

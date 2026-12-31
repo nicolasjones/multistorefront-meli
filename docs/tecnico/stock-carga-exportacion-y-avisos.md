@@ -24,7 +24,7 @@ sources:
   - apps/web/src/lib/periodosRanking.ts
   - apps/web/src/lib/stock.ts
   - apps/web/src/hooks/useExportarCsv.ts
-  - apps/web/src/hooks/useMasVendidos.ts
+  - apps/web/src/hooks/useTandas.ts
   - apps/web/src/components/stock/ExportarCsvBoton.tsx
   - apps/web/src/App.tsx
 ---
@@ -223,8 +223,8 @@ registra, y el flow es el «disparo». Los valores reales viven solo en los secr
   carga por tandas de 25 con «Cargar más» y **miniatura del producto**; pie «N seleccionados de M faltantes».
   El texto de ayuda de la pantalla dice (`faltantes.tsx`) que un faltante se cierra al entregar el pedido o al liberar la
   reserva y que ingresar mercadería **no** lo cierra solo (antes decía lo contrario, copiado del prototipo).
-- **Más vendidos.** `apps/web/src/pages/stock/mas-vendidos.tsx` + `apps/web/src/lib/masVendidos.ts` +
-  `apps/web/src/hooks/useMasVendidos.ts`: carga por tandas de a 25 (con «Cargar más») y período con
+- **Más vendidos.** `apps/web/src/pages/stock/mas-vendidos.tsx` + `apps/web/src/lib/masVendidos.ts`: la lista y la
+  vista por categorías leen `listar_mas_vendidos_categoria` (la lista, por tandas de a 25 con `hooks/useTandas.ts`), período con
   `apps/web/src/lib/periodosRanking.ts` (mismo rango máximo de 5 años y misma zona `America/Argentina/Buenos_Aires`
   que el ranking de clientes).
 
@@ -261,7 +261,7 @@ registra, y el flow es el «disparo». Los valores reales viven solo en los secr
   esquemas de la épica).
 - Vitest: `apps/web/src/lib/cargaStock.test.ts`, `exportarCsv.test.ts`, `faltantes.test.ts`, `masVendidos.test.ts`;
   `apps/web/src/pages/stock/excel.test.tsx`, `faltantes.test.tsx`, `faltantes.empresa.test.tsx`,
-  `mas-vendidos.test.tsx`, `list.test.tsx`, `movimientos.test.tsx`; `apps/web/src/hooks/useMasVendidos.test.tsx`.
+  `mas-vendidos.test.tsx`, `list.test.tsx`, `movimientos.test.tsx`.
 - Handlers: `node --test supabase/functions/enviar-resumen-reposicion/handler.test.ts` y
   `node --test supabase/functions/enviar-aviso-faltante/handler.test.ts`.
 - Flows: `pnpm test:kestra:avisos-reposicion`, `pnpm test:kestra:avisos-faltantes` y `pnpm infra:config`.

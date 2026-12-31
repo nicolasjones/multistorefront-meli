@@ -27,6 +27,10 @@ export type FiltrosArbolStock = {
   periodo?: { desde: string; hasta: string } | null
   // La Toma de inventario solo cuenta productos activos (igual que su lista).
   soloActivos?: boolean
+  // Más vendidos: las filas de categoría cuentan solo los productos vendidos en el período.
+  soloVendidos?: boolean
+  // Movimientos: filtro por producto del resumen (lista y árbol).
+  productoId?: string | null
 }
 
 export type CuentaMercadoLibre = { cuenta: string; unidades: number }
@@ -42,8 +46,15 @@ export function periodoUltimosDias(dias: number, ahora: Date = new Date()): { de
   return { desde: formato(desde), hasta: formato(ahora) }
 }
 
-export const TEXTO_RESERVADO =
-  'Reservado: unidades vendidas «a pedido» que esperan mercadería. Los pedidos y presupuestos de la web no reservan stock.'
+// Nota bajo el selector de tienda (prototipo de las pantallas de Stock).
+export function notaDeTienda(fuera: number, empresaId: string | null, variante: 'stock' | 'resumen' = 'resumen'): string {
+  if (fuera > 0) {
+    const inicio = fuera === 1 ? '1 producto no se muestra' : `${fuera} productos no se muestran`
+    return `${inicio}: su categoría no es de esta tienda.${variante === 'stock' ? ' El stock es uno solo.' : ''}`
+  }
+  if (empresaId === null && variante === 'resumen') return 'Todas las tiendas. El stock es uno solo.'
+  return 'El stock es uno solo para todas las tiendas.'
+}
 
 // Sin publicaciones («ml_total» nulo) se dice «Sin publicar»; con una cuenta, el total; con varias, «en N cuentas».
 export function etiquetaMercadoLibre(total: number | null, cuentas: CuentaMercadoLibre[]): EtiquetaMercadoLibre {
@@ -59,11 +70,14 @@ const parametrosBase = (filtros: FiltrosArbolStock) => ({
   p_estado: filtros.estado ?? 'todos',
 })
 
-const parametrosRama = (categoriaId: string | null, desde: number, limite: number) => ({
-  p_categoria: categoriaId,
+// `categoriaId`: sin definir = todos los productos; nulo = «Sin categoría»; un id = esa categoría, solo sus productos
+// directos (árbol) o toda su rama (`soloDirectos` en falso, filtro de la lista).
+const parametrosRama = (categoriaId: string | null | undefined, desde: number, limite: number, soloDirectos = categoriaId !== undefined) => ({
+  p_categoria: categoriaId ?? null,
   p_sin_categoria: categoriaId === null,
   p_desde: desde,
   p_limite: limite,
+  p_solo_directos: soloDirectos,
 })
 
 export async function leerArbolStock(filtros: FiltrosArbolStock): Promise<NodoCategoriaStock[]> {
@@ -72,6 +86,8 @@ export async function leerArbolStock(filtros: FiltrosArbolStock): Promise<NodoCa
     p_periodo_desde: filtros.periodo?.desde ?? null,
     p_periodo_hasta: filtros.periodo?.hasta ?? null,
     p_solo_activos: filtros.soloActivos ?? false,
+    p_solo_vendidos: filtros.soloVendidos ?? false,
+    p_producto: filtros.productoId ?? null,
   })
   if (error) throw error
   return (data ?? []) as unknown as NodoCategoriaStock[]
@@ -102,9 +118,10 @@ export type FilaStockCategoria = {
   ml_total: number | null
   ml_cuentas: CuentaMercadoLibre[]
   total_filas: number
+  categoria: string | null
 }
 
-export const listarStockDeRama = (filtros: FiltrosArbolStock, categoriaId: string | null, desde: number, limite = TAMANO_TANDA_STOCK) =>
+export const listarStockDeRama = (filtros: FiltrosArbolStock, categoriaId: string | null | undefined, desde: number, limite = TAMANO_TANDA_STOCK) =>
   pedirTanda<FilaStockCategoria>('listar_stock', { ...parametrosBase(filtros), ...parametrosRama(categoriaId, desde, limite) })
 
 export type FilaResumenCategoria = {
@@ -119,14 +136,16 @@ export type FilaResumenCategoria = {
   ml_total: number | null
   ml_cuentas: CuentaMercadoLibre[]
   total_filas: number
+  categoria: string | null
 }
 
-export const listarResumenDeRama = (filtros: FiltrosArbolStock, categoriaId: string | null, desde: number, limite = TAMANO_TANDA_STOCK) =>
+export const listarResumenDeRama = (filtros: FiltrosArbolStock, categoriaId: string | null | undefined, desde: number, limite = TAMANO_TANDA_STOCK) =>
   pedirTanda<FilaResumenCategoria>('listar_movimientos_resumen', {
     ...parametrosBase(filtros),
     p_periodo_desde: filtros.periodo?.desde ?? null,
     p_periodo_hasta: filtros.periodo?.hasta ?? null,
     ...parametrosRama(categoriaId, desde, limite),
+    p_producto: filtros.productoId ?? null,
   })
 
 export type FilaMasVendidoCategoria = {
@@ -136,11 +155,13 @@ export type FilaMasVendidoCategoria = {
   sku: string | null
   unidades: number
   total_filas: number
+  categoria: string | null
+  stock: number
 }
 
 export const listarMasVendidosDeRama = (
   filtros: Pick<FiltrosArbolStock, 'empresaId'> & { periodo: { desde: string; hasta: string } },
-  categoriaId: string | null,
+  categoriaId: string | null | undefined,
   desde: number,
   limite = TAMANO_TANDA_STOCK,
 ) =>
@@ -151,12 +172,12 @@ export const listarMasVendidosDeRama = (
     ...parametrosRama(categoriaId, desde, limite),
   })
 
-export type FilaTomaCategoria = { producto_id: string; nombre: string; sku: string | null; sistema: number; total_filas: number }
+export type FilaTomaCategoria = { producto_id: string; nombre: string; sku: string | null; sistema: number; total_filas: number; categoria: string | null }
 
-export const listarTomaDeRama = (filtros: FiltrosArbolStock, categoriaId: string | null, desde: number, limite = 50) =>
+export const listarTomaDeRama = (filtros: FiltrosArbolStock, categoriaId: string | null | undefined, desde: number, limite = 50, soloDirectos?: boolean) =>
   pedirTanda<FilaTomaCategoria>('listar_toma_inventario', {
     p_empresa: filtros.empresaId,
     p_deposito: filtros.depositoId ?? null,
     p_busqueda: filtros.busqueda?.trim() ? filtros.busqueda.trim() : null,
-    ...parametrosRama(categoriaId, desde, limite),
+    ...parametrosRama(categoriaId, desde, limite, soloDirectos),
   })

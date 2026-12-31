@@ -42,22 +42,20 @@ export function FiltroEmpresa({
 
   if (variante === 'desplegable') {
     return (
-      <Stack spacing={0.5}>
-        <Stack direction="row" spacing={1.25} alignItems="center" useFlexGap flexWrap="wrap">
-          <Typography component="span" variant="s" sx={{ fontWeight: 600 }}>{etiqueta}</Typography>
-          <Autocomplete
-            size="small"
-            disableClearable
-            options={opciones}
-            value={elegida}
-            getOptionLabel={(o) => o.nombre}
-            isOptionEqualToValue={(a, b) => a.id === b.id}
-            onChange={(_, nuevo) => onCambiar(nuevo.id === TODAS ? null : nuevo.id)}
-            sx={{ minWidth: 240 }}
-            renderInput={(params) => <TextField {...params} inputProps={{ ...params.inputProps, 'aria-label': ariaLabel }} />}
-          />
-        </Stack>
-        {textoAyuda ? <Typography variant="xs">{textoAyuda}</Typography> : null}
+      <Stack direction="row" spacing={1.25} alignItems="center" useFlexGap flexWrap="wrap">
+        <Typography component="span" variant="s" sx={{ fontWeight: 600 }}>{etiqueta}</Typography>
+        <Autocomplete
+          size="small"
+          disableClearable
+          options={opciones}
+          value={elegida}
+          getOptionLabel={(o) => o.nombre}
+          isOptionEqualToValue={(a, b) => a.id === b.id}
+          onChange={(_, nuevo) => onCambiar(nuevo.id === TODAS ? null : nuevo.id)}
+          sx={{ minWidth: 240 }}
+          renderInput={(params) => <TextField {...params} inputProps={{ ...params.inputProps, 'aria-label': ariaLabel }} />}
+        />
+        {textoAyuda ? <Typography component="span" variant="s">{textoAyuda}</Typography> : null}
       </Stack>
     )
   }
