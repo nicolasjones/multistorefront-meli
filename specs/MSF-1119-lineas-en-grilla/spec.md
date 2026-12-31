@@ -115,16 +115,15 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 
 | ID | Criterio | Historia |
 |---|---|---|
-| CA-VTA-46-1 | Un presupuesto nuevo con «Consumidor final» por defecto: al agregar un producto queda guardado solo (existe el comprobante, con su número) y se muestra «Guardado automáticamente» | US1 |
-| CA-VTA-46-2 | La pantalla de comprobante nuevo abierta y cerrada sin cargar nada no crea ningún borrador | US1 |
+| CA-VTA-46-1 | Un presupuesto nuevo con «Consumidor final» por defecto: al agregar un producto queda guardado solo (existe el comprobante, con su número) y se muestra «Guardado automáticamente» | US2 |
+| CA-VTA-46-2 | La pantalla de comprobante nuevo abierta y cerrada sin cargar nada no crea ningún borrador | US2 |
 | CA-VTA-46-3 | Al cambiar la fecha de un borrador y esperar 1 s, la cabecera queda guardada; dos cambios seguidos producen **una** escritura | US1 |
 | CA-VTA-46-4 | Si el guardado falla, se ve «No se pudo guardar» y «Reintentar», lo cargado sigue en pantalla y al reintentar se guarda sin duplicar el comprobante | US1 |
 | CA-VTA-46-5 | Un comprobante emitido o anulado no muestra renglón ni «Guardado automáticamente» y se comporta como hoy | US1 |
 | CA-VTA-46-6 | En un comprobante ya creado, con una cabecera inválida (p. ej. fecha vacía) no se guarda, se marca el campo y las líneas ya agregadas siguen guardadas | US1 |
-| CA-VTA-47-8 | En la lista del comprobante el disponible se pide solo para las primeras 8 opciones y, si la consulta falla, muestra «—» sin reintentar; en ingreso y lote no se muestra | US2, US3 |
 | CA-LG-1 | Con la sección Productos en ninguno el renglón muestra «No tenés acceso al catálogo de productos» y no «No encontramos productos»; con `productos` en lectura y Ventas en ninguno, un rol de stock igual resuelve el código de barras | US2, US3 |
 | CA-VTA-46-7 | Si otra persona guardó antes, aparece el aviso de conflicto de hoy y no se pisa nada | US1 |
-| CA-VTA-46-8 | Dos «Enter» seguidos en un comprobante nuevo crean un solo borrador con los dos productos; un fallo al guardar la primera línea se reintenta solo y, si persiste, el borrador vacío es anulable | US1 |
+| CA-VTA-46-8 | Dos «Enter» seguidos en un comprobante nuevo crean un solo borrador con los dos productos; un fallo al guardar la primera línea se reintenta solo y, si persiste, el borrador vacío es anulable | US2 |
 | CA-VTA-47-1 | En un presupuesto, escribir un producto y «Enter» lo deja cargado y hay otro renglón vacío con el foco | US2 |
 | CA-VTA-47-2 | Con un lector de códigos, escanear en el renglón agrega el producto sin elegir de la lista | US2 |
 | CA-VTA-47-3 | Agregar un producto ya cargado sube su cantidad en 1 (no crea otra línea) | US2 |
@@ -132,6 +131,7 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 | CA-VTA-47-5 | Un texto sin coincidencias muestra «No encontramos productos», conserva lo escrito y no agrega nada | US2 |
 | CA-VTA-47-6 | No existen el botón «Agregar producto» ni su ventana en el comprobante; con solo `lectura` tampoco hay renglón | US2 |
 | CA-VTA-47-7 | Los precios, la escala, el IVA, el disponible y los totales de la línea agregada son los que calcula la base, igual que antes | US2 |
+| CA-VTA-47-8 | En la lista del comprobante el disponible se pide solo para las primeras 8 opciones y, si la consulta falla, muestra «—» sin reintentar; en ingreso y lote no se muestra | US2, US3 |
 | CA-STK-21-1 | En un ingreso nuevo, escribir un producto y «Enter» lo carga y deja otro renglón vacío; sin productos «Registrar ingreso» no se habilita | US3 |
 | CA-STK-21-2 | Agregar de nuevo un producto ya cargado sube su cantidad en 1 | US3 |
 | CA-STK-21-3 | En la carga en lote ocurre lo mismo; no hay botón «Agregar producto» ni desplegables por línea | US3 |
@@ -142,7 +142,8 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 
 | Requisito / criterio | Prueba |
 |---|---|
-| RF-VTA-46-1…7, CA-VTA-46-1…7 | Vitest del hook de autoguardado (cola única con dos Enter seguidos, reintento de la primera línea, espera de 1 s, una escritura a la vez, juntar cambios, fallo y reintento, conflicto, solo borrador editable) y de la pantalla (creación en el primer producto, sin borrador al salir vacía, cabecera inválida) con las RPC simuladas |
+| RF-VTA-46-1, 4…7, CA-VTA-46-3…7 (F-VTA-46) | Vitest del hook de autoguardado (espera de 1 s y una escritura por ráfaga, fallo y reintento, conflicto, cambio de cliente que re-envía líneas, solo borrador editable con `edicion`) y de la pantalla sobre un borrador ya creado (cabecera inválida marca el campo y no guarda) con las RPC simuladas |
+| RF-VTA-46-2, 3, CA-VTA-46-1, 2, 8 (se verifican en F-VTA-47, D17b) | Vitest de la cola con dos pasos seguidos (un solo borrador, líneas en orden), `updated_at` tras crear, reintento de la primera línea, creación al primer producto sin borrador al abrir y salir, y paso de `/nuevo` a `/:id` sin perder la cola |
 | RF-VTA-47-1…7, CA-VTA-47-1…7 | Vitest del renglón y de `LineasComprobante` (Enter, escáner, suma de unidad, lista, sin coincidencias, `lectura`, ausencia de «Agregar producto») |
 | RF-STK-21-1…5, CA-STK-21-1…5 | Vitest de `IngresoMercaderiaForm` y `LoteStockForm` (lista sin líneas vacías, suma, tope de 100, stock solo al confirmar, idempotencia) |
 | RF-LG-1, 2, 4 | Vitest del renglón: teclado (flechas, Enter, Escape), anuncio de lectura de pantalla, orden de resolución del Enter (código de barras → SKU → nombre; sin permiso de Ventas igual resuelve el código de barras), texto con caracteres del filtro (`,` `(` `%`) sin romper la consulta |
