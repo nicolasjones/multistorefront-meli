@@ -2,10 +2,10 @@
 -- Columna nulable en `dominio.productos` (esquema `dominio`: dato de negocio del producto, Principio VII): nulo = sin máximo,
 -- 0 = el producto no admite descuento, 0–100 con 2 decimales. Más `private.descuento_con_tope`, la única regla de tope que van a
 -- llamar el descuento por total (MSF-1078) y por cantidad (MSF-1132). Esta migración no cambia ningún precio ni descuento actual.
--- Las RPC `crear_producto`/`actualizar_producto` y los triggers de auditoría se redefinen en 20270615000100.
+-- Las RPC `crear_producto`/`actualizar_producto` y los triggers de auditoría se redefinen en 20270617000100.
 --
 -- Migración aditiva. Reversión (migración posterior; exportar antes los valores): `drop function private.descuento_con_tope(uuid, uuid, numeric)`;
--- luego `delete from private.exportacion_total_columnas where tabla = 'productos' and columna = 'descuento_maximo'` y por último `alter table dominio.productos drop column descuento_maximo`, tras dejar las RPC y los triggers sin la columna (ver 20270615000100).
+-- luego `delete from private.exportacion_total_columnas where tabla = 'productos' and columna = 'descuento_maximo'` y por último `alter table dominio.productos drop column descuento_maximo`, tras dejar las RPC y los triggers sin la columna (ver 20270617000100).
 
 alter table dominio.productos
   add column if not exists descuento_maximo numeric(5,2),

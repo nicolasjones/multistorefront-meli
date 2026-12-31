@@ -360,7 +360,7 @@ Un cliente con **cuenta activa** pide, desde su lista de pedido, un **presupuest
 
 | Función | Qué es |
 |---|---|
-| `private.precio_para_calculo(producto, empresa, escala)` | La lógica de `precio_para` sin compuerta de sesión. `security definer`, `search_path = ''`. Acotada por la organización **de la empresa** (no por `organizacion_id()`); alícuota por join y precio propio con `neto_precio_propio`. |
+| `private.precio_para_calculo(producto, empresa, escala)` | La lógica de `precio_para` sin compuerta de sesión. `security definer`, `search_path = ''`. Acotada por la organización **de la empresa** (no por `organizacion_id()`); alícuota por join y precio propio con `neto_precio_propio_producto`. |
 | `private.precio_linea_venta_calculo(...)` | La lógica de `precio_linea_venta` («gana el más bajo, sin acumular») sobre aquélla. Misma firma y columnas. **La llamará la tienda** con el tipo y el descuento del cliente de la cuenta. |
 | `private.precio_sesion_alcanza(producto, empresa)` | La compuerta y el aislamiento de la sesión de panel, en un solo lugar: `empresas` o `ventas` en lectura/edición y producto y empresa de la organización de la sesión. |
 

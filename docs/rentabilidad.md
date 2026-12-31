@@ -52,7 +52,7 @@ el acceso restringido y el error con reintento son de Refine (`apps/web/src/page
 
 ```text
 precio_neto = precio de la tienda sin IVA (private.precio_neto_empresa)
-costo       = costo del producto en pesos (private.a_pesos, cotización vigente)
+costo       = costo del producto en pesos (private.a_pesos_producto: dólar del proveedor o, si no tiene, el General vigente)
 comision    = 0                       (las tiendas no cobran en línea)
 margen      = precio_neto − costo − comision
 margen_pct  = margen / precio_neto

@@ -3,7 +3,7 @@
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
 - Rutas del panel: **286**
-- Tablas en migraciones: **227**
+- Tablas en migraciones: **229**
 - Variables de entorno: **114**
 - Specs: **168**
 - Páginas de documentación: **364**
@@ -336,6 +336,7 @@
 - `dominio.comprobantes_venta`
 - `dominio.comprobantes_venta_lineas`
 - `dominio.comprobantes_venta_numeracion`
+- `dominio.conceptos_escala`
 - `dominio.consulta_items`
 - `dominio.consultas`
 - `dominio.consultas_avisos`
@@ -395,6 +396,7 @@
 - `dominio.producto_costos`
 - `dominio.producto_costos_historial`
 - `dominio.producto_empresa`
+- `dominio.producto_escalas`
 - `dominio.producto_imagenes`
 - `dominio.producto_precios_escala`
 - `dominio.producto_relacionados`

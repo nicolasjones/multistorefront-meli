@@ -168,7 +168,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 7. **Given** los reportes de margen, rentabilidad y analítica, **When** se consultan, **Then** usan el dólar efectivo en costo y venta; una venta ya hecha usa su cotización guardada.
 8. **Given** una publicación (precio a publicar), **When** se prepara, **Then** el precio es el de venta calculado con el dólar efectivo; sin envío a Mercado Libre en esta épica (D14).
 9. **Given** el inventario de lugares que convierten USD→pesos, **When** corre el test de catálogo, **Then** falla si una función o vista con producto a mano llama a `a_pesos` sin el dólar efectivo y no está en la lista explícita de excepciones (D11).
-10. **Given** dos organizaciones, **When** una cambia sus dólares, **Then** la otra no varía y nadie puede consultar la cotización de un producto ajeno.
+10. **Given** dos organizaciones, **When** una cambia sus dólares, **Then** la otra no varía; ninguna RPC de `public` ni vista devuelve el dólar de un producto ajeno, y `private.cotizacion_producto` no se expone por la API (D13, ajustes de la fase 3).
 11. **Given** `Costo` y `Rentabilidad`, **When** una persona sin sección `rentabilidad` consulta, **Then** sigue sin ver costo ni margen (no se debilita nada).
 
 ## Requisitos funcionales
@@ -185,7 +185,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 - **FR-010** Eventos de actividad (la asignación cubre moneda y dólar): `tipo_dolar.creado`, `.valor_actualizado`, `.desactivado`, `.reactivado`, `.eliminado`, `proveedor.dolar_asignado` (no sensibles, sin importes de costo).
 - **FR-011** Selector «General | Por proveedor» y vista «Por proveedor» con carga diferida; ayuda del manual y capturas actualizadas.
 - **FR-012** Las dos tablas nuevas entran en la exportación total de la organización y llevan `grant … to service_role`.
-- **FR-013** Seguridad: `cotizacion_producto(p_producto, p_empresa)` deduce la organización del producto (D11) y responde error genérico si no es la organización de la sesión (nunca por llamada directa de `anon`; la tienda entra por funciones `definer`); el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación por `confirmacion_pct` exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado exige `proveedores` y `cotizacion_dolar` y cuenta productos bajo la RLS del llamador; confirmación por `confirmacion_pct` también al asignar un dólar a un proveedor; `previsualizar_dolar_proveedor` anula las columnas de costo en el servidor sin `rentabilidad`; FK con `cascade`/`no action` y `for update` contra la carrera tipo↔asignación.
+- **FR-013** Seguridad: `cotizacion_producto(p_producto, p_empresa)` deduce la organización de la fila del producto (D11), nunca de un argumento ni de la sesión (la tienda pública calcula con cualquier sesión, también la de otra organización; un rechazo por sesión la rompería): `anon` no la ejecuta, el esquema `private` no está expuesto por PostgREST, devuelve solo un número y un producto inexistente da `null`; los dólares de los proveedores como tabla (`dolares_proveedores`) sí se acotan a la organización de la sesión; el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación por `confirmacion_pct` exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado exige `proveedores` y `cotizacion_dolar` y cuenta productos bajo la RLS del llamador; confirmación por `confirmacion_pct` también al asignar un dólar a un proveedor; `previsualizar_dolar_proveedor` anula las columnas de costo en el servidor sin `rentabilidad`; FK con `cascade`/`no action` y `for update` contra la carrera tipo↔asignación.
 
 ## Matriz pantalla↔criterios
 
@@ -207,7 +207,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 
 ## Success Criteria
 
-- **SC-001** pgTAP: dólar efectivo (R1) en todos los casos de US3·1–3, aislamiento entre organizaciones, permisos por rol y `anon` sin ejecución.
+- **SC-001** pgTAP: dólar efectivo (R1) en todos los casos de US3·1–3, aislamiento entre organizaciones (por los listados y las RPC de `public`; `private.cotizacion_producto` no se compara con la sesión, D13), permisos por rol y `anon` sin ejecución.
 - **SC-002** El test de catálogo (FR-009) pasa y falla ante una llamada nueva sin cubrir.
 - **SC-003** Comprobante confirmado no cambia al mover el dólar (US3·6).
 - **SC-004** Vitest de la vista, diálogos y cambio de empresa; E2E del flujo crear tipo → asignar → ver precio.

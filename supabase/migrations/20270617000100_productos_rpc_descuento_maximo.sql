@@ -1,4 +1,4 @@
--- MSF-1088 (F-PRE-30, épica MSF-1087): el alta y la edición de producto escriben el «Descuento máximo» (columna de 20270615000000).
+-- MSF-1088 (F-PRE-30, épica MSF-1087): el alta y la edición de producto escriben el «Descuento máximo» (columna de 20270617000000).
 -- `crear_producto` suma `p_descuento_maximo` (el alta siempre lo escribe; nulo = sin máximo). `actualizar_producto` suma `p_descuento_maximo` y
 -- `p_cambiar_descuento_maximo` (patrón de `p_cambiar_disponibilidad`): con false el valor enviado se ignora y llamar sin los parámetros nuevos no
 -- lo cambia. Ambas conservan `security invoker`, el chequeo explícito `productos` = edición (42501) y el bloqueo optimista por `updated_at`.

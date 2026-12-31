@@ -167,6 +167,10 @@ la regla la creó otra persona (código en [errores de negocio](../errores-negoc
   administración de alícuotas (fuera de alcance).
 - **Categorías**: las existentes quedan en 21 %; las nuevas nacen en 21 % (`private.alicuota_inicial_categoria`).
 
+## Conceptos de escala (F-PRE-26)
+
+La ficha del producto suma el acceso «Conceptos…» (`ConceptosEscala` en `FormularioProducto`), que abre el catálogo de conceptos de descuento por cantidad de la organización. Esta fase no cambia el contrato de precios: ni `private.precio_para` ni la tarjeta heredada de escalas leen todavía los conceptos. Detalle de tablas, RPC y reglas en `docs/precios.md` (sección «Conceptos de escala»). El acceso queda debajo de la tarjeta heredada hasta que F-PRE-27 la reemplace y lo ubique dentro de la tarjeta de escalas, como en la maqueta.
+
 ## Escalas: el contrato `private.precio_para`
 
 `private.precio_para(p_producto uuid, p_empresa uuid, p_escala text default 'x1')` devuelve
@@ -202,7 +206,7 @@ La migración `20270322100000_precio_sin_sesion.sql` **extrae el cálculo** a tr
 
 | Función | Qué es |
 |---|---|
-| `private.precio_para_calculo(producto, empresa, escala)` | La lógica de `precio_para` sin compuerta de sesión: `security definer`, `search_path = ''`, acotada por la organización **de la empresa** (no por `private.organizacion_id()`); alícuota por join y precio propio con `private.neto_precio_propio`. |
+| `private.precio_para_calculo(producto, empresa, escala)` | La lógica de `precio_para` sin compuerta de sesión: `security definer`, `search_path = ''`, acotada por la organización **de la empresa** (no por `private.organizacion_id()`); alícuota por join y precio propio con `private.neto_precio_propio_producto`. |
 | `private.precio_linea_venta_calculo(...)` | La lógica de `private.precio_linea_venta` (MSF-816, «gana el más bajo, sin acumular») sobre aquélla. **La llama la tienda** con el tipo y el descuento del cliente de la cuenta. |
 | `private.precio_sesion_alcanza(producto, empresa)` | La compuerta y el aislamiento de la sesión de panel, en un solo lugar: `empresas` o `ventas` en lectura/edición y producto y empresa de la organización de la sesión. |
 
