@@ -181,16 +181,21 @@ select is((select count(*)::int from dominio.publicaciones_control where referen
 
 select is((select count(*)::int from public.exportar_publicaciones_control()), 3, 'exporta todo lo filtrado (no la página visible)');
 select is((select count(*)::int from public.exportar_publicaciones_control(p_persona => 'd1000000-0000-0000-0000-000000000002')), 1, 'respeta los filtros');
-select is((select count(*)::int from public.registro_actividad where tipo = 'publicacion_control.exportada'), 2, 'cada exportación deja un evento (primer lote)');
+select is((select count(*)::int from public.registro_actividad where tipo = 'publicacion_control.exportada'), 2, 'cada exportación deja un evento');
 select ok(exists (select 1 from public.registro_actividad where tipo = 'publicacion_control.exportada' and detalle = 'Exportó 1 publicación del control de publicaciones a Excel'),
   'el evento lleva solo el conteo');
 select is((select count(*)::int from public.registro_actividad where tipo like 'publicacion_control.%' and (detalle ilike '%Zapato%' or detalle ilike '%MLA%')), 0, 'ningún evento lleva nombres de producto ni referencias');
--- Un lote con cursor no vuelve a declarar la exportación.
+-- Cada lote deja su evento con el conteo de sus filas; un cursor forjado no evade la auditoría.
 create temp table lote as select * from public.exportar_publicaciones_control(p_limite => 1);
 grant select on lote to public;
 select is((select count(*)::int from public.registro_actividad where tipo = 'publicacion_control.exportada'), 3, 'el primer lote declara una exportación más');
 select is((select count(*)::int from public.exportar_publicaciones_control(p_cursor_fecha => (select fecha from lote), p_cursor_id => (select id from lote), p_cursor_creado => (select created_at from lote))), 2, 'el cursor sigue donde terminó el lote');
-select is((select count(*)::int from public.registro_actividad where tipo = 'publicacion_control.exportada'), 3, 'y no declara otra exportación');
+select is((select count(*)::int from public.registro_actividad where tipo = 'publicacion_control.exportada'), 4, 'el lote siguiente también deja su evento');
+select ok(exists (select 1 from public.registro_actividad where tipo = 'publicacion_control.exportada' and detalle = 'Exportó 2 publicaciones del control de publicaciones a Excel'),
+  'con el conteo de las filas de ese lote');
+select is((select count(*)::int from public.exportar_publicaciones_control(p_cursor_fecha => 'infinity'::date, p_cursor_id => 'ffffffff-ffff-ffff-ffff-ffffffffffff', p_cursor_creado => 'infinity'::timestamptz)), 3,
+  'un cursor forjado devuelve todo el Registro…');
+select is((select count(*)::int from public.registro_actividad where tipo = 'publicacion_control.exportada'), 5, '…pero deja su evento: no hay forma de exportar sin auditoría');
 select throws_ok($$select * from public.exportar_publicaciones_control(p_cursor_fecha => current_date)$$, '22023', null, 'cursor a medias: 22023');
 
 -- Eventos de importación: solo conteos.

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import {
   Alert, Box, Button, MenuItem, Snackbar, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
@@ -67,6 +67,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   const [importacion, setImportacion] = useState<{ base: string | null } | null>(null)
   const [exportando, setExportando] = useState(false)
   const [errorExportacion, setErrorExportacion] = useState<string | null>(null)
+  const cancelarExportacion = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const temporizador = setTimeout(() => setTexto(textoBusqueda), ESPERA_BUSQUEDA_MS)
@@ -95,21 +96,32 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
     return () => clearTimeout(temporizador)
   }, [cerradoPorCambio])
   const vigente = abierto && abierto.base === empresaActivaId ? abierto : null
+  // Cambiar la empresa activa (o salir de la pantalla) corta una exportación en curso.
+  useEffect(() => {
+    const controlador = cancelarExportacion
+    return () => { controlador.current?.abort(); controlador.current = null; setExportando(false) }
+  }, [empresaActivaId])
   const importacionVigente = importacion && importacion.base === empresaActivaId ? importacion : null
   const abrir = (publicacion: PublicacionControl | null) => { setAviso(null); setCerradoPorCambio(false); setAbierto({ publicacion, base: empresaActivaId }) }
 
   // «Exportar» baja lo que se ve en el Registro (todas las filas del filtro, no la página visible).
   const exportar = async () => {
     if (exportando) return
+    const controlador = new AbortController()
+    cancelarExportacion.current = controlador
     setExportando(true)
     setErrorExportacion(null)
     try {
-      descargarArchivo(await exportarPublicacionesControl(consulta), nombreArchivoControl())
+      const archivo = await exportarPublicacionesControl(consulta, { signal: controlador.signal })
+      // Si cambió la empresa activa mientras se bajaba, el archivo es de la anterior: no se descarga (Principio VIII).
+      if (controlador.signal.aborted) return
+      descargarArchivo(archivo, nombreArchivoControl())
       setAviso('Exportación lista: se descargó el archivo.')
     } catch (e) {
+      if (controlador.signal.aborted) return
       setErrorExportacion(e instanceof ErrorExportacionControl ? e.message : 'No pudimos exportar las publicaciones. Intentá de nuevo.')
     } finally {
-      setExportando(false)
+      if (cancelarExportacion.current === controlador) { cancelarExportacion.current = null; setExportando(false) }
     }
   }
 

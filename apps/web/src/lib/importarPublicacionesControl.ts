@@ -1,8 +1,9 @@
 import { descargarArchivo } from './exportarClientes'
 import { supabaseClient } from './supabase'
 
-// Importación del Excel actual del control de publicaciones (F-MLP-11, RF-MLP-13/14). El archivo se lee en el navegador (máx. 5 MB y 2000
-// filas, comprobado ANTES de parsear); la vista previa la arma `validar_importacion_control` sin escribir y la carga la hace
+// Importación del Excel actual del control de publicaciones (F-MLP-11, RF-MLP-13/14). El archivo se lee en el navegador: extensión y 5 MB
+// se comprueban ANTES de parsear; las 2000 filas, apenas leída la hoja y antes de enviar nada a la base (un .xlsx muy comprimido igual se
+// descomprime en el navegador de quien lo sube; el servidor no se ve afectado). La vista previa la arma `validar_importacion_control` sin escribir y la carga la hace
 // `importar_publicaciones_control` en tandas de 200. El servidor revalida cada fila: nada de lo parseado acá es de confianza.
 
 export const MAXIMO_BYTES_IMPORTACION = 5 * 1024 * 1024
@@ -12,9 +13,12 @@ export const NOMBRE_PLANTILLA_CONTROL = 'control-publicaciones-plantilla.xlsx'
 export const COLUMNAS_PLANTILLA_CONTROL = ['Fecha', 'Producto', 'SKU', 'Acción', 'Cuenta', 'Cantidad', 'Suma stock', 'Estado', 'N.º o enlace', 'Cargó'] as const
 
 export class ErrorImportacionControl extends Error {
-  constructor(mensaje: string) {
+  /** Lo que alcanzó a cargarse antes de fallar una tanda posterior (la pantalla debe recargar y mostrarlo). */
+  readonly parcial?: ResumenImportacion
+  constructor(mensaje: string, parcial?: ResumenImportacion) {
     super(mensaje)
     this.name = 'ErrorImportacionControl'
+    this.parcial = parcial
   }
 }
 
@@ -29,9 +33,13 @@ export type ResumenImportacion = { cargadas: number; yaExistian: number; conErro
 
 type Celda = string | number | boolean | Date | null | undefined | object
 
+// La exportación antepone un apóstrofo a los textos que empiezan con = + - @ (tab o retorno) para que no se lean como fórmula; al importar
+// se quita, así un archivo exportado se puede volver a importar sin que un SKU «-123» o una cuenta «+54» cambien de nombre.
+const sinNeutralizar = (t: string) => (/^'[=+\-@\t\r]/.test(t) ? t.slice(1) : t)
+
 const texto = (celda: Celda): string => {
   if (celda === null || celda === undefined) return ''
-  if (typeof celda === 'string') return celda.trim()
+  if (typeof celda === 'string') return sinNeutralizar(celda.trim())
   if (typeof celda === 'number' || typeof celda === 'boolean') return String(celda)
   return ''
 }
@@ -74,7 +82,7 @@ export function normalizarHojaControl(hoja: readonly (readonly Celda[])[]): Fila
   return filas
 }
 
-// Límites ANTES de parsear: tipo, tamaño y filas (la lectura recién ocurre si el archivo pasa).
+// Antes de parsear: tipo y tamaño. Las filas se cuentan al normalizar la hoja, antes de enviar nada al servidor.
 export async function leerPlanillaControl(archivo: File): Promise<FilaImportacion[]> {
   if (!/\.xlsx$/i.test(archivo.name)) throw new ErrorImportacionControl('El archivo debe ser un .xlsx.')
   if (archivo.size > MAXIMO_BYTES_IMPORTACION) throw new ErrorImportacionControl('El archivo pesa más de 5 MB: dividilo e importalo por partes.')
@@ -125,7 +133,10 @@ export async function importarPublicacionesControl(
     const { data, error } = await supabaseClient.rpc('importar_publicaciones_control', { p_empresa: empresaId, p_filas: paraRpc(tanda) })
     if (error) {
       const mensaje = mensajeDeImportacion(error)
-      throw new ErrorImportacionControl(resumen.cargadas > 0 ? `${mensaje} Ya se cargaron ${resumen.cargadas} filas; al reintentar no se duplican.` : mensaje)
+      throw new ErrorImportacionControl(
+        resumen.cargadas > 0 ? `${mensaje} Ya se cargaron ${resumen.cargadas} filas; al reintentar no se duplican.` : mensaje,
+        resumen.cargadas > 0 ? resumen : undefined,
+      )
     }
     const d = data as { cargadas: number; ya_existian: number; con_error: number; errores: Array<{ indice: number; motivo: string }> }
     resumen.cargadas += Number(d.cargadas)

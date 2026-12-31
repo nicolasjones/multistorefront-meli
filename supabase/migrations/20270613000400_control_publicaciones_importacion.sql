@@ -2,8 +2,9 @@
 -- Esquema: `public` (superficie de ejecución; sin datos propios), `private` (el evaluador compartido) y dos filas del catálogo de
 -- tipos de Actividad. No crea ni altera tablas.
 --   * exportar_publicaciones_control: lotes de hasta 1000 filas del Registro filtrado igual que `listar_publicaciones_control` (cursor
---     fecha desc, created_at desc, id desc); el primer lote deja el evento `publicacion_control.exportada` con el CONTEO (nunca nombres
---     de producto ni referencias). Exige `lectura`.
+--     fecha desc, created_at desc, id desc); CADA lote deja un evento `publicacion_control.exportada` con el CONTEO de sus filas (nunca
+--     nombres de producto ni referencias): el cursor lo manda el cliente, así que atar el evento al «primer lote» se eludía con un cursor
+--     forjado. La suma de los eventos de una exportación es el total exportado. Exige `lectura`.
 --   * validar_importacion_control: vista previa sin escribir (hasta 2000 filas): por fila `valida`, `existe` o `error` con su motivo y
 --     cuántas cuentas nuevas se crearían. Exige `edicion`.
 --   * importar_publicaciones_control: carga en una tanda (hasta 200 filas), atómica e idempotente, bajo el mismo lock por empresa que
@@ -81,7 +82,7 @@ begin
     -- Fecha: AAAA-MM-DD, real y no futura (el día de Buenos Aires).
     if v_motivo is null then
       v_txt := nullif(btrim(coalesce(e->>'fecha', '')), '');
-      if v_txt is null or v_txt !~ '^\d{4}-\d{2}-\d{2}$' then
+      if v_txt is null or v_txt !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then
         v_motivo := 'Fecha no válida';
       else
         begin
@@ -120,7 +121,7 @@ begin
       v_txt := btrim(coalesce(e->>'cantidad', ''));
       if v_txt = '' then
         v_cant := 1;
-      elsif v_txt ~ '^\d{1,6}$' then
+      elsif v_txt ~ '^[0-9]{1,6}$' then
         v_cant := v_txt::numeric;
       else
         v_cant := null;
@@ -268,7 +269,7 @@ declare
   v_desde date;
   v_hasta date;
   v_texto text := lower(left(btrim(coalesce(p_texto, '')), 100));
-  v_total bigint;
+  v_n bigint;
 begin
   v_org := private.autorizar_control_publicaciones('lectura', p_empresa);
   if p_estado is not null and p_estado not in ('Revisar', 'Analizar', 'Publicar', 'Sumar') then
@@ -278,15 +279,6 @@ begin
     raise exception 'El cursor debe traer fecha, momento de carga e id, o ninguno' using errcode = '22023', detail = 'cursor';
   end if;
   select r.desde, r.hasta into v_desde, v_hasta from private.rango_fechas_control(p_periodo, p_desde, p_hasta) r;
-
-  -- El primer lote declara la exportación: un evento con el conteo (nunca productos ni referencias).
-  if p_cursor_fecha is null then
-    v_total := public.contar_publicaciones_control(p_empresa, p_persona, p_cuenta, p_estado, p_periodo, p_desde, p_hasta, p_texto);
-    perform private.registrar_actividad(
-      'publicacion_control.exportada',
-      format('Exportó %s %s del control de publicaciones a Excel', v_total, case when v_total = 1 then 'publicación' else 'publicaciones' end),
-      p_empresa);
-  end if;
 
   return query
     select p.id, p.empresa_id, e.nombre, p.fecha, p.producto_id, pr.nombre, pr.sku, p.cuenta_id, c.nombre,
@@ -315,11 +307,21 @@ begin
                 or (p.created_at = p_cursor_creado and p.id < p_cursor_id))))
      order by p.fecha desc, p.created_at desc, p.id desc
      limit greatest(1, least(coalesce(p_limite, 1000), 1000));
+
+  -- Un evento por lote (aunque el cursor sea forjado no se evade): solo el conteo, nunca productos ni referencias. Un primer lote
+  -- vacío también queda declarado.
+  get diagnostics v_n = row_count;
+  if v_n > 0 or p_cursor_fecha is null then
+    perform private.registrar_actividad(
+      'publicacion_control.exportada',
+      format('Exportó %s %s del control de publicaciones a Excel', v_n, case when v_n = 1 then 'publicación' else 'publicaciones' end),
+      p_empresa);
+  end if;
 end;
 $$;
 
 comment on function public.exportar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, timestamptz, integer) is
-  'F-MLP-11: lote (≤ 1000, cursor fecha desc, created_at desc, id desc) del Registro filtrado para armar el .xlsx; el primer lote deja el evento publicacion_control.exportada con el conteo. 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro o cursor inválido.';
+  'F-MLP-11: lote (≤ 1000, cursor fecha desc, created_at desc, id desc) del Registro filtrado para armar el .xlsx; cada lote deja el evento publicacion_control.exportada con el conteo de sus filas. 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro o cursor inválido.';
 
 -- ============================================================================
 -- validar_importacion_control e importar_publicaciones_control (RF-MLP-13, RF-MLP-14)
@@ -400,7 +402,9 @@ begin
   -- las referencias, así que ni dos tandas simultáneas ni una tanda y un alta pueden duplicar una publicación.
   perform pg_advisory_xact_lock(hashtextextended('mlpc:cuentas:' || p_empresa::text, 0));
 
-  -- Tope por persona: 2000 filas importadas cada 10 minutos, sobre el historial.
+  -- Tope por persona: 2000 filas importadas cada 10 minutos, sobre el historial. Se serializa por persona (además del lock por empresa):
+  -- tandas en paralelo de una misma persona en varias empresas no pueden leer el mismo conteo previo y pasarse del tope.
+  perform pg_advisory_xact_lock(hashtextextended('mlpc:tope:' || v_uid::text, 0));
   select count(*) into v_previas
     from dominio.bitacora_control_publicaciones h
    where h.persona_id = v_uid and h.tipo = 'importacion' and h.created_at > clock_timestamp() - interval '10 minutes';

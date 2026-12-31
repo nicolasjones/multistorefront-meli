@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import {
   Alert, Button, Dialog, DialogActions, DialogContent, LinearProgress, Stack, Table, TableBody, TableCell, TableHead, TableRow, Typography,
 } from '@mui/material'
@@ -37,6 +37,12 @@ export function DialogoImportacion({ empresas, empresaInicialId, onCerrar, onImp
   const [progreso, setProgreso] = useState<[number, number] | null>(null)
   const entrada = useRef<HTMLInputElement>(null)
   const enCurso = useRef(false)
+  // Al desmontar (cierre o cambio de la empresa activa) se corta la carga: no sigue en segundo plano con la tienda anterior.
+  const cancelar = useRef(new AbortController())
+  useEffect(() => {
+    const controlador = cancelar.current
+    return () => controlador.abort()
+  }, [])
   const empresaId = empresaIds[0] ?? null
 
   const elegirEmpresa = (ids: string[]) => {
@@ -77,11 +83,21 @@ export function DialogoImportacion({ empresas, empresaInicialId, onCerrar, onImp
     setTrabajando('cargando')
     setProgreso([0, filas.length])
     try {
-      const resultado = await importarPublicacionesControl(empresaId, filas, { alProgresar: (hechas, total) => setProgreso([hechas, total]) })
+      const resultado = await importarPublicacionesControl(empresaId, filas, {
+        alProgresar: (hechas, total) => setProgreso([hechas, total]),
+        signal: cancelar.current.signal,
+      })
+      if (cancelar.current.signal.aborted) return
       setResumen(resultado)
       onImportado(resultado)
     } catch (e) {
+      if (cancelar.current.signal.aborted) return
       setError(e instanceof ErrorImportacionControl ? e.message : 'No pudimos importar las publicaciones. Intentá de nuevo.')
+      // Una tanda posterior falló pero las anteriores ya se cargaron: se muestra lo cargado y la lista se actualiza.
+      if (e instanceof ErrorImportacionControl && e.parcial) {
+        setResumen(e.parcial)
+        onImportado(e.parcial)
+      }
     } finally {
       enCurso.current = false
       setTrabajando(null)

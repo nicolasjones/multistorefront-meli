@@ -89,6 +89,25 @@ describe('vista previa y carga por tandas', () => {
     mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '54000' } })
     await expect(importarPublicacionesControl('e1', [fila(2)])).rejects.toBeInstanceOf(ErrorImportacionControl)
   })
+
+  it('si falla una tanda posterior, el error trae lo ya cargado para que la pantalla lo muestre y recargue', async () => {
+    mocks.rpc
+      .mockResolvedValueOnce({ data: { cargadas: 150, ya_existian: 30, con_error: 20, errores: [] }, error: null })
+      .mockResolvedValueOnce({ data: null, error: { code: '54000' } })
+    const error = await importarPublicacionesControl('e1', Array.from({ length: 300 }, (_, i) => fila(i + 2))).catch((e: ErrorImportacionControl) => e)
+    expect(error).toBeInstanceOf(ErrorImportacionControl)
+    expect((error as ErrorImportacionControl).parcial).toMatchObject({ cargadas: 150, yaExistian: 30, conError: 20 })
+  })
+
+  it('una importación cancelada corta antes de la tanda siguiente', async () => {
+    const control = new AbortController()
+    mocks.rpc.mockImplementationOnce(async () => {
+      control.abort()
+      return { data: { cargadas: 200, ya_existian: 0, con_error: 0, errores: [] }, error: null }
+    })
+    await expect(importarPublicacionesControl('e1', Array.from({ length: 400 }, (_, i) => fila(i + 2)), { signal: control.signal })).rejects.toThrow('cancelada')
+    expect(mocks.rpc).toHaveBeenCalledTimes(1)
+  })
 })
 
 describe('exportación del Registro', () => {
@@ -115,8 +134,24 @@ describe('exportación del Registro', () => {
     await exportarPublicacionesControl({ ...FILTROS_CONTROL_VACIOS, empresaId: 'e1', estado: 'Publicar' }, { alProgresar: progreso })
     expect(mocks.rpc).toHaveBeenCalledTimes(2)
     expect(mocks.rpc.mock.calls[0][1]).toMatchObject({ p_empresa: 'e1', p_estado: 'Publicar', p_cursor_id: null, p_limite: 1000 })
-    expect(mocks.rpc.mock.calls[1][1]).toMatchObject({ p_cursor_id: 'a999' })
+    // El cursor viaja entero (fecha, momento de carga e id) y es el de la última fila del lote anterior; el segundo lote no repite filas.
+    expect(mocks.rpc.mock.calls[1][1]).toMatchObject({ p_cursor_id: 'a999', p_cursor_fecha: '2026-12-01', p_cursor_creado: '2026-12-01T10:00:39Z' })
+    expect(mocks.rpc.mock.calls[0][1]).toMatchObject({ p_cursor_fecha: null, p_cursor_creado: null })
     expect(progreso).toHaveBeenLastCalledWith(1005)
+  })
+
+  it('un archivo exportado se puede volver a importar: se quita el apóstrofo de neutralización', () => {
+    const exportada = filasPlanillaControl([publicacion({ productoNombre: 'Zapato', productoSku: '-123', cuentaNombre: '+54 Norte', cargadoPorNombre: '@ana' })])
+    const hoja = [ENCABEZADO, exportada[0].map((c) => (c ? c.value : null))]
+    const [f] = normalizarHojaControl(hoja)
+    expect(f).toMatchObject({ sku: '-123', cuenta: '+54 Norte', cargo: '@ana', producto: 'Zapato', fecha: '2026-12-01', cantidad: '2' })
+  })
+
+  it('una exportación cancelada no pide nada', async () => {
+    const control = new AbortController()
+    control.abort()
+    await expect(exportarPublicacionesControl(FILTROS_CONTROL_VACIOS, { signal: control.signal })).rejects.toThrow('cancelada')
+    expect(mocks.rpc).not.toHaveBeenCalled()
   })
 
   it('un permiso faltante se informa sin exponer el error del servidor', async () => {

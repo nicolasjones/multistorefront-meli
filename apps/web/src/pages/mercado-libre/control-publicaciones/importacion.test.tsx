@@ -152,6 +152,70 @@ describe('control de publicaciones: importar y exportar', () => {
     expect(llamadasA('importar_publicaciones_control')).toHaveLength(0)
   })
 
+  it('si cambia la empresa activa mientras se exporta, el archivo no se descarga', async () => {
+    activar('e1')
+    let soltar: (v: unknown) => void = () => {}
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation((n: string, a: Record<string, unknown>) => (
+      n === 'exportar_publicaciones_control' ? new Promise((resolver) => { soltar = resolver }) : base(n, a)))
+    const { rerender } = render(vista())
+    fireEvent.click(await screen.findByRole('button', { name: 'Exportar' }))
+    await waitFor(() => expect(llamadasA('exportar_publicaciones_control')).toHaveLength(1))
+    activar('e2')
+    rerender(vista())
+    soltar({ data: [], error: null })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(mocks.descargar).not.toHaveBeenCalled()
+    expect(screen.queryByText('Exportación lista: se descargó el archivo.')).not.toBeInTheDocument()
+  })
+
+  it('si cambia la empresa activa mientras se importa, no se cargan más tandas ni se avisa en la empresa nueva', async () => {
+    activar('e1')
+    mocks.readSheet.mockResolvedValue([ENCABEZADO, ...Array.from({ length: 450 }, () => ['2026-12-01', '', 'P-1', 'Subida', 'M1', 1, 'No', 'Revisar', '', ''])])
+    const base = mocks.rpc.getMockImplementation()!
+    let soltar: (v: unknown) => void = () => {}
+    mocks.rpc.mockImplementation((n: string, a: Record<string, unknown>) => {
+      if (n === 'validar_importacion_control') return Promise.resolve({ data: { ...VISTA, validas: 450 }, error: null })
+      if (n === 'importar_publicaciones_control') return new Promise((resolver) => { soltar = resolver })
+      return base(n, a)
+    })
+    const { rerender } = render(vista())
+    fireEvent.click(await screen.findByRole('button', { name: 'Importar Excel' }))
+    await subir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Importar 450 filas' }))
+    await waitFor(() => expect(llamadasA('importar_publicaciones_control')).toHaveLength(1))
+    activar('e2')
+    rerender(vista())
+    soltar({ data: { cargadas: 200, ya_existian: 0, con_error: 0, errores: [] }, error: null })
+    await new Promise((r) => setTimeout(r, 30))
+    expect(llamadasA('importar_publicaciones_control')).toHaveLength(1)
+    expect(screen.queryByText(/Importación terminada/)).not.toBeInTheDocument()
+  })
+
+  it('si una tanda posterior falla, se muestra lo ya cargado y se recarga la lista', async () => {
+    activar('e1')
+    mocks.readSheet.mockResolvedValue([ENCABEZADO, ...Array.from({ length: 300 }, () => ['2026-12-01', '', 'P-1', 'Subida', 'M1', 1, 'No', 'Revisar', '', ''])])
+    const base = mocks.rpc.getMockImplementation()!
+    let llamadas = 0
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) => {
+      if (n === 'validar_importacion_control') return { data: { ...VISTA, validas: 300 }, error: null }
+      if (n === 'importar_publicaciones_control') {
+        llamadas += 1
+        return llamadas === 1 ? { data: { cargadas: 200, ya_existian: 0, con_error: 0, errores: [] }, error: null } : { data: null, error: { code: '54000' } }
+      }
+      return base(n, a)
+    })
+    render(vista())
+    fireEvent.click(await screen.findByRole('button', { name: 'Importar Excel' }))
+    await subir()
+    const dialogo = await screen.findByRole('dialog', { name: 'Importar Excel' })
+    const antes = llamadasA('listar_publicaciones_control').length
+    fireEvent.click(await within(dialogo).findByRole('button', { name: 'Importar 300 filas' }))
+    expect(await within(dialogo).findByText(/Se cargaron 200 publicaciones/)).toBeInTheDocument()
+    expect(within(dialogo).getByText(/Superaste el límite de importación/)).toBeInTheDocument()
+    await waitFor(() => expect(llamadasA('listar_publicaciones_control').length).toBeGreaterThan(antes))
+  })
+
   it('Exportar baja todo el filtro del Registro (estado incluido) y avisa', async () => {
     activar('e1')
     render(vista())

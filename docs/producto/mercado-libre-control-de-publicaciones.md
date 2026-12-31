@@ -49,7 +49,7 @@ La pestaña **Productividad** muestra, por cada persona que cargó publicaciones
 
 ## Exportar e importar el Excel
 
-**Exportar** descarga en Excel todo lo que filtra el Registro (no solo la página que ves), con las columnas Fecha, Producto, SKU, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó. Queda registrada en Actividad con la cantidad de filas, sin nombres de productos.
+**Exportar** descarga en Excel todo lo que filtra el Registro (no solo la página que ves), con las columnas Fecha, Producto, SKU, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó. Queda registrada en Actividad con la cantidad de filas (un registro por tanda de hasta 1000), sin nombres de productos. Si cambiás de tienda mientras se exporta o se importa, la operación se corta y el archivo no se descarga. Un archivo exportado se puede volver a importar.
 
 **Importar Excel** (con permiso de edición) carga la planilla que ya usabas. Elegís **una tienda** (el Excel no trae esa columna), subís el `.xlsx` (hasta 5 MB y 2000 filas) y antes de cargar nada ves una **vista previa**: cuántas filas entran, cuántas ya existen y cuáles tienen error y por qué (producto inexistente o repetido, persona no válida, fecha futura, cantidad inválida…). Al confirmar se cargan solo las válidas, con la fecha de la planilla y a nombre de la persona de la columna «Cargó» (si está vacía, la tuya); en el Historial queda «Importó la publicación». Volver a subir el mismo archivo no duplica nada. Podés descargar una plantilla de ejemplo. Hay un límite de 2000 filas importadas cada 10 minutos por persona.
 
