@@ -439,8 +439,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "b871efed7d8dff7e0fcda91e486f0b4ad15f95c001f752dbf0b651ea0e5c8211",
-      "sourceHash": "d97a0d4dee9d2a4357585b9762fc145ec3388ca302245f45302272504f884738",
+      "pageHash": "e9c5085cdc50281689358b0f438e395191d547517efcebe9208e5a8da1e532ea",
+      "sourceHash": "97e34ad795031b8e03d0217d224cd46fc6cbbcea71dce77810c804dee3147a31",
       "sourceAt": "e4fc73905",
       "sources": [
         "infra/docs",
@@ -685,9 +685,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "61bb58db62f9fa495ec620aae7a6ef8e13e8ef293b88e3e973138ed6613a5316",
-      "sourceHash": "aa0c086fa7ecd75a51fafe9d1f89963fc8331330a2cc34bf1f366a53f5e137b6",
-      "sourceAt": "1c4c37efa",
+      "pageHash": "ec361957def399a404ab9f89628b1165abb7d6e4dd61e625f64384d58b494bf5",
+      "sourceHash": "ff8f48bbec4d4d5000948bfc7be1be388d8a639f774aad218f2dab2787668c28",
+      "sourceAt": "421972d45",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -698,7 +698,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "1c4c37efa"
+      "commit": "421972d45"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
@@ -3333,12 +3333,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "aa67ab59003d19d2b56e5d754749e1469e42105bce897ec168746e140b76327b",
+      "pageHash": "ac1c524735588c7602d48e8df211716fa217ca299c6af525daa3939052482ce5",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "65071fb45"
+      "commit": "4fee3447c"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
