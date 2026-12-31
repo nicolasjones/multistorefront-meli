@@ -942,26 +942,24 @@ El nocturno usa la misma receta de stack que `e2e-tienda` (ranura del CI de `scr
   `productos-create-permisos` y `notificaciones` ya no dependen de grants a `service_role`: siembran y limpian lo que no tiene grant
   (`conexiones`, `avisos_pendientes`, `procesos_masivos`, etc.) con `sql()` de `soporte/fixtures.ts` (conexión admin de siembra,
   el patrón del repo) y no se amplió ningún grant; `pnpm e2e:escritura:check` pasa y `playwright test --list` carga los tres specs
-  (`notificaciones`, `productos-create-permisos`, `ingresos-mercaderia-catalogo`). Falta la corrida en el job de sesión para dejar
-  evidencia. El aviso de truncado del filtro de empresas del historial de ingresos ya existe (`HistorialIngresos.tsx`: pide 501 y avisa
+  (`notificaciones`, `productos-create-permisos`, `ingresos-mercaderia-catalogo`). La corrida en el job de sesión quedó en el lote 103 (abajo). El aviso de truncado del filtro de empresas del historial de ingresos ya existe (`HistorialIngresos.tsx`: pide 501 y avisa
   «Se muestran las primeras 500 tiendas; hay más.») con su prueba unitaria `HistorialIngresos.test.tsx`; el E2E del catálogo con 501
-  productos reales (`ingresos-mercaderia-catalogo.e2e.ts`) queda listo y se corre con `gh workflow run validate.yml --ref <rama> -f e2e_sesion=true -f e2e_archivos=ingresos-mercaderia-catalogo.e2e.ts` (hay que pasar `e2e_archivos`: por defecto el job de sesión solo corre `permisos-por-empresa.e2e.ts`).
+  productos reales (`ingresos-mercaderia-catalogo.e2e.ts`) queda listo y se corre (con evidencia en el lote 103) con `gh workflow run validate.yml --ref <rama> -f e2e_sesion=true -f e2e_archivos=ingresos-mercaderia-catalogo.e2e.ts` (hay que pasar `e2e_archivos`: por defecto el job de sesión solo corre `permisos-por-empresa.e2e.ts`).
 - **Lote 103 (MSF-966, MSF-665, MSF-773).** MSF-966: la decisión (b) ya estaba aplicada (`sql()` para sembrar lo que `service_role` no puede
   tocar, sin ampliar grants; ninguna migración da grants de esas tablas a `service_role`; MSF-860 no los agregó). Quedaba un resto con el mismo
   defecto: `ventas-impresion` sembraba `conexiones` por la REST (42501) y leía `capacidades_ejecucion` por la REST; ahora ambos van por
   `sql()`. Un barrido de `e2e/` con `rest/borrar/leer` sobre `conexiones`, `capacidades_ejecucion`, `sistemas_externos`,
-  `procesos_masivos`, `avisos_pendientes`, `clientes_empresas`, `cuentas_cliente` y `perfiles_usuario` no encontró otros usos. MSF-966 consta como TOTAL por barrido estático, sin corrida de sesión: los specs corregidos no se ejecutaron contra un stack real todavía. MSF-665: dos
+  `procesos_masivos`, `avisos_pendientes`, `clientes_empresas`, `cuentas_cliente` y `perfiles_usuario` no encontró otros usos. MSF-966 constaba como TOTAL por barrido estático, sin corrida de sesión al cerrar este lote; las corridas con evidencia figuran abajo. MSF-665: dos
   specs nuevos, `usuarios-gestion` y `organizacion-editar` (filas «Pendiente» de la tabla de cobertura); siguen sin spec la matriz de
   permisos, Empresas, ingreso con sesión y Catálogo crear/editar/desactivar. MSF-773: el aviso de truncado y el E2E ya existían (lote 96);
-  lo que falta es la corrida con evidencia, que no se pudo hacer en esta máquina (sin stack de Supabase): se corre con el E2E nocturno o
-  con `e2e_archivos=ingresos-mercaderia-catalogo.e2e.ts` en el job de sesión.
+  al cerrar este lote faltaba la corrida con evidencia (no se pudo hacer en esta máquina, sin stack de Supabase); quedó hecha en el run `46312749248` (ver «Corridas con evidencia (lote 103)»).
 - **Corridas con evidencia (lote 103).** Cuatro corridas manuales de `validate.yml` (`workflow_dispatch`, `e2e_sesion=true`, rama `test/lote-103-e2e-seguimientos`), job `e2e-visible-sesion`, contra el stack de Supabase del CI:
   - run **46309640134**, SHA `b928d3b7f8893aa870b7551844bdd2e668b6cfe3`, verde: `notificaciones` y `productos-create-permisos` (3 tests pasados; MSF-966 y MSF-499).
   - run **46311008774**, mismo SHA, verde: `usuarios-gestion` y `organizacion-editar` (2 pasados; MSF-665).
   - run **46312749248**, mismo SHA, **rojo** en el job de sesión: `ingresos-mercaderia-catalogo` pasó (MSF-773/693, 501 productos y aviso de corte), pero `ventas-impresion` falló con `ECONNREFUSED 127.0.0.1:54322`
     (el commit siguiente, MSF-966, compila `workers/comprobantes-pdf` en el job de sesión).
   - run **46315033183**, SHA `2620fa696ecaaaa31c8d3e2a1dfbc965397581c0` (el arreglo `fix(ci): compilar workers/comprobantes-pdf en el job de sesion`), verde: `ventas-impresion` (1 pasado).
-  Siguen sin corrida con evidencia las filas «Pendiente» que aún no tienen spec (ver el punto siguiente).
+  Siguen sin corrida con evidencia las filas «Pendiente» que aún no tienen spec (MSF-773 y MSF-966 ya no están entre ellas) (ver el punto siguiente).
 - **Lote 117 (MSF-665).** Cuatro specs nuevos con sesión que cierran los «Pendiente» de la tabla: `sesion-ingreso-cierre`, `permisos-matriz`,
   `empresas-gestion` y `catalogo-alta-edicion` (organización propia por corrida, sembrada con la API admin; sin escrituras REST a tablas sin grant,
   `pnpm e2e:escritura:check` pasa). Se corren de a uno con
