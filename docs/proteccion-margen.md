@@ -1,5 +1,10 @@
 ---
-owner: producto
+owner: tecnico
+sources:
+  - specs/MSF-1087-proteccion-margen
+  - supabase/migrations/20270615000000_productos_descuento_maximo.sql
+  - apps/web/src/components/productos/DescuentoMaximoProducto.tsx
+revisada: 2026-12-31
 ---
 
 # Protección de margen: descuento máximo por producto

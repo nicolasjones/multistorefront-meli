@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { useState } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { DescuentoMaximoProducto } from './DescuentoMaximoProducto'
 
 function Envoltorio({ inicial = '', soloLectura = false, error }: { inicial?: string; soloLectura?: boolean; error?: string }) {
@@ -44,14 +44,5 @@ describe('tarjeta «Descuento por monto»', () => {
     render(<Envoltorio inicial="15" soloLectura />)
     expect(screen.getByLabelText('Descuento máximo')).toBeDisabled()
     expect(screen.getByLabelText('Descuento máximo')).toHaveValue('15')
-  })
-
-  it('cambiar de empresa activa no lo toca: es del producto, no de una tienda (Principio VIII)', () => {
-    // Declaración «no aplica» de la matriz: el componente no recibe ni lee la empresa activa; re-renderizar con otra empresa no cambia el valor.
-    const onCambiar = vi.fn()
-    const { rerender } = render(<DescuentoMaximoProducto valor="15" onCambiar={onCambiar} />)
-    rerender(<DescuentoMaximoProducto valor="15" onCambiar={onCambiar} />)
-    expect(screen.getByLabelText('Descuento máximo')).toHaveValue('15')
-    expect(onCambiar).not.toHaveBeenCalled()
   })
 })

@@ -3,7 +3,7 @@
 -- vacío vs 0), RLS, `anon` y sesiones sin organización, el catálogo (el máximo no se publica) y `updated_at`/`producto.editado`.
 begin;
 
-select plan(51);
+select plan(54);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -21,6 +21,9 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, precio_lista, u
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Con máximo 0', 'P-0', 100, '2026-01-01 10:00:00+00', 0),
   ('a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Sin máximo', 'P-N', 100, '2026-01-01 10:00:00+00', null),
   ('a2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Ajeno con máximo 5', 'P-A', 100, '2026-01-01 10:00:00+00', 5);
+
+insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
+  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 90);
 
 create function pg_temp.como(p_user uuid) returns void language plpgsql as $$
 begin
@@ -71,9 +74,11 @@ select is(private.descuento_con_tope('a9000000-0000-0000-0000-000000000009', '11
 select is(private.descuento_con_tope(null, '11111111-1111-1111-1111-111111111111', 30), 30::numeric, 'producto nulo → sin cambios');
 select is(private.descuento_con_tope('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', null), null::numeric, 'descuento nulo → nulo');
 
--- La función es definer: con una sesión sin permiso de lectura de productos el resultado es el mismo.
-select set_config('request.jwt.claims', json_build_object('sub', 'd3000000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
-select is(private.descuento_con_tope('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 20), 15::numeric, 'mismo resultado con una sesión sin acceso a productos');
+-- La función es definer con search_path vacío: no depende del rol ni de RLS de quien la llame (el máximo no se lee con el rol invocador).
+select is(
+  (select p.prosecdef and p.proconfig @> array['search_path=""'] from pg_proc p where p.oid = 'private.descuento_con_tope(uuid, uuid, numeric)'::regprocedure),
+  true, 'descuento_con_tope es security definer con search_path vacío'
+);
 
 select is(has_function_privilege('authenticated', 'private.descuento_con_tope(uuid, uuid, numeric)', 'execute'), false, 'authenticated no ejecuta la función de tope');
 select is(has_function_privilege('anon', 'private.descuento_con_tope(uuid, uuid, numeric)', 'execute'), false, 'anon no ejecuta la función de tope');
@@ -82,8 +87,8 @@ select is(has_function_privilege('service_role', 'private.descuento_con_tope(uui
 -- ============================================================================
 -- RPC: una sola sobrecarga y grants (FR-002)
 -- ============================================================================
-select is((select count(*)::int from pg_proc where oid::regprocedure::text like 'public.actualizar\_producto(%'), 1, 'una sola sobrecarga de actualizar_producto');
-select is((select count(*)::int from pg_proc where oid::regprocedure::text like 'public.crear\_producto(%'), 1, 'una sola sobrecarga de crear_producto');
+select is((select count(*)::int from pg_proc where proname = 'actualizar_producto' and pronamespace = 'public'::regnamespace), 1, 'una sola sobrecarga de actualizar_producto');
+select is((select count(*)::int from pg_proc where proname = 'crear_producto' and pronamespace = 'public'::regnamespace), 1, 'una sola sobrecarga de crear_producto');
 select is(
   (select count(*)::int from pg_proc p where p.proname in ('crear_producto', 'actualizar_producto') and p.pronamespace = 'public'::regnamespace
      and has_function_privilege('anon', p.oid, 'execute')),
@@ -189,7 +194,13 @@ select is(
   1, 'cambiar solo el máximo deja un producto.editado'
 );
 
--- Regresión de precios (SC-006): el máximo no toca ningún precio.
+-- Regresión de precios (SC-006): el máximo no toca ningún precio (ni lista ni escala).
+reset role;
+select is(
+  (select precio from dominio.producto_precios_escala where producto_id = 'a1000000-0000-0000-0000-000000000001' and escala = 'x5'),
+  90::numeric, 'el precio de la escala x5 no cambia al fijar el máximo'
+);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select is(
   (select precio_lista from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001'),
   100::numeric, 'el precio de lista no cambia al fijar el máximo'
@@ -216,7 +227,9 @@ select is(pg_temp.actualizar_directo(), 0::bigint, 'update directo sin edición:
 select is((select descuento_maximo from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001'), 20::numeric, 'el valor sigue intacto');
 
 select pg_temp.como('d3000000-0000-0000-0000-000000000001');
-select is((select count(*)::int from dominio.productos), 0, 'una sesión sin organización no lee productos ni su máximo');
+-- Una cuenta web de la tienda no pertenece a la organización ni tiene la sección productos: se comporta como esta sesión.
+select is((select count(*)::int from dominio.productos), 0, 'una sesión sin organización ni sección productos (como una cuenta web) no lee productos');
+select is((select count(*)::int from dominio.productos where descuento_maximo is not null), 0, 'tampoco lee el máximo por consulta directa');
 select throws_ok(
   $$select public.crear_producto(p_nombre => 'X', p_descripcion => null, p_sku => 'X-2', p_compatible_con => '{}', p_moneda => 'USD', p_precio_lista => 1, p_descuento_maximo => 1)$$,
   '42501', null, 'una sesión sin organización no puede escribir por RPC'
@@ -225,6 +238,13 @@ select throws_ok(
 reset role;
 select is(has_column_privilege('anon', 'dominio.productos', 'descuento_maximo', 'select'), false, 'anon no lee la columna');
 select is(has_column_privilege('anon', 'dominio.productos', 'descuento_maximo', 'update'), false, 'anon no escribe la columna');
+
+-- Exportación total (SC-008): la columna exporta con la organización.
+select is(
+  (select count(*)::int from private.conjuntos_exportacion_total() c
+    where c.esquema = 'dominio' and c.tabla = 'productos' and 'descuento_maximo' = any (c.columnas)),
+  1, 'la exportación total incluye descuento_maximo'
+);
 
 -- ============================================================================
 -- Catálogo: el máximo no se publica (SC-005)

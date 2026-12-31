@@ -42,6 +42,7 @@
     "/contactos/ficha",
     "/contactos/list",
     "/cotizacion",
+    "/cotizacion/PorProveedor",
     "/cuenta/avisos",
     "/cuenta/cambiar-contrasena",
     "/cuenta/cambiar-correo",
@@ -391,6 +392,7 @@
     "dominio.productos_proveedores",
     "dominio.productos_tienda",
     "dominio.promociones_precio",
+    "dominio.proveedor_moneda_dolar",
     "dominio.proveedores",
     "dominio.proveedores_condiciones_compra",
     "dominio.proveedores_contactos",
@@ -421,6 +423,7 @@
     "dominio.tienda_registros_dns",
     "dominio.tienda_versiones",
     "dominio.tiendas",
+    "dominio.tipos_dolar",
     "dominio.transiciones_estado_comprobante",
     "dominio.transportes",
     "dominio.transportes_empresas",
@@ -1283,6 +1286,10 @@
       "titulo": "Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)"
     },
     {
+      "slug": "MSF-1096-estadisticas-de-la-tienda",
+      "titulo": "Feature Specification: Tienda · Estadísticas"
+    },
+    {
       "slug": "MSF-1106-stock-y-listado-de-productos",
       "titulo": "Spec · MSF-1106 · Stock y listado de productos"
     },
@@ -1299,5 +1306,5 @@
       "titulo": "Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)"
     }
   ],
-  "paginas": 362
+  "paginas": 364
 }

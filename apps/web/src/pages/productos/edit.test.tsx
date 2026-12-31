@@ -331,6 +331,26 @@ describe('ProductoEdit', () => {
     )
   })
 
+  it('cambiar de empresa activa no altera ni recarga el descuento máximo: es del producto (Principio VIII)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    const vista = abrir()
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveValue('15')
+    const lecturas = mocks.producto.mock.calls.length
+    mocks.useEmpresas.mockReturnValue({
+      empresas: [{ id: 'emp-2', nombre: 'Mundo JC', activa: true }],
+      isLoading: false, isError: false, refetch: vi.fn(),
+    })
+    vista.rerender(
+      <MemoryRouter initialEntries={['/productos/p-1/edit']}>
+        <Routes>
+          <Route path="/productos/:id/edit" element={<ProductoEdit />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByLabelText('Descuento máximo')).toHaveValue('15')
+    expect(mocks.producto.mock.calls.length).toBe(lecturas)
+  })
+
   it('un descuento máximo inválido no viaja y deja el mensaje en el campo', async () => {
     abrir()
     fireEvent.change(await screen.findByLabelText('Descuento máximo'), { target: { value: '101' } })

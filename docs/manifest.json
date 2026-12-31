@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "a18302f8e21dddb698327ce83f6a63873d46184824815259d1432cfc337b3f9e",
-      "sourceHash": "2c8bad08115000f8992a01a1ad005c448b32c323ea28c1d9dae04d5ed3d5c25b",
-      "sourceAt": "512a4f044",
+      "pageHash": "68da60cbca2a75324c274cb78d008b7a65224a10571e8b8be50bceffd0f0bf2a",
+      "sourceHash": "9f1737b6b38f33fd1c490f0a6e5afb4396423f1b84801b15da69bc57f92c8b3e",
+      "sourceAt": "83b4d7ee5",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "512a4f044"
+      "commit": "83b4d7ee5"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "416dfae06f68702da61fad7d52593000b410223ca87ac87e287626f7971921c8",
-      "sourceHash": "3ca74413107da070fdcb6629d5393946e9214df871e2797372e1f4ef4fae4741",
-      "sourceAt": "bbd07128d",
+      "pageHash": "b871efed7d8dff7e0fcda91e486f0b4ad15f95c001f752dbf0b651ea0e5c8211",
+      "sourceHash": "d97a0d4dee9d2a4357585b9762fc145ec3388ca302245f45302272504f884738",
+      "sourceAt": "e4fc73905",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "bbd07128d"
+      "commit": "e4fc73905"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -855,6 +855,19 @@
       ],
       "owner": "tecnico",
       "commit": "333f68570"
+    },
+    "docs/cotizacion-por-proveedor.md": {
+      "title": "Cotización por proveedor (F-PRE-16 y F-PRE-17)",
+      "pageHash": "8e0d6c65c6a9a4ed6d516aca6946fbcdf5f41efea8957f5a0314ce7a6e0dca5a",
+      "sourceHash": "bbd9467dd7348ef4fce484a87076510068752782447da4eb659ab9f09f019508",
+      "sourceAt": "e24f62495",
+      "sources": [
+        "specs/MSF-1070-cotizacion-por-proveedor",
+        "apps/web/src/pages/cotizacion",
+        "apps/web/src/lib/cotizacionProveedor.ts"
+      ],
+      "owner": "tecnico",
+      "commit": "e24f62495"
     },
     "docs/cotizacion-recalculo.md": {
       "title": "Vista previa de impacto y recálculo de la cotización (F-PRE-03)",
@@ -1975,15 +1988,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "7af58a5923c789424f26396f12ffd3a5e13d25f3f8a5f8a2de3ace83e62fb52c",
-      "sourceHash": "a1076f515b7f12e7e2c992dbae49e7eaf4712d3a330697726e590d2053a5e9dd",
-      "sourceAt": "92ea69a09",
+      "pageHash": "dc2aa90c7d1b0ff7ab96c27e7d5bc3f7a2b0474dc729041d65ee9c466a38720a",
+      "sourceHash": "e822bc44cbbd654aab5b9e6acee0c360e4f4a560fb5ff45da71864c25bb88415",
+      "sourceAt": "83b4d7ee5",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "92ea69a09"
+      "commit": "83b4d7ee5"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2097,16 +2110,16 @@
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "9c9a54b3feac2cde2e6c7cfea043a677429efec0fdc905a678dfa4f0f204e04d",
+      "pageHash": "d92f69e205f12eb73d0c4481c3a794e79d736762a8350394f1c81fa3be28d5fc",
       "sourceHash": "0f4618cef56f7c7d336af2526fa2286b1414e74d15e457108e582e294728c656",
-      "sourceAt": "c55ad2be3",
+      "sourceAt": "a9939439c",
       "sources": [
         "apps/web/src/pages/categorias",
         "apps/web/src/pages/productos/list.tsx",
         "specs/20261020-120000-catalogo-listado-y-categorias"
       ],
       "owner": "producto",
-      "commit": "c55ad2be3"
+      "commit": "a9939439c"
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
@@ -2419,14 +2432,14 @@
     },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
-      "pageHash": "c599837390e24088da474e3586527f15c6024ccfdf9f7b1b64c05114d4b41d19",
-      "sourceHash": "ce9c876b7615ef335167a5c39b858e298ca5f21b3e6c7e494b3fe01340607ff5",
-      "sourceAt": "fb6a5c7a1",
+      "pageHash": "6d6f3f617a74d69a515840a3db170a251e7f52f8a6272f3029daaf51f577a4f4",
+      "sourceHash": "44f43e4a577ef141550bc0d9b3917dd1d5a7dacb98b929d3f177c458121faeb8",
+      "sourceAt": "83b4d7ee5",
       "sources": [
         "apps/web/src/pages/cotizacion"
       ],
       "owner": "producto",
-      "commit": "fb6a5c7a1"
+      "commit": "83b4d7ee5"
     },
     "docs/producto/precios-e-iva.md": {
       "title": "Cómo se calcula el precio final",
@@ -3044,6 +3057,19 @@
       "owner": "tecnico",
       "commit": "8a933c4b5"
     },
+    "docs/proteccion-margen.md": {
+      "title": "Protección de margen: descuento máximo por producto",
+      "pageHash": "f3e5089978a014e4e88070403b5c9b3b32f4674a096fd7472db8fa7e11c6933c",
+      "sourceHash": "e81e4b9b296cdc50e5b784fc5e54fa2049aab3904aef349decf66221a320bfd3",
+      "sourceAt": "a9939439c",
+      "sources": [
+        "specs/MSF-1087-proteccion-margen",
+        "supabase/migrations/20270615000000_productos_descuento_maximo.sql",
+        "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
+      ],
+      "owner": "tecnico",
+      "commit": "a9939439c"
+    },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
       "pageHash": "92e43c70975832a2398b669cb5580857e44f8f3f3cbd84e787c2f15ed2783d47",
@@ -3306,12 +3332,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "7e842f99729346272544a3652f85a04bc2ea96ae73bdc15160971aec6522bcce",
+      "pageHash": "e0fbfd8d6099c3bbeb916520114996134e7939c3551214569aaa372470674c4c",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "f693c8892"
+      "commit": "a9939439c"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",

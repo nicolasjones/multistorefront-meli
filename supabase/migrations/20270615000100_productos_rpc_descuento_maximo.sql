@@ -2,7 +2,7 @@
 -- `crear_producto` suma `p_descuento_maximo` (el alta siempre lo escribe; nulo = sin máximo). `actualizar_producto` suma `p_descuento_maximo` y
 -- `p_cambiar_descuento_maximo` (patrón de `p_cambiar_disponibilidad`): con false el valor enviado se ignora y llamar sin los parámetros nuevos no
 -- lo cambia. Ambas conservan `security invoker`, el chequeo explícito `productos` = edición (42501) y el bloqueo optimista por `updated_at`.
--- Cada función cambia de firma: `drop function` de la firma vigente exacta, `create`, `revoke … from public, anon` y `grant execute … to authenticated`
+-- Cada función cambia de firma: borrado de la firma de la firma vigente exacta, `create`, `revoke … from public, anon` y `grant execute … to authenticated`
 -- sobre la firma nueva (si no, queda una sobrecarga y PostgREST contesta PGRST203). Definiciones de partida: `crear_producto` en
 -- 20261022120900 y `actualizar_producto` en 20270507410000; el resto del cuerpo es idéntico.
 -- Además redefine los dos triggers de `dominio.productos` (vigentes en 20261022120900) sumando `descuento_maximo` a sus tuplas, para que cambiar
@@ -13,11 +13,11 @@
 -- del panel (`crear_producto`, `actualizar_producto`, `cambiar_estado_producto`), todas con `productos` = edición y sin `grant` a `anon`.
 -- La prueba de catálogo está en `productos_descuento_maximo.test.sql`.
 --
--- Reversión (migración posterior): `drop function` de las dos firmas nuevas, recrear `crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text)` (20261022120900) y
+-- Reversión (migración posterior): borrado de la firma de las dos firmas nuevas, recrear `crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text)` (20261022120900) y
 -- `actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean)` (20270507410000) con sus grants, y restaurar los dos triggers a su tupla de 20261022120900.
 
-drop function public.crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text);
-drop function public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean);
+drop function if exists public.crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text);
+drop function if exists public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean);
 
 create or replace function public.crear_producto(
   p_nombre text,

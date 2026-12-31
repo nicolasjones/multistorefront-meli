@@ -2,11 +2,11 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **285**
-- Tablas en migraciones: **225**
+- Rutas del panel: **286**
+- Tablas en migraciones: **227**
 - Variables de entorno: **114**
-- Specs: **167**
-- Páginas de documentación: **362**
+- Specs: **168**
+- Páginas de documentación: **364**
 
 ## Rutas del panel
 
@@ -52,6 +52,7 @@
 - `/contactos/ficha`
 - `/contactos/list`
 - `/cotizacion`
+- `/cotizacion/PorProveedor`
 - `/cuenta/avisos`
 - `/cuenta/cambiar-contrasena`
 - `/cuenta/cambiar-correo`
@@ -402,6 +403,7 @@
 - `dominio.productos_proveedores`
 - `dominio.productos_tienda`
 - `dominio.promociones_precio`
+- `dominio.proveedor_moneda_dolar`
 - `dominio.proveedores`
 - `dominio.proveedores_condiciones_compra`
 - `dominio.proveedores_contactos`
@@ -432,6 +434,7 @@
 - `dominio.tienda_registros_dns`
 - `dominio.tienda_versiones`
 - `dominio.tiendas`
+- `dominio.tipos_dolar`
 - `dominio.transiciones_estado_comprobante`
 - `dominio.transportes`
 - `dominio.transportes_empresas`
@@ -806,6 +809,7 @@
 - `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
 - `MSF-1087-proteccion-margen` — Feature Specification: Precios y dólar · Protección de margen
 - `MSF-1091-calidad-de-la-tienda` — Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)
+- `MSF-1096-estadisticas-de-la-tienda` — Feature Specification: Tienda · Estadísticas
 - `MSF-1106-stock-y-listado-de-productos` — Spec · MSF-1106 · Stock y listado de productos
 - `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
 - `MSF-1132-descuentos-por-cantidad` — Feature Specification: Descuentos por cantidad (F-PRE-26…29)

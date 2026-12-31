@@ -5,7 +5,7 @@
 -- Las RPC `crear_producto`/`actualizar_producto` y los triggers de auditoría se redefinen en 20270615000100.
 --
 -- Migración aditiva. Reversión (migración posterior; exportar antes los valores): `drop function private.descuento_con_tope(uuid, uuid, numeric)`
--- y `alter table dominio.productos drop column descuento_maximo`, tras dejar las RPC y los triggers sin la columna (ver 20270615000100).
+-- `delete from private.exportacion_total_columnas where tabla = 'productos' and columna = 'descuento_maximo'` y `alter table dominio.productos drop column descuento_maximo`, tras dejar las RPC y los triggers sin la columna (ver 20270615000100).
 
 alter table dominio.productos
   add column if not exists descuento_maximo numeric(5,2),
@@ -43,3 +43,8 @@ comment on function private.descuento_con_tope(uuid, uuid, numeric) is
 
 revoke execute on function private.descuento_con_tope(uuid, uuid, numeric) from public, anon, authenticated;
 grant execute on function private.descuento_con_tope(uuid, uuid, numeric) to service_role;
+
+-- Exportación total: la columna nueva exporta con la organización (es un dato del producto, no un secreto).
+insert into private.exportacion_total_columnas (esquema, tabla, columna, exportar, motivo)
+values ('dominio', 'productos', 'descuento_maximo', true, null)
+on conflict do nothing;
