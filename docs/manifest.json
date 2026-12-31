@@ -1949,9 +1949,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "194d559ac07f0324199283d588f9872de0eb0ee51816dae5b9d1551afbd17cbe",
+      "pageHash": "33f7b3e151b7867e98a78b3aaf98ec94e25429b242ed1858c5d8083d50b6ed87",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "cbc4c7356",
+      "sourceAt": "cec558e02",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1960,7 +1960,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "cbc4c7356"
+      "commit": "cec558e02"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",

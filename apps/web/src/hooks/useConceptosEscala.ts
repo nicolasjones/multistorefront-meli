@@ -58,7 +58,10 @@ export function useConceptosEscala(habilitado = true) {
       return { ok: true }
     } catch (error) {
       console.error(falla, error)
-      return { ok: false, mensaje: mensajeDeErrorConcepto(error as { code?: string; message?: string }) }
+      const detalle = error as { code?: string; message?: string }
+      // Conflicto: otra persona cambió el concepto. Se relee el catálogo para que al reabrir el aviso se vea lo vigente y no se pise su cambio sin verlo.
+      if (detalle?.code === '40001') await cargar()
+      return { ok: false, mensaje: mensajeDeErrorConcepto(detalle) }
     } finally {
       setEscribiendo(false)
     }

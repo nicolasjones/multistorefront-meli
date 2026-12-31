@@ -77,8 +77,9 @@ describe('AvisoCambioConcepto (F-PRE-28)', () => {
     expect(screen.getByText('Hoy (propio)')).toBeInTheDocument()
     expect(screen.getByText('Quedaría')).toBeInTheDocument()
     const filas = screen.getAllByRole('row')
-    // Sin tildar: queda como hoy (21 u. propias · 30 % del general nuevo, porque el % lo usa del general).
-    expect(within(filas[1]).getAllByText(/21 u\./).length).toBeGreaterThan(0)
+    // Sin tildar: las unidades propias se conservan y el % que usaba el general toma el nuevo.
+    expect(within(filas[1]).getByText('21 u. · 30 % (general)')).toBeInTheDocument()
+    expect(within(filas[1]).getByText('21 u. · 12 % (general)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('checkbox', { name: 'Elegir Producto 1' }))
     fireEvent.click(screen.getByRole('checkbox', { name: 'Elegir Producto 3' }))
     expect(screen.getByText('2 tildados para cambiar')).toBeInTheDocument()
@@ -117,6 +118,28 @@ describe('AvisoCambioConcepto (F-PRE-28)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
     await waitFor(() => expect(props.onListar).toHaveBeenLastCalledWith('c-1', datos, '', 'p-050'))
     expect(await screen.findByText('Producto 51')).toBeInTheDocument()
+  })
+
+  it('el tope de 200 tildados avisa y no deja tildar uno más', async () => {
+    const tanda = (desde: number) => Array.from({ length: 50 }, (_, i) => fila(desde + i))
+    const onListar = vi.fn()
+      .mockResolvedValueOnce(tanda(1)).mockResolvedValueOnce(tanda(51)).mockResolvedValueOnce(tanda(101)).mockResolvedValueOnce(tanda(151))
+      .mockResolvedValueOnce([fila(201)])
+    montar({ onListar })
+    await esperarConteo()
+    fireEvent.click(screen.getByRole('radio', { name: 'Elegir uno por uno' }))
+    for (const ultimo of ['Producto 50', 'Producto 100', 'Producto 150', 'Producto 200']) {
+      await screen.findByText(ultimo)
+      if (ultimo !== 'Producto 200') fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Tildar todos' }))
+    expect(screen.getByText('200 tildados para cambiar')).toBeInTheDocument()
+    expect(screen.getByRole('status')).toHaveTextContent('máximo de 200 productos')
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+    const extra = await screen.findByRole('checkbox', { name: 'Elegir Producto 201' })
+    fireEvent.click(extra)
+    expect(extra).not.toBeChecked()
+    expect(screen.getByText('200 tildados para cambiar')).toBeInTheDocument()
   })
 
   it('cancelar no aplica nada (CA-PRE-28-4)', async () => {

@@ -186,6 +186,9 @@ export function AvisoCambioConcepto({ concepto, datos, escribiendo, onContar, on
               <Button size="small" color="inherit" onClick={() => setTildados(new Set())} disabled={escribiendo || tildados.size === 0}>Destildar todos</Button>
               <Typography variant="xs" sx={{ flex: 1, textAlign: 'right' }} aria-live="polite">{`${tildados.size} tildados para cambiar`}</Typography>
             </Stack>
+            {tildados.size >= LIMITE_PRODUCTOS_ELEGIDOS ? (
+              <Typography variant="xs" role="status">{`Llegaste al máximo de ${LIMITE_PRODUCTOS_ELEGIDOS} productos tildados por vez: aplicá este cambio y repetí con el resto, o usá «Pasarlos todos al valor general».`}</Typography>
+            ) : null}
             {hayMas ? <Typography variant="xs">«Tildar todos» tilda los productos ya cargados (hasta {LIMITE_PRODUCTOS_ELEGIDOS}); para todos los demás usá «Pasarlos todos al valor general».</Typography> : null}
           </Stack>
         ) : null}
