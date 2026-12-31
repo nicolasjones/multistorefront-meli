@@ -1,0 +1,55 @@
+# Tasks: Presupuesto, cliente e IVA (MSF-1115)
+
+**Spec**: [`spec.md`](./spec.md) · **Plan**: [`plan.md`](./plan.md) · TDD: el test va antes que el código. Un PR por historia (US1 → US2 → US3); `/speckit-implement` se invoca historia por historia.
+
+## Matriz de trazabilidad
+
+| Tracker | Historia | US | RF / CA dueños | Tareas |
+|---|---|---|---|---|
+| MSF-1116 | F-VTA-43 | US1 | RF-VTA-43-1…7, CA-VTA-43-1…7 | T001–T010 |
+| MSF-1117 | F-VTA-44 | US2 | RF-VTA-44-1…4, CA-VTA-44-1…4 | T011–T016 |
+| MSF-1118 | F-VTA-45 | US3 | RF-VTA-45-1…3, CA-VTA-45-1…4 | T017–T022 |
+| Cierre | — | — | docs, manual, roadmap, seguridad | T023–T025 |
+
+## Phase 1: F-VTA-43 · Condición frente al IVA y CUIT/DNI (US1)
+
+- [ ] T001 [F-VTA-43][US1] Verificar con `grep` la última versión vigente en `origin/dokploy` de `crear_comprobante`, `guardar_comprobante`, `obtener_comprobante`, `copiar_presupuesto` y `conjuntos_exportacion_total()`, y anotar migración de partida — evidencia: lista en el PR
+- [ ] T002 [F-VTA-43][US1] Tests pgTAP primero: `condiciones_iva.test.sql` (único normalizado, una sola CF, RLS entre organizaciones, `anon` cerrado, `lectura` sin escritura, siembra) y `comprobante_cliente_iva.test.sql` (documento válido/inválido/vacío, 409 si no editable, round-trip, relleno de viejos sin tocar importes) — evidencia: pgTAP en rojo
+- [ ] T003 [F-VTA-43][US1] Migración `…_condiciones_iva.sql` (tabla, RLS, grants incl. `service_role`, siembra, disparador, RPC) — evidencia: pgTAP en verde
+- [ ] T004 [P] [F-VTA-43][US1] Migración `…_condiciones_iva_exportacion_total.sql` partiendo de la versión vigente — evidencia: `exportacion_total.test.sql` y `verificar-trampas-conocidas.mjs` (T4/T6)
+- [ ] T005 [F-VTA-43][US1] Migración `…_comprobante_cliente_iva.sql` (columnas, relleno, RPC redefinidas) con reversión documentada — evidencia: pgTAP, `pnpm der:check`, `verificar-migraciones --estricto`
+- [ ] T006 [F-VTA-43][US1] Vitest primero: re-propuesta D5, agregar condición, documento, solo `lectura`, comprobante no editable — evidencia: Vitest en rojo
+- [ ] T007 [F-VTA-43][US1] `lib/condicionesIva.ts`, tipos y `obtenerClienteParaComprobante` ampliado — evidencia: Vitest
+- [ ] T008 [F-VTA-43][US1] Pantalla: «CUIT / DNI» y «Condición frente al IVA» editables con «+ Agregar condición…», «Nueva condición» y «Agregar» — evidencia: Vitest y captura lado a lado con el prototipo (`pnpm --filter @platform/web pantallas:capturar`)
+- [ ] T009 [P] [F-VTA-43][US1] Fila «Empresa activa»: test que cambia de empresa con datos sin guardar — evidencia: Vitest
+- [ ] T010 [F-VTA-43][US1] Guardas de la fase: `pnpm prototipo:check`, `matriz:check`, `ui:empresas:check`, `estilos:check`, `tareas:check`, `docs:check`, `lint`, `build`, `pnpm test` — evidencia: salida
+
+**Checkpoint**: PR de F-VTA-43 con las tres revisiones y merge.
+
+## Phase 2: F-VTA-44 · Datos de entrega y WhatsApp (US2)
+
+- [ ] T011 [F-VTA-44][US2] Tests pgTAP primero: columnas de entrega (largos, recorte, nulos, 409, `copiar_presupuesto`, remito/impresión con respaldo del cliente) — evidencia: pgTAP en rojo
+- [ ] T012 [F-VTA-44][US2] Migración `…_comprobante_entrega.sql` (columnas y paso por RPC y funciones de documento/remito) — evidencia: pgTAP en verde, `der:check`
+- [ ] T013 [F-VTA-44][US2] Vitest primero: normalización del teléfono (`011 5555-1234` → `5491155551234`, inválidos), botón deshabilitado, solo dígitos en el `href` — evidencia: Vitest en rojo
+- [ ] T014 [F-VTA-44][US2] Pantalla: Dirección, Localidad, Código postal, Teléfono + «WhatsApp», Datos adicionales, con re-propuesta (D5) — evidencia: Vitest y captura lado a lado
+- [ ] T015 [F-VTA-44][US2] Impresión y remito leen la entrega del comprobante, con texto escapado — evidencia: Vitest
+- [ ] T016 [F-VTA-44][US2] Guardas de la fase (las de T010) — evidencia: salida
+
+**Checkpoint**: PR de F-VTA-44.
+
+## Phase 3: F-VTA-45 · Consumidor final sin discriminar IVA (US3)
+
+- [ ] T017 [F-VTA-45][US3] Vitest primero de `LineasComprobante` con y sin consumidor final (1000 al 21 % → 1210, exentas, pie solo «Total») — evidencia: Vitest en rojo
+- [ ] T018 [F-VTA-45][US3] Modo `consumidorFinal` en `LineasComprobante` y en la pantalla (condición marcada, no cliente) — evidencia: Vitest y captura lado a lado
+- [ ] T019 [F-VTA-45][US3] Precio manual en consumidor final (final→neto→final a 2 decimales) — evidencia: Vitest y, si hace falta, pgTAP de precisión
+- [ ] T020 [F-VTA-45][US3] Impresión del presupuesto y de la factura interna con el mismo criterio (S3) — evidencia: Vitest
+- [ ] T021 [F-VTA-45][US3] Test de que cambiar la condición no altera `total_sin_iva`, `iva` ni `total_con_iva` — evidencia: pgTAP o Vitest
+- [ ] T022 [F-VTA-45][US3] E2E: presupuesto a consumidor final con entrega, WhatsApp y vuelta a Responsable inscripto; guardas de la fase — evidencia: Playwright y salida
+
+**Checkpoint**: PR de F-VTA-45.
+
+## Cierre
+
+- [ ] T023 [Cierre] Documentación: `docs/` de Ventas, ayuda (`ayuda/contenidos`, `manualPorDestino.ts`), `pnpm docs:capturas 20-ventas`, `AGENTS.md` si aplica — evidencia: `pnpm docs:check`
+- [ ] T024 [Cierre] Actualizar `docs/roadmap-template.md` (estado y link a la spec) al mergear — evidencia: diff
+- [ ] T025 [Cierre] Revisión de seguridad final: RLS, `anon`, escape de texto libre, enlace de WhatsApp, sin PII en pruebas — evidencia: comentario `REVISIÓN SEGURIDAD`
