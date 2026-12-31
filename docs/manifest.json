@@ -439,8 +439,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "d115e95987390ee2841941d23db057225df857257e54bf7d34704848bbbe900d",
-      "sourceHash": "7c79c37117287cf0f1f9f77adca829c55fd0a98c702a459b3b4e408611abbb17",
+      "pageHash": "d6d7f0508a79ac1654ccdd668f1ec5f6f35576cdafa6d106568d3836fcaf6bcd",
+      "sourceHash": "2b9ff3521e267b98a7bc79766a2806a56c9a3b631d5b564967ab4950073d77bb",
       "sourceAt": "abbc6cd2f",
       "sources": [
         "infra/docs",
@@ -932,14 +932,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "5f1fb43ca39e0c72a3e6f484b99d1877c670a39a7ff8e4c0b6de7242d665d302",
-      "sourceHash": "79b313559fb8eb7fc7a8b35a28a7752bb8d0a6c6064ee053c4db7fc44120a6cf",
-      "sourceAt": "cbcb82438",
+      "pageHash": "1faaf6af9a6642bffb0281ad932d5430d4d7fe819af1ad59a3362a6c2a1f6f60",
+      "sourceHash": "50ff2f94a449cd59e1f9b7c0e3ad46e48dc832ca0e8593a5711a54266463bce9",
+      "sourceAt": "605d30410",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "cbcb82438"
+      "commit": "605d30410"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -5240,9 +5240,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "6bb12ff2a0e66e5a800ff87ed612b1df01a4e4e063358102e65738e0590613d9",
-      "sourceHash": "925e7b9d6380494dced51f16bdbbe3c90ace1a85dbc23abf829d3136a89d820a",
-      "sourceAt": "18a6dbced",
+      "pageHash": "f74c367a7fac39adb82ff44f9c2fc028b78296eb275355402d374b8adcc7511c",
+      "sourceHash": "3366cd7f0619ef24ad13ff51675f610abac10da50e007db586537a2b27f551d9",
+      "sourceAt": "78440ff71",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5286,7 +5286,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "18a6dbced"
+      "commit": "78440ff71"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",

@@ -5,7 +5,7 @@
 -- valores inválidos, permiso de Stock y `anon` cerrado.
 begin;
 
-select plan(39);
+select plan(38);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
