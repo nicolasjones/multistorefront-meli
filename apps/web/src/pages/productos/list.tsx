@@ -33,6 +33,7 @@ import { CambiarEstadoProducto } from '../../components/productos/CambiarEstadoP
 import { DialogoExportarProductos } from '../../components/productos/DialogoExportarProductos'
 import { FiltrosListado } from '../../components/productos/FiltrosListado'
 import { VistaPorCategoria } from '../../components/productos/VistaPorCategoria'
+import { VistaDescuentosPorCantidad } from '../../components/productos/VistaDescuentosPorCantidad'
 
 // El popup de alta/edición trae el formulario completo: se carga recién al abrirlo.
 const DialogoProducto = lazy(() => import('../../components/productos/DialogoProducto').then((modulo) => ({ default: modulo.DialogoProducto })))
@@ -587,15 +588,17 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   )
 }
 
-type VistaProductos = 'listado' | 'categoria'
+type VistaProductos = 'listado' | 'categoria' | 'descuentos'
 
-// Productos (F-CAT-01) con selector de vista (MSF-1106, F-CAT-19): «Listado» (la vista de siempre, la que abre por defecto)
-// y «Por categoría» (stock real, tomado y disponible por categoría). La segunda necesita ver Stock.
+// Productos (F-CAT-01) con selector de vista (MSF-1106, F-CAT-19, F-PRE-29): «Listado» (la vista de siempre, la que abre por defecto),
+// «Por categoría» (stock real, tomado y disponible por categoría; necesita ver Stock) y «Descuentos por cantidad» (una fila por producto
+// y una columna por concepto; solo necesita ver Productos).
 export function ProductoList() {
   const [vista, setVista] = useState<VistaProductos>('listado')
   const { nivel: nivelStock } = useNivelSeccion('stock')
+  const { nivel: nivelProductos } = useNivelSeccion('productos')
   const veStock = nivelStock === 'lectura' || nivelStock === 'edicion'
-  const selector = veStock ? (
+  const selector = (
     <ToggleButtonGroup
       exclusive
       size="small"
@@ -604,18 +607,19 @@ export function ProductoList() {
       onChange={(_, nueva: VistaProductos | null) => { if (nueva) setVista(nueva) }}
     >
       <ToggleButton value="listado">Listado</ToggleButton>
-      <ToggleButton value="categoria">Por categoría</ToggleButton>
+      {veStock ? <ToggleButton value="categoria">Por categoría</ToggleButton> : null}
+      <ToggleButton value="descuentos">Descuentos por cantidad</ToggleButton>
     </ToggleButtonGroup>
-  ) : null
+  )
 
-  if (vista === 'categoria' && veStock) {
+  if (vista === 'descuentos' || (vista === 'categoria' && veStock)) {
     return (
       <Box>
         <EncabezadoPagina titulo="Productos" contexto={<ContextoOrganizacionActiva />} />
         <ContenedorSeccion>
           <Stack spacing={2}>
             {selector}
-            <VistaPorCategoria />
+            {vista === 'descuentos' ? <VistaDescuentosPorCantidad soloLectura={nivelProductos !== 'edicion'} /> : <VistaPorCategoria />}
           </Stack>
         </ContenedorSeccion>
       </Box>

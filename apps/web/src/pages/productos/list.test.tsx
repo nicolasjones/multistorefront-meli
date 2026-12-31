@@ -44,6 +44,7 @@ vi.mock('../../lib/supabase', () => {
 vi.mock('../../hooks/useEsAdministrador', () => ({ useEsAdministrador: () => ({ esAdministrador: mocks.esAdmin(), isLoading: false }) }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../hooks/useCategorias', () => ({ useCategorias: mocks.useCategorias }))
+vi.mock('../../hooks/useOrganizacionDeTrabajo', () => ({ useOrganizacionDeTrabajo: () => ({ organizacionId: 'org-1', isLoading: false }) }))
 vi.mock('../../hooks/useCapacidadesPrecios', () => ({ useCapacidadesPrecios: mocks.useCapacidadesPrecios }))
 vi.mock('../../hooks/useFiltroPorEmpresaActiva', () => ({ useFiltroPorEmpresaActiva: mocks.useFiltro }))
 vi.mock('../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => null }))
@@ -123,6 +124,17 @@ describe('ProductoList', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Listado' }))
     expect(await screen.findByText('Joystick')).toBeInTheDocument()
+  })
+
+  it('«Descuentos por cantidad» se ofrece también sin acceso a Stock y abre la vista nueva', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'productos' ? 'lectura' : 'ninguno', isLoading: false }))
+    abrir()
+    await screen.findByText('Joystick')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descuentos por cantidad' }))
+    expect(await screen.findByRole('textbox', { name: 'Buscar producto por nombre o código' })).toBeInTheDocument()
+    expect(mocks.rpc).toHaveBeenCalledWith('listar_escalas_productos', expect.objectContaining({ p_solo_propios: false }))
+    expect(screen.getByRole('button', { name: 'Descuentos por cantidad' })).toHaveAttribute('aria-pressed', 'true')
   })
 
   it('sin acceso a Stock no ofrece la vista «Por categoría»', async () => {

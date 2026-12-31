@@ -932,14 +932,14 @@
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
-      "pageHash": "5f1fb43ca39e0c72a3e6f484b99d1877c670a39a7ff8e4c0b6de7242d665d302",
-      "sourceHash": "79b313559fb8eb7fc7a8b35a28a7752bb8d0a6c6064ee053c4db7fc44120a6cf",
-      "sourceAt": "cbcb82438",
+      "pageHash": "1faaf6af9a6642bffb0281ad932d5430d4d7fe819af1ad59a3362a6c2a1f6f60",
+      "sourceHash": "50ff2f94a449cd59e1f9b7c0e3ad46e48dc832ca0e8593a5711a54266463bce9",
+      "sourceAt": "605d30410",
       "sources": [
         "scripts/demo-dataset"
       ],
       "owner": "producto",
-      "commit": "cbcb82438"
+      "commit": "605d30410"
     },
     "docs/decisiones-2026-11-17.md": {
       "title": "Decisiones de negocio del 2026-11-17",
@@ -1949,9 +1949,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "5ac448fa89387f0b8190150cce7d0edf7af20ed0433f2bb4583de381327fcd3e",
+      "pageHash": "ef3481078b31025d45c12ef44cfb965069fd638676a0622a74d6252da3d510ee",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "0319c45e4",
+      "sourceAt": "c7c68cac4",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1960,7 +1960,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "0319c45e4"
+      "commit": "c7c68cac4"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2140,16 +2140,16 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "39b29dc4cb6f51f197679791e44b20ec4bb9d28e245d7793edb78b9ceecd79d0",
-      "sourceHash": "82c52723b544645e20adf682c1cd4ae3d45653bd1ba74ca0eb0d634f9c8c0bbe",
-      "sourceAt": "e033071a3",
+      "pageHash": "df59403c569b7e487034634e7dbd69200c2569e5846dc083b20633cea4d1d851",
+      "sourceHash": "73ebaf8e3f2bb944d5b8ed2022215db7d41d328dd6d12da6f7398e711cc74800",
+      "sourceAt": "cec558e02",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "cec558e02"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
