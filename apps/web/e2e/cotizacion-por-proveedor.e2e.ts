@@ -85,10 +85,11 @@ test.describe('Dólar por proveedor (MSF-1070, SC-004)', () => {
       await page.goto('/cotizacion')
       await page.getByRole('button', { name: 'Por proveedor' }).click()
       await page.getByRole('button', { name: '+ Nuevo tipo de dólar' }).click()
-      await page.getByLabel('Nombre').fill(tipo)
-      await page.getByLabel('Cotización').fill('1500')
-      await page.getByRole('button', { name: 'Crear' }).click()
-      await expect(page.getByText(tipo).first()).toBeVisible()
+      const tarjetaTipos = page.locator('section[aria-labelledby="titulo-tipos-dolar"]')
+      await tarjetaTipos.getByLabel('Nombre').fill(tipo)
+      await tarjetaTipos.getByLabel('Cotización', { exact: true }).fill('1500')
+      await tarjetaTipos.getByRole('button', { name: 'Crear' }).click()
+      await expect(tarjetaTipos.getByText(tipo).first()).toBeVisible()
 
       // Asignarlo al proveedor: moneda en dólares y ese tipo (el cambio de moneda con productos en USD pide confirmar).
       await page.getByRole('button', { name: `Cambiar moneda y dólar de ${proveedor}` }).click()
