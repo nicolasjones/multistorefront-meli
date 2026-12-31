@@ -81,6 +81,16 @@ insert into dominio.producto_precios_escala (producto_id, organizacion_id, escal
   ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 800),
   ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x50', 700),
   ('b1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'x10', 800);
+-- Escalas por cantidad (F-PRE-27): los mismos precios, ahora por concepto. La tabla heredada se conserva solo para la baseline legada de abajo.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10),
+  ('c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20),
+  ('c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Bulto', 50, 30);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000004', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111');
 
 insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
   ('b1000000-0000-0000-0000-000000000002', 'a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ARS', 950),
@@ -246,7 +256,7 @@ begin
     v_iva := round(v_sub * v_alic / 100, 2);
     v_dif := v_dif
       + (v_l.precio_unitario is distinct from v_unit)::int
-      + (v_l.escala is distinct from v_p.escala_usada)::int
+      + (v_l.escala is distinct from 'x1')::int
       + (v_l.descuento_pct is distinct from case when v_l.precio_manual then 0 else v_d end)::int
       + (v_l.subtotal_sin_iva is distinct from v_sub)::int
       + (v_l.iva is distinct from v_iva)::int
@@ -365,7 +375,14 @@ select is(pg_temp.dif_baseline('d15'), 0, 'baseline apagada (descuento 15 %): ce
 select pg_temp.guardar('base', jsonb_build_array(pg_temp.l(2, 1), pg_temp.l(8, 3), pg_temp.l(12, 2), pg_temp.l(1, 3, 777)));
 select is(pg_temp.dif_baseline('base'), 0, 'baseline apagada (precio propio, exento, lista y manual en un mismo comprobante): cero distintas');
 select pg_temp.guardar('base5', jsonb_build_array(pg_temp.l(1, 10), pg_temp.l(4, 10), pg_temp.l(8, 1)));
-select is(pg_temp.dif_baseline('base5'), 0, 'baseline apagada (mayorista con 5 % que no es descuento: tipo mayorista, escala x10): cero distintas');
+-- F-PRE-27 (D17): la escala rige para todos los clientes, también el minorista con descuento personal del 5 %; gana el menor entre ese precio (950) y la
+-- escala (800), sin sumarlos, así que ya no coincide con la expresión legada (que solo la daba al mayorista): se fija el valor exacto.
+create function pg_temp.precios_de(p_clave text) returns numeric[] language sql security definer as $f$
+  select array_agg(l.precio_unitario order by l.orden) from dominio.comprobantes_venta_lineas l
+   where l.comprobante_id = (select id from comps where clave = p_clave) $f$;
+grant execute on function pg_temp.precios_de(text) to public;
+select is((pg_temp.precios_de('base5'))[1:2], array[800.00, 800.00]::numeric[],
+  'bandera apagada (minorista con 5 %): con 10 unidades la escala Caja (800) es menor que su descuento (950) y rige, sin acumular');
 select is((select count(*)::int from dominio.comprobantes_venta_lineas where precio_referencia is not null or promocion_id is not null),
   0, 'bandera apagada: ninguna línea guardó referencia ni promoción');
 select is(pg_temp.total('base'), (select (sum(l.subtotal_sin_iva))::text || '/' || (sum(l.subtotal_sin_iva + l.iva))::text
@@ -393,7 +410,7 @@ select pg_temp.crear('e10', 'factura', 'a1000000-0000-0000-0000-000000000001', '
 select is(pg_temp.guardar_res('e1', jsonb_build_array(pg_temp.l(1, 1))), '900.00|1000.00|0.00|x1|false', 'fila 1: minorista cantidad 1 cobra la promoción (900), referencia 1000');
 select is(pg_temp.promo('e1'), 'e1000000-0000-0000-0000-000000000001'::uuid, 'fila 1: la línea guarda la promoción aplicada');
 -- 2. Mayorista 10 unidades (x10 = 800): la escala es menor, la promoción no se aplica
-select is(pg_temp.guardar_res('e2', jsonb_build_array(pg_temp.l(1, 10))), '800.00|-|0.00|x10|false', 'fila 2: mayorista x10 cobra 800 (la escala es menor), sin referencia');
+select is(pg_temp.guardar_res('e2', jsonb_build_array(pg_temp.l(1, 10))), '800.00|-|0.00|x1|false', 'fila 2: la escala Caja cobra 800 (es menor que la promoción), sin referencia');
 select is(pg_temp.promo('e2'), null::uuid, 'fila 2: sin promoción aplicada');
 -- 3. Mayorista 3 unidades (x1): gana la promoción
 select is(pg_temp.guardar_res('e3', jsonb_build_array(pg_temp.l(1, 3))), '900.00|1000.00|0.00|x1|false', 'fila 3: mayorista 3 unidades (x1) cobra la promoción 900');
@@ -406,7 +423,7 @@ select is(pg_temp.guardar_res('e6', jsonb_build_array(pg_temp.l(2, 1))), '900.00
 -- 7. Precio propio 950 y promoción 980: una promoción mayor al normal se ignora
 select is(pg_temp.guardar_res('e7', jsonb_build_array(pg_temp.l(3, 1))), '950.00|-|0.00|x1|false', 'fila 7: precio propio 950 con promoción 980 cobra 950 (se ignora)');
 -- 8. Promoción 700 con x10 = 800 (10 unidades): gana la más baja
-select is(pg_temp.guardar_res('e8', jsonb_build_array(pg_temp.l(4, 10))), '700.00|800.00|0.00|x10|false', 'fila 8: promoción 700 contra x10 800 cobra 700, referencia 800');
+select is(pg_temp.guardar_res('e8', jsonb_build_array(pg_temp.l(4, 10))), '700.00|800.00|0.00|x1|false', 'fila 8: promoción 700 contra x10 800 cobra 700, referencia 800');
 -- 9. Precio manual 700: manda siempre, sin referencia ni promoción
 select is(pg_temp.guardar_res('e9', jsonb_build_array(pg_temp.l(1, 1, 700))), '700.00|-|0.00|x1|true', 'fila 9: precio manual 700 manda sobre la promoción 900, sin referencia');
 select is(pg_temp.promo('e9'), null::uuid, 'fila 9: el manual no lleva promoción');
@@ -424,7 +441,7 @@ select is(pg_temp.guardar_res('e1', jsonb_build_array(pg_temp.l(6, 1))), '1000.0
 select is(pg_temp.guardar_res('e1', jsonb_build_array(pg_temp.l(7, 1))), '1000.00|-|0.00|x1|false', 'borde: promoción mayor al precio normal se ignora');
 -- Cantidad que cruza la escala: x5 (900) empata con la promoción 900 → se ignora; x1 → gana la promoción
 select is(pg_temp.guardar_res('e2', jsonb_build_array(pg_temp.l(1, 4))), '900.00|1000.00|0.00|x1|false', 'cruce de escala: 4 unidades (x1) cobra la promoción 900');
-select is(pg_temp.guardar_res('e2', jsonb_build_array(pg_temp.l(1, 5))), '900.00|-|0.00|x5|false', 'cruce de escala: 5 unidades (x5 = 900) empata con la promoción: gana la escala, sin referencia');
+select is(pg_temp.guardar_res('e2', jsonb_build_array(pg_temp.l(1, 5))), '900.00|-|0.00|x1|false', 'cruce de escala: 5 unidades (Pack = 900) empata con la promoción: gana la escala, sin referencia');
 -- Redondeo del precio normal: 990 con 33,33 % = 660,033 sin redondear / 660,03 redondeado; la promoción 660,03 EMPATA
 -- con el normal redondeado y no gana (sin el round() ganaría con referencia == precio).
 select pg_temp.crear('redondeo', 'factura', 'a1000000-0000-0000-0000-000000000001', 'c5000000-0000-0000-0000-000000000006');

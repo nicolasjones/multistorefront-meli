@@ -1,6 +1,6 @@
 -- F-CLI-07 (MSF-432, épica MSF-237): publico.precios_cliente_por_dominio. Cubre FR-033, FR-034, SC-007 y SC-008:
--- paridad con private.precio_para(...).final por escala (con y sin IVA, escala sin precio => x1), minorista solo
--- x1 / mayorista cuatro escalas con rango, lista blanca de claves, null idéntico para visitante / suspendida /
+-- paridad con private.precio_final_publico_cantidad por tramo (con y sin IVA; F-PRE-27: los tramos son las escalas por cantidad del
+-- producto, sin concepto ni %), minorista solo el tramo desde 1 / mayorista un tramo por escala con rango, lista blanca de claves, null idéntico para visitante / suspendida /
 -- no habilitada / host desconocido, solo productos visibles, tope de productos y que anon no ejecute la función.
 begin;
 
@@ -32,14 +32,17 @@ insert into dominio.precios_empresa (empresa_id, organizacion_id, base, ajuste_p
 update dominio.alicuotas_iva set id = 'a5000000-0000-0000-0000-000000000001'
  where organizacion_id = '11111111-1111-1111-1111-111111111111' and nombre = '21 %';
 
--- P1: escalas x5 y x10 con precio, x50 sin precio (usa x1). P2: sin escalas. P3: oculto en A.
+-- P1: escalas por cantidad Pack (5 u., 10 %) y Caja (10 u., 20 %). P2: sin escalas. P3: oculto en A.
 insert into dominio.productos (id, organizacion_id, nombre, precio_lista, moneda, activo, alicuota_iva_id) values
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Alfa', 1000, 'ARS', true, 'a5000000-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Beta', 3000, 'ARS', true, 'a5000000-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Oculto en A', 500, 'ARS', true, 'a5000000-0000-0000-0000-000000000001');
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900),
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 800);
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10),
+  ('c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('a1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
+  ('a1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111');
 -- Solo los productos de ESTA organización: la FK compuesta (producto_id, organizacion_id) rechaza
 -- los productos de otra organización que el seed de desarrollo deja en la base (p. ej. el de
 -- MSF-195). Antes se tomaba `dominio.productos` entero y el alta fallaba con el seed puesto.
@@ -110,40 +113,37 @@ select is((select v from res where k = 'may_host'), null, 'host desconocido: nul
 select is((select v from res where k = 'may_oculto'), jsonb_build_object('tipo', 'mayorista', 'precios', '[]'::jsonb), 'producto oculto en la tienda: se omite');
 
 -- ============================================================================
--- Forma: minorista solo x1; mayorista x1/x5/x10/x50 con rango (FR-031, FR-032)
+-- Forma: minorista solo el tramo desde 1; mayorista un tramo por escala con rango (FR-031, FR-032)
 -- ============================================================================
 select is((select v ->> 'tipo' from res where k = 'min_a'), 'minorista', 'minorista: tipo minorista');
 select is(
-  (select jsonb_agg(e ->> 'escala') from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'min_a'),
-  '["x1"]'::jsonb, 'minorista recibe solo la escala x1');
+  (select jsonb_agg(e -> 'desde') from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'min_a'),
+  '[1]'::jsonb, 'minorista recibe solo el tramo desde 1');
 select is(
-  (select jsonb_agg(jsonb_build_array(e ->> 'escala', e -> 'desde', e -> 'hasta'))
+  (select jsonb_agg(jsonb_build_array(e -> 'desde', e -> 'hasta'))
      from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'may_a' and v -> 'precios' -> 0 ->> 'producto_id' = 'a1000000-0000-0000-0000-000000000001'),
-  '[["x1",1,4],["x5",5,9],["x10",10,49],["x50",50,null]]'::jsonb, 'mayorista: cuatro escalas con su rango');
+  '[[1,4],[5,9],[10,null]]'::jsonb, 'mayorista: un tramo por escala con su rango');
 select is((select jsonb_array_length(v -> 'precios') from res where k = 'may_a'), 2, 'devuelve un registro por producto pedido');
 
 -- ============================================================================
--- Paridad con private.precio_para(...).final (SC-007), con IVA (A) y sin IVA (B)
+-- Paridad con private.precio_final_publico_cantidad (SC-007), con IVA (A) y sin IVA (B)
 -- ============================================================================
-select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+reset role;
 select is(
   (select jsonb_agg(e -> 'final' order by (e ->> 'desde')::int)
      from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'may_a' and v -> 'precios' -> 0 ->> 'producto_id' = 'a1000000-0000-0000-0000-000000000001'),
-  (select jsonb_agg(f.final order by t.n)
-     from (values ('x1', 1), ('x5', 5), ('x10', 10), ('x50', 50)) t (escala, n),
-          lateral private.precio_para('a1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000001', t.escala) f(escala_usada, neto, alicuota_id, alicuota_nombre, alicuota_porcentaje, alicuota_exenta, final)),
-  'tienda con IVA: cada escala coincide con precio_para(...).final');
+  (select jsonb_agg(private.precio_final_publico_cantidad('a1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000001', t.n, null) order by t.n)
+     from (values (1), (5), (10)) t (n)),
+  'tienda con IVA: cada tramo coincide con el precio final público por cantidad');
 select is(
-  (select (v -> 'precios' -> 0 -> 'escalas' -> 3 ->> 'final')::numeric from res where k = 'may_a'),
-  (select (v -> 'precios' -> 0 -> 'escalas' -> 0 ->> 'final')::numeric from res where k = 'may_a'),
-  'escala sin precio (x50) usa el precio x1');
+  (select jsonb_array_length(v -> 'precios' -> 1 -> 'escalas') from res where k = 'may_a'),
+  1, 'un producto sin escalas tiene un único tramo (desde 1)');
 select is(
   (select jsonb_agg(e -> 'final' order by (e ->> 'desde')::int)
      from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'may_b'),
-  (select jsonb_agg(f.neto order by t.n)
-     from (values ('x1', 1), ('x5', 5), ('x10', 10), ('x50', 50)) t (escala, n),
-          lateral private.precio_para('a1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002', t.escala) f(escala_usada, neto, alicuota_id, alicuota_nombre, alicuota_porcentaje, alicuota_exenta, final)),
-  'tienda sin IVA: cada escala coincide con el neto de precio_para');
+  (select jsonb_agg(private.precio_final_publico_cantidad('a1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002', t.n, null) order by t.n)
+     from (values (1), (5), (10)) t (n)),
+  'tienda sin IVA: cada tramo coincide con el precio final público por cantidad');
 
 -- ============================================================================
 -- Lista blanca (FR-034, SC-008)
@@ -157,7 +157,7 @@ select is(
   array['escalas', 'producto_id'], 'por producto: solo producto_id y escalas');
 select is(
   (select array_agg(distinct clave order by clave) from res, jsonb_array_elements(v -> 'precios') p, jsonb_array_elements(p -> 'escalas') e, jsonb_object_keys(e) clave where res.k = 'may_a'),
-  array['desde', 'escala', 'final', 'hasta'], 'por escala: solo escala, desde, hasta y final (sin costos, existencias ni organizacion_id)');
+  array['desde', 'final', 'hasta'], 'por tramo: solo desde, hasta y final (sin concepto, porcentaje, costos, existencias ni organizacion_id)');
 
 -- El tipo sale de la base: no hay parámetro para pedir la escala de otro tipo.
 select is(

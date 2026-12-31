@@ -52,10 +52,19 @@ update dominio.productos
 insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
   ('b1000000-0000-0000-0000-000000000003', 'a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ARS', 950),
   ('b1000000-0000-0000-0000-000000000010', 'a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ARS', 950);
+-- Tabla heredada de precios fijos (congelada, sin efecto en el precio de línea): sigue alimentando `precio_para_calculo` con una escala explícita.
 insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
   ('b1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'x5', 800),
   ('b1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'x10', 700),
   ('b1000000-0000-0000-0000-000000000010', '11111111-1111-1111-1111-111111111111', 'x5', 800);
+-- Escalas por cantidad (F-PRE-27): Pack de 5 unidades −20 % (1000 → 800) y Caja de 10 unidades −30 % (1000 → 700).
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 20),
+  ('e1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 30);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b1000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000004', 'e1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000010', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111');
 insert into dominio.producto_empresa (producto_id, empresa_id, organizacion_id)
 select p.id, e.id, p.organizacion_id
   from dominio.productos p
@@ -219,6 +228,7 @@ select ('b1000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid as producto,
 
 select cmp_ok((select count(*) from casos)::int, '=', 1280, 'la matriz tiene 10 productos x 2 tiendas x 8 clientes x 8 cantidades');
 
+-- La paridad de línea excluye los productos 4 y 10: tienen escalas por cantidad y su precio cambia a propósito (RF-PRE-27-4; se prueba en «PRECEDENCIA»).
 -- Un instante fijo para todos los cálculos.
 create function pg_temp.dif(p_solo_sin_lista boolean) returns integer language sql as $$
   with viejo as (
@@ -227,14 +237,16 @@ create function pg_temp.dif(p_solo_sin_lista boolean) returns integer language s
            o.alicuota_porcentaje, o.alicuota_exenta
       from casos c
       cross join lateral pg_temp.old_linea(c.producto, c.empresa, c.tipo, c.cantidad, c.descuento, now(), true) o
-     where not p_solo_sin_lista or c.lista_precio_id is null
+     where (not p_solo_sin_lista or c.lista_precio_id is null)
+       and c.producto not in ('b1000000-0000-0000-0000-000000000004', 'b1000000-0000-0000-0000-000000000010')
   ), nuevo as (
     select c.producto, c.empresa, c.cliente, c.cantidad,
            n.escala_usada, n.neto_unitario, n.precio_referencia, n.promocion_id, n.descuento_aplicado, n.alicuota_id,
            n.alicuota_porcentaje, n.alicuota_exenta
       from casos c
       cross join lateral private.precio_linea_venta_calculo(c.producto, c.empresa, c.tipo, c.cantidad, c.descuento, now(), true, c.cliente) n
-     where not p_solo_sin_lista or c.lista_precio_id is null
+     where (not p_solo_sin_lista or c.lista_precio_id is null)
+       and c.producto not in ('b1000000-0000-0000-0000-000000000004', 'b1000000-0000-0000-0000-000000000010')
   )
   select ((select count(*) from (select * from viejo except select * from nuevo) a)
         + (select count(*) from (select * from nuevo except select * from viejo) b))::integer
@@ -260,10 +272,10 @@ $$;
 select is((select active from (select activa as active from public.banderas_plataforma where clave = 'listas_precios') x), false, 'la bandera listas_precios nace apagada');
 
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
-select is(pg_temp.dif(false), 0, 'PARIDAD con la bandera listas_precios apagada y promociones encendidas: precio de línea idéntico para los 1280 casos (clientes con lista incluidos)');
+select is(pg_temp.dif(false), 0, 'PARIDAD con la bandera listas_precios apagada y promociones encendidas: precio de línea idéntico para los 1024 casos sin escalas por cantidad (clientes con lista incluidos)');
 select is(pg_temp.dif_para(false), 0, 'PARIDAD con la bandera apagada: precio_para_calculo idéntico (neto, alícuota y final) para los 1280 casos');
 update public.banderas_plataforma set activa = false where clave = 'promociones_precio';
-select is(pg_temp.dif(false), 0, 'PARIDAD con la bandera apagada y promociones apagadas: idéntico para los 1280 casos');
+select is(pg_temp.dif(false), 0, 'PARIDAD con la bandera apagada y promociones apagadas: idéntico para los 1024 casos sin escalas por cantidad');
 
 -- Cobertura de la matriz: no es trivial.
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
@@ -305,7 +317,8 @@ select is((select count(*)::int from private.precio_linea_venta_calculo('b100000
 
 create function pg_temp.lin(p_n integer, p_tienda text, p_k integer, p_cant integer default 1)
 returns table (escala_usada text, neto_unitario numeric, precio_referencia numeric, promocion_id uuid, descuento_aplicado numeric,
-               alicuota_id uuid, alicuota_porcentaje numeric, alicuota_exenta boolean, lista_precio_id uuid, lista_ajuste_pct numeric)
+               alicuota_id uuid, alicuota_porcentaje numeric, alicuota_exenta boolean, lista_precio_id uuid, lista_ajuste_pct numeric,
+               escala_concepto text, escala_unidades integer, escala_descuento_pct numeric)
 language sql as $$
   select n.*
     from dominio.clientes c
@@ -339,17 +352,17 @@ select is((select final from private.precio_para_calculo('b1000000-0000-0000-000
 select is((select neto_unitario from pg_temp.lin(3, 'A', 4)), 950::numeric, 'D5 · precio propio de la tienda A: 950, la lista no rige');
 select is((select lista_precio_id from pg_temp.lin(3, 'A', 4)), null::uuid, 'D5 · y la línea no guarda lista');
 select is((select neto_unitario from pg_temp.lin(3, 'B', 4)), 800::numeric, 'D5 · el mismo producto en la tienda B (sin precio propio): la lista rige, 800');
-select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 5)), 800::numeric, 'D5 · mayorista con lista que compra 5 con escala x5 cargada (800): rige la escala');
-select is((select escala_usada from pg_temp.lin(4, 'B', 5, 5)), 'x5', 'D5 · y la escala usada es x5');
-select is((select lista_precio_id from pg_temp.lin(4, 'B', 5, 5)), null::uuid, 'D5 · la línea con escala no guarda lista');
-select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 10)), 700::numeric, 'D5 · x10 cargada: 700 (la lista de 800 no rige)');
-select is((select neto_unitario from pg_temp.lin(4, 'A', 5, 5)), 1040::numeric, 'D5 · escala x5 en la tienda A: 800 con el +30 % de la tienda = 1040 (la lista no la reemplaza)');
-select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 50)), 800::numeric, 'D5 · cantidad 50 sin x50 cargada: cae a x1 y rige la lista (800)');
-select is((select escala_usada from pg_temp.lin(4, 'B', 5, 50)), 'x1', 'D5 · escala usada x1 cuando la x50 no está cargada');
+select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 5)), 800::numeric, 'D5 · mayorista con lista que compra 5 con Pack −20 % (800): igual a la lista, rige la lista (800)');
+select is((select escala_concepto from pg_temp.lin(4, 'B', 5, 5)), null, 'D5 · y la línea no guarda escala porque no mejora el precio');
+select is((select lista_precio_id from pg_temp.lin(4, 'B', 5, 5)), 'd1000000-0000-0000-0000-000000000001'::uuid, 'D5 · la línea conserva la lista que fijó el precio');
+select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 10)), 700::numeric, 'D5 · Caja −30 % (700) mejora la lista de 800 y rige');
+select is((select neto_unitario from pg_temp.lin(4, 'A', 5, 5)), 800::numeric, 'D5 · tienda A: la lista (800) es menor que la escala con el +30 % de la tienda (1040) y rige');
+select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 50)), 700::numeric, 'D5 · cantidad 50: rige la escala de mayores unidades alcanzadas (Caja, 700)');
+select is((select escala_usada from pg_temp.lin(4, 'B', 5, 50)), 'x1', 'D5 · la columna heredada de escala queda en x1');
 select is((select neto_unitario from pg_temp.lin(4, 'B', 5, 1)), 800::numeric, 'D5 · el mayorista que compra 1 unidad paga la lista (800)');
-select is((select neto_unitario from pg_temp.lin(4, 'B', 4, 10)), 800::numeric, 'D8 · el minorista nunca usa escalas: con la lista paga 800 aunque compre 10');
+select is((select neto_unitario from pg_temp.lin(4, 'B', 4, 10)), 700::numeric, 'D17 · la escala rige para todos los clientes: el minorista con la lista que compra 10 paga la Caja (700), no 800');
 select is((select neto_unitario from pg_temp.lin(10, 'A', 5, 1)), 950::numeric, 'D5 · precio propio y escala en el mismo producto: con 1 unidad rige el precio propio (950)');
-select is((select neto_unitario from pg_temp.lin(10, 'A', 5, 5)), 1040::numeric, 'D5 · y con 5 unidades rige la escala (800 + 30 %), no el precio propio ni la lista');
+select is((select neto_unitario from pg_temp.lin(10, 'A', 5, 5)), 950::numeric, 'D5 · y con 5 unidades el precio propio (950) es menor que la escala (1040) y rige');
 
 -- D6: la lista y el descuento personal no se acumulan.
 select is((select neto_unitario from pg_temp.lin(1, 'B', 6)), 800::numeric, 'D6 · cliente con lista y descuento del 10 %: 800, el descuento no se aplica');

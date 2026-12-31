@@ -46,8 +46,11 @@ insert into dominio.categorias (id, organizacion_id, nombre) values
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, categoria_id, activo) values
   ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Joystick', 'JOY-1', 'ARS', 1000, 'c1000000-0000-0000-0000-000000000001', true),
   ('b1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Cable', 'CAB-1', 'ARS', 500, 'c1000000-0000-0000-0000-000000000001', true);
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900);
+-- Escala por cantidad (Pack de 5 unidades, 10 %): 1000 → 900.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c7000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('b1000000-0000-0000-0000-000000000001', 'c7000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111');
 
 insert into dominio.depositos_empresas (deposito_id, empresa_id, organizacion_id)
 select d.id, 'a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'
@@ -185,7 +188,7 @@ select is((select estado from dominio.comprobantes_venta where id = pg_temp.id_d
 -- ============================================================================
 -- Positivos: A. La lista cambia ANTES de facturar: la factura conserva los precios del presupuesto (congelados).
 -- ============================================================================
-update dominio.producto_precios_escala set precio = 850 where producto_id = 'b1000000-0000-0000-0000-000000000001' and escala = 'x5';
+update dominio.conceptos_escala set descuento_pct = 15 where id = 'c7000000-0000-0000-0000-000000000001';
 update dominio.productos set precio_lista = 700 where id = 'b1000000-0000-0000-0000-000000000002';
 create temp table antes as
   select c.total_sin_iva, c.total_con_iva, c.cliente_id, c.empresa_id, c.canal, c.numero as numero_presupuesto
