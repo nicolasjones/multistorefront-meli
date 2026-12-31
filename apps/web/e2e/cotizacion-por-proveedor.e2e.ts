@@ -96,7 +96,9 @@ test.describe('Dólar por proveedor (MSF-1070, SC-004)', () => {
       const dialogo = page.getByRole('dialog', { name: `Moneda y dólar de ${proveedor}` })
       await dialogo.getByRole('button', { name: 'Dólares' }).click()
       await dialogo.getByRole('button', { name: new RegExp(`^${tipo} · `) }).click()
-      await dialogo.getByRole('button', { name: /^(Aplicar|Confirmar y aplicar)$/ }).click()
+      await dialogo.getByRole('button', { name: 'Aplicar', exact: true }).click()
+      // El cambio de moneda con productos en USD exige confirmar: el mismo botón pasa a «Confirmar y aplicar».
+      await dialogo.getByRole('button', { name: 'Confirmar y aplicar' }).click()
       await expect(dialogo).toBeHidden()
 
       // El precio y el costo salen del dólar del proveedor: $ 15.000 y margen del 60 % con el mismo dólar.
