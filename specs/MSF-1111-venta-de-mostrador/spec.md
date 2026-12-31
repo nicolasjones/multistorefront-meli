@@ -34,8 +34,8 @@ Detalle en `decisiones.md`. Los marcados **(confirmar)** los resuelve el dueño;
 | S1 | Sin stock suficiente el producto **se carga con aviso y no se puede cobrar**; la regla de stock del servidor no cambia (D7). | Decisión del dueño (31-dic) |
 | S2 | El stock bajo se **marca en la venta**; no se deriva a otra pantalla. | Decisión del dueño (31-dic) |
 | S3 | «Stock bajo» = disponible ≤ mínimo del producto, la misma regla de `estado_stock` del listado (D6). | **(confirmar)** |
-| S4 | Quien vende en el mostrador ve el **disponible** de los productos que busca aunque no tenga la sección Stock (D3). | **(confirmar)**: aceptar que se pueda recorrer el catálogo por prefijos viendo el disponible (D3) |
-| S5 | **Presentación con IVA**: «Precio», «Subtotal» y un solo «Total», sin «Subtotal sin IVA» ni «IVA» (maqueta y guía, MSF-1118). El **total cobrado no cambia**. La suma de subtotales redondeados puede diferir centavos del total (manda la base) (D12). | **(confirmar)** con el cliente y su contador, como pide la guía |
+| S4 | Quien vende en el mostrador ve el **disponible** de los productos que busca aunque no tenga la sección Stock (D3); la cifra en cada sugerencia está en la maqueta aprobada. | Decisión del dueño (maqueta aprobada 31-dic); riesgo declarado |
+| S5 | **Presentación con IVA** (guía: «El mostrador transforma la pantalla construida…»): «Precio», «Subtotal» y un solo «Total», sin «Subtotal sin IVA» ni «IVA» (maqueta y guía, MSF-1118). El **total cobrado no cambia**. La suma de subtotales redondeados puede diferir centavos del total (manda la base) (D12). | Decisión de la guía y de la maqueta; **(confirmar)** con el cliente y su contador solo el «IVA contenido», como pide la guía |
 | S6 | El texto de menos de 13 dígitos deja de ser el error «El código debe tener 13 dígitos» y pasa a ser una búsqueda (D11). | **(confirmar)** |
 | S7 | La búsqueda cubre los productos activos de la organización, el mismo universo del escaneo actual (D10). | **(confirmar)** |
 
@@ -100,6 +100,7 @@ La persona corrige la venta sin empezar de nuevo.
 - **RF-VTA-41-4** Con alguna línea en «Sin stock» o «Hay N» se muestra el aviso «Hay productos sin stock suficiente en esta tienda. Quitalos o bajá la cantidad para cobrar.» (`role="alert"`) y **Cobrar** queda deshabilitado, con la razón accesible para quien usa teclado o lector de pantalla.
 - **RF-VTA-41-5** Un producto sin stock **se puede agregar** (D7). El stock bajo se marca en la venta y no deriva a otra pantalla.
 - **RF-VTA-41-6** `confirmar_comprobante` y `registrar_cobro` **no cambian**. Si el servidor rechaza por stock (`P0001`, `hint = 'stock'`), la pantalla muestra su mensaje, refresca las marcas y no cobra.
+- **RF-VTA-41-8** Un producto «a pedido» se marca «A pedido» y no frena **Cobrar** (D7b); la cantidad se valida de 1 a 9 999 999 y hasta 200 líneas (D13), con el mensaje de la base traducido.
 - **RF-VTA-41-7** Las RPC nuevas devuelven solo disponible y estado (el mínimo no sale): ni costos, ni otros depósitos, ni datos de otra organización (D3).
 
 ### Cantidad y quitar (F-VTA-42)
@@ -132,18 +133,23 @@ La persona corrige la venta sin empezar de nuevo.
 | CA-VTA-41-4 | El stock bajo no frena el cobro | Vitest |
 | CA-VTA-41-5 | Si entre ver y cobrar el stock baja, `confirmar_comprobante` rechaza, la pantalla muestra el motivo y actualiza las marcas; no se registra cobro | Vitest + E2E |
 | CA-VTA-41-6 | `stock_de_venta_mostrador` con una venta ajena o inexistente responde `42501` igual; el disponible nunca es negativo; sin `ventas` en edición responde `42501`; `anon` no ejecuta | pgTAP |
-| CA-VTA-41-8 | Sin sesión, con `ventas` en solo lectura, con empresa ajena, con otra organización o como `anon`, ambas RPC responden `42501`/sin execute; `%%` no devuelve todo el catálogo; un comprobante confirmado o ajeno responde `42501` | pgTAP |
+| CA-VTA-41-9 | Un producto «a pedido» sin existencias se agrega con «A pedido», no genera el aviso y **Cobrar** queda habilitado; coincide con `a_pedido` de la línea guardada | pgTAP + Vitest |
+| CA-VTA-41-10 | Cantidad 10 000 000 o una línea 201 se rechazan sin romper la venta: mensaje claro y la cantidad anterior se conserva | Vitest |
+| CA-VTA-41-8 | Sin sesión, con `ventas` en solo lectura, con otra organización, con una empresa donde solo tiene lectura (aunque edite otra), con un texto de más de 100 caracteres, con `_`, `\` o `%%` (no devuelven todo el catálogo) o como `anon`, ambas RPC responden `42501`/sin execute; `%%` no devuelve todo el catálogo; un comprobante confirmado o ajeno responde `42501` | pgTAP |
 | CA-VTA-41-7 | El stock de la sugerencia es el del depósito que la base asigna a la línea (no el total de todos) | pgTAP |
 | CA-VTA-42-1 | «+» pasa de 1 a 2; «−» de 2 a 1; «−» en 1 no hace nada | Vitest |
 | CA-VTA-42-2 | Escribir 7 y salir del campo guarda 7 y recalcula con la base; escribir 0, vacío, −1 o 1,5 restaura la cantidad anterior sin llamar a la base | Vitest |
 | CA-VTA-42-3 | «Quitar» saca la línea; quitar la última vuelve al estado vacío; escanear después reutiliza el mismo borrador | Vitest + E2E |
+| CA-VTA-42-5 | Un `precios_cambiaron` al cambiar la cantidad muestra el aviso y relee la venta | Vitest |
+| CA-VTA-40-7 | Las sugerencias son un `listbox` navegable con flechas, se cierran con Esc y se anuncian; el motivo de **Cobrar** deshabilitado es legible por lector de pantalla | Vitest (roles ARIA) |
+| CA-VTA-43-4 | El encabezado y el rótulo del campo dicen lo de RF-VTA-43-2 | Vitest |
 | CA-VTA-42-4 | Un conflicto de versión al cambiar la cantidad muestra el mensaje y relee, sin perder la venta | Vitest |
 | CA-VTA-43-1 | La tabla muestra «Precio» y «Subtotal» con IVA y un solo «Total»; el importe cobrado es el `total_con_iva` de la base | Vitest + E2E |
 | CA-VTA-43-2 | Cambiar de tienda con sugerencias abiertas y stock cargado las cierra, descarta la venta con aviso y no muestra datos de la tienda anterior; una respuesta tardía de la tienda anterior se ignora | Vitest |
 | CA-VTA-43-3 | Regresión: forma de pago, cuenta de cobro, reintento de cobro, avisos de precios y de promociones y permisos se comportan como antes | Vitest (suite existente en verde) |
 
 ## Verificación por requisito
-RF-VTA-40-1/2/5 → pgTAP `ventas_mostrador_busqueda.test.sql` (universo, orden, tope, normalización, depósito, permisos, `anon`). RF-VTA-41-3/7 → pgTAP `ventas_mostrador_stock.test.sql`. RF-VTA-40-3/4/6, RF-VTA-41-1/2/4/6, RF-VTA-42-*, RF-VTA-43-1/3 → Vitest de `mostrador.tsx` y sus componentes. Flujo completo (buscar, agregar sin stock, quitar, cobrar) → un E2E nuevo en `apps/web/e2e/ventas-mostrador.e2e.ts`. La regresión de F-VTA-31 (CA-VTA-31-1, «Producto no encontrado») se mantiene; solo cambia el caso de menos de 13 dígitos (S6), cuyos tests se actualizan.
+RF-VTA-40-1/2/5 → pgTAP `ventas_mostrador_busqueda.test.sql` (universo, orden, tope, normalización, depósito, permisos, `anon`). RF-VTA-41-3/7 → pgTAP `ventas_mostrador_stock.test.sql`. RF-VTA-40-3/4/6, RF-VTA-41-1/2/4/6, RF-VTA-42-*, RF-VTA-43-1/3 → Vitest de `mostrador.tsx` y sus componentes. Flujo completo (buscar, agregar sin stock, quitar, cobrar) → se amplía el E2E existente `apps/web/e2e/ventas-mostrador.e2e.ts`. La regresión de F-VTA-31 (CA-VTA-31-1, «Producto no encontrado») se mantiene; solo cambia el caso de menos de 13 dígitos (S6), cuyos tests se actualizan.
 
 ## Matriz pantalla↔criterios
 
@@ -175,7 +181,7 @@ No se agrega pantalla nueva ni se absorbe en otra: se transforma la existente. *
 ## Riesgos y desvíos declarados
 - **El stock mostrado puede quedar viejo** entre la lectura y el cobro: la base rechaza (D7/D8) y la pantalla lo explica.
 - **Exposición del disponible** a roles de mostrador sin sección Stock (S4/D3), acotada a los productos que buscan y sin costos.
-- **Precio de la sugerencia** depende del motor de precios por línea; si no es invocable sin comprobante se resuelve en el plan (tarea T001) y el criterio CA-VTA-40-6 manda que coincida con la línea.
+- **Precio de la sugerencia** depende del motor de precios por línea; sale del núcleo `private.precio_linea_venta_calculo` y CA-VTA-40-6 manda que coincida con la línea.
 - **Cambio de criterio de F-VTA-31** para el texto de menos de 13 dígitos (S6) y para la presentación con IVA (S5): se actualizan los tests y la documentación existentes.
 
 ## Fuera de alcance
