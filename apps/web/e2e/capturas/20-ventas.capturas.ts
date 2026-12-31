@@ -130,7 +130,15 @@ test.describe('Ventas', () => {
     await ingresar(page, 'operador')
     const cs = await comprobantes('operador')
     const bor = cs.find((c) => c.estado === 'borrador')!
-    await irA(page, `/ventas/comprobantes/${bor.id}`)
+    // 07 ilustra el precio manual: se usa un borrador sin faltante de stock para que no aparezca el aviso de la 08.
+    let sinAviso = bor
+    for (const c of cs.filter((x) => x.estado === 'borrador')) {
+      await irA(page, `/ventas/comprobantes/${c.id}`)
+      await limpiarJerga(page)
+      await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)
+      if (!(await page.getByText(/Hay \d+ disponibles en/).first().isVisible().catch(() => false))) { sinAviso = c; break }
+    }
+    await irA(page, `/ventas/comprobantes/${sinAviso.id}`)
     await limpiarJerga(page)
     await capturar(tarjeta(page, 'Líneas'), C, '07-precio-manual-operador')
     // El borrador con faltante lo arma quien carga el dataset (cantidad por encima del stock del depósito): si el dataset no
