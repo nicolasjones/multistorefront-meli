@@ -112,11 +112,10 @@ grant select on dominio.producto_escalas to authenticated;
 grant select, insert, update, delete on dominio.conceptos_escala to service_role;
 grant select, insert, update, delete on dominio.producto_escalas to service_role;
 
--- Exportación total de la organización (MSF-817): decisión por columna. `nombre_normalizado` es generada: se recalcula de `nombre`.
+-- Exportación total de la organización (MSF-817): decisión por columna. Son datos de la organización sin secretos: se exporta todo
+-- (`nombre_normalizado` es generada y el volcado la trae como cualquier columna derivada).
 insert into private.exportacion_total_columnas (esquema, tabla, columna, exportar, motivo)
-select 'dominio', c.relname::text, a.attname::text,
-       not (c.relname = 'conceptos_escala' and a.attname = 'nombre_normalizado'),
-       case when c.relname = 'conceptos_escala' and a.attname = 'nombre_normalizado' then 'Columna generada: se recalcula desde nombre' end
+select 'dominio', c.relname::text, a.attname::text, true, null
   from pg_catalog.pg_class c
   join pg_catalog.pg_attribute a on a.attrelid = c.oid and a.attnum > 0 and not a.attisdropped
  where c.relnamespace = 'dominio'::regnamespace
