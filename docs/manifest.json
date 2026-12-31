@@ -685,9 +685,9 @@
     },
     "docs/consultas.md": {
       "title": "Consultas: bandeja y aviso (MSF-122)",
-      "pageHash": "9d602da69383918e3a7b04a48a323074336a8a393c3405dc51d468c923ebefbf",
+      "pageHash": "ec361957def399a404ab9f89628b1165abb7d6e4dd61e625f64384d58b494bf5",
       "sourceHash": "ff8f48bbec4d4d5000948bfc7be1be388d8a639f774aad218f2dab2787668c28",
-      "sourceAt": "4fee3447c",
+      "sourceAt": "421972d45",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -698,7 +698,7 @@
         "apps/web/src/lib/presupuestoDesdePedido.ts"
       ],
       "owner": "tecnico",
-      "commit": "4fee3447c"
+      "commit": "421972d45"
     },
     "docs/contactos.md": {
       "title": "Contactos y respuestas rápidas (MSF-144 · F-CON-05 y F-CON-06)",
