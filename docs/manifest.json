@@ -6661,9 +6661,9 @@
     },
     "docs/tienda-contacto.md": {
       "title": "Tienda online · Contacto con formulario (F-TDA-16, MSF-437)",
-      "pageHash": "e921690bd1f2f1c5f828ab4065a324e0f64fd3309ec380b7cf12922cca9aed3e",
+      "pageHash": "b2d28b89e8c1300b775a7c35f10b3abf1405658805167eb737c1e4a3e4a8c59a",
       "sourceHash": "8e2a2be77d321129b7de76bf0fd57bf7ad4733c1b90eb15c13cb352f05aea8e7",
-      "sourceAt": "650059a1b",
+      "sourceAt": "04dcdbbc5",
       "sources": [
         "specs/20261202-100000-tienda-whatsapp-y-contacto",
         "scripts/verificar-migraciones.mjs",
@@ -6689,7 +6689,7 @@
         "supabase/migrations/20261212120600_lectura_anulacion_notas.sql"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "04dcdbbc5"
     },
     "docs/tienda-movil.md": {
       "title": "Tienda pública · versión móvil (F-TDA-17)",

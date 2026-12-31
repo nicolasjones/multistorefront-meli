@@ -8,13 +8,13 @@
 
 | Tarea | Descripción | Estado |
 |---|---|---|
-| T001 | [F-TDA-28] Auditar con `grep` cada consumidor de `consultas.nombre`/`contacto`/`mensaje` (avisos, «Responder por», exportación total, analítica, IA, retención `anonimizar_consultas_antiguas`, supresión de titular) y listar en el PR cuáles toleran nulo (CA-203) | hecho: auditoría en la descripción del PR; lo no tolerante se corrige en esta fase (retención, supresión, aviso) o en la Fase 2 (tipos y pantalla) |
+| T001 | [F-TDA-28] Auditar con `grep` cada consumidor de `consultas.nombre`/`contacto`/`mensaje` (avisos, «Responder por», exportación total, analítica, IA, retención `anonimizar_consultas_antiguas`, supresión de titular) y listar en el PR cuáles toleran nulo (CA-203) | hecho: auditoría en la descripción del PR; todo lo no tolerante se corrigió en esta fase (retención, supresión, aviso, tipos y consumidores web) |
 | T002 | [F-TDA-28] pgTAP `consultas_origen_error.test.sql`: `check`s (CA-206), `insert` de otro origen con nulos falla, retención y supresión con filas `error`, bandera apagada → `sin_acceso`, host genérico, aislamiento entre tiendas, límites (3/min, diario por tienda sobre filas guardadas, sin IP, contador propio), texto inválido en descripción/nombre/contacto/`pagina`, producto ajeno ignorado, catálogo de `anon` con la RPC declarada (CA-101…CA-109) | hecho: `consultas_origen_error.test.sql` (46 aserciones; se ejecuta en CI) |
-| T003 | [F-TDA-28] Migraciones `20270611000000` y `20270611000100` (consultas, retención, supresión, RPC, bandera), renumeradas sobre `origin/dokploy`; reversión en el encabezado | hecho: migraciones `20270618000000` y `20270618000100` (renumeradas sobre `origin/dokploy`) |
+| T003 | [F-TDA-28] Migraciones `20270618000000` y `20270618000100` (consultas, retención, supresión, RPC, bandera), renumeradas sobre `origin/dokploy`; reversión en el encabezado | hecho: migraciones `20270618000000` y `20270618000100` (renumeradas sobre `origin/dokploy`) |
 | T004 | [P] [F-TDA-28] Vitest de `tiendaReportarError.ts` y del formulario (validación por campo, estados de envío y error con «Reintentar», `limite`, confirmación, ficha y carrito, bandera apagada = sin botón) | hecho: `tiendaReportarError.test.ts` y `ReportarError.test.tsx` |
 | T005 | [F-TDA-28] Componente `ReportarError` en la ficha y el carrito y `lib/tiendaReportarError.ts`; `pnpm prototipo:inventario` y matriz | hecho: `ReportarError.tsx` en ficha y carrito; sin pantalla en el prototipo (fuera de alcance del inventario) |
 | T006 | [F-TDA-28] E2E Playwright: visitante reporta desde la ficha y el carrito con la bandera encendida | hecho: `e2e/tienda-reportar-error.e2e.ts` (se ejecuta en CI) |
-| T007 | [F-TDA-28] Documentación (`docs/tienda-contacto.md`, `docs/seguridad-tienda-opiniones.md` con el modelo de amenazas del reporte, ayuda, manual) y fila de `docs/roadmap-template.md` | hecho: `docs/tienda-contacto.md`, `docs/seguridad-tienda-opiniones.md`, fila del roadmap |
+| T007 | [F-TDA-28] Documentación (`docs/tienda-contacto.md`, `docs/seguridad-tienda-opiniones.md` con el modelo de amenazas del reporte, ayuda, manual) y fila de `docs/roadmap-template.md` | hecho: `docs/tienda-contacto.md`, `docs/seguridad-tienda-opiniones.md`, fila del roadmap. Desvío: ayuda y manual describen pantallas del panel y la acción vive en la tienda; la ayuda de la bandeja va en la Fase 2 (T011) |
 
 **Checkpoint F1**: validaciones verdes y PR con las tres revisiones.
 
@@ -34,7 +34,7 @@
 | Tarea | Descripción | Estado |
 |---|---|---|
 | T012 | [F-OPI-22] pgTAP `opiniones_fotos.test.sql`: tabla y cascadas sin huérfanos, aislamiento, exportación total, cuenta ajena/suspendida/panel → `sin_acceso`, máximo 3 con subidas paralelas, la opinión vuelve a `pendiente` solo al confirmar (la reserva y la liberación no cambian su estado), reserva/confirmación/liberación (reserva vencida, fallo de subida, tres inválidas no bloquean), `anon`/otra cuenta/otra tienda no obtienen ruta alguna, `storage.objects` (sin políticas de escritura para `anon`/`authenticated`; otra organización no lista), catálogo de `anon` y cupos (CA-302…CA-307) | pendiente |
-| T013 | [F-OPI-22] Migraciones `20270611000200` y `20270611000300`, renumeradas; `conjuntos_exportacion_total()` desde la última versión vigente | pendiente |
+| T013 | [F-OPI-22] Migraciones `20270618000200` y `20270618000300`, renumeradas; `conjuntos_exportacion_total()` desde la última versión vigente | pendiente |
 | T014 | [P] [F-OPI-22] Tests Deno primero de `opinion-foto` (firma de bytes, SVG/GIF/polyglot, tope de lectura, EXIF con fixture con GPS, cuenta, bandera, cupo, 404 uniforme, URL de 60 s, firma sin IP falla cerrada, liberación ante fallo, barrido sin autorización, barrido de un Administrador limitado a su organización y sin tocar archivos con fila vigente) y Vitest de `lib/tiendaOpinionesFotos.ts` | pendiente |
 | T015 | [F-OPI-22] Edge Function `opinion-foto` (subir, borrar, firmar, barrido); `service_role` solo dentro de la función; variables nuevas solo en `.env.example` | pendiente |
 | T016 | [F-OPI-22] Campo de fotos con estados por foto y «Reintentar», miniaturas con `MiniaturaProducto` en la ficha y «Mis opiniones»; Vitest de componentes y a11y | pendiente |
@@ -48,7 +48,7 @@
 | Tarea | Descripción | Estado |
 |---|---|---|
 | T019 | [F-OPI-23] pgTAP `opiniones_eliminar_y_compras.test.sql`: `eliminar_opinion` (solo Administrador, `PT412`, idempotencia, sin rutas devueltas, evento sin texto), compras (factura, presupuesto excluido, anulado, nota de crédito que resta, otro cliente u organización, canal nulo), `listar_opiniones` con `fotos` y `compras` y rechazo a otro rol (CA-401…CA-406) | pendiente |
-| T020 | [F-OPI-23] Migración `20270611000400` (`eliminar_opinion`, `private.compras_de_opinion`, `create or replace` de `listar_opiniones` con la misma firma, tipo de evento), renumerada | pendiente |
+| T020 | [F-OPI-23] Migración `20270618000400` (`eliminar_opinion`, `private.compras_de_opinion`, `create or replace` de `listar_opiniones` con la misma firma, tipo de evento), renumerada | pendiente |
 | T021 | [P] [F-OPI-23] Vitest primero de `lib/opiniones.ts` (validación por fila de fotos y compras) y de la pantalla: recuadro del cliente, «No registra compras», diálogo de eliminar, cierre de diálogos al **cambiar de empresa activa** | pendiente |
 | T022 | [F-OPI-23] Pantalla `Opiniones`: fotos, recuadro del cliente, compras con enlace al comprobante, «Eliminar» y su diálogo; `pnpm prototipo:inventario` y matriz | pendiente |
 | T023 | [F-OPI-23] E2E: el Administrador ve compras y fotos, acepta, elimina y los archivos desaparecen | pendiente |

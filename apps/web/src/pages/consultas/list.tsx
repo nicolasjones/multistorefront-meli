@@ -23,6 +23,8 @@ import {
   suscribirCambioConsultas,
   type Consulta,
   type EstadoConsulta,
+  NOMBRE_REPORTE_ERROR,
+  SIN_CONTACTO,
 } from '../../lib/consultas'
 import { BotonInteresWhatsapp } from './InteresWhatsappDialog'
 import { RespuestasRapidasDialog } from './RespuestasRapidasDialog'
@@ -159,12 +161,12 @@ export function ConsultaList() {
             type="button"
             underline="hover"
             onClick={() => abrirDetalle(consulta.id)}
-            aria-label={`Abrir la consulta de ${consulta.nombre}`}
+            aria-label={`Abrir la consulta de ${consulta.nombre ?? NOMBRE_REPORTE_ERROR}`}
             sx={{ fontWeight: 600, textAlign: 'left' }}
           >
-            {consulta.nombre}
+            {consulta.nombre ?? NOMBRE_REPORTE_ERROR}
           </Link>
-          <Typography component="span" variant="xs">{consulta.contacto}</Typography>
+          <Typography component="span" variant="xs">{consulta.contacto ?? SIN_CONTACTO}</Typography>
         </Stack>
       ),
     },

@@ -274,7 +274,7 @@ export function PantallaLista({ host }: { host: string }) {
       <Alert severity="info" sx={{ mb: 2 }}>{LEYENDA_PRECIOS_REFERENCIA}</Alert>
       {lista.bloqueado ? <Alert severity="info" sx={{ mb: 2 }}>{TEXTO_ALMACENAMIENTO_BLOQUEADO}</Alert> : null}
       {/* «Reportar un error» (MSF-1092): del carrito, con un producto de la lista o un error general. */}
-      <Box sx={{ mb: 2, display: 'flex' }}><ReportarError host={host} pagina="carrito" productos={revision.fase === 'lista' ? revision.datos.lineas.map((linea) => ({ id: linea.productoId, nombre: linea.nombre })) : []} /></Box>
+      <ReportarError host={host} pagina="carrito" margenInferior={2} productos={revision.fase === 'lista' ? revision.datos.lineas.map((linea) => ({ id: linea.productoId, nombre: linea.nombre })) : []} />
       {!hayLista ? (
         <EstadoVacio
           titulo="Tu lista está vacía"

@@ -72,7 +72,7 @@ export function DatosProducto({ ficha, host, empresa }: { ficha: FichaProducto; 
       {/* «Guardar en favoritos» (F-CLI-20, P-2): debajo de los botones y último en la tabulación; solo con la función encendida. */}
       <BotonFavorito host={host} productoId={ficha.id} nombre={ficha.nombre} />
       {/* «Reportar un error» (MSF-1092): solo con la bandera `tienda_reportar_error` encendida; apagada no ocupa lugar. */}
-      <Box sx={{ mt: 1, display: 'flex' }}><ReportarError host={host} pagina="ficha" productos={[{ id: ficha.id, nombre: ficha.nombre }]} /></Box>
+      <ReportarError host={host} pagina="ficha" productos={[{ id: ficha.id, nombre: ficha.nombre }]} margenSuperior={1} />
       {/* «Sin stock hoy…» y «Ya tenés n en tu lista · Ver lista» (B1, P-2). */}
       <LineaListaFicha host={host} productoId={ficha.id} disponible={ficha.disponible} />
       <Typography color="text.secondary" sx={{ mt: '14px', fontSize: 13 /* estilos-sueltos: ok */ }}>Precios y disponibilidad sujetos a cambios.</Typography>

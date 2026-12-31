@@ -28,7 +28,14 @@ export type ProductoReportable = { id: string; nombre: string }
 // «Reportar un error» (MSF-1092): acción y diálogo de la ficha y del carrito. Se dibuja solo con la bandera encendida
 // (`leerCapacidadReportarError`); apagada o con la lectura fallida no ocupa lugar. La tienda sale del host y la descripción es
 // siempre texto. Desde la ficha viaja el producto; desde el carrito se elige el de una línea o «error general» (sin producto).
-export function ReportarError({ host, pagina, productos }: { host: string; pagina: PaginaReporte; productos: readonly ProductoReportable[] }) {
+export function ReportarError({ host, pagina, productos, margenSuperior = 0, margenInferior = 0 }: {
+  host: string
+  pagina: PaginaReporte
+  productos: readonly ProductoReportable[]
+  // Los márgenes viven acá: con la bandera apagada el componente no ocupa lugar (ni siquiera el aire alrededor).
+  margenSuperior?: number
+  margenInferior?: number
+}) {
   const [habilitado, setHabilitado] = useState(false)
   const [abierto, setAbierto] = useState(false)
   const [datos, setDatos] = useState<DatosReporte>(VACIO)
@@ -110,7 +117,7 @@ export function ReportarError({ host, pagina, productos }: { host: string; pagin
   const eligeProducto = pagina === 'carrito' && productos.length > 0
 
   return (
-    <>
+    <Box sx={{ mt: margenSuperior, mb: margenInferior, display: 'flex' }}>
       <Button variant="text" color="inherit" size="small" startIcon={<BugReportOutlinedIcon />} onClick={abrir} sx={{ alignSelf: 'flex-start' }}>
         {TEXTO_REPORTAR_ERROR}
       </Button>
@@ -172,6 +179,6 @@ export function ReportarError({ host, pagina, productos }: { host: string; pagin
           </Box>
         )}
       </Dialog>
-    </>
+    </Box>
   )
 }

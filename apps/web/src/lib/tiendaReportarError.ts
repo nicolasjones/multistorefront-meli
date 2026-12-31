@@ -46,7 +46,7 @@ export const MENSAJES_REPORTE: Record<CampoReporte, string> = {
 
 // Los textos se recortan antes de validar y de enviar. Nombre y contacto son opcionales.
 export function validarReporte(datos: DatosReporte): ErroresReporte {
-  const descripcion = datos.descripcion.trim()
+  const descripcion = sinSaltos(datos.descripcion)
   const nombre = datos.nombre.trim()
   const contacto = datos.contacto.trim()
   const errores: ErroresReporte = {}
@@ -55,6 +55,10 @@ export function validarReporte(datos: DatosReporte): ErroresReporte {
   if (contacto !== '' && (contacto.length > MAX_CONTACTO_REPORTE || !esContactoReporteValido(contacto))) errores.contacto = MENSAJES_REPORTE.contacto
   return errores
 }
+
+// El campo de la descripción admite varias líneas, pero el servidor rechaza los caracteres de control (incluido el salto de línea): los
+// saltos se vuelven un espacio antes de validar y de enviar, así quien escribe con Enter no recibe un error que no entiende.
+export const sinSaltos = (texto: string): string => texto.replace(/\s*[\r\n]+\s*/g, ' ').trim()
 
 // --- Capacidad: ¿se dibuja la acción? Una sola llamada por host y carga de página. ---
 const porHost = new Map<string, Promise<boolean>>()
@@ -89,7 +93,7 @@ export async function enviarReporteError(
 ): Promise<ResultadoReporte> {
   const { data, error } = await supabaseClient.schema('publico').rpc('reportar_error_por_dominio', {
     host,
-    descripcion: datos.descripcion.trim(),
+    descripcion: sinSaltos(datos.descripcion),
     pagina,
     producto_id: productoId,
     nombre: datos.nombre.trim() || null,

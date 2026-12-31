@@ -4,7 +4,7 @@
 -- que la RPC esté declarada en el catálogo de `anon`.
 begin;
 
-select plan(46);
+select plan(51);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -182,6 +182,33 @@ reset role;
 select is((select count(*)::int from dominio.consultas where empresa_id = 'e1000000-0000-0000-0000-000000000002' and mensaje = 'Falla en la tienda hermana'), 1, 'el reporte de B queda en B');
 select is((select count(*)::int from dominio.consultas where empresa_id = 'e1000000-0000-0000-0000-000000000001' and mensaje = 'Falla en la tienda hermana'), 0, 'y no aparece en A');
 
+-- Los envíos inválidos no cuentan para el tope diario (solo las filas guardadas), y el cupo por minuto sí se gasta con ellos (CA-106)
+reset role;
+delete from dominio.consultas;
+insert into dominio.consultas (organizacion_id, empresa_id, origen, mensaje, pagina)
+select '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'error', 'Reporte masivo ' || n, 'ficha'
+  from generate_series(1, 199) n;
+delete from public.limite_pedidos_publicos;
+select pg_temp.ip(30);
+select pg_temp.anonimo();
+select publico.reportar_error_por_dominio('err-a.ejemplo.com', 'x', 'ficha');
+select publico.reportar_error_por_dominio('err-a.ejemplo.com', 'y', 'ficha');
+select is(publico.reportar_error_por_dominio('err-a.ejemplo.com', 'El último reporte del día entra', 'ficha')->>'estado', 'ok', 'con 199 guardados, dos inválidos no ocupan el tope: el siguiente válido entra');
+reset role;
+select pg_temp.ip(31);
+select pg_temp.anonimo();
+select is(publico.reportar_error_por_dominio('err-a.ejemplo.com', 'Reporte número doscientos uno', 'ficha')->>'estado', 'limite', 'con 200 guardados la tienda responde limite');
+
+-- Sin IP (sin x-forwarded-for): un único cupo compartido, falla cerrada (CA-106)
+reset role;
+delete from public.limite_pedidos_publicos;
+select set_config('request.headers', '{}', true);
+select pg_temp.anonimo();
+select is((select count(*)::int from generate_series(1, 3) n
+            where publico.reportar_error_por_dominio('err-b.ejemplo.com', 'x', 'ficha')->>'estado' = 'invalido'), 3, 'sin IP: las 3 primeras gastan el cupo único');
+select is(publico.reportar_error_por_dominio('err-b.ejemplo.com', 'Falla sin cabecera de IP', 'ficha')->>'estado', 'limite', 'sin IP: la 4.ª responde limite (todos los visitantes sin IP comparten el cupo)');
+reset role;
+
 -- ---------------------------------------------------------------------------
 -- Retención y supresión con filas `error` (CA-203)
 -- ---------------------------------------------------------------------------
@@ -196,6 +223,7 @@ select is((select row(nombre, contacto, mensaje)::text from dominio.consultas wh
 select is((select row(nombre, contacto, mensaje)::text from dominio.consultas where id = 'd0000000-0000-0000-0000-000000000002'),
           row('[anonimizado]', '[anonimizado]', '[anonimizado]')::text, 'con datos: nombre, contacto y mensaje anonimizados');
 select is(private.anonimizar_consultas_antiguas(24), 0, 'segunda corrida: idempotente');
+select lives_ok($$ select private.emitir_aviso_consulta('d0000000-0000-0000-0000-000000000003') $$, 'el aviso de una consulta error sin nombre ni contacto no falla');
 
 insert into dominio.consultas (id, organizacion_id, empresa_id, origen, nombre, contacto, mensaje, pagina) values
   ('d0000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 'error', 'Beto', 'beto@ejemplo.com', 'Reporte del titular', 'ficha'),

@@ -107,11 +107,13 @@ describe('ReportarError', () => {
     await waitFor(() => expect(screen.getByLabelText(/^Correo o teléfono/)).toHaveAttribute('aria-invalid', 'true'))
   })
 
-  it('el texto de la descripción es texto: un <script> no se ejecuta ni se interpreta', async () => {
+  it('un <script> o un javascript: se envía tal cual como texto: ni se interpreta ni se limpia en el cliente (el servidor y la bandeja lo tratan como texto)', async () => {
     render(<ReportarError host="h" pagina="ficha" productos={[PRODUCTOS[0]]} />)
     await abrir()
-    escribir('<script>alert(1)</script> falla')
-    expect(screen.getByLabelText(/^Qué falla/)).toHaveValue('<script>alert(1)</script> falla')
-    expect(document.querySelector('dialog script, [role="dialog"] script')).toBeNull()
+    escribir('<script>alert(1)</script> javascript:alert(1) falla')
+    enviar()
+    await screen.findByText(TEXTO_CONFIRMACION_REPORTE)
+    expect(mocks.enviar).toHaveBeenCalledWith('h', expect.objectContaining({ descripcion: '<script>alert(1)</script> javascript:alert(1) falla' }), 'ficha', 'p1')
+    expect(document.querySelector('script')).toBeNull()
   })
 })

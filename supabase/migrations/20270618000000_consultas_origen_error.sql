@@ -16,7 +16,7 @@
 --     fila con nulos no aborte ni se salte el lote. Mismos grants (`create or replace` los conserva).
 --   * Fila `tienda_reportar_error` en `public.banderas_plataforma`, APAGADA (D5).
 --
---   * `private.emitir_aviso_consulta` (vigente en 20270321100300) rotula el origen `error` como «Reporte de error»; con nombre y
+--   * `private.emitir_aviso_consulta` (vigente en 20270321100300) rotula el origen `error` como «Error reportado» (igual que la bandeja); con nombre y
 --     contacto nulos el aviso los omite (`jsonb_strip_nulls`). Mismos grants.
 --
 -- Migración aditiva. Reversión funcional: apagar la bandera (los datos se conservan). Reversión de esquema (migración posterior;
@@ -51,7 +51,7 @@ alter table dominio.consultas add column if not exists pagina text;
 alter table dominio.consultas
   add constraint consultas_pagina_ck check (pagina is null or pagina in ('ficha', 'carrito'));
 comment on column dominio.consultas.pagina is
-  'MSF-1092: pantalla de la tienda desde la que se reportó el error (ficha o carrito). Solo se llena con origen = error.';
+  'MSF-1092: pantalla de la tienda desde la que se reportó el error (ficha o carrito). Solo lo llena la RPC de reportes (origen = error).';
 comment on column dominio.consultas.nombre is
   'Nombre de quien escribió (dato personal). Nulo solo en reportes de error (origen = error), donde es opcional.';
 comment on column dominio.consultas.contacto is
@@ -299,7 +299,7 @@ begin
       v_c.organizacion_id,
       jsonb_strip_nulls(jsonb_build_object(
         'Empresa', v_empresa,
-        'Origen', case v_c.origen when 'whatsapp' then 'WhatsApp' when 'pedido' then 'Pedido de la tienda' when 'error' then 'Reporte de error' else 'Formulario de contacto' end,
+        'Origen', case v_c.origen when 'whatsapp' then 'WhatsApp' when 'pedido' then 'Pedido de la tienda' when 'error' then 'Error reportado' else 'Formulario de contacto' end,
         'Nombre', v_c.nombre,
         'Contacto', v_c.contacto,
         'Producto', v_producto,

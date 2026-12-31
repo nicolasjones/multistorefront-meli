@@ -16,6 +16,15 @@ import {
 
 const DATOS = { descripcion: '  La foto no carga en la ficha  ', nombre: '  Ana ', contacto: ' ana@ejemplo.com ' }
 
+describe('saltos de línea de la descripción', () => {
+  it('se vuelven un espacio: escribir con Enter es válido y viaja en una sola línea', async () => {
+    expect(validarReporte({ descripcion: 'La foto no carga\n\nen la ficha', nombre: '', contacto: '' })).toEqual({})
+    mocks.rpcPublico.mockResolvedValue({ data: { estado: 'ok' }, error: null })
+    await enviarReporteError('h', { descripcion: 'La foto no carga\r\n\r\nen la ficha', nombre: '', contacto: '' }, 'ficha', null)
+    expect(mocks.rpcPublico).toHaveBeenCalledWith('reportar_error_por_dominio', expect.objectContaining({ descripcion: 'La foto no carga en la ficha' }))
+  })
+})
+
 describe('validarReporte', () => {
   it('solo la descripción es obligatoria: nombre y contacto vacíos son válidos', () => {
     expect(validarReporte({ descripcion: 'La foto no carga', nombre: '', contacto: '   ' })).toEqual({})
@@ -25,7 +34,6 @@ describe('validarReporte', () => {
     ['corta', 'corta'],
     ['con enlace', 'Mirá https://malo.example que falla'],
     ['con www', 'Falla en www.malo.example siempre'],
-    ['con salto de línea', 'Falla en la ficha\nsiempre'],
     ['de más de 1.000 caracteres', 'a'.repeat(1001)],
   ])('descripción %s: error en descripción', (_n, descripcion) => {
     expect(Object.keys(validarReporte({ descripcion, nombre: '', contacto: '' }))).toEqual(['descripcion'])
