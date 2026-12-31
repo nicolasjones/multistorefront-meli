@@ -258,3 +258,11 @@ El dataset puede cargar el **catálogo real** de San Javucho desde el CSV que ex
 `public.clientes` aborta el paso con «relation "public.clientes" does not exist». Si se agrega otra tabla al reparto de
 fechas, usar el esquema donde realmente está (`dominio` o `public`), tanto en las consultas como en la lista de
 verificación `updated_at < created_at` del final del script.
+
+### Escalas por concepto en el reparto de fechas
+
+Desde que los precios por escala se guardan con conceptos (`dominio.conceptos_escala` y `dominio.producto_escalas`), `sql/99-fechas.sql`
+también los fecha: los eventos `concepto_escala.creado` quedan un minuto antes del primer producto, los `producto_escalas.guardado` se
+reparten en orden sobre los productos que tienen escalas (a los 10 segundos de su alta) y las dos tablas nuevas reciben esas fechas. La
+verificación «producto_empresa/precios/costos < producto» ahora cubre `producto_escalas` (contra el producto y contra su concepto), porque
+`producto_precios_escala` queda vacía con el flujo nuevo.
