@@ -115,7 +115,7 @@ Para mostrar un tipo nuevo con nombre propio, sumarlo a `ETIQUETA_TIPO_ACTIVIDAD
 sin eso se muestra igual, legible (`stock.ajuste_manual` → «Stock ajuste manual»).
 Los eventos `tipo_dolar.*` (incluido `tipo_dolar.valor_actualizado`, al guardar cotizaciones) y `proveedor.dolar_asignado` (cotización por proveedor, ver `docs/cotizacion-por-proveedor.md`) tienen etiqueta propia y no registran importes de costo.
 
-Los eventos `concepto_escala.creado`, `concepto_escala.editado` (también cuando el aviso de MSF-1135 aplica un cambio de unidades o %) y `concepto_escala.eliminado` (catálogo de conceptos de descuento por cantidad, ver `docs/precios.md`) no son sensibles y su detalle lleva solo conteos —cuántos conceptos hay o cuántos productos usan el editado—, nunca nombres de conceptos ni importes.
+Los eventos `concepto_escala.creado`, `concepto_escala.editado` y `concepto_escala.eliminado` (catálogo de conceptos de descuento por cantidad, ver `docs/precios.md`) no son sensibles y su detalle lleva solo conteos —cuántos conceptos hay o cuántos productos usan el editado—, nunca nombres de conceptos ni importes.
 
 ## Alta de empresas
 

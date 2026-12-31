@@ -18,9 +18,7 @@ type ErrorServidor = { code?: string; message?: string; hint?: string } | null |
 export const UNIDADES_MAXIMAS = 100000
 export const MENSAJE_SIN_PERMISO_CONCEPTOS = 'Tu rol no puede cambiar los conceptos de escala.'
 export const MENSAJE_ERROR_CONCEPTOS = 'No pudimos guardar el concepto. Probá de nuevo.'
-export const MENSAJE_CONCEPTO_EN_USO = 'En uso: al cambiar unidades o % te avisamos qué pasa con los productos.'
-export const MENSAJE_CONFLICTO_CONCEPTO = 'El concepto cambió mientras mirabas el aviso: cerralo y volvé a abrirlo.'
-export const LIMITE_PRODUCTOS_ELEGIDOS = 200
+export const MENSAJE_CONCEPTO_EN_USO = 'En uso: por ahora solo se puede cambiar el nombre.'
 
 const aConcepto = (fila: ConceptoEscalaRpc): ConceptoEscala => ({
   id: fila.id,
@@ -66,10 +64,8 @@ export function validarConcepto(nombre: string, unidades: string, pct: string, e
 
 export function mensajeDeErrorConcepto(error: ErrorServidor): string {
   if (error?.code === '42501') return MENSAJE_SIN_PERMISO_CONCEPTOS
-  if (error?.code === '40001') return MENSAJE_CONFLICTO_CONCEPTO
   const mensaje = error?.message?.trim()
-  const choqueDeUnidades = error?.code === '23505' && error?.hint === 'unidades_repetidas'
-  return mensaje && (error?.code === '22023' || error?.code === 'PT404' || choqueDeUnidades) ? mensaje : MENSAJE_ERROR_CONCEPTOS
+  return mensaje && (error?.code === '22023' || error?.code === 'PT404') ? mensaje : MENSAJE_ERROR_CONCEPTOS
 }
 
 export async function listarConceptosEscalaRpc(cliente: SupabaseClient): Promise<ConceptoEscala[]> {
@@ -91,90 +87,5 @@ export async function guardarConceptoEscalaRpc(cliente: SupabaseClient, id: stri
 
 export async function eliminarConceptoEscalaRpc(cliente: SupabaseClient, id: string): Promise<void> {
   const { error } = await cliente.rpc('eliminar_concepto_escala', { p_id: id })
-  if (error) throw error
-}
-
-// ----------------------------------------------------------------------------
-// Aviso al cambiar un valor general (F-PRE-28)
-// ----------------------------------------------------------------------------
-
-export type ModoCambioConcepto = 'dejar' | 'todos' | 'elegidos'
-
-// Cuántos productos usan el general y cambian (`usan`), cuántos tienen valores propios del campo que cambia (`propios`) y la versión del
-// concepto que se leyó (se devuelve al aplicar: si otra persona lo editó en el medio, el servidor responde conflicto).
-export type ImpactoConcepto = { usan: number; propios: number; actualizadoEn: string }
-
-export type FilaImpacto = {
-  productoId: string
-  sku: string
-  nombre: string
-  hoyUnidades: number
-  hoyUnidadesPropias: boolean
-  hoyDescuento: number
-  hoyDescuentoPropio: boolean
-  quedariaUnidades: number
-  quedariaDescuento: number
-}
-
-type ImpactoRpc = { usan: number; propios: number; concepto_updated_at: string }
-type FilaImpactoRpc = {
-  producto_id: string; sku: string; nombre: string
-  hoy_unidades: number; hoy_unidades_propias: boolean; hoy_descuento: number | string; hoy_descuento_propio: boolean
-  quedaria_unidades: number; quedaria_descuento: number | string
-}
-
-export const TANDA_IMPACTO = 50
-
-// Qué campos cambian respecto del concepto de hoy.
-export const camposQueCambian = (concepto: Pick<ConceptoEscala, 'unidades' | 'descuentoPct'>, datos: DatosConcepto) => ({
-  unidades: datos.unidades !== concepto.unidades,
-  descuento: datos.descuentoPct !== concepto.descuentoPct,
-})
-
-// «Caja cambia: 10 → 12 unidades y 10 → 12 %» (ProductoEditar.dc.html).
-export function tituloAviso(concepto: ConceptoEscala, datos: DatosConcepto): string {
-  const cambia = camposQueCambian(concepto, datos)
-  const partes = [
-    cambia.unidades ? `${concepto.unidades} → ${datos.unidades} unidades` : '',
-    cambia.descuento ? `${formatearPct(concepto.descuentoPct)} → ${formatearPct(datos.descuentoPct)} %` : '',
-  ].filter(Boolean)
-  return `${concepto.nombre} cambia: ${partes.join(' y ')}`
-}
-
-// «12 u. · 8 %», con «(general)» si el valor no es propio del producto.
-export const valorEscala = (unidades: number, unidadesPropias: boolean, descuento: number, descuentoPropio: boolean): string =>
-  `${unidades} u.${unidadesPropias ? '' : ' (general)'} · ${formatearPct(descuento)} %${descuentoPropio ? '' : ' (general)'}`
-
-export async function contarImpactoConceptoRpc(cliente: SupabaseClient, id: string, datos: DatosConcepto): Promise<ImpactoConcepto> {
-  const { data, error } = await cliente.rpc('contar_impacto_concepto', { p_concepto: id, p_unidades: datos.unidades, p_descuento_pct: datos.descuentoPct })
-  if (error) throw error
-  const fila = ((data ?? []) as ImpactoRpc[])[0]
-  if (!fila) throw new Error('Sin respuesta al contar el impacto del concepto')
-  return { usan: fila.usan, propios: fila.propios, actualizadoEn: fila.concepto_updated_at }
-}
-
-export async function listarImpactoConceptoRpc(
-  cliente: SupabaseClient, id: string, datos: DatosConcepto, buscar: string, despues: string | null,
-): Promise<FilaImpacto[]> {
-  const { data, error } = await cliente.rpc('listar_impacto_concepto', {
-    p_concepto: id, p_unidades: datos.unidades, p_descuento_pct: datos.descuentoPct,
-    p_buscar: buscar.trim() === '' ? null : buscar.trim(), p_despues: despues, p_limite: TANDA_IMPACTO,
-  })
-  if (error) throw error
-  return ((data ?? []) as FilaImpactoRpc[]).map((fila) => ({
-    productoId: fila.producto_id, sku: fila.sku, nombre: fila.nombre,
-    hoyUnidades: fila.hoy_unidades, hoyUnidadesPropias: fila.hoy_unidades_propias,
-    hoyDescuento: Number(fila.hoy_descuento), hoyDescuentoPropio: fila.hoy_descuento_propio,
-    quedariaUnidades: fila.quedaria_unidades, quedariaDescuento: Number(fila.quedaria_descuento),
-  }))
-}
-
-export async function aplicarCambioConceptoRpc(
-  cliente: SupabaseClient, id: string, datos: DatosConcepto, actualizadoEn: string, modo: ModoCambioConcepto, productos: readonly string[],
-): Promise<void> {
-  const { error } = await cliente.rpc('aplicar_cambio_concepto', {
-    p_concepto: id, p_nombre: datos.nombre, p_unidades: datos.unidades, p_descuento_pct: datos.descuentoPct,
-    p_updated_at: actualizadoEn, p_modo: modo, p_productos: modo === 'elegidos' ? [...productos] : null,
-  })
   if (error) throw error
 }

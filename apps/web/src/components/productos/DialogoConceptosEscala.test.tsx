@@ -18,9 +18,6 @@ function montar(sobrescribir: Partial<Parameters<typeof DialogoConceptosEscala>[
     onReintentar: vi.fn(),
     onGuardar: vi.fn().mockResolvedValue({ ok: true }),
     onEliminar: vi.fn().mockResolvedValue({ ok: true }),
-    onContarImpacto: vi.fn().mockResolvedValue({ usan: 4, propios: 0, actualizadoEn: 't1' }),
-    onListarImpacto: vi.fn().mockResolvedValue([]),
-    onAplicarCambio: vi.fn().mockResolvedValue({ ok: true }),
     ...sobrescribir,
   }
   const resultado = render(<DialogoConceptosEscala {...props} />)
@@ -45,51 +42,11 @@ describe('DialogoConceptosEscala (F-PRE-26)', () => {
     expect(screen.getByRole('button', { name: 'Eliminar Caja' })).toBeEnabled()
   })
 
-  it('un concepto en uso deja cambiar nombre, unidades y %: el cambio pasa por el aviso', () => {
+  it('un concepto en uso no deja cambiar unidades ni %, solo el nombre', () => {
     montar()
-    expect(screen.getByLabelText('Unidades de Pack')).toBeEnabled()
-    expect(screen.getByLabelText('Porcentaje general de Pack')).toBeEnabled()
+    expect(screen.getByLabelText('Unidades de Pack')).toBeDisabled()
+    expect(screen.getByLabelText('Porcentaje general de Pack')).toBeDisabled()
     expect(screen.getByLabelText('Nombre de Pack')).toBeEnabled()
-  })
-
-  it('cambiar unidades o % de un concepto en uso abre el aviso y no guarda hasta decidir', async () => {
-    const { props } = montar()
-    fireEvent.change(screen.getByLabelText('Unidades de Pack'), { target: { value: '6' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios de Pack' }))
-    expect(await screen.findByRole('dialog', { name: 'Pack cambia: 5 → 6 unidades' })).toBeInTheDocument()
-    expect(props.onContarImpacto).toHaveBeenCalledWith('c-2', { nombre: 'Pack', unidades: 6, descuentoPct: 2.5 })
-    expect(props.onGuardar).not.toHaveBeenCalled()
-    expect(props.onAplicarCambio).not.toHaveBeenCalled()
-  })
-
-  it('cancelar el aviso no cambia ningún dato (CA-PRE-28-4)', async () => {
-    const { props } = montar()
-    fireEvent.change(screen.getByLabelText('Porcentaje general de Pack'), { target: { value: '4' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios de Pack' }))
-    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
-    fireEvent.click(within(aviso).getByRole('button', { name: 'Cancelar' }))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Pack cambia/ })).not.toBeInTheDocument())
-    expect(props.onAplicarCambio).not.toHaveBeenCalled()
-    expect(props.onGuardar).not.toHaveBeenCalled()
-  })
-
-  it('aplicar en el aviso manda el concepto, los datos, la versión leída y el modo', async () => {
-    const { props } = montar()
-    fireEvent.change(screen.getByLabelText('Unidades de Pack'), { target: { value: '6' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios de Pack' }))
-    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
-    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
-    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
-    await waitFor(() => expect(props.onAplicarCambio).toHaveBeenCalledWith('c-2', { nombre: 'Pack', unidades: 6, descuentoPct: 2.5 }, 't1', 'dejar', []))
-    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Pack cambia/ })).not.toBeInTheDocument())
-  })
-
-  it('cambiar solo el nombre de un concepto en uso no abre el aviso', () => {
-    const { props } = montar()
-    fireEvent.change(screen.getByLabelText('Nombre de Pack'), { target: { value: 'Pack chico' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios de Pack' }))
-    expect(props.onGuardar).toHaveBeenCalledWith('c-2', { nombre: 'Pack chico', unidades: 5, descuentoPct: 2.5 })
-    expect(props.onContarImpacto).not.toHaveBeenCalled()
   })
 
   it('agrega un concepto válido y limpia la fila de alta', async () => {
