@@ -52,11 +52,11 @@ Un visitante (con o sin cuenta) informa un fallo que ve en la tienda.
 **Criterios**
 - **CA-301** En el formulario «Tu opinión» (ficha y «Mis opiniones») la persona adjunta hasta 3 fotos JPG/PNG/WebP de hasta 5 MB cada una, con vista previa y quitar; más de 3, otro tipo o más tamaño se rechazan con aviso por campo. El tipo se valida por contenido, no por extensión.
 - **CA-302** Solo la cuenta autora (activa, de esa tienda) sube, lista y borra sus fotos; otra cuenta, otra tienda o sesión del panel recibe `sin_acceso` idéntico al resto.
-- **CA-303** Agregar o quitar una foto de una opinión aceptada o rechazada la devuelve a `pendiente`; en «Mis opiniones» la persona ve el aviso «se publicará cuando la revisemos» y **sus propias fotos pendientes** (lectura autenticada con su JWT, solo la dueña). Subida con error parcial: estado por foto, «Reintentar» y la opinión sigue guardada.
-- **CA-304** Una foto de opinión **pendiente o rechazada** no es accesible públicamente: ninguna RPC devuelve rutas (solo `foto_id` y orden) y la Edge Function responde el mismo 404 que para una foto inexistente, de otra tienda o con la bandera apagada.
+- **CA-303** Agregar o quitar una foto de una opinión aceptada o rechazada la devuelve a `pendiente`; en «Mis opiniones» la persona ve el aviso «se publicará cuando la revisemos» y **sus propias fotos pendientes** (lectura autenticada con su JWT, solo la dueña). Subida con error parcial: estado por foto, «Reintentar» y la opinión sigue guardada. La foto reservada **no cuenta ni cambia el estado de la opinión hasta confirmarse** (después de validar y subir el archivo); un fallo libera la reserva y las vencidas (10 min) no ocupan lugar.
+- **CA-304** Una foto de opinión **pendiente, rechazada o sin confirmar** no es accesible públicamente: **ninguna RPC devuelve rutas a un navegador** (reserva, confirmación, listas y `eliminar_opinion` devuelven a lo sumo `foto_id` y orden; la ruta la obtiene solo la Edge Function con `service_role`) y la Edge Function responde el mismo 404 que para una foto inexistente, de otra tienda o con la bandera apagada.
 - **CA-305** Con la opinión **aceptada**, la ficha muestra miniaturas chicas con zoom al pasar el mouse (`MiniaturaProducto`) servidas por URL firmada de 60 segundos; al rechazar o volver a pendiente dejan de firmarse (una URL ya emitida vive hasta 60 s: límite aceptado).
 - **CA-306** Con la bandera `tienda_opiniones` apagada no se sube ni se sirve ninguna foto.
-- **CA-307** Cupo de 20 subidas por minuto por cuenta y de 60 firmas por minuto por visitante; máximo 3 fotos aun con subidas paralelas; el servidor fija nombre y `Content-Type`, rechaza SVG/GIF/polyglots y quita EXIF; las fotos cuentan en la exportación total y los archivos se borran con la opinión, la cuenta o el producto (barrido solo con `service_role` o Administrador, nunca `anon`).
+- **CA-307** Cupo de 20 subidas por minuto por cuenta y de 60 firmas por minuto por visitante; máximo 3 fotos aun con subidas paralelas; el servidor fija nombre y `Content-Type`, rechaza SVG/GIF/polyglots y quita EXIF; la firma sin IP falla cerrada; las fotos cuentan en la exportación total y los archivos huérfanos (opinión, cuenta o producto eliminados) los borra el barrido: `service_role` global o Administrador limitado a su organización, nunca `anon`, y solo archivos sin fila vigente.
 
 ### US4 · F-OPI-23 · Aprobar con los datos de compra y eliminar (P1, M) — MSF-1095
 
@@ -96,7 +96,7 @@ Pantalla `Opiniones` del panel (prototipo `Opiniones.dc.html`).
 | Tabla | Estado | Cambio |
 |---|---|---|
 | `dominio.consultas` | alterada | `origen` suma `error`; `pagina` nueva; `nombre` y `contacto` nulables solo para `origen = 'error'` |
-| `dominio.opiniones_fotos` | nueva | Foto de una opinión: ruta en el bucket privado `opiniones-fotos`, orden |
+| `dominio.opiniones_fotos` | nueva | Foto de una opinión: ruta en el bucket privado `opiniones-fotos`, orden, confirmación de subida |
 | `dominio.opiniones_producto` | existente | Sin cambio de columnas; las fotos cuelgan de ella |
 | `public.cuentas_cliente` | existente | Autora de la opinión y de sus fotos |
 | `public.clientes` | existente | Nombre, correo y N.º que ve el Administrador |
@@ -145,6 +145,7 @@ erDiagram
     uuid opinion_id FK "nueva: FK compuesta (opinion_id, organizacion_id, empresa_id), cascade"
     text ruta "nueva: ruta en el bucket"
     smallint orden "nueva: 1 a 3"
+    timestamptz confirmada_en "nueva: nula hasta subir y validar el archivo"
     timestamptz creada_en "nueva"
   }
   opiniones_producto {

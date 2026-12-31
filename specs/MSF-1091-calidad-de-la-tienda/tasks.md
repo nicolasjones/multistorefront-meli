@@ -26,9 +26,9 @@
 
 ## Fase 3 · F-OPI-22 · Fotos en las opiniones (MSF-1094)
 
-- [ ] T012 [F-OPI-22] pgTAP `opiniones_fotos.test.sql`: tabla y cascadas sin huérfanos, aislamiento, exportación total, cuenta ajena/suspendida/panel → `sin_acceso`, máximo 3 con subidas paralelas, vuelta a `pendiente`, ninguna RPC devuelve rutas, `storage.objects` (sin políticas de escritura para `anon`/`authenticated`; otra organización no lista), catálogo de `anon` y cupos (CA-302…CA-307)
+- [ ] T012 [F-OPI-22] pgTAP `opiniones_fotos.test.sql`: tabla y cascadas sin huérfanos, aislamiento, exportación total, cuenta ajena/suspendida/panel → `sin_acceso`, máximo 3 con subidas paralelas, vuelta a `pendiente`, reserva/confirmación/liberación (reserva vencida, fallo de subida, tres inválidas no bloquean), `anon`/otra cuenta/otra tienda no obtienen ruta alguna, `storage.objects` (sin políticas de escritura para `anon`/`authenticated`; otra organización no lista), catálogo de `anon` y cupos (CA-302…CA-307)
 - [ ] T013 [F-OPI-22] Migraciones `20270611000200` y `20270611000300`, renumeradas; `conjuntos_exportacion_total()` desde la última versión vigente
-- [ ] T014 [P] [F-OPI-22] Tests Deno primero de `opinion-foto` (firma de bytes, SVG/GIF/polyglot, tope de lectura, EXIF con fixture con GPS, cuenta, bandera, cupo, 404 uniforme, URL de 60 s, barrido sin autorización) y Vitest de `lib/tiendaOpinionesFotos.ts`
+- [ ] T014 [P] [F-OPI-22] Tests Deno primero de `opinion-foto` (firma de bytes, SVG/GIF/polyglot, tope de lectura, EXIF con fixture con GPS, cuenta, bandera, cupo, 404 uniforme, URL de 60 s, firma sin IP falla cerrada, liberación ante fallo, barrido sin autorización, barrido de un Administrador limitado a su organización y sin tocar archivos con fila vigente) y Vitest de `lib/tiendaOpinionesFotos.ts`
 - [ ] T015 [F-OPI-22] Edge Function `opinion-foto` (subir, borrar, firmar, barrido); `service_role` solo dentro de la función; variables nuevas solo en `.env.example`
 - [ ] T016 [F-OPI-22] Campo de fotos con estados por foto y «Reintentar», miniaturas con `MiniaturaProducto` en la ficha y «Mis opiniones»; Vitest de componentes y a11y
 - [ ] T017 [F-OPI-22] E2E: subir foto → pendiente no accesible → aceptada visible → rechazada deja de firmarse
@@ -38,7 +38,7 @@
 
 ## Fase 4 · F-OPI-23 · Aprobar con los datos de compra y eliminar (MSF-1095)
 
-- [ ] T019 [F-OPI-23] pgTAP `opiniones_eliminar_y_compras.test.sql`: `eliminar_opinion` (solo Administrador, `PT412`, idempotencia, rutas devueltas, evento sin texto), compras (factura, presupuesto excluido, anulado, nota de crédito que resta, otro cliente u organización, canal nulo), `listar_opiniones` con `fotos` y `compras` y rechazo a otro rol (CA-401…CA-406)
+- [ ] T019 [F-OPI-23] pgTAP `opiniones_eliminar_y_compras.test.sql`: `eliminar_opinion` (solo Administrador, `PT412`, idempotencia, sin rutas devueltas, evento sin texto), compras (factura, presupuesto excluido, anulado, nota de crédito que resta, otro cliente u organización, canal nulo), `listar_opiniones` con `fotos` y `compras` y rechazo a otro rol (CA-401…CA-406)
 - [ ] T020 [F-OPI-23] Migración `20270611000400` (`eliminar_opinion`, `private.compras_de_opinion`, `create or replace` de `listar_opiniones` con la misma firma, tipo de evento), renumerada
 - [ ] T021 [P] [F-OPI-23] Vitest primero de `lib/opiniones.ts` (validación por fila de fotos y compras) y de la pantalla: recuadro del cliente, «No registra compras», diálogo de eliminar, cierre de diálogos al **cambiar de empresa activa**
 - [ ] T022 [F-OPI-23] Pantalla `Opiniones`: fotos, recuadro del cliente, compras con enlace al comprobante, «Eliminar» y su diálogo; `pnpm prototipo:inventario` y matriz
