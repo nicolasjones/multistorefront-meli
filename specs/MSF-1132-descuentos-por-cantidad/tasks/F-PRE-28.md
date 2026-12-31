@@ -10,7 +10,7 @@ Historia MSF-1135, su propio PR (una historia, un PR). Las marcas viven acá (MS
 Desvíos y límites declarados (sin deuda oculta):
 - Sin productos con valores propios el aviso no muestra las tres opciones (no hay nada que decidir): solo conteos y «Aplicar». El prototipo las muestra siempre.
 - Tope de 5000 productos por concepto (un candado por producto en una transacción; mensaje `concepto_muy_usado`) y de 200 tildados por vez, con aviso en pantalla.
-- Carrera residual: un alta de escala concurrente con exactamente las unidades nuevas no se serializa con el cambio (el disparador del alta valida contra lo confirmado); respaldan los disparadores en la próxima escritura. Seguimiento trazado en el tracker.
+- Carrera con un alta de escala concurrente con exactamente las unidades nuevas: cerrada con el disparador de restricción `producto_escalas_unidades_unicas_final` (revalida después de la clave foránea). No hay prueba de concurrencia en pgTAP: se prueba que el disparador exista con ese momento y esos eventos.
 - Tras un conflicto `40001` el diálogo relee el catálogo.
 - «Tildar todos» tilda los productos ya cargados, hasta 200 (el tope del servidor); para todos los demás está «Pasarlos todos al valor general».
 - «Quedaría» de un producto sin tildar muestra lo que pasa de verdad: el campo que usaba el general toma el nuevo, el propio se conserva (el prototipo lo mostraba igual a «Hoy»).

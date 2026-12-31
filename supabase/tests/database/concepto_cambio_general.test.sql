@@ -5,7 +5,7 @@
 -- propios, permisos (`lectura` y `anon`), aislamiento entre organizaciones y eventos de Actividad solo con conteos.
 begin;
 
-select plan(58);
+select plan(61);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -271,10 +271,23 @@ select ('a4000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'c1000000-0
 set local session_replication_role = origin;
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select throws_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000009', 'Masivo', 81, 1,
-  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000009', 81, 1)), 'dejar', null)$$, '22023', null,
-  'un concepto usado por más de 5000 productos no se cambia de una vez');
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000009', 81, 1)), 'dejar', null)$$, '22023',
+  'Este concepto lo usan 5001 productos: con más de 5000 no se puede cambiar de una vez.',
+  'un concepto usado por más de 5000 productos no cambia sus unidades de una vez');
 reset role;
 select is((select unidades from dominio.conceptos_escala where id = 'c1000000-0000-0000-0000-000000000009'), 80, 'y no se escribió nada');
+-- Renombrarlo, en cambio, no toma candados y sigue permitido aunque lo usen más de 5000.
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok($$select public.aplicar_cambio_concepto('c1000000-0000-0000-0000-000000000009', 'Masivo 2', 80, 1,
+  (select concepto_updated_at from public.contar_impacto_concepto('c1000000-0000-0000-0000-000000000009', 80, 1)), 'dejar', null)$$,
+  'cambiar solo el nombre de un concepto muy usado se permite');
+reset role;
+select is((select nombre from dominio.conceptos_escala where id = 'c1000000-0000-0000-0000-000000000009'), 'Masivo 2', 'y el nombre cambió');
+
+-- Respaldo contra la carrera con un alta de escala concurrente: el disparador de restricción revalida después de la clave foránea.
+select ok((select bool_and(pg_get_triggerdef(t.oid) ~ 'CONSTRAINT TRIGGER .* AFTER INSERT OR UPDATE OF unidades, concepto_id, producto_id ON dominio.producto_escalas')
+             from pg_trigger t where t.tgrelid = 'dominio.producto_escalas'::regclass and t.tgname = 'producto_escalas_unidades_unicas_final'),
+  'producto_escalas tiene el disparador de restricción que revalida las unidades efectivas después de la clave foránea');
 
 select * from finish();
 rollback;

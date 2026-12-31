@@ -17,6 +17,7 @@
 -- Actividad: se reutiliza `concepto_escala.editado` (solo conteos, nunca nombres).
 --
 -- Migración aditiva. Reversión (migración posterior):
+--   drop trigger producto_escalas_unidades_unicas_final on dominio.producto_escalas;
 --   drop function public.aplicar_cambio_concepto(uuid, text, integer, numeric, timestamptz, text, uuid[]);
 --   drop function public.listar_impacto_concepto(uuid, integer, numeric, text, uuid, integer);
 --   drop function public.contar_impacto_concepto(uuid, integer, numeric);
@@ -221,17 +222,18 @@ begin
 
   select count(*)::integer into v_usan from dominio.producto_escalas pe where pe.concepto_id = p_concepto and pe.organizacion_id = v_organizacion;
 
-  -- Tope: se toma un candado por producto en una sola transacción y la memoria compartida de candados es finita
-  -- (max_locks_per_transaction × max_connections, unos 6.400 por defecto): pasado el tope se rechaza con un mensaje claro en vez de fallar con 53200.
-  if v_usan > 5000 then
+  -- Tope (solo si cambian unidades o %; renombrar no toma candados): se toma un candado por producto en una sola transacción y la
+  -- memoria compartida de candados es finita (max_locks_per_transaction × max_connections, unos 6.400 por defecto): pasado el tope se
+  -- rechaza con un mensaje claro en vez de fallar con 53200.
+  if (v_cambia_u or v_cambia_p) and v_usan > 5000 then
     raise exception 'Este concepto lo usan % productos: con más de 5000 no se puede cambiar de una vez.', v_usan
       using errcode = '22023', hint = 'concepto_muy_usado';
   end if;
 
   -- Mismo candado por producto que los disparadores de unidades efectivas (en orden, sin interbloqueo): un producto editado en
-  -- paralelo no se cruza con este cambio. Límite conocido: no cubre un alta de escala que llega en el mismo instante con exactamente las
-  -- unidades nuevas (su disparador valida contra las unidades confirmadas); el disparador `after update` del concepto y el de cada
-  -- producto siguen de respaldo en la próxima escritura. Ver docs/precios.md.
+  -- paralelo no se cruza con este cambio. Un alta de escala que llega en el mismo instante con exactamente las unidades nuevas valida
+  -- contra las unidades confirmadas (las viejas); la revalida el disparador `producto_escalas_unidades_unicas_final` (más abajo), que
+  -- corre después de la clave foránea, cuando ya ve el cambio confirmado.
   perform pg_advisory_xact_lock(hashtextextended(x.producto_id::text, 0))
     from (select distinct pe.producto_id from dominio.producto_escalas pe where pe.concepto_id = p_concepto order by 1) x;
 
@@ -297,6 +299,15 @@ begin
   return v_nuevo;
 end;
 $$;
+
+-- Revalida las unidades efectivas DESPUÉS de insertar o cambiar una escala: el disparador `before` de producto_escalas valida contra lo
+-- confirmado y, si otra transacción está cambiando las unidades generales del concepto, la clave foránea espera su confirmación y el alta
+-- terminaría sin ver el cambio. Un disparador de restricción corre después de esa comprobación (los nombres `RI_ConstraintTrigger_*` se
+-- ordenan antes) y vuelve a leer ya confirmado. Reutiliza la misma función y el mismo candado por producto (reentrante).
+drop trigger if exists producto_escalas_unidades_unicas_final on dominio.producto_escalas;
+create constraint trigger producto_escalas_unidades_unicas_final
+  after insert or update of unidades, concepto_id, producto_id on dominio.producto_escalas
+  for each row execute function private.validar_unidades_producto_escalas();
 
 comment on function public.aplicar_cambio_concepto(uuid, text, integer, numeric, timestamptz, text, uuid[]) is
   'F-PRE-28: cambia nombre, unidades y % de un concepto y, según el modo (dejar, todos, elegidos hasta 200 ids), pasa los valores propios al general. Todo o nada: unidades repetidas 23505 sin escribir, concepto cambiado 40001, concepto usado por más de 5000 productos 22023 (hint concepto_muy_usado), sin cambios devuelve el updated_at vigente. Exige edición en productos.';
