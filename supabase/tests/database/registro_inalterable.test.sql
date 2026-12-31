@@ -2,7 +2,7 @@
 -- Cubre FR-001…FR-006, SC-001 y SC-002 de la spec 20261102-100000-auditoria-avanzada-y-soporte.
 begin;
 
-select plan(50);
+select plan(51);
 
 -- ============================================================================
 -- Fixture

@@ -507,3 +507,5 @@ Los campos con formato de moneda salen de una lista explícita de nombres de col
 
 
 > Nota (MSF-1106): el tipo de evento `nombre_compra.creado` («Nombre de compra agregado») se registra al agregar un nombre en «Compra a nombre de» del ingreso de mercadería; no es sensible y no lleva empresa.
+
+> Nota (MSF-1131): `publicacion_control.exportada` y `publicacion_control.importada` (control de publicaciones) están en el catálogo `tipos_evento_actividad`, no son sensibles, llevan solo conteos y tienen etiqueta en `ETIQUETA_TIPO_ACTIVIDAD`. Los emite `exportar_publicaciones_control` (primer lote) e `importar_publicaciones_control` (uno por tanda); ver `docs/control-publicaciones.md`.

@@ -53,15 +53,15 @@ export async function exportarPublicacionesControl(
   let ultima: PublicacionControl | null = null
   for (;;) {
     if (signal?.aborted) throw new ErrorExportacionControl('Exportación cancelada')
-    const { data, error } = await supabaseClient.rpc('exportar_publicaciones_control', {
+    const respuesta: { data: PublicacionRpc[] | null; error: { code?: string } | null } = await supabaseClient.rpc('exportar_publicaciones_control', {
       ...parametrosFiltro(filtros),
       p_cursor_fecha: ultima?.fecha ?? null,
       p_cursor_creado: ultima?.creadoEn ?? null,
       p_cursor_id: ultima?.id ?? null,
       p_limite: TAMANO_LOTE_EXPORTACION_CONTROL,
     })
-    if (error) throw new ErrorExportacionControl(mensajeDeExportacion(error))
-    const lote = ((data ?? []) as PublicacionRpc[]).map(aPublicacion)
+    if (respuesta.error) throw new ErrorExportacionControl(mensajeDeExportacion(respuesta.error))
+    const lote: PublicacionControl[] = (respuesta.data ?? []).map(aPublicacion)
     filas.push(...lote)
     alProgresar?.(filas.length)
     if (lote.length < TAMANO_LOTE_EXPORTACION_CONTROL) break
