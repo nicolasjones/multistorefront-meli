@@ -11,6 +11,7 @@ import { BarraHerramientas } from '../../components/pagina/BarraHerramientas'
 import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { useOpcionesCompra } from '../../hooks/useOpcionesCompra'
+import { useEmpresasAccesibles } from '../../hooks/useEmpresasAccesibles'
 import { MiniaturaProducto } from '../base/MiniaturaProducto'
 import { renderOpcionProducto } from '../base/OpcionProducto'
 import { CargaInfinita } from '../pagina/CargaInfinita'
@@ -56,6 +57,7 @@ export function HistorialIngresos({ revision }: Props) {
   })
   // «Ver compras de»: empresas y nombres de compra (F-STK-20). Se vuelve a leer al cambiar la empresa activa.
   const opcionesCompra = useOpcionesCompra()
+  const { empresaActivaId, isLoading: cargandoEmpresas } = useEmpresasAccesibles()
   const [operadores, setOperadores] = useState<OperadorOpcion[]>([])
   const [errorFiltros, setErrorFiltros] = useState(false)
   const [ingresoAAnular, setIngresoAAnular] = useState<IngresoAAnular | null>(null)
@@ -88,6 +90,12 @@ export function HistorialIngresos({ revision }: Props) {
     })()
     return () => { vigente = false }
   }, [])
+
+  // «Ver compras de» parte de la empresa activa y la sigue al cambiarla; con «Todas mis empresas» queda en «Todas».
+  useEffect(() => {
+    if (cargandoEmpresas) return
+    setANombreId(empresaActivaId ?? '')
+  }, [empresaActivaId, cargandoEmpresas])
 
   // Si al cambiar la empresa activa la opción elegida ya no existe en la lista, el filtro vuelve a «Todas».
   useEffect(() => {

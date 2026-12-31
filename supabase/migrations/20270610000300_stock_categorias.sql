@@ -205,7 +205,8 @@ create or replace function public.stock_resumen_categorias(
   p_busqueda text default null,
   p_estado text default 'todos',
   p_periodo_desde date default null,
-  p_periodo_hasta date default null
+  p_periodo_hasta date default null,
+  p_solo_activos boolean default false
 )
 returns table (
   categoria_id uuid,
@@ -233,6 +234,7 @@ begin
   return query
   with recursive base as (
     select * from private.stock_productos_filtrados(p_empresa, p_deposito, p_busqueda, p_estado, p_periodo_desde, p_periodo_hasta)
+     where not coalesce(p_solo_activos, false) or activo
   ), cats as (
     select c.id, c.padre_id, c.nombre, c.posicion
       from dominio.categorias c
@@ -280,11 +282,11 @@ begin
 end;
 $$;
 
-comment on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date) is
+comment on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean) is
   'MSF-1106: árbol de categorías visibles de la tienda con productos, stock, reservado, disponible, a reponer y vendidas (si hay período, netas de notas de crédito) sumados por toda la rama, más la fila «Sin categoría» (categoria_id nulo). fuera_de_tienda = productos de la tienda cuya categoría no es visible en ella (0 con «Todas»). Exige Stock en lectura/edición.';
 
-revoke execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date) from public, anon;
-grant execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date) to authenticated;
+revoke execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean) from public, anon;
+grant execute on function public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean) to authenticated;
 
 -- ============================================================================
 -- Listados de productos por rama (uno por pantalla)

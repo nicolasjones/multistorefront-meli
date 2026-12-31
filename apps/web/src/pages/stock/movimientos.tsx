@@ -23,8 +23,9 @@ import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
 import { useArbolStock } from '../../hooks/useArbolStock'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
 import {
-  etiquetaMercadoLibre, listarResumenDeRama, periodoUltimosDias, TEXTO_RESERVADO, type FilaResumenCategoria, type TandaStock,
+  listarResumenDeRama, periodoUltimosDias, TEXTO_RESERVADO, type FilaResumenCategoria, type TandaStock,
 } from '../../lib/stockCategorias'
+import { CeldaMercadoLibre } from '../../components/stock/CeldaMercadoLibre'
 import { PestanasStock } from './PestanasStock'
 import { tokens } from '../../tema/tokens'
 
@@ -131,7 +132,7 @@ function TablaResumenRama({ filas }: { filas: FilaResumenCategoria[] }) {
             return <EtiquetaEstado texto={estado?.etiqueta ?? fila.estado} variante={estado?.variante ?? 'neutral'} />
           },
         },
-        { clave: 'mercadolibre', encabezado: 'Mercado Libre', align: 'right', render: (fila) => <Typography variant="s">{etiquetaMercadoLibre(fila.ml_total, fila.ml_cuentas).texto}</Typography> },
+        { clave: 'mercadolibre', encabezado: 'Mercado Libre', align: 'right', render: (fila) => <CeldaMercadoLibre total={fila.ml_total} cuentas={fila.ml_cuentas} /> },
       ]}
     />
   )

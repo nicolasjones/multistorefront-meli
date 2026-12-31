@@ -145,6 +145,7 @@ export function VistaPorCategoria() {
   // Los contadores no dependen del filtro ni del orden: son los de la categoría y la tienda.
   useEffect(() => {
     const mia = ++peticionContadores.current
+    setContadores(null)
     contarPorCategoria(supabaseClient, { empresaId, categoria, busqueda })
       .then((resultado) => { if (mia === peticionContadores.current) setContadores(resultado) })
       .catch((error) => {

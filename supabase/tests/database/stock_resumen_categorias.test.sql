@@ -5,7 +5,7 @@
 -- corren como `authenticated` (request.jwt.claims, igual que PostgREST).
 begin;
 
-select plan(38);
+select plan(40);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -222,10 +222,23 @@ select is(
 -- anon
 reset role;
 select is(
-  has_function_privilege('anon', 'public.stock_resumen_categorias(uuid, uuid, text, text, date, date)', 'execute')
+  has_function_privilege('anon', 'public.stock_resumen_categorias(uuid, uuid, text, text, date, date, boolean)', 'execute')
   or has_function_privilege('anon', 'public.listar_stock(uuid, uuid, text, text, uuid, boolean, integer, integer)', 'execute')
   or has_function_privilege('anon', 'public.listar_toma_inventario(uuid, uuid, text, uuid, boolean, integer, integer)', 'execute'),
   false, 'anon no ejecuta ninguna de las RPC nuevas'
+);
+
+-- Productos inactivos: la Toma de inventario cuenta solo activos (p_solo_activos); el resto de las pantallas los cuenta.
+reset role;
+update dominio.productos set activo = false where id = 'a1060000-0000-0000-0000-000000000003';
+select pg_temp.como('d1060000-0000-0000-0000-000000000001');
+select is(
+  (select productos::text from public.stock_resumen_categorias(p_solo_activos => true) where categoria_id = 'c1060000-0000-0000-0000-000000000003'),
+  '0', 'con solo activos, la nieta con un producto inactivo no lo cuenta'
+);
+select is(
+  (select productos::text from public.stock_resumen_categorias() where categoria_id = 'c1060000-0000-0000-0000-000000000003'),
+  '1', 'sin el parámetro, el producto inactivo sigue contando'
 );
 
 select * from finish();

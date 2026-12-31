@@ -2,7 +2,7 @@
 
 **Épica:** MSF-1106 · **Historias:** F-STK-19 (MSF-1107), F-STK-20 (MSF-1108), F-CAT-19 (MSF-1109), F-CAT-20 (MSF-1110) · **Prioridad:** P2 · **Pedido por:** el cliente.
 **Alcance de entrega:** `refine` (`apps/web`) y `supabase` (migraciones, RPC, pgTAP). Sin `kestra`, `superset` ni `workers`.
-**Decisiones y porqués:** [`decisiones.md`](./decisiones.md). **Plan:** [`plan.md`](./plan.md). **Tareas:** [`tasks.md`](./tasks.md).
+**Decisiones y porqués:** [`decisiones.md`](./decisiones.md). **Plan:** [`plan.md`](./plan.md) (con la sección «Desvíos de la implementación»). **Tareas:** [`tasks.md`](./tasks.md).
 
 ## Objetivo
 

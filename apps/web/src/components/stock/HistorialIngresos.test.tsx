@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   proveedores: vi.fn(),
   useOpcionesCompra: vi.fn(),
+  useEmpresasAccesibles: vi.fn(),
   productos: vi.fn(),
   imagenes: new Map<string, string>(),
 }))
@@ -16,6 +17,7 @@ vi.mock('../../hooks/useIngresos', () => ({
   useIngresos: mocks.useIngresos,
 }))
 
+vi.mock('../../hooks/useEmpresasAccesibles', () => ({ useEmpresasAccesibles: mocks.useEmpresasAccesibles }))
 vi.mock('../../hooks/useOpcionesCompra', () => ({ useOpcionesCompra: mocks.useOpcionesCompra }))
 vi.mock('../../hooks/useImagenesProductos', () => ({ useImagenesProductos: () => mocks.imagenes }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: () => ({ nivel: 'edicion', isLoading: false }) }))
@@ -72,6 +74,7 @@ describe('HistorialIngresos', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     mocks.proveedores.mockResolvedValue({ data: [{ id: 'proveedor-1', razon_social: 'Proveedor Uno' }], error: null })
     mocks.useOpcionesCompra.mockReturnValue(opcionesCompra(OPCIONES))
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: null, isLoading: false, isError: false })
     mocks.productos.mockResolvedValue({ data: [{ id: 'producto-1', nombre: 'Producto Uno', sku: 'SKU-1' }], error: null })
     mocks.rpc.mockResolvedValue({ data: [{ actor_id: 'user-1', actor_nombre: 'Nicolás' }], error: null })
     mocks.useIngresos.mockReturnValue({ filas: FILAS, total: 2, hayError: false, cargando: false, recargar: vi.fn() })
@@ -101,6 +104,15 @@ describe('HistorialIngresos', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Tienda Uno' }))
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'empresa-1' }))
     mocks.useOpcionesCompra.mockReturnValue(opcionesCompra([OPCIONES[1]]))
+    rerender(<HistorialIngresos revision={0} />)
+    await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: null }))
+  })
+
+  it('«Ver compras de» parte de la empresa activa, la sigue al cambiarla y con «Todas mis empresas» queda en «Todas»', async () => {
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: 'empresa-1', isLoading: false, isError: false })
+    const { rerender } = abrir()
+    await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'empresa-1' }))
+    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: null, isLoading: false, isError: false })
     rerender(<HistorialIngresos revision={0} />)
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: null }))
   })

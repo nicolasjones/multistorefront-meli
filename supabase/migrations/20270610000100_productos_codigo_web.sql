@@ -14,6 +14,9 @@ alter table dominio.productos
 comment on column dominio.productos.codigo_web is
   'MSF-1106: código con el que el producto se conoce en la web; opcional, hasta 60 caracteres, sin unicidad, distinto del SKU.';
 
+-- Las RPC son security invoker: los privilegios de `authenticated` sobre `dominio.productos` son por columna.
+grant update (codigo_web) on dominio.productos to authenticated;
+
 create or replace function public.guardar_codigo_web(p_producto_id uuid, p_codigo_web text)
 returns text
 language plpgsql

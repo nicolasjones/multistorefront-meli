@@ -25,6 +25,8 @@ export type FiltrosArbolStock = {
   busqueda?: string
   estado?: string
   periodo?: { desde: string; hasta: string } | null
+  // La Toma de inventario solo cuenta productos activos (igual que su lista).
+  soloActivos?: boolean
 }
 
 export type CuentaMercadoLibre = { cuenta: string; unidades: number }
@@ -69,6 +71,7 @@ export async function leerArbolStock(filtros: FiltrosArbolStock): Promise<NodoCa
     ...parametrosBase(filtros),
     p_periodo_desde: filtros.periodo?.desde ?? null,
     p_periodo_hasta: filtros.periodo?.hasta ?? null,
+    p_solo_activos: filtros.soloActivos ?? false,
   })
   if (error) throw error
   return (data ?? []) as unknown as NodoCategoriaStock[]

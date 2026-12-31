@@ -126,7 +126,7 @@ export function TomaInventario() {
   const [vista, setVista] = useState<'lista' | 'categorias'>('lista')
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
   const [filasArbol, setFilasArbol] = useState<Record<string, FilaTomaCategoria>>({})
-  const filtrosArbol = useMemo(() => ({ empresaId, depositoId: depositoId || null }), [empresaId, depositoId])
+  const filtrosArbol = useMemo(() => ({ empresaId, depositoId: depositoId || null, soloActivos: true }), [empresaId, depositoId])
   const arbol = useArbolStock(filtrosArbol, vista === 'categorias' && depositoId !== '')
   // Cambió la tienda o el depósito: lo contado y lo cargado se descartan (nunca se confirma un conteo de otro contexto).
   const [contextoArbol, setContextoArbol] = useState(arbol.clave)

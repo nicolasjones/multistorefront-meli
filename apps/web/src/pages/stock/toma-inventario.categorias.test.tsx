@@ -71,8 +71,8 @@ describe('TomaInventario · vista por categorías', () => {
 
   it('pide el árbol de la tienda activa y del depósito de la toma, y el conteo es por ese depósito', async () => {
     await entrarAlArbol()
-    expect(mocks.leerArbol).toHaveBeenLastCalledWith({ empresaId: 'e-1', depositoId: 'd-1' })
-    expect(mocks.listarRama).toHaveBeenCalledWith({ empresaId: 'e-1', depositoId: 'd-1' }, 'c-1', 0, 50)
+    expect(mocks.leerArbol).toHaveBeenLastCalledWith({ empresaId: 'e-1', depositoId: 'd-1', soloActivos: true })
+    expect(mocks.listarRama).toHaveBeenCalledWith({ empresaId: 'e-1', depositoId: 'd-1', soloActivos: true }, 'c-1', 0, 50)
     expect(screen.getByText('La toma corrige el stock de este depósito.')).toBeInTheDocument()
   })
 
@@ -92,7 +92,7 @@ describe('TomaInventario · vista por categorías', () => {
 
     mocks.empresaActiva = 'e-2'
     rerender(<MemoryRouter><TomaInventario /></MemoryRouter>)
-    await waitFor(() => expect(mocks.leerArbol).toHaveBeenLastCalledWith({ empresaId: 'e-2', depositoId: 'd-1' }))
+    await waitFor(() => expect(mocks.leerArbol).toHaveBeenLastCalledWith({ empresaId: 'e-2', depositoId: 'd-1', soloActivos: true }))
     fireEvent.click(await screen.findByRole('button', { name: /Periféricos/ }))
     expect(await screen.findByLabelText('Contado de Joystick')).toHaveValue('')
   })

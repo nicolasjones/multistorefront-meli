@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link as RouterLink, useSearchParams } from 'react-router'
-import { Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
+import { Alert, Box, Button, FormControl, InputLabel, MenuItem, Select, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { usePuedeEscribir } from '../../hooks/usePuedeEscribir'
 import { supabaseClient } from '../../lib/supabase'
@@ -27,6 +27,7 @@ import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
 import { useArbolStock } from '../../hooks/useArbolStock'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
 import { etiquetaMercadoLibre, listarStockDeRama, TEXTO_RESERVADO, type CuentaMercadoLibre, type TandaStock } from '../../lib/stockCategorias'
+import { CeldaMercadoLibre } from '../../components/stock/CeldaMercadoLibre'
 import { PestanasStock } from './PestanasStock'
 import { tokens } from '../../tema/tokens'
 
@@ -105,16 +106,7 @@ const columnasStock = (cifrasDe: (fila: FilaStock) => Cifras, imagenes: Readonly
     encabezado: 'Mercado Libre',
     align: 'right',
     valor: (fila) => etiquetaMercadoLibre(fila.ml_total ?? null, fila.ml_cuentas ?? []).texto,
-    render: (fila) => {
-      const etiqueta = etiquetaMercadoLibre(fila.ml_total ?? null, fila.ml_cuentas ?? [])
-      if (etiqueta.cuentas.length <= 1) return <Typography variant="s">{etiqueta.texto}</Typography>
-      const detalle = etiqueta.cuentas.map((cuenta) => `${cuenta.cuenta}: ${cuenta.unidades}`).join(' · ')
-      return (
-        <Tooltip title={detalle}>
-          <Button size="small" aria-label={`${etiqueta.texto}: ${detalle}`}>{etiqueta.texto}</Button>
-        </Tooltip>
-      )
-    },
+    render: (fila) => <CeldaMercadoLibre total={fila.ml_total} cuentas={fila.ml_cuentas} />,
   },
   { clave: 'ultimo', encabezado: 'Último movimiento', valor: (fila) => ultimoMovimiento(fila.ultimo_movimiento_en), render: (fila) => <Typography variant="s">{ultimoMovimiento(fila.ultimo_movimiento_en)}</Typography> },
 ]
