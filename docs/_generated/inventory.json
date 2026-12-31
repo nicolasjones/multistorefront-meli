@@ -107,6 +107,11 @@
     "/inicio/tablero/TableroInicio",
     "/integraciones-oauth/administrar",
     "/login",
+    "/mercado-libre/control-publicaciones",
+    "/mercado-libre/control-publicaciones/DialogoImportacion",
+    "/mercado-libre/control-publicaciones/DialogoPublicacion",
+    "/mercado-libre/control-publicaciones/TablaHistorial",
+    "/mercado-libre/control-publicaciones/TablaProductividad",
     "/migracion/AsistenteImportacion",
     "/migracion/InformeConciliacion",
     "/migracion/importar",
@@ -302,6 +307,7 @@
     "dominio.alertas_inicio_calculos",
     "dominio.alicuotas_iva",
     "dominio.archivo_ingresos_mercaderia",
+    "dominio.bitacora_control_publicaciones",
     "dominio.campana_correo_destinatarios",
     "dominio.campanas_correo",
     "dominio.cargas_iniciales_stock",
@@ -333,6 +339,7 @@
     "dominio.cotizaciones",
     "dominio.cuentas_cobro",
     "dominio.cuentas_cobro_empresas",
+    "dominio.cuentas_control_publicaciones",
     "dominio.depositos",
     "dominio.depositos_empresas",
     "dominio.empresas",
@@ -388,6 +395,7 @@
     "dominio.proveedores_condiciones_compra",
     "dominio.proveedores_contactos",
     "dominio.proveedores_empresas",
+    "dominio.publicaciones_control",
     "dominio.rentabilidad_config",
     "dominio.reparacion_adjuntos",
     "dominio.reparacion_avisos",
@@ -1291,5 +1299,5 @@
       "titulo": "Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)"
     }
   ],
-  "paginas": 360
+  "paginas": 362
 }

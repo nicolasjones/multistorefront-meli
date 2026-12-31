@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "25490a6abde21e03ae84ba1cfb6302c3a9d9fe4775b849e2558787241670ae56",
-      "sourceHash": "dcf820fa8857b834ebdb69a47b8ba1d94b34d4afd086f841a5b1b348af2eea28",
-      "sourceAt": "f9c62b1d5",
+      "pageHash": "a18302f8e21dddb698327ce83f6a63873d46184824815259d1432cfc337b3f9e",
+      "sourceHash": "2c8bad08115000f8992a01a1ad005c448b32c323ea28c1d9dae04d5ed3d5c25b",
+      "sourceAt": "512a4f044",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "f9c62b1d5"
+      "commit": "512a4f044"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "b301fec63ddf135ad60717126bdf4005e53269deb0433d95fe6a0f098bf7b5bc",
-      "sourceHash": "6a011e9d97441a2bd612e2fb520d195f8a6de074de9b8fbd21fa82ded91d4a44",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "416dfae06f68702da61fad7d52593000b410223ca87ac87e287626f7971921c8",
+      "sourceHash": "3ca74413107da070fdcb6629d5393946e9214df871e2797372e1f4ef4fae4741",
+      "sourceAt": "bbd07128d",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "7b86ffa33"
+      "commit": "bbd07128d"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -754,6 +754,26 @@
       "owner": "plataforma",
       "commit": "5ca5aea83"
     },
+    "docs/control-publicaciones.md": {
+      "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
+      "pageHash": "b259a1a47b8dedfcb09dbf1967963d1986461eff3c045148eb8a04fdecb50c33",
+      "sourceHash": "e3bc31e9e3d7e59c990c9bf987efd10b936bfe7bbddcc810e88425163851ffa9",
+      "sourceAt": "7dea5d6e2",
+      "sources": [
+        "supabase/migrations/20270613000000_control_publicaciones.sql",
+        "supabase/migrations/20270613000100_control_publicaciones_rpc.sql",
+        "supabase/migrations/20270613000200_control_publicaciones_exportacion_total.sql",
+        "supabase/migrations/20270613000300_control_publicaciones_consulta.sql",
+        "supabase/migrations/20270613000350_control_publicaciones_historial_consulta.sql",
+        "supabase/migrations/20270613000355_control_publicaciones_productividad.sql",
+        "supabase/migrations/20270613000400_control_publicaciones_importacion.sql",
+        "apps/web/src/lib/exportarPublicacionesControl.ts",
+        "apps/web/src/lib/importarPublicacionesControl.ts",
+        "apps/web/src/pages/mercado-libre/control-publicaciones"
+      ],
+      "owner": "plataforma",
+      "commit": "7dea5d6e2"
+    },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
       "pageHash": "83ddbec8366e4d2f99a4526c55f959bee8a2657e29f1caea003a4a1228631c9e",
@@ -1044,9 +1064,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "b5157cba1c77bb867ea263afbc4d62994c7516a98d66f3f186ec22190a3add58",
+      "pageHash": "ac80b20aa943e0b8d4b9f68df960c26e943235b0ff5cb16ec4ecd0a6d0fd73fb",
       "sourceHash": "6d8e0e6727d8baaba4b64a4fbe70501f0472759f5cb66aad5ccd84eb66c74198",
-      "sourceAt": "3ccbb3658",
+      "sourceAt": "bbd07128d",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/verificar-dist.mjs",
@@ -1062,7 +1082,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "3ccbb3658"
+      "commit": "bbd07128d"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1852,7 +1872,7 @@
     },
     "docs/permisos-por-rol.md": {
       "title": "Permisos por rol: contrato `nivel_seccion` / `puede_accion`",
-      "pageHash": "96d39fefca9b205a314cd0fba3688fb572905460c0010da299ab9bd7e7c8ec81",
+      "pageHash": "3293b6a233d775a74cab4e170bd75206e8f4abfd6e04396433b44c4f91addca6",
       "sourceHash": "31f56940485bf73fe8d3db3e006feb243688a7d194b661e41a24d802b5dc41f5",
       "sourceAt": "536747754",
       "sources": [
@@ -1955,15 +1975,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "569a3fac70b96c5ea82f705b7eb010d0493a86b82cc005fc6361679f20678ce2",
-      "sourceHash": "b4df32b6579dd02592335ad09e711da248f4032a1060a833a8504fcd2925cef2",
-      "sourceAt": "3d7bf3ca8",
+      "pageHash": "7af58a5923c789424f26396f12ffd3a5e13d25f3f8a5f8a2de3ace83e62fb52c",
+      "sourceHash": "a1076f515b7f12e7e2c992dbae49e7eaf4712d3a330697726e590d2053a5e9dd",
+      "sourceAt": "92ea69a09",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "3d7bf3ca8"
+      "commit": "92ea69a09"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2293,6 +2313,17 @@
       ],
       "owner": "producto",
       "commit": "f9747ff05"
+    },
+    "docs/producto/mercado-libre-control-de-publicaciones.md": {
+      "title": "Control de publicaciones de Mercado Libre",
+      "pageHash": "ca04a11b8816fd65e855acd9deb43d0fe5eb55d265428472942ad14661c856e9",
+      "sourceHash": "8b6c66bf828447159fd7e017c51b7b710ffe7967920162881d684b09d96b2dcb",
+      "sourceAt": "9ec6c0199",
+      "sources": [
+        "apps/web/src/pages/mercado-libre/control-publicaciones"
+      ],
+      "owner": "producto",
+      "commit": "9ec6c0199"
     },
     "docs/producto/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos",
@@ -3275,12 +3306,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "f725f0ae0d67926a12dfbcfbcad3751cb79ea647a5fbee72dd776828d9ddb167",
+      "pageHash": "7e842f99729346272544a3652f85a04bc2ea96ae73bdc15160971aec6522bcce",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "295d700c5"
+      "commit": "f693c8892"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
