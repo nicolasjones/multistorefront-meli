@@ -73,7 +73,8 @@ $$;
 -- RF-MLP-4. Si es una URL (lleva `/`, `?`, `#` o `@`, o empieza con `www.`): se descartan usuario, contraseña, query y fragmento
 -- ANTES de todo (nunca se guardan credenciales ni tokens del enlace); de lo que queda se extrae `MLA` + dígitos y, si no los trae,
 -- se guarda `host + ruta` en minúsculas sin barras finales. Si no es URL: texto recortado en mayúsculas; `MLA-123` y `mla123` son
--- la misma referencia que el enlace con ese número. Nulo si queda vacío. Entrada de hasta 2000 caracteres; resultado de hasta 300.
+-- la misma referencia que el enlace con ese número. Si hay una `@` después de `?` o `#` es ambiguo (¿credencial con carácter sin
+-- codificar o parámetro?) y se rechaza con 22023: no se adivina ni se guarda nada. Nulo si queda vacío. Entrada de hasta 2000 caracteres; resultado de hasta 300.
 create or replace function private.normalizar_referencia_control(p_texto text)
 returns text
 language plpgsql

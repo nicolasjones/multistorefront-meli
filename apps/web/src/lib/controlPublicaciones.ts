@@ -210,6 +210,7 @@ const MENSAJES_VALIDACION: ReadonlySet<string> = new Set([
   'El nombre de la cuenta admite hasta 60 caracteres',
   'La empresa ya tiene el máximo de 200 cuentas',
   'Elegí la cuenta',
+  'La referencia no es válida: quitá lo que sigue a «?» o «#»',
 ])
 
 const formatoFecha = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })

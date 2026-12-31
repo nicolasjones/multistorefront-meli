@@ -50,6 +50,7 @@ describe('control de publicaciones: mensajes del servidor', () => {
 
   it('muestra una validación conocida y oculta cualquier otro texto del servidor', () => {
     expect(mensajeDeErrorControl({ code: '22023', message: 'Falta el producto.' })).toBe('Falta el producto.')
+    expect(mensajeDeErrorControl({ code: '22023', message: 'La referencia no es válida: quitá lo que sigue a «?» o «#»' })).toMatch(/quitá lo que sigue/)
     expect(mensajeDeErrorControl({ code: '22023', message: 'violates check constraint "x"' })).toBe('No pudimos guardar la publicación. Intentá de nuevo.')
     expect(mensajeDeErrorControl({ message: 'select * from secretos' })).toBe('No pudimos guardar la publicación. Intentá de nuevo.')
   })

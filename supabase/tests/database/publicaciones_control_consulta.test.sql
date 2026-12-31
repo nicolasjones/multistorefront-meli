@@ -1,4 +1,4 @@
--- F-MLP-08 (MSF-1128): consulta del Registro: cursor (fecha desc, id), filtros, período con la fecha de Buenos Aires, Desde–hasta,
+-- F-MLP-08 (MSF-1128): consulta del Registro: cursor (fecha desc, created_at desc, id desc), filtros, período con la fecha de Buenos Aires, Desde–hasta,
 -- texto, tope de límite, conteo coherente, nombre visible sin correo y acotado a las empresas accesibles (RF-MLP-8, 8b, 11, 20).
 begin;
 
@@ -62,7 +62,7 @@ end $$;
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 
--- Sin filtros: las tres de la organización A (nunca la de B), de la más reciente a la más antigua.
+-- Sin filtros: las cuatro de la organización A (nunca la de B), de la más reciente a la más antigua.
 select is((select count(*)::int from public.listar_publicaciones_control()), 4, 'sin filtros: las 4 de la organización A y ninguna de B');
 select is((select public.contar_publicaciones_control()), 4::bigint, 'el conteo coincide con el listado');
 select is((select fecha from public.listar_publicaciones_control() order by fecha asc limit 1), (select d from hoy) - 10, 'incluye la más antigua');
@@ -95,7 +95,7 @@ select is((select count(*)::int from public.listar_publicaciones_control(p_texto
 select is((select count(*)::int from public.listar_publicaciones_control(p_texto => 'mla200')), 1, 'texto: referencia');
 select is((select public.contar_publicaciones_control(p_texto => 'zapato', p_periodo => '7dias')), 2::bigint, 'el conteo respeta los mismos filtros');
 
--- Cursor: tandas de 1 en 1 recorren todo sin repetir ni saltear.
+-- Cursor: tandas de 2 en 2 recorren todo sin repetir ni saltear.
 select is((select count(*)::int from public.listar_publicaciones_control(p_limite => 2)), 2, 'el límite corta la tanda');
 select is((select count(*)::int from public.listar_publicaciones_control(p_limite => 0)), 1, 'un límite menor que 1 se sube a 1');
 select is((select count(distinct id)::int from (

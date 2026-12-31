@@ -31,7 +31,7 @@ En el menú de la izquierda: **Canales → Control de publicaciones**.
 1. Pulsá **+ Registrar publicación**.
 2. Si hay más de una tienda, elegí **a cuál** pertenece.
 3. Buscá el **producto** por nombre o SKU. La **cantidad** arranca en 1.
-4. Opcional: pegá el **número o enlace** de la publicación. Se guarda sin parámetros ni credenciales del enlace y no puede repetirse en la misma cuenta («Esa publicación ya está registrada»).
+4. Opcional: pegá el **número o enlace** de la publicación. Se guarda sin parámetros ni credenciales del enlace y no puede repetirse en la misma cuenta («Esa publicación ya está registrada»). Si el enlace trae una `@` después de un `?` o un `#`, se rechaza con «La referencia no es válida: quitá lo que sigue a «?» o «#»»: pegá el enlace sin esa parte.
 5. Elegí la **acción**, la **cuenta** (una existente o escribí una nueva), si **suma stock** y el **estado** (Revisar, Analizar, Publicar o Sumar).
 6. Pulsá **Guardar**: aparece arriba del listado con la fecha de hoy y tu nombre.
 
