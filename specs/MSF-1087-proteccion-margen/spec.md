@@ -82,7 +82,7 @@ Como equipo que construye el descuento por total y por cantidad, necesito una ú
 - **FR-010** Ningún precio ni descuento calculado hoy cambia (D2): los comprobantes, la tienda y los presupuestos dan el mismo resultado antes y después de la migración.
 
 ### Seguridad
-- **SR-001** Escribir el máximo exige `productos` = edición, en el servidor (chequeo `42501` dentro de las RPC y RLS en el `update` directo); la interfaz solo refleja el permiso.
+- **SR-001** Escribir el máximo exige `productos` = edición, en el servidor (chequeo `42501` dentro de las RPC; en el `update` directo la RLS deja 0 filas afectadas); la interfaz solo refleja el permiso.
 - **SR-002** La función de tope no lee productos de otra organización: filtra por `p_organizacion` y los consumidores la pasan desde `private.organizacion_id()` o un pedido validado, nunca del cliente. No es ejecutable por `authenticated` (sin oráculo).
 - **SR-003** `anon` sin ejecución ni `select` sobre la columna; una sesión de cuenta web (sin la sección `productos`) no la lee ni por consulta directa ni por RPC.
 
@@ -93,7 +93,7 @@ Como equipo que construye el descuento por total y por cantidad, necesito una ú
 | SC-001 | Guardar `15`, `0`, vacío y quitar un valor se reflejan al reabrir sin confundir `0` con vacío | FR-001, FR-004 |
 | SC-002 | `-1`, `101`, `abc`, `10.123` se rechazan en interfaz y base con el mensaje indicado | FR-005 |
 | SC-003 | La función devuelve 15, 10, 0 y «sin cambios» (sin máximo) en los casos de los escenarios 2.1–2.2; sin cambios para producto ajeno o inexistente; llamada `definer` con producto de otra organización no devuelve su máximo; llamada sin permiso de lectura de `productos` da el mismo resultado que con permiso; `authenticated` no puede ejecutarla | FR-006, SR-002 |
-| SC-004 | Rol sin edición (incluido uno de solo lectura de `productos`): campo deshabilitado, ambas RPC con `42501` y `update` directo rechazado; `p_cambiar = false` ignora el valor; `anon` no lee la columna | SR-001, SR-003 |
+| SC-004 | Rol sin edición (incluido uno de solo lectura de `productos`): campo deshabilitado, ambas RPC con `42501` y `update` directo sin efecto (0 filas, valor intacto); `p_cambiar = false` ignora el valor; `anon` no lee la columna | SR-001, SR-003 |
 | SC-005 | Prueba de catálogo: (a) ninguna función de `publico` ni RPC de tienda referencia `descuento_maximo`; (b) ninguna función ni vista de `publico`/tienda devuelve la fila completa de `dominio.productos`; (c) `anon` sin `select`; (d) una sesión de cuenta web no la lee por consulta directa ni por RPC | FR-007, SR-003 |
 | SC-006 | Antes/después de la migración, los precios de lista, escala, cliente y promo de un producto con máximo dan lo mismo | FR-010 |
 | SC-007 | Alta y duplicado llevan el máximo | FR-003, FR-008 |
