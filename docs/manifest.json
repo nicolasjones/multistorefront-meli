@@ -5776,8 +5776,8 @@
     },
     "docs/tecnico/stock-carga-exportacion-y-avisos.md": {
       "title": "Stock · carga inicial, exportación y avisos (MSF-368)",
-      "pageHash": "8e6c7e7d974c946c14fc4921bdee07a72831de4466fe319e97343e8058de6abc",
-      "sourceHash": "1e24fdc9873aa4c604340b0b85cae74a43eff09a32a42ea889dd645f68e3d83f",
+      "pageHash": "bf5b065cea02994c283f1b8c7853aad248261e1e8da50aa26072f8cd201c3094",
+      "sourceHash": "69ccc717067a46a14ef63c3c9f210d3f3e9034a6b9be0fd6eaf41f8fc43995ac",
       "sourceAt": "7b86ffa33",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
@@ -5803,7 +5803,7 @@
         "apps/web/src/lib/periodosRanking.ts",
         "apps/web/src/lib/stock.ts",
         "apps/web/src/hooks/useExportarCsv.ts",
-        "apps/web/src/hooks/useMasVendidos.ts",
+        "apps/web/src/hooks/useTandas.ts",
         "apps/web/src/components/stock/ExportarCsvBoton.tsx",
         "apps/web/src/App.tsx"
       ],
