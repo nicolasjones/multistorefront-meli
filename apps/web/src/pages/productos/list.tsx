@@ -1,6 +1,6 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'
-import { Alert, Box, Button, Checkbox, Chip, Snackbar, Stack, Tooltip, Typography } from '@mui/material'
+import { Alert, Box, Button, Checkbox, Chip, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
 import { useEsAdministrador } from '../../hooks/useEsAdministrador'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
@@ -32,6 +32,7 @@ import { BarraSeleccion } from '../../components/productos/BarraSeleccion'
 import { CambiarEstadoProducto } from '../../components/productos/CambiarEstadoProducto'
 import { DialogoExportarProductos } from '../../components/productos/DialogoExportarProductos'
 import { FiltrosListado } from '../../components/productos/FiltrosListado'
+import { VistaPorCategoria } from '../../components/productos/VistaPorCategoria'
 
 // El popup de alta/edición trae el formulario completo: se carga recién al abrirlo.
 const DialogoProducto = lazy(() => import('../../components/productos/DialogoProducto').then((modulo) => ({ default: modulo.DialogoProducto })))
@@ -183,7 +184,7 @@ const columnaEstado: ColumnaAdaptable<FilaProducto> = {
 // Listado de productos (F-CAT-01, FR-001…FR-008): búsqueda por nombre, SKU o código de barras, filtro Todos/Inactivos,
 // orden por Producto/SKU/Estado y paginación, todo en el servidor sobre `v_productos_listado`.
 // «Editar» y activar/desactivar solo para quien tiene edición en Productos; la autoridad es RLS.
-export function ProductoList() {
+function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   const { nivel, isLoading: verificandoPermiso } = useNivelSeccion('productos')
   const puedeEditar = !verificandoPermiso && nivel === 'edicion'
   // MSF-363: «Actualizar precios» solo existe con la bandera `precios_masivos` encendida (apagada por defecto) y exige
@@ -439,6 +440,7 @@ export function ProductoList() {
       />
       <ContenedorSeccion>
         <Stack spacing={2}>
+          {selectorVista}
           {errorEstado ? <Alert severity="error">{errorEstado}</Alert> : null}
           {avisoExportacion ? <Alert severity={avisoExportacion.severidad} onClose={() => setAvisoExportacion(null)}>{avisoExportacion.texto}</Alert> : null}
           {veCosto && falloCostos && !hayError ? (
@@ -583,4 +585,41 @@ export function ProductoList() {
       </Snackbar>
     </Box>
   )
+}
+
+type VistaProductos = 'listado' | 'categoria'
+
+// Productos (F-CAT-01) con selector de vista (MSF-1106, F-CAT-19): «Listado» (la vista de siempre, la que abre por defecto)
+// y «Por categoría» (stock real, tomado y disponible por categoría). La segunda necesita ver Stock.
+export function ProductoList() {
+  const [vista, setVista] = useState<VistaProductos>('listado')
+  const { nivel: nivelStock } = useNivelSeccion('stock')
+  const veStock = nivelStock === 'lectura' || nivelStock === 'edicion'
+  const selector = veStock ? (
+    <ToggleButtonGroup
+      exclusive
+      size="small"
+      aria-label="Vista de productos"
+      value={vista}
+      onChange={(_, nueva: VistaProductos | null) => { if (nueva) setVista(nueva) }}
+    >
+      <ToggleButton value="listado">Listado</ToggleButton>
+      <ToggleButton value="categoria">Por categoría</ToggleButton>
+    </ToggleButtonGroup>
+  ) : null
+
+  if (vista === 'categoria' && veStock) {
+    return (
+      <Box>
+        <EncabezadoPagina titulo="Productos" contexto={<ContextoOrganizacionActiva />} />
+        <ContenedorSeccion>
+          <Stack spacing={2}>
+            {selector}
+            <VistaPorCategoria />
+          </Stack>
+        </ContenedorSeccion>
+      </Box>
+    )
+  }
+  return <ListadoProductos selectorVista={selector} />
 }
