@@ -9,6 +9,7 @@ import {
   MAX_DESCRIPCION,
   MAX_NOMBRE_REPORTE,
   MENSAJES_REPORTE,
+  sinSaltos,
   validarReporte,
   type CampoReporte,
   type DatosReporte,
@@ -149,7 +150,7 @@ export function ReportarError({ host, pagina, productos, margenSuperior = 0, mar
                 value={datos.descripcion}
                 onChange={(e) => cambiar('descripcion', e.target.value)}
                 error={Boolean(errores.descripcion)}
-                helperText={errores.descripcion ?? `${datos.descripcion.trim().length}/${MAX_DESCRIPCION}`}
+                helperText={errores.descripcion ?? `${sinSaltos(datos.descripcion).length}/${MAX_DESCRIPCION}`}
                 disabled={enviando}
                 autoFocus
               />

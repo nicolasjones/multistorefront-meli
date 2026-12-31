@@ -9,7 +9,7 @@
 | Tarea | Descripción | Estado |
 |---|---|---|
 | T001 | [F-TDA-28] Auditar con `grep` cada consumidor de `consultas.nombre`/`contacto`/`mensaje` (avisos, «Responder por», exportación total, analítica, IA, retención `anonimizar_consultas_antiguas`, supresión de titular) y listar en el PR cuáles toleran nulo (CA-203) | hecho: auditoría en la descripción del PR; todo lo no tolerante se corrigió en esta fase (retención, supresión, aviso, tipos y consumidores web) |
-| T002 | [F-TDA-28] pgTAP `consultas_origen_error.test.sql`: `check`s (CA-206), `insert` de otro origen con nulos falla, retención y supresión con filas `error`, bandera apagada → `sin_acceso`, host genérico, aislamiento entre tiendas, límites (3/min, diario por tienda sobre filas guardadas, sin IP, contador propio), texto inválido en descripción/nombre/contacto/`pagina`, producto ajeno ignorado, catálogo de `anon` con la RPC declarada (CA-101…CA-109) | hecho: `consultas_origen_error.test.sql` (46 aserciones; se ejecuta en CI) |
+| T002 | [F-TDA-28] pgTAP `consultas_origen_error.test.sql`: `check`s (CA-206), `insert` de otro origen con nulos falla, retención y supresión con filas `error`, bandera apagada → `sin_acceso`, host genérico, aislamiento entre tiendas, límites (3/min, diario por tienda sobre filas guardadas, sin IP, contador propio), texto inválido en descripción/nombre/contacto/`pagina`, producto ajeno ignorado, catálogo de `anon` con la RPC declarada (CA-101…CA-109) | hecho: `consultas_origen_error.test.sql` (51 aserciones; se ejecuta en CI) |
 | T003 | [F-TDA-28] Migraciones `20270618000000` y `20270618000100` (consultas, retención, supresión, RPC, bandera), renumeradas sobre `origin/dokploy`; reversión en el encabezado | hecho: migraciones `20270618000000` y `20270618000100` (renumeradas sobre `origin/dokploy`) |
 | T004 | [P] [F-TDA-28] Vitest de `tiendaReportarError.ts` y del formulario (validación por campo, estados de envío y error con «Reintentar», `limite`, confirmación, ficha y carrito, bandera apagada = sin botón) | hecho: `tiendaReportarError.test.ts` y `ReportarError.test.tsx` |
 | T005 | [F-TDA-28] Componente `ReportarError` en la ficha y el carrito y `lib/tiendaReportarError.ts`; `pnpm prototipo:inventario` y matriz | hecho: `ReportarError.tsx` en ficha y carrito; sin pantalla en el prototipo (fuera de alcance del inventario) |
@@ -23,7 +23,7 @@
 | Tarea | Descripción | Estado |
 |---|---|---|
 | T008 | [F-CON-13] Vitest y pgTAP primero: bandeja con origen `error`, «Sin contacto», sin «Responder por», descripción como texto (`<script>`, `javascript:`), permisos por sección y tienda, cambio de empresa activa (CA-201, CA-202, CA-204, CA-205, CA-108) | pendiente |
-| T009 | [F-CON-13] Etiqueta «Error reportado» y manejo de contacto nulo en `pages/consultas` y en los consumidores del lado web auditados en T001 | pendiente |
+| T009 | [F-CON-13] Etiqueta «Error reportado» y manejo de contacto nulo en `pages/consultas` y en los consumidores del lado web auditados en T001 | hecho en la Fase 1 (ver T001 y commit de la Fase 1: `lib/consultas.ts`, `list.tsx`, `DetalleConsulta`, `responderConsulta`); en la Fase 2 queda la bandeja con permisos, empresa activa y su test |
 | T010 | [F-CON-13] E2E: el reporte de la Fase 1 aparece en la bandeja del Administrador y no en otra tienda | pendiente |
 | T011 | [F-CON-13] Documentación (`docs/consultas.md`, ayuda, manual) y capturas `pnpm docs:capturas` | pendiente |
 

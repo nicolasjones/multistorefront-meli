@@ -24,6 +24,10 @@ export type ResultadoReporte =
 type Cruda = Record<string, unknown>
 const comoObjeto = (valor: unknown): Cruda | null => (valor !== null && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Cruda) : null)
 
+// El campo de la descripción admite varias líneas, pero el servidor rechaza los caracteres de control (incluido el salto de línea): los
+// saltos se vuelven un espacio antes de validar y de enviar, así quien escribe con Enter no recibe un error que no entiende.
+export const sinSaltos = (texto: string): string => texto.replace(/\s*[\r\n]+\s*/g, ' ').trim()
+
 // Marcas de control, de dirección y de ancho cero, y enlaces evidentes: la misma idea que `private.texto_opinion_no_permitido`
 // (el servidor aplica además su lista de dominios). Se corta antes de enviar lo que ya se sabe inválido.
 // eslint-disable-next-line no-control-regex
@@ -55,10 +59,6 @@ export function validarReporte(datos: DatosReporte): ErroresReporte {
   if (contacto !== '' && (contacto.length > MAX_CONTACTO_REPORTE || !esContactoReporteValido(contacto))) errores.contacto = MENSAJES_REPORTE.contacto
   return errores
 }
-
-// El campo de la descripción admite varias líneas, pero el servidor rechaza los caracteres de control (incluido el salto de línea): los
-// saltos se vuelven un espacio antes de validar y de enviar, así quien escribe con Enter no recibe un error que no entiende.
-export const sinSaltos = (texto: string): string => texto.replace(/\s*[\r\n]+\s*/g, ' ').trim()
 
 // --- Capacidad: ¿se dibuja la acción? Una sola llamada por host y carga de página. ---
 const porHost = new Map<string, Promise<boolean>>()
