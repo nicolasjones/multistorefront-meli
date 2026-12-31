@@ -5,7 +5,7 @@
 -- arriesga sobrecargas ambiguas. Misma regla de permisos (sección Productos en edición) y RLS de la tabla (security invoker).
 -- Se suma al final de `v_productos_listado`. Importar/exportar por planilla no lo incluye.
 -- Migración aditiva. Reversión (migración posterior): `drop function public.guardar_codigo_web(uuid, text)`, recrear
--- `v_productos_listado` sin la columna (definición de 20270510000100) y, solo tras exportarla, `alter table dominio.productos drop column codigo_web`.
+-- `v_productos_listado` sin la columna (definición de 20270608000000) y, solo tras exportarla, `alter table dominio.productos drop column codigo_web`.
 
 alter table dominio.productos
   add column if not exists codigo_web text
@@ -57,47 +57,66 @@ grant execute on function public.guardar_codigo_web(uuid, text) to authenticated
 
 create or replace view public.v_productos_listado
 with (security_invoker = true) as
-select
-  p.id,
-  p.organizacion_id,
-  p.nombre,
-  p.sku,
-  p.activo,
-  (select i.ruta
-     from dominio.producto_imagenes i
-    where i.producto_id = p.id and i.organizacion_id = p.organizacion_id
-    order by i.posicion
-    limit 1) as imagen_ruta,
-  p.updated_at,
-  coalesce(
-    (select array_agg(pe.empresa_id order by pe.empresa_id)
-       from dominio.producto_empresa pe
-      where pe.producto_id = p.id and pe.organizacion_id = p.organizacion_id),
-    '{}'::uuid[]
-  ) as empresa_ids,
-  p.categoria_id,
-  (select case when cp.id is null then c.nombre else cp.nombre || ' > ' || c.nombre end
-     from dominio.categorias c
-     left join dominio.categorias cp on cp.id = c.padre_id and cp.organizacion_id = c.organizacion_id
-    where c.id = p.categoria_id and c.organizacion_id = p.organizacion_id) as categoria_ruta,
-  (select array_remove(array[c.id, c.padre_id], null)
-     from dominio.categorias c
-    where c.id = p.categoria_id and c.organizacion_id = p.organizacion_id) as categoria_ids,
-  coalesce(
-    p.disponibilidad_manual,
-    case when p.id in (select private.productos_con_stock()) then 'stock' else 'sin_stock' end
-  ) as disponibilidad,
-  p.codigo_barras,
-  p.compatible_con,
-  (select case
-            when e.cantidad - e.reservado <= 0 then 'sin_stock'
-            when e.cantidad - e.reservado <= e.minimo then 'stock_bajo'
-            else 'disponible'
-          end
-     from dominio.existencias e
-    where e.producto_id = p.id and e.organizacion_id = p.organizacion_id) as estado_stock,
-  p.codigo_web
-from dominio.productos p;
+SELECT id,
+    organizacion_id,
+    nombre,
+    sku,
+    activo,
+    ( SELECT i.ruta
+           FROM dominio.producto_imagenes i
+          WHERE ((i.producto_id = p.id) AND (i.organizacion_id = p.organizacion_id))
+          ORDER BY i.posicion
+         LIMIT 1) AS imagen_ruta,
+    updated_at,
+    COALESCE(( SELECT array_agg(pe.empresa_id ORDER BY pe.empresa_id) AS array_agg
+           FROM dominio.producto_empresa pe
+          WHERE ((pe.producto_id = p.id) AND (pe.organizacion_id = p.organizacion_id))), '{}'::uuid[]) AS empresa_ids,
+    categoria_id,
+    ( WITH RECURSIVE r(id, nombre, padre_id, camino, nivel) AS (
+                 SELECT c.id, c.nombre, c.padre_id, c.nombre, 1
+                   FROM dominio.categorias c
+                  WHERE c.id = p.categoria_id AND c.organizacion_id = p.organizacion_id
+                UNION ALL
+                 SELECT q.id, q.nombre, q.padre_id, q.nombre || ' > ' || r.camino, r.nivel + 1
+                   FROM r
+                     JOIN dominio.categorias q ON q.id = r.padre_id AND q.organizacion_id = p.organizacion_id
+                  WHERE r.nivel < 5
+                )
+         SELECT r.camino FROM r ORDER BY r.nivel DESC LIMIT 1) AS categoria_ruta,
+    ( SELECT array_agg(a.id ORDER BY a.nivel)
+           FROM ( WITH RECURSIVE ca(id, padre_id, nivel) AS (
+                         SELECT c.id, c.padre_id, 1
+                           FROM dominio.categorias c
+                          WHERE c.id = p.categoria_id AND c.organizacion_id = p.organizacion_id
+                        UNION ALL
+                         SELECT c2.id, c2.padre_id, ca.nivel + 1
+                           FROM ca
+                             JOIN dominio.categorias c2 ON c2.id = ca.padre_id AND c2.organizacion_id = p.organizacion_id
+                          WHERE ca.nivel < 5
+                        )
+                 SELECT ca.id, ca.nivel FROM ca) a) AS categoria_ids,
+    COALESCE(disponibilidad_manual,
+        CASE
+            WHEN (id IN ( SELECT private.productos_con_stock() AS productos_con_stock)) THEN 'stock'::text
+            ELSE 'sin_stock'::text
+        END) AS disponibilidad,
+    codigo_barras,
+    compatible_con,
+    ( SELECT
+                CASE
+                    WHEN ((e.cantidad - e.reservado) <= 0) THEN 'sin_stock'::text
+                    WHEN ((e.cantidad - e.reservado) <= e.minimo) THEN 'stock_bajo'::text
+                    ELSE 'disponible'::text
+                END AS "case"
+           FROM dominio.existencias e
+          WHERE ((e.producto_id = p.id) AND (e.organizacion_id = p.organizacion_id))) AS estado_stock,
+    codigo_web
+   FROM dominio.productos p;
 
 revoke all on public.v_productos_listado from public, anon;
 grant select on public.v_productos_listado to authenticated;
+
+-- Exportación total (MSF-817): la columna nueva exporta con la organización.
+insert into private.exportacion_total_columnas (esquema, tabla, columna, exportar, motivo)
+values ('dominio', 'productos', 'codigo_web', true, null)
+on conflict do nothing;
