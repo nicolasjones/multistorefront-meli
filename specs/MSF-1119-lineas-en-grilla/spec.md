@@ -64,11 +64,11 @@ erDiagram
 
 ### US1 · Guardado automático del comprobante (F-VTA-46, MSF-1120) — P1
 
-Quien arma un presupuesto o una factura en borrador cambia datos o productos y el comprobante se guarda solo; la pantalla muestra «Guardado automáticamente». En un comprobante nuevo se carga el primer producto sin tocar «Guardar»: ahí nace el borrador. Abrir la pantalla y salir sin cargar nada no deja ningún borrador. Si un guardado falla, se avisa y no se pierde nada de lo cargado.
+Quien arma un presupuesto o una factura en borrador ya creado cambia datos o productos y el comprobante se guarda solo; la pantalla muestra «Guardado automáticamente». Si un guardado falla, se avisa y no se pierde nada de lo cargado. **La creación del borrador al cargar el primer producto de un comprobante nuevo (sin tocar «Guardar» y sin dejar borradores vacíos al abrir y salir) se entrega con US2**, que trae el renglón que la dispara (D17b): hasta entonces el comprobante nuevo conserva «Crear».
 
 ### US2 · Carga en grilla en el comprobante (F-VTA-47, MSF-1121) — P1
 
-En un presupuesto o factura en borrador, debajo de las líneas hay siempre un renglón vacío. Se escribe nombre, código o código de barras (o se escanea), «Enter» agrega el producto y el renglón queda listo para el siguiente. La lista de coincidencias aparece al escribir para elegir entre productos parecidos. Si el producto ya está, suma una unidad. «Agregar producto» y su ventana desaparecen. Precios, stock y totales se calculan como hoy.
+Un comprobante nuevo se crea al cargar su primer producto, sin tocar «Guardar» (RF-VTA-46-2/3, CA-VTA-46-1/2/8). En un presupuesto o factura en borrador, debajo de las líneas hay siempre un renglón vacío. Se escribe nombre, código o código de barras (o se escanea), «Enter» agrega el producto y el renglón queda listo para el siguiente. La lista de coincidencias aparece al escribir para elegir entre productos parecidos. Si el producto ya está, suma una unidad. «Agregar producto» y su ventana desaparecen. Precios, stock y totales se calculan como hoy.
 
 ### US3 · Carga en grilla en ingreso de mercadería y carga en lote (F-STK-21, MSF-1140) — P2
 
@@ -108,7 +108,7 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 - **RF-LG-2** Un escaneo (código seguido de «Enter») DEBE agregar el producto sin esperar a que cargue la lista (D3).
 - **RF-LG-3** **Empresa activa** (Principio VIII): ver «Matriz pantalla↔criterios».
 - **RF-LG-6** Quien no tiene acceso al catálogo DEBE ver un aviso distinto de «No encontramos productos» (D12b).
-- **RF-LG-4** El renglón NO DEBE armar consultas con el texto escrito: usa el filtro acotado y escapado del catálogo o el parámetro de la RPC de código de barras (D15, D19).
+- **RF-LG-4** El renglón NO DEBE armar consultas con el texto escrito: usa el filtro acotado y escapado del catálogo o la consulta de igualdad sobre `codigo_barras` con la RLS del catálogo (D15, D19).
 - **RF-LG-5** Creación del borrador, líneas y cabecera DEBEN escribirse en una sola cola ordenada: dos «Enter» o escaneos seguidos antes de terminar de crear generan un solo comprobante y no se pisan las líneas (D8b).
 
 ## Criterios de aceptación
@@ -121,6 +121,7 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 | CA-VTA-46-4 | Si el guardado falla, se ve «No se pudo guardar» y «Reintentar», lo cargado sigue en pantalla y al reintentar se guarda sin duplicar el comprobante | US1 |
 | CA-VTA-46-5 | Un comprobante emitido o anulado no muestra renglón ni «Guardado automáticamente» y se comporta como hoy | US1 |
 | CA-VTA-46-6 | En un comprobante ya creado, con una cabecera inválida (p. ej. fecha vacía) no se guarda, se marca el campo y las líneas ya agregadas siguen guardadas | US1 |
+| CA-VTA-47-8 | En la lista del comprobante el disponible se pide solo para las primeras 8 opciones y, si la consulta falla, muestra «—» sin reintentar; en ingreso y lote no se muestra | US2, US3 |
 | CA-LG-1 | Con la sección Productos en ninguno el renglón muestra «No tenés acceso al catálogo de productos» y no «No encontramos productos»; con `productos` en lectura y Ventas en ninguno, un rol de stock igual resuelve el código de barras | US2, US3 |
 | CA-VTA-46-7 | Si otra persona guardó antes, aparece el aviso de conflicto de hoy y no se pisa nada | US1 |
 | CA-VTA-46-8 | Dos «Enter» seguidos en un comprobante nuevo crean un solo borrador con los dos productos; un fallo al guardar la primera línea se reintenta solo y, si persiste, el borrador vacío es anulable | US1 |

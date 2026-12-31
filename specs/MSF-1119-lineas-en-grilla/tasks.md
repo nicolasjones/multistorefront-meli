@@ -7,7 +7,7 @@
 | Tracker | Historia | US | RF / CA dueños | Tareas |
 |---|---|---|---|---|
 | MSF-1120 | F-VTA-46 | US1 | RF-VTA-46-1, 4…7, RF-LG-5, CA-VTA-46-3…7 (RF-VTA-46-2/3 y CA-VTA-46-1, 2, 8 se verifican en F-VTA-47, D17b) | T001–T008 |
-| MSF-1121 | F-VTA-47 | US2 | RF-VTA-47-1…7, RF-VTA-46-2/3, RF-LG-1, 2, 4, 6, CA-VTA-47-1…7, CA-VTA-46-1, 2, 8, CA-LG-1 | T009–T016 |
+| MSF-1121 | F-VTA-47 | US2 | RF-VTA-47-1…7, RF-VTA-46-2/3, RF-LG-1, 2, 4, 6, CA-VTA-47-1…8, CA-VTA-46-1, 2, 8, CA-LG-1 | T009–T016 |
 | MSF-1140 | F-STK-21 | US3 | RF-STK-21-1…5, CA-STK-21-1…5 | T017–T022 |
 | Cierre | — | — | docs, roadmap, E2E | T023–T025 |
 
@@ -34,7 +34,7 @@
 | T010 | [US2] Vitest primero de `resolverEnter` y `buscarCoincidencias`: código de barras por igualdad sin permiso de Ventas (rol con `productos`=lectura y `ventas`=ninguno) y aviso «No tenés acceso al catálogo» con `productos` en ninguno (comprobado contra los roles semilla), SKU exacto, primera por nombre, caracteres del filtro (`,` `(` `%`), error de red sin bucle, sin coincidencias — evidencia: rojo | Pendiente |
 | T010b | [US2] Test de creación al primer producto (CA-VTA-46-1, 2, 8; incluye que el borrador vacío tras un fallo persistente es anulable con la acción de hoy y «Todas mis empresas» sin tienda): abrir y salir no escribe; el primer producto crea el borrador con Consumidor final y pasa a `/:id` por `location.state` sin perder la cola ni el foco; organización sin Consumidor final avisa y conserva el producto; cambiar de empresa con borrador nuevo sin crear cambia la tienda y conserva lo escrito — evidencia: rojo | Pendiente |
 | T011 | [US2] Vitest primero de `BuscadorProductoGrilla`: Enter, flechas, Escape, escáner sin esperar la lista, «No encontramos productos» que conserva el texto, foco al renglón tras agregar, anuncio «Agregado: …», tope y `disabled` — evidencia: rojo | Pendiente |
-| T012 | [US2] Implementar la creación al primer producto (conectar el hook al renglón y a `comprobante.tsx`, quitar «Crear»), el disponible de las primeras 8 opciones (D14b), `lib/buscarProductoGrilla.ts` y `components/base/BuscadorProductoGrilla.tsx` (lista con `renderOpcionProducto`, imágenes solo con la lista abierta, estilos del tema) — evidencia: Vitest verde y `pnpm estilos:check` | Pendiente |
+| T012 | [US2] Implementar la creación al primer producto (conectar el hook al renglón y a `comprobante.tsx`, quitar «Crear»), el disponible de las primeras 8 opciones con «—» si falla (D14b, CA-VTA-47-8, con su Vitest), `lib/buscarProductoGrilla.ts` y `components/base/BuscadorProductoGrilla.tsx` (lista con `renderOpcionProducto`, imágenes solo con la lista abierta, estilos del tema) — evidencia: Vitest verde y `pnpm estilos:check` | Pendiente |
 | T013 | [US2] `LineasComprobante`: reemplazar `AgregarProductoDialog` por el renglón (suma de unidad con `conProductoAgregado`, solo con `edicion` y editable), borrar `AgregarProductoDialog` y su test; ajustar `LineasComprobante.test.tsx` — evidencia: Vitest verde, sin referencias a «Agregar producto» en el comprobante | Pendiente |
 | T014 | [US2] Test de paridad: los precios, escala, IVA, disponible y totales de la línea agregada por el renglón son los que devuelve la base (RPC simulada igual que en los tests actuales) — evidencia: Vitest | Pendiente |
 | T015 | [US2] Ayuda de la pantalla y `docs/producto/ventas-comprobantes.md`; `pnpm prototipo:check` | Pendiente |
