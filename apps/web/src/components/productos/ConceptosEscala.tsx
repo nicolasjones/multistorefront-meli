@@ -3,7 +3,7 @@ import { Button } from '@mui/material'
 import { useConceptosEscala } from '../../hooks/useConceptosEscala'
 import { DialogoConceptosEscala } from './DialogoConceptosEscala'
 
-type Props = { soloLectura: boolean }
+type Props = { soloLectura: boolean; onCerrar?: () => void }
 
 // El catálogo se carga recién al abrir: este componente solo existe mientras el diálogo está abierto.
 function DialogoAbierto({ soloLectura, onCerrar }: Props & { onCerrar: () => void }) {
@@ -25,12 +25,12 @@ function DialogoAbierto({ soloLectura, onCerrar }: Props & { onCerrar: () => voi
 }
 
 // Acceso «Conceptos…» de la ficha del producto (ProductoEditar.dc.html).
-export function ConceptosEscala({ soloLectura }: Props) {
+export function ConceptosEscala({ soloLectura, onCerrar }: Props) {
   const [abierto, setAbierto] = useState(false)
   return (
     <>
       <Button variant="text" color="inherit" size="small" sx={{ alignSelf: 'flex-start' }} onClick={() => setAbierto(true)}>Conceptos…</Button>
-      {abierto ? <DialogoAbierto soloLectura={soloLectura} onCerrar={() => setAbierto(false)} /> : null}
+      {abierto ? <DialogoAbierto soloLectura={soloLectura} onCerrar={() => { setAbierto(false); onCerrar?.() }} /> : null}
     </>
   )
 }

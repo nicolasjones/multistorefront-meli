@@ -169,8 +169,9 @@ test.describe('Tienda · presupuesto desde la tienda (B2)', () => {
     alfa = await sembrarProducto(principal, `Alfa ${sufijo}`, `ALF-${sufijo}`, 1000, categoria.id)
     beta = await sembrarProducto(principal, `Beta ${sufijo}`, `BET-${sufijo}`, 2000, categoria.id)
     alfa2 = await sembrarProducto(segunda, `Alfa dos ${sufijo}`, `AL2-${sufijo}`, 1000, categoria.id)
-    // Beta: escala x10 a 1.500 (el mayorista con 12 unidades la usa).
-    await rest('producto_precios_escala', { producto_id: beta.id, organizacion_id: org, escala: 'x10', precio: 1500 }, 'dominio')
+    // Beta: descuento por cantidad «Caja» (10 unidades, 25 % sobre la lista de 2.000 = 1.500); el mayorista con 12 unidades la usa.
+    const [caja] = await rest<{ id: string }>('conceptos_escala', { organizacion_id: org, nombre: 'Caja', unidades: 10, descuento_pct: 25 }, 'dominio')
+    await rest('producto_escalas', { producto_id: beta.id, concepto_id: caja.id, organizacion_id: org }, 'dominio')
 
     // La persona del panel (administrador): da de alta a los clientes y, después, atiende los presupuestos.
     const correo = `operador-presupuesto-${sufijo}@example.com`
@@ -195,7 +196,7 @@ test.describe('Tienda · presupuesto desde la tienda (B2)', () => {
     test.setTimeout(180_000)
     await ingresar(page, principal, mayorista)
 
-    // 1) La lista del navegador: 12 de Beta (escala x10) y 1 de Alfa. «Pedir presupuesto» solo existe con cuenta activa.
+    // 1) La lista del navegador: 12 de Beta (escala «Caja») y 1 de Alfa. «Pedir presupuesto» solo existe con cuenta activa.
     await page.goto(`${origen(principal)}/lista`)
     await guardarLista(page, principal, [{ p: beta.id, c: 12 }, { p: alfa.id, c: 1 }])
     await page.reload()
@@ -203,20 +204,20 @@ test.describe('Tienda · presupuesto desde la tienda (B2)', () => {
     await expect(page.getByText('Vamos a usar los datos de tu cuenta.')).toBeVisible()
     await page.getByLabel(/^Nota/).fill('Entregar después de las 18 <b>hs</b>')
 
-    // 2) La cotización del servidor: escala x10 (1.500) menos el 10 % de su ficha = 1.350 por 12; Alfa a 1.000 − 10 % = 900; 21 % de IVA. Lo mismo que armaría el panel (paridad en el pgTAP).
+    // 2) La cotización del servidor: la escala «Caja» (1.500) gana al precio normal con el 10 % de su ficha (1.800) y no se acumulan: 1.500 por 12; Alfa a 1.000 − 10 % = 900; 21 % de IVA. Lo mismo que armaría el panel (paridad en el pgTAP).
     await page.getByRole('button', { name: 'Pedir presupuesto' }).click()
     const dialogo = page.getByRole('dialog', { name: 'Tu presupuesto' })
     await expect(dialogo).toBeVisible()
-    await expect(dialogo.getByTestId('presupuesto-subtotal')).toHaveText('$ 17.100,00')
-    await expect(dialogo.getByTestId('presupuesto-iva')).toHaveText('$ 3.591,00')
-    await expect(dialogo.getByTestId('presupuesto-total')).toHaveText('$ 20.691,00')
+    await expect(dialogo.getByTestId('presupuesto-subtotal')).toHaveText('$ 18.900,00')
+    await expect(dialogo.getByTestId('presupuesto-iva')).toHaveText('$ 3.969,00')
+    await expect(dialogo.getByTestId('presupuesto-total')).toHaveText('$ 22.869,00')
     await expect(dialogo.getByText('Es un presupuesto, no una compra: no reserva stock ni se cobra nada.', { exact: false })).toBeVisible()
 
     // 3) Confirmar: la confirmación con número y total (el mismo de la cotización), con axe y sin desborde a 320 px; la lista se vació.
     await dialogo.getByRole('button', { name: 'Confirmar presupuesto' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Pedimos tu presupuesto Nº 00000001' })).toBeFocused()
     await expect(page.getByText('Es un presupuesto, no una compra: no reserva stock ni se cobró nada. Te vamos a responder para coordinar.')).toBeVisible()
-    await expect(page.getByText('Total con IVA: $ 20.691,00')).toBeVisible()
+    await expect(page.getByText('Total con IVA: $ 22.869,00')).toBeVisible()
     await expect(page.getByText(/El precio cambió/)).toHaveCount(0)
     expect(await violacionesAxe(page)).toEqual([])
     await page.setViewportSize({ width: 320, height: 800 })
@@ -233,11 +234,11 @@ test.describe('Tienda · presupuesto desde la tienda (B2)', () => {
     const [cabecera] = await leer<{ tipo: string; estado: string; canal: string; operador_id: string | null; valido_hasta: string | null; numero: string; total_con_iva: string }>(
       `comprobantes_venta?select=tipo,estado,canal,operador_id,valido_hasta,numero,total_con_iva&id=eq.${vinculos[0].comprobante_id}`, 'dominio')
     expect(cabecera).toMatchObject({ tipo: 'presupuesto', estado: 'pendiente', canal: 'tienda_online', operador_id: null, valido_hasta: null, numero: '00000001' })
-    expect(Number(cabecera.total_con_iva)).toBe(20691)
+    expect(Number(cabecera.total_con_iva)).toBe(22869)
     const lineas = await leer<{ codigo: string; cantidad: number; precio_unitario: string; escala: string; descuento_pct: string; precio_manual: boolean }>(
       `comprobantes_venta_lineas?select=codigo,cantidad,precio_unitario,escala,descuento_pct,precio_manual&comprobante_id=eq.${vinculos[0].comprobante_id}&order=orden`, 'dominio')
     expect(lineas.map((l) => [l.codigo, l.cantidad, Number(l.precio_unitario), l.escala, Number(l.descuento_pct), l.precio_manual])).toEqual([
-      [beta.sku, 12, 1350, 'x10', 10, false],
+      [beta.sku, 12, 1500, 'x1', 0, false],
       [alfa.sku, 1, 900, 'x1', 10, false],
     ])
     const sinEfectos = async () => ({

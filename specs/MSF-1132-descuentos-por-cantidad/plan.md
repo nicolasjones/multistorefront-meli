@@ -45,7 +45,7 @@ Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y 
 | Copia de presupuesto (`20261204150100` y posteriores) y `emitir_nota_credito` (`20261212120400` y posteriores) | Heredan el snapshot de la línea original (la copia recalcula con la escala vigente) | — |
 | `private.precio_final_publico_escala` (`20270348000300`) | Se conserva sin llamadores; nueva `private.precio_final_publico_cantidad(producto, empresa, cantidad, cliente)` | tienda: `20270320100300`, `20270348000300`, `20270430000000`, `20270507000200`, `20270507300200` |
 | `precios_cliente` de la ficha de la tienda (última `20270510000200`, arma la tabla de tramos `x1…x50` con `precio_final_publico_escala`), `precio_referencia_pedido` (`20270507110000`) y la validación de ítems de la tienda (`20270321100100`; hoy `case when p_tipo is null then 'x1'`) | `precio_referencia_pedido` y la validación de ítems pasan a escala por cantidad **para todos**, sin tipo de cliente. `precios_cliente` **conserva su condición actual** (cuenta activa y tipo mayorista; un minorista con cuenta sigue recibiendo solo la fila x1): solo a quien la cumple devuelve tramos (desde cuántas unidades y precio por unidad), **sin concepto ni %**; a un cliente sin tipo o sin cuenta no le devuelve tramos | pgTAP T014 |
-| `private.escala_para_linea(tipo, cantidad)` (`20261203200300`) | Deja de usarse; **se retira solo si ya no tiene llamadores, si no en una migración posterior** (T032) | todos los de arriba |
+| `private.escala_para_linea(tipo, cantidad)` (`20261203200300`) | Queda **sin cambios**, sin llamadores en el motor de línea; **se retira solo si ya no tiene llamadores, si no en una migración posterior** (T032) | todos los de arriba |
 
 ## Piezas fuera de la base (`apps/web`)
 
@@ -73,4 +73,4 @@ Reversión (documentada, no ejecutada en este PR): `drop function` de las RPC y 
 
 - Conversión de precios reales (fase 2): verificación previa por entorno; lo que no coincide no se convierte y se informa (la migración no aborta).
 - Dos ramas que redefinen `conjuntos_exportacion_total()`: rebasar sobre la vigente antes de cada merge.
-- Motor compartido: cambios con firmas retrocompatibles y paridad probada; la guarda de precios desactualizados **recalcula con la escala** (plan, inventario) y responde `40001` si cambió entre guardar y confirmar.
+- Motor compartido: cambios con firmas retrocompatibles y paridad probada; la guarda de precios desactualizados **no detecta cambios de escala** (solo líneas con promoción o lista; limitación declarada, con seguimiento).

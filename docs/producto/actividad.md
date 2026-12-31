@@ -146,3 +146,5 @@ El detalle de los eventos nunca incluye costos ni importes de los productos ni d
 > Nota (MSF-1131): el control de publicaciones de Mercado Libre registra «Control de publicaciones exportado» e «importado» (`publicacion_control.exportada` y `publicacion_control.importada`). Llevan solo cantidades —nunca nombres de productos ni enlaces— y no son sensibles.
 
 Los eventos del tipo de dólar (incluido «Valor de un tipo de dólar actualizado», al guardar cotizaciones) y de la asignación al proveedor se ven con su etiqueta en la Actividad (ver `docs/cotizacion-por-proveedor.md`).
+
+> Nota (MSF-1134): hay dos tipos nuevos, «Cambió las escalas por cantidad de un producto» y «Convirtió precios por escala en descuentos por cantidad»; muestran solo cantidades, nunca importes.

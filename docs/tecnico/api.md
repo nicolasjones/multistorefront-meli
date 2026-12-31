@@ -704,7 +704,7 @@ heredan la RLS de las tablas base. La organización y el actor salen de la sesi�
 | `previsualizar_precios_empresa(p_empresa, p_base, p_ajuste_pct, p_muestra)` | tabla `{ producto_id, nombre, sku, moneda, central_ars, neto_ars, final_ars }` | `security invoker`; exige `lectura` en `empresas`; muestra acotada de productos activos |
 | `guardar_alicuota_categoria(p_categoria, p_alicuota)` | el id de la alícuota | `security invoker`; exige `edicion` en `categorias`; `23514` alícuota inactiva |
 | `asignar_alicuota_producto(p_producto, p_alicuota)` | el id de la alícuota (`null` = hereda la de su categoría) | `security invoker`; exige `edicion` en `productos`; `23514` alícuota inactiva |
-| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | vacío | `security invoker`; exige `edicion` en `productos`; idempotente; `23514` precio inválido, `22003` demasiado grande |
+| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | vacío | `security definer`; exige `edicion` en `productos`; desde F-PRE-27 convierte cada precio no nulo en una escala propia del producto (un nulo no toca nada); `22023` con `hint` si no se puede convertir, `42501` sin permiso |
 
 Vistas de lectura (`security_invoker`): `public.productos_precio_costo` (precio central, costo en pesos y
 margen; el costo solo llega con la sección `rentabilidad`), `public.precios_empresa_neto` (central y neto
