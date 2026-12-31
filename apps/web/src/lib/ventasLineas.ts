@@ -23,6 +23,11 @@ export type LineaComprobante = {
   precio_manual: boolean
   // F-VTA-32: % de descuento del cliente aplicado al neto de escala (0 = ninguno o precio manual).
   descuento_pct?: number
+  // F-PRE-27: escala por cantidad que fijó el precio (concepto, unidades desde las que rige y % al vender). Nulos si no se aplicó una escala
+  // (precio normal, precio manual) o si la línea es anterior a los descuentos por cantidad.
+  escala_concepto?: string | null
+  escala_unidades?: number | null
+  escala_descuento_pct?: number | null
   // F-CLI-21 (D12): lista de precios que fijó el precio normal de la línea. El porcentaje es el congelado al cobrar; el nombre es el
   // actual de la lista. Nulos si no rigió una lista (precio manual, propio, escala, sin lista o bandera apagada).
   lista_ajuste_pct?: number | null
@@ -51,12 +56,12 @@ export const CANTIDAD_MAXIMA_LINEA = 99_999
 export const PRECIO_MAXIMO_LINEA = 99_999_999.99
 
 export const TEXTO_AYUDA_LINEAS =
-  'El precio sale de la escala del producto según el tipo de cliente y la cantidad. Disp. = stock del depósito elegido menos lo reservado. Al confirmar la factura se descuenta el stock de cada producto; solo los «A pedido» quedan reservados y se descuentan al entregarlos.'
+  'El precio sale del precio de lista del producto y, si la cantidad alcanza una escala, de su descuento por cantidad (rige el menor). Disp. = stock del depósito elegido menos lo reservado. Al confirmar la factura se descuenta el stock de cada producto; solo los «A pedido» quedan reservados y se descuentan al entregarlos.'
 export const ETIQUETA_A_PEDIDO = 'A pedido · no descuenta stock'
 export const MENSAJE_SIN_LINEAS = 'Todavía no agregaste productos. Usá «Agregar producto» para empezar.'
 export const MENSAJE_CANTIDAD_LINEA = `Ingresá una cantidad entera de 1 a ${CANTIDAD_MAXIMA_LINEA}.`
 export const MENSAJE_PRECIO_LINEA = 'Ingresá un precio de cero o más, con hasta dos decimales.'
-export const MENSAJE_SIN_PERMISO_PRECIO = 'Tu rol no puede editar precios: el precio sale de la escala del producto.'
+export const MENSAJE_SIN_PERMISO_PRECIO = 'Tu rol no puede editar precios: el precio sale del precio de lista del producto o de su descuento por cantidad.'
 
 export const ROTULO_PROMOCION = 'Promoción'
 export const TEXTO_PRECIO_PROMOCIONAL = 'Precio promocional'
@@ -89,13 +94,23 @@ export function marcaListaLinea(
   return lineaEnPromocion(linea) ? `${marca} (rige la promoción)` : marca
 }
 
+const formatoPorcentajeEscala = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 9 })
+
+// «Caja −10 %»: el concepto y el % con los que se vendió la línea (F-PRE-27).
+export const rotuloDescuentoPorCantidad = (linea: Pick<LineaComprobante, 'escala_concepto' | 'escala_descuento_pct'>) =>
+  linea.escala_concepto
+    ? `${linea.escala_concepto} \u2212${formatoPorcentajeEscala.format(Number(linea.escala_descuento_pct ?? 0))} %`
+    : null
+
 export const rotuloEscalaLinea = (
-  linea: Pick<LineaComprobante, 'escala' | 'precio_manual' | 'descuento_pct' | 'precio_referencia' | 'sin_stock'>,
+  linea: Pick<LineaComprobante, 'escala' | 'precio_manual' | 'descuento_pct' | 'precio_referencia' | 'sin_stock' | 'escala_concepto' | 'escala_descuento_pct'>,
 ) =>
   linea.precio_manual
     ? 'precio manual'
     : lineaEnPromocion(linea)
       ? 'promoción'
+      : linea.escala_concepto
+      ? (rotuloDescuentoPorCantidad(linea) as string)
       : linea.descuento_pct
       ? `escala ${linea.escala} · ${linea.descuento_pct} % de descuento`
       : `escala ${linea.escala}`
