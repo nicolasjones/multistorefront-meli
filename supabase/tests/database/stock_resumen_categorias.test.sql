@@ -272,21 +272,18 @@ select is(
 -- Con ventas: notas de crédito, neto cero, posición global, vendido sin publicar y permiso de ventas por tienda
 -- ============================================================================
 reset role;
-insert into public.roles_organizacion (id, descripcion) values
-  ('vendedor', 'Stock y ventas en lectura.'),
-  ('depositero', 'Stock en lectura y sin ventas.');
 insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel) values
-  ('11111111-1111-1111-1111-111111111111', 'vendedor', 'stock', 'lectura'),
-  ('11111111-1111-1111-1111-111111111111', 'vendedor', 'ventas', 'lectura'),
-  ('11111111-1111-1111-1111-111111111111', 'depositero', 'stock', 'lectura'),
-  ('11111111-1111-1111-1111-111111111111', 'depositero', 'ventas', 'ninguno')
+  ('11111111-1111-1111-1111-111111111111', 'operador', 'stock', 'lectura'),
+  ('11111111-1111-1111-1111-111111111111', 'operador', 'ventas', 'lectura'),
+  ('11111111-1111-1111-1111-111111111111', 'deposito', 'stock', 'lectura'),
+  ('11111111-1111-1111-1111-111111111111', 'deposito', 'ventas', 'ninguno')
 on conflict (organizacion_id, rol_id, seccion) do update set nivel = excluded.nivel;
 insert into auth.users (id, email) values ('d1060000-0000-0000-0000-000000000003', 'una-tienda-1106@example.com');
 insert into usuarios_organizacion (user_id, organizacion_id, rol_id, estado) values
-  ('d1060000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'depositero', 'activo');
+  ('d1060000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'deposito', 'activo');
 insert into public.usuarios_empresas (user_id, empresa_id, organizacion_id, rol_id) values
-  ('d1060000-0000-0000-0000-000000000003', 'e1060000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'vendedor'),
-  ('d1060000-0000-0000-0000-000000000003', 'e1060000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'depositero');
+  ('d1060000-0000-0000-0000-000000000003', 'e1060000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'operador'),
+  ('d1060000-0000-0000-0000-000000000003', 'e1060000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'deposito');
 
 -- P7 está publicado solo en Tienda Dos, pero se vendió en Tienda Uno.
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, categoria_id) values
