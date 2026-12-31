@@ -240,3 +240,5 @@ Para agregar una subcategoría directamente, usá el ícono «Agregar subcategor
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](catalogo-listado-y-categorias.md).
 
 > Nota (MSF-1134): el alta de un producto no incluye descuentos por cantidad; se cargan al editarlo. Los avisos «Reintentar precios por escala» ya no existen.
+
+> Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).

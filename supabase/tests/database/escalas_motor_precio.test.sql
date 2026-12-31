@@ -4,7 +4,7 @@
 -- $ 0,01 (CA-DQ-7), tabla heredada de precios fijos ya sin efecto, snapshot de la escala y privilegios de las funciones privadas.
 begin;
 
-select plan(39);
+select plan(41);
 
 insert into organizaciones (id, nombre) values ('11111111-1111-1111-1111-111111111111', 'Organización Uno');
 
@@ -145,6 +145,11 @@ select is(
    where has_function_privilege(r, f::regprocedure, 'execute')),
   0, 'ni anon, ni authenticated ni service_role ejecutan las funciones del motor'
 );
+
+-- MSF-1088: el «Descuento máximo» del producto topa el % de la escala (la Caja es del 10 %; con máximo 5 % rige el 5 %).
+update dominio.productos set descuento_maximo = 5 where id = 'a1000000-0000-0000-0000-000000000001';
+select is((select neto_unitario from pg_temp.lin(1, 'B', null, 12)), 950::numeric, 'descuento máximo 5 %: la Caja (10 %) se frena en 5 % y la línea cobra 950');
+select is((select escala_descuento_pct from pg_temp.lin(1, 'B', null, 12)), 5::numeric, 'y la línea congela el % ya topado (5)');
 
 select * from finish();
 rollback;

@@ -9,6 +9,7 @@ import {
   infoDisponibilidad,
   esCodigoBarrasRepetido,
   mensajeDeError,
+  parsearDescuentoMaximo,
   parsearImporte,
   separarCompatibles,
   validarProducto,
@@ -79,6 +80,7 @@ describe('aParametrosCrear', () => {
       p_codigo_proveedor: null,
       p_codigo_barras: null,
       p_disponibilidad_manual: null,
+      p_descuento_maximo: null,
     })
     expect(Object.keys(parametros).some((clave) => clave.includes('stock'))).toBe(false)
   })
@@ -247,5 +249,44 @@ describe('productos · códigos de «no existe» y conflicto de edición (códig
   it('no toma otros códigos por conflicto', () => {
     expect(esConflicto({ code: '23505' })).toBe(false)
     expect(esConflicto(null)).toBe(false)
+  })
+})
+
+describe('descuento máximo del producto (F-PRE-30)', () => {
+  const base = { ...FORMULARIO_PRODUCTO_VACIO, nombre: 'Joystick', precio_lista: '100' }
+  const errorDe = (texto: string) => validarProducto({ ...base, descuento_maximo: texto }, { conCosto: false }).descuento_maximo
+
+  it('acepta vacío, 0, 100, decimales con punto o coma', () => {
+    for (const texto of ['', '0', '15', '100', '15,5', '15.25', ' 7 ']) expect(errorDe(texto)).toBeUndefined()
+  })
+
+  it('rechaza negativos, más de 100, texto y más de 2 decimales con el mensaje indicado', () => {
+    for (const texto of ['-1', '101', '100,01', 'abc', '10.123', '1e2', '1,2,3']) expect(errorDe(texto)).toBe('Ingresá un porcentaje entre 0 y 100.')
+  })
+
+  it('distingue vacío (sin máximo) de 0 (no admite descuento) al mapear', () => {
+    expect(parsearDescuentoMaximo('')).toBeNull()
+    expect(parsearDescuentoMaximo('0')).toBe(0)
+    expect(parsearDescuentoMaximo('15,5')).toBe(15.5)
+    expect(parsearDescuentoMaximo('x')).toBeUndefined()
+    expect(aParametrosCrear({ ...base, descuento_maximo: '' }, { conCosto: false }).p_descuento_maximo).toBeNull()
+    expect(aParametrosCrear({ ...base, descuento_maximo: '0' }, { conCosto: false }).p_descuento_maximo).toBe(0)
+    expect(aParametrosCrear({ ...base, descuento_maximo: '15' }, { conCosto: false }).p_descuento_maximo).toBe(15)
+  })
+
+  it('al editar siempre pide cambiar el máximo (vaciar lo quita)', () => {
+    const p = aParametrosActualizar({ ...base, descuento_maximo: '' }, { conCosto: false, id: 'p', actualizadoEn: 't' })
+    expect(p).toMatchObject({ p_cambiar_descuento_maximo: true, p_descuento_maximo: null })
+  })
+
+  it('al abrir la ficha muestra 15, 0 y vacío sin confundirlos', () => {
+    const producto = { id: 'p', organizacion_id: 'o', nombre: 'J', descripcion: null, sku: null, compatible_con: [], moneda: 'USD' as const, precio_lista: 1, activo: true, updated_at: 't', proveedor_id: null, codigo_proveedor: null, codigo_barras: null, disponibilidad_manual: null }
+    expect(aFormulario({ ...producto, descuento_maximo: '15.00' }, null).descuento_maximo).toBe('15')
+    expect(aFormulario({ ...producto, descuento_maximo: 0 }, null).descuento_maximo).toBe('0')
+    expect(aFormulario({ ...producto, descuento_maximo: null }, null).descuento_maximo).toBe('')
+  })
+
+  it('un 22023 del servidor sobre el máximo muestra el mensaje del campo', () => {
+    expect(mensajeDeError({ code: '22023', message: 'El descuento máximo debe estar entre 0 y 100, con hasta 2 decimales' }, 'x')).toBe('Ingresá un porcentaje entre 0 y 100.')
   })
 })

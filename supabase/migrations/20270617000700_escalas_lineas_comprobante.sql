@@ -1,5 +1,5 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), fase 2: `obtener_comprobante` devuelve en cada línea el snapshot de la escala por
--- cantidad que se aplicó (`escala_concepto`, `escala_unidades`, `escala_descuento_pct`, columnas de 20270617000100) para que la factura, el
+-- cantidad que se aplicó (`escala_concepto`, `escala_unidades`, `escala_descuento_pct`, columnas de 20270617000300) para que la factura, el
 -- presupuesto y la nota de crédito muestren «Caja −10 %» sin volver a calcular. Nulos en las líneas sin escala o anteriores a esta función.
 --
 -- Esquema (Principio VII): ninguna tabla nueva ni alterada. Solo se redefine `public.obtener_comprobante` (RPC de `public`: no almacena datos),

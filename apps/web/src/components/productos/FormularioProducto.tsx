@@ -23,11 +23,13 @@ import {
   esCodigoBarrasRepetido,
   esSkuRepetido,
   mensajeDeError,
+  parsearDescuentoMaximo,
   parsearImporte,
   validarProducto,
 } from '../../lib/productos'
 import { type CambiosImagenes, type ImagenExistente, SIN_CAMBIOS_IMAGENES, hayCambiosImagenes } from '../../lib/productoImagenes'
 import { EstadoError } from '../estados/EstadosPagina'
+import { DescuentoMaximoProducto } from './DescuentoMaximoProducto'
 import { PrecioCostoBloque } from '../precios/PrecioCostoBloque'
 import { EscalasCantidad } from './EscalasCantidad'
 import { IvaProducto } from '../precios/IvaProducto'
@@ -94,6 +96,7 @@ const ETIQUETAS: Readonly<Record<CampoProducto, string>> = {
   codigo_barras: 'Código de barras (EAN-13)',
   codigo_web: 'Código web',
   disponibilidad_manual: 'Disponibilidad',
+  descuento_maximo: 'Descuento máximo',
 }
 
 // Formulario compartido por el alta y (F-CAT-04) la edición de productos
@@ -324,10 +327,21 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
             moneda={formulario.moneda}
             precioLista={formulario.precio_lista}
             costo={conCosto ? formulario.costo : null}
+            descuentoMaximo={parsearDescuentoMaximo(formulario.descuento_maximo) ?? null}
             cotizacion={cotizacion.cotizacion?.valor ?? null}
             soloLectura={soloLectura}
           />
         ) : null}
+        <DescuentoMaximoProducto
+          valor={formulario.descuento_maximo}
+          error={errores.descuento_maximo}
+          onCambiar={cambiar('descuento_maximo')}
+          inputRef={(elemento: HTMLInputElement | null) => {
+            refs.current.descuento_maximo = elemento
+          }}
+          soloLectura={soloLectura}
+          deshabilitado={guardando}
+        />
         <FormControl component="fieldset" disabled={soloLectura || guardando}>
           <FormLabel component="legend">{ETIQUETAS.disponibilidad_manual}</FormLabel>
           <RadioGroup

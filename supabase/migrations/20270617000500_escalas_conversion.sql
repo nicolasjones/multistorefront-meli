@@ -1,5 +1,5 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), conversión de los precios fijos x5/x10/x50 a escalas por cantidad (D9, D10).
--- Mismo despliegue que 20270617000200 (motor): el motor ya no lee `producto_precios_escala`, así que esta migración pasa cada precio fijo cargado a una
+-- Mismo despliegue que 20270617000400 (motor): el motor ya no lee `producto_precios_escala`, así que esta migración pasa cada precio fijo cargado a una
 -- escala PROPIA del producto (Pack 5 u., Caja 10 u., Bulto 50 u.) con `descuento_pct = (1 − precio_fijo / precio_de_lista) × 100`.
 --
 -- Garantías (RF-PRE-27-5, RF-DQ-5):

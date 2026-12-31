@@ -29,6 +29,8 @@ type Props = {
   precioLista: string
   // Solo para quien ya ve costos (sección `rentabilidad`); null = no se muestra ninguna nota de costo.
   costo: string | null
+  // «Descuento máximo» del producto (MSF-1088): topa el % de cada escala; null = sin máximo.
+  descuentoMaximo?: number | null
   cotizacion: number | null
   soloLectura: boolean
 }
@@ -38,7 +40,7 @@ const FILA_NUEVA: EscalaProducto = { conceptoId: '', concepto: '', unidadesGener
 // Tarjeta «Descuentos por cantidad» de la ficha (ProductoEditar.dc.html): una fila por concepto con Desde unidades, Descuento y Precio c/u
 // sin IVA. Vacío usa el valor general del concepto; escribir lo vuelve propio. «Guardar escalas» reemplaza el conjunto entero con control de
 // versión. Empresa activa: no aplica (las escalas son de la organización y las comparten las tiendas).
-export function EscalasCantidad({ productoId, moneda, precioLista, costo, cotizacion, soloLectura }: Props) {
+export function EscalasCantidad({ productoId, moneda, precioLista, costo, descuentoMaximo = null, cotizacion, soloLectura }: Props) {
   const { datos, cargando, hayError, recargar } = useEscalasProducto(productoId)
   const { conceptos, recargar: recargarConceptos } = useConceptosEscala(true)
   const [filas, setFilas] = useState<EscalaProducto[]>([])
@@ -113,7 +115,9 @@ export function EscalasCantidad({ productoId, moneda, precioLista, costo, cotiza
               {filas.map((fila, i) => {
                 const sinConcepto = fila.conceptoId === ''
                 const errores = sinConcepto ? {} : validacion.porConcepto[fila.conceptoId] ?? {}
-                const pct = descuentoEfectivo(fila)
+                const pctPedido = descuentoEfectivo(fila)
+                const frenada = !sinConcepto && descuentoMaximo !== null && pctPedido > descuentoMaximo
+                const pct = frenada && descuentoMaximo !== null ? descuentoMaximo : pctPedido
                 const precio = sinConcepto ? null : precioPorUnidad(precioLista, pct)
                 const debajo = costo !== null && !sinConcepto ? quedaDebajoDelCosto({ moneda, precioLista, costo }, pct, cotizacion) : null
                 return (
@@ -164,6 +168,7 @@ export function EscalasCantidad({ productoId, moneda, precioLista, costo, cotiza
                     </TableCell>
                     <TableCell>
                       <Typography variant="b" component="span">{precio === null ? '—' : formatearImporte(precio)}</Typography>
+                      {frenada ? <Typography variant="caption" color="warning.main" sx={{ display: 'block' }}>{`Frenado por el máximo (${formatearPct(descuentoMaximo ?? 0)} %)`}</Typography> : null}
                       {debajo ? <Typography variant="caption" color="warning.main" sx={{ display: 'block' }}>Queda debajo del costo</Typography> : null}
                       {!sinConcepto && Number.isFinite(unidadesEfectivas(fila)) ? <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{`desde ${unidadesEfectivas(fila)} u.`}</Typography> : null}
                     </TableCell>

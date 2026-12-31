@@ -265,6 +265,76 @@ describe('ProductoEdit', () => {
     )
   })
 
+  // F-PRE-30
+  it('reenvía el descuento máximo guardado (15)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveValue('15')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 15, p_cambiar_descuento_maximo: true })),
+    )
+  })
+
+  it('un 0 viaja 0 (no admite descuento)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    fireEvent.change(campo, { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 0, p_cambiar_descuento_maximo: true })),
+    )
+  })
+
+  it('vaciar el descuento máximo viaja nulo (sin máximo)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    fireEvent.change(campo, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: null, p_cambiar_descuento_maximo: true })),
+    )
+  })
+
+  it('cambiar de empresa activa no altera ni recarga el descuento máximo: es del producto (Principio VIII)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    const vista = abrir()
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveValue('15')
+    const lecturas = mocks.producto.mock.calls.length
+    mocks.useEmpresas.mockReturnValue({
+      empresas: [{ id: 'emp-2', nombre: 'Mundo JC', activa: true }],
+      isLoading: false, isError: false, refetch: vi.fn(),
+    })
+    vista.rerender(
+      <MemoryRouter initialEntries={['/productos/p-1/edit']}>
+        <Routes>
+          <Route path="/productos/:id/edit" element={<ProductoEdit />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByLabelText('Descuento máximo')).toHaveValue('15')
+    expect(mocks.producto.mock.calls.length).toBe(lecturas)
+  })
+
+  it('un descuento máximo inválido no viaja y deja el mensaje en el campo', async () => {
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Descuento máximo'), { target: { value: '101' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Ingresá un porcentaje entre 0 y 100.')).toBeInTheDocument()
+    expect(mocks.rpc).not.toHaveBeenCalledWith('actualizar_producto', expect.anything())
+  })
+
+  it('con solo lectura en Productos el descuento máximo se ve pero no se escribe', async () => {
+    niveles('lectura', 'ninguno')
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    expect(campo).toBeDisabled()
+    expect(campo).toHaveValue('15')
+  })
+
   it('con solo lectura en Productos la disponibilidad se ve pero no se elige', async () => {
     niveles('lectura', 'ninguno')
     abrir()

@@ -129,3 +129,5 @@ Implementada. Ampliada después por [costo y disponibilidad (MSF-179)](catalogo-
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](catalogo-listado-y-categorias.md).
 
 > Nota (MSF-1134): la ficha de un producto ya creado suma la tarjeta **Descuentos por cantidad** (concepto, desde unidades, descuento y precio por unidad, con «Guardar escalas») en lugar de los precios fijos por escala; el alta no la ofrece, se carga al editar. Los precios fijos x5/x10/x50 que ya había se convirtieron en descuentos propios del producto sin cambiar ningún precio. Ver [Precios](../precios.md).
+
+> Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).

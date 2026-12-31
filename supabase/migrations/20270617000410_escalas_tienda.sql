@@ -1,5 +1,5 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132), tienda: el precio por cantidad rige también en la tienda pública (RF-DQ-1, CA-DQ-9, D17).
--- Mismo despliegue que 20270617000200 (motor) y 20270617000300 (conversión).
+-- Mismo despliegue que 20270617000400 (motor) y 20270617000500 (conversión).
 --
 -- Esquemas (Principio VII): sin tablas nuevas; funciones en `private` y `publico` (la RPC pública ya existía).
 -- Cuerpos de partida (última versión vigente de cada una):
@@ -7,7 +7,7 @@
 --   publico.precios_cliente_por_dominio 20270510000200 (la tabla de tramos pasa a «desde cuántas unidades» y precio por unidad)
 --   private.precio_final_publico_escala  se conserva sin cambios para los listados de la tienda, que piden siempre cantidad 1 (x1)
 --   private.precio_final_publico_cantidad  NUEVA: misma cadena que `precio_final_publico_escala` x1 más la escala por cantidad
--- La validación de ítems del pedido y el presupuesto de la tienda ya usan el motor de línea (20270617000200), sin cambios.
+-- La validación de ítems del pedido y el presupuesto de la tienda ya usan el motor de línea (20270617000400), sin cambios.
 --
 -- Migración aditiva en datos. Reversión (migración posterior): `drop function private.precio_final_publico_cantidad` y restaurar los
 -- cuerpos de 20270507110000 y 20270510000200.

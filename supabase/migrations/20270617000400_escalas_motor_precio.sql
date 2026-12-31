@@ -1,7 +1,7 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), fase 2: el motor del precio de línea aplica la escala por cantidad.
 -- ESTA MIGRACIÓN CAMBIA LO QUE SE COBRA: la escala x5/x10/x50 por tipo de cliente deja de leerse y rige la escala por cantidad
 -- (`producto_escalas`) para TODOS los clientes (RF-PRE-27-4). La conversión de los precios fijos ya cargados la hace
--- 20270617000300 en el mismo despliegue; un producto sin escalas da exactamente el precio de antes (pgTAP de paridad).
+-- 20270617000500 en el mismo despliegue; un producto sin escalas da exactamente el precio de antes (pgTAP de paridad).
 --
 -- Esquemas (Principio VII): sin tablas nuevas; todo el cálculo en `private`, sin `execute` para ningún rol de la API.
 --
@@ -20,7 +20,7 @@
 -- descuento personal o precio propio) y el neto de la escala; no se suman y la escala nunca encarece. Si el neto redondea a menos de $ 0,01 la
 -- escala no se aplica. Cuando gana la escala: el descuento personal no se suma (`descuento_aplicado` = 0) y `lista_precio_id` queda nulo. La
 -- promoción sigue ganando solo si es estrictamente menor que ese precio. El % sale de UNA función (`private.descuento_escala_aplicable`), único
--- punto donde engancha el tope del descuento máximo de MSF-1087 (`private.descuento_con_tope`, que todavía no existe: sin tope, riesgo declarado).
+-- punto donde engancha el tope del descuento máximo de MSF-1087 (`private.descuento_con_tope`, MSF-1088): el % de la escala sale topado por el máximo del producto.
 --
 -- Migración aditiva en datos. Reversión (migración posterior): restaurar los cuerpos de 20270348000100 (con `drop function` de las firmas
 -- nuevas) y de las cuatro funciones públicas desde sus migraciones de partida; `drop function` de las tres funciones nuevas de abajo.
@@ -56,8 +56,10 @@ stable
 security definer
 set search_path = ''
 as $$
-  select e.concepto, e.unidades, e.descuento_pct
-    from private.escala_por_cantidad(p_producto, p_cantidad) e;
+  -- MSF-1088 (F-PRE-30): el «Descuento máximo» del producto topa el % de la escala (`least`); sin máximo el % pasa sin cambios.
+  select e.concepto, e.unidades, private.descuento_con_tope(p_producto, p.organizacion_id, e.descuento_pct)
+    from private.escala_por_cantidad(p_producto, p_cantidad) e
+    join dominio.productos p on p.id = p_producto;
 $$;
 
 revoke execute on function private.descuento_escala_aplicable(uuid, integer) from public, anon, authenticated, service_role;

@@ -10,12 +10,12 @@ Aditivo y sin efecto en precios: una columna nulable, dos parámetros opcionales
 
 Columna en `dominio.productos` (dato de negocio del producto); función en `private`; RPC existentes en `public`. Sin tabla nueva (por eso no aplican `grant … service_role` de T1 ni la exportación total de T4: la tabla ya está incluida).
 
-## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270609000000`; MSF-1070 reserva `20270609…`; se re-verifica y renumera al implementar)
+## Migraciones (numeración por encima de la máxima de `origin/dokploy`; al implementar se renumeraron a `20270617…`, por encima de `20270616000900`)
 
 | Migración | Contenido |
 |---|---|
-| `20270610000000_productos_descuento_maximo.sql` | `alter table … add column descuento_maximo numeric(5,2)` con `check` 0–100; `grant insert, update (descuento_maximo) to authenticated`; `private.descuento_con_tope` (`security definer`, filtro explícito por `p_organizacion`; `revoke … from public, anon, authenticated`, solo `service_role`); reversión en el encabezado |
-| `20270610000100_productos_rpc_descuento_maximo.sql` | Para cada RPC: `drop function` de la **firma vigente exacta**, `create` partiendo de **su** última definición — `actualizar_producto` en `20270507410000`, `crear_producto` en `20261022120900` (re-verificar con `grep` por función al implementar) — con los parámetros nuevos al final y `default`; `revoke … from public, anon` y `grant execute … to authenticated` sobre la firma nueva; chequeo `42501` explícito dentro. Además redefine `private.conservar_updated_at_producto()` y `private.registrar_actividad_producto_editado()` (`20261022120900:284-333`) sumando `descuento_maximo` a las tuplas `new`/`old` (incluida la rama de `activo`) |
+| `20270617000000_productos_descuento_maximo.sql` | `alter table … add column descuento_maximo numeric(5,2)` con `check` 0–100; `grant insert, update (descuento_maximo) to authenticated`; `private.descuento_con_tope` (`security definer`, filtro explícito por `p_organizacion`; `revoke … from public, anon, authenticated`, solo `service_role`); reversión en el encabezado |
+| `20270617000100_productos_rpc_descuento_maximo.sql` | Para cada RPC: `drop function` de la **firma vigente exacta**, `create` partiendo de **su** última definición — `actualizar_producto` en `20270507410000`, `crear_producto` en `20261022120900` (re-verificar con `grep` por función al implementar) — con los parámetros nuevos al final y `default`; `revoke … from public, anon` y `grant execute … to authenticated` sobre la firma nueva; chequeo `42501` explícito dentro. Además redefine `private.conservar_updated_at_producto()` y `private.registrar_actividad_producto_editado()` (`20261022120900:284-333`) sumando `descuento_maximo` a las tuplas `new`/`old` (incluida la rama de `activo`) |
 
 ## Web
 

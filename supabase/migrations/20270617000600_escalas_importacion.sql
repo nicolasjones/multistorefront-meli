@@ -1,6 +1,6 @@
 -- F-PRE-27 (MSF-1134, épica MSF-1132, spec descuentos-por-cantidad), fase 2: la importación de productos deja de escribir los precios fijos
 -- x5/x10/x50 (la tabla `producto_precios_escala` quedó congelada: el motor ya no la lee) y los convierte en escalas por cantidad propias con
--- `private.convertir_precio_escala` (20270617000300). Las columnas de la planilla no cambian. Una fila cuyo precio no se pueda convertir se
+-- `private.convertir_precio_escala` (20270617000500). Las columnas de la planilla no cambian. Una fila cuyo precio no se pueda convertir se
 -- omite con el motivo, como cualquier otro error de datos.
 --
 -- Esquema (Principio VII): ninguna tabla nueva ni alterada. Solo se redefine `private.aplicar_fila_importacion_productos` (private, sin

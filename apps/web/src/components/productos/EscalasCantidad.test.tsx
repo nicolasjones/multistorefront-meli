@@ -43,6 +43,15 @@ describe('EscalasCantidad (F-PRE-27)', () => {
     expect(within(filas[1]).getByText('Propio (general: 10 %)')).toBeInTheDocument()
   })
 
+  it('con «Descuento máximo» menor al de la escala, el precio c/u usa el máximo y la fila marca «Frenado por el máximo»', () => {
+    dibujar({ descuentoMaximo: 8 })
+    const filas = screen.getAllByRole('row').slice(1)
+    expect(within(filas[0]).getByText('$ 950')).toBeInTheDocument()
+    expect(within(filas[0]).queryByText(/Frenado por el máximo/)).not.toBeInTheDocument()
+    expect(within(filas[1]).getByText('$ 920')).toBeInTheDocument()
+    expect(within(filas[1]).getByText('Frenado por el máximo (8 %)')).toBeInTheDocument()
+  })
+
   it('«+ Agregar escala» suma una fila donde el concepto se elige de la lista y solo ofrece los no usados', () => {
     dibujar()
     fireEvent.click(screen.getByRole('button', { name: '+ Agregar escala' }))
