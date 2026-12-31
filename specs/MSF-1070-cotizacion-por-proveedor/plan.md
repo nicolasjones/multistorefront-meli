@@ -28,7 +28,7 @@
 
 ## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270613000400`; se re-verifica y renumera al implementar cada fase)
 
-**Numeración vigente de migraciones: la de este plan** (`20270614…`); `tasks.md` conserva `20270609…` en T002, T004, T006, T013 y T020, y se alinea al consolidar en el PR de cierre. **Paso obligatorio de T031:** reemplazar en `tasks.md` toda numeración `20270609…` por la de este plan (`20270614…`, o la que corresponda tras re-verificar contra `origin/dokploy`) y corregir la redacción de T002 («filas en `private.exportacion_total_columnas`», no `conjuntos_exportacion_total()`) y la de T016 (quitar «y exportación»: el historial de cotizaciones nunca tuvo exportación, ver `spec.md` US2·7); `pnpm tareas:check` no lo detecta, por eso queda escrito acá.
+**Numeración vigente de migraciones: la de este plan** (`20270614…` y, para el motor, `20270616…`); `tasks.md` quedó alineado con ella en el cierre (T031).
 
 | Migración | Fase | Contenido (reversión en el encabezado) |
 |---|---|---|
@@ -80,9 +80,9 @@ Conversión `definer` que deduce la organización de la fila del producto y devu
 
 `listar_proveedores_dolar` y `TablaProveedoresDolar` devuelven el conjunto completo, sin tandas. Barrera real: los proveedores son un conjunto acotado por organización (catálogo propio, de decenas y no de miles), así que el listado completo es barato; además la tabla muestra los conteos de proveedores con dólar propio y el aviso de confirmación sobre el conjunto entero, que una tanda parcial no daría. La RPC es `security invoker` y está acotada por RLS a la organización. Si el volumen real lo exige, el seguimiento es paginar por clave en el servidor.
 
-## Fase 3 · diferencias con lo escrito en `tasks.md` y en la spec (a corregir en T031)
+## Fase 3 · diferencias con lo escrito originalmente en `tasks.md` y en la spec (alineadas en T031)
 
-`tasks.md` se consolida recién en el cierre (MSF-914); estas redacciones quedaron superadas por la implementación y T031 las alinea:
+Estas redacciones originales quedaron superadas por la implementación; T031 las alineó en `tasks.md` y esta lista queda como registro:
 
 - **T018** habla de «las dos funciones nuevas de `private`» y de que el test «hoy falla con todas las llamadas»: el test (`cotizacion_producto_catalogo.test.sql`) recorre `pg_proc` y las vistas en vivo y exige que toda función o vista que llame a `a_pesos(`, `cotizacion_para(`, `cotizacion_vigente(` o `cotizacion_vigente_para(` esté en la lista de excepciones justificada; las funciones nuevas están en ella (el punto único usa el General de respaldo).
 - **T019** promete «error genérico sin revelar existencia» para otra organización: no se hace (ver `decisiones.md`, «Ajustes de la fase 3»): la tienda pública calcula con cualquier sesión; los cuatro perfiles quedan probados como «otra organización no ve ni mezcla asignaciones», «cliente de tienda sin organización», `anon` sin execute y vía definer sin sesión.
