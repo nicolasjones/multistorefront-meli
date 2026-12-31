@@ -1,3 +1,4 @@
+import { EstadoError } from '../estados/EstadosPagina'
 import type { ChangeEvent, Ref } from 'react'
 import { Box, Button, MenuItem, Stack, TextField, Typography } from '@mui/material'
 import { MONEDAS, type Moneda } from '../../lib/productos'
@@ -34,6 +35,9 @@ type Props = {
   dolarDelProveedor?: string
   cargandoCotizacion: boolean
   errorCotizacion: boolean
+  // La lectura del dólar del proveedor elegido falló: se avisa con «Reintentar» en vez de mostrar el General.
+  errorDolarProveedor?: boolean
+  onReintentarDolarProveedor?: () => void
   ayudaCosto?: string
 }
 
@@ -41,15 +45,17 @@ type Props = {
 // que se muestra es una vista previa: la autoridad es la base (`productos_precio_costo`).
 export function PrecioCostoBloque({
   moneda, precioLista, costo, errorPrecio, errorCosto, onMoneda, onPrecio, onCosto, refPrecio, refCosto,
-  conCosto, costoEditable, soloLectura, cotizacion, dolarDelProveedor, cargandoCotizacion, errorCotizacion, ayudaCosto,
+  conCosto, costoEditable, soloLectura, cotizacion, dolarDelProveedor, cargandoCotizacion, errorCotizacion, errorDolarProveedor = false, onReintentarDolarProveedor, ayudaCosto,
 }: Props) {
   const valorDolar = cotizacion?.valor ?? null
   const resumen = resumirPrecios({ moneda, precioLista, costo }, valorDolar)
-  const faltaCotizacion = moneda === 'USD' && !cargandoCotizacion && valorDolar === null
+  const faltaCotizacion = moneda === 'USD' && !cargandoCotizacion && !errorDolarProveedor && valorDolar === null
   const fecha = cotizacion ? formatearFechaCotizacion(cotizacion.fecha) : ''
 
   let ayudaPesos: string
-  if (errorCotizacion) ayudaPesos = 'No pudimos cargar la cotización. Recargá la página.'
+  if (errorDolarProveedor) ayudaPesos = 'No pudimos leer el dólar del proveedor.'
+  else if (moneda === 'USD' && cargandoCotizacion && valorDolar === null) ayudaPesos = 'Leyendo la cotización…'
+  else if (errorCotizacion) ayudaPesos = 'No pudimos cargar la cotización. Recargá la página.'
   else if (faltaCotizacion) ayudaPesos = AVISO_CARGAR_COTIZACION
   else if (moneda === 'USD' && valorDolar !== null && dolarDelProveedor !== undefined) ayudaPesos = `Con el dólar de ${dolarDelProveedor} ${formatearCotizacion(valorDolar)}.`
   else if (moneda === 'USD' && valorDolar !== null) ayudaPesos = `Con dólar ${formatearCotizacion(valorDolar)}${fecha ? ` (${fecha})` : ''}.`
@@ -98,6 +104,9 @@ export function PrecioCostoBloque({
         helperText={ayudaPesos}
         fullWidth
       />
+      {errorDolarProveedor ? (
+        <EstadoError titulo="No pudimos leer el dólar del proveedor." descripcion="El precio en pesos depende de él; no lo mostramos con otro dólar." reintentar={onReintentarDolarProveedor} />
+      ) : null}
       {conCosto ? (
         <TextField
           label="Costo"

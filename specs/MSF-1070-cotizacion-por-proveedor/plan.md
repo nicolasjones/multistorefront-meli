@@ -91,3 +91,10 @@ Estas redacciones originales quedaron superadas por la implementación; T031 las
 - **T022 y T023** agrupan familias que quedaron en las migraciones `…000200` a `…000700` (ver la tabla de arriba); «motor de presupuesto y tienda (con y sin sesión)» no necesitó una migración propia: ambos pasan por `precio_final_publico*` y `precio_para_calculo`.
 - **T024** dice que `guardar_lineas_comprobante` cambia: no cambia (nunca recibió `cotizacion`); lo que cambia es `confirmar_comprobante`, que calcula el dólar y el costo de cada línea en el servidor.
 - **T022** además: `previsualizar_cambio_alcance`, `previsualizar_cotizacion` y los conteos de `confirmar_cotizacion` / `cambiar_alcance_cotizacion` cuentan exacto (migración `…000900`); lo prueba `cotizacion_precios_exactos.test.sql`.
+
+## Fase 4 y cierre · diferencias con lo escrito originalmente en `tasks.md`
+
+- **T028** pedía «precio a publicar = precio de venta calculado»: no hay precio a publicar en el panel (control de publicaciones no calcula precio y no se envía nada a Mercado Libre, D14); se verificó eso y que los reportes leen el cálculo del servidor.
+- **T029** incluía «cambio de empresa activa»: no aplica a listado y ficha de producto (precio central de la organización); el cambio de empresa de «Por proveedor» lo cubre Vitest desde la fase 1.
+- **T030** incluía las capturas del manual: las rehace el PR #1345 sobre `dokploy` después de mergear el de la historia F-PRE-18.
+- **T031** pedía un puntero en las specs de dólar previas: va en sus documentos de `docs/`, no en su `spec.md` (`pnpm der:check`).

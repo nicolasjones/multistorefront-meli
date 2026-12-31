@@ -48,13 +48,13 @@
 
 - [x] T026 [F-PRE-18][US3] Guardián Vitest: ningún archivo de `apps/web/src` convierte USD→pesos por su cuenta fuera de `lib/precios.ts` (única conversión permitida: formato de lo que devuelve el servidor); corregir los que lo hagan (FR-007) Evidencia: marca de cierre en `tasks/F-PRE-18.md`.
 - [x] T027 [F-PRE-18][US3] Panel: listado y ficha de producto, bloque Precio y costo, simulador e impacto muestran el cálculo del servidor con el dólar efectivo; la vista previa de «Guardar cotizaciones» coincide (US3·4) Evidencia: marca de cierre en `tasks/F-PRE-18.md`.
-- [x] T028 [F-PRE-18][US3] Reportes de margen/rentabilidad y publicaciones (precio a publicar = precio de venta calculado; sin envío a Mercado Libre) (US3·7–8) Evidencia: marca de cierre en `tasks/F-PRE-18.md`.
-- [x] T029 [F-PRE-18][US3] E2E Playwright: crear tipo → asignar a proveedor → precio y costo cambian → vender y comprobar la cotización guardada; cambio de empresa activa (SC-004) Evidencia: marca de cierre en `tasks/F-PRE-18.md`.
-- [x] T030 [F-PRE-18][US3] Retirar el rótulo «Todavía no se aplica a los precios»; documentación y capturas del manual; validaciones de la fase Evidencia: marca de cierre en `tasks/F-PRE-18.md`.
+- [x] T028 [F-PRE-18][US3] Reportes de margen/rentabilidad y publicaciones: verificar que no recalculan precio en el cliente (guardián de T026) y que leen el cálculo del servidor; la pantalla de control de publicaciones no calcula ni muestra un precio a publicar y no hay envío a Mercado Libre (D14), así que no hay conversión que cambiar (US3·7–8)
+- [x] T029 [F-PRE-18][US3] E2E Playwright: crear tipo → asignar a proveedor → precio y costo cambian → vender y comprobar la cotización guardada → mover el tipo sin cambiar lo vendido; el cambio de empresa activa no aplica a listado y ficha de producto (precio central de la organización, ver la matriz de la spec) y lo cubre Vitest en la vista «Por proveedor» (SC-004)
+- [x] T030 [F-PRE-18][US3] Retirar el rótulo «Todavía no se aplica a los precios»; documentación y capturas del manual; validaciones de la fase Evidencia: marca de cierre en `tasks/F-PRE-18.md`. (las capturas del manual las rehace el PR #1345 sobre `dokploy` tras mergear este PR)
 
 **Checkpoint F-PRE-18b**: E2E y validaciones verdes.
 
 ## Fase 5: Cierre
 
-- [x] T031 Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y las specs de dólar previas con un puntero a esta; `pnpm tareas:consolidar` y `pnpm tareas:check` Evidencia: marca de cierre en `tasks/F-PRE-18.md`.
+- [x] T031 Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md`, `docs/dolar-y-recalculo.md` y `docs/configuracion-dolar-y-precio-propio.md` con un puntero a esta spec (no se edita la `spec.md` de las specs de dólar previas: `pnpm der:check` exige DER en toda spec tocada); alinear `tasks.md` con lo implementado; `pnpm tareas:consolidar` y `pnpm tareas:check`
 - [x] T032 `pnpm prepush` y PR de implementación contra `dokploy`; anotar en la descripción las diferencias con el prototipo (regla de fuentes) Evidencia: marca de cierre en `tasks/F-PRE-18.md`.

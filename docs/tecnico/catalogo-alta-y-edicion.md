@@ -138,4 +138,4 @@ automáticamente.
 
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías (técnico)](catalogo-listado-y-categorias.md).
 
-> Nota (MSF-1070): la vista previa de «Precio y costo» del formulario usa el dólar del proveedor elegido (`useDolarProveedor`, RPC `public.dolar_de_proveedor`) y cae al General si no tiene uno propio o la lectura falla; el listado toma `margen` de `productos_precio_costo` en vez de calcularlo (ver `docs/cotizacion-por-proveedor.md`).
+> Nota (MSF-1070): la vista previa de «Precio y costo» del formulario usa el dólar del proveedor elegido (`useDolarProveedor`, RPC `public.dolar_de_proveedor`) y usa el General si el proveedor no tiene uno propio; mientras lee muestra «Leyendo la cotización…» y si la lectura falla avisa con «Reintentar» en vez de mostrar el General; el listado toma `margen` de `productos_precio_costo` en vez de calcularlo (ver `docs/cotizacion-por-proveedor.md`).

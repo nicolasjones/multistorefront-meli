@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto'
 import { expect, test, type Page } from '@playwright/test'
 import { UPSERT_FUSIONAR, altaUsuario, borrar, borrarUsuario, cabeceras, leer, rest, serviceKey, url } from './soporte/fixtures'
 
-// Cierre de F-PRE-18 (MSF-1070, SC-004): crear un tipo de dólar → asignarlo a un proveedor → el precio y el costo del producto en USD
+// Cotización por proveedor: crear un tipo de dólar → asignarlo a un proveedor → el precio y el costo del producto en USD
 // salen del dólar del proveedor → mover el tipo mueve el precio → vender y comprobar la cotización guardada en la línea, que no
 // cambia con el dólar (D10). Requiere el stack local (`pnpm dev:supabase`) y la web servida; siembra con la API admin desde Node
 // (la service-role key nunca llega al navegador). Sin SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY el archivo se omite
@@ -42,7 +42,7 @@ async function precioEnListado(page: Page, nombre: string) {
   return fila
 }
 
-test.describe('Dólar por proveedor (MSF-1070, SC-004)', () => {
+test.describe('Dólar por proveedor', () => {
   test.skip(!url || !serviceKey, 'Requiere el stack local de Supabase (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY).')
 
   test('crear un tipo, asignarlo a un proveedor, ver el precio y vender con la cotización guardada', async ({ browser }) => {

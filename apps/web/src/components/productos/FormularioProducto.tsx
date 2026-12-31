@@ -139,7 +139,9 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
   // R1: un producto en USD de un proveedor con su propio dólar (un tipo o un valor propio) se calcula con ese dólar; el resto, con el General.
   const dolarProveedor = useDolarProveedor(formulario.proveedor_id, formulario.moneda === 'USD')
   const usaDolarDelProveedor = formulario.moneda === 'USD' && dolarProveedor.valor !== null
-  const cotizacionEfectiva = usaDolarDelProveedor ? { valor: dolarProveedor.valor as number, fecha: '' } : cotizacion.cotizacion
+  // Mientras se lee el dólar del proveedor, o si la lectura falla, no se muestra el General: el servidor guarda con el dólar del proveedor.
+  const esperaDolarProveedor = dolarProveedor.cargando || dolarProveedor.hayError
+  const cotizacionEfectiva = esperaDolarProveedor ? null : usaDolarDelProveedor ? { valor: dolarProveedor.valor as number, fecha: '' } : cotizacion.cotizacion
   const [empresaIds, setEmpresaIds] = useState<string[]>(() => [...empresasIniciales])
   const { empresas, isLoading: cargandoEmpresas, isError: errorEmpresas, refetch: recargarEmpresas } = useEmpresas()
   const [categoriaId, setCategoriaId] = useState<string>(categoriaInicial)
@@ -342,8 +344,10 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           soloLectura={soloLectura}
           cotizacion={cotizacionEfectiva}
           dolarDelProveedor={usaDolarDelProveedor ? (proveedorElegido?.razon_social ?? 'su proveedor') : undefined}
-          cargandoCotizacion={cotizacion.cargando}
+          cargandoCotizacion={cotizacion.cargando || dolarProveedor.cargando}
           errorCotizacion={cotizacion.hayError}
+          errorDolarProveedor={dolarProveedor.hayError}
+          onReintentarDolarProveedor={dolarProveedor.reintentar}
           ayudaCosto={AYUDA_COSTO}
         />
         <EscalasPrecio

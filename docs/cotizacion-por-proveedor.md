@@ -26,8 +26,7 @@ la base con el dólar efectivo (ver «Superficies del panel»), y se retiró el 
 - **Proveedores** (`TablaProveedoresDolar`): `Proveedor`, `Moneda de costo`, `Usa`, `Cotización`, `Productos` y `Cambiar`.
   Sin CUIT ni contacto. El servidor entrega todos los proveedores de una vez, sin paginación ni tandas.
 - **Diálogo «Moneda y dólar de …»** (`DialogoDolarProveedor`): `Dólares`/`Pesos`, los dólares activos con su valor
-  (más «General» y «Propio» con `Valor propio (pesos por dólar)`), los avisos de la maqueta y el rótulo «Todavía no se
-  aplica a los precios». Debajo, la **vista previa** «así cambian costos y precios de venta» (F-PRE-17): hasta 8 productos en
+  (más «General» y «Propio» con `Valor propio (pesos por dólar)`), los avisos de la maqueta. Debajo, la **vista previa** «así cambian costos y precios de venta» (F-PRE-17): hasta 8 productos en
   USD del proveedor con `Producto`, `Costo USD`, `Costo hoy`, `Costo nuevo`, `Venta hoy` y `Venta nueva` (sin escribir
   nada); se recalcula al cambiar la moneda, el dólar o el valor propio, y sin la sección Rentabilidad el servidor manda
   los costos nulos y la tabla solo muestra la venta.
@@ -131,7 +130,7 @@ convertían con el General:
 - **Ficha de producto («Precio y costo»)**: el precio en pesos, el costo y el margen de la vista previa usan el dólar del proveedor elegido
   (`public.dolar_de_proveedor`, migración `20270617000200`: devuelve solo el dólar del proveedor, acotado a la organización de la sesión y sin exigir
   `cotizacion_dolar`, porque el precio no puede depender del rol) o el General; el texto lo aclara («Con el dólar de <proveedor> …»). Si la lectura
-  falla, cae al General y lo registra en consola.
+  falla, el campo «Precio en pesos» queda en «—» con el aviso «No pudimos leer el dólar del proveedor» y un botón «Reintentar» (no se muestra el General, porque el servidor guarda con el dólar del proveedor); mientras lee, dice «Leyendo la cotización…».
 - **Simulador de precios, impacto del dólar y «Guardar cotizaciones»** ya muestran el cálculo del servidor (fase 3): la vista previa coincide con lo que se
   ve después de guardar.
 - **Reportes de margen y rentabilidad**: leen las vistas de analítica y las RPC de la fase 3; el panel no recalcula.
@@ -143,6 +142,7 @@ convertían con el General:
 
 ## Capturas del manual
 
-Las capturas de `docs/producto/img/precios-dolar/` y `docs/producto/img/cotizacion/` ilustran la vista «General» y el formulario sin proveedor con dólar propio: no muestran
-el rótulo retirado ni un precio calculado con el dólar de un proveedor, así que no cambian con F-PRE-18b. `pnpm docs:capturas` necesita el stack local con
-el dataset demo (ver `docs/dataset-demo.md`) y no hay Docker disponible en el nodo de esta entrega; la vista «Por proveedor» nunca tuvo captura en el manual.
+Esta épica cambió la ficha de producto («Precio y costo») y la vista «Por proveedor»; sus capturas del manual no se rehacen en este PR (`pnpm docs:capturas` necesita
+el stack local con el dataset demo, ver `docs/dataset-demo.md`, y el nodo de esta entrega no tiene Docker). Las rehace el PR #1345 (rama `docs/capturas-manual-pantallas-nuevas`), que ya trae las de `docs/producto/img/precios-dolar/`
+(01 a 10) y las de catálogo y stock, y se rehace sobre `dokploy` **después** de mergear el PR #1350 para que no muestren el rótulo retirado ni un precio con el General.
+Hasta entonces las capturas vigentes de `precios-dolar` y `cotizacion` ilustran la vista «General».

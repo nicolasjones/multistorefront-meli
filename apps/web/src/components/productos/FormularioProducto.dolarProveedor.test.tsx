@@ -129,13 +129,33 @@ describe('FormularioProducto · dólar del proveedor en la vista previa del prec
     expect(screen.getByText('El precio ya está en pesos.')).toBeInTheDocument()
   })
 
-  it('si falla la lectura del dólar del proveedor cae al General', async () => {
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'dolar_de_proveedor' ? { data: null, error: { code: '500' } } : { data: null, error: null }))
+  it('mientras lee el dólar del proveedor avisa que lo está leyendo y no muestra el General', async () => {
+    mocks.rpc.mockImplementation((nombre: string) =>
+      nombre === 'dolar_de_proveedor' ? new Promise(() => undefined) : Promise.resolve({ data: null, error: null }),
+    )
     abrir()
     ponerPrecioEnDolares()
     await elegirProveedor('Proveedor Blue')
-    await waitFor(() => expect(llamadasDolar()).toHaveLength(1))
-    expect(screen.getByLabelText('Precio en pesos')).toHaveValue('$ 14.650')
+    expect(await screen.findByText('Leyendo la cotización…')).toBeInTheDocument()
+    expect(screen.getByLabelText('Precio en pesos')).toHaveValue('—')
+  })
+
+  it('si falla la lectura del dólar del proveedor avisa, no muestra el General y permite reintentar', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    let intentos = 0
+    mocks.rpc.mockImplementation(async (nombre: string) => {
+      if (nombre !== 'dolar_de_proveedor') return { data: null, error: null }
+      intentos += 1
+      return intentos === 1 ? { data: null, error: { code: '500' } } : { data: 1510, error: null }
+    })
+    abrir()
+    ponerPrecioEnDolares()
+    await elegirProveedor('Proveedor Blue')
+    expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos leer el dólar del proveedor.')
+    expect(screen.getByLabelText('Precio en pesos')).toHaveValue('—')
+    fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+    await waitFor(() => expect(screen.getByLabelText('Precio en pesos')).toHaveValue('$ 15.100'))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+    expect(llamadasDolar()).toHaveLength(2)
   })
 })
