@@ -100,7 +100,7 @@ convertían con el General:
   precio no puede cambiar según el rol); no comparan con la sesión porque la tienda pública calcula con cualquier sesión. Los listados
   (`productos_precio_costo`, `precios_empresa_neto`, las vistas de Superset) unen una vez `private.dolares_proveedores()` /
   `analitica.dolares_proveedores()` en lugar de llamar a una función por fila.
-- **Familias cambiadas**, una migración por familia (`20270614000600` a `…001400`): costo y margen, precio central y neto por empresa, precio
+- **Familias cambiadas**, una migración por familia (`20270616000100` a `…000900`): costo y margen, precio central y neto por empresa, precio
   propio en USD, precio final de la tienda (con y sin escala, con cliente), motor de presupuesto y listas de cliente, promociones (aviso
   bajo el costo), comprobantes, analítica de margen y margen histórico, simulador de precios, impacto del dólar y del cambio de alcance.
   En las vistas previas con un General hipotético, «Nuevo» mueve solo lo que depende del General, y los conteos de «precios que cambian»

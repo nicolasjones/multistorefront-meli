@@ -1,7 +1,7 @@
 -- F-PRE-18a (MSF-1073, épica MSF-1070, spec cotizacion-por-proveedor): motor de presupuesto, listas de cliente y promociones con el dólar efectivo.
 --
 -- Familia «motor de presupuesto, listas de cliente y promociones». Cada objeto de abajo pasa de convertir con el General (`private.a_pesos`, `private.cotizacion_para`) a usar el
--- dólar efectivo del producto (R1, `private.cotizacion_producto` y `private.a_pesos_producto`, migración 20270614000500). Cada uno parte
+-- dólar efectivo del producto (R1, `private.cotizacion_producto` y `private.a_pesos_producto`, migración 20270616000000). Cada uno parte
 -- de su definición VIGENTE (la última migración que lo define) y solo cambia la conversión: firma, columnas, volatilidad, `security` y
 -- `search_path` no cambian, así que `create or replace` conserva sus privilegios. Sin asignaciones de dólar (sin fila en
 -- proveedor_moneda_dolar) el resultado es idéntico al anterior.
