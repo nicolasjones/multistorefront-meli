@@ -488,3 +488,5 @@ archivado) ni los costos ya cargados; deshacerlos exige un respaldo de los datos
 - [Flujos](flujos.md#mejoras-de-clientes-y-proveedores-msf-445) — los cuatro flujos de la épica.
 - [Actividad e historial](../actividad.md) — eventos `cliente.fusionado` y `proveedor.contacto_*`.
 - [Permisos por rol](../permisos-por-rol.md) — RLS de `dominio.proveedores_contactos` y permisos de las RPC.
+
+> Nota (MSF-1106): el formulario de ingreso de mercadería (`IngresoMercaderiaForm`, `lib/ingresos.ts`) ahora elige «Compra a nombre de» entre las empresas y los nombres de `dominio.nombres_compra` (Todas las empresas, Mercado Libre y los agregados). Detalle en [Ingreso de mercadería (técnico)](ingreso-de-mercaderia.md).

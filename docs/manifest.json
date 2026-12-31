@@ -439,8 +439,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "49f30fc5e984bbabbd72cca19e6bcea251f66a8fe99c291cffa636cf7100dca3",
-      "sourceHash": "649031d1b4932ffce0b4635100ea630c4abeee00bce82cedd51efb0472aeede7",
+      "pageHash": "b301fec63ddf135ad60717126bdf4005e53269deb0433d95fe6a0f098bf7b5bc",
+      "sourceHash": "6a011e9d97441a2bd612e2fb520d195f8a6de074de9b8fbd21fa82ded91d4a44",
       "sourceAt": "7b86ffa33",
       "sources": [
         "infra/docs",
@@ -4866,8 +4866,8 @@
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
-      "pageHash": "1e55b3426dad53947cccb1413d24cac844a917418ffa562a0510e9eb5cea041e",
-      "sourceHash": "d5641774d413c4ec0e6b417014b89fb9c6ca91a577e67eb1a0a2656020260fa0",
+      "pageHash": "192d16ea59df9807ab64c5612028cefc2fdbf0c67bde453482a9dc33fe1ec935",
+      "sourceHash": "63777fd302997d46f4e1485d2e7c2d00b5642dbb6491a8864b7fe27d042aa581",
       "sourceAt": "333f68570",
       "sources": [
         "specs/20261029-100000-mejoras-de-clientes-y-proveedores",
@@ -5182,8 +5182,8 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "9f5592ba4b37127f3afb3b0c2365242e1ff11939b67a2bd135b0fd0c18a8fe01",
-      "sourceHash": "836a1db0aae010a939b92c9325cad197731fad43b2b03e3fca02d180d4f9da4e",
+      "pageHash": "7697d4e3b256a0d1d0001cc08054dfd57408bbbb508ceb8d5a3b5f8d478ad384",
+      "sourceHash": "3f2a422daafa2da1c5eb5c8222bed48b0471e1c097703d6dc5e8712c6380cae3",
       "sourceAt": "7b86ffa33",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
