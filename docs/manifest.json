@@ -756,9 +756,9 @@
     },
     "docs/control-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
-      "pageHash": "4e4e92167f86bbc6ac8d17983cf0a67986f207708f52d10a7445deea7e87e274",
+      "pageHash": "b259a1a47b8dedfcb09dbf1967963d1986461eff3c045148eb8a04fdecb50c33",
       "sourceHash": "e3bc31e9e3d7e59c990c9bf987efd10b936bfe7bbddcc810e88425163851ffa9",
-      "sourceAt": "9f2758278",
+      "sourceAt": "7dea5d6e2",
       "sources": [
         "supabase/migrations/20270613000000_control_publicaciones.sql",
         "supabase/migrations/20270613000100_control_publicaciones_rpc.sql",
@@ -772,7 +772,7 @@
         "apps/web/src/pages/mercado-libre/control-publicaciones"
       ],
       "owner": "plataforma",
-      "commit": "9f2758278"
+      "commit": "7dea5d6e2"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
