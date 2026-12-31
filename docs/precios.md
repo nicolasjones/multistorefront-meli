@@ -89,6 +89,16 @@ Spec: `specs/20270105-100000-configuracion-dolar-y-precio-propio/` (US3, FR-021�
 - **Pruebas**: pgTAP `supabase/tests/database/simulador_precio_propio.test.sql`; Vitest `components/precios/TablaAsiQuedan.test.tsx`, `ComoSeCalcula.test.tsx` (con axe a 320 / 768 / 1440 px) y `pages/empresas/precios.test.tsx` (marca, valor fijo al mover el ajuste, nada se guarda, cambio de empresa); E2E `apps/web/e2e/configuracion-dolar-precio-propio.e2e.ts`.
 - **Reversión** (migración posterior): restaurar `previsualizar_precios_empresa` a su cuerpo de `20261022140200` (sin `precio_propio` y con el central de la organización).
 
+## Conceptos de escala (F-PRE-26, MSF-1133 · épica MSF-1132, spec `descuentos-por-cantidad`)
+
+Primera fase de los descuentos por cantidad: el **catálogo de conceptos** (Pack, Caja, Bulto…). Cada concepto tiene nombre, unidades (2 a 100.000) y un % general (de 0 a menos de 100, hasta 9 decimales). Son de la **organización** (compartidos por las tiendas, sin empresa activa) y se administran en «Conceptos…» de la ficha del producto. Esta fase **no cambia ningún precio**: ningún motor lee todavía los conceptos; las escalas por producto y el cálculo llegan con F-PRE-27.
+
+- **Tablas** (`dominio`): `conceptos_escala` (nombre único sin distinguir mayúsculas ni espacios) y `producto_escalas` (qué concepto usa cada producto y valores propios; nulo = general). La segunda nace acá porque el uso de un concepto la necesita; sin RPC de escritura hasta la fase siguiente. Ambas con RLS por organización, sin escritura directa y exportadas en la exportación total.
+- **RPC** (`public`): `guardar_concepto_escala`, `eliminar_concepto_escala` (solo con `edicion` en `productos`) y `listar_conceptos_escala` (con `lectura`; incluye cuántos productos usan cada concepto). Códigos: `42501` sin permiso, `22023` regla de negocio (con `hint`), `PT404` concepto inexistente o ajeno.
+- **Reglas**: un concepto en uso **no se elimina**; mientras no exista el aviso de F-PRE-28, uno en uso **solo cambia de nombre** (nunca cambia un general sin avisar a los productos). Dos escalas de un mismo producto no pueden tener las mismas unidades efectivas: lo respaldan un disparador sobre ambas tablas.
+- **Actividad**: `concepto_escala.creado|editado|eliminado`, solo con conteos.
+- **Reversión**: migración posterior con `drop` de las RPC, las dos tablas y las funciones `private` (ver el encabezado de `20270615000000_conceptos_escala.sql`); exportar antes los datos.
+
 ## Reversión
 
 Todas las migraciones son aditivas (`20261022120000`…`20261022150100`); cada una trae su reversión en el encabezado. Orden inverso: `precio_para` → `producto_precios_escala` → interruptor/vista final (`140200`) → alícuotas (`140100`, `140000`) → regla por empresa (`130200`…`130000`) → costo/margen y conversión (`120300`…`120000`). Las que borran columna o tabla piden **exportar los datos antes** y van en una migración posterior, nunca en el PR que las creó.
