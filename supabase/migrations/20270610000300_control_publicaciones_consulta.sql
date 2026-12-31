@@ -1,0 +1,149 @@
+-- F-MLP-08 (MSF-1128, RF-MLP-8, RF-MLP-8b, RF-MLP-11, RF-MLP-20, spec control-de-publicaciones): consulta del Registro.
+-- Esquema: `public` (superficie de ejecución; sin datos propios).
+--   * listar_publicaciones_control: tanda con cursor por (fecha desc, id), filtros de empresa, persona, cuenta, estado, período,
+--     Desde–hasta y texto (producto, SKU o referencia). `p_limite` acotado a 200.
+--   * contar_publicaciones_control: total con los mismos filtros (el contador del listado).
+-- Leer exige `lectura` o `edicion` en `mercado_libre` (42501 si no) y se acota por la organización del contexto y las empresas
+-- accesibles; una empresa pedida que no es accesible contesta `PT404`, igual que una inexistente. Con la empresa nula son todas las
+-- empresas accesibles. Devuelve el nombre visible de quien cargó (nombre y apellido; nunca el correo).
+--
+-- Período: `hoy`, `7dias` (hoy y los 6 días anteriores) o `todo`, con la fecha de Buenos Aires; Desde/Hasta mandan sobre el período.
+--
+-- Migración aditiva. Reversión (migración posterior):
+--   drop function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text);
+--   drop function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer);
+
+create or replace function public.listar_publicaciones_control(
+  p_empresa uuid default null,
+  p_persona uuid default null,
+  p_cuenta uuid default null,
+  p_estado text default null,
+  p_periodo text default null,
+  p_desde date default null,
+  p_hasta date default null,
+  p_texto text default null,
+  p_cursor_fecha date default null,
+  p_cursor_id uuid default null,
+  p_limite integer default 50
+)
+returns table (
+  id uuid,
+  empresa_id uuid,
+  empresa_nombre text,
+  fecha date,
+  producto_id uuid,
+  producto_nombre text,
+  producto_sku text,
+  cuenta_id uuid,
+  cuenta_nombre text,
+  accion text,
+  cantidad integer,
+  suma_stock boolean,
+  estado text,
+  referencia text,
+  cargado_por uuid,
+  cargado_por_nombre text,
+  created_at timestamptz,
+  updated_at timestamptz
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_org uuid;
+  v_desde date;
+  v_hasta date;
+  v_texto text := lower(left(btrim(coalesce(p_texto, '')), 100));
+begin
+  v_org := private.autorizar_control_publicaciones('lectura', p_empresa);
+  if p_estado is not null and p_estado not in ('Revisar', 'Analizar', 'Publicar', 'Sumar') then
+    raise exception 'El estado debe ser Revisar, Analizar, Publicar o Sumar' using errcode = '22023', detail = 'estado';
+  end if;
+  select r.desde, r.hasta into v_desde, v_hasta from private.rango_fechas_control(p_periodo, p_desde, p_hasta) r;
+  return query
+    select p.id, p.empresa_id, e.nombre, p.fecha, p.producto_id, pr.nombre, pr.sku, p.cuenta_id, c.nombre,
+           p.accion, p.cantidad, p.suma_stock, p.estado, p.referencia, p.cargado_por,
+           coalesce(nullif(btrim(concat_ws(' ', pu.nombre, pu.apellido)), ''), 'Sin nombre'),
+           p.created_at, p.updated_at
+      from dominio.publicaciones_control p
+      join dominio.empresas e on e.id = p.empresa_id and e.organizacion_id = p.organizacion_id
+      join dominio.productos pr on pr.id = p.producto_id and pr.organizacion_id = p.organizacion_id
+      join dominio.cuentas_control_publicaciones c on c.id = p.cuenta_id and c.empresa_id = p.empresa_id
+      left join public.perfiles_usuario pu on pu.user_id = p.cargado_por
+     where p.organizacion_id = v_org
+       and p.empresa_id in (select private.empresas_accesibles())
+       and (p_empresa is null or p.empresa_id = p_empresa)
+       and (p_persona is null or p.cargado_por = p_persona)
+       and (p_cuenta is null or p.cuenta_id = p_cuenta)
+       and (p_estado is null or p.estado = p_estado)
+       and (v_desde is null or p.fecha >= v_desde)
+       and (v_hasta is null or p.fecha <= v_hasta)
+       and (v_texto = ''
+            or strpos(lower(pr.nombre), v_texto) > 0
+            or strpos(lower(coalesce(pr.sku, '')), v_texto) > 0
+            or strpos(lower(coalesce(p.referencia, '')), v_texto) > 0)
+       and (p_cursor_fecha is null or p.fecha < p_cursor_fecha or (p.fecha = p_cursor_fecha and p.id > p_cursor_id))
+     order by p.fecha desc, p.id
+     limit greatest(1, least(coalesce(p_limite, 50), 200));
+end;
+$$;
+
+comment on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer) is
+  'F-MLP-08: tanda de publicaciones (cursor fecha desc, id; tope 200) de las empresas accesibles, con nombre visible de quien cargó (sin correo). 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro inválido.';
+
+create or replace function public.contar_publicaciones_control(
+  p_empresa uuid default null,
+  p_persona uuid default null,
+  p_cuenta uuid default null,
+  p_estado text default null,
+  p_periodo text default null,
+  p_desde date default null,
+  p_hasta date default null,
+  p_texto text default null
+)
+returns bigint
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_org uuid;
+  v_desde date;
+  v_hasta date;
+  v_texto text := lower(left(btrim(coalesce(p_texto, '')), 100));
+  v_total bigint;
+begin
+  v_org := private.autorizar_control_publicaciones('lectura', p_empresa);
+  if p_estado is not null and p_estado not in ('Revisar', 'Analizar', 'Publicar', 'Sumar') then
+    raise exception 'El estado debe ser Revisar, Analizar, Publicar o Sumar' using errcode = '22023', detail = 'estado';
+  end if;
+  select r.desde, r.hasta into v_desde, v_hasta from private.rango_fechas_control(p_periodo, p_desde, p_hasta) r;
+  select count(*) into v_total
+    from dominio.publicaciones_control p
+    join dominio.productos pr on pr.id = p.producto_id and pr.organizacion_id = p.organizacion_id
+   where p.organizacion_id = v_org
+     and p.empresa_id in (select private.empresas_accesibles())
+     and (p_empresa is null or p.empresa_id = p_empresa)
+     and (p_persona is null or p.cargado_por = p_persona)
+     and (p_cuenta is null or p.cuenta_id = p_cuenta)
+     and (p_estado is null or p.estado = p_estado)
+     and (v_desde is null or p.fecha >= v_desde)
+     and (v_hasta is null or p.fecha <= v_hasta)
+     and (v_texto = ''
+          or strpos(lower(pr.nombre), v_texto) > 0
+          or strpos(lower(coalesce(pr.sku, '')), v_texto) > 0
+          or strpos(lower(coalesce(p.referencia, '')), v_texto) > 0);
+  return v_total;
+end;
+$$;
+
+comment on function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text) is
+  'F-MLP-08: total de publicaciones con los filtros del listado, en las empresas accesibles. 42501 sin lectura en mercado_libre; PT404 empresa no accesible; 22023 filtro inválido.';
+
+revoke execute on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer) from public, anon;
+revoke execute on function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text) from public, anon;
+grant execute on function public.listar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text, date, uuid, integer) to authenticated;
+grant execute on function public.contar_publicaciones_control(uuid, uuid, uuid, text, text, date, date, text) to authenticated;
