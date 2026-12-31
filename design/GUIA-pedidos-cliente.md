@@ -17,6 +17,7 @@ tickets; las pantallas, en `design/pantallas/`.
 | 2 | MSF-1132 Descuentos por cantidad | `ProductoEditar` (escalas y «Conceptos…»), `DescuentosPorCantidad`, `VentasComprobante` |
 | 3 | MSF-1083 Descuentos a la vista y pedido simple | `TiendaProducto`, `TiendaProductoM`, `TiendaMiLista`, `TiendaMiListaM`, `StoreCatalogo` y `SJ_StoreCatalogo` (tarjeta «Descuentos a la vista») |
 | 3 | MSF-1096 Estadísticas de la tienda | sin pantalla: se incrustan los informes de Matomo |
+| 3 | MSF-1119 Carga en grilla (aprobada el 31-dic) | `VentasComprobante`, `IngresoMercaderia`, `StockCargaEnLote` |
 | 3 | MSF-1111 Venta de mostrador (aprobada el 31-dic) | `VentasMostrador` |
 | 3 | MSF-1115 Presupuesto: cliente y entrega (aprobada el 31-dic) | `VentasComprobante` |
 
@@ -32,7 +33,7 @@ MSF-1078 y MSF-1132 usan el descuento máximo (MSF-1087). MSF-1083 necesita las 
 
 ### Sin trabajar
 
-MSF-1101, MSF-1119 y MSF-1122. No se especifican todavía.
+MSF-1101 y MSF-1122. No se especifican todavía.
 
 ## Decisiones ya tomadas
 
@@ -53,6 +54,8 @@ MSF-1101, MSF-1119 y MSF-1122. No se especifican todavía.
 
 - En el comprobante, condición frente al IVA, CUIT/DNI y datos de entrega se cargan y quedan guardados en el comprobante; la ficha del cliente solo los propone.
 - A consumidor final (MSF-1118) se cobra con IVA y no se discrimina: cada línea muestra el precio final, hay un solo total y no aparecen «Subtotal sin IVA» ni «IVA». Para las demás condiciones queda como hoy. Por confirmar con el cliente y su contador: que no quiso decir cobrar sin IVA, y si hay que informar el «IVA contenido».
+
+- Carga en grilla: siempre hay un renglón vacío; se escribe nombre o código (o se escanea), Enter agrega y queda listo el siguiente; si el producto ya está, suma una unidad. Se saca «Agregar producto». El comprobante en borrador se guarda solo; ingreso y carga en lote conservan su botón porque mueven stock.
 
 ## Preguntas abiertas
 
@@ -89,6 +92,7 @@ El inventario no recoge lo que las maquetas generan por código. Sumar a mano:
 - `VentasConfiguracion`: filas de tramos, propias de cada tienda.
 - `VentasComprobante`: marca del precio que rige en cada línea, texto del ahorro y líneas de la nota de crédito.
 - `VentasComprobante` (cliente y entrega): desplegable de condición con «+ Agregar condición…» y su campo, y el botón de WhatsApp.
+- Grilla (`VentasComprobante`, `IngresoMercaderia`, `StockCargaEnLote`): renglón vacío, lista de coincidencias y «No encontramos productos»; en el comprobante, «Guardado automáticamente».
 - `VentasMostrador`: lista de resultados de la búsqueda y «No encontramos productos», marcas «disponibles», «Stock bajo», «Sin stock» y «Hay N», aviso de stock insuficiente, botones − y +, campo de cantidad y «Quitar».
 - `Opiniones`: fotos, datos de compra y confirmaciones de «Rechazar» y «Eliminar».
 - `StockTomaInventario`: campo «Contado» y su diferencia.
