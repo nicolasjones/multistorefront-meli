@@ -179,7 +179,12 @@ create temp table _t_cot on commit drop as
 select c.id, (row_number() over (order by c.cargada_en, c.id) - 1)::int as i,
        pg_temp.en_jornada(pg_temp.sin_domingo(f.hoy - 8 * (count(*) over () - row_number() over (order by c.cargada_en, c.id))::int),
                           0.1 + 0.3 * pg_temp.u(c.id::text, 'cot')) as ts
-  from dominio.cotizaciones c, _f f where c.organizacion_id = :'org_id'::uuid;
+  from dominio.cotizaciones c, _f f where c.organizacion_id = :'org_id'::uuid and c.tipo_dolar_id is null and c.proveedor_id is null;
+-- Cargas de un tipo de dólar o de un proveedor (módulo 09): días finales, en su orden, sin entrar en la cadena del General.
+insert into _t_cot
+select c.id, -(row_number() over (order by c.cargada_en, c.id))::int, pg_temp.en_jornada(pg_temp.sin_domingo(f.hoy - 3), 0.1 + 0.03 * row_number() over (order by c.cargada_en, c.id))
+  from dominio.cotizaciones c, _f f
+ where c.organizacion_id = :'org_id'::uuid and (c.tipo_dolar_id is not null or c.proveedor_id is not null);
 
 -- ---- Comprobantes
 create temp table _c on commit drop as
@@ -658,6 +663,16 @@ insert into _ts select x.id, pg_temp.reparto((x.rt - 1)::int, x.nt::int, f.d_srv
 insert into _ts select x.id, pg_temp.reparto((x.rt - 1)::int, x.nt::int, f.d_srv0, f.d_srv1), null
   from (select a.id, row_number() over (order by a.orig, a.id) as rt, count(*) over () as nt from _a a where a.tipo like 'modelo.%') x, _f f on conflict do nothing;
 
+-- Épicas recientes (módulo 09): tipos de dólar y dólar de proveedores en los últimos días, productos desactivados antes y las
+-- publicaciones de versiones de la tienda tras su identidad y su catálogo.
+insert into _ts select x.id, pg_temp.reparto((x.rt - 1)::int, x.nt::int, f.hoy - 4, f.hoy - 1), null
+  from (select a.id, row_number() over (order by a.orig, a.id) as rt, count(*) over () as nt from _a a
+         where a.tipo in ('tipo_dolar.creado', 'tipo_dolar.valor_actualizado', 'proveedor.dolar_asignado')) x, _f f on conflict do nothing;
+insert into _ts select x.id, pg_temp.reparto((x.rt - 1)::int, x.nt::int, f.hoy - 20, f.hoy - 8), null
+  from (select a.id, row_number() over (order by a.orig, a.id) as rt, count(*) over () as nt from _a a where a.tipo = 'producto.desactivado') x, _f f on conflict do nothing;
+insert into _ts select a.id, pg_temp.tramo(f.d_precio, case when a.detalle like '%(catalogo)%' then 0.9 else 0.8 end, case when a.detalle like '%(catalogo)%' then 0.95 else 0.85 end, e.rn - 1, 2), null
+  from _a a join _e e on a.detalle like '%«' || e.nombre || '»%', _f f where a.tipo = 'tienda.publicada' on conflict do nothing;
+
 -- Último recurso: lo que no se pudo enlazar con una entidad se reparte en los últimos 60 días, en su orden original
 -- (se excluye `consulta.estado_cambiado`: 90-consultas.sql ya lo fechó con las fechas de sus consultas).
 create temp table _sin on commit drop as
@@ -749,6 +764,10 @@ update public.cola_eventos q set created_at = t.ts, updated_at = t.ts, proximo_i
   from (select r.id, r.creado + interval '1 second' as ts, 'reserva' as tipo from _rs r
         union all select r.id, coalesce(r.resuelto, r.creado) + interval '1 second', 'liberacion' from _rs r) t
  where q.organizacion_id = :'org_id'::uuid and q.carga->>'reserva_id' = t.id::text and q.carga->>'tipo_movimiento' = t.tipo;
+-- Eventos que no nacen de un movimiento ni de una reserva (p. ej. precio.actualizado, venta.registrada): la RPC los encola con
+-- `ocurrido_en` y `created_at` tomados a microsegundos de distancia; se igualan para que la verificación final no los cuente.
+update public.cola_eventos q set created_at = (q.carga->>'ocurrido_en')::timestamptz
+ where q.organizacion_id = :'org_id'::uuid and (q.carga->>'ocurrido_en')::timestamptz <> q.created_at;
 update dominio.reservas_stock r set creado_en = x.creado, resuelto_en = x.resuelto, updated_at = coalesce(x.resuelto, x.creado) from _rs x where x.id = r.id;
 -- Existencias: el último movimiento (o reserva) de cada producto / depósito
 update dominio.existencias e set ultimo_movimiento_en = x.ts, updated_at = greatest(x.ts, coalesce(y.ts, x.ts))
@@ -941,8 +960,9 @@ begin
       ('RMA < entrega de su factura / ítem < RMA / reingreso < RMA', $q$select (select count(*) from dominio.rma r join dominio.comprobantes_venta c on c.id = r.comprobante_id where r.organizacion_id = $1 and r.creado_en < coalesce(c.entregado_en, c.confirmado_en)) + (select count(*) from dominio.rma_items i join dominio.rma r on r.id = i.rma_id where i.organizacion_id = $1 and i.creado_en < r.creado_en) + (select count(*) from dominio.rma r where r.organizacion_id = $1 and r.stock_reingresado_en < r.creado_en)$q$),
       ('cuenta web < cliente', $q$select count(*) from public.cuentas_cliente cc join dominio.clientes c on c.id = cc.cliente_id where cc.organizacion_id = $1 and cc.created_at < c.created_at$q$),
       ('cliente / usuario < organización', $q$select (select count(*) from dominio.clientes c join public.organizaciones o on o.id = c.organizacion_id where c.organizacion_id = $1 and c.created_at < o.created_at) + (select count(*) from public.usuarios_organizacion u join public.organizaciones o on o.id = u.organizacion_id where u.organizacion_id = $1 and u.created_at < o.created_at)$q$),
-      ('cotizaciones: la cadena valor_anterior no sigue el orden de carga', $q$select count(*) from (select valor_anterior, lag(valor) over (order by cargada_en, id) as prev from dominio.cotizaciones where organizacion_id = $1) x where x.prev is not null and x.valor_anterior is distinct from x.prev$q$),
+      ('cotizaciones: la cadena valor_anterior no sigue el orden de carga', $q$select count(*) from (select valor_anterior, lag(valor) over (order by cargada_en, id) as prev from dominio.cotizaciones where organizacion_id = $1 and tipo_dolar_id is null and proveedor_id is null) x where x.prev is not null and x.valor_anterior is distinct from x.prev$q$),
       ('la última cotización no es de hoy', $q$select case when (select max(cargada_en at time zone 'America/Argentina/Buenos_Aires')::date from dominio.cotizaciones where organizacion_id = $1) = (now() at time zone 'America/Argentina/Buenos_Aires')::date then 0 else 1 end$q$),
+      ('publicaciones de Mercado Libre / bitácora: en el futuro o antes de la publicación', $q$select (select count(*) from dominio.publicaciones_control p where p.organizacion_id = $1 and (p.created_at > now() or p.fecha > (now() at time zone 'America/Argentina/Buenos_Aires')::date)) + (select count(*) from dominio.bitacora_control_publicaciones b join dominio.publicaciones_control p on p.id = b.publicacion_id and p.empresa_id = b.empresa_id where b.organizacion_id = $1 and (b.created_at > now() or b.created_at < p.created_at))$q$),
       ('cola de eventos: ocurrido_en distinto de created_at', $q$select count(*) from public.cola_eventos where organizacion_id = $1 and (carga->>'ocurrido_en')::timestamptz <> created_at$q$)
     ) as v(nombre, consulta)
   loop

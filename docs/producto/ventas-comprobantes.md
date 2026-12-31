@@ -71,9 +71,9 @@ Hasta que no guardes, no vas a poder sumar productos: la pantalla te avisa «Gua
    - **Precio s/IVA**: solo si tu rol puede editar precios (ver más abajo).
 5. Para sacar una línea, usá el ícono del tacho de basura.
 
-![Tarjeta Líneas de un borrador con una línea, el botón Agregar producto señalado y los totales abajo](img/ventas-comprobantes/05-lineas-y-totales.png)
+![Tarjeta Líneas de un borrador con dos líneas, el botón Agregar producto señalado y los totales abajo](img/ventas-comprobantes/05-lineas-y-totales.png)
 
-*Un borrador con una línea. El botón «Agregar producto» está arriba a la derecha de la tarjeta «Líneas»; los totales se ven abajo.*
+*Un borrador con dos líneas. El botón «Agregar producto» está arriba a la derecha de la tarjeta «Líneas»; los totales se ven abajo.*
 
 ![Ventana Agregar producto con el buscador completado y el botón Agregar señalado](img/ventas-comprobantes/06-agregar-producto.png)
 
@@ -127,7 +127,7 @@ Si pedís más unidades que las disponibles en el depósito elegido, la línea m
 
 El aviso **no te impide guardar** el borrador, pero sí confirmar la factura.
 
-![Línea con aviso rojo de que hay 5 unidades disponibles y la línea pide 400](img/ventas-comprobantes/08-aviso-faltante.png)
+![Línea con aviso rojo de que hay 10 unidades disponibles y la línea pide 400](img/ventas-comprobantes/08-aviso-faltante.png)
 
 *El aviso rojo aparece debajo de la línea que pide más de lo disponible.*
 
