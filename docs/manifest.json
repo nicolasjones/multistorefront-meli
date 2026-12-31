@@ -3377,9 +3377,9 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "a39107dc07e704ce3c92d78df3fd70cd32faf9e0f1c6b973c8a04c911fec781e",
-      "sourceHash": "6a173af12402e005202d3dc9e76d5375e1da3a08897047eb3a5133cb578cfed5",
-      "sourceAt": "3d5cb1272",
+      "pageHash": "6ae7c14840dd1c3c53fbfdd297d89e7fb517e125a00553edfaeb0c1bd7ee4456",
+      "sourceHash": "a679388595daaa35c93b0674cdd342c20acc05a327c06b752ae3c25281686660",
+      "sourceAt": "e7951d964",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -3396,7 +3396,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "3d5cb1272"
+      "commit": "e7951d964"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",

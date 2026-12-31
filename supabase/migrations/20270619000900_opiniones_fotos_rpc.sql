@@ -11,7 +11,7 @@
 --     20270510000200 (mis opiniones, con su cupo por cuenta).
 --
 -- `guardar_opinion_por_dominio` y `borrar_opinion_por_dominio` NO se redefinen: editar el texto solo actualiza la fila de la opinión
--- (las fotos son filas aparte y se conservan) y borrar la opinión borra sus filas por la cascada de la FK de 20270618000200. Los
+-- (las fotos son filas aparte y se conservan) y borrar la opinión borra sus filas por la cascada de la FK de 20270619000800. Los
 -- pgTAP de `opiniones_fotos.test.sql` lo comprueban. Redefinirlas sin cambio de comportamiento solo sumaría riesgo.
 --
 -- Reglas comunes de las tres de la cuenta (como las demás RPC de la cuenta web de opiniones):

@@ -14,7 +14,7 @@
 --
 -- Reserva y confirmación (D9): `confirmada_en` es nulo mientras la foto está reservada (la función de borde todavía no validó ni subió
 -- el archivo); `extension` se completa al confirmar. Una reserva sin confirmar de más de 10 minutos no cuenta ni ocupa lugar y la
--- libera la siguiente reserva o el barrido (migración 20270618000300). `orden between 1 and 3` y `unique (opinion_id, orden)`
+-- libera la siguiente reserva o el barrido (migración 20270619000900). `orden between 1 and 3` y `unique (opinion_id, orden)`
 -- sostienen el máximo de 3 aun ante subidas paralelas (además del bloqueo de la fila de la opinión en la RPC de reserva).
 -- La cascada: borrar la opinión (la persona, su cuenta, su producto o su tienda) borra las filas; los archivos huérfanos los borra el
 -- barrido (la cascada no toca objetos de storage, D15).
