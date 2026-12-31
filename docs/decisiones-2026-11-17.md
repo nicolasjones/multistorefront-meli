@@ -208,7 +208,7 @@ comentario «Decisión tomada» en su ticket.
 
 ### MSF-924 · STG un paso adelante de PRD
 
-- **Estado:** Decidida, pendiente de implementar (la ejecución de la promoción es una acción aparte).
+- **Estado:** Decidida e implementada en el repo (workflow `sincronizar-staging.yml`, ver `docs/promocion-stg.md`); su ejecución contra STG y la promoción a PRD son acciones aparte.
 - **Decisión:** regla de despliegue: STG debe ir un paso adelante de PRD. Antes de promover a PRD se sincroniza STG con
   `dokploy` y se valida allí; no se promueve a PRD sin pasar por STG.
 - **Fundamento:** una STG congelada junto con PRD no valida nada.
