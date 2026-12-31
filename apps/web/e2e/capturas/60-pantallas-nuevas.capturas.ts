@@ -52,8 +52,10 @@ test('productos: vista Por categoría con Código web e Inactivos', async ({ pag
   await page.getByRole('button', { name: 'Por categoría' }).click(); await quieta(page, 1500)
   await capturar(page, G_PROD, '17-por-categoria')
   const inactivos = page.getByRole('button', { name: /^Inactivos/ })
+  await inactivos.first().click(); await quieta(page)
   await resaltar(page, inactivos.first(), 2)
   await capturar(page, G_PROD, '18-filtro-inactivos-y-stock-bajo'); await quitarResaltados(page)
+  await inactivos.first().click(); await quieta(page)   // se quita el filtro antes de pasar a Stock bajo
   await page.getByRole('button', { name: /^Stock bajo/ }).first().click(); await quieta(page)
   await capturar(page, G_PROD, '19-por-categoria-stock-bajo')
 })

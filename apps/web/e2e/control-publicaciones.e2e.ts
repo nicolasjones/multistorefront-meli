@@ -83,8 +83,7 @@ test.describe('Control de publicaciones de Mercado Libre', () => {
       // Limpieza: el Supabase local no acumula organizaciones ni usuarios sembrados (las publicaciones caen con la empresa).
       if (orgId) {
         await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
-        await borrar(`empresas?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`productos?organizacion_id=eq.${orgId}`, 'dominio')
+        // `dominio` no admite DELETE de la service-role (403): empresas y productos caen en cascada con la organización.
         await borrar(`organizaciones?id=eq.${orgId}`)
       }
       for (const id of ids) await borrarUsuario(id)
@@ -146,8 +145,7 @@ test.describe('Control de publicaciones de Mercado Libre', () => {
     } finally {
       if (orgId) {
         await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
-        await borrar(`empresas?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`productos?organizacion_id=eq.${orgId}`, 'dominio')
+        // `dominio` no admite DELETE de la service-role (403): empresas y productos caen en cascada con la organización.
         await borrar(`organizaciones?id=eq.${orgId}`)
       }
       for (const id of ids) await borrarUsuario(id)

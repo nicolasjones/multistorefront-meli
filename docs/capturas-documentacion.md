@@ -44,10 +44,10 @@ Control de publicaciones de Mercado Libre (`mercado-libre-control-de-publicacion
 publicación», Historial y Productividad); Productos «Por categoría» con la columna «Código web» y los accesos «Inactivos» y
 «Stock bajo» (`catalogo-productos/16…19`); Stock «Por categorías» (`stock/02` y `03`); la lista de «Compra a nombre de»
 (`ingreso-de-mercaderia/10`) y la Cotización «Por proveedor» con el alta en línea de un tipo de dólar y el cuadro «Cambiar» de un
-proveedor (`precios-dolar/06…10`). Límites: el dataset demo no trae publicaciones de Mercado Libre, productos inactivos, códigos web
-ni tipos de dólar propios, así que el Registro se ve vacío, «Inactivos · 0», «Código web» con «—» y solo el tipo «General». Para
-capturar sin pisar una organización demo ya cargada se usa una paralela: `DEMO_ORGANIZACION="… (demo capturas)" DEMO_SUFIJO=-cap pnpm demo:dataset`
-y `DEMO_SUFIJO=-cap pnpm docs:capturas` (las capturas muestran ese nombre de organización).
+proveedor (`precios-dolar/06…10`). Los datos de estas pantallas salen del módulo 09 del dataset demo (publicaciones de Mercado Libre, códigos web, inactivos y tipos de
+dólar con proveedores asignados; ver [Dataset demo](dataset-demo.md)). Se rehacen contra el stack con la organización demo con su nombre
+habitual: `pnpm demo:dataset -- --reset` y `pnpm docs:capturas`. Si ya hay otra organización con ese nombre en el stack compartido, se usa un
+stack efímero (`scripts/supabase-ci.mjs`, ver [E2E de la app](e2e-app.md)) para no tocar la carga existente.
 
 ## Revisión visual de «Rentabilidad · Comparativo» (MSF-570)
 
