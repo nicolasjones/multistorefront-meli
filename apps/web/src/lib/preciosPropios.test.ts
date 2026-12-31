@@ -79,7 +79,17 @@ describe('llamadas a la base', () => {
     const rpc = vi.fn().mockResolvedValue({ data: null, error: null })
     await fijarPrecioPropio({ rpc } as never, 'p1', 'e1', 'USD', 9.5)
     await quitarPrecioPropio({ rpc } as never, 'p1', 'e1')
-    expect(rpc).toHaveBeenNthCalledWith(1, 'fijar_precio_propio', { p_producto: 'p1', p_empresa: 'e1', p_moneda: 'USD', p_importe: 9.5 })
+    expect(rpc).toHaveBeenNthCalledWith(1, 'fijar_precio_propio', { p_producto: 'p1', p_empresa: 'e1', p_moneda: 'USD', p_importe: 9.5, p_confirmo_bajo_minimo: false })
     expect(rpc).toHaveBeenNthCalledWith(2, 'quitar_precio_propio', { p_producto: 'p1', p_empresa: 'e1' })
+  })
+})
+
+describe('fijarPrecioPropio (F-PRE-31)', () => {
+  it('envía la confirmación del aviso de margen mínimo (false por omisión)', async () => {
+    const rpc = vi.fn().mockResolvedValue({ error: null })
+    await fijarPrecioPropio({ rpc } as never, 'p1', 'e1', 'ARS', 1500)
+    expect(rpc).toHaveBeenLastCalledWith('fijar_precio_propio', { p_producto: 'p1', p_empresa: 'e1', p_moneda: 'ARS', p_importe: 1500, p_confirmo_bajo_minimo: false })
+    await fijarPrecioPropio({ rpc } as never, 'p1', 'e1', 'USD', 20, true)
+    expect(rpc).toHaveBeenLastCalledWith('fijar_precio_propio', { p_producto: 'p1', p_empresa: 'e1', p_moneda: 'USD', p_importe: 20, p_confirmo_bajo_minimo: true })
   })
 })

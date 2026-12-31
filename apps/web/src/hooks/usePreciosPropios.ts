@@ -42,9 +42,9 @@ export function usePreciosPropios(productoId: string | null | undefined) {
   }, [cargar])
 
   const fijar = useCallback(
-    async (empresaId: string, moneda: Moneda, importe: number) => {
+    async (empresaId: string, moneda: Moneda, importe: number, confirmoBajoMinimo = false) => {
       if (!productoId) return
-      await fijarPrecioPropio(supabaseClient, productoId, empresaId, moneda, importe)
+      await fijarPrecioPropio(supabaseClient, productoId, empresaId, moneda, importe, confirmoBajoMinimo)
       await cargar()
     },
     [productoId, cargar],

@@ -56,6 +56,8 @@ export type FormularioProducto = {
   disponibilidad_manual: '' | DisponibilidadManual
   // MSF-1088: «Descuento máximo» en % (texto; '' = sin máximo, '0' = no admite descuento).
   descuento_maximo: string
+  // MSF-1089: «Margen mínimo» del producto en % sobre el costo (texto; '' = rige el de la empresa, '0' = no vender bajo el costo).
+  margen_minimo: string
 }
 
 export type CampoProducto = keyof FormularioProducto
@@ -63,7 +65,7 @@ export type ErroresProducto = Partial<Record<CampoProducto, string>>
 
 export const FORMULARIO_PRODUCTO_VACIO: FormularioProducto = {
   nombre: '', descripcion: '', sku: '', compatible_con: '', moneda: 'USD', precio_lista: '', costo: '',
-  proveedor_id: '', codigo_proveedor: '', codigo_barras: '', codigo_web: '', disponibilidad_manual: '', descuento_maximo: '',
+  proveedor_id: '', codigo_proveedor: '', codigo_barras: '', codigo_web: '', disponibilidad_manual: '', descuento_maximo: '', margen_minimo: '',
 }
 
 export const LARGO_MAXIMO: Readonly<Partial<Record<CampoProducto, number>>> = {
@@ -86,6 +88,18 @@ export function parsearDescuentoMaximo(texto: string): number | null | undefined
   if (!PORCENTAJE_VALIDO.test(limpio)) return undefined
   const valor = Number(limpio.replace(',', '.'))
   return valor >= 0 && valor <= 100 ? valor : undefined
+}
+
+export const MENSAJE_MARGEN_MINIMO = 'Ingresá un porcentaje de 0 o más.'
+// Acepta «30», «30,5» o «30.25»: 0 o más, hasta 4 enteros y 2 decimales (la columna es numeric(6,2)).
+const MARGEN_MINIMO_VALIDO = /^\d{1,4}([.,]\d{1,2})?$/
+
+// Vacío = rige el mínimo de la empresa (nulo); «0» es un mínimo real (no vender bajo el costo). `undefined` = texto inválido.
+export function parsearMargenMinimo(texto: string): number | null | undefined {
+  const limpio = texto.trim()
+  if (limpio === '') return null
+  if (!MARGEN_MINIMO_VALIDO.test(limpio)) return undefined
+  return Number(limpio.replace(',', '.'))
 }
 
 const CODIGO_BARRAS_VALIDO = /^\d{13}$/
@@ -147,6 +161,9 @@ export function validarProducto(formulario: FormularioProducto, { conCosto, cost
   if (parsearDescuentoMaximo(formulario.descuento_maximo) === undefined) {
     errores.descuento_maximo = MENSAJE_DESCUENTO_MAXIMO
   }
+  if (parsearMargenMinimo(formulario.margen_minimo) === undefined) {
+    errores.margen_minimo = MENSAJE_MARGEN_MINIMO
+  }
   const compatibles = separarCompatibles(formulario.compatible_con)
   if (compatibles.length > MAX_COMPATIBLES || compatibles.some((valor) => valor.length > MAX_LARGO_COMPATIBLE)) {
     errores.compatible_con = `Hasta ${MAX_COMPATIBLES} valores de ${MAX_LARGO_COMPATIBLE} caracteres.`
@@ -173,9 +190,17 @@ export type ParametrosCrearProducto = {
   p_disponibilidad_manual: DisponibilidadManual | null
   // MSF-1088: nulo = sin máximo; 0 = no admite descuento.
   p_descuento_maximo: number | null
+  // MSF-1089: nulo = rige el mínimo de la empresa; 0 = no vender bajo el costo.
+  p_margen_minimo: number | null
+  // MSF-1089: la persona vio el aviso «Queda bajo el margen mínimo» y eligió «Guardar igual». Es solo un dato del
+  // evento de Actividad: el servidor nunca rechaza ni decide por este valor.
+  p_confirmo_bajo_minimo: boolean
 }
 
-export function aParametrosCrear(formulario: FormularioProducto, { conCosto }: { conCosto: boolean }): ParametrosCrearProducto {
+export function aParametrosCrear(
+  formulario: FormularioProducto,
+  { conCosto, confirmoBajoMinimo = false }: { conCosto: boolean; confirmoBajoMinimo?: boolean },
+): ParametrosCrearProducto {
   const costo = conCosto ? parsearImporte(formulario.costo) : null
   return {
     p_nombre: formulario.nombre.trim(),
@@ -190,6 +215,8 @@ export function aParametrosCrear(formulario: FormularioProducto, { conCosto }: {
     p_codigo_barras: formulario.codigo_barras.trim() === '' ? null : formulario.codigo_barras.trim(),
     p_disponibilidad_manual: formulario.disponibilidad_manual === '' ? null : formulario.disponibilidad_manual,
     p_descuento_maximo: parsearDescuentoMaximo(formulario.descuento_maximo) ?? null,
+    p_margen_minimo: parsearMargenMinimo(formulario.margen_minimo) ?? null,
+    p_confirmo_bajo_minimo: confirmoBajoMinimo,
   }
 }
 
@@ -211,6 +238,7 @@ export type Producto = {
   codigo_web?: string | null
   disponibilidad_manual: DisponibilidadManual | null
   descuento_maximo?: number | string | null
+  margen_minimo?: number | string | null
 }
 
 export function aFormulario(producto: Producto, costo: number | string | null): FormularioProducto {
@@ -228,6 +256,7 @@ export function aFormulario(producto: Producto, costo: number | string | null): 
     codigo_web: producto.codigo_web ?? '',
     disponibilidad_manual: producto.disponibilidad_manual ?? '',
     descuento_maximo: producto.descuento_maximo == null ? '' : String(Number(producto.descuento_maximo)),
+    margen_minimo: producto.margen_minimo == null ? '' : String(Number(producto.margen_minimo)),
   }
 }
 
@@ -245,15 +274,17 @@ export type ParametrosActualizarProducto = ParametrosCrearProducto & {
   p_cambiar_disponibilidad: true
   // MSF-1088: igual; el formulario reenvía el máximo (nulo = quitarlo).
   p_cambiar_descuento_maximo: true
+  // MSF-1089: igual; el formulario reenvía el mínimo (nulo = que rija el de la empresa).
+  p_cambiar_margen_minimo: true
   // MSF-723: vaciar el costo lo borra; con false (o sin el permiso) el costo no se toca.
   p_borrar_costo: boolean
 }
 
 export function aParametrosActualizar(
   formulario: FormularioProducto,
-  { conCosto, id, actualizadoEn }: { conCosto: boolean; id: string; actualizadoEn: string },
+  { conCosto, id, actualizadoEn, confirmoBajoMinimo = false }: { conCosto: boolean; id: string; actualizadoEn: string; confirmoBajoMinimo?: boolean },
 ): ParametrosActualizarProducto {
-  return { p_id: id, p_actualizado_en: actualizadoEn, p_cambiar_proveedor: true, p_cambiar_codigo_barras: true, p_cambiar_disponibilidad: true, p_cambiar_descuento_maximo: true, p_borrar_costo: conCosto && formulario.costo.trim() === '', ...aParametrosCrear(formulario, { conCosto }) }
+  return { p_id: id, p_actualizado_en: actualizadoEn, p_cambiar_proveedor: true, p_cambiar_codigo_barras: true, p_cambiar_disponibilidad: true, p_cambiar_descuento_maximo: true, p_cambiar_margen_minimo: true, p_borrar_costo: conCosto && formulario.costo.trim() === '', ...aParametrosCrear(formulario, { conCosto, confirmoBajoMinimo }) }
 }
 
 // ¿Hay algo cargado que se perdería al salir? (diálogo «Descartar cambios»).
@@ -311,6 +342,7 @@ export function mensajeDeError(error: unknown, porDefecto: string): string {
     return 'El código de barras debe tener 13 dígitos.'
   }
   if (code === '22023' && /^El descuento máximo/.test((error as { message?: string }).message ?? '')) return MENSAJE_DESCUENTO_MAXIMO
+  if (code === '22023' && /^El margen mínimo/.test((error as { message?: string }).message ?? '')) return MENSAJE_MARGEN_MINIMO
   if (code === '22023') return 'Algún dato no es válido. Revisá el formulario e intentá de nuevo.'
   if (code === '22003') return 'Un importe es demasiado grande. Revisá el precio y el costo.'
   return porDefecto

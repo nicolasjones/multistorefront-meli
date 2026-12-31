@@ -8,6 +8,7 @@ import {
   formatearFechaCotizacion,
   formatearMargen,
   formatearPesosPrecio,
+  guardarReglaPrecioEmpresa,
   leerCotizacionInicial,
   leerCotizacionVigente,
   leerDolarDeProveedor,
@@ -182,8 +183,30 @@ describe('regla de precio por empresa (F-PRE-07)', () => {
       base: 'central_ajuste',
       ajustePct: 8,
       mostrarConIva: true,
+      margenMinimo: null,
       actualizadoEn: 'ts',
     })
+  })
+
+  it('leerReglaPrecioEmpresa trae el margen mínimo (30 vs sin mínimo vs 0)', async () => {
+    const select = vi.fn(() => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { base: 'central', ajuste_pct: 0, margen_minimo: '30.00', updated_at: 'ts' }, error: null }) }) }))
+    const cliente = { schema: () => ({ from: () => ({ select }) }) } as never
+    expect((await leerReglaPrecioEmpresa(cliente, 'e-1')).margenMinimo).toBe(30)
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('margen_minimo'))
+    const cero = { schema: () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: { base: 'central', ajuste_pct: 0, margen_minimo: 0, updated_at: 'ts' }, error: null }) }) }) }) }) } as never
+    expect((await leerReglaPrecioEmpresa(cero, 'e-1')).margenMinimo).toBe(0)
+  })
+
+  it('guardarReglaPrecioEmpresa siempre reenvía el mínimo (vaciarlo lo quita) y la confirmación', async () => {
+    const single = vi.fn().mockResolvedValue({ data: { base: 'central', ajuste_pct: 0, margen_minimo: null, updated_at: 'ts2' }, error: null })
+    const rpc = vi.fn(() => ({ single }))
+    await guardarReglaPrecioEmpresa({ rpc } as never, 'e-1', { base: 'central', ajustePct: 0, mostrarConIva: false, margenMinimo: null }, 'ts')
+    expect(rpc).toHaveBeenCalledWith('guardar_regla_precio_empresa', {
+      p_empresa: 'e-1', p_base: 'central', p_ajuste_pct: 0, p_updated_at: 'ts', p_mostrar_con_iva: false,
+      p_margen_minimo: null, p_cambiar_margen_minimo: true, p_confirmo_bajo_minimo: false,
+    })
+    await guardarReglaPrecioEmpresa({ rpc } as never, 'e-1', { base: 'central', ajustePct: 0, mostrarConIva: false, margenMinimo: 0 }, 'ts', true)
+    expect(rpc).toHaveBeenLastCalledWith('guardar_regla_precio_empresa', expect.objectContaining({ p_margen_minimo: 0, p_cambiar_margen_minimo: true, p_confirmo_bajo_minimo: true }))
   })
 })
 

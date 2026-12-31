@@ -31,6 +31,8 @@ import {
 import { type CambiosImagenes, type ImagenExistente, SIN_CAMBIOS_IMAGENES, hayCambiosImagenes } from '../../lib/productoImagenes'
 import { EstadoError } from '../estados/EstadosPagina'
 import { DescuentoMaximoProducto } from './DescuentoMaximoProducto'
+import { MargenMinimoProducto } from './MargenMinimoProducto'
+import { GuardadoCancelado } from '../../lib/margenMinimo'
 import { PrecioCostoBloque } from '../precios/PrecioCostoBloque'
 import { EscalasCantidad } from './EscalasCantidad'
 import { IvaProducto } from '../precios/IvaProducto'
@@ -98,6 +100,7 @@ const ETIQUETAS: Readonly<Record<CampoProducto, string>> = {
   codigo_web: 'Código web',
   disponibilidad_manual: 'Disponibilidad',
   descuento_maximo: 'Descuento máximo',
+  margen_minimo: 'Margen mínimo',
 }
 
 // Formulario compartido por el alta y (F-CAT-04) la edición de productos
@@ -189,6 +192,10 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
     try {
       await onGuardar(formulario, imagenes, empresaIds, categoriaId === '' ? null : categoriaId, alicuotaId === SIN_ALICUOTA_PRODUCTO ? null : alicuotaId, relacionados.map((r) => r.id), variantes)
     } catch (error) {
+      // «Volver» en el aviso de margen mínimo: no se guardó nada y no hay error que mostrar.
+      if (error instanceof GuardadoCancelado) {
+        return
+      }
       if (error instanceof ErrorGuardarVariantes) {
         setErroresVariantes(erroresPorFila(error.origen, variantes))
         setErrorServidor(mensajeErrorVariantes(error.origen))
@@ -348,6 +355,16 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           onCambiar={cambiar('descuento_maximo')}
           inputRef={(elemento: HTMLInputElement | null) => {
             refs.current.descuento_maximo = elemento
+          }}
+          soloLectura={soloLectura}
+          deshabilitado={guardando}
+        />
+        <MargenMinimoProducto
+          valor={formulario.margen_minimo}
+          error={errores.margen_minimo}
+          onCambiar={cambiar('margen_minimo')}
+          inputRef={(elemento: HTMLInputElement | null) => {
+            refs.current.margen_minimo = elemento
           }}
           soloLectura={soloLectura}
           deshabilitado={guardando}

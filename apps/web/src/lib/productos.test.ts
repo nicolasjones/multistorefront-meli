@@ -9,7 +9,9 @@ import {
   infoDisponibilidad,
   esCodigoBarrasRepetido,
   mensajeDeError,
+  MENSAJE_MARGEN_MINIMO,
   parsearDescuentoMaximo,
+  parsearMargenMinimo,
   parsearImporte,
   separarCompatibles,
   validarProducto,
@@ -81,6 +83,8 @@ describe('aParametrosCrear', () => {
       p_codigo_barras: null,
       p_disponibilidad_manual: null,
       p_descuento_maximo: null,
+      p_margen_minimo: null,
+      p_confirmo_bajo_minimo: false,
     })
     expect(Object.keys(parametros).some((clave) => clave.includes('stock'))).toBe(false)
   })
@@ -288,5 +292,55 @@ describe('descuento máximo del producto (F-PRE-30)', () => {
 
   it('un 22023 del servidor sobre el máximo muestra el mensaje del campo', () => {
     expect(mensajeDeError({ code: '22023', message: 'El descuento máximo debe estar entre 0 y 100, con hasta 2 decimales' }, 'x')).toBe('Ingresá un porcentaje entre 0 y 100.')
+  })
+})
+
+describe('margen mínimo del producto (F-PRE-31)', () => {
+  const base = { ...FORMULARIO_PRODUCTO_VACIO, nombre: 'Joystick', precio_lista: '100' }
+  const errorDe = (texto: string) => validarProducto({ ...base, margen_minimo: texto }, { conCosto: false }).margen_minimo
+
+  it('acepta vacío, 0, decimales con punto o coma y valores mayores a 100', () => {
+    for (const texto of ['', '0', '30', '30,5', '30.25', ' 7 ', '150', '9999,99']) expect(errorDe(texto)).toBeUndefined()
+  })
+
+  it('rechaza negativos, texto, más de 2 decimales y más de 4 enteros con el mensaje indicado', () => {
+    for (const texto of ['-1', 'abc', '10.123', '1e2', '1,2,3', '10000']) expect(errorDe(texto)).toBe('Ingresá un porcentaje de 0 o más.')
+    expect(MENSAJE_MARGEN_MINIMO).toBe('Ingresá un porcentaje de 0 o más.')
+  })
+
+  it('distingue vacío (rige el de la empresa) de 0 (no vender bajo el costo) al mapear', () => {
+    expect(parsearMargenMinimo('')).toBeNull()
+    expect(parsearMargenMinimo('0')).toBe(0)
+    expect(parsearMargenMinimo('30,5')).toBe(30.5)
+    expect(parsearMargenMinimo('x')).toBeUndefined()
+    expect(aParametrosCrear({ ...base, margen_minimo: '' }, { conCosto: false }).p_margen_minimo).toBeNull()
+    expect(aParametrosCrear({ ...base, margen_minimo: '0' }, { conCosto: false }).p_margen_minimo).toBe(0)
+    expect(aParametrosCrear({ ...base, margen_minimo: '30,5' }, { conCosto: false }).p_margen_minimo).toBe(30.5)
+  })
+
+  it('al editar siempre pide cambiar el mínimo (vaciar vuelve a regir el de la empresa)', () => {
+    const p = aParametrosActualizar({ ...base, margen_minimo: '' }, { conCosto: false, id: 'p', actualizadoEn: 't' })
+    expect(p).toMatchObject({ p_cambiar_margen_minimo: true, p_margen_minimo: null, p_confirmo_bajo_minimo: false })
+  })
+
+  it('la confirmación del aviso viaja solo cuando la persona eligió «Guardar igual»', () => {
+    expect(aParametrosCrear(base, { conCosto: false }).p_confirmo_bajo_minimo).toBe(false)
+    expect(aParametrosCrear(base, { conCosto: false, confirmoBajoMinimo: true }).p_confirmo_bajo_minimo).toBe(true)
+    expect(aParametrosActualizar(base, { conCosto: false, id: 'p', actualizadoEn: 't', confirmoBajoMinimo: true }).p_confirmo_bajo_minimo).toBe(true)
+  })
+
+  it('al abrir la ficha muestra 30, 0 y vacío sin confundirlos', () => {
+    const producto = { id: 'p', organizacion_id: 'o', nombre: 'J', descripcion: null, sku: null, compatible_con: [], moneda: 'USD' as const, precio_lista: 1, activo: true, updated_at: 't', proveedor_id: null, codigo_proveedor: null, codigo_barras: null, disponibilidad_manual: null }
+    expect(aFormulario({ ...producto, margen_minimo: '30.00' }, null).margen_minimo).toBe('30')
+    expect(aFormulario({ ...producto, margen_minimo: 0 }, null).margen_minimo).toBe('0')
+    expect(aFormulario({ ...producto, margen_minimo: null }, null).margen_minimo).toBe('')
+  })
+
+  it('un 22023 del servidor sobre el mínimo muestra el mensaje del campo', () => {
+    expect(mensajeDeError({ code: '22023', message: 'El margen mínimo debe ser 0 o más, con hasta 2 decimales' }, 'x')).toBe('Ingresá un porcentaje de 0 o más.')
+  })
+
+  it('cambiar solo el mínimo cuenta como cambio sin guardar', () => {
+    expect(hayCambios({ ...base, margen_minimo: '30' }, base)).toBe(true)
   })
 })

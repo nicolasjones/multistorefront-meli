@@ -147,6 +147,10 @@ Los eventos `concepto_escala.creado`, `concepto_escala.editado` y `concepto_esca
 - `producto.editado` (F-CAT-04): el trigger `registrar_actividad_producto_editado` lo registra en la misma
   transacción, solo con sesión y **solo ante cambios reales** (`updated_at` avanzó; un cambio de estado `activo`
   no cuenta; lo cubre el pgTAP `catalogo_actualizar_producto`); mismo detalle, sin costo ni precio.
+- `producto.precio_bajo_minimo` y `precios.bajo_minimo_lote` (F-PRE-31, MSF-1089): triggers de restricción diferidos los registran
+  al cerrar la transacción, solo con sesión, solo si la RPC lo marcó y **sin importes** (no sensibles). Solo los ve quien tiene
+  `rentabilidad`: la política de lectura y `exportar_actividad` usan `private.evento_actividad_visible`. Ver
+  [Protección de margen](proteccion-margen.md).
 - `producto.empresas_actualizadas` (F-CAT-07, MSF-160): los triggers por sentencia de `dominio.producto_empresa`
   lo registran en la misma transacción, solo con sesión y **solo ante cambios reales**; un evento por guardado con el
   detalle «Cambió las empresas del producto <nombre> (SKU …): agregó …; quitó …», sin precios ni costo. Lo cubre el

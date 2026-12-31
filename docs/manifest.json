@@ -55,8 +55,8 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "079b8349ef36f33bb2a2d35efc944789442b2ee33426c1e80bb091a1aa9dbc26",
-      "sourceHash": "abef77cedac788a91e660462c5c7ea2ec567e1007d5e9eff783731ac5b84907e",
+      "pageHash": "14798a7242cca791ca656dce7abe8d5ce3dd08b8a32fbe077d8d27bd82ab5c2c",
+      "sourceHash": "315aea14c9eab1b54dacdef69ae28a3bf5702431e27410e4853e90c1faccb675",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
@@ -2060,8 +2060,8 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "76d939c63686cac36caff8f816cc7c23789d5d18aef7906defa1fb5aff7c9569",
-      "sourceHash": "fc40805b853d65710930297ed5e193b8a210aaa1993edcb5744a5bcc455f1828",
+      "pageHash": "123b46e9ef25d0a42c95aa6d83f03a0d2bd14b115480cfcd1513e09627fdf765",
+      "sourceHash": "91e8e1d70a95f3f4125c55590307f94f20e8b17fa07c4dedda00d3396c6de5c8",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -3058,14 +3058,19 @@
       "commit": "8a933c4b5"
     },
     "docs/proteccion-margen.md": {
-      "title": "Protección de margen: descuento máximo por producto",
-      "pageHash": "22f95cb2cd25f7fc7dd7111003b6d4bd7bf43b6372eb5a93ab7579391def6fa8",
-      "sourceHash": "3e151fb74237d84dbf1aa2874daabf8e494939eec29858a9495a9253a0230eb0",
+      "title": "Protección de margen: descuento máximo y margen mínimo",
+      "pageHash": "feccc4bc19d4380f4f6ed5d69bfdc129d053cdd9c68aeae311fc377422712d76",
+      "sourceHash": "56f93e7264928bf12763d9c54828f99166758afa6e1e7ab4667ca257967872f5",
       "sourceAt": "6c51dd931",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
         "supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql",
+        "supabase/migrations/20270630000000_margen_minimo.sql",
+        "supabase/migrations/20270630000100_margen_minimo_calculo.sql",
+        "supabase/migrations/20270630000200_margen_minimo_actividad.sql",
+        "supabase/migrations/20270630000300_margen_minimo_rpc.sql",
+        "supabase/migrations/20270630000400_margen_minimo_previa.sql",
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",

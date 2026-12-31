@@ -6,7 +6,7 @@
 -- worker se hacen como dueño con el JWT de un administrador (lo que `autorizar_llamante_ciclo` acepta).
 begin;
 
-select plan(66);
+select plan(67);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -177,6 +177,11 @@ select ok(
   and exists (select 1 from private.conjuntos_exportacion_total() where esquema = 'dominio' and tabla = 'comprobantes_venta')
   and exists (select 1 from private.conjuntos_exportacion_total() where esquema = 'dominio' and tabla = 'clientes'),
   'incluye catálogo, ventas y clientes'
+);
+select is(
+  (select count(*)::int from private.conjuntos_exportacion_total() c
+    where c.esquema = 'dominio' and c.tabla in ('productos', 'precios_empresa') and 'margen_minimo' = any (c.columnas)),
+  2, 'el margen mínimo del producto y de la empresa salen en la exportación total (F-PRE-31)'
 );
 select is(
   (select count(*)::int from private.conjuntos_exportacion_total()
