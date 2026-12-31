@@ -119,3 +119,5 @@ independiente; las afirmaciones no respaldadas se corrigieron antes del PR. Si c
 > Nota (MSF-1106): la ayuda de Stock suma la vista «Por categorías» y la explicación de «Reservado», la de Catálogo suma la vista «Por categoría» de Productos y el «Código web», y la de Ingreso de mercaderia suma «Compra a nombre de». Detalle en [Stock: movimientos](producto/stock-movimientos.md) y [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).
 
 > Nota (MSF-1127): la ayuda de «Control de publicaciones» (`control-publicaciones`, grupo Canales) suma desde MSF-1129 la pestaña «Historial» (quién hizo cada cambio y cuándo, de solo lectura) y apunta a la página del manual `mercado-libre-control-de-publicaciones`; desde MSF-1130 suma la pestaña «Productividad» y desde MSF-1131 los botones «Exportar» e «Importar Excel».
+
+La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar y dólar de cada proveedor); detalle en `docs/cotizacion-por-proveedor.md`.
