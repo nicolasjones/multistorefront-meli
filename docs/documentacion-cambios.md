@@ -291,7 +291,7 @@ es lo que `dokploy` agregó o cambió desde entonces. La documentación de usuar
 Pendiente: este procedimiento no se ejecutó en este lote (no se tocó `main`); la integración de `origin/main` en `dokploy`
 queda para quien prepare el Release.
 
-**Medición vigente (2026-11-26, MSF-590, MSF-858, MSF-833).** `git rev-list --left-right --count origin/main...origin/dokploy`
+**Medición del 2026-11-26 (MSF-590, MSF-858, MSF-833; superada por «Estado remedido» de [`promocion-stg.md`](./promocion-stg.md)).** `git rev-list --left-right --count origin/main...origin/dokploy`
 da `16 4774`: `main` sigue teniendo los mismos 16 commits (no los 444 ni los 408 que citan MSF-858 y MSF-833, medidos
 antes de que #929 integrara `main` en `dokploy`) y `dokploy` lleva 4774 que `main` no tiene. `git merge-tree --write-tree
 --name-only origin/dokploy origin/main` marca conflicto en **19 archivos, todos de documentación o del workflow

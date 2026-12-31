@@ -20,7 +20,9 @@ ningún ambiente anterior había ejercitado.
 
 La arista `dokploy` → `main` ya se recorrió (Release, MSF-858): `main` tiene hoy 857 migraciones y `dokploy` 859; las únicas dos que
 faltan en `main` son `20270608000000_categorias_tres_niveles.sql` y `20270608000100_reabrir_caja_total_sin_locale.sql`. Las 41 migraciones
-de comprobantes/cobro ya están en `main`. `dokploy` va unas decenas de commits adelante (63 al medir; crece con cada merge) y `main` 9 (merges propios de `main`). El salto de ~561 migraciones
+de comprobantes/cobro ya están en `main`. 
+
+`git rev-list --left-right --count origin/main...origin/dokploy` dio `9 77` el 2026-12-30: `main` tiene 9 commits que `dokploy` aún no tiene (merges de PR y marcas de tareas) y `dokploy` 77 que `main` no tiene; la cifra crece con cada merge. El salto de ~561 migraciones
 del hallazgo original ya no existe: lo que queda por promover es la diferencia entre `main` y `dokploy` más lo que STG y PRD todavía no aplicaron.
 Recontar STG y PRD antes de promover: `select count(*), max(version) from supabase_migrations.schema_migrations` en cada base (no se ejecutó desde este cambio).
 
