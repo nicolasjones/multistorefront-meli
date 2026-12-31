@@ -90,4 +90,67 @@ test.describe('Control de publicaciones de Mercado Libre', () => {
       for (const id of ids) await borrarUsuario(id)
     }
   })
+
+  test('importar un Excel pequeño y verlo en el Registro y en el Historial', async ({ page }) => {
+    test.setTimeout(150_000)
+    const sufijo = randomUUID().slice(0, 8)
+    const correo = `admin-importa-${sufijo}@example.com`
+    const tienda = `Tienda Importa ${sufijo}`
+    const producto = `Zapato importado ${sufijo}`
+    const sku = `E2E-IM-${sufijo}`
+
+    let orgId: string | undefined
+    const ids: string[] = []
+    try {
+      const [org] = await rest<{ id: string }>('organizaciones', { nombre: `E2E importa publicaciones ${sufijo}` })
+      orgId = org.id
+      await rest('empresas', [{ organizacion_id: org.id, nombre: tienda }], 'dominio')
+      await rest('productos', [{ organizacion_id: org.id, nombre: producto, sku, precio_lista: 10 }], 'dominio')
+      const idAdmin = await altaUsuario(correo)
+      ids.push(idAdmin)
+      await rest('usuarios_organizacion', [{ user_id: idAdmin, organizacion_id: org.id, rol_id: 'administrador' }])
+
+      await rotulo(page, 'Ingresa como Administrador')
+      await ingresar(page, correo)
+      await page.goto('/mercado-libre/control-publicaciones')
+      await expect(page.getByRole('heading', { name: 'Control de publicaciones' })).toBeVisible()
+
+      await rotulo(page, 'Arma un Excel de dos filas: una válida y otra con un producto inexistente')
+      const { default: escribir } = await import('write-excel-file/node')
+      const hoy = new Date().toISOString().slice(0, 10)
+      const filas = [
+        ['Fecha', 'Producto', 'SKU', 'Acción', 'Cuenta', 'Cantidad', 'Suma stock', 'Estado', 'N.º o enlace', 'Cargó'],
+        [hoy, '', sku, 'Subida', 'M1', '3', 'No', 'Revisar', `MLA${sufijo.replace(/\D/g, '1')}`, ''],
+        [hoy, '', 'NO-EXISTE', 'Subida', 'M1', '1', 'No', 'Revisar', '', ''],
+      ].map((f, i) => f.map((v) => (i === 0 ? { value: v, fontWeight: 'bold' as const } : { value: v === '' ? undefined : v })))
+      const buffer = await escribir(filas as never, {} as never).toBuffer()
+
+      await rotulo(page, 'Importar Excel muestra la vista previa antes de cargar')
+      await page.getByRole('button', { name: 'Importar Excel' }).click()
+      const dialogo = page.getByRole('dialog', { name: 'Importar Excel' })
+      await dialogo.getByLabel('Archivo .xlsx a importar').setInputFiles({
+        name: 'publicaciones.xlsx', mimeType: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', buffer,
+      })
+      await expect(dialogo.getByText(/1 fila válida · 0 ya existen · 1 con error/)).toBeVisible({ timeout: 20_000 })
+      await expect(dialogo.getByRole('table', { name: 'Filas con error' }).getByText('Producto no encontrado')).toBeVisible()
+
+      await rotulo(page, 'Confirma: se carga lo válido')
+      await dialogo.getByRole('button', { name: 'Importar 1 fila' }).click()
+      await expect(dialogo.getByText(/Se cargaron 1 publicación/)).toBeVisible({ timeout: 20_000 })
+      await dialogo.getByRole('button', { name: 'Cerrar' }).click()
+
+      await rotulo(page, 'La fila importada aparece en el Registro y en el Historial')
+      await expect(page.getByRole('table', { name: 'Publicaciones registradas' }).getByText(producto)).toBeVisible()
+      await page.getByRole('tab', { name: 'Historial' }).click()
+      await expect(page.getByRole('table', { name: 'Historial de cambios' }).getByText('Importó la publicación')).toBeVisible()
+    } finally {
+      if (orgId) {
+        await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
+        await borrar(`empresas?organizacion_id=eq.${orgId}`, 'dominio')
+        await borrar(`productos?organizacion_id=eq.${orgId}`, 'dominio')
+        await borrar(`organizaciones?id=eq.${orgId}`)
+      }
+      for (const id of ids) await borrarUsuario(id)
+    }
+  })
 })
