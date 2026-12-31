@@ -55,7 +55,7 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "079b8349ef36f33bb2a2d35efc944789442b2ee33426c1e80bb091a1aa9dbc26",
+      "pageHash": "6337af944c0ac1fe204e8634f28f7b5528db42cb244f19121b972d7efbd87aa5",
       "sourceHash": "abef77cedac788a91e660462c5c7ea2ec567e1007d5e9eff783731ac5b84907e",
       "sourceAt": "e033071a3",
       "sources": [
@@ -1949,9 +1949,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "000f1a8fb64942c7cdb0e79b3432e5ea5347ffb3e6b2e4dc98be4a52ae2f1979",
+      "pageHash": "194d559ac07f0324199283d588f9872de0eb0ee51816dae5b9d1551afbd17cbe",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "e033071a3",
+      "sourceAt": "cbc4c7356",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1960,7 +1960,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "e033071a3"
+      "commit": "cbc4c7356"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2140,7 +2140,7 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "c62639360ed3be8ad79d98c03fea3cfb08ff84a6df2dcd3bd4498754e4b59d54",
+      "pageHash": "39b29dc4cb6f51f197679791e44b20ec4bb9d28e245d7793edb78b9ceecd79d0",
       "sourceHash": "82c52723b544645e20adf682c1cd4ae3d45653bd1ba74ca0eb0d634f9c8c0bbe",
       "sourceAt": "e033071a3",
       "sources": [
