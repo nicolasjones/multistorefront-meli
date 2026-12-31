@@ -131,7 +131,7 @@ Las dos pantallas de stock muestran el mismo renglón vacío siempre al final de
 | CA-VTA-47-5 | Un texto sin coincidencias muestra «No encontramos productos», conserva lo escrito y no agrega nada | US2 |
 | CA-VTA-47-6 | No existen el botón «Agregar producto» ni su ventana en el comprobante; con solo `lectura` tampoco hay renglón | US2 |
 | CA-VTA-47-7 | Los precios, la escala, el IVA, el disponible y los totales de la línea agregada son los que calcula la base, igual que antes | US2 |
-| CA-VTA-47-8 | En la lista del comprobante el disponible se pide solo para las primeras 8 opciones y, si la consulta falla, muestra «—» sin reintentar; en ingreso y lote no se muestra | US2, US3 |
+| CA-VTA-47-8 | En la lista del comprobante el disponible se pide solo para las primeras 8 opciones y, si la consulta falla, muestra «—» sin reintentar; en ingreso y lote no se muestra | US2 |
 | CA-STK-21-1 | En un ingreso nuevo, escribir un producto y «Enter» lo carga y deja otro renglón vacío; sin productos «Registrar ingreso» no se habilita | US3 |
 | CA-STK-21-2 | Agregar de nuevo un producto ya cargado sube su cantidad en 1 | US3 |
 | CA-STK-21-3 | En la carga en lote ocurre lo mismo; no hay botón «Agregar producto» ni desplegables por línea | US3 |
