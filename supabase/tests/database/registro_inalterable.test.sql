@@ -2,7 +2,7 @@
 -- Cubre FR-001…FR-006, SC-001 y SC-002 de la spec 20261102-100000-auditoria-avanzada-y-soporte.
 begin;
 
-select plan(51);
+select plan(52);
 
 -- ============================================================================
 -- Fixture
@@ -68,6 +68,11 @@ select is(
   (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'publicacion_control.%' and not sensible),
   array['publicacion_control.exportada', 'publicacion_control.importada'],
   'los eventos del control de publicaciones (solo conteos) están en el catálogo y no son sensibles'
+);
+select is(
+  (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where (tipo like 'tipo_dolar.%' or tipo = 'proveedor.dolar_asignado') and not sensible),
+  array['proveedor.dolar_asignado', 'tipo_dolar.creado', 'tipo_dolar.desactivado', 'tipo_dolar.eliminado', 'tipo_dolar.reactivado'],
+  'los eventos de tipos de dólar y de dólar del proveedor (sin CUIT, contacto ni costos) están en el catálogo y no son sensibles'
 );
 
 -- ============================================================================

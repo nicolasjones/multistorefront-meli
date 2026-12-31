@@ -43,6 +43,12 @@ En el menú de la izquierda: **Administración → Cotización del dólar**.
 
 Por defecto la cotización es una sola para todo el negocio y no cambia según la empresa que tengas elegida arriba. Si el Administrador eligió una cotización por empresa, ver [Configuración de la cotización](#configuracion-de-la-cotizacion).
 
+## Cotización por proveedor
+
+Arriba de la pantalla elegí **Por proveedor** (**General** vuelve a la pantalla de siempre). Ahí el Administrador crea **tipos de dólar** con **+ Nuevo tipo de dólar** (nombre y cotización) y, en la tabla de proveedores, pulsa **Cambiar** para elegir la **moneda de costo** (Dólares o Pesos) y el **dólar que usa** el proveedor: **General**, uno de los tipos o un **Propio**. Un tipo que algún proveedor usa no se puede desactivar ni eliminar; uno con historial se desactiva pero no se elimina. Si el cambio mueve mucho el dólar del proveedor, el sistema pide confirmar. Con permiso de lectura ves los tipos y proveedores sin botones.
+
+**Por ahora esta elección todavía no se aplica a los precios**: los costos y precios siguen calculándose con el dólar General.
+
 ## Configuración de la cotización
 
 Debajo del valor vigente está la tarjeta **Configuración**. Ahí el Administrador decide cómo se usa el dólar. Si entrás solo con permiso de lectura, ves los valores pero no podés cambiarlos.
