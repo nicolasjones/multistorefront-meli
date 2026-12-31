@@ -192,6 +192,14 @@ select is(
   'Caja', 'mayorista, 12 unidades: escala Caja (queda en el snapshot de la línea)'
 );
 select is(
+  (select public.obtener_comprobante((select id from comps where clave = 'mayorista')) -> 'lineas' -> 0 ->> 'escala_concepto'),
+  'Caja', 'obtener_comprobante devuelve el concepto de la escala aplicada en la línea (para mostrar «Caja −10 %»)'
+);
+select ok(
+  (public.obtener_comprobante((select id from comps where clave = 'mayorista')) -> 'lineas' -> 0) ?& array['escala_concepto', 'escala_unidades', 'escala_descuento_pct'],
+  'y trae las unidades y el % congelados al vender'
+);
+select is(
   (select precio_unitario from dominio.comprobantes_venta_lineas where comprobante_id = (select id from comps where clave = 'mayorista')),
   800.00, 'mayorista Caja: precio 800 sin IVA'
 );

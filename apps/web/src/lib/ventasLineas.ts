@@ -23,6 +23,11 @@ export type LineaComprobante = {
   precio_manual: boolean
   // F-VTA-32: % de descuento del cliente aplicado al neto de escala (0 = ninguno o precio manual).
   descuento_pct?: number
+  // F-PRE-27: escala por cantidad que fijó el precio (concepto, unidades desde las que rige y % al vender). Nulos si no se aplicó una escala
+  // (precio normal, precio manual) o si la línea es anterior a los descuentos por cantidad.
+  escala_concepto?: string | null
+  escala_unidades?: number | null
+  escala_descuento_pct?: number | null
   // F-CLI-21 (D12): lista de precios que fijó el precio normal de la línea. El porcentaje es el congelado al cobrar; el nombre es el
   // actual de la lista. Nulos si no rigió una lista (precio manual, propio, escala, sin lista o bandera apagada).
   lista_ajuste_pct?: number | null
@@ -89,13 +94,23 @@ export function marcaListaLinea(
   return lineaEnPromocion(linea) ? `${marca} (rige la promoción)` : marca
 }
 
+const formatoPorcentajeEscala = new Intl.NumberFormat('es-AR', { maximumFractionDigits: 9 })
+
+// «Caja −10 %»: el concepto y el % con los que se vendió la línea (F-PRE-27).
+export const rotuloDescuentoPorCantidad = (linea: Pick<LineaComprobante, 'escala_concepto' | 'escala_descuento_pct'>) =>
+  linea.escala_concepto
+    ? `${linea.escala_concepto} \u2212${formatoPorcentajeEscala.format(Number(linea.escala_descuento_pct ?? 0))} %`
+    : null
+
 export const rotuloEscalaLinea = (
-  linea: Pick<LineaComprobante, 'escala' | 'precio_manual' | 'descuento_pct' | 'precio_referencia' | 'sin_stock'>,
+  linea: Pick<LineaComprobante, 'escala' | 'precio_manual' | 'descuento_pct' | 'precio_referencia' | 'sin_stock' | 'escala_concepto' | 'escala_descuento_pct'>,
 ) =>
   linea.precio_manual
     ? 'precio manual'
     : lineaEnPromocion(linea)
       ? 'promoción'
+      : linea.escala_concepto
+      ? (rotuloDescuentoPorCantidad(linea) as string)
       : linea.descuento_pct
       ? `escala ${linea.escala} · ${linea.descuento_pct} % de descuento`
       : `escala ${linea.escala}`
