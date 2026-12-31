@@ -365,6 +365,7 @@
     "dominio.newsletter_configuracion",
     "dominio.newsletter_suscriptores",
     "dominio.newsletters",
+    "dominio.nombres_compra",
     "dominio.opiniones_producto",
     "dominio.ordenes_compra",
     "dominio.ordenes_compra_items",

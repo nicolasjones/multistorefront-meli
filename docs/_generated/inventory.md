@@ -3,7 +3,7 @@
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
 - Rutas del panel: **280**
-- Tablas en migraciones: **221**
+- Tablas en migraciones: **222**
 - Variables de entorno: **114**
 - Specs: **164**
 - Páginas de documentación: **360**
@@ -376,6 +376,7 @@
 - `dominio.newsletter_configuracion`
 - `dominio.newsletter_suscriptores`
 - `dominio.newsletters`
+- `dominio.nombres_compra`
 - `dominio.opiniones_producto`
 - `dominio.ordenes_compra`
 - `dominio.ordenes_compra_items`

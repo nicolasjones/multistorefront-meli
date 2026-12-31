@@ -20,7 +20,7 @@
 
 alter table dominio.ingresos_mercaderia
   alter column empresa_id drop not null,
-  add column nombre_compra_id uuid;
+  add column if not exists nombre_compra_id uuid;
 
 alter table dominio.ingresos_mercaderia
   add constraint ingresos_mercaderia_nombre_compra_fk
@@ -33,7 +33,7 @@ alter table dominio.ingresos_mercaderia
 comment on column dominio.ingresos_mercaderia.nombre_compra_id is
   'F-STK-20: «Compra a nombre de» cuando no es una empresa (Todas las empresas, Mercado Libre, agregado). Exactamente una de empresa_id / nombre_compra_id.';
 
-create index ingresos_mercaderia_nombre_compra_idx
+create index if not exists ingresos_mercaderia_nombre_compra_idx
   on dominio.ingresos_mercaderia (nombre_compra_id, organizacion_id);
 
 -- Exportación total (MSF-817): la columna nueva sale como el resto de la cabecera.
@@ -41,7 +41,7 @@ insert into private.exportacion_total_columnas (esquema, tabla, columna, exporta
 values ('dominio', 'ingresos_mercaderia', 'nombre_compra_id', true, null)
 on conflict do nothing;
 
-drop function public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid);
+drop function if exists public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid);
 
 create or replace function public.registrar_ingreso_mercaderia(
   p_empresa uuid,
@@ -278,7 +278,7 @@ comment on function public.registrar_ingreso_mercaderia(uuid, uuid, date, text, 
 revoke execute on function public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid) from public, anon;
 grant execute on function public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid) to authenticated;
 
-drop function public.listar_ingresos_mercaderia(date, date, uuid, uuid, uuid, uuid, integer, integer);
+drop function if exists public.listar_ingresos_mercaderia(date, date, uuid, uuid, uuid, uuid, integer, integer);
 
 create or replace function public.listar_ingresos_mercaderia(
   p_desde date default null,

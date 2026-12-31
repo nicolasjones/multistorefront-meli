@@ -31,8 +31,8 @@ comment on table dominio.nombres_compra is
 comment on column dominio.nombres_compra.tipo is
   'todas | mercado_libre (de sistema, inmutables) | agregado (los que suma el equipo).';
 
-create unique index nombres_compra_nombre_uq on dominio.nombres_compra (organizacion_id, lower(btrim(nombre)));
-create unique index nombres_compra_sistema_uq on dominio.nombres_compra (organizacion_id, tipo) where tipo <> 'agregado';
+create unique index if not exists nombres_compra_nombre_uq on dominio.nombres_compra (organizacion_id, lower(btrim(nombre)));
+create unique index if not exists nombres_compra_sistema_uq on dominio.nombres_compra (organizacion_id, tipo) where tipo <> 'agregado';
 
 alter table dominio.nombres_compra enable row level security;
 

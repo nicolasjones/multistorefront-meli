@@ -2077,16 +2077,16 @@
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "28fd75919e588c9ec5553b6bde4c1c4b38340f6d22098108fd08be0a65625d0b",
-      "sourceHash": "efecc4ecbfb610d820bc7febb4a9a6f4c117e447921fca02fa62c2d629bd17b6",
-      "sourceAt": "528b92a99",
+      "pageHash": "9c9a54b3feac2cde2e6c7cfea043a677429efec0fdc905a678dfa4f0f204e04d",
+      "sourceHash": "0f4618cef56f7c7d336af2526fa2286b1414e74d15e457108e582e294728c656",
+      "sourceAt": "c55ad2be3",
       "sources": [
         "apps/web/src/pages/categorias",
         "apps/web/src/pages/productos/list.tsx",
         "specs/20261020-120000-catalogo-listado-y-categorias"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "c55ad2be3"
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
@@ -2246,14 +2246,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "9b225d69a50fb70d329aa1840e59285a5611610b2c9d29acbec7baace475fe7b",
+      "pageHash": "90fd2841e05818b2c813b141aef8c9d638e8f74244d72bcf2ca0dadf48069145",
       "sourceHash": "678902f33f0fd348338b9306d3785de5b490cdec999a77cabe2790a40834a5ff",
-      "sourceAt": "528b92a99",
+      "sourceAt": "a5fee537a",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "528b92a99"
+      "commit": "a5fee537a"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -3275,7 +3275,7 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "19824b584bec1b5d7cbb7c8f575538905d9be75ba9b7fc7a80d6a899df3a5a2a",
+      "pageHash": "f725f0ae0d67926a12dfbcfbcad3751cb79ea647a5fbee72dd776828d9ddb167",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
@@ -4281,14 +4281,14 @@
     },
     "docs/tecnico/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado, empresas y categorías (MSF-160)",
-      "pageHash": "474bee7c874535f7b495b7501fc9d4de325867c2a4d0bf086408f6c4ddb1e2b3",
-      "sourceHash": "78823652d2f2f9b1218bcc6e239687ccdebc6680a3a85987d08f9178daaa5013",
-      "sourceAt": "8a933c4b5",
+      "pageHash": "d449cd54d2a2c667e33dc3599a8b4a2b9fdf02c94a60bbe6400bc1ab07cd4a12",
+      "sourceHash": "bbf7b6b36b48cabc0c012dab7aec20236d97c7982e94a7d4ce2bc1af1a7afdd4",
+      "sourceAt": "c55ad2be3",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "8a933c4b5"
+      "commit": "c55ad2be3"
     },
     "docs/tecnico/catalogo-productividad.md": {
       "title": "Catálogo: productividad (edición masiva y duplicar)",
@@ -4701,14 +4701,14 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "97282494820f4add8f0d324867ad8184c0fd9d7088d5975f9dfcdcb67c9a82ee",
-      "sourceHash": "13612bc55c702e3a8b6e7688d347a065b8d9f85cfb36344748c56c7a23bc7059",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "7eda9ae38a0b1412d0d8822a47c3d03bf98dc24df8dba4119ec90240a1cd501d",
+      "sourceHash": "3ab18e45bb346ebe2795476d4bf9777c9ca0eb7331b554e7fc4c6e1a152d86fd",
+      "sourceAt": "a5fee537a",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "a5fee537a"
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
