@@ -50,6 +50,8 @@ vi.mock('../../components/cotizacion/DialogoCargarDolar', () => ({
   ),
 }))
 
+vi.mock('./PorProveedor', () => ({ PorProveedor: () => <h1>Vista por proveedor</h1> }))
+
 import { notificarEmpresaActivaCambiada } from '../../lib/empresaActivaRevision'
 import { CotizacionPage } from './index'
 
@@ -92,6 +94,17 @@ describe('CotizacionPage', () => {
     expect(screen.getByText('Productos con precio en USD')).toBeInTheDocument()
     expect(screen.getByText('38')).toBeInTheDocument()
     expect(screen.getByText('Organización: Uno')).toBeInTheDocument()
+  })
+
+  it('el selector «General | Por proveedor» arranca en General y cambia de vista sin tocar la pantalla actual', async () => {
+    montar()
+    expect(screen.getByRole('button', { name: 'General' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('heading', { level: 1, name: 'Cotización del dólar' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Por proveedor' }))
+    expect(await screen.findByRole('heading', { name: 'Vista por proveedor' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Cotización del dólar' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'General' }))
+    expect(screen.getByRole('heading', { level: 1, name: 'Cotización del dólar' })).toBeInTheDocument()
   })
 
   it('con edición ofrece «Cargar cotización»', () => {
