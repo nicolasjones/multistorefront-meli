@@ -10,7 +10,7 @@ export const ayudaCatalogo: AyudaPorDestino = {
       '«Nuevo producto» o «Editar»: ahí cargás el «Código web» y el «Descuento máximo» (vacío: sin máximo; 0 %: sin descuento).',
       'Usá «Duplicar» para partir de un producto parecido; desactivá el que ya no vendés (queda como «Inactivo»).',
       'Si está activado, «Actualizar precios» sube o baja precios en bloque; pide edición de productos en todas las tiendas.',
-      'Con acceso a Stock: «Por categoría» (filtros «Inactivos» y «Stock bajo», con sin stock) y «Descuentos por cantidad» (tocá una casilla).',
+      'Vistas: «Por categoría» (con acceso a Stock; «Inactivos» y «Stock bajo») y «Descuentos por cantidad» (tocá una casilla).',
     ],
   },
   promociones: {

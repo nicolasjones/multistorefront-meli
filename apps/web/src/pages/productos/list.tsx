@@ -602,11 +602,12 @@ const VISTAS_TODAS: ReadonlyArray<{ valor: VistaProductos; etiqueta: string }> =
 // (una fila por producto y una columna por concepto; solo necesita ver Productos).
 export function ProductoList() {
   const [vista, setVista] = useState<VistaProductos>('listado')
-  const { nivel: nivelStock } = useNivelSeccion('stock')
+  const { nivel: nivelStock, isLoading: cargandoStock } = useNivelSeccion('stock')
   const { nivel: nivelProductos } = useNivelSeccion('productos')
   const veStock = nivelStock === 'lectura' || nivelStock === 'edicion'
   const vistas = veStock ? VISTAS_TODAS : VISTAS_TODAS.filter((v) => v.valor !== 'categoria')
-  const selector = (
+  // Sin selector mientras se confirma el acceso a Stock: así «Por categoría» no aparece de golpe después de las otras opciones.
+  const selector = cargandoStock ? null : (
     <Stack sx={{ mb: 1.75 }}>
       <ControlSegmentado etiqueta="Vista de productos" valor={vista} opciones={vistas} onCambiar={setVista} />
     </Stack>
