@@ -2279,14 +2279,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "f83238323a02de8e2a2d9f7ae2afecde3eccd7274c6ea87e394df89c724a16e6",
-      "sourceHash": "678902f33f0fd348338b9306d3785de5b490cdec999a77cabe2790a40834a5ff",
-      "sourceAt": "4865432dc",
+      "pageHash": "f274839cb299dd5533ce45b3f2e11310f3ad5874b74a0fbb84a0dcc5772bd040",
+      "sourceHash": "5c1ac2862febce85638abf357234606989dfa803487a80e720a70e1e4206406b",
+      "sourceAt": "8fbf630d4",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "4865432dc"
+      "commit": "8fbf630d4"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -4759,14 +4759,14 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "7eda9ae38a0b1412d0d8822a47c3d03bf98dc24df8dba4119ec90240a1cd501d",
-      "sourceHash": "3ab18e45bb346ebe2795476d4bf9777c9ca0eb7331b554e7fc4c6e1a152d86fd",
-      "sourceAt": "a5fee537a",
+      "pageHash": "41330ad0cae1f344153f8d42ab7d21101e0b1a80733915764ed9fbb7117f68c3",
+      "sourceHash": "6cd51d67458c0a5b48fb487f261d1c31225778507cc0cd829d5a3e34b13b6ff5",
+      "sourceAt": "8fbf630d4",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "a5fee537a"
+      "commit": "8fbf630d4"
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",

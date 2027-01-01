@@ -348,7 +348,7 @@ El detalle está en el encabezado de cada migración.
 ## Depósito de destino y pantalla del prototipo (MSF-1108)
 
 - **`registrar_ingreso_mercaderia`** suma `p_deposito uuid default null` (migración
-  `20270640000000_ingresos_deposito_destino.sql`, que borra la firma de 8 parámetros). Nulo = depósito por defecto.
+  `20270701000000_ingresos_deposito_destino.sql`, que borra la firma de 8 parámetros). Nulo = depósito por defecto.
   Exige un depósito activo de la organización (`22023`) y todas las líneas entran al mismo. Un reintento con la misma
   clave y otro depósito se rechaza (`23505`).
 - **Orden de despliegue:** el panel puede publicarse antes que la migración. La base anterior responde `PGRST202` sin
