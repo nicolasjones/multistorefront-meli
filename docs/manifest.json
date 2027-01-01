@@ -756,9 +756,9 @@
     },
     "docs/control-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
-      "pageHash": "4d9bbafcd18438576af96af68cf06bbc066fee896d2322395d31ecf8cee7bfa2",
-      "sourceHash": "bd2bce4ae99d5651e05c72d9328359b441ffdf961ddeaed69adc5a3347cfb7fa",
-      "sourceAt": "93e29057f",
+      "pageHash": "1fb3f84c6f52bd0a96d008ea974ca8a9c2f1b5ef8808e9fbc510c26743734ed2",
+      "sourceHash": "dbfc5a93e080338cddda401f3979658a7ef62225f01c75d26c0ee1c795c7b06c",
+      "sourceAt": "96357bd2f",
       "sources": [
         "supabase/migrations/20270613000000_control_publicaciones.sql",
         "supabase/migrations/20270613000100_control_publicaciones_rpc.sql",
@@ -774,7 +774,7 @@
         "apps/web/src/pages/mercado-libre/control-publicaciones"
       ],
       "owner": "plataforma",
-      "commit": "93e29057f"
+      "commit": "96357bd2f"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -4341,14 +4341,14 @@
     },
     "docs/tecnico/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado, empresas y categorías (MSF-160)",
-      "pageHash": "cf6a0a150a857b4a12d53342baed4c9a82c46564a805c64af5538722d6fd4e8e",
-      "sourceHash": "c47a2032fb35c0338f28d10281bf3da2c58c39fb072c263875a934bf9d592752",
-      "sourceAt": "82fbef80d",
+      "pageHash": "cdcf54053196be10f8f01c9eee1a44ecb828ae1434dec0168f0ec9ecbc70e37e",
+      "sourceHash": "d6a0c440761b18d7c158305fb99f6a4ba2a3de775e85f78d3bb93eeb58208f39",
+      "sourceAt": "3d2af544f",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "82fbef80d"
+      "commit": "3d2af544f"
     },
     "docs/tecnico/catalogo-productividad.md": {
       "title": "Catálogo: productividad (edición masiva y duplicar)",

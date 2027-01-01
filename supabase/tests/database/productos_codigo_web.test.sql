@@ -1,7 +1,7 @@
 -- MSF-1106 (F-CAT-19): «Código web» del producto y helper de rama de categorías.
 begin;
 
-select plan(21);
+select plan(23);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -120,6 +120,26 @@ select ok(
 select is(
   (select count(*)::int from registro_actividad where tipo = 'producto.editado'),
   (select eventos + 1 from antes_codigo), 'y deja un solo evento producto.editado'
+);
+-- Ficha y alta llaman sin `p_esperado`: no suman un segundo evento al guardado del producto.
+create temp table antes_ficha as
+  select (select count(*)::int from registro_actividad where tipo = 'producto.editado') as eventos;
+grant select on antes_ficha to authenticated;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select public.actualizar_producto(id, updated_at, 'Producto A editado', descripcion, sku, compatible_con, moneda, precio_lista, null)
+  from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001';
+select public.guardar_codigo_web('a1000000-0000-0000-0000-000000000001', 'WEB-004');
+reset role;
+select is(
+  (select count(*)::int from registro_actividad where tipo = 'producto.editado'),
+  (select eventos + 1 from antes_ficha), 'guardar la ficha con código web deja un solo producto.editado'
+);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select public.guardar_codigo_web((public.crear_producto('Alta con código', null, 'ALTA-WEB', '{}', 'USD', 10)).id, 'WEB-005');
+reset role;
+select is(
+  (select count(*)::int from registro_actividad where tipo = 'producto.editado'),
+  (select eventos + 1 from antes_ficha), 'el alta con código web no deja producto.editado'
 );
 select is(
   (select count(*)::int from pg_proc where proname = 'guardar_codigo_web' and pronamespace = 'public'::regnamespace),
