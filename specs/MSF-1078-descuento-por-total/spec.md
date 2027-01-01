@@ -179,7 +179,7 @@ Copiar un presupuesto recalcula con las líneas copiadas y los tramos vigentes; 
 
 ## Criterios de aceptación
 
-**Estado de la bandera**: salvo CA-PRE-23-4 y CA-PRE-25-4 (bandera apagada), todos los criterios se prueban con la bandera `descuento_total` **encendida** en el test (D38).
+**Estado de la bandera**: **desde F-PRE-23**, salvo CA-PRE-23-4 y CA-PRE-25-4 (bandera apagada), todos los criterios se prueban con la bandera `descuento_total` **encendida** en el test (D38). Los CA-PRE-22-* no dependen de la bandera (F-PRE-22 no toca precios y la fila de la bandera nace en F-PRE-23).
 
 | ID | Criterio | Historia |
 |---|---|---|
