@@ -57,7 +57,7 @@ La planilla que exporta **Clientes** suma la columna **Lista de precios** (la de
 De más específico a más general, gana el primero que aplica:
 
 1. El **precio manual** que pongas en la línea.
-2. La **escala por cantidad** (x5, x10, x50) del producto, si el cliente mayorista compra esa cantidad.
+2. El **descuento por cantidad** del producto, si la cantidad de la línea lo alcanza: compite con la lista y se cobra el menor precio (no se suman).
 3. El **precio propio** del producto en la tienda.
 4. La **lista del cliente**: el precio central más o menos el porcentaje, redondeado como el resto de la tienda y **sin IVA** (el IVA se suma después). **Reemplaza** el ajuste que tenga la tienda, no se suma.
 5. La regla de la tienda, como hasta ahora.

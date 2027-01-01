@@ -2,12 +2,11 @@ import { useEffect, useState } from 'react'
 import { Alert, Box, Button, Stack } from '@mui/material'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
-import { FORMULARIO_PRODUCTO_VACIO, type FormularioProducto as DatosFormulario, aParametrosCrear } from '../../lib/productos'
+import { FORMULARIO_PRODUCTO_VACIO, type FormularioProducto as DatosFormulario, aParametrosCrear, guardarCodigoWeb } from '../../lib/productos'
 import { type CambiosImagenes, aplicarCambiosImagenes, leerImagenesProducto } from '../../lib/productoImagenes'
 import { definirEmpresasProducto } from '../../lib/productoEmpresas'
 import { asignarCategoriaProducto } from '../../lib/categorias'
 import { asignarAlicuotaProducto, mensajeErrorIva } from '../../lib/iva'
-import { type PreciosEscala, guardarPreciosEscala, hayPreciosEscala, mensajeErrorEscalas } from '../../lib/escalas'
 import { guardarRelacionados, mensajeErrorRelacionados } from '../../lib/productos-relacionados'
 import { type FilaVariante, guardarVariantes, mensajeErrorVariantes } from '../../lib/productos-variantes'
 import { supabaseClient } from '../../lib/supabase'
@@ -23,7 +22,7 @@ import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrga
 // formulario a quien no puede editar Productos y el costo a quien no edita
 // Rentabilidad. La ficha del producto llega con F-CAT-04; hasta entonces el éxito
 // se confirma en esta misma pantalla.
-type Creado = { id: string; organizacionId: string; nombre: string; fallidas: File[]; errores: string[]; empresasPendientes: string[] | null; categoriaPendiente: string | null; alicuotaPendiente: string | null; escalasPendientes: PreciosEscala | null; relacionadosPendientes: string[] | null; variantesPendientes: FilaVariante[] | null }
+type Creado = { id: string; organizacionId: string; nombre: string; fallidas: File[]; errores: string[]; empresasPendientes: string[] | null; categoriaPendiente: string | null; alicuotaPendiente: string | null; relacionadosPendientes: string[] | null; variantesPendientes: FilaVariante[] | null; codigoWebPendiente: string | null }
 
 type AltaProductoProps = {
   // Salir sin crear, o cerrar una vez creado: la página vuelve al listado y el popup se cierra.
@@ -45,8 +44,8 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
   const [reintentando, setReintentando] = useState(false)
   const [errorEmpresas, setErrorEmpresas] = useState<string | null>(null)
   const [errorCategoria, setErrorCategoria] = useState<string | null>(null)
+  const [errorCodigoWeb, setErrorCodigoWeb] = useState<string | null>(null)
   const [errorAlicuota, setErrorAlicuota] = useState<string | null>(null)
-  const [errorEscalas, setErrorEscalas] = useState<string | null>(null)
   const [errorRelacionados, setErrorRelacionados] = useState<string | null>(null)
   const [errorVariantes, setErrorVariantes] = useState<string | null>(null)
   // Duplicar (F-CAT-13): `undefined` = cargando el origen; `null` = alta vacía (sin duplicar, o origen inexistente/ajeno).
@@ -135,18 +134,6 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
     }
   }
 
-  // Igual: los precios por escala se guardan después de crear; si fallan, el producto usa su precio de lista.
-  const guardarEscalas = async (productoId: string, escalas: PreciosEscala) => {
-    if (!hayPreciosEscala(escalas)) return null
-    try {
-      await guardarPreciosEscala(supabaseClient, productoId, escalas)
-      return null
-    } catch (error) {
-      console.error('No pudimos guardar los precios por escala del producto.', error)
-      return escalas
-    }
-  }
-
   // Igual: los relacionados se guardan después de crear (reemplazo idempotente); si fallan se ofrece reintentar.
   const guardarListaRelacionados = async (productoId: string, ids: string[]) => {
     if (ids.length === 0) return null
@@ -159,7 +146,7 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
     }
   }
 
-  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, escalas: PreciosEscala, relacionadosIds: string[], variantes: FilaVariante[]) => {
+  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[]) => {
     const parametros = aParametrosCrear(formulario, { conCosto: nivelRentabilidad === 'edicion' })
     const { data, error } = await supabaseClient.rpc('crear_producto', parametros)
     if (error) {
@@ -183,15 +170,22 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
     const empresasPendientes = await guardarEmpresas(fila.id, empresaIds)
     const categoriaPendiente = await guardarCategoria(fila.id, categoriaId)
     const alicuotaPendiente = await guardarAlicuota(fila.id, alicuotaId)
-    const escalasPendientes = await guardarEscalas(fila.id, escalas)
+    let codigoWebPendiente: string | null = null
+    if (formulario.codigo_web.trim() !== '') {
+      try {
+        await guardarCodigoWeb(supabaseClient, fila.id, formulario.codigo_web)
+      } catch (errorCodigo) {
+        console.error('No pudimos guardar el código web.', errorCodigo)
+        codigoWebPendiente = formulario.codigo_web
+      }
+    }
     const relacionadosPendientes = await guardarListaRelacionados(fila.id, relacionadosIds)
     setErrorEmpresas(null)
     setErrorCategoria(null)
     setErrorAlicuota(null)
-    setErrorEscalas(null)
     setErrorRelacionados(null)
     setErrorVariantes(mensajeVariantes)
-    setCreado({ id: fila.id, organizacionId: fila.organizacion_id, nombre: fila.nombre ?? parametros.p_nombre, fallidas, errores, empresasPendientes, categoriaPendiente, alicuotaPendiente, escalasPendientes, relacionadosPendientes, variantesPendientes })
+    setCreado({ id: fila.id, organizacionId: fila.organizacion_id, nombre: fila.nombre ?? parametros.p_nombre, fallidas, errores, empresasPendientes, categoriaPendiente, alicuotaPendiente, relacionadosPendientes, variantesPendientes, codigoWebPendiente })
     onCreado?.()
   }
 
@@ -205,6 +199,21 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
     } catch (error) {
       console.error('No pudimos reintentar guardar las empresas del producto.', error)
       setErrorEmpresas('No pudimos guardar las empresas. Probá de nuevo.')
+    } finally {
+      setReintentando(false)
+    }
+  }
+
+  const reintentarCodigoWeb = async () => {
+    if (!creado?.codigoWebPendiente) return
+    setReintentando(true)
+    setErrorCodigoWeb(null)
+    try {
+      await guardarCodigoWeb(supabaseClient, creado.id, creado.codigoWebPendiente)
+      setCreado({ ...creado, codigoWebPendiente: null })
+    } catch (error) {
+      console.error('No pudimos reintentar guardar el código web.', error)
+      setErrorCodigoWeb('No pudimos guardar el código web. Probá de nuevo.')
     } finally {
       setReintentando(false)
     }
@@ -235,21 +244,6 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
     } catch (error) {
       console.error('No pudimos reintentar asignar el IVA del producto.', error)
       setErrorAlicuota(mensajeErrorIva(error, 'No pudimos asignar el IVA. Probá de nuevo.'))
-    } finally {
-      setReintentando(false)
-    }
-  }
-
-  const reintentarEscalas = async () => {
-    if (!creado?.escalasPendientes) return
-    setReintentando(true)
-    setErrorEscalas(null)
-    try {
-      await guardarPreciosEscala(supabaseClient, creado.id, creado.escalasPendientes)
-      setCreado({ ...creado, escalasPendientes: null })
-    } catch (error) {
-      console.error('No pudimos reintentar guardar los precios por escala del producto.', error)
-      setErrorEscalas(mensajeErrorEscalas(error))
     } finally {
       setReintentando(false)
     }
@@ -348,6 +342,19 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
                 {errorCategoria ? <Box component="span" sx={{ display: 'block' }}>{errorCategoria}</Box> : null}
               </Alert>
             ) : null}
+            {creado.codigoWebPendiente ? (
+              <Alert
+                severity="warning"
+                action={
+                  <Button color="inherit" size="small" onClick={() => void reintentarCodigoWeb()} disabled={reintentando}>
+                    {reintentando ? 'Reintentando…' : 'Reintentar código web'}
+                  </Button>
+                }
+              >
+                <strong>El producto se creó, pero no pudimos guardar el código web.</strong>
+                {errorCodigoWeb ? <Box component="span" sx={{ display: 'block' }}>{errorCodigoWeb}</Box> : null}
+              </Alert>
+            ) : null}
             {creado.alicuotaPendiente ? (
               <Alert
                 severity="warning"
@@ -359,19 +366,6 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
               >
                 <strong>El producto se creó, pero no pudimos asignarle el IVA: usa el de su categoría.</strong>
                 {errorAlicuota ? <Box component="span" sx={{ display: 'block' }}>{errorAlicuota}</Box> : null}
-              </Alert>
-            ) : null}
-            {creado.escalasPendientes ? (
-              <Alert
-                severity="warning"
-                action={
-                  <Button color="inherit" size="small" onClick={() => void reintentarEscalas()} disabled={reintentando}>
-                    {reintentando ? 'Reintentando…' : 'Reintentar precios por escala'}
-                  </Button>
-                }
-              >
-                <strong>El producto se creó, pero no pudimos guardar los precios por escala: usa el precio de lista.</strong>
-                {errorEscalas ? <Box component="span" sx={{ display: 'block' }}>{errorEscalas}</Box> : null}
               </Alert>
             ) : null}
             {creado.variantesPendientes ? (

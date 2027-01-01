@@ -79,14 +79,12 @@ test.describe('Capturas de la documentación de usuario', () => {
 
     // Ingreso de mercadería: formulario completo y, debajo, el historial. No se registra.
     await page.goto('/stock/ingresos')
-    await elegirAutocomplete(page, 'Compra a nombre de', 'San Javucho')
+    await page.getByRole('button', { name: /^Compra a nombre de:/ }).click()
+    await page.getByRole('option', { name: 'San Javucho' }).click()
     await elegirAutocomplete(page, 'Proveedor', /Distribuidora Gamer Norte/)
     await elegirAutocomplete(page, 'Producto 1', /DualSense PS5 negro/)
     await page.getByLabel('Cantidad').first().fill('12')
     await page.getByLabel('Costo unit. USD').first().fill('54')
-    // El formulario muestra un texto desactualizado que habla de una «épica» interna (BUG-319 del backlog): se oculta en la
-    // captura para que el manual no muestre jerga interna; cuando se corrija la pantalla, este paso sobra.
-    await page.getByText(/épica/).first().evaluate((el) => { (el as HTMLElement).style.visibility = 'hidden' }).catch(() => {})
     await capturar(page, 'ingreso-de-mercaderia', '01-formulario')
     await page.getByRole('table').first().scrollIntoViewIfNeeded()
     await capturar(page, 'ingreso-de-mercaderia', '02-historial')
@@ -103,9 +101,9 @@ test.describe('Capturas de la documentación de usuario', () => {
     await dialogo.getByLabel('Nota (opcional)').fill('Reposición del local')
     await capturar(dialogo, 'stock-traslados', '01-dialogo')
 
-    // Escalas de precio: bloque del formulario de un producto con escalas x5/x10/x50.
+    // Descuentos por cantidad: tarjeta del formulario de edición de un producto.
     await page.goto(`/productos/${await idProducto('JOY-DSENSE-NG')}/edit`)
-    const escalas = page.getByRole('region', { name: 'Precios por escala' }).first()
+    const escalas = page.getByRole('region', { name: 'Descuentos por cantidad' }).first()
     await expect(escalas).toBeVisible()
     await capturar(escalas, 'precios-escalas', '01-bloque-escalas')
   })

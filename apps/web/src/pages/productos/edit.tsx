@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
-import { type Disponibilidad, type FormularioProducto as DatosFormulario, type Producto, aFormulario, aParametrosActualizar } from '../../lib/productos'
+import { type Disponibilidad, type FormularioProducto as DatosFormulario, type Producto, aFormulario, aParametrosActualizar, guardarCodigoWeb } from '../../lib/productos'
 import {
   type CambiosImagenes,
   type ImagenExistente,
@@ -13,19 +13,10 @@ import {
 import { definirEmpresasProducto, empresasCambiaron, leerEmpresasProducto } from '../../lib/productoEmpresas'
 import { asignarCategoriaProducto } from '../../lib/categorias'
 import { SIN_ALICUOTA_PRODUCTO, asignarAlicuotaProducto, mensajeErrorIva } from '../../lib/iva'
-import {
-  PRECIOS_ESCALA_VACIOS,
-  type PreciosEscala,
-  guardarPreciosEscala,
-  hayCambiosEscalas,
-  leerPreciosEscala,
-  mensajeErrorEscalas,
-} from '../../lib/escalas'
 import { type Relacionado, guardarRelacionados, leerRelacionados, mensajeErrorRelacionados, relacionadosCambiaron } from '../../lib/productos-relacionados'
 import { ErrorGuardarVariantes, type FilaVariante, guardarVariantes, leerVariantes, variantesCambiaron } from '../../lib/productos-variantes'
 import { supabaseClient } from '../../lib/supabase'
 import { CambiarEstadoProducto } from '../../components/productos/CambiarEstadoProducto'
-import { EscalasPrecio } from '../../components/productos/EscalasPrecio'
 import { PrecioPropioEmpresas } from '../../components/precios/PrecioPropioEmpresas'
 import { FormularioProducto } from '../../components/productos/FormularioProducto'
 import { ProveedoresDelProducto } from '../../components/productos/ProveedoresDelProducto'
@@ -34,9 +25,9 @@ import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 
-const COLUMNAS = 'id, organizacion_id, nombre, descripcion, sku, compatible_con, moneda, precio_lista, activo, updated_at, proveedor_id, codigo_proveedor, codigo_barras, categoria_id, alicuota_iva_id, disponibilidad_manual'
+const COLUMNAS = 'id, organizacion_id, nombre, descripcion, sku, compatible_con, moneda, precio_lista, activo, updated_at, proveedor_id, codigo_proveedor, codigo_barras, codigo_web, categoria_id, alicuota_iva_id, disponibilidad_manual, descuento_maximo'
 
-type Carga = { producto: Producto | null; costo: number | string | null; imagenes: ImagenExistente[]; empresaIds: string[]; categoriaId: string; alicuotaId: string; escalas: PreciosEscala; disponibilidad: Disponibilidad | null; relacionados: Relacionado[] | null; variantes: FilaVariante[] | null }
+type Carga = { producto: Producto | null; costo: number | string | null; imagenes: ImagenExistente[]; empresaIds: string[]; categoriaId: string; alicuotaId: string; disponibilidad: Disponibilidad | null; relacionados: Relacionado[] | null; variantes: FilaVariante[] | null }
 
 // Edición de producto (F-CAT-04, FR-009/FR-011). La autoridad es RLS dentro de
 // public.actualizar_producto (security invoker, bloqueo optimista por updated_at):
@@ -69,12 +60,11 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
   // Categoría elegida que no se pudo guardar (los datos del producto sí quedaron guardados).
   const [categoriaPendiente, setCategoriaPendiente] = useState<string | null | undefined>(undefined)
   const [errorCategoria, setErrorCategoria] = useState<string | null>(null)
+  const [errorCodigoWeb, setErrorCodigoWeb] = useState<string | null>(null)
+  const [codigoWebPendiente, setCodigoWebPendiente] = useState<string | null>(null)
   // IVA propio elegido que no se pudo guardar (null en el valor = volver a heredar de la categoría).
   const [alicuotaPendiente, setAlicuotaPendiente] = useState<{ id: string | null } | null>(null)
   const [errorAlicuota, setErrorAlicuota] = useState<string | null>(null)
-  // Precios por escala elegidos que no se pudieron guardar (los datos del producto sí quedaron guardados).
-  const [escalasPendientes, setEscalasPendientes] = useState<PreciosEscala | null>(null)
-  const [errorEscalas, setErrorEscalas] = useState<string | null>(null)
   const [relacionadosPendientes, setRelacionadosPendientes] = useState<string[] | null>(null)
   const [errorRelacionados, setErrorRelacionados] = useState<string | null>(null)
   const ultimaPeticion = useRef(0)
@@ -92,8 +82,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     setErrorCategoria(null)
     setAlicuotaPendiente(null)
     setErrorAlicuota(null)
-    setEscalasPendientes(null)
-    setErrorEscalas(null)
     setRelacionadosPendientes(null)
     setErrorRelacionados(null)
     try {
@@ -116,7 +104,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
         costo = fila?.costo ?? null
       }
       const empresaIds = data ? await leerEmpresasProducto(supabaseClient, data.id) : []
-      const escalas = data ? await leerPreciosEscala(supabaseClient, data.id) : PRECIOS_ESCALA_VACIOS
       // Disponibilidad vigente (F-CAT-17): la deriva la base; si no se puede leer, el formulario solo
       // omite el estado calculado (la elección manual sí se ve).
       let disponibilidad: Disponibilidad | null = null
@@ -165,7 +152,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
         if (errorImagenes) throw errorImagenes
         imagenes = await firmarImagenes(supabaseClient, filas ?? [])
       }
-      if (peticion === ultimaPeticion.current) setCarga({ producto: data, costo, imagenes, empresaIds, categoriaId: data?.categoria_id ?? '', alicuotaId: data?.alicuota_iva_id ?? SIN_ALICUOTA_PRODUCTO, escalas, disponibilidad, relacionados, variantes })
+      if (peticion === ultimaPeticion.current) setCarga({ producto: data, costo, imagenes, empresaIds, categoriaId: data?.categoria_id ?? '', alicuotaId: data?.alicuota_iva_id ?? SIN_ALICUOTA_PRODUCTO, disponibilidad, relacionados, variantes })
     } catch (error) {
       console.error('No pudimos cargar el producto.', error)
       if (peticion === ultimaPeticion.current) setHayError(true)
@@ -197,7 +184,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     }
   }
 
-  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, escalas: PreciosEscala, relacionadosIds: string[], variantes: FilaVariante[]) => {
+  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[]) => {
     if (!producto) return
     // Si solo cambian imágenes o empresas no se llama a la RPC: evita subir `updated_at`, un evento
     // «producto actualizado» sin cambio real y un conflicto de bloqueo optimista falso.
@@ -206,7 +193,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     const cambioEmpresas = empresasCambiaron(empresaIds, carga?.empresaIds ?? [])
     const cambioCategoria = (categoriaId ?? '') !== (carga?.categoriaId ?? '')
     const cambioAlicuota = (alicuotaId ?? SIN_ALICUOTA_PRODUCTO) !== (carga?.alicuotaId ?? SIN_ALICUOTA_PRODUCTO)
-    const cambioEscalas = hayCambiosEscalas(escalas, carga?.escalas ?? PRECIOS_ESCALA_VACIOS)
     const cambioRelacionados = carga?.relacionados != null && relacionadosCambiaron(relacionadosIds, carga.relacionados.map((r) => r.id))
     const cambioVariantes = carga?.variantes != null && variantesCambiaron(variantes, carga.variantes)
     // Variantes (F-CAT-15) primero: un código repetido se ve en su campo con el formulario intacto y sin dejar el
@@ -218,13 +204,25 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
         throw new ErrorGuardarVariantes(errorVariantes)
       }
     }
-    if (hayCambios || !(hayCambiosImagenes(imagenes) || cambioEmpresas || cambioCategoria || cambioAlicuota || cambioEscalas || cambioRelacionados || cambioVariantes)) {
+    if (hayCambios || !(hayCambiosImagenes(imagenes) || cambioEmpresas || cambioCategoria || cambioAlicuota || cambioRelacionados || cambioVariantes)) {
       const parametros = aParametrosActualizar(formulario, { conCosto: editaCosto, id: producto.id, actualizadoEn: producto.updated_at })
       const { error } = await supabaseClient.rpc('actualizar_producto', parametros)
       if (error) {
         throw error
       }
     }
+    // El código web tiene su propia RPC (MSF-1106) y va después de actualizar_producto: ambas tocan `updated_at`.
+    let codigoWebSinGuardar: string | null = null
+    if (formulario.codigo_web.trim() !== inicial.codigo_web.trim()) {
+      try {
+        await guardarCodigoWeb(supabaseClient, producto.id, formulario.codigo_web)
+      } catch (error) {
+        console.error('No pudimos guardar el código web.', error)
+        codigoWebSinGuardar = formulario.codigo_web
+      }
+    }
+    setCodigoWebPendiente(codigoWebSinGuardar)
+    setErrorCodigoWeb(null)
     // Los datos ya quedaron guardados: un fallo de empresas o de imágenes no los revierte, se ofrece reintentar.
     let sinGuardar: string[] | null = null
     if (cambioEmpresas) {
@@ -259,17 +257,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     }
     setAlicuotaPendiente(alicuotaSinGuardar)
     setErrorAlicuota(null)
-    let escalasSinGuardar: PreciosEscala | null = null
-    if (cambioEscalas) {
-      try {
-        await guardarPreciosEscala(supabaseClient, producto.id, escalas)
-      } catch (error) {
-        console.error('No pudimos guardar los precios por escala del producto.', error)
-        escalasSinGuardar = escalas
-      }
-    }
-    setEscalasPendientes(escalasSinGuardar)
-    setErrorEscalas(null)
     let relacionadosSinGuardar: string[] | null = null
     if (cambioRelacionados) {
       try {
@@ -316,6 +303,21 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     }
   }
 
+  const reintentarCodigoWeb = async () => {
+    if (!producto || codigoWebPendiente === null) return
+    setReintentando(true)
+    setErrorCodigoWeb(null)
+    try {
+      await guardarCodigoWeb(supabaseClient, producto.id, codigoWebPendiente)
+      setCodigoWebPendiente(null)
+    } catch (error) {
+      console.error('No pudimos reintentar guardar el código web.', error)
+      setErrorCodigoWeb('No pudimos guardar el código web. Probá de nuevo.')
+    } finally {
+      setReintentando(false)
+    }
+  }
+
   const reintentarCategoria = async () => {
     if (!producto || categoriaPendiente === null || categoriaPendiente === undefined) return
     setReintentando(true)
@@ -341,21 +343,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     } catch (error) {
       console.error('No pudimos reintentar asignar el IVA del producto.', error)
       setErrorAlicuota(mensajeErrorIva(error, 'No pudimos asignar el IVA. Probá de nuevo.'))
-    } finally {
-      setReintentando(false)
-    }
-  }
-
-  const reintentarEscalas = async () => {
-    if (!producto || !escalasPendientes) return
-    setReintentando(true)
-    setErrorEscalas(null)
-    try {
-      await guardarPreciosEscala(supabaseClient, producto.id, escalasPendientes)
-      setEscalasPendientes(null)
-    } catch (error) {
-      console.error('No pudimos reintentar guardar los precios por escala del producto.', error)
-      setErrorEscalas(mensajeErrorEscalas(error))
     } finally {
       setReintentando(false)
     }
@@ -435,6 +422,19 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
                 {errorRelacionados ? <Box component="span" sx={{ display: 'block' }}>{errorRelacionados}</Box> : null}
               </Alert>
             ) : null}
+            {codigoWebPendiente !== null ? (
+              <Alert
+                severity="warning"
+                action={
+                  <Button color="inherit" size="small" onClick={() => void reintentarCodigoWeb()} disabled={reintentando}>
+                    {reintentando ? 'Reintentando…' : 'Reintentar código web'}
+                  </Button>
+                }
+              >
+                <strong>Los datos se guardaron, pero no pudimos guardar el código web.</strong>
+                {errorCodigoWeb ? <Box component="span" sx={{ display: 'block' }}>{errorCodigoWeb}</Box> : null}
+              </Alert>
+            ) : null}
             {categoriaPendiente !== null && categoriaPendiente !== undefined ? (
               <Alert
                 severity="warning"
@@ -459,19 +459,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
               >
                 <strong>Los datos se guardaron, pero no pudimos guardar el IVA.</strong>
                 {errorAlicuota ? <Box component="span" sx={{ display: 'block' }}>{errorAlicuota}</Box> : null}
-              </Alert>
-            ) : null}
-            {escalasPendientes ? (
-              <Alert
-                severity="warning"
-                action={
-                  <Button color="inherit" size="small" onClick={() => void reintentarEscalas()} disabled={reintentando}>
-                    {reintentando ? 'Reintentando…' : 'Reintentar precios por escala'}
-                  </Button>
-                }
-              >
-                <strong>Los datos se guardaron, pero no pudimos guardar los precios por escala.</strong>
-                {errorEscalas ? <Box component="span" sx={{ display: 'block' }}>{errorEscalas}</Box> : null}
               </Alert>
             ) : null}
             {pendientes ? (
@@ -521,7 +508,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
             empresasIniciales={carga?.empresaIds ?? []}
             categoriaInicial={carga?.categoriaId ?? ''}
             alicuotaInicial={carga?.alicuotaId ?? SIN_ALICUOTA_PRODUCTO}
-            escalasIniciales={carga?.escalas ?? PRECIOS_ESCALA_VACIOS}
             disponibilidadActual={carga?.disponibilidad ?? null}
             productoId={producto.id}
             relacionadosIniciales={carga?.relacionados ?? []}
@@ -548,7 +534,6 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
             editaCosto={editaCosto}
             onCambiado={() => void cargar()}
           />
-          <EscalasPrecio productoId={producto.id} />
           <PrecioPropioEmpresas key={producto.id} productoId={producto.id} empresaIds={carga?.empresaIds ?? []} soloLectura={nivel !== 'edicion'} />
           </Stack>
         )}

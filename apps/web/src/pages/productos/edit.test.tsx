@@ -24,7 +24,6 @@ const mocks = vi.hoisted(() => ({
   useEmpresas: vi.fn(),
   useAlicuotas: vi.fn(),
   empresasProducto: vi.fn(),
-  escalasProducto: vi.fn(),
   disponibilidad: vi.fn(),
   relacionados: vi.fn(),
   variantes: vi.fn(),
@@ -43,9 +42,7 @@ vi.mock('../../lib/supabase', () => ({
               ? { order: () => ({ returns: mocks.imagenes }), returns: mocks.imagenes }
               : tabla === 'producto_empresa'
                 ? { returns: mocks.empresasProducto }
-                : tabla === 'producto_precios_escala'
-                  ? { returns: mocks.escalasProducto }
-                  : { maybeSingle: tabla === 'productos' ? mocks.producto : mocks.costo },
+                : { maybeSingle: tabla === 'productos' ? mocks.producto : mocks.costo },
         }),
         insert: mocks.insertarImagen,
         delete: () => ({ eq: () => ({ select: mocks.eliminarImagen }) }),
@@ -53,6 +50,11 @@ vi.mock('../../lib/supabase', () => ({
     }),
     storage: { from: () => ({ createSignedUrls: mocks.firmar, upload: mocks.subir, remove: mocks.quitarArchivo }) },
   },
+}))
+vi.mock('../../components/productos/EscalasCantidad', () => ({
+  EscalasCantidad: ({ productoId, costo }: { productoId: string; costo: string | null }) => (
+    <div data-testid="escalas-cantidad" data-producto={productoId} data-costo={costo ?? ''} />
+  ),
 }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../hooks/useCategorias', () => ({ useCategorias: mocks.useCategorias }))
@@ -134,7 +136,6 @@ describe('ProductoEdit', () => {
       isLoading: false, isError: false, refetch: vi.fn(),
     })
     mocks.empresasProducto.mockResolvedValue({ data: [{ empresa_id: 'emp-1' }], error: null })
-    mocks.escalasProducto.mockResolvedValue({ data: [{ escala: 'x5', precio: '40.00' }], error: null })
     mocks.disponibilidad.mockResolvedValue({ data: { disponibilidad: 'sin_stock' }, error: null })
     mocks.relacionados.mockResolvedValue({ data: [], error: null })
     mocks.variantes.mockResolvedValue({ data: [], error: null })
@@ -219,40 +220,6 @@ describe('ProductoEdit', () => {
     )
   })
 
-  it('carga los precios por escala y guarda solo ellos con guardar_precios_escala (sin tocar actualizar_producto)', async () => {
-    abrir()
-    expect(await screen.findByLabelText(/^x5 · 5 a 9 u\./)).toHaveValue('40,00')
-    expect(screen.getByLabelText(/^x10 · 10 a 49 u\./)).toHaveValue('')
-    fireEvent.change(screen.getByLabelText(/^x10 · 10 a 49 u\./), { target: { value: '35,5' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    await waitFor(() =>
-      expect(mocks.rpc).toHaveBeenCalledWith('guardar_precios_escala', { p_producto: 'p-1', p_x5: 40, p_x10: 35.5, p_x50: null }),
-    )
-    expect(mocks.rpc).not.toHaveBeenCalledWith('actualizar_producto', expect.anything())
-    expect(await screen.findByText('Producto guardado')).toBeInTheDocument()
-  })
-
-  it('un precio por escala inválido no viaja y deja el error en el campo', async () => {
-    abrir()
-    fireEvent.change(await screen.findByLabelText(/^x50 · 50 u\. o más/), { target: { value: '-3' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    expect(await screen.findByText(/Ingresá un precio de cero o más/)).toBeInTheDocument()
-    expect(mocks.rpc).not.toHaveBeenCalled()
-  })
-
-  it('si fallan los precios por escala el producto queda guardado y se ofrece reintentar', async () => {
-    mocks.rpc.mockImplementation(async (nombre: string) =>
-      nombre === 'guardar_precios_escala' ? { data: null, error: { code: '42501', message: 'x' } } : { data: PRODUCTO, error: null },
-    )
-    abrir()
-    fireEvent.change(await screen.findByLabelText(/^x10 · 10 a 49 u\./), { target: { value: '35' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
-    expect(await screen.findByText(/no pudimos guardar los precios por escala/)).toBeInTheDocument()
-    mocks.rpc.mockResolvedValue({ data: null, error: null })
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar precios por escala' }))
-    await waitFor(() => expect(screen.queryByText(/no pudimos guardar los precios por escala/)).not.toBeInTheDocument())
-  })
-
   it('muestra el código de barras y lo reenvía al guardar', async () => {
     abrir()
     const campo = await screen.findByLabelText('Código de barras (EAN-13)')
@@ -296,6 +263,76 @@ describe('ProductoEdit', () => {
         expect.objectContaining({ p_disponibilidad_manual: null, p_cambiar_disponibilidad: true }),
       ),
     )
+  })
+
+  // F-PRE-30
+  it('reenvía el descuento máximo guardado (15)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveValue('15')
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 15, p_cambiar_descuento_maximo: true })),
+    )
+  })
+
+  it('un 0 viaja 0 (no admite descuento)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    fireEvent.change(campo, { target: { value: '0' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: 0, p_cambiar_descuento_maximo: true })),
+    )
+  })
+
+  it('vaciar el descuento máximo viaja nulo (sin máximo)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    fireEvent.change(campo, { target: { value: '' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_descuento_maximo: null, p_cambiar_descuento_maximo: true })),
+    )
+  })
+
+  it('cambiar de empresa activa no altera ni recarga el descuento máximo: es del producto (Principio VIII)', async () => {
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    const vista = abrir()
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveValue('15')
+    const lecturas = mocks.producto.mock.calls.length
+    mocks.useEmpresas.mockReturnValue({
+      empresas: [{ id: 'emp-2', nombre: 'Mundo JC', activa: true }],
+      isLoading: false, isError: false, refetch: vi.fn(),
+    })
+    vista.rerender(
+      <MemoryRouter initialEntries={['/productos/p-1/edit']}>
+        <Routes>
+          <Route path="/productos/:id/edit" element={<ProductoEdit />} />
+        </Routes>
+      </MemoryRouter>,
+    )
+    expect(screen.getByLabelText('Descuento máximo')).toHaveValue('15')
+    expect(mocks.producto.mock.calls.length).toBe(lecturas)
+  })
+
+  it('un descuento máximo inválido no viaja y deja el mensaje en el campo', async () => {
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Descuento máximo'), { target: { value: '101' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+    expect(await screen.findByText('Ingresá un porcentaje entre 0 y 100.')).toBeInTheDocument()
+    expect(mocks.rpc).not.toHaveBeenCalledWith('actualizar_producto', expect.anything())
+  })
+
+  it('con solo lectura en Productos el descuento máximo se ve pero no se escribe', async () => {
+    niveles('lectura', 'ninguno')
+    mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, descuento_maximo: '15.00' }, error: null })
+    abrir()
+    const campo = await screen.findByLabelText('Descuento máximo')
+    expect(campo).toBeDisabled()
+    expect(campo).toHaveValue('15')
   })
 
   it('con solo lectura en Productos la disponibilidad se ve pero no se elige', async () => {
@@ -392,13 +429,17 @@ describe('ProductoEdit', () => {
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_costo: null })))
   })
 
-  it('la ficha muestra «Precios por escala · sin IVA» con «No disponible» mientras Precios no entrega las escalas (F-CAT-16, FR-004)', async () => {
+  it('la ficha incluye la tarjeta de descuentos por cantidad del producto, con su precio de lista y el costo solo a quien lo ve', async () => {
+    abrir()
+    const tarjeta = await screen.findByTestId('escalas-cantidad')
+    expect(tarjeta).toHaveAttribute('data-producto', 'p-1')
+    expect(tarjeta).toHaveAttribute('data-costo', '20')
+  })
+
+  it('sin ver costos la tarjeta no recibe el costo', async () => {
     niveles('edicion', 'ninguno')
     abrir()
-    expect(await screen.findByRole('heading', { level: 2, name: 'Precios por escala · sin IVA' })).toBeInTheDocument()
-    expect(screen.getByText('Minorista usa x1 · Mayorista usa la escala según la cantidad')).toBeInTheDocument()
-    expect(await screen.findByText('No disponible')).toBeInTheDocument()
-    expect(screen.queryByText(/Margen/)).not.toBeInTheDocument()
+    expect(await screen.findByTestId('escalas-cantidad')).toHaveAttribute('data-costo', '')
   })
 
   it('con solo lectura muestra la ficha sin acción de guardar', async () => {

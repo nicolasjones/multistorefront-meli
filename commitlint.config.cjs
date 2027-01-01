@@ -12,8 +12,15 @@ module.exports = {
   // MSF-804: el merge "Merge base de la épica en <rama>" lo produce la herramienta que sincroniza una rama de
   // historia con su épica; no lleva `type(scope):` y dejaba `quality` en rojo en cada historia que sincroniza.
   ignores: [
+    // MSF-1106: títulos de más de 100 caracteres ya publicados en la rama de la épica (reescribirlos exigiría forzar el push).
+    (message) => /^(docs\(stock\): notas de correspondencia y excepción de commitlint para los merges de integración \(MSF-1106\)|test\(stock\): los pgTAP existentes reflejan el código web, el nombre de compra y los fixtures de notas de crédito \(MSF-1106\)|fix\(catalogo\): la vista del listado conserva las categorías de tres niveles y el código web se exporta \(MSF-1106\)|feat\(productos\): vista Por categoría con stock real, tomado y disponible, código web, accesos y orden \(MSF-1109, MSF-1110\)|feat\(stock\): vista por categorías en Movimientos, Más vendidos y Toma de inventario, con pruebas y documentación \(MSF-1107\))(\r?\n|$)/.test(message || ""),
+    // MSF-1106: los tres merges que integran las historias de la épica en su rama (ya publicados; reescribirlos exigiría forzar el push).
+    (message) => /^Integra (la historia de stock por categorías \(MSF-1107\)|la compra a nombre de \(MSF-1108\)|la vista por categoría de Productos \(MSF-1109 y MSF-1110\))(\r?\n|$)/.test(message || ""),
     (message) => /^(Merge (pull request|branch|remote-tracking|tag)|MSF-\d+: F-[A-Z]+-\d+ · )/.test(message || ""),
     (message) => /^Merge base de la épica en /.test(message || ""),
+    // PR de capturas del manual: el merge de `dokploy` quedó publicado con un título sin `type(scope):`; reescribirlo exigiría forzar el push.
+    // Se exceptúa ESE mensaje exacto.
+    (message) => /^Merge dokploy en docs\/capturas-manual-pantallas-nuevas(\r?\n|$)/.test(message || ""),
     // MSF-145: un commit de la épica quedó con el título en 101 caracteres y ya está publicado; reescribirlo exigiría
     // forzar el push. Se exceptúa ESE título exacto.
     (message) =>

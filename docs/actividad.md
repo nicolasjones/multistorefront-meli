@@ -113,6 +113,9 @@ Los eventos de membresía los escribe un trigger `after insert` en la misma tran
 
 Para mostrar un tipo nuevo con nombre propio, sumarlo a `ETIQUETA_TIPO_ACTIVIDAD` en `lib/actividad.ts`;
 sin eso se muestra igual, legible (`stock.ajuste_manual` → «Stock ajuste manual»).
+Los eventos `tipo_dolar.*` (incluido `tipo_dolar.valor_actualizado`, al guardar cotizaciones) y `proveedor.dolar_asignado` (cotización por proveedor, ver `docs/cotizacion-por-proveedor.md`) tienen etiqueta propia y no registran importes de costo.
+
+Los eventos `concepto_escala.creado`, `concepto_escala.editado` (también cuando el aviso de MSF-1135 aplica un cambio de unidades o %) y `concepto_escala.eliminado` (catálogo de conceptos de descuento por cantidad, ver `docs/precios.md`) no son sensibles y su detalle lleva solo conteos —cuántos conceptos hay o cuántos productos usan el editado—, nunca nombres de conceptos ni importes.
 
 ## Alta de empresas
 
@@ -505,3 +508,9 @@ Los campos de importe (total, importe, monto, precio, costo, saldo, etc.) del de
 
 Los campos con formato de moneda salen de una lista explícita de nombres de columna (importe, monto, total, subtotal, precio, precio_lista, costo, saldo, valor, cobrado, deuda); un campo que solo contiene la palabra (p. ej. `total_items`) no se toca.
 
+
+> Nota (MSF-1106): el tipo de evento `nombre_compra.creado` («Nombre de compra agregado») se registra al agregar un nombre en «Compra a nombre de» del ingreso de mercadería; no es sensible y no lleva empresa.
+
+> Nota (MSF-1131): `publicacion_control.exportada` y `publicacion_control.importada` (control de publicaciones) están en el catálogo `tipos_evento_actividad`, no son sensibles, llevan solo conteos y tienen etiqueta en `ETIQUETA_TIPO_ACTIVIDAD`. Los emite `exportar_publicaciones_control` (uno por lote, con el conteo de sus filas) e `importar_publicaciones_control` (uno por tanda); ver `docs/control-publicaciones.md`.
+
+> Nota (MSF-1134): `producto_escalas.guardado` («Cambió las escalas por cantidad de un producto») y `producto_escalas.conversion_resumen` («Convirtió precios por escala en descuentos por cantidad») están en el catálogo `tipos_evento_actividad`, no son sensibles, llevan solo conteos y tienen etiqueta en `ETIQUETA_TIPO_ACTIVIDAD`. Los emiten `guardar_escalas_producto`, `guardar_precios_escala` (ahora convertidora) y la conversión inicial de x5/x10/x50; ver `docs/precios.md`.

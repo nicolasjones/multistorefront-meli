@@ -23,6 +23,14 @@ async function elegirAutocomplete(page: Page, etiqueta: string, opcion: string) 
   await page.getByRole('option', { name: opcion }).click()
 }
 
+// «Compra a nombre de» es un botón en forma de chip que abre la lista con buscador.
+const botonCompra = (page: Page) => page.getByRole('button', { name: /^Compra a nombre de:/ })
+
+async function elegirCompra(page: Page, opcion: string) {
+  await botonCompra(page).click()
+  await page.getByRole('option', { name: opcion, exact: true }).click()
+}
+
 test.describe('Ingreso de mercadería por proveedor (MSF-219, SC-001…003)', () => {
   test.skip(!url || !serviceKey, 'Requiere el stack local de Supabase (SUPABASE_URL y SUPABASE_SERVICE_ROLE_KEY).')
 
@@ -56,7 +64,7 @@ test.describe('Ingreso de mercadería por proveedor (MSF-219, SC-001…003)', ()
       await ingresar(page, correo)
       await page.goto('/stock/ingresos')
 
-      await elegirAutocomplete(page, 'Compra a nombre de', empresa)
+      await elegirCompra(page, empresa)
       await elegirAutocomplete(page, 'Proveedor', proveedor)
       await elegirAutocomplete(page, 'Producto 1', producto1)
       await page.getByLabel('Cantidad').first().fill('5')
@@ -95,6 +103,78 @@ test.describe('Ingreso de mercadería por proveedor (MSF-219, SC-001…003)', ()
     } finally {
       // Limpieza: la baja de la organización no cascadea a los ingresos de mercadería (RESTRICT hacia productos), por eso
       // `limpiarOrganizacion` los borra antes.
+      if (orgId) {
+        await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
+        await limpiarOrganizacion(orgId)
+      }
+      if (idUsuario) await borrarUsuario(idUsuario)
+    }
+  })
+
+  test('registra a nombre de «Mercado Libre» y de un nombre nuevo y filtra el historial por «Ver compras de»', async ({ browser }) => {
+    test.setTimeout(90_000)
+    const sufijo = randomUUID().slice(0, 8)
+    const correo = `admin-a-nombre-${sufijo}@example.com`
+    const empresa = `Tienda E2E ${sufijo}`
+    const proveedor = `Proveedor E2E ${sufijo}`
+    const producto = `Producto a nombre ${sufijo}`
+    const nombreNuevo = `Socio ${sufijo}`
+
+    let orgId: string | undefined
+    let idUsuario: string | undefined
+    try {
+      const [org] = await rest<{ id: string }>('organizaciones', { nombre: `E2E a nombre de ${sufijo}` })
+      orgId = org.id
+      idUsuario = await altaUsuario(correo)
+      await rest('usuarios_organizacion', [{ user_id: idUsuario, organizacion_id: org.id, rol_id: 'administrador' }])
+      await rest('empresas', { organizacion_id: org.id, nombre: empresa, activa: true }, 'dominio')
+      await rest('depositos', { organizacion_id: org.id, nombre: 'Local mostrador' }, 'dominio')
+      await rest('proveedores', { organizacion_id: org.id, razon_social: proveedor, cuit: '20123456786', activo: true }, 'dominio')
+      await rest('productos', [{ organizacion_id: org.id, nombre: producto, sku: `E2E-N-${sufijo}`, precio_lista: 50 }], 'dominio')
+
+      const contexto = await browser.newContext()
+      const page = await contexto.newPage()
+      await ingresar(page, correo)
+      await page.goto('/stock/ingresos')
+
+      // Ingreso a nombre de «Mercado Libre» (CA-STK-20-1).
+      await elegirCompra(page, 'Mercado Libre')
+      await elegirAutocomplete(page, 'Proveedor', proveedor)
+      await elegirAutocomplete(page, 'Producto 1', producto)
+      await page.getByLabel('Cantidad').first().fill('2')
+      await page.getByRole('button', { name: 'Registrar ingreso' }).click()
+      await expect(page.getByText(/Ingreso registrado · 2 unidades/)).toBeVisible()
+
+      // Ingreso a nombre de un nombre agregado desde la misma lista, en otro depósito.
+      await botonCompra(page).click()
+      await page.getByPlaceholder('Buscar o escribir uno nuevo').fill(nombreNuevo)
+      await page.getByRole('button', { name: `+ Agregar «${nombreNuevo}»` }).click()
+      await expect(botonCompra(page)).toContainText(nombreNuevo)
+      await page.getByRole('button', { name: 'Local mostrador', exact: true }).click()
+      await elegirAutocomplete(page, 'Producto 1', producto)
+      await page.getByLabel('Cantidad').first().fill('3')
+      await page.getByRole('button', { name: 'Registrar ingreso' }).click()
+      await expect(page.getByText('Ingreso registrado · 3 unidades en Local mostrador')).toBeVisible()
+
+      // El historial muestra «A nombre de» y el depósito real de cada ingreso.
+      await expect(page.getByRole('columnheader', { name: 'A nombre de' })).toBeVisible()
+      await expect(page.getByRole('row', { name: new RegExp(nombreNuevo) }).getByRole('cell', { name: 'Local mostrador' })).toBeVisible()
+      await expect(page.getByRole('row', { name: /Mercado Libre/ }).getByRole('cell', { name: 'Depósito principal' })).toBeVisible()
+
+      // El nombre recién agregado ya está en «Ver compras de», sin recargar, y filtra (CA-STK-20-4).
+      const filtro = page.getByRole('button', { name: /^Ver compras de:/ })
+      await expect(filtro).toHaveText('Todas las compras')
+      await filtro.click()
+      await page.getByRole('option', { name: nombreNuevo }).click()
+      await expect(page.getByRole('cell', { name: 'Mercado Libre' })).toHaveCount(0)
+      await filtro.click()
+      await page.getByPlaceholder('Buscar', { exact: true }).fill('mercado')
+      await page.getByRole('option', { name: 'Mercado Libre' }).click()
+      await expect(page.getByRole('cell', { name: 'Mercado Libre' }).first()).toBeVisible()
+      await expect(page.getByRole('cell', { name: nombreNuevo })).toHaveCount(0)
+
+      await contexto.close()
+    } finally {
       if (orgId) {
         await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
         await limpiarOrganizacion(orgId)

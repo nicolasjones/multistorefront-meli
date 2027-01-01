@@ -388,6 +388,7 @@ Modelo, RPC, permisos, anonimización y pruebas: [Contactos y respuestas rápida
 - Detalle: `apps/web/src/components/consultas/DetalleConsulta.tsx`; abre por fila o por
   `/consultas?consulta=<id>`. Desde MSF-130 el botón «Responder por …» elige el canal por el formato del
   contacto y registra la respuesta (ver «Responder desde el panel»).
+  El mensaje del visitante se muestra en un bloque propio (`display: block`) debajo de la etiqueta «Mensaje», para que no se superponga con ella.
 - Diálogo del conteo: `apps/web/src/pages/consultas/InteresWhatsappDialog.tsx` (botón «Interés por
   WhatsApp» en el encabezado de la pantalla, visible con `consultas` ≥ lectura).
 - Encabezado: botón **Respuestas rápidas** (`RespuestasRapidasDialog.tsx`) y, en cada fila, el detalle
@@ -555,3 +556,5 @@ Para deshacer el cierre completo en Git: `git revert -m 1 <merge del PR>`.
   aparece en la bandeja en menos de 5 s, comprueba que la base emitió el aviso (lo lee con
   `listar_notificaciones`, no por correo), abre el enlace, asigna, anota y resuelve con los tres roles, y verifica que otra organización no la ve. Se omite sin
   `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` y aborta si `SUPABASE_URL` no es un host local.
+
+**Origen `error` (MSF-1092).** `lib/consultas.ts` suma el origen `error` («Error reportado») y tipa `nombre`/`contacto` como nulables: un reporte de la tienda puede venir sin ninguno. La lista y el detalle muestran «Reporte de error» y «Sin contacto», `enlaceRespuesta` devuelve `null` sin contacto (no hay «Responder por») y `textoInicialConsulta`, `respuestasRapidas` y `repartirContacto` toleran el nulo. Esquema y límites: [Tienda: contacto](../tienda-contacto.md).

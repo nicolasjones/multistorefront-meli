@@ -353,3 +353,9 @@ el negocio no pidió como función del panel; si se pide, es una historia nueva 
   comprobante intacto, cola de avisos, aislamiento por organización y por titular en consultas, presupuestos y avisos, evento sin datos personales e idempotencia).
 - **Reversión** (migración posterior): `drop function private.suprimir_titular_tienda(uuid, text, boolean)`, `drop function private.coincide_contacto(text, text)` y borrar la fila
   `tienda.titular_suprimido` de `public.tipos_evento_actividad`.
+
+## Reportes de error de la tienda (MSF-1092, MSF-1093)
+
+Las consultas admiten el origen `error` («Error reportado»): un visitante avisa de un fallo desde la ficha o el carrito (con la bandera `tienda_reportar_error` encendida). Nombre y contacto son opcionales en esos reportes; sin contacto la bandeja muestra «Sin contacto» y no ofrece «Responder por». La retención de 24 meses y la supresión de titular los cubren. Ver [Tienda: contacto](tienda-contacto.md).
+
+**Bandeja (MSF-1093).** El reporte entra a la bandeja actual, sin pantalla nueva: origen «Error reportado», estado `nueva`, sin responsable y con el producto si lo hay. Ve y gestiona los reportes quien ya ve esa consulta (sección `consultas` y tienda accesible); la lista sigue a la empresa activa y, al cambiarla, se cierra el diálogo abierto y se recarga desde la primera tanda. La descripción se pinta siempre como texto (React la escapa): ni `<script>` ni `javascript:` se interpretan. Pruebas: `pages/consultas/list.test.tsx` (bloque «reportes de error de la tienda») y `e2e/tienda-reportar-error.e2e.ts` (job `e2e-tienda`).

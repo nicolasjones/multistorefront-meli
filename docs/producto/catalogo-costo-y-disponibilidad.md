@@ -27,7 +27,7 @@ Rentabilidad— y, en la ficha, las **escalas de precio por cantidad** que defin
 - Ahora la columna **Stock** muestra la disponibilidad (**Stock**, **Sin stock**, **A pedido** o **Stock
   entrante en breve**), el listado se filtra por disponibilidad y el buscador acepta un **EAN-13** escaneado.
 - El **costo** se ve y se edita solo con acceso a **Rentabilidad**; el **proveedor** y su código siguen la
-  regla de Proveedores (MSF-205). La ficha muestra las escalas **x1, x5, x10 y x50** en solo lectura.
+  regla de Proveedores (MSF-205). La ficha muestra y edita los **descuentos por cantidad** del producto (reemplazan a las escalas x1, x5, x10 y x50; ver [Precios](../precios.md)).
 
 ## Para quién
 
@@ -73,10 +73,10 @@ vuelve a la etiqueta calculada. El listado muestra la etiqueta en la columna **S
   consulta de costos falla, muestra «—» (con un aviso en el segundo caso).
   Si el producto tiene un proveedor principal, su costo es el costo de ese proveedor: ver [Proveedores](proveedores.md).
 - **Proveedor** y **Código del proveedor** se eligen en el formulario; un código sin proveedor se rechaza.
-- La ficha muestra **Precios por escala · sin IVA** con **x1** (1 a 4 u.), **x5** (5 a 9 u.), **x10**
-  (10 a 49 u.) y **x50** (50 u. o más), en solo lectura, con el subtítulo «Minorista usa x1 · Mayorista usa la
-  escala según la cantidad». Las escalas las calcula **Precios**; si todavía no las entrega, la ficha muestra
-  **«No disponible»**. Acá no se calculan, editan ni muestran márgenes.
+- La ficha muestra la tarjeta **Descuentos por cantidad** (F-PRE-27): una fila por concepto con **Desde unidades**,
+  **Descuento** y **Precio c/u sin IVA** (calculado sobre el precio de lista). Con acceso a Rentabilidad avisa «Queda debajo del
+  costo» cuando el precio c/u no supera el costo; sin ese acceso no hay ninguna pista del costo. Antes (F-CAT-16) mostraba
+  los precios fijos x1, x5, x10 y x50 en solo lectura.
 
 ### Código de barras con lector
 
@@ -99,7 +99,7 @@ pantalla por ítem (qué es de esta épica y qué queda fuera) está en `## Matr
 | Pantalla | Qué suma esta épica | Criterio |
 |---|---|---|
 | **Productos · listado** (`/productos`) | Columna Costo (solo con Rentabilidad), columna Stock con la disponibilidad, filtro Disponibilidad y búsqueda por código de barras | FR-002, FR-009, FR-012, FR-013 |
-| **Producto · edición** (`/productos/:id/edit`) | Sección Disponibilidad y bloque «Precios por escala · sin IVA» | FR-004, FR-008 |
+| **Producto · edición** (`/productos/:id/edit`) | Sección Disponibilidad y tarjeta «Descuentos por cantidad» (antes «Precios por escala · sin IVA») | FR-004, FR-008 |
 | **Producto · alta** (`/productos/create`) | Sección Disponibilidad | FR-008 |
 | **Empresa activa** | No cambia estos datos: la disponibilidad, el costo y el código de barras son **de la organización**. La empresa activa solo ordena el filtro de tienda del listado (MSF-160) | FR-002, FR-009, FR-012 (sin efecto por empresa) |
 
@@ -123,7 +123,7 @@ Guía para probar la épica a mano hoy, sin pedirle código a nadie.
 - **Datos a sembrar** (como hace el E2E, `apps/web/e2e/catalogo-costo-disponibilidad.e2e.ts`):
   - Producto A con costo cargado (p. ej. 12,50), un EAN-13 de 13 dígitos y existencias de 4 unidades.
   - Producto B con costo cargado y disponibilidad manual «A pedido», sin existencias.
-- Una empresa/organización con Precios ya entregado para ver las escalas; si no, la ficha muestra «No disponible».
+- Un concepto de escala creado (por ejemplo «Caja»: 10 unidades, 10 %) para ver y cargar los descuentos por cantidad.
 
 ### Pasos
 
@@ -138,8 +138,7 @@ Guía para probar la épica a mano hoy, sin pedirle código a nadie.
    muestra «No hay productos que coincidan».
 6. Abrí `/productos/:id/edit` de A como Administrador: en **Disponibilidad** elegí «Stock entrante en breve» y
    guardá; el listado lo muestra. Con «Quitar la elección manual» vuelve a la etiqueta calculada («Stock»).
-7. En la misma ficha verificá el bloque **Precios por escala · sin IVA** (x1, x5, x10, x50, solo lectura) o
-   «No disponible» si Precios todavía no las entrega, y que el campo **Código del proveedor** sin proveedor se rechaza.
+7. En la misma ficha verificá la tarjeta **Descuentos por cantidad** (concepto, desde unidades, descuento y precio c/u) y que el campo **Código del proveedor** sin proveedor se rechaza.
 8. En la ficha de A como Operador el campo de costo no aparece ni se puede consultar.
 
 ### Resultado esperado
@@ -168,7 +167,7 @@ oculto en la ficha); dueño: Catálogo. Cubren esa base hoy los tests pgTAP `cat
 | Reserva y descuento de stock de «A pedido» y «Stock entrante en breve» | MSF-292 (Stock · depósitos y reservas) |
 | Depósitos, stock por depósito y reservado | MSF-292 |
 | Cálculo, edición y margen de las escalas; tipo de cliente | Precios (MSF-114) |
-| Columna Margen del listado | Ya se ve, solo con acceso a Rentabilidad: es una estimación `(precio de lista − costo) / precio de lista` en pesos, sin impuestos ni descuentos, y «—» si falta el precio o el costo (ver [Catálogo de productos](../catalogo.md)). Stock numérico y «Stock bajo»: Stock |
+| Columna Margen del listado | Ya se ve, solo con acceso a Rentabilidad: es una estimación `(precio de lista − costo) / precio de lista` en pesos, sin impuestos ni descuentos, y «—» si falta el precio o el costo; sale de la base con el mismo dólar que el precio, incluido el del proveedor si lo tiene (ver [Catálogo de productos](../catalogo.md)). Stock numérico y «Stock bajo»: Stock |
 | Exportar e importar CSV | Ya se puede (solo el Administrador): ver [filtrar por compatible, importar y exportar planillas](catalogo-compatibilidad-y-planillas.md) |
 | Edición masiva y variantes | Ya existen: ver [Catálogo de productos](../catalogo.md) y [variantes y relacionados](catalogo-variantes-y-relacionados.md). Cada variante tiene su propio código de barras |
 | Restringir el proveedor al Administrador | Decisión abierta de MSF-205 |
@@ -192,3 +191,5 @@ mano con `pnpm dev:supabase` (ver [Suite E2E](../e2e-app.md)).
 ## Vaciar el costo (lote 38)
 
 Si dejás el campo **Costo** vacío en la ficha y tenés edición en Rentabilidad, el costo se **borra** (antes quedaba el anterior y el mensaje decía igual «Producto guardado»). Borrar el costo no toca la historia de costos ni lo ya vendido. Sin permiso de costo, el campo no se ve y el costo nunca se toca. Técnico: `actualizar_producto(..., p_borrar_costo)`.
+
+> Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).

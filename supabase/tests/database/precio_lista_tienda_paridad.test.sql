@@ -43,15 +43,19 @@ on conflict do nothing;
 
 update dominio.alicuotas_iva set id = 'a5000000-0000-0000-0000-000000000001'
  where organizacion_id = '11111111-1111-1111-1111-111111111111' and nombre = '21 %';
--- P1: escalas x5 900 y x10 800 (x50 sin precio) · P2: 3000 · P3: precio propio en A (2500) · P4: 1234,56 (decimales)
+-- P1: escalas Pack (5 u.) 900 y Caja (10 u.) 800 · P2: 3000 · P3: precio propio en A (2500) · P4: 1234,56 (decimales)
 insert into dominio.productos (id, organizacion_id, nombre, precio_lista, moneda, activo, alicuota_iva_id) values
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Alfa', 1000, 'ARS', true, 'a5000000-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Beta', 3000, 'ARS', true, 'a5000000-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Gama', 2000, 'ARS', true, 'a5000000-0000-0000-0000-000000000001'),
   ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Delta', 1234.56, 'ARS', true, 'a5000000-0000-0000-0000-000000000001');
-insert into dominio.producto_precios_escala (producto_id, organizacion_id, escala, precio) values
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x5', 900),
-  ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'x10', 800);
+-- Escalas por cantidad (F-PRE-27): reemplazan a los precios fijos x5/x10/x50 heredados.
+insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, descuento_pct) values
+  ('c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10),
+  ('c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Caja', 10, 20);
+insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
+  ('a1000000-0000-0000-0000-000000000001', 'c9000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111');
 insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
   ('a1000000-0000-0000-0000-000000000003', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'ARS', 2500);
 insert into dominio.producto_empresa (producto_id, empresa_id, organizacion_id)
@@ -118,11 +122,13 @@ create function pg_temp.items(variadic p text[]) returns jsonb language sql as $
 $$;
 grant execute on function pg_temp.items(text[]) to public;
 
--- «Tu precio» de un producto y una escala, para un host y la sesión vigente.
+-- «Tu precio» de un producto para una cantidad (x1 = 1, x5 = 5, x10 = 10, x50 = 50 unidades): el tramo de mayor «desde» que no la supera.
 create function pg_temp.tu_precio(p_host text, p_producto text, p_escala text) returns numeric language sql as $$
   select (e ->> 'final')::numeric
     from jsonb_array_elements(publico.precios_cliente_por_dominio(p_host, array[p_producto]::uuid[]) -> 'precios' -> 0 -> 'escalas') e
-   where e ->> 'escala' = p_escala
+   where (e ->> 'desde')::int <= case p_escala when 'x1' then 1 when 'x5' then 5 when 'x10' then 10 else 50 end
+   order by (e ->> 'desde')::int desc
+   limit 1
 $$;
 grant execute on function pg_temp.tu_precio(text, text, text) to public;
 -- Neto del mostrador (motor del panel) para el cliente, y el mismo precio como lo muestra la tienda (con IVA si la tienda lo pide).
@@ -144,33 +150,33 @@ grant all on res to public;
 -- ============================================================================
 update public.banderas_plataforma set activa = true where clave = 'listas_precios';
 
--- Mayorista con lista en la tienda A (con IVA): x1 con lista; x5 y x10 con su escala cargada (la lista no la pisa); x50 sin escala: lista.
+-- Mayorista con lista en la tienda A (con IVA): la lista (800) es menor que las escalas con el +10 % de la tienda (990 y 880): rige la lista en todos los tramos.
 select pg_temp.como('f3000000-0000-0000-0000-000000000001');
 select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000001', 'x1'), 968::numeric,
   'Tu precio · mayorista con lista, tienda A: x1 = 1000 × 0,80 = 800 + IVA 21 % = 968');
-select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000001', 'x5'), 1197.90::numeric,
-  'Tu precio · x5 cargada (900) rige con el +10 % de la tienda: 990 + IVA, al centavo = 1197,90');
-select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000001', 'x10'), 1064.80::numeric,
-  'Tu precio · x10 cargada (800): 880 + IVA = 1064,80 (al centavo)');
+select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000001', 'x5'), 968::numeric,
+  'Tu precio · Pack (900) con el +10 % de la tienda da 990: no mejora la lista (800 + IVA = 968) y rige la lista');
+select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000001', 'x10'), 968::numeric,
+  'Tu precio · Caja (800) con el +10 % de la tienda da 880: no mejora la lista (968)');
 select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000001', 'x50'), 968::numeric,
-  'Tu precio · x50 sin precio cargado: cae a x1 y rige la lista (968)');
+  'Tu precio · 50 unidades: rige el último tramo, que tampoco mejora la lista (968)');
 select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000002', 'x1'), 2904::numeric,
   'Tu precio · otro producto: 3000 × 0,80 = 2400 + IVA = 2904');
 select is(pg_temp.tu_precio('lp-a.ejemplo.com', 'a1000000-0000-0000-0000-000000000003', 'x1'), 3025::numeric,
   'Tu precio · producto con precio propio (2500) en la tienda: la lista no rige (2500 + IVA = 3025)');
 insert into res values ('may_a', publico.precios_cliente_por_dominio('lp-a.ejemplo.com', array['a1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000004']::uuid[]));
 insert into res values ('may_b', publico.precios_cliente_por_dominio('lp-b.ejemplo.com', array['a1000000-0000-0000-0000-000000000001']::uuid[]));
-select is((select (e ->> 'final')::numeric from res, jsonb_array_elements(v -> 'precios' -> 1 -> 'escalas') e where k = 'may_a' and e ->> 'escala' = 'x1'), 1197.90::numeric,
+select is((select (e ->> 'final')::numeric from res, jsonb_array_elements(v -> 'precios' -> 1 -> 'escalas') e where k = 'may_a' and (e ->> 'desde')::int = 1), 1197.90::numeric,
   'Tu precio · redondeo de la tienda: 1234,56 × 0,80 = 987,648 se redondea a 990 y con IVA 1197,90');
-select is((select (e ->> 'final')::numeric from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'may_b' and e ->> 'escala' = 'x1'), 800::numeric,
+select is((select (e ->> 'final')::numeric from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'may_b' and (e ->> 'desde')::int = 1), 800::numeric,
   'Tu precio · tienda B (sin IVA, sin ajuste): 800');
-select is((select (e ->> 'final')::numeric from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'may_b' and e ->> 'escala' = 'x5'), 900::numeric,
-  'Tu precio · tienda B: la escala x5 cargada rige (900)');
+select is((select (e ->> 'final')::numeric from res, jsonb_array_elements(v -> 'precios' -> 0 -> 'escalas') e where k = 'may_b' and (e ->> 'desde')::int = 5), 800::numeric,
+  'Tu precio · tienda B: la lista (800) es menor que el Pack (900) y rige');
 
 -- Lista blanca: ninguna clave nueva (ni la lista ni su porcentaje).
 select is((select array_agg(kk order by kk) from res, jsonb_object_keys(v) kk where res.k = 'may_a'), array['precios', 'tipo'], 'lista blanca: el nivel superior sigue siendo {tipo, precios}');
 select is((select array_agg(kk order by kk) from res, jsonb_object_keys(v -> 'precios' -> 0) kk where res.k = 'may_a'), array['escalas', 'producto_id'], 'lista blanca: cada producto sigue siendo {producto_id, escalas}');
-select is((select array_agg(kk order by kk) from res, jsonb_object_keys(v -> 'precios' -> 0 -> 'escalas' -> 0) kk where res.k = 'may_a'), array['desde', 'escala', 'final', 'hasta'], 'lista blanca: cada escala sigue siendo {escala, desde, hasta, final}');
+select is((select array_agg(kk order by kk) from res, jsonb_object_keys(v -> 'precios' -> 0 -> 'escalas' -> 0) kk where res.k = 'may_a'), array['desde', 'final', 'hasta'], 'lista blanca: cada tramo es {desde, hasta, final}');
 select is((select position('lista' in v::text) from res where k = 'may_a'), 0, 'la respuesta no menciona la lista ni su porcentaje');
 
 -- Minorista con lista: solo x1 y con la lista. Minorista sin lista: sin cambios.

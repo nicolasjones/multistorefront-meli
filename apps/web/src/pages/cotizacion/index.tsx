@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Alert, Button, Snackbar, Stack, Typography } from '@mui/material'
+import { Alert, Button, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { AvisoCotizacion } from '../../components/cotizacion/AvisoCotizacion'
 import { TarjetaConfiguracion, type ValoresConfiguracion } from '../../components/cotizacion/TarjetaConfiguracion'
 import { TablaHistorial } from '../../components/cotizacion/TablaHistorial'
@@ -26,6 +26,8 @@ import {
 const DialogoCargarDolar = lazy(() =>
   import('../../components/cotizacion/DialogoCargarDolar').then((modulo) => ({ default: modulo.DialogoCargarDolar })),
 )
+// La vista «Por proveedor» (F-PRE-16) también se carga recién al elegirla.
+const PorProveedor = lazy(() => import('./PorProveedor').then((modulo) => ({ default: modulo.PorProveedor })))
 const DialogoAlcance = lazy(() =>
   import('../../components/cotizacion/DialogoAlcance').then((modulo) => ({ default: modulo.DialogoAlcance })),
 )
@@ -36,7 +38,7 @@ const DialogoAlcance = lazy(() =>
 // acotan a ella, en «Todas mis empresas» se pide elegir una con `FiltroEmpresa`, y un diálogo abierto de otra
 // empresa se cierra con aviso. La ruta va envuelta en RequiereAccesoSeccion (`cotizacion_dolar` ≥ lectura); los
 // botones de carga y la tarjeta «Configuración» solo se editan con edición (la base lo exige igual).
-export function CotizacionPage() {
+function CotizacionGeneral() {
   const { nivel } = useNivelSeccion('cotizacion_dolar')
   const puedeVerHistorial = nivel === 'lectura' || nivel === 'edicion'
   const puedeEditar = nivel === 'edicion'
@@ -183,6 +185,36 @@ export function CotizacionPage() {
       <Snackbar open={aviso !== null} autoHideDuration={4000} onClose={() => setAviso(null)}>
         <Alert severity="success" onClose={() => setAviso(null)}>{aviso}</Alert>
       </Snackbar>
+    </Stack>
+  )
+}
+
+type VistaCotizacion = 'general' | 'proveedor'
+
+// Selector «General | Por proveedor» (F-PRE-16, FR-011; Cotizacion.dc.html). «General» es la pantalla de siempre, sin
+// cambios; «Por proveedor» muestra los tipos de dólar y el dólar de cada proveedor.
+export function CotizacionPage() {
+  const [vista, setVista] = useState<VistaCotizacion>('general')
+  return (
+    <Stack spacing={2}>
+      <ToggleButtonGroup
+        exclusive
+        size="small"
+        value={vista}
+        aria-label="Vista de la cotización"
+        onChange={(_, nueva: VistaCotizacion | null) => { if (nueva) setVista(nueva) }}
+        sx={{ alignSelf: 'flex-start' }}
+      >
+        <ToggleButton value="general">General</ToggleButton>
+        <ToggleButton value="proveedor">Por proveedor</ToggleButton>
+      </ToggleButtonGroup>
+      {vista === 'general' ? (
+        <CotizacionGeneral />
+      ) : (
+        <Suspense fallback={<EstadoCargaPagina />}>
+          <PorProveedor />
+        </Suspense>
+      )}
     </Stack>
   )
 }

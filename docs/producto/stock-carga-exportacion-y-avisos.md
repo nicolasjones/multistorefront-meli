@@ -163,7 +163,7 @@ Se envía un correo por cliente con todos sus productos, y los faltantes quedan 
 
 ## Ver los productos más vendidos
 
-**Stock → Stock actual**, pestaña **Más vendidos**: ranking de productos por unidades vendidas en un período, con **Posición**, **Producto** y **Unidades vendidas**.
+**Stock → Stock actual**, pestaña **Más vendidos**: ranking de productos por unidades vendidas en un período, con **Producto**, **Posición**, **Unidades vendidas** y **Stock actual**. Se puede ver en **Lista** o **Por categorías**.
 
 1. Elegí el período con los atajos **Este mes**, **Mes anterior**, **Últimos 90 días** o **Año en curso**, o escribí las fechas **Desde** y **Hasta** y hacé clic en **Aplicar**. Por defecto muestra el mes en curso.
 2. Para ver una sola tienda, usá el filtro **Tienda** de la pantalla (o la empresa de la barra superior).

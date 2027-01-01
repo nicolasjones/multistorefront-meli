@@ -21,6 +21,7 @@
     "Remito o factura de compra",
     "Depósito de mercadería de destino",
     "(buscar: Buscar o escribir uno nuevo)",
+    "(buscar: Escribí el nombre, el código o escaneá, y Enter)",
     "(buscar: Buscar)"
   ],
   "botones": [
@@ -30,7 +31,7 @@
     "Depósitos de mercadería",
     "Faltantes de stock",
     "Actualizar por Excel",
-    "Agregar producto",
+    "Subir Excel",
     "Actualizar el costo del producto con este ingreso",
     "Limpiar",
     "Registrar ingreso"

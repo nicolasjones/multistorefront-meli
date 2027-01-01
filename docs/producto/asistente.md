@@ -17,7 +17,7 @@ El **asistente** es el chat flotante del panel. Con esta funcionalidad activa, a
 |---|---|
 | **Catálogo** | Productos con su nombre, código (SKU), categoría y si están activos |
 | **Stock** | Cantidad, reservado y disponible de cada producto en cada depósito |
-| **Precios** | Precio de lista y precios por escala (x5, x10 y x50); si una escala no tiene precio, lo indica |
+| **Precios** | Precio de lista; los descuentos por cantidad del producto no los lee el asistente todavía |
 | **Ventas** | Facturas confirmadas, con su número, fecha, empresa, totales y estado |
 
 Por ejemplo: «¿cuánto stock queda del control negro?», «¿cuál es el precio por 10 unidades de este producto?» o «¿qué facturas se confirmaron esta semana?».

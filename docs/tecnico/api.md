@@ -221,7 +221,7 @@ Fuente: `supabase/migrations/20261021180000`–`20261021180300` (rama `epic/MSF-
 
 | RPC | Devuelve / hace | Seguridad |
 |---|---|---|
-| `public.registrar_ingreso_mercaderia(p_empresa uuid, p_proveedor uuid, p_fecha date, p_comprobante text, p_lineas jsonb, p_actualizar_costo boolean, p_clave_idempotencia uuid)` | Cabecera del ingreso; por cada línea mueve stock con `registrar_movimiento_stock` (`entrada`, motivo «Compra a proveedor»); opcionalmente actualiza `producto_costos`; evento `ingreso.registrado` | `security definer`, `search_path = ''`; exige `stock` en `edicion`; el costo exige `rentabilidad` en `edicion`; idempotencia por organización; `42501`, `22023`, `23505`, `23514` (stock de la RPC de Stock) |
+| `public.registrar_ingreso_mercaderia(p_empresa uuid, p_proveedor uuid, p_fecha date, p_comprobante text, p_lineas jsonb, p_actualizar_costo boolean default false, p_clave_idempotencia uuid default null, p_nombre_compra uuid default null, p_deposito uuid default null)` | Cabecera del ingreso; por cada línea mueve stock con `registrar_movimiento_stock` (`entrada`, motivo «Compra a proveedor»); opcionalmente actualiza `producto_costos`; evento `ingreso.registrado` | `security definer`, `search_path = ''`; exige `stock` en `edicion`; el costo exige `rentabilidad` en `edicion`; idempotencia por organización; `42501`, `22023`, `23505`, `23514` (stock de la RPC de Stock). Nombre de compra y depósito de destino: [Ingreso de mercadería](ingreso-de-mercaderia.md) |
 | `public.anular_ingreso_mercaderia(p_ingreso uuid, p_motivo text)` | Marca la cabecera `anulado` y crea una `salida` por línea con el motivo «Anulación de ingreso de mercadería»; evento `ingreso.anulado` | `security definer`, `search_path = ''`; exige `stock` en `edicion`; motivo 3–500; `for update`; todo o nada; `42501`, `22023`, `23514` si falta stock |
 | `public.listar_ingresos_mercaderia(p_desde date, p_hasta date, p_proveedor uuid, p_empresa uuid, p_producto uuid, p_operador uuid, p_pagina integer, p_tamano integer)` | Una fila por producto con fecha, producto/SKU, cantidad, costo, destino, empresa, proveedor, operador, estado, motivo de anulación y `total`; orden por `creado_en desc`; 25 por defecto, tope 100 | `security invoker` (RLS de `stock` en `lectura`/`edicion`); `revoke` a `public, anon` |
 | `public.detalle_ingreso_mercaderia(p_ingreso uuid)` | `jsonb` con cabecera, líneas y movimientos vinculados, o `null` si no existe o es de otra organización | `security invoker` |
@@ -307,7 +307,8 @@ reversión y guía de prueba: [Mejoras de clientes y proveedores](mejoras-de-cli
 
 Además:
 
-- `public.registrar_ingreso_mercaderia(...)` **mantiene la firma**; cambio de comportamiento: el
+- `public.registrar_ingreso_mercaderia(...)` no cambió la firma en este cambio (la vigente, con nombre de compra y
+  depósito de destino, está en [Ingreso de mercadería](ingreso-de-mercaderia.md)); cambio de comportamiento: el
   `costo_unitario_usd` de cada línea pasa a ser opcional (`null` = sin costo, no cero) y una línea sin
   costo no actualiza `dominio.producto_costos` aunque venga `p_actualizar_costo = true`.
 - **F-CLI-17 (etiqueta impresa) no agrega RPC**: la hoja lee `dominio.clientes` por PostgREST con las
@@ -704,7 +705,7 @@ heredan la RLS de las tablas base. La organización y el actor salen de la sesi�
 | `previsualizar_precios_empresa(p_empresa, p_base, p_ajuste_pct, p_muestra)` | tabla `{ producto_id, nombre, sku, moneda, central_ars, neto_ars, final_ars }` | `security invoker`; exige `lectura` en `empresas`; muestra acotada de productos activos |
 | `guardar_alicuota_categoria(p_categoria, p_alicuota)` | el id de la alícuota | `security invoker`; exige `edicion` en `categorias`; `23514` alícuota inactiva |
 | `asignar_alicuota_producto(p_producto, p_alicuota)` | el id de la alícuota (`null` = hereda la de su categoría) | `security invoker`; exige `edicion` en `productos`; `23514` alícuota inactiva |
-| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | vacío | `security invoker`; exige `edicion` en `productos`; idempotente; `23514` precio inválido, `22003` demasiado grande |
+| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | vacío | `security definer`; exige `edicion` en `productos`; desde F-PRE-27 convierte cada precio no nulo en una escala propia del producto (un nulo no toca nada); `22023` con `hint` si no se puede convertir, `42501` sin permiso |
 
 Vistas de lectura (`security_invoker`): `public.productos_precio_costo` (precio central, costo en pesos y
 margen; el costo solo llega con la sección `rentabilidad`), `public.precios_empresa_neto` (central y neto

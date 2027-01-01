@@ -16,6 +16,16 @@ anterior: STG solo se alimentaba del push a `main` (job `staging` de «Migracion
 Resultado: STG y PRD quedaron en las mismas 122 migraciones, y la promoción de ~561 migraciones habría sido un salto ciego que
 ningún ambiente anterior había ejercitado.
 
+## Estado remedido (2026-12-30)
+
+La arista `dokploy` → `main` ya se recorrió (Release, MSF-858): `main` tiene hoy 857 migraciones y `dokploy` 859; las únicas dos que
+faltan en `main` son `20270608000000_categorias_tres_niveles.sql` y `20270608000100_reabrir_caja_total_sin_locale.sql`. Las 41 migraciones
+de comprobantes/cobro ya están en `main`. 
+
+`git rev-list --left-right --count origin/main...origin/dokploy` dio `9 77` el 2026-12-30: `main` tiene 9 commits que `dokploy` aún no tiene (merges de PR y marcas de tareas) y `dokploy` 77 que `main` no tiene; la cifra crece con cada merge. El salto de ~561 migraciones
+del hallazgo original ya no existe: lo que queda por promover es la diferencia entre `main` y `dokploy` más lo que STG y PRD todavía no aplicaron.
+Recontar STG y PRD antes de promover: `select count(*), max(version) from supabase_migrations.schema_migrations` en cada base (no se ejecutó desde este cambio).
+
 ## Decisión tomada (delegada)
 
 1. **STG valida contra `dokploy`** (el código real que se quiere promover), no contra `main`. Antes de promover a PRD, STG se
@@ -80,7 +90,7 @@ gh workflow run sincronizar-staging.yml --repo $R --ref dokploy -f modo=aplicar 
 ## Qué NO hace este cambio
 
 - No ejecutó nada contra STG ni PRD: el workflow existe en el repo y se corre con `! gh workflow run …` (arriba).
-- No lleva `dokploy` a `main` (35 conflictos en documentación y 3.309 commits, MSF-858): es la decisión de Release y está en
-  `docs/documentacion-cambios.md`.
+- No lleva `dokploy` a `main`: es la decisión de Release (MSF-858, ya ejecutada una vez; ver «Estado remedido»). Repetirla antes de cada promoción
+  mantiene corta la diferencia y evita otro salto ciego.
 - El job de infraestructura y el de flows de Kestra de STG siguen alimentándose del push a `main`; si se quiere validar también
   esos dos contra `dokploy`, se replica este patrón (queda como seguimiento, no se mezcla en este cambio).

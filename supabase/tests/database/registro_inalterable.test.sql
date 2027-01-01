@@ -2,7 +2,7 @@
 -- Cubre FR-001…FR-006, SC-001 y SC-002 de la spec 20261102-100000-auditoria-avanzada-y-soporte.
 begin;
 
-select plan(49);
+select plan(54);
 
 -- ============================================================================
 -- Fixture
@@ -60,6 +60,32 @@ select is(
   'el seed marca como sensibles los seis tipos de la spec'
 );
 select is((select count(*)::int from public.tipos_evento_actividad where tipo = 'producto.creado'), 0, 'un tipo ausente del catálogo no figura');
+select is(
+  (select sensible from public.tipos_evento_actividad where tipo = 'nombre_compra.creado'),
+  false, 'nombre_compra.creado está en el catálogo y no es sensible'
+);
+select is(
+  (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'publicacion_control.%' and not sensible),
+  array['publicacion_control.exportada', 'publicacion_control.importada'],
+  'los eventos del control de publicaciones (solo conteos) están en el catálogo y no son sensibles'
+);
+select is(
+  (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where (tipo like 'tipo_dolar.%' or tipo = 'proveedor.dolar_asignado') and not sensible),
+  array['proveedor.dolar_asignado', 'tipo_dolar.creado', 'tipo_dolar.desactivado', 'tipo_dolar.eliminado', 'tipo_dolar.reactivado', 'tipo_dolar.valor_actualizado'],
+  'los eventos de tipos de dólar y de dólar del proveedor (sin CUIT, contacto ni costos) están en el catálogo y no son sensibles'
+);
+
+select is(
+  (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'concepto_escala.%' and not sensible),
+  array['concepto_escala.creado', 'concepto_escala.editado', 'concepto_escala.eliminado'],
+  'los eventos de los conceptos de escala (solo conteos, sin nombres) están en el catálogo y no son sensibles'
+);
+
+select is(
+  (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'producto_escalas.%' and not sensible),
+  array['producto_escalas.conversion_resumen', 'producto_escalas.guardado'],
+  'los eventos de las escalas de un producto (solo conteos, sin nombres ni importes) están en el catálogo y no son sensibles'
+);
 
 -- ============================================================================
 -- Columnas, límite de 8 KB y registro con valores (FR-002, FR-003)

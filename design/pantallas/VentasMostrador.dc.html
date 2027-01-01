@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ventas · Venta de mostrador</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&display=swap">
+<style>
+body{margin:0;font-family:'Instrument Sans',system-ui,sans-serif;color:#15181D;-webkit-font-smoothing:antialiased;}
+*{box-sizing:border-box;}
+a{color:inherit;text-decoration:none;}
+button{font-family:inherit;}
+.fh{font-family:'Sora',sans-serif;}
+h1,h2,h3,p{margin:0;}
+.t1{font-family:'Sora',sans-serif;font-size:26px;font-weight:600;letter-spacing:-.01em;line-height:1.2;}
+.t2{font-family:'Sora',sans-serif;font-size:18px;font-weight:600;letter-spacing:-.005em;line-height:1.3;}
+.t3{font-family:'Sora',sans-serif;font-size:15px;font-weight:600;line-height:1.4;}
+.b{font-size:14px;line-height:1.5;}
+.bl{font-size:15px;line-height:1.5;}
+.s{font-size:13px;line-height:1.45;color:#5F6670;}
+.xs{font-size:12px;line-height:1.4;color:#5F6670;}
+.mu{color:#5F6670;}
+.num{font-variant-numeric:tabular-nums;}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 16px;border-radius:9px;border:1px solid transparent;font-size:14px;font-weight:600;cursor:pointer;white-space:nowrap;background:transparent;color:#15181D;}
+.btn.p{background:#2B55E6;color:#fff;}
+.btn.o{border-color:#D9D8D2;background:#fff;}
+.btn.g{color:#5F6670;}
+.btn.d{background:#C62828;color:#fff;}
+.btn.sm{height:32px;padding:0 12px;font-size:13px;border-radius:8px;}
+.btn.dis,.btn:disabled{opacity:.45;cursor:default;}
+.ib{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:8px;border:1px solid transparent;background:transparent;cursor:pointer;color:#5F6670;}
+.ib.o{border-color:#D9D8D2;background:#fff;}
+.card{background:#fff;border:1px solid #E6E5E0;border-radius:12px;}
+.chip{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;font-size:12.5px;font-weight:600;white-space:nowrap;line-height:1;}
+.chip.n{background:#EEEDE8;color:#3B4048;}
+.chip.p{background:#E4EAFD;color:#1E3FB8;}
+.chip.ok{background:#E1F3E7;color:#146B35;}
+.chip.w{background:#FCECD0;color:#7A4B00;}
+.chip.e{background:#FBE2E2;color:#9B1C1C;}
+.chip.i{background:#E2EFFA;color:#0B4F82;}
+.chip.o{background:#fff;border:1px solid #D9D8D2;color:#5F6670;}
+.chip.btn{cursor:pointer;height:32px;padding:0 14px;font-size:13px;border:1px solid #D9D8D2;background:#fff;color:#3B4048;}
+.chip.btn.on{background:#15181D;color:#fff;border-color:#15181D;}
+.dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+.tbl{width:100%;border-collapse:collapse;}
+.tbl th{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:#5F6670;text-align:left;padding:10px 16px;border-bottom:1px solid #E6E5E0;white-space:nowrap;}
+.tbl td{font-size:14px;padding:12px 16px;border-bottom:1px solid #EEEDE8;vertical-align:middle;}
+.tbl tr:last-child td{border-bottom:0;}
+.tbl tr.neg td{background:#FFF6F6;}
+.tbl tr.hi td{background:#F3F6FE;}
+.r{text-align:right !important;}
+.c{text-align:center !important;}
+.fld{display:block;}
+.fld .l{display:block;font-size:13px;font-weight:600;color:#3B4048;margin-bottom:6px;}
+.fld .in{display:flex;align-items:center;gap:8px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 12px;background:#fff;font-size:14px;color:#15181D;}
+.fld .in.ml{height:auto;min-height:80px;align-items:flex-start;padding:10px 12px;}
+.fld .in.err{border-color:#C62828;box-shadow:0 0 0 3px rgba(198,40,40,.12);}
+.fld .in.dis{background:#F5F5F2;color:#8A9099;}
+.fld .ph{color:#8A9099;}
+.fld .h{font-size:12px;color:#5F6670;margin-top:5px;}
+.fld .h.err{color:#C62828;}
+.sw{position:relative;display:inline-block;width:40px;height:22px;border-radius:11px;background:#C9CBC6;flex-shrink:0;cursor:pointer;}
+.sw i{position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.25);}
+.sw.on{background:#2B55E6;} .sw.on i{left:20px;}
+.cb{display:inline-flex;align-items:center;gap:8px;font-size:14px;}
+.cb i{width:18px;height:18px;border-radius:5px;border:1.5px solid #B9BCB6;background:#fff;display:inline-flex;align-items:center;justify-content:center;}
+.cb.on i{background:#2B55E6;border-color:#2B55E6;}
+.al{display:flex;gap:10px;padding:12px 14px;border-radius:10px;font-size:14px;line-height:1.45;align-items:flex-start;}
+.al.i{background:#E9F2FC;color:#0B4F82;} .al.i svg{fill:#0B4F82;}
+.al.w{background:#FCF1DC;color:#6E4300;} .al.w svg{fill:#B36B00;}
+.al.e{background:#FBE7E7;color:#8A1A1A;} .al.e svg{fill:#C62828;}
+.al.ok{background:#E3F3E8;color:#155E36;} .al.ok svg{fill:#1E7A45;}
+.tabs{display:flex;gap:4px;border-bottom:1px solid #E6E5E0;margin-bottom:20px;}
+.tab{padding:10px 14px;font-size:14px;font-weight:600;color:#5F6670;border-bottom:2px solid transparent;margin-bottom:-1px;}
+.tab.on{color:#15181D;border-bottom-color:#15181D;}
+.bar{height:6px;border-radius:3px;background:#EEEDE8;overflow:hidden;}
+.bar i{display:block;height:100%;border-radius:3px;}
+.thumb{width:40px;height:40px;border-radius:8px;border:1px solid #EEEDE8;background:#fff;object-fit:contain;flex-shrink:0;}
+.thumb.e{display:flex;align-items:center;justify-content:center;background:#F5F5F2;}
+.seg{display:inline-flex;border:1px solid #D9D8D2;border-radius:9px;overflow:hidden;background:#fff;}
+.seg button{height:34px;padding:0 14px;border:0;background:transparent;font-size:13px;font-weight:600;color:#5F6670;cursor:pointer;}
+.seg button.on{background:#15181D;color:#fff;}
+.avatar{display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#DCE4FB;color:#1E3FB8;font-weight:700;flex-shrink:0;}
+.kpi{font-family:'Sora',sans-serif;font-size:30px;font-weight:600;letter-spacing:-.02em;line-height:1.1;}
+.snack{position:absolute;left:50%;bottom:28px;transform:translateX(-50%);background:#15181D;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;font-weight:500;box-shadow:0 12px 30px rgba(0,0,0,.25);z-index:40;display:flex;align-items:center;gap:10px;white-space:nowrap;}
+.menu{position:absolute;background:#fff;border:1px solid #E6E5E0;border-radius:10px;box-shadow:0 12px 32px rgba(0,0,0,.14);padding:6px;z-index:30;min-width:200px;}
+.menu a,.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border-radius:7px;font-size:14px;border:0;background:transparent;cursor:pointer;text-align:left;color:#15181D;}
+.star{color:#C9CBC6;} .star.on{color:#E9A23B;}
+.row{display:flex;flex-direction:row;} .stack{display:flex;flex-direction:column;}
+</style>
+</helmet>
+<div style="width:1440px;height:1100px;display:flex;background:#F5F5F2;font-family:'Instrument Sans',system-ui,sans-serif;overflow:hidden;position:relative;"><dc-import name="AdminSider" active-id="ventas" role="admin" h="1100" hint-size="232px,1100px"></dc-import>
+<div style="flex:1;display:flex;flex-direction:column;min-width:0;"><dc-import name="AdminHeader" crumb="Ventas / Venta de mostrador" hint-size="100%,60px"></dc-import>
+<main style="padding:28px 32px;display:flex;flex-direction:column;gap:16px;">
+<div><h1 class="t1">Venta de mostrador</h1><p class="s" style="margin-top:4px;">Escaneá los productos y cobrá en el momento. Por defecto la venta es a Consumidor final. · San Javucho</p></div>
+<sc-if value="{{cobrada}}" hint-placeholder-val="{{false}}"><div class="al ok" role="status">Venta cobrada · FAC-0001-00000123 · {{cobrada}}</div></sc-if>
+<div style="position:relative;">
+  <div style="display:flex;gap:8px;">
+    <label style="flex:1;"><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Escaneá el código de barras o buscá por nombre o código web</span>
+      <input value="{{q}}" onInput="{{type}}" onChange="{{type}}" placeholder="Probá «joy», «MJC-0142» o escaneá" style="width:100%;height:48px;border:1px solid #D9D8D2;border-radius:9px;padding:0 14px;font:inherit;font-size:15px;background:#fff;"></label>
+    <button class="btn p" style="height:48px;align-self:flex-end;" onClick="{{addFirst}}">Agregar</button>
+  </div>
+  <sc-if value="{{open}}" hint-placeholder-val="{{false}}">
+  <div class="card" style="position:absolute;left:0;right:0;top:100%;margin-top:4px;z-index:30;box-shadow:0 14px 34px rgba(0,0,0,.14);overflow:hidden;">
+    <sc-for list="{{results}}" as="p" hint-placeholder-count="3">
+      <button onClick="{{p.add}}" style="display:flex;width:100%;align-items:center;gap:16px;padding:12px 16px;border:0;border-bottom:1px solid #EEEDE8;background:#fff;text-align:left;cursor:pointer;font:inherit;">
+        <span style="flex:1;"><span class="b" style="display:block;font-weight:600;">{{p.name}}</span><span class="xs">Código web {{p.web}} · {{p.ean}}</span></span>
+        <span class="chip {{p.tone}}">{{p.stockText}}</span><span class="b num" style="width:90px;text-align:right;">{{p.price}}</span>
+      </button>
+    </sc-for>
+    <sc-if value="{{none}}" hint-placeholder-val="{{false}}"><div class="b mu" style="padding:14px 16px;">No encontramos productos para «{{q}}»</div></sc-if>
+  </div>
+  </sc-if>
+</div>
+<sc-if value="{{warn}}" hint-placeholder-val="{{true}}"><div class="al w" role="alert">Hay productos sin stock suficiente en esta tienda. Quitalos o bajá la cantidad para cobrar.</div></sc-if>
+<sc-if value="{{empty}}" hint-placeholder-val="{{false}}"><div class="card" style="padding:48px;text-align:center;"><p class="t3">Todavía no hay productos</p><p class="s">Escaneá un código de barras o buscá un producto para empezar la venta.</p></div></sc-if>
+<sc-if value="{{has}}" hint-placeholder-val="{{true}}">
+<div class="card" style="overflow:hidden;">
+<table class="tbl"><thead><tr><th>Producto</th><th>Stock</th><th class="c">Cantidad</th><th class="r">Precio</th><th class="r">Subtotal</th><th>Quitar</th></tr></thead>
+<tbody><sc-for list="{{lines}}" as="l" hint-placeholder-count="3"><tr>
+<td><span style="font-weight:600;display:block;">{{l.name}}</span><span class="xs">{{l.web}} · Precio unitario</span></td>
+<td><span class="chip {{l.tone}}">{{l.stockText}}</span></td>
+<td class="c"><span style="display:inline-flex;align-items:center;gap:8px;"><button class="ib o" aria-label="Restar uno" onClick="{{l.less}}">−</button><input type="number" min="1" aria-label="Cantidad" value="{{l.qty}}" onInput="{{l.typeQty}}" onChange="{{l.typeQty}}" style="width:64px;height:34px;border:1px solid #D9D8D2;border-radius:8px;text-align:center;font:inherit;font-weight:600;"><button class="ib o" aria-label="Sumar uno" onClick="{{l.more}}">+</button></span></td>
+<td class="r num">{{l.price}}</td><td class="r num">{{l.sub}}</td>
+<td class="r"><button class="btn g sm" onClick="{{l.del}}">Quitar</button></td>
+</tr></sc-for></tbody></table>
+</div>
+<div style="display:flex;justify-content:flex-end;align-items:flex-end;gap:32px;">
+  <div style="width:300px;"><p class="t1 num">Total: {{total}}</p></div>
+  <label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Forma de pago</span><select value="{{pago}}" onChange="{{setPago}}" style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Efectivo</option><option value="t">Transferencia</option><option>Tarjeta de débito</option><option>Tarjeta de crédito</option><option>Mercado Pago</option><option>Cuenta corriente</option></select><span class="xs" style="display:block;margin-top:5px;">Las activas de la tienda</span></label>
+  <sc-if value="{{cuenta}}" hint-placeholder-val="{{false}}"><label><span style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Cuenta de cobro</span><select style="width:200px;height:40px;border:1px solid #D9D8D2;border-radius:9px;padding:0 10px;font:inherit;background:#fff;"><option>Banco · caja de ahorro</option></select></label></sc-if>
+  <button class="btn p" style="height:40px;" onClick="{{pay}}" disabled="{{warn}}">Cobrar</button>
+</div>
+</sc-if>
+</main></div></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1100}}'>
+const P = [
+ {id:1,name:"Joystick inalámbrico PS4",web:"MJC-0142",ean:"7790001001429",price:32500,stock:12,min:3},
+ {id:2,name:"Cargador transformador Nintendo Switch",web:"SJ-0088",ean:"7790001000880",price:18455,stock:2,min:3},
+ {id:3,name:"Funda rígida Switch OLED",web:"SJ-0231",ean:"7790001002310",price:9900,stock:0,min:2},
+ {id:4,name:"Joystick cableado USB",web:"MJC-0150",ean:"7790001001504",price:14200,stock:7,min:2},
+ {id:5,name:"Cable HDMI 2 m",web:"SJ-0012",ean:"7790001000125",price:4300,stock:25,min:5}];
+const $ = (n) => "$ " + Math.round(n).toLocaleString("es-AR");
+const st = (p, qty) => p.stock <= 0 ? ["e","Sin stock"] : qty > p.stock ? ["e","Hay " + p.stock] : p.stock <= p.min ? ["w","Stock bajo · " + p.stock] : ["ok", p.stock + " disponibles"];
+const norm = (s) => s.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { q: "", lines: [{id:1,qty:1},{id:2,qty:1},{id:3,qty:1}], cobrada: "", pago: "Efectivo" }; }
+  add(id) { const ls = this.state.lines; this.setState({ q: "", cobrada: "", lines: ls.some(l => l.id === id) ? ls.map(l => l.id === id ? { id, qty: l.qty + 1 } : l) : ls.concat({ id, qty: 1 }) }); }
+  renderVals() {
+    const { q, lines, cobrada } = this.state;
+    const n = norm(q.trim());
+    const found = n ? P.filter(p => norm(p.name + " " + p.web + " " + p.ean).includes(n)) : [];
+    const set = (id, qty) => this.setState({ lines: this.state.lines.map(l => l.id === id ? { id, qty } : l) });
+    let sub = 0, warn = false;
+    const rows = lines.map(l => { const p = P.find(x => x.id === l.id); const s = st(p, l.qty); sub += p.price * l.qty; if (l.qty > p.stock) warn = true;
+      return { name: p.name, web: p.web, tone: s[0], stockText: s[1], qty: l.qty, price: $(p.price * 1.21), sub: $(p.price * 1.21 * l.qty),
+        typeQty: (e) => { const v = parseInt(e.target.value, 10); if (v >= 1) set(l.id, v); }, less: () => set(l.id, Math.max(1, l.qty - 1)), more: () => set(l.id, l.qty + 1), del: () => this.setState({ lines: this.state.lines.filter(x => x.id !== l.id) }) }; });
+    return { q, cobrada, warn, pago: this.state.pago, cuenta: this.state.pago === "t", setPago: (e) => this.setState({ pago: e.target.value }), lines: rows, has: rows.length > 0, empty: rows.length === 0, open: !!n, none: !!n && !found.length,
+      results: found.map(p => { const s = st(p, 1); return { name: p.name, web: p.web, ean: p.ean, price: $(p.price * 1.21), tone: s[0], stockText: s[1], add: () => this.add(p.id) }; }),
+      type: (e) => this.setState({ q: e.target.value }), addFirst: () => { if (found.length) this.add(found[0].id); },
+      total: $(sub * 1.21),
+      pay: () => this.setState({ cobrada: $(sub * 1.21), lines: [] }) };
+  }
+}
+</script>
+</body>
+</html>

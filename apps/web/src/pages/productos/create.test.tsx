@@ -151,42 +151,14 @@ describe('ProductoCreate', () => {
     expect(mocks.rpc).toHaveBeenCalledWith('asignar_alicuota_producto', { p_producto: 'p-9', p_alicuota: 'a105' })
   })
 
-  it('los precios por escala se guardan después de crear; sin cargarlos no se llama a la RPC (F-PRE-15)', async () => {
+  it('el alta no ofrece escalas por cantidad (se cargan desde la ficha, ya creado) y no escribe precios fijos', async () => {
     abrir()
     completar()
-    fireEvent.change(screen.getByLabelText(/^x5 · 5 a 9 u\./), { target: { value: '40' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
-    expect(await screen.findByText('Producto creado')).toBeInTheDocument()
-    expect(mocks.rpc).toHaveBeenCalledWith('guardar_precios_escala', { p_producto: 'p-9', p_x5: 40, p_x10: null, p_x50: null })
-  })
-
-  it('sin cargar escalas no llama a guardar_precios_escala', async () => {
-    abrir()
-    completar()
+    expect(screen.queryByRole('heading', { name: 'Descuentos por cantidad' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
     expect(await screen.findByText('Producto creado')).toBeInTheDocument()
     expect(mocks.rpc).not.toHaveBeenCalledWith('guardar_precios_escala', expect.anything())
-  })
-
-  it('si fallan los precios por escala, el producto queda creado y se ofrece reintentar', async () => {
-    mocks.rpc.mockImplementation((nombre: string) =>
-      Promise.resolve(
-        nombre === 'guardar_precios_escala'
-          ? { data: null, error: { code: '42501', message: 'raw' } }
-          : { data: { id: 'p-9', organizacion_id: 'org-1', nombre: 'Joystick Pro' }, error: null },
-      ),
-    )
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    abrir()
-    completar()
-    fireEvent.change(screen.getByLabelText(/^x10 · 10 a 49 u\./), { target: { value: '35' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
-    expect(await screen.findByText(/El producto se creó, pero no pudimos guardar los precios por escala/)).toBeInTheDocument()
-    mocks.rpc.mockResolvedValue({ data: null, error: null })
-    fireEvent.click(screen.getByRole('button', { name: 'Reintentar precios por escala' }))
-    await waitFor(() =>
-      expect(screen.queryByText(/El producto se creó, pero no pudimos guardar los precios por escala/)).not.toBeInTheDocument(),
-    )
+    expect(mocks.rpc).not.toHaveBeenCalledWith('guardar_escalas_producto', expect.anything())
   })
 
   it('sin elegir IVA el producto hereda el de su categoría y no llama a la RPC de IVA', async () => {
@@ -224,6 +196,26 @@ describe('ProductoCreate', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_disponibilidad_manual: null })),
+    )
+  })
+
+  it('el alta lleva la tarjeta «Descuento por monto»: sin escribir viaja nulo y con valor viaja el número (F-PRE-30)', async () => {
+    abrir()
+    expect(await screen.findByLabelText('Descuento máximo')).toHaveAttribute('placeholder', 'Sin máximo')
+    completar()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_descuento_maximo: null })),
+    )
+  })
+
+  it('el descuento máximo escrito en el alta viaja a crear_producto', async () => {
+    abrir()
+    fireEvent.change(await screen.findByLabelText('Descuento máximo'), { target: { value: '12,5' } })
+    completar()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_descuento_maximo: 12.5 })),
     )
   })
 

@@ -10,6 +10,7 @@ import {
   formatearPesosPrecio,
   leerCotizacionInicial,
   leerCotizacionVigente,
+  leerDolarDeProveedor,
   leerReglaPrecioEmpresa,
   mensajeErrorCotizacion,
   mensajeErrorRegla,
@@ -203,5 +204,25 @@ describe('leerCotizacionVigente', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const cliente = { ...inicial, rpc: async () => ({ data: null, error: { code: '42501' } }) }
     expect(await leerCotizacionVigente(cliente as never)).toEqual({ valor: 1180, fecha: '2026-07-24T12:00:00Z' })
+  })
+})
+
+describe('leerDolarDeProveedor', () => {
+  const cliente = (respuesta: { data: unknown; error: unknown }) => ({ rpc: vi.fn(async () => respuesta) })
+
+  it('entrega el dólar del proveedor que calcula el servidor', async () => {
+    const c = cliente({ data: '1510.0000', error: null })
+    expect(await leerDolarDeProveedor(c as never, 'prov-1')).toBe(1510)
+    expect(c.rpc).toHaveBeenCalledWith('dolar_de_proveedor', { p_proveedor: 'prov-1' })
+  })
+
+  it('sin dólar propio (usa el General) o con una respuesta inválida da null', async () => {
+    expect(await leerDolarDeProveedor(cliente({ data: null, error: null }) as never, 'prov-1')).toBeNull()
+    expect(await leerDolarDeProveedor(cliente({ data: { id: 'x' }, error: null }) as never, 'prov-1')).toBeNull()
+    expect(await leerDolarDeProveedor(cliente({ data: 0, error: null }) as never, 'prov-1')).toBeNull()
+  })
+
+  it('propaga el error del servidor', async () => {
+    await expect(leerDolarDeProveedor(cliente({ data: null, error: { code: '42501' } }) as never, 'prov-1')).rejects.toEqual({ code: '42501' })
   })
 })

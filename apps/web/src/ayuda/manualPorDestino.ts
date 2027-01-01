@@ -37,6 +37,7 @@ export const MANUAL_POR_DESTINO: Readonly<Record<string, string>> = {
   consultas: 'consultas',
   contactos: 'contactos',
   empresas: 'organizacion-y-empresas',
+  'control-publicaciones': 'mercado-libre-control-de-publicaciones',
   opiniones: 'opiniones',
   rentabilidad: 'rentabilidad',
   gastos: 'gastos',

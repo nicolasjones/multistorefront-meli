@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { Alert, Autocomplete, Box, Button, Stack, TextField, Typography } from '@mui/material'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Autocomplete, Box, Card, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { supabaseClient } from '../../lib/supabase'
 import { useMovimientos, type Movimiento } from '../../hooks/useMovimientos'
 import { useExportarCsv } from '../../hooks/useExportarCsv'
@@ -18,6 +18,17 @@ import { renderOpcionProducto } from '../../components/base/OpcionProducto'
 import { CargaInfinita } from '../../components/pagina/CargaInfinita'
 import { useListadoAcumulado } from '../../hooks/useListadoAcumulado'
 import { useImagenesProductos } from '../../hooks/useImagenesProductos'
+import { ArbolCategoriasStock, type ColumnaStock } from '../../components/stock/ArbolCategoriasStock'
+import { CeldaProducto } from '../../components/stock/CeldaProducto'
+import { NotaReservado } from '../../components/stock/NotaReservado'
+import { useTandas } from '../../hooks/useTandas'
+import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
+import { useArbolStock } from '../../hooks/useArbolStock'
+import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
+import {
+  listarResumenDeRama, notaDeTienda, periodoUltimosDias, TAMANO_TANDA_STOCK, type FilaResumenCategoria, type TandaStock,
+} from '../../lib/stockCategorias'
+import { CeldaMercadoLibre } from '../../components/stock/CeldaMercadoLibre'
 import { PestanasStock } from './PestanasStock'
 import { tokens } from '../../tema/tokens'
 
@@ -25,17 +36,7 @@ type OpcionProducto = { id: string; nombre: string; sku: string | null }
 
 const ETIQUETA_TIPO: Record<Movimiento['tipo'], string> = { entrada: 'Entrada', salida: 'Salida', ajuste: 'Ajuste' }
 
-type ResumenProducto = {
-  producto_id: string
-  nombre: string
-  sku: string | null
-  cantidad: number
-  reservado: number
-  disponible: number
-  estado: EstadoStock
-}
-
-const LIMITE_RESUMEN = 200
+const DIAS_VENDIDAS = 30
 const SIN_FILAS: Movimiento[] = []
 
 const etiquetaProducto = (opcion: OpcionProducto) => (opcion.sku ? `${opcion.nombre} · ${opcion.sku}` : opcion.nombre)
@@ -102,6 +103,31 @@ const columnasMovimientos = (imagenes: ReadonlyMap<string, string> = new Map()):
 
 const COLUMNAS_EXPORTACION = columnasMovimientos()
 
+// Estados del resumen con el nombre que les da el prototipo de Movimientos.
+const ETIQUETA_ESTADO_RESUMEN: Record<EstadoStock, string> = { disponible: 'En stock', stock_bajo: 'Bajo stock', sin_stock: 'Sin stock' }
+const cifra = (valor: number) => <Typography variant="b" sx={{ fontWeight: 700 }}>{valor}</Typography>
+
+// Columnas del resumen por producto, iguales en la lista y en la vista por categorías (orden del prototipo).
+const columnasResumen = (imagenes: ReadonlyMap<string, string>): Array<ColumnaStock<FilaResumenCategoria>> => [
+  {
+    clave: 'producto',
+    encabezado: 'Producto',
+    render: (fila) => <CeldaProducto nombre={fila.nombre} sku={fila.sku} categoria={fila.categoria} imagen={imagenes.get(fila.producto_id)} />,
+  },
+  { clave: 'vendidas', encabezado: `Ventas (${DIAS_VENDIDAS} días)`, align: 'right', render: (fila) => <Typography variant="b">{fila.vendidas ?? 0}</Typography>, total: (nodo) => cifra(nodo.vendidas ?? 0) },
+  { clave: 'cantidad', encabezado: 'Queda', align: 'right', render: (fila) => cifra(fila.cantidad), total: (nodo) => cifra(nodo.stock) },
+  { clave: 'reservado', encabezado: 'Reserv.', align: 'right', render: (fila) => <Typography variant="b">{fila.reservado}</Typography>, total: (nodo) => cifra(nodo.reservado) },
+  { clave: 'disponible', encabezado: 'Disp.', align: 'right', render: (fila) => <Typography variant="b">{fila.disponible}</Typography>, total: (nodo) => cifra(nodo.disponible) },
+  { clave: 'mercadolibre', encabezado: 'Mercado Libre', align: 'right', render: (fila) => <CeldaMercadoLibre total={fila.ml_total} cuentas={fila.ml_cuentas} />, total: () => <Typography variant="b">—</Typography> },
+  {
+    clave: 'estado',
+    encabezado: 'Estado',
+    render: (fila) => (
+      <EtiquetaEstado texto={ETIQUETA_ESTADO_RESUMEN[fila.estado]} variante={ESTADOS_STOCK.find((e) => e.valor === fila.estado)?.variante ?? 'neutral'} />
+    ),
+  },
+]
+
 // Historial de movimientos (F-STK-03, FR-010/FR-012): solo lectura, carga infinita sobre el RPC paginado,
 // con filtro por producto. Visible para lectura y edición (RequiereAccesoSeccion en la ruta);
 // no ofrece ninguna acción de escritura, el historial es inmodificable.
@@ -116,9 +142,26 @@ export function MovimientosStock() {
   const [pagina, setPagina] = useState(1)
   const [productos, setProductos] = useState<OpcionProducto[]>([])
   const [errorProductos, setErrorProductos] = useState(false)
-  const [resumen, setResumen] = useState<ResumenProducto[] | null>(null)
-  const [errorResumen, setErrorResumen] = useState(false)
   const { movimientos, total, hayError, cargando, recargar } = useMovimientos({ productoId, pagina })
+  // Resumen por producto (FR-012, F-STK-19): la tienda sigue a la empresa activa, se puede cambiar acá y filtra la lista y el
+  // árbol; las ventas son las de los últimos 30 días.
+  const [vistaResumen, setVistaResumen] = useState<'lista' | 'categorias'>('lista')
+  const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
+  const periodo = useMemo(() => periodoUltimosDias(DIAS_VENDIDAS), [])
+  // «Filtrar por producto» acota la lista y el árbol.
+  const filtrosArbol = useMemo(() => ({ empresaId, periodo, productoId: productoId || null }), [empresaId, periodo, productoId])
+  const arbol = useArbolStock(filtrosArbol, vistaResumen === 'categorias' || empresaId !== null)
+  const cargarProductosRama = useCallback(
+    (categoriaId: string | null, desde: number, limite: number): Promise<TandaStock<FilaResumenCategoria>> => listarResumenDeRama(filtrosArbol, categoriaId, desde, limite),
+    [filtrosArbol],
+  )
+  const resumen = useTandas<FilaResumenCategoria>(
+    (desde, limite) => listarResumenDeRama(filtrosArbol, undefined, desde, limite),
+    `${empresaId ?? 'todas'}|${productoId}`,
+    TAMANO_TANDA_STOCK,
+    vistaResumen === 'lista',
+  )
+  const imagenesResumen = useImagenesProductos(resumen.filas.map((fila) => fila.producto_id))
 
   // Exportar (F-STK-08): la misma consulta del historial con el filtro de producto, sin paginar.
   const pedirLoteExportacion = useCallback(async (desde: number, limite: number) => {
@@ -159,32 +202,6 @@ export function MovimientosStock() {
       vigente = false
     }
   }, [])
-
-  // Resumen por producto (FR-012): Queda, Reserv. y Disp. sobre el disponible total.
-  const ultimaPeticionResumen = useRef(0)
-  const cargarResumen = useCallback(async () => {
-    const peticion = ++ultimaPeticionResumen.current
-    setErrorResumen(false)
-    let consulta = supabaseClient
-      .from('stock_estados')
-      .select('producto_id, nombre, sku, cantidad, reservado, disponible, estado')
-    if (productoId) consulta = consulta.eq('producto_id', productoId)
-    const { data, error } = await consulta
-      .order('nombre', { ascending: true })
-      .limit(LIMITE_RESUMEN)
-      .returns<ResumenProducto[]>()
-    if (peticion !== ultimaPeticionResumen.current) return
-    if (error) {
-      console.error('No pudimos cargar el resumen por producto.', error)
-      setErrorResumen(true)
-      return
-    }
-    setResumen(data ?? [])
-  }, [productoId])
-
-  useEffect(() => {
-    void cargarResumen()
-  }, [cargarResumen])
 
   const listado = useListadoAcumulado({ items: movimientos ?? SIN_FILAS, pagina, setPagina, total, cargando, reinicio: productoId })
   const imagenes = useImagenesProductos(listado.filas.map((fila) => fila.producto_id))
@@ -238,39 +255,67 @@ export function MovimientosStock() {
             />
             <ExportarCsvBoton {...exportacion} />
           </BarraHerramientas>
-          {errorResumen ? (
-            <Alert severity="warning" action={<Button size="small" onClick={() => void cargarResumen()}>Reintentar</Button>}>
-              No pudimos cargar el resumen por producto.
-            </Alert>
-          ) : resumen !== null && resumen.length > 0 ? (
-            <Box>
-              <Typography variant="h6" component="h2" sx={{ mb: 1 }}>Resumen por producto</Typography>
-              {resumen.length >= LIMITE_RESUMEN && !productoId && (
-                <Alert severity="info" sx={{ mb: 1 }}>
-                  Se listan los primeros {LIMITE_RESUMEN} productos por nombre. Filtrá por producto para ver uno puntual.
-                </Alert>
-              )}
-              <ContenidoAdaptable
-                items={resumen}
-                columnas={[
-                  { clave: 'producto', encabezado: 'Producto', render: (fila) => <Typography variant="b">{fila.nombre}</Typography> },
-                  { clave: 'cantidad', encabezado: 'Queda', align: 'right', render: (fila) => <Typography variant="b">{fila.cantidad}</Typography> },
-                  { clave: 'reservado', encabezado: 'Reserv.', align: 'right', render: (fila) => <Typography variant="b">{fila.reservado}</Typography> },
-                  { clave: 'disponible', encabezado: 'Disp.', align: 'right', render: (fila) => <Typography variant="b">{fila.disponible}</Typography> },
-                  {
-                    clave: 'estado',
-                    encabezado: 'Estado',
-                    render: (fila) => {
-                      const estado = ESTADOS_STOCK.find((e) => e.valor === fila.estado)
-                      return <EtiquetaEstado texto={estado?.etiqueta ?? fila.estado} variante={estado?.variante ?? 'neutral'} />
-                    },
-                  },
-                ]}
-                obtenerClave={(fila) => fila.producto_id}
-                etiquetaTabla="Resumen por producto"
+          <Card variant="outlined">
+            <Stack spacing={1.5} sx={{ p: 2 }}>
+              {cargandoTiendas || errorTiendas || empresas.length > 0 ? (
+                <FiltroEmpresa
+                  variante="desplegable"
+                  empresas={empresas}
+                  valor={empresaId}
+                  onCambiar={elegirEmpresa}
+                  cargando={cargandoTiendas}
+                  hayError={errorTiendas}
+                />
+              ) : null}
+              <Stack direction="row" spacing={1.25} alignItems="center" useFlexGap flexWrap="wrap">
+                <ToggleButtonGroup
+                  exclusive
+                  size="small"
+                  aria-label="Vista del resumen"
+                  value={vistaResumen}
+                  onChange={(_, valor: 'lista' | 'categorias' | null) => { if (valor) setVistaResumen(valor) }}
+                >
+                  <ToggleButton value="lista">Lista</ToggleButton>
+                  <ToggleButton value="categorias">Por categorías</ToggleButton>
+                </ToggleButtonGroup>
+                <Typography component="span" variant="s">{notaDeTienda(arbol.nodos?.[0]?.fuera_de_tienda ?? 0, empresaId)}</Typography>
+              </Stack>
+              <NotaReservado />
+            </Stack>
+            {vistaResumen === 'categorias' ? (
+              <ArbolCategoriasStock<FilaResumenCategoria>
+                etiqueta="Resumen por categorías"
+                nodos={arbol.nodos}
+                cargando={arbol.cargando}
+                hayError={arbol.hayError}
+                onReintentar={arbol.recargar}
+                claveRecarga={arbol.clave}
+                columnas={columnasResumen}
+                cargarProductos={cargarProductosRama}
               />
-            </Box>
-          ) : null}
+            ) : resumen.total === null ? (
+              resumen.hayError
+                ? <EstadoError descripcion="No pudimos cargar el resumen por producto." reintentar={resumen.reintentar} />
+                : <EstadoCargaPagina />
+            ) : resumen.filas.length === 0 ? (
+              <EstadoVacio titulo="No hay productos que coincidan" descripcion="Probá con otra búsqueda o cambiá los filtros." />
+            ) : (
+              <>
+                <ContenidoAdaptable
+                  items={resumen.filas}
+                  columnas={columnasResumen(imagenesResumen)}
+                  obtenerClave={(fila) => fila.producto_id}
+                  etiquetaTabla="Resumen por producto"
+                />
+                <CargaInfinita
+                  hayMas={resumen.hayMas}
+                  cargando={resumen.cargando}
+                  hayError={resumen.hayError}
+                  onCargarMas={resumen.cargarMas}
+                />
+              </>
+            )}
+          </Card>
           {hayError && !falloTanda ? (
             <EstadoError descripcion="No pudimos cargar el historial de movimientos." reintentar={() => void recargar()} />
           ) : movimientos === null ? (
