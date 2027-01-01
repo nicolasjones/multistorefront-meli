@@ -321,6 +321,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
                   obtenerClave={(p) => p.id}
                   etiquetaTabla="Publicaciones registradas"
                   accionesSinTitulo
+                  compacta={verEmpresa}
                   acciones={puedeEditar ? (p) => <Button variant="outlined" size="small" onClick={() => abrir(p)} aria-label={`Editar la publicación de ${p.productoNombre}`}>Editar</Button> : undefined}
                 />
                 <CargaInfinita

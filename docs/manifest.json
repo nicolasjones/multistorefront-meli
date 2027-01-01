@@ -756,9 +756,9 @@
     },
     "docs/control-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
-      "pageHash": "50ee5e16ce1eda2e6ebb2db0252820d378e06c2603c10dbffcd9fad8b91b7f64",
-      "sourceHash": "e3bc31e9e3d7e59c990c9bf987efd10b936bfe7bbddcc810e88425163851ffa9",
-      "sourceAt": "f54e3a52b",
+      "pageHash": "99f6af9db738c227f26e4f989a21ef2770fc45f75b91262d649da54373f7f78e",
+      "sourceHash": "7ecf8ad191b92c7849a8f156adecfb05aee37c6ad1b46d79dc6a7a701b047c5f",
+      "sourceAt": "93e29057f",
       "sources": [
         "supabase/migrations/20270613000000_control_publicaciones.sql",
         "supabase/migrations/20270613000100_control_publicaciones_rpc.sql",
@@ -767,12 +767,13 @@
         "supabase/migrations/20270613000350_control_publicaciones_historial_consulta.sql",
         "supabase/migrations/20270613000355_control_publicaciones_productividad.sql",
         "supabase/migrations/20270613000400_control_publicaciones_importacion.sql",
+        "supabase/migrations/20270702000000_control_publicaciones_codigo_web.sql",
         "apps/web/src/lib/exportarPublicacionesControl.ts",
         "apps/web/src/lib/importarPublicacionesControl.ts",
         "apps/web/src/pages/mercado-libre/control-publicaciones"
       ],
       "owner": "plataforma",
-      "commit": "f54e3a52b"
+      "commit": "93e29057f"
     },
     "docs/copias-y-restauracion.md": {
       "title": "Copias de seguridad y restauración (F-OPS-01)",
@@ -2329,14 +2330,14 @@
     },
     "docs/producto/mercado-libre-control-de-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre",
-      "pageHash": "219e9e118d7f22e2da8ab515b4bd39ed46cc532aa0973c138518b1bcffbb5fc4",
-      "sourceHash": "8b6c66bf828447159fd7e017c51b7b710ffe7967920162881d684b09d96b2dcb",
-      "sourceAt": "4865432dc",
+      "pageHash": "809bd391681c963e2118fca1d019e27ce44df94b4fc197ba1945d4c44390281b",
+      "sourceHash": "4db142741b36ceb5b1436254b3d6d5a79475e916918326c79b5cbec203286803",
+      "sourceAt": "93e29057f",
       "sources": [
         "apps/web/src/pages/mercado-libre/control-publicaciones"
       ],
       "owner": "producto",
-      "commit": "4865432dc"
+      "commit": "93e29057f"
     },
     "docs/producto/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos",

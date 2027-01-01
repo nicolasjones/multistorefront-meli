@@ -34,6 +34,8 @@ type ContenidoAdaptableProps<T> = {
   // columna de selección, sin texto visible). En la vista angosta, donde no hay tabla, se dibuja una
   // sola vez arriba de las tarjetas para que el «seleccionar todo» no se pierda a 320 px.
   seleccionEnCabecera?: ReactNode
+  /** Menos aire a los lados de cada celda, para tablas con muchas columnas. */
+  compacta?: boolean
   // El prototipo dibuja sin título la columna de acciones: el nombre queda solo para lectores de pantalla.
   accionesSinTitulo?: boolean
 }
@@ -47,7 +49,7 @@ function fondoFila(variante: VarianteFila | undefined) {
 // T040 (US4, contracts): un único punto donde tabla y tarjeta comparten las
 // mismas columnas y acciones, para que angosto (xs) y ancho (sm+) nunca
 // diverjan en qué datos o acciones expone una fila.
-export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones, etiquetaTabla, varianteFila, orden, alOrdenar, seleccionEnCabecera, accionesSinTitulo = false }: ContenidoAdaptableProps<T>) {
+export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones, etiquetaTabla, varianteFila, orden, alOrdenar, seleccionEnCabecera, accionesSinTitulo = false, compacta = false }: ContenidoAdaptableProps<T>) {
   const theme = useTheme()
   const esAngosta = useMediaQuery(theme.breakpoints.down('sm'))
 
@@ -82,7 +84,7 @@ export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones,
     <TableContainer tabIndex={0} role="region" aria-label={etiquetaTabla ? `${etiquetaTabla} (se desplaza)` : undefined}>
       <Table
         aria-label={etiquetaTabla}
-        sx={{ '& .MuiTableRow-root:last-child .MuiTableCell-root': { borderBottom: 0 } }}
+        sx={{ '& .MuiTableRow-root:last-child .MuiTableCell-root': { borderBottom: 0 }, ...(compacta && { '& .MuiTableCell-root': { px: 1 } }) }}
       >
         <TableHead>
           <TableRow>

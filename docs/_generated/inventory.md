@@ -5,7 +5,7 @@
 - Rutas del panel: **287**
 - Tablas en migraciones: **229**
 - Variables de entorno: **114**
-- Specs: **175**
+- Specs: **176**
 - Páginas de documentación: **364**
 
 ## Rutas del panel
@@ -812,6 +812,7 @@
 - `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
 - `MSF-1074-precio-calculado` — Feature Specification: Precios y dólar · Precio calculado desde costo y margen
 - `MSF-1078-descuento-por-total` — Feature Specification: Descuento por total de la compra (F-PRE-22…25)
+- `MSF-1083-descuentos-en-la-tienda` — Feature Specification: Descuentos a la vista y pedido simple (F-TDA-29, F-TDA-30, F-TDA-31, F-CLI-22)
 - `MSF-1087-proteccion-margen` — Feature Specification: Precios y dólar · Protección de margen
 - `MSF-1091-calidad-de-la-tienda` — Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)
 - `MSF-1096-estadisticas-de-la-tienda` — Feature Specification: Tienda · Estadísticas
