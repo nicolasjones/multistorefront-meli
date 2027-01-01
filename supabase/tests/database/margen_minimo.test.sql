@@ -695,12 +695,15 @@ reset role;
 set constraints all immediate;
 select set_config('margen.registrar', 'off', true);
 select set_config('request.jwt.claims', '{}', true);
+-- Sin disparadores (réplica): el de unicidad del código toma un candado por producto y 50.000 en una transacción agotan la memoria compartida.
+set local session_replication_role = replica;
 insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista)
 select '11111111-1111-1111-1111-111111111111', 'Carga ' || g, 'CARGA-' || g, 'ARS', 100 + (g % 50)
   from generate_series(1, 50000) g;
 insert into dominio.producto_costos (producto_id, organizacion_id, costo)
 select p.id, p.organizacion_id, 100
   from dominio.productos p where p.sku like 'CARGA-%';
+set local session_replication_role = origin;
 analyze dominio.productos;
 analyze dominio.producto_costos;
 
