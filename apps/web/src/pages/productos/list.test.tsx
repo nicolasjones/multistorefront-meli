@@ -248,7 +248,7 @@ describe('ProductoList', () => {
     expect(within(filaJoystick).getByText('12,50')).toBeInTheDocument()
     // Cable no tiene costo cargado: «—», no 0.
     const filaCable = within(tabla).getByText('Cable').closest('tr') as HTMLElement
-    expect(within(filaCable).getAllByText('—')).toHaveLength(4)
+    expect(within(filaCable).getAllByText('—')).toHaveLength(5)
   })
 
   it('si falla la consulta de costos el listado se muestra igual con «—» (F-CAT-16)', async () => {
@@ -470,7 +470,7 @@ describe('ProductoList', () => {
       await screen.findByText('Joystick')
       expect(screen.getByRole('columnheader', { name: 'Ganancia sobre el costo' })).toBeInTheDocument()
       expect(screen.getByText('12,50 %')).toBeInTheDocument()
-      expect(screen.getAllByText('Bajo el mínimo').length).toBeGreaterThanOrEqual(1)
+      expect(within(screen.getByRole('table', { name: 'Productos' })).getAllByText('Bajo el mínimo')).toHaveLength(1)
       const seleccion = mocks.llamadas.find(([m, columnas]) => m === 'select' && typeof columnas === 'string' && columnas.includes('empresas_bajo_minimo'))
       expect(seleccion).toBeDefined()
     })
@@ -482,7 +482,7 @@ describe('ProductoList', () => {
       abrir()
       await screen.findByText('Joystick')
       expect(screen.getByText('40,00 %')).toBeInTheDocument()
-      expect(screen.queryByText('Bajo el mínimo', { selector: '.MuiChip-label' })).not.toBeInTheDocument()
+      expect(within(screen.getByRole('table', { name: 'Productos' })).queryByText('Bajo el mínimo')).not.toBeInTheDocument()
     })
 
     it('sin rentabilidad no hay columna, ni marca, ni filtro, ni se piden las columnas de margen', async () => {
