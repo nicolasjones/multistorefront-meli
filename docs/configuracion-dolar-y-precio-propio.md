@@ -121,3 +121,5 @@ La revisión de la épica (PR #774) encontró lo siguiente; todo está corregido
 - **Exportación total**: `dominio.precios_propios_historial` es un dato de negocio de la organización (historia de los precios que cargó el cliente) y se EXPORTA; `20270218500700` la agrega a `private.conjuntos_exportacion_total()` (la guardia pgTAP de completitud de `exportacion_total` la exige en la lista o en las exclusiones). Incluye `actor_nombre`, igual que la actividad exportada.
 
 > Dólar por proveedor (MSF-1070): lo descripto en este documento es el dólar General. Un producto en USD cuyo proveedor tiene un tipo de dólar o un valor propio se calcula con ese dólar; ver [Cotización por proveedor](cotizacion-por-proveedor.md).
+
+> Nota (MSF-1089): «Precios y moneda» suma el «Margen mínimo» de la empresa (% de ganancia sobre el costo; vacío = sin mínimo) y el aviso «Queda bajo el margen mínimo» al guardar la regla o un precio propio. Ver [Protección de margen](proteccion-margen.md).

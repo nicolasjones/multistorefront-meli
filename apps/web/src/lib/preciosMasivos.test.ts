@@ -98,6 +98,12 @@ describe('llamadas a las RPC y errores', () => {
     expect(rpc).toHaveBeenCalledWith('previsualizar_actualizacion_precios', { p_modo: 'porcentaje', p_parametros: parametros })
   })
 
+  it('aplicar manda la confirmación cuando la vista previa avisó productos bajo el margen mínimo', async () => {
+    const rpc = vi.fn().mockResolvedValue({ data: { lote_id: 'l-1', aplicados: 1, repetido: false }, error: null })
+    await aplicarActualizacion({ rpc } as never, 'planilla', { filas: [] }, { ...vista, bajo_minimo: 3 }, 'clave-2', true)
+    expect(rpc).toHaveBeenCalledWith('aplicar_actualizacion_precios', expect.objectContaining({ p_clave: 'clave-2', p_confirmo_bajo_minimo: true }))
+  })
+
   it('aplicar reenvía las versiones de la vista previa y la clave de la operación', async () => {
     const rpc = vi.fn().mockResolvedValue({ data: { lote_id: 'l-1', aplicados: 1, repetido: false }, error: null })
     const parametros = { filas: [{ fila: 2, sku: 'A', precio_lista: 2 }] }
@@ -106,6 +112,7 @@ describe('llamadas a las RPC y errores', () => {
       p_modo: 'planilla',
       p_parametros: { ...parametros, versiones: { 'p-1': '2026-11-07T10:00:00.123456+00:00' } },
       p_clave: 'clave-1',
+      p_confirmo_bajo_minimo: false,
     })
     expect(versionesDe(vista)).toEqual({ 'p-1': '2026-11-07T10:00:00.123456+00:00' })
   })

@@ -95,7 +95,7 @@ select is(
   (select count(*)::int
      from unnest(array[
        'public.previsualizar_actualizacion_precios(text, jsonb)',
-       'public.aplicar_actualizacion_precios(text, jsonb, uuid)',
+       'public.aplicar_actualizacion_precios(text, jsonb, uuid, boolean)',
        'public.guardar_promocion_precio(uuid, uuid, uuid, numeric, timestamptz, timestamptz, timestamptz)',
        'public.anular_promocion_precio(uuid, timestamptz)']) f(firma)
     where has_function_privilege('anon', f.firma, 'EXECUTE')),
@@ -106,7 +106,7 @@ select is(
   (select count(*)::int
      from unnest(array[
        'public.previsualizar_actualizacion_precios(text, jsonb)',
-       'public.aplicar_actualizacion_precios(text, jsonb, uuid)',
+       'public.aplicar_actualizacion_precios(text, jsonb, uuid, boolean)',
        'public.guardar_promocion_precio(uuid, uuid, uuid, numeric, timestamptz, timestamptz, timestamptz)',
        'public.anular_promocion_precio(uuid, timestamptz)']) f(firma)
     where has_function_privilege('authenticated', f.firma, 'EXECUTE')),

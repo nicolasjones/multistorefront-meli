@@ -113,3 +113,5 @@ Algunas secciones son compartidas por todas las tiendas, como Productos, Stock, 
 ## Alta de organizaciones nuevas
 
 Crear una organización nueva no se hace desde el sistema del cliente: lo hace el equipo de la plataforma, que invita al responsable por correo. Esa persona queda como Administrador y desde ahí crea sus empresas y usuarios.
+
+> Nota (MSF-1089): en «Precios y moneda» de cada empresa, solo el Administrador carga el «Margen mínimo» (% de ganancia sobre el costo; vacío = sin mínimo). Ver [Protección de margen](../proteccion-margen.md).

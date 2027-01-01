@@ -1,5 +1,5 @@
 // Duplicar producto (F-CAT-13, Decisión 4 de la spec). Lee el origen y arma lo que precarga el alta:
-// nombre, descripción, «Compatible con», moneda, precio de lista, descuento máximo, categoría y empresas (y costo y
+// nombre, descripción, «Compatible con», moneda, precio de lista, descuento máximo, margen mínimo, categoría y empresas (y costo y
 // proveedor solo con acceso a Rentabilidad). SKU y código de barras quedan vacíos (el segundo es
 // único), no se copian imágenes ni stock y el producto nuevo nace activo. No escribe nada.
 import type { SupabaseClient } from '@supabase/supabase-js'
@@ -9,11 +9,11 @@ import { leerEmpresasProducto } from './productoEmpresas'
 export const PARAMETRO_DUPLICAR = 'duplicar_de'
 export const AVISO_ORIGEN_NO_ENCONTRADO = 'No encontramos el producto a duplicar. Cargá uno nuevo desde cero.'
 
-const COLUMNAS_ORIGEN = 'id, nombre, descripcion, compatible_con, moneda, precio_lista, proveedor_id, categoria_id, descuento_maximo'
+const COLUMNAS_ORIGEN = 'id, nombre, descripcion, compatible_con, moneda, precio_lista, proveedor_id, categoria_id, descuento_maximo, margen_minimo'
 
 export type OrigenDuplicado = { formulario: FormularioProducto; empresaIds: string[]; categoriaId: string }
 
-type FilaOrigen = Pick<Producto, 'id' | 'nombre' | 'descripcion' | 'compatible_con' | 'moneda' | 'precio_lista' | 'proveedor_id' | 'descuento_maximo'> & { categoria_id: string | null }
+type FilaOrigen = Pick<Producto, 'id' | 'nombre' | 'descripcion' | 'compatible_con' | 'moneda' | 'precio_lista' | 'proveedor_id' | 'descuento_maximo' | 'margen_minimo'> & { categoria_id: string | null }
 
 // `null` = el origen no existe o es de otra organización (RLS lo oculta): el alta queda vacía con aviso.
 export async function leerOrigenDuplicado(
@@ -47,6 +47,7 @@ export async function leerOrigenDuplicado(
       costo,
       proveedor_id: conCosto ? (data.proveedor_id ?? '') : '',
       descuento_maximo: data.descuento_maximo == null ? '' : String(Number(data.descuento_maximo)),
+      margen_minimo: data.margen_minimo == null ? '' : String(Number(data.margen_minimo)),
     },
     empresaIds,
     categoriaId: data.categoria_id ?? '',

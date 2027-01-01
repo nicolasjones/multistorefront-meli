@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { avisarCambioEmpresaActiva } from '../../lib/cambioEmpresaActiva'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -316,6 +317,157 @@ describe('ProductoEdit', () => {
     )
     expect(screen.getByLabelText('Descuento máximo')).toHaveValue('15')
     expect(mocks.producto.mock.calls.length).toBe(lecturas)
+  })
+
+  // F-PRE-31
+  describe('margen mínimo del producto', () => {
+    const FILAS_AVISO = [{ empresa_id: 'emp-1', empresa_nombre: 'San Javucho', margen_minimo: 30, ganancia_pct: 12.5 }]
+    const rpcConAviso = (filas: unknown[] | { error: { code: string } }) =>
+      mocks.rpc.mockImplementation(async (nombre: string) => {
+        if (nombre === 'previsualizar_margen_minimo') return Array.isArray(filas) ? { data: filas, error: null } : { data: null, error: filas.error }
+        return { data: PRODUCTO, error: null }
+      })
+    const llamadas = (nombre: string) => mocks.rpc.mock.calls.filter(([n]) => n === nombre)
+    const guardar = () => fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+
+    it('muestra el valor guardado, el vacío y el 0 sin confundirlos', async () => {
+      mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, margen_minimo: '30.00' }, error: null })
+      const vista = abrir()
+      expect(await screen.findByLabelText('Margen mínimo')).toHaveValue('30')
+      vista.unmount()
+      mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, margen_minimo: 0 }, error: null })
+      const cero = abrir()
+      expect(await screen.findByLabelText('Margen mínimo')).toHaveValue('0')
+      cero.unmount()
+      mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, margen_minimo: null }, error: null })
+      abrir()
+      expect(await screen.findByLabelText('Margen mínimo')).toHaveValue('')
+    })
+
+    it('reenvía el mínimo y pide cambiarlo; vaciarlo viaja nulo y 0 viaja 0', async () => {
+      mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, margen_minimo: '30.00' }, error: null })
+      abrir()
+      const campo = await screen.findByLabelText('Margen mínimo')
+      fireEvent.change(campo, { target: { value: '' } })
+      guardar()
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_margen_minimo: null, p_cambiar_margen_minimo: true })))
+    })
+
+    it('un mínimo con coma decimal viaja como número', async () => {
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '12,5' } })
+      guardar()
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_margen_minimo: 12.5 })))
+    })
+
+    it('un mínimo inválido no viaja y deja el mensaje en el campo', async () => {
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '-1' } })
+      guardar()
+      expect(await screen.findByText('Ingresá un porcentaje de 0 o más.')).toBeInTheDocument()
+      expect(mocks.rpc).not.toHaveBeenCalledWith('actualizar_producto', expect.anything())
+    })
+
+    it('con solo lectura en Productos el mínimo se ve pero no se escribe', async () => {
+      niveles('lectura', 'ninguno')
+      mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, margen_minimo: '30.00' }, error: null })
+      abrir()
+      const campo = await screen.findByLabelText('Margen mínimo')
+      expect(campo).toBeDisabled()
+      expect(campo).toHaveValue('30')
+    })
+
+    it('cambiar de empresa activa no altera ni recarga el mínimo del producto: es de toda la organización', async () => {
+      mocks.producto.mockResolvedValue({ data: { ...PRODUCTO, margen_minimo: '30.00' }, error: null })
+      abrir()
+      expect(await screen.findByLabelText('Margen mínimo')).toHaveValue('30')
+      const lecturas = mocks.producto.mock.calls.length
+      act(() => avisarCambioEmpresaActiva())
+      expect(screen.getByLabelText('Margen mínimo')).toHaveValue('30')
+      expect(mocks.producto.mock.calls.length).toBe(lecturas)
+    })
+
+    it('cambiar precio, costo o mínimo y quedar bajo el mínimo muestra «Queda bajo el margen mínimo» antes de guardar', async () => {
+      rpcConAviso(FILAS_AVISO)
+      abrir()
+      fireEvent.change(await screen.findByLabelText(/^Precio de lista/), { target: { value: '21' } })
+      guardar()
+      const dialogo = await screen.findByRole('dialog', { name: 'Queda bajo el margen mínimo' })
+      expect(within(dialogo).getByText(/San Javucho/)).toBeInTheDocument()
+      expect(within(dialogo).getByText(/mínimo 30 %, ganancia que queda 12,5 %/)).toBeInTheDocument()
+      expect(llamadas('previsualizar_margen_minimo')[0][1]).toEqual({
+        p_producto: 'p-1', p_precio_lista: 21, p_costo: 20, p_moneda: 'USD', p_margen_minimo: null, p_cambiar_margen_minimo: true,
+      })
+      expect(llamadas('actualizar_producto')).toHaveLength(0)
+    })
+
+    it('«Guardar igual» guarda con la confirmación y muestra el éxito', async () => {
+      rpcConAviso(FILAS_AVISO)
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Costo'), { target: { value: '90' } })
+      guardar()
+      fireEvent.click(await screen.findByRole('button', { name: 'Guardar igual' }))
+      await waitFor(() => expect(llamadas('actualizar_producto')).toHaveLength(1))
+      expect(llamadas('actualizar_producto')[0][1]).toMatchObject({ p_costo: 90, p_confirmo_bajo_minimo: true })
+      expect(await screen.findByText('Producto guardado')).toBeInTheDocument()
+    })
+
+    it('«Volver» no guarda nada, no muestra error y conserva lo escrito', async () => {
+      rpcConAviso(FILAS_AVISO)
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '50' } })
+      guardar()
+      fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(llamadas('actualizar_producto')).toHaveLength(0)
+      expect(screen.queryByText('No se guardó el producto.')).not.toBeInTheDocument()
+      expect(screen.queryByText('Producto guardado')).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Margen mínimo')).toHaveValue('50')
+      expect(screen.getByRole('button', { name: 'Guardar cambios' })).toBeEnabled()
+    })
+
+    it('guardar solo el nombre no consulta ni avisa', async () => {
+      rpcConAviso(FILAS_AVISO)
+      abrir()
+      fireEvent.change(await screen.findByLabelText(/^Nombre/), { target: { value: 'Joystick Pro' } })
+      guardar()
+      await waitFor(() => expect(llamadas('actualizar_producto')).toHaveLength(1))
+      expect(llamadas('previsualizar_margen_minimo')).toHaveLength(0)
+      expect(llamadas('actualizar_producto')[0][1]).toMatchObject({ p_confirmo_bajo_minimo: false })
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('sin la sección Rentabilidad no llama a la consulta y guarda sin pantalla extra', async () => {
+      niveles('edicion', 'ninguno')
+      rpcConAviso(FILAS_AVISO)
+      abrir()
+      fireEvent.change(await screen.findByLabelText(/^Precio de lista/), { target: { value: '21' } })
+      guardar()
+      await waitFor(() => expect(llamadas('actualizar_producto')).toHaveLength(1))
+      expect(llamadas('previsualizar_margen_minimo')).toHaveLength(0)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('nunca bloquea: si la consulta da 42501 o falla, guarda igual', async () => {
+      rpcConAviso({ error: { code: '42501' } })
+      abrir()
+      fireEvent.change(await screen.findByLabelText(/^Precio de lista/), { target: { value: '21' } })
+      guardar()
+      await waitFor(() => expect(llamadas('actualizar_producto')).toHaveLength(1))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('si cambia la empresa activa con el aviso abierto, se cierra con aviso y no guarda', async () => {
+      rpcConAviso(FILAS_AVISO)
+      abrir()
+      fireEvent.change(await screen.findByLabelText(/^Precio de lista/), { target: { value: '21' } })
+      guardar()
+      expect(await screen.findByRole('dialog', { name: 'Queda bajo el margen mínimo' })).toBeInTheDocument()
+      act(() => avisarCambioEmpresaActiva())
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.getByText(/Cambiaste de empresa: el aviso se cerró y no se guardó nada/)).toBeInTheDocument()
+      expect(llamadas('actualizar_producto')).toHaveLength(0)
+    })
   })
 
   it('un descuento máximo inválido no viaja y deja el mensaje en el campo', async () => {

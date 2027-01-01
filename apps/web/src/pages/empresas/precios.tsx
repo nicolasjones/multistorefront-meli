@@ -18,6 +18,11 @@ import {
   validarAjuste,
 } from '../../lib/precios'
 import { esCodigoDeConflicto } from '../../lib/mensajeErrorBase'
+import { MENSAJE_MARGEN_MINIMO, parsearMargenMinimo } from '../../lib/productos'
+import { previsualizarMargenMinimoRegla } from '../../lib/margenMinimo'
+import { supabaseClient } from '../../lib/supabase'
+import { useConfirmarBajoMinimo } from '../../hooks/useConfirmarBajoMinimo'
+import { ConfirmacionBajoMinimo } from '../../components/margen/ConfirmacionBajoMinimo'
 import { EstadoCargaPagina, EstadoError, EstadoExito, EstadoVacio } from '../../components/estados/EstadosPagina'
 import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
@@ -36,7 +41,8 @@ function ejemploIva(filas: FilaPrevia[] | null): EjemploIva | null {
   return fila ? { nombre: fila.nombre, netoArs: fila.netoArs as number, finalArs: fila.finalArs as number } : null
 }
 
-type Formulario = { clave: string; base: BaseRegla; ajuste: string; mostrarConIva: boolean }
+type Formulario = { clave: string; base: BaseRegla; ajuste: string; mostrarConIva: boolean; margenMinimo: string }
+const margenATexto = (margen: number | null) => (margen === null ? '' : ajusteATexto(margen))
 type Accion = { empresaId: string | null; guardando: boolean; exito: boolean; error: string | null; conflicto: boolean; intento: boolean }
 const ACCION_INICIAL: Accion = { empresaId: null, guardando: false, exito: false, error: null, conflicto: false, intento: false }
 
@@ -46,6 +52,9 @@ const ACCION_INICIAL: Accion = { empresaId: null, guardando: false, exito: false
 export function EmpresaPrecios() {
   const { id } = useParams()
   const { nivel, isLoading: cargandoNivel } = useNivelSeccion('empresas')
+  // F-PRE-31: el aviso «Queda bajo el margen mínimo» solo existe para quien ve costos (el servidor lo exige igual).
+  const { nivel: nivelRentabilidad } = useNivelSeccion('rentabilidad')
+  const veCostos = nivelRentabilidad === 'lectura' || nivelRentabilidad === 'edicion'
   const { empresa, isLoading: cargandoEmpresa, isError: errorEmpresa, noEncontrada, refetch: recargarEmpresa } = useEmpresa(id)
   const { regla, cargando: cargandoRegla, hayError: errorRegla, recargar, guardar, esVigente } = usePreciosEmpresa(id)
   const { cotizacion, cargando: cargandoCotizacion, hayError: errorCotizacion } = useCotizacionInicial()
@@ -55,6 +64,8 @@ export function EmpresaPrecios() {
   const estadoCotizacion = useEstadoCotizacion(id ?? null, puedeVerCotizacion)
   const { empresas: accesibles } = useEmpresasAccesibles()
   const { setWarnWhen } = useWarnAboutChange()
+  // El aviso queda atado a la empresa de la ruta: al abrir otra (o cambiar la activa) se cierra y no guarda.
+  const avisoBajoMinimo = useConfirmarBajoMinimo(id ?? '')
 
   const [formulario, setFormulario] = useState<Formulario | null>(null)
   const [estadoAccion, setEstadoAccion] = useState<Accion>(ACCION_INICIAL)
@@ -63,7 +74,7 @@ export function EmpresaPrecios() {
   // El formulario se (re)carga con cada regla leída o guardada de ESTA empresa.
   const clave = regla && id ? `${id}|${regla.actualizadoEn ?? 'sin-regla'}` : null
   if (regla && clave && formulario?.clave !== clave) {
-    setFormulario({ clave, base: regla.base, ajuste: ajusteATexto(regla.ajustePct), mostrarConIva: regla.mostrarConIva })
+    setFormulario({ clave, base: regla.base, ajuste: ajusteATexto(regla.ajustePct), mostrarConIva: regla.mostrarConIva, margenMinimo: margenATexto(regla.margenMinimo) })
   }
   const actual = formulario && formulario.clave === clave ? formulario : null
 
@@ -73,7 +84,8 @@ export function EmpresaPrecios() {
     actual !== null &&
     (actual.base !== regla.base ||
       (actual.base === 'central_ajuste' && parsearAjuste(actual.ajuste) !== regla.ajustePct) ||
-      actual.mostrarConIva !== regla.mostrarConIva)
+      actual.mostrarConIva !== regla.mostrarConIva ||
+      (parsearMargenMinimo(actual.margenMinimo) ?? null) !== regla.margenMinimo)
   useEffect(() => {
     setWarnWhen(sinGuardar)
     return () => setWarnWhen(false)
@@ -106,6 +118,7 @@ export function EmpresaPrecios() {
   const vigentePropia = cotizacionPropia ? estadoCotizacion.estado?.vigente ?? null : null
   const cotizacionDeLaEmpresa = vigentePropia ? { valor: vigentePropia.valor, fecha: vigentePropia.cargadaEn } : cotizacion
   const errorAjuste = accion.intento ? validarAjuste(actual.base, actual.ajuste) : undefined
+  const errorMargenMinimo = accion.intento && parsearMargenMinimo(actual.margenMinimo) === undefined ? MENSAJE_MARGEN_MINIMO : undefined
   const otras = accesibles.filter((otra) => otra.id !== empresaId)
 
   const cambiarBase = (base: BaseRegla) => {
@@ -122,18 +135,40 @@ export function EmpresaPrecios() {
     setEstadoAccion({ ...accion, empresaId, exito: false })
   }
 
+  const cambiarMargenMinimo = (event: ChangeEvent<HTMLInputElement>) => {
+    // Solo dígitos y coma/punto: un mínimo no lleva signo.
+    setFormulario({ ...actual, margenMinimo: event.target.value.replace(/[^0-9,.]/g, '') })
+    setEstadoAccion({ ...accion, empresaId, exito: false })
+  }
+
   const guardarRegla = async (event: FormEvent) => {
     event.preventDefault()
     if (soloLectura || accion.guardando) return
     const mensaje = validarAjuste(actual.base, actual.ajuste)
-    if (mensaje) {
+    const margenMinimo = parsearMargenMinimo(actual.margenMinimo)
+    if (mensaje || margenMinimo === undefined) {
       setEstadoAccion({ ...accion, empresaId, intento: true, exito: false })
       return
     }
     const ajuste = actual.base === 'central' ? 0 : (parsearAjuste(actual.ajuste) as number)
     setEstadoAccion({ empresaId, guardando: true, exito: false, error: null, conflicto: false, intento: true })
     try {
-      await guardar(actual.base, ajuste, actual.mostrarConIva)
+      // Aviso con la cantidad de productos que quedarían bajo el mínimo (también al subir el mínimo). Solo con
+      // `rentabilidad` y solo si cambia la regla o el mínimo; nunca bloquea y «Volver» no guarda nada.
+      let confirmoBajoMinimo = false
+      const cambioRegla = actual.base !== regla.base || ajuste !== regla.ajustePct || margenMinimo !== regla.margenMinimo
+      if (veCostos && cambioRegla) {
+        const resultado = await avisoBajoMinimo.confirmar(async () => {
+          const cantidad = await previsualizarMargenMinimoRegla(supabaseClient, { empresaId, base: actual.base, ajustePct: ajuste, margenMinimo })
+          return cantidad > 0 ? { tipo: 'cantidad', cantidad, empresa: empresa.nombre } : null
+        })
+        if (!resultado.continuar) {
+          if (esVigente(empresaId)) setEstadoAccion({ empresaId, guardando: false, exito: false, error: null, conflicto: false, intento: true })
+          return
+        }
+        confirmoBajoMinimo = resultado.confirmo
+      }
+      await guardar(actual.base, ajuste, actual.mostrarConIva, margenMinimo, confirmoBajoMinimo)
       if (esVigente(empresaId)) setEstadoAccion({ empresaId, guardando: false, exito: true, error: null, conflicto: false, intento: false })
     } catch (excepcion) {
       if (!esVigente(empresaId)) {
@@ -165,6 +200,7 @@ export function EmpresaPrecios() {
   return envolver(
     <Stack spacing={2}>
       {soloLectura ? <EstadoVacio titulo="Solo lectura" descripcion="Solo los administradores pueden editar los precios de la empresa." /> : null}
+      <ConfirmacionBajoMinimo control={avisoBajoMinimo} />
       {accion.exito ? <EstadoExito titulo={AVISO_REGLA_GUARDADA} /> : null}
       {accion.error ? (
         <EstadoError
@@ -185,6 +221,9 @@ export function EmpresaPrecios() {
             onAjuste={cambiarAjuste}
             mostrarConIva={actual.mostrarConIva}
             onMostrarConIva={cambiarMostrarConIva}
+            margenMinimo={actual.margenMinimo}
+            errorMargenMinimo={errorMargenMinimo}
+            onMargenMinimo={cambiarMargenMinimo}
             ejemplo={ejemploIva(previa.filas)}
             soloLectura={soloLectura}
             cotizacion={cotizacionDeLaEmpresa}

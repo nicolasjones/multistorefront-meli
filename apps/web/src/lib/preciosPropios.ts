@@ -45,12 +45,15 @@ export async function fijarPrecioPropio(
   empresaId: string,
   moneda: Moneda,
   importe: number,
+  // F-PRE-31: la persona vio el aviso «Queda bajo el margen mínimo» y eligió «Guardar igual» (solo un dato del evento).
+  confirmoBajoMinimo = false,
 ): Promise<void> {
   const { error } = await cliente.rpc('fijar_precio_propio', {
     p_producto: productoId,
     p_empresa: empresaId,
     p_moneda: moneda,
     p_importe: importe,
+    p_confirmo_bajo_minimo: confirmoBajoMinimo,
   })
   if (error) throw error
 }

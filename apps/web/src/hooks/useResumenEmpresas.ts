@@ -9,7 +9,8 @@ import { useVersionEmpresaActiva } from './useVersionEmpresaActiva'
 export type ResumenEmpresa = {
   // string = dominio; null = la empresa no tiene tienda; undefined = no se pudo leer.
   dominioTienda: string | null | undefined
-  regla: ReglaPrecio | null
+  // El resumen del listado no necesita el margen mínimo (se edita en «Precios y moneda»).
+  regla: Omit<ReglaPrecio, 'margenMinimo'> | null
   productosVisibles: number | null
 }
 

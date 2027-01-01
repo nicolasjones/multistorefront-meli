@@ -225,6 +225,7 @@ describe('PreciosMasivos (F-PRE-10, FR-001, FR-010)', () => {
       p_modo: 'porcentaje',
       p_parametros: { cambia: 'precio_lista', alcance: 'todos', porcentaje: 10, versiones: { 'p-1': VERSION, 'p-2': VERSION, 'p-3': VERSION } },
       p_clave: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      p_confirmo_bajo_minimo: false,
     }))
     expect(await screen.findByText('Listo: se actualizaron 2 productos.')).toBeInTheDocument()
   })
@@ -344,5 +345,46 @@ describe('PreciosMasivos (F-PRE-10, FR-001, FR-010)', () => {
     fireEvent.change(screen.getByLabelText('Archivo CSV de precios'), { target: { files: [archivoCsv('x', 'precios.xlsx')] } })
     expect(await screen.findByText(/no es un archivo \.csv/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ver vista previa' })).toBeDisabled()
+  })
+
+  describe('productos bajo el margen mínimo (F-PRE-31)', () => {
+    const generar = async (vista: Record<string, unknown>) => {
+      mocks.rpc.mockImplementation(async (nombre: string) =>
+        nombre === 'previsualizar_actualizacion_precios' ? { data: vista, error: null } : { data: { lote_id: 'l-1', aplicados: 2, repetido: false }, error: null },
+      )
+      niveles('edicion', 'edicion')
+      abrir()
+      porcentaje('-30')
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+      await screen.findByText('2 se actualizan')
+    }
+
+    it('la vista previa suma la cantidad y la confirmación existente la cubre, con la confirmación en la RPC', async () => {
+      await generar({ ...VISTA, bajo_minimo: 5 })
+      expect(screen.getByText('5 quedan bajo el margen mínimo')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar actualización' }))
+      const dialogo = await screen.findByRole('dialog')
+      expect(within(dialogo).getByText(/Quedan 5 productos bajo el margen mínimo/)).toBeInTheDocument()
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Aplicar' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('aplicar_actualizacion_precios', expect.objectContaining({ p_confirmo_bajo_minimo: true })))
+    })
+
+    it('con un solo producto usa el singular', async () => {
+      await generar({ ...VISTA, bajo_minimo: 1 })
+      expect(screen.getByText('1 queda bajo el margen mínimo')).toBeInTheDocument()
+    })
+
+    it('sin productos bajo el mínimo, o sin la cantidad (sin Rentabilidad), no muestra nada y confirma sin la marca', async () => {
+      await generar({ ...VISTA, bajo_minimo: null })
+      expect(screen.queryByText(/margen mínimo/)).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar actualización' }))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('aplicar_actualizacion_precios', expect.objectContaining({ p_confirmo_bajo_minimo: false })))
+    })
+
+    it('nunca bloquea: con productos bajo el mínimo se puede confirmar igual', async () => {
+      await generar({ ...VISTA, bajo_minimo: 5 })
+      expect(screen.getByRole('button', { name: 'Confirmar actualización' })).toBeEnabled()
+    })
   })
 })

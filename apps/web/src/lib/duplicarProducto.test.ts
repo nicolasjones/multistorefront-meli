@@ -26,3 +26,19 @@ describe('duplicar producto copia el descuento máximo (F-PRE-30)', () => {
     expect(sin?.formulario.descuento_maximo).toBe('')
   })
 })
+
+describe('duplicar producto copia el margen mínimo (F-PRE-31)', () => {
+  it('pide la columna y la precarga en el alta', async () => {
+    const { cliente, select } = clienteCon({ ...ORIGEN, margen_minimo: '30.00' })
+    const origen = await leerOrigenDuplicado(cliente, 'p-1', { conCosto: false })
+    expect(select).toHaveBeenCalledWith(expect.stringContaining('margen_minimo'))
+    expect(origen?.formulario.margen_minimo).toBe('30')
+  })
+
+  it('conserva 0 como 0 y «rige el de la empresa» como vacío', async () => {
+    const cero = await leerOrigenDuplicado(clienteCon({ ...ORIGEN, margen_minimo: 0 }).cliente, 'p-1', { conCosto: false })
+    expect(cero?.formulario.margen_minimo).toBe('0')
+    const sin = await leerOrigenDuplicado(clienteCon({ ...ORIGEN, margen_minimo: null }).cliente, 'p-1', { conCosto: false })
+    expect(sin?.formulario.margen_minimo).toBe('')
+  })
+})

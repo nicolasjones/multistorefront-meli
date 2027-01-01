@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { avisarCambioEmpresaActiva } from '../../lib/cambioEmpresaActiva'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -217,6 +218,105 @@ describe('ProductoCreate', () => {
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_descuento_maximo: 12.5 })),
     )
+  })
+
+  // F-PRE-31
+  describe('margen mínimo en el alta', () => {
+    const FILAS_AVISO = [{ empresa_id: 'emp-1', empresa_nombre: 'San Javucho', margen_minimo: 30, ganancia_pct: 5 }]
+    const llamadas = (nombre: string) => mocks.rpc.mock.calls.filter(([n]) => n === nombre)
+    const conAviso = (filas: unknown[]) =>
+      mocks.rpc.mockImplementation(async (nombre: string) =>
+        nombre === 'previsualizar_margen_minimo' ? { data: filas, error: null } : { data: { id: 'p-9', organizacion_id: 'org-1', nombre: 'Joystick Pro' }, error: null },
+      )
+    const crear = () => fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
+
+    it('el alta lleva el campo: sin escribir viaja nulo y con coma decimal viaja el número; 0 viaja 0', async () => {
+      abrir()
+      expect(await screen.findByLabelText('Margen mínimo')).toHaveAttribute('placeholder', 'Rige el de la empresa')
+      completar()
+      crear()
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_margen_minimo: null, p_confirmo_bajo_minimo: false })))
+    })
+
+    it('el mínimo escrito (con coma) y el 0 viajan a crear_producto', async () => {
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '12,5' } })
+      completar()
+      crear()
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_margen_minimo: 12.5 })))
+    })
+
+    it('un mínimo inválido no crea nada y deja el mensaje en el campo', async () => {
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: 'abc' } })
+      completar()
+      crear()
+      expect(await screen.findByText('Ingresá un porcentaje de 0 o más.')).toBeInTheDocument()
+      expect(mocks.rpc).not.toHaveBeenCalledWith('crear_producto', expect.anything())
+    })
+
+    it('con costo cargado y bajo el mínimo avisa antes de crear; «Guardar igual» crea confirmado', async () => {
+      niveles('edicion', 'edicion')
+      conAviso(FILAS_AVISO)
+      abrir()
+      completar()
+      fireEvent.change(screen.getByLabelText('Costo'), { target: { value: '45' } })
+      crear()
+      expect(await screen.findByRole('dialog', { name: 'Queda bajo el margen mínimo' })).toBeInTheDocument()
+      expect(llamadas('previsualizar_margen_minimo')[0][1]).toMatchObject({ p_producto: null, p_precio_lista: 49.9, p_costo: 45 })
+      expect(llamadas('crear_producto')).toHaveLength(0)
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar igual' }))
+      await waitFor(() => expect(llamadas('crear_producto')).toHaveLength(1))
+      expect(llamadas('crear_producto')[0][1]).toMatchObject({ p_confirmo_bajo_minimo: true })
+    })
+
+    it('«Volver» no crea el producto', async () => {
+      niveles('edicion', 'edicion')
+      conAviso(FILAS_AVISO)
+      abrir()
+      completar()
+      fireEvent.change(screen.getByLabelText('Costo'), { target: { value: '45' } })
+      crear()
+      fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(llamadas('crear_producto')).toHaveLength(0)
+      expect(screen.getByLabelText(/^Nombre/)).toHaveValue('Joystick Pro')
+      expect(screen.queryByText('No se guardó el producto.')).not.toBeInTheDocument()
+    })
+
+    it('sin costo cargado no consulta (no se evalúa) y crea directo', async () => {
+      niveles('edicion', 'edicion')
+      conAviso(FILAS_AVISO)
+      abrir()
+      completar()
+      crear()
+      await waitFor(() => expect(llamadas('crear_producto')).toHaveLength(1))
+      expect(llamadas('previsualizar_margen_minimo')).toHaveLength(0)
+    })
+
+    it('sin Rentabilidad no hay costo, no consulta y crea sin pantalla extra', async () => {
+      conAviso(FILAS_AVISO)
+      abrir()
+      completar()
+      crear()
+      await waitFor(() => expect(llamadas('crear_producto')).toHaveLength(1))
+      expect(llamadas('previsualizar_margen_minimo')).toHaveLength(0)
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('cambiar la empresa activa con el aviso abierto lo cierra con aviso y no crea el producto', async () => {
+      niveles('edicion', 'edicion')
+      conAviso(FILAS_AVISO)
+      abrir()
+      completar()
+      fireEvent.change(screen.getByLabelText('Costo'), { target: { value: '45' } })
+      crear()
+      expect(await screen.findByRole('dialog', { name: 'Queda bajo el margen mínimo' })).toBeInTheDocument()
+      act(() => avisarCambioEmpresaActiva())
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.getByText(/Cambiaste de empresa: el aviso se cerró y no se guardó nada/)).toBeInTheDocument()
+      expect(llamadas('crear_producto')).toHaveLength(0)
+    })
   })
 
   it('elegir «Stock entrante en breve» viaja en el alta', async () => {
@@ -606,6 +706,13 @@ describe('ProductoCreate', () => {
       expect(screen.getByRole('switch', { name: 'San Javucho' })).not.toBeChecked()
       expect(mocks.rpc).not.toHaveBeenCalled()
       expect(mocks.subir).not.toHaveBeenCalled()
+    })
+
+    it('duplicar copia el margen mínimo del producto de origen', async () => {
+      mocks.leerFila.mockImplementation((tabla: string) => Promise.resolve({ data: tabla === 'producto_costos' ? { costo: 900 } : { ...ORIGEN, margen_minimo: '30.00' }, error: null }))
+      abrirDuplicando()
+      await screen.findByDisplayValue('Joystick Original')
+      expect(screen.getByLabelText('Margen mínimo')).toHaveValue('30')
     })
 
     it('sin acceso a Rentabilidad no lee ni copia el costo', async () => {

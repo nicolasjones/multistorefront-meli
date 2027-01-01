@@ -606,7 +606,7 @@ select is(
   false, 'anon no ejecuta previsualizar_actualizacion_precios'
 );
 select is(
-  has_function_privilege('anon', 'public.aplicar_actualizacion_precios(text, jsonb, uuid)', 'execute'),
+  has_function_privilege('anon', 'public.aplicar_actualizacion_precios(text, jsonb, uuid, boolean)', 'execute'),
   false, 'anon no ejecuta aplicar_actualizacion_precios'
 );
 select is(
