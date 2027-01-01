@@ -2,6 +2,10 @@
 owner: tecnico
 sources:
   - supabase/migrations
+  - supabase/migrations/20270610000300_stock_categorias.sql
+  - supabase/migrations/20270620000000_stock_categorias_tabla.sql
+  - supabase/tests/database/stock_resumen_categorias.test.sql
+  - apps/web/src/lib/stockCategorias.ts
   - specs/20261017-120000-stock-movimientos
 ---
 
@@ -212,6 +216,23 @@ drop table dominio.movimientos_stock, dominio.motivos_movimiento, dominio.existe
 ```
 
 Las dos últimas sentencias destruyen el libro y las existencias: exportar antes.
+
+## Stock por categorías (MSF-1106 · F-STK-19, MSF-1107)
+
+Migración `20270610000300_stock_categorias.sql` (aditiva, sin tablas nuevas; no toca `stock_estados`). Todas las RPC son `security definer` con `search_path = ''`, validan **dentro** organización, sección Stock (lectura o edición), tienda accesible (`private.empresas_accesibles()`), depósito y categoría de la organización, y filtran cada tabla por `organizacion_id`; `revoke … from public, anon` y `grant … to authenticated` en cada firma.
+
+| Función | Para qué |
+|---|---|
+| `private.stock_productos_filtrados(empresa, depósito, búsqueda, estado, desde, hasta)` | Única fuente de cifras: productos de la tienda (publicados en ella con una empresa; sin publicación o en una accesible con «Todas»), con stock/reservado del depósito (o totales), estado sobre el disponible total y vendidas netas de notas de crédito. Sin `grant` a `authenticated` |
+| `private.stock_categorias_visibles(empresa)` | Categorías visibles en la tienda (`categorias_visibles_efectivas`); con «Todas», todas |
+| `public.stock_resumen_categorias(...)` | Árbol: por categoría visible `productos, stock, reservado, disponible, a_reponer, vendidas` sumados por rama, fila «Sin categoría» (`categoria_id` nulo) y `fuera_de_tienda` (0 con «Todas») |
+| `public.listar_stock`, `listar_movimientos_resumen`, `listar_mas_vendidos_categoria`, `listar_toma_inventario` | Productos de una rama (`p_categoria`, `private.categoria_rama`) o de «Sin categoría» (`p_sin_categoria`), por tandas (`p_desde` ≥ 0, `p_limite` 1–200) con `total_filas` |
+
+Valores inválidos: estado fuera de la lista cerrada, período incompleto/invertido/de más de 5 años, búsqueda de más de 100 caracteres y límite fuera de rango → `22023`; tienda, depósito o categoría ajenos → `42501`. `ml_total`/`ml_cuentas` salen vacíos hasta MSF-1127. Cliente: `apps/web/src/lib/stockCategorias.ts`, `hooks/useArbolStock.ts` y el componente único `components/stock/ArbolCategoriasStock.tsx` (carga infinita por tandas). **Reversión:** `drop function` de las firmas de la tabla.
+
+Migración `20270620000000_stock_categorias_tabla.sql` (vista en tabla, fiel al prototipo): vuelve a crear esas firmas para que el árbol pida solo los productos directos de cada categoría (`p_solo_directos`), las listas devuelvan `categoria` (y `stock` en más vendidos), el resumen de movimientos y el árbol acepten `p_producto` y el árbol además `p_solo_vendidos`; con tienda elegida y sin categoría, las listas excluyen los productos cuya categoría no es visible en la tienda; solo en Más vendidos los productos vendidos en el período cuentan aunque hoy no estén publicados, el ranking excluye las unidades netas en cero o menos y conserva la posición global al abrir una categoría, y el período admite hasta 5 años. **Orden de despliegue:** la migración va antes que el front (las pantallas nuevas llaman a las firmas nuevas). **Reversión:** `drop function` de las firmas nuevas y volver a aplicar `20270610000300_stock_categorias.sql`.
+
+La pantalla usa la misma RPC para la lista, la exportación y el árbol; el árbol es una sola tabla (`ArbolCategoriasStock`), con `hooks/useTandas.ts` para la carga diferida por categoría.
 
 ## Fuera de alcance de esta épica
 

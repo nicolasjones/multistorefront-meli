@@ -11,7 +11,6 @@ export const MAX_NOMBRE_PEDIDO = 100
 export const MAX_CONTACTO_PEDIDO = 120
 export const MAX_NOTA_PEDIDO = 500
 
-export type EscalaPedido = 'x1' | 'x5' | 'x10' | 'x50'
 
 export type LineaRevalidada = {
   productoId: string
@@ -23,7 +22,6 @@ export type LineaRevalidada = {
   disponible: boolean
   precioUnitario: number | null
   precioAnterior: number | null
-  escala: EscalaPedido
   subtotal: number | null
 }
 
@@ -57,14 +55,12 @@ function comoImporteONulo(valor: unknown): number | null {
   if (!Number.isFinite(numero)) throw new ErrorListaPedido('error')
   return numero
 }
-const ESCALAS: readonly EscalaPedido[] = ['x1', 'x5', 'x10', 'x50']
 
 function aLinea(valor: unknown): LineaRevalidada {
   const fila = comoObjeto(valor)
   if (!fila || typeof fila.producto_id !== 'string' || typeof fila.nombre !== 'string') throw new ErrorListaPedido('error')
   const cantidad = Number(fila.cantidad)
   if (!Number.isInteger(cantidad) || cantidad < 1) throw new ErrorListaPedido('error')
-  const escala = ESCALAS.find((e) => e === fila.escala) ?? 'x1'
   return {
     productoId: fila.producto_id,
     nombre: fila.nombre,
@@ -74,7 +70,6 @@ function aLinea(valor: unknown): LineaRevalidada {
     disponible: fila.disponible === true,
     precioUnitario: comoImporteONulo(fila.precio_unitario),
     precioAnterior: comoImporteONulo(fila.precio_anterior),
-    escala,
     subtotal: comoImporteONulo(fila.subtotal),
   }
 }

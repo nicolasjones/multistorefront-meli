@@ -1,21 +1,18 @@
 import { supabaseClient } from './supabaseTienda'
 import { esIdValido } from './tiendaListado'
 
-// F-CLI-07 (MSF-432): precios de la tienda según el tipo del cliente con sesión. Qué escalas ve y a qué
+// F-CLI-07 (MSF-432) + F-PRE-27: precios de la tienda según el tipo del cliente con sesión. Qué tramos por cantidad ve y a qué
 // precio lo decide la base (migración 20261211110100_precios_cliente_por_dominio.sql): acá solo se pide y se
 // acomoda la forma. FR-035: sin caché — cada carga hace su propia llamada y refleja el tipo y el estado
 // actuales de la cuenta (la base los consulta en cada llamada).
 
-export type EscalaPrecio = 'x1' | 'x5' | 'x10' | 'x50'
-
 // `precioAnterior` (MSF-932): el precio de la escala cuando una promoción vigente de la tienda lo baja («gana el más
 // bajo, sin acumular»); `final` ya trae el precio promocional. null si no hay promoción en esa escala.
-export type EscalaCliente = { escala: EscalaPrecio; desde: number; hasta: number | null; final: number | null; precioAnterior: number | null }
+export type EscalaCliente = { desde: number; hasta: number | null; final: number | null; precioAnterior: number | null }
 
 export type PreciosCliente = { tipo: 'minorista' | 'mayorista'; escalas: EscalaCliente[] }
 
 type FilaEscala = {
-  escala: EscalaPrecio
   desde: number
   hasta: number | null
   final: number | string | null
@@ -48,7 +45,6 @@ export async function leerPreciosCliente(host: string, productoId: string): Prom
   return {
     tipo: respuesta.tipo,
     escalas: producto.escalas.map((e) => ({
-      escala: e.escala,
       desde: e.desde,
       hasta: e.hasta,
       final: e.final === null ? null : Number(e.final),

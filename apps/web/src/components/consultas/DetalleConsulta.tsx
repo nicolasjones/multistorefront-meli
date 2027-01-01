@@ -16,6 +16,8 @@ import {
   colorEstadoConsulta,
   etiquetaEstadoConsulta,
   opcionesParaElegir,
+  NOMBRE_REPORTE_ERROR,
+  SIN_CONTACTO,
 } from '../../lib/consultas'
 import { useOpcionesEstadoConsulta } from '../../hooks/useOpcionesEstadoConsulta'
 import { avisoRespuestaRegistrada, enlaceRespuesta, registrarRespuesta } from '../../lib/responderConsulta'
@@ -102,7 +104,7 @@ function Formulario({ consulta, puedeEditar, onCerrar, onGuardado, onRecargar, i
         nota,
         actualizadoEn: consulta.updated_at,
       })
-      onGuardado(`Consulta guardada · ${consulta.nombre}`)
+      onGuardado(`Consulta guardada · ${consulta.nombre ?? NOMBRE_REPORTE_ERROR}`)
     } catch (error) {
       setErrorServidor({
         texto: mensajeDeError(error, 'No pudimos guardar la consulta. Intentá de nuevo.'),
@@ -129,7 +131,7 @@ function Formulario({ consulta, puedeEditar, onCerrar, onGuardado, onRecargar, i
         nota,
       })
       onGuardado(avisoRespuestaRegistrada(cambios, {
-        nombreConsulta: consulta.nombre,
+        nombreConsulta: consulta.nombre ?? NOMBRE_REPORTE_ERROR,
         nombreEstado: etiquetaEstadoConsulta(cambios.estado, opcionesEstado),
         nombreResponsable:
           opcionesResponsable.find((persona) => persona.user_id === cambios.responsableId)?.nombre
@@ -158,7 +160,7 @@ function Formulario({ consulta, puedeEditar, onCerrar, onGuardado, onRecargar, i
   return (
     <Box component="form" onSubmit={enviar} noValidate>
       <TituloDialogo id="titulo-consulta" onCerrar={guardando ? undefined : onCerrar}>
-        Consulta de {consulta.nombre}
+        Consulta de {consulta.nombre ?? NOMBRE_REPORTE_ERROR}
       </TituloDialogo>
       <DialogContent>
         <Stack spacing={2} sx={{ pt: 1 }}>
@@ -182,7 +184,7 @@ function Formulario({ consulta, puedeEditar, onCerrar, onGuardado, onRecargar, i
 
           <Box>
             <Typography variant="xs">Contacto</Typography>
-            <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{consulta.contacto}</Typography>
+            <Typography sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{consulta.contacto ?? SIN_CONTACTO}</Typography>
           </Box>
           <ContactoConsulta consulta={consulta} puedeEditar={puedeEditar} onVinculada={onRecargar} />
           {items ? (
@@ -201,7 +203,7 @@ function Formulario({ consulta, puedeEditar, onCerrar, onGuardado, onRecargar, i
           <Box>
             <Typography variant="xs">{items ? 'Nota de la persona' : 'Mensaje'}</Typography>
             {/* Texto del visitante: se muestra como texto plano (React lo escapa) y respeta los saltos de línea. */}
-            <Typography variant="bl" sx={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', bgcolor: 'action.hover', borderRadius: 1, p: 1.5 }}>
+            <Typography variant="bl" sx={{ display: 'block', mt: 0.5, whiteSpace: 'pre-wrap', overflowWrap: 'anywhere', bgcolor: 'action.hover', borderRadius: 1, p: 1.5 }}>
               {consulta.mensaje ?? (consulta.origen === 'whatsapp'
                 ? 'Interés desde la ficha del producto: abrió el chat de WhatsApp. No dejó mensaje.'
                 : items ? 'Sin nota' : 'No dejó mensaje.')}

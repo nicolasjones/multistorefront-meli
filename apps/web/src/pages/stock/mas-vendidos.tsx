@@ -1,33 +1,33 @@
-import { useState } from 'react'
-import { Box, Button, LinearProgress, Stack, TextField, Typography } from '@mui/material'
+import { useCallback, useMemo, useState } from 'react'
+import { Link as RouterLink } from 'react-router'
+import { Box, Button, Card, Link, Stack, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
-import { useMasVendidos } from '../../hooks/useMasVendidos'
 import { useOrganizacionActiva } from '../../hooks/useOrganizacionActiva'
 import { formatearFecha } from '../../lib/formatoRanking'
-import { TAMANO_PAGINA_MAS_VENDIDOS, periodoInicial, type FilaMasVendido } from '../../lib/masVendidos'
+import { TAMANO_PAGINA_MAS_VENDIDOS, periodoInicial } from '../../lib/masVendidos'
 import { ATAJOS_PERIODO, rangoDeAtajo, validarRango, type AtajoPeriodo, type ErroresRango, type RangoFechas } from '../../lib/periodosRanking'
 import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../../components/estados/EstadosPagina'
-import { BarraHerramientas } from '../../components/pagina/BarraHerramientas'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
-import { ContenidoAdaptable, type ColumnaAdaptable } from '../../components/pagina/ContenidoAdaptable'
+import { ContenidoAdaptable } from '../../components/pagina/ContenidoAdaptable'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
-import { MiniaturaProducto } from '../../components/base/MiniaturaProducto'
+import { CeldaProducto } from '../../components/stock/CeldaProducto'
 import { CargaInfinita } from '../../components/pagina/CargaInfinita'
-import { useListadoAcumulado } from '../../hooks/useListadoAcumulado'
+import { useTandas } from '../../hooks/useTandas'
 import { useImagenesProductos } from '../../hooks/useImagenesProductos'
+import { ArbolCategoriasStock, type ColumnaStock } from '../../components/stock/ArbolCategoriasStock'
+import { useArbolStock } from '../../hooks/useArbolStock'
+import { listarMasVendidosDeRama, notaDeTienda, type FilaMasVendidoCategoria, type TandaStock } from '../../lib/stockCategorias'
 import { PestanasStock } from './PestanasStock'
-import { tokens } from '../../tema/tokens'
 import { SOLO_LECTORES } from '../../components/base/solo-lectores'
 
-// Reporte de productos más vendidos (F-STK-18, MSF-414). No hay pantalla dibujada en el
-// prototipo: las columnas, el período y el filtro salen de FR-402…FR-407 (ver la spec de la
-// épica, «Reporte de más vendidos»).
+// Reporte de productos más vendidos (F-STK-18, MSF-414; pantalla `StockMasVendidos` del prototipo).
+// «Posición», el rango Desde/Hasta y el contador salen de FR-402…FR-407.
 //
 // QUÉ MUESTRA: las unidades de las líneas de las FACTURAS que cuentan, del período elegido y de
 // las tiendas visibles para quien consulta. El orden (unidades descendente y, en empate, el
-// nombre) y la posición global los calcula la base (`public.productos_mas_vendidos`): la pantalla
+// nombre) y la posición global los calcula la base (`public.listar_mas_vendidos_categoria`): la pantalla
 // no reordena ni recalcula nada, solo va sumando tandas de 25 (carga infinita).
 //
 // EMPRESA ACTIVA (Principio VIII, FR-406): el filtro de tienda sigue a la empresa activa de la
@@ -36,7 +36,20 @@ import { SOLO_LECTORES } from '../../components/base/solo-lectores'
 // nunca muestra filas ni totales de la tienda o del período anterior.
 const ANCHO_CAMPO_FECHA = 170
 const formatoUnidades = new Intl.NumberFormat('es-AR')
-// Región viva para el lector de pantalla: anuncia el total sin mostrarlo dos veces.
+
+const cifra = (valor: number) => <Typography variant="b" sx={{ fontWeight: 700 }}>{formatoUnidades.format(valor)}</Typography>
+
+// Columnas del reporte, iguales en la lista y en la vista por categorías.
+const columnasMasVendidos = (imagenes: ReadonlyMap<string, string>): Array<ColumnaStock<FilaMasVendidoCategoria>> => [
+  {
+    clave: 'producto',
+    encabezado: 'Producto',
+    render: (fila) => <CeldaProducto nombre={fila.nombre} sku={fila.sku} categoria={fila.categoria} imagen={imagenes.get(fila.producto_id)} />,
+  },
+  { clave: 'posicion', encabezado: 'Posición', align: 'right', render: (fila) => <Typography variant="b">{fila.posicion}</Typography> },
+  { clave: 'unidades', encabezado: 'Unidades vendidas', align: 'right', render: (fila) => <Typography variant="b">{formatoUnidades.format(fila.unidades)}</Typography>, total: (nodo) => cifra(nodo.vendidas ?? 0) },
+  { clave: 'stock', encabezado: 'Stock actual', align: 'right', render: (fila) => <Typography variant="b">{formatoUnidades.format(fila.stock)}</Typography>, total: (nodo) => cifra(nodo.stock) },
+]
 
 export function MasVendidosStock() {
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
@@ -44,33 +57,31 @@ export function MasVendidosStock() {
   const [borrador, setBorrador] = useState<RangoFechas>(() => periodoInicial())
   const [aplicado, setAplicado] = useState<RangoFechas>(borrador)
   const [errores, setErrores] = useState<ErroresRango>({})
-  const [pagina, setPagina] = useState(1)
+  const [vista, setVista] = useState<'lista' | 'categorias'>('lista')
 
-  const { filas, total, isLoading, isFetching, isError, refetch } = useMasVendidos({
-    desde: aplicado.desde, hasta: aplicado.hasta, empresaId, pagina, tamano: TAMANO_PAGINA_MAS_VENDIDOS,
-  })
-
-  // Reencuadre (FR-406): al cambiar la organización, la tienda o el período, la pantalla vuelve a la
-  // primera página. Se ajusta en el MISMO render —no en un efecto— para que no se dibuje ni un
-  // cuadro con la paginación del ámbito anterior y para que la consulta nueva salga una sola vez,
-  // ya en la página 1.
+  // Al cambiar la organización, la tienda o el período se descarta lo cargado (FR-406): nunca quedan filas ni totales del
+  // ámbito anterior. La lista y el árbol leen lo mismo.
   const ambito = `${organizacionActiva?.id ?? ''}|${empresaId ?? 'todas'}|${aplicado.desde}|${aplicado.hasta}`
-  const [ambitoVisto, setAmbitoVisto] = useState(ambito)
-  if (ambito !== ambitoVisto) {
-    setAmbitoVisto(ambito)
-    setPagina(1)
-  }
-
-  const listado = useListadoAcumulado({ items: filas, pagina, setPagina, total, cargando: isFetching, reinicio: ambito })
+  const filtrosArbol = useMemo(() => ({ empresaId, periodo: aplicado, soloVendidos: true }), [empresaId, aplicado])
+  const listado = useTandas<FilaMasVendidoCategoria>(
+    (desde, limite) => listarMasVendidosDeRama(filtrosArbol, undefined, desde, limite),
+    ambito,
+    TAMANO_PAGINA_MAS_VENDIDOS,
+  )
+  const total = listado.total ?? 0
+  const sinDatos = listado.total === null
   const imagenes = useImagenesProductos(listado.filas.map((fila) => fila.producto_id))
-  const falloTanda = isError && pagina > 1
+  const arbol = useArbolStock(filtrosArbol, vista === 'categorias' || empresaId !== null)
+  const cargarProductosRama = useCallback(
+    (categoriaId: string | null, desde: number, limite: number): Promise<TandaStock<FilaMasVendidoCategoria>> => listarMasVendidosDeRama(filtrosArbol, categoriaId, desde, limite),
+    [filtrosArbol],
+  )
 
   const aplicar = (rango: RangoFechas) => {
     const nuevos = validarRango(rango)
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0) return
     setAplicado(rango)
-    setPagina(1)
   }
 
   const elegirAtajo = (atajo: AtajoPeriodo) => {
@@ -79,35 +90,27 @@ export function MasVendidosStock() {
     aplicar(rango)
   }
 
-  const columnas: ColumnaAdaptable<FilaMasVendido>[] = [
-    { clave: 'posicion', encabezado: 'Posición', render: (fila) => <Typography variant="b">{fila.posicion}</Typography> },
-    {
-      clave: 'producto',
-      encabezado: 'Producto',
-      render: (fila) => (
-        <Stack direction="row" spacing={1.5} alignItems="center">
-          <MiniaturaProducto alt="" src={imagenes.get(fila.producto_id)} />
-          <Stack spacing={0}>
-            <Typography variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>{fila.nombre}</Typography>
-            <Typography variant="xs">{fila.sku ?? '—'}</Typography>
-          </Stack>
-        </Stack>
-      ),
-    },
-    {
-      clave: 'unidades',
-      encabezado: 'Unidades vendidas',
-      align: 'right',
-      render: (fila) => <Typography variant="b">{formatoUnidades.format(fila.unidades)}</Typography>,
-    },
-  ]
-
   const contenido = () => {
-    if (isLoading) return <EstadoCargaPagina />
-    if (isError && !falloTanda) {
-      return <EstadoError descripcion="No pudimos cargar los productos más vendidos." reintentar={() => void refetch()} />
+    if (vista === 'categorias') {
+      return (
+        <ArbolCategoriasStock<FilaMasVendidoCategoria>
+          etiqueta="Más vendidos por categorías"
+          nodos={arbol.nodos}
+          cargando={arbol.cargando}
+          hayError={arbol.hayError}
+          onReintentar={arbol.recargar}
+          claveRecarga={arbol.clave}
+          columnas={columnasMasVendidos}
+          cargarProductos={cargarProductosRama}
+        />
+      )
     }
-    if (listado.filas.length === 0 && !falloTanda) {
+    if (sinDatos) {
+      return listado.hayError
+        ? <EstadoError descripcion="No pudimos cargar los productos más vendidos." reintentar={listado.reintentar} />
+        : <EstadoCargaPagina />
+    }
+    if (listado.filas.length === 0) {
       return (
         <EstadoVacio
           titulo="No hay ventas en el período"
@@ -116,28 +119,31 @@ export function MasVendidosStock() {
       )
     }
     return (
-      <Box aria-busy={isFetching} sx={{ opacity: isFetching && pagina === 1 ? 0.5 : 1, transition: 'opacity 150ms' }}>
+      <Box aria-busy={listado.cargando}>
         <ContenidoAdaptable
           items={listado.filas}
-          columnas={columnas}
+          columnas={columnasMasVendidos(imagenes)}
           obtenerClave={(fila) => fila.producto_id}
           etiquetaTabla="Productos más vendidos"
         />
         <CargaInfinita
           hayMas={listado.hayMas}
-          cargando={listado.cargandoMas}
-          hayError={falloTanda}
-          onCargarMas={falloTanda ? () => void refetch() : listado.cargarMas}
+          cargando={listado.cargando}
+          hayError={listado.hayError}
+          onCargarMas={listado.cargarMas}
         />
-        <Typography variant="xs" component="p" sx={{ mt: 1 }}>
+        <Typography variant="xs" component="p" sx={{ px: 2, pb: 1 }}>
           {`Unidades vendidas del ${formatearFecha(aplicado.desde)} al ${formatearFecha(aplicado.hasta)}. Cuentan las facturas que no están en borrador ni anuladas; los presupuestos no suman.`}
         </Typography>
       </Box>
     )
   }
 
+  const anuncio = sinDatos ? '' : `${total} ${total === 1 ? 'producto' : 'productos'}`
+
   return (
     <Box>
+      <Link component={RouterLink} to="/stock" variant="s" underline="hover" sx={{ display: 'inline-block', mb: 1 }}>← Stock</Link>
       <EncabezadoPagina
         titulo="Productos más vendidos"
         descripcion="Unidades vendidas por producto en el período, según las facturas que cuentan."
@@ -145,53 +151,61 @@ export function MasVendidosStock() {
       />
       <ContenedorSeccion>
         <PestanasStock activa="mas-vendidos" />
-        <Stack spacing={2}>
-          <Box component="form" onSubmit={(evento) => { evento.preventDefault(); aplicar(borrador) }} noValidate aria-label="Período del reporte">
-            <Stack direction="row" spacing={1.25} alignItems="flex-start" useFlexGap flexWrap="wrap">
-              <TextField
-                type="date" label="Desde" size="small" value={borrador.desde}
-                onChange={(evento) => setBorrador((actual) => ({ ...actual, desde: evento.target.value }))}
-                error={Boolean(errores.desde)} helperText={errores.desde}
-                slotProps={{ inputLabel: { shrink: true } }} sx={{ width: ANCHO_CAMPO_FECHA }}
-              />
-              <TextField
-                type="date" label="Hasta" size="small" value={borrador.hasta}
-                onChange={(evento) => setBorrador((actual) => ({ ...actual, hasta: evento.target.value }))}
-                error={Boolean(errores.hasta)} helperText={errores.hasta}
-                slotProps={{ inputLabel: { shrink: true } }} sx={{ width: ANCHO_CAMPO_FECHA }}
-              />
-              <Button type="submit" variant="contained" disabled={isFetching}>Aplicar</Button>
-            </Stack>
-          </Box>
-
-          <BarraHerramientas contador={isLoading || isError ? undefined : `${total} ${total === 1 ? 'producto' : 'productos'}`}>
+        <Card variant="outlined">
+          <Stack spacing={1.5} sx={{ p: 2 }}>
             <Stack direction="row" spacing={1} useFlexGap flexWrap="wrap" role="group" aria-label="Atajos de período">
               {ATAJOS_PERIODO.map((atajo) => (
                 <Button key={atajo.valor} size="small" variant="outlined" onClick={() => elegirAtajo(atajo.valor)}>{atajo.etiqueta}</Button>
               ))}
             </Stack>
-          </BarraHerramientas>
-
-          {cargandoTiendas || errorTiendas || empresas.length > 0 ? (
-            <FiltroEmpresa
-              empresas={empresas}
-              valor={empresaId}
-              onCambiar={(id) => {
-                elegirEmpresa(id)
-                setPagina(1)
-              }}
-              cargando={cargandoTiendas}
-              hayError={errorTiendas}
-              textoAyuda="Por defecto se ven todas; si elegís una empresa en la barra superior, se filtra por esa tienda."
-            />
-          ) : null}
-
-          {isFetching && !isLoading ? <LinearProgress aria-label="Actualizando el reporte" /> : null}
+            <Box component="form" onSubmit={(evento) => { evento.preventDefault(); aplicar(borrador) }} noValidate aria-label="Período del reporte">
+              <Stack direction="row" spacing={1.25} alignItems="flex-start" useFlexGap flexWrap="wrap">
+                <TextField
+                  type="date" label="Desde" size="small" value={borrador.desde}
+                  onChange={(evento) => setBorrador((actual) => ({ ...actual, desde: evento.target.value }))}
+                  error={Boolean(errores.desde)} helperText={errores.desde}
+                  slotProps={{ inputLabel: { shrink: true } }} sx={{ width: ANCHO_CAMPO_FECHA }}
+                />
+                <TextField
+                  type="date" label="Hasta" size="small" value={borrador.hasta}
+                  onChange={(evento) => setBorrador((actual) => ({ ...actual, hasta: evento.target.value }))}
+                  error={Boolean(errores.hasta)} helperText={errores.hasta}
+                  slotProps={{ inputLabel: { shrink: true } }} sx={{ width: ANCHO_CAMPO_FECHA }}
+                />
+                <Button type="submit" variant="contained" disabled={listado.cargando}>Aplicar</Button>
+              </Stack>
+            </Box>
+            <Stack direction="row" spacing={1.25} alignItems="center" useFlexGap flexWrap="wrap">
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                aria-label="Vista de más vendidos"
+                value={vista}
+                onChange={(_, valor: 'lista' | 'categorias' | null) => { if (valor) setVista(valor) }}
+              >
+                <ToggleButton value="lista">Lista</ToggleButton>
+                <ToggleButton value="categorias">Por categorías</ToggleButton>
+              </ToggleButtonGroup>
+              {cargandoTiendas || errorTiendas || empresas.length > 0 ? (
+                <FiltroEmpresa
+                  variante="desplegable"
+                  empresas={empresas}
+                  valor={empresaId}
+                  onCambiar={elegirEmpresa}
+                  cargando={cargandoTiendas}
+                  hayError={errorTiendas}
+                  textoAyuda={notaDeTienda(arbol.nodos?.[0]?.fuera_de_tienda ?? 0, empresaId)}
+                />
+              ) : null}
+              <Box sx={{ flexGrow: 1 }} />
+              {anuncio ? <Typography component="span" variant="s">{anuncio}</Typography> : null}
+            </Stack>
+          </Stack>
           <Box role="status" aria-live="polite" sx={SOLO_LECTORES}>
-            {isLoading || isError ? '' : `${total} ${total === 1 ? 'producto' : 'productos'} más vendidos`}
+            {anuncio ? `${anuncio} más vendidos` : ''}
           </Box>
           {contenido()}
-        </Stack>
+        </Card>
       </ContenedorSeccion>
     </Box>
   )

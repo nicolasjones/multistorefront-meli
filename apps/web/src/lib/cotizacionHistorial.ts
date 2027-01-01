@@ -22,7 +22,17 @@ export type CargaCotizacion = {
   preciosRecalculados: number
   // Umbral (%) con el que se decidió el recálculo; null en las cargas anteriores a F-PRE-06 (rigió 1 %).
   umbralPct: number | null
+  // F-PRE-17: serie de la carga. «General» (sin tipo ni proveedor), el nombre del tipo o «Propio» (valor propio de un proveedor).
+  tipo: string
+  tipoDolarId: string | null
+  proveedorId: string | null
+  proveedorNombre: string | null
+  // Productos en USD alcanzados por la carga de un tipo o de un valor propio (0 en el General).
+  productosAlcanzados: number
 }
+
+// `tipo`: `general` (por omisión), `todos`, `propio` o el id de un tipo de dólar. `buscar`: nombre del tipo o del proveedor.
+export type FiltroHistorialCotizaciones = { tipo?: string; buscar?: string }
 
 export type PaginaHistorialCotizaciones = {
   filas: CargaCotizacion[]
@@ -38,6 +48,11 @@ type CargaRpc = {
   recalculo_aplicado: boolean
   precios_recalculados: number | string
   umbral_pct?: number | string | null
+  tipo?: string | null
+  tipo_dolar_id?: string | null
+  proveedor_id?: string | null
+  proveedor_nombre?: string | null
+  productos_alcanzados?: number | string | null
 }
 
 type PaginaRpc = { filas: CargaRpc[]; siguiente_cursor: string | null }
@@ -47,12 +62,16 @@ export async function listarCotizacionesRpc(
   cursor: string | null,
   limite: number = TAMANO_PAGINA_HISTORIAL_COTIZACIONES,
   empresaId?: string | null,
+  filtro?: FiltroHistorialCotizaciones,
 ): Promise<PaginaHistorialCotizaciones> {
   // Con alcance «una por empresa» el historial es el de la empresa (F-PRE-06); sin ella, la llamada es la de siempre.
+  // Sin filtro es el historial del General de siempre; con filtro (F-PRE-17) suma tipos y valores propios y busca por nombre.
   const { data, error } = await cliente.rpc('listar_cotizaciones', {
     p_limite: limite,
     p_cursor: cursor,
     ...(empresaId ? { p_empresa: empresaId } : {}),
+    ...(filtro?.tipo ? { p_tipo: filtro.tipo } : {}),
+    ...(filtro?.buscar ? { p_buscar: filtro.buscar } : {}),
   })
   if (error) throw error
   const pagina = data as PaginaRpc
@@ -66,6 +85,11 @@ export async function listarCotizacionesRpc(
       recalculoAplicado: fila.recalculo_aplicado,
       preciosRecalculados: Number(fila.precios_recalculados),
       umbralPct: fila.umbral_pct === undefined || fila.umbral_pct === null ? null : Number(fila.umbral_pct),
+      tipo: fila.tipo ?? 'General',
+      tipoDolarId: fila.tipo_dolar_id ?? null,
+      proveedorId: fila.proveedor_id ?? null,
+      proveedorNombre: fila.proveedor_nombre ?? null,
+      productosAlcanzados: Number(fila.productos_alcanzados ?? 0),
     })),
     siguienteCursor: pagina.siguiente_cursor,
   }
@@ -99,3 +123,13 @@ export function formatearFechaHoraCarga(iso: string): string {
   const buscar = (tipo: string) => partes.find((parte) => parte.type === tipo)?.value ?? ''
   return `${buscar('weekday').replace('.', '')} ${buscar('day')}/${buscar('month')} · ${buscar('hour')}:${buscar('minute')}`
 }
+
+// Columna «Tipo de dólar» del historial: «General», el nombre del tipo o «Propio · <proveedor>».
+export const etiquetaTipoCarga = (carga: Pick<CargaCotizacion, 'tipo' | 'proveedorNombre'>) =>
+  carga.tipo === 'Propio' && carga.proveedorNombre ? `Propio · ${carga.proveedorNombre}` : carga.tipo
+
+// Columna «Precios»: el General cuenta precios recalculados; un tipo o un valor propio cuenta los costos que alcanza (todavía no mueve precios).
+export const textoPreciosCargaTipo = (carga: CargaCotizacion) =>
+  carga.tipoDolarId === null && carga.proveedorId === null
+    ? textoPreciosCarga(carga)
+    : `${carga.productosAlcanzados} ${carga.productosAlcanzados === 1 ? 'costo' : 'costos'}`

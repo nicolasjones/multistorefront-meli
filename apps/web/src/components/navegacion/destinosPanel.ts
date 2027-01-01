@@ -1,6 +1,7 @@
 import type { ComponentType } from 'react'
 import type { SvgIconProps } from '@mui/material'
 import HomeIcon from '@mui/icons-material/Home'
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import BusinessCenterIcon from '@mui/icons-material/BusinessCenter'
 import TimelineIcon from '@mui/icons-material/Timeline'
 import HubIcon from '@mui/icons-material/Hub'
@@ -222,6 +223,8 @@ export const SECCIONES_PANEL: SeccionPanel[] = [
       { id: 'consultas', etiqueta: 'Consultas', ruta: '/consultas', icono: CommentIcon, audiencia: 'organizacion', seccionPermiso: 'consultas', insignia: 'consultas_nuevas' },
       // F-CON-05: libreta de contactos por empresa, debajo de Consultas (misma sección de permisos).
       { id: 'contactos', etiqueta: 'Contactos', ruta: '/contactos', icono: ContactsIcon, audiencia: 'organizacion', seccionPermiso: 'consultas' },
+      // MSF-1127: registro manual de publicaciones de Mercado Libre (sin integración todavía).
+      { id: 'control-publicaciones', etiqueta: 'Control de publicaciones', ruta: '/mercado-libre/control-publicaciones', icono: FactCheckOutlinedIcon, audiencia: 'organizacion', seccionPermiso: 'mercado_libre' },
       { id: 'empresas', etiqueta: 'Empresas', ruta: '/empresas', icono: StorefrontIcon, audiencia: 'administrador' },
       // MSF-467: moderación previa de las opiniones de productos; solo Administrador (sin sección propia en la matriz).
       { id: 'opiniones', etiqueta: 'Opiniones', ruta: '/opiniones', icono: StarOutlineIcon, audiencia: 'administrador' },

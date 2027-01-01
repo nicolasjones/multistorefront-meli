@@ -2,11 +2,11 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **280**
-- Tablas en migraciones: **221**
+- Rutas del panel: **287**
+- Tablas en migraciones: **229**
 - Variables de entorno: **114**
-- Specs: **164**
-- Páginas de documentación: **359**
+- Specs: **175**
+- Páginas de documentación: **364**
 
 ## Rutas del panel
 
@@ -52,6 +52,7 @@
 - `/contactos/ficha`
 - `/contactos/list`
 - `/cotizacion`
+- `/cotizacion/PorProveedor`
 - `/cuenta/avisos`
 - `/cuenta/cambiar-contrasena`
 - `/cuenta/cambiar-correo`
@@ -117,6 +118,11 @@
 - `/inicio/tablero/TableroInicio`
 - `/integraciones-oauth/administrar`
 - `/login`
+- `/mercado-libre/control-publicaciones`
+- `/mercado-libre/control-publicaciones/DialogoImportacion`
+- `/mercado-libre/control-publicaciones/DialogoPublicacion`
+- `/mercado-libre/control-publicaciones/TablaHistorial`
+- `/mercado-libre/control-publicaciones/TablaProductividad`
 - `/migracion/AsistenteImportacion`
 - `/migracion/InformeConciliacion`
 - `/migracion/importar`
@@ -211,6 +217,7 @@
 - `/tienda-publica/ficha/Galeria`
 - `/tienda-publica/ficha/PreciosCliente`
 - `/tienda-publica/ficha/Relacionados`
+- `/tienda-publica/ficha/ReportarError`
 - `/tienda-publica/layout/AccesoCliente`
 - `/tienda-publica/layout/AvisoCookies`
 - `/tienda-publica/layout/BarraSuperior`
@@ -313,6 +320,7 @@
 - `dominio.alertas_inicio_calculos`
 - `dominio.alicuotas_iva`
 - `dominio.archivo_ingresos_mercaderia`
+- `dominio.bitacora_control_publicaciones`
 - `dominio.campana_correo_destinatarios`
 - `dominio.campanas_correo`
 - `dominio.cargas_iniciales_stock`
@@ -329,6 +337,7 @@
 - `dominio.comprobantes_venta`
 - `dominio.comprobantes_venta_lineas`
 - `dominio.comprobantes_venta_numeracion`
+- `dominio.conceptos_escala`
 - `dominio.consulta_items`
 - `dominio.consultas`
 - `dominio.consultas_avisos`
@@ -344,6 +353,7 @@
 - `dominio.cotizaciones`
 - `dominio.cuentas_cobro`
 - `dominio.cuentas_cobro_empresas`
+- `dominio.cuentas_control_publicaciones`
 - `dominio.depositos`
 - `dominio.depositos_empresas`
 - `dominio.empresas`
@@ -376,6 +386,7 @@
 - `dominio.newsletter_configuracion`
 - `dominio.newsletter_suscriptores`
 - `dominio.newsletters`
+- `dominio.nombres_compra`
 - `dominio.opiniones_producto`
 - `dominio.ordenes_compra`
 - `dominio.ordenes_compra_items`
@@ -386,6 +397,7 @@
 - `dominio.producto_costos`
 - `dominio.producto_costos_historial`
 - `dominio.producto_empresa`
+- `dominio.producto_escalas`
 - `dominio.producto_imagenes`
 - `dominio.producto_precios_escala`
 - `dominio.producto_relacionados`
@@ -394,10 +406,12 @@
 - `dominio.productos_proveedores`
 - `dominio.productos_tienda`
 - `dominio.promociones_precio`
+- `dominio.proveedor_moneda_dolar`
 - `dominio.proveedores`
 - `dominio.proveedores_condiciones_compra`
 - `dominio.proveedores_contactos`
 - `dominio.proveedores_empresas`
+- `dominio.publicaciones_control`
 - `dominio.rentabilidad_config`
 - `dominio.reparacion_adjuntos`
 - `dominio.reparacion_avisos`
@@ -423,6 +437,7 @@
 - `dominio.tienda_registros_dns`
 - `dominio.tienda_versiones`
 - `dominio.tiendas`
+- `dominio.tipos_dolar`
 - `dominio.transiciones_estado_comprobante`
 - `dominio.transportes`
 - `dominio.transportes_empresas`
@@ -795,6 +810,17 @@
 - `20271118-100000-lote-38-parciales` — Lote 38: ítems parciales con decisión tomada (SQL + interfaz)
 - `20271118-110000-lote-39-facturar-presupuesto` — Feature Specification: Facturar presupuesto y retención de consultas
 - `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
+- `MSF-1074-precio-calculado` — Feature Specification: Precios y dólar · Precio calculado desde costo y margen
+- `MSF-1078-descuento-por-total` — Feature Specification: Descuento por total de la compra (F-PRE-22…25)
+- `MSF-1087-proteccion-margen` — Feature Specification: Precios y dólar · Protección de margen
+- `MSF-1091-calidad-de-la-tienda` — Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)
+- `MSF-1096-estadisticas-de-la-tienda` — Feature Specification: Tienda · Estadísticas
+- `MSF-1101-compras-y-reposicion` — Spec · MSF-1101 · Compras y reposición
 - `MSF-1106-stock-y-listado-de-productos` — Spec · MSF-1106 · Stock y listado de productos
+- `MSF-1111-venta-de-mostrador` — Feature Specification: Venta de mostrador (F-VTA-40…42)
+- `MSF-1115-presupuesto-cliente-e-iva` — Feature Specification: Presupuesto: cliente e IVA (F-VTA-43…45)
+- `MSF-1119-lineas-en-grilla` — Feature Specification: Líneas en grilla (F-VTA-46, F-VTA-47, F-STK-21)
+- `MSF-1122-mercaderia-en-moto` — Feature Specification: Mercadería en moto (MSF-1122)
 - `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
+- `MSF-1132-descuentos-por-cantidad` — Feature Specification: Descuentos por cantidad (F-PRE-26…29)
 - `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)

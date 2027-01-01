@@ -7,6 +7,7 @@ const EMPRESA = '11111111-1111-1111-1111-111111111111'
 const PROVEEDOR = '22222222-2222-2222-2222-222222222222'
 const PRODUCTO = '33333333-3333-3333-3333-333333333333'
 const PRODUCTO_2 = '44444444-4444-4444-4444-444444444444'
+const NOMBRE = '55555555-5555-5555-5555-555555555555'
 const HOY = '2026-10-21'
 
 const valido = () => ({
@@ -26,6 +27,14 @@ describe('validarIngreso', () => {
     expect(errores.empresa_id).toBeDefined()
     expect(errores.proveedor_id).toBeDefined()
     expect(errores.lineas).toBeDefined()
+  })
+
+  it('acepta un nombre de compra en lugar de la empresa', () => {
+    expect(validarIngreso({ ...valido(), empresa_id: '', nombre_compra_id: NOMBRE }, HOY)).toEqual({})
+  })
+
+  it('rechaza elegir una empresa y un nombre a la vez', () => {
+    expect(validarIngreso({ ...valido(), nombre_compra_id: NOMBRE }, HOY).empresa_id).toBe('Elegí a nombre de quién es la compra.')
   })
 
   it('rechaza una fecha futura', () => {

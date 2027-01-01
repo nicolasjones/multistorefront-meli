@@ -53,7 +53,7 @@ export async function crearPresupuestoDesdePedido(consulta: Pick<Consulta, 'empr
   const creado = await crearComprobante({
     tipo: 'presupuesto',
     empresa_id: consulta.empresa_id,
-    cliente: { id: clienteId, nombre: consulta.nombre, contacto: consulta.contacto },
+    cliente: { id: clienteId, nombre: consulta.nombre ?? '', contacto: consulta.contacto ?? '' },
     // El pedido viene de la tienda; `crear_comprobante` exige un canal válido.
     canal: 'tienda_online',
     fecha: hoyEnArgentina(),

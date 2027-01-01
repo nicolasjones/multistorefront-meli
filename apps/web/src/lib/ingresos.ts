@@ -9,6 +9,7 @@ export const LARGO_MAXIMO_COMPROBANTE = 100
 export const LARGO_MINIMO_MOTIVO_ANULACION = 3
 export const LARGO_MAXIMO_MOTIVO_ANULACION = 500
 export const MENSAJE_INGRESO_REGISTRADO = 'Ingreso registrado'
+export const CODIGO_DEPOSITO_NO_DISPONIBLE = 'MSF_DEPOSITO_NO_DISPONIBLE'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const CANTIDAD = /^\d{1,7}$/
@@ -20,8 +21,10 @@ export type LineaIngreso = {
   costo_unitario_usd: string
 }
 
+// «Compra a nombre de» (F-STK-20): exactamente una de las dos referencias, una empresa o un nombre de compra.
 export type FormularioIngreso = {
   empresa_id: string
+  nombre_compra_id: string
   proveedor_id: string
   fecha: string
   comprobante: string
@@ -44,12 +47,14 @@ export function lineaVacia(): LineaIngreso {
 }
 
 export function formularioIngresoVacio(fecha: string = fechaDeHoy()): FormularioIngreso {
-  return { empresa_id: '', proveedor_id: '', fecha, comprobante: '', lineas: [lineaVacia()] }
+  return { empresa_id: '', nombre_compra_id: '', proveedor_id: '', fecha, comprobante: '', lineas: [lineaVacia()] }
 }
 
 export function validarIngreso(formulario: FormularioIngreso, hoy: string = fechaDeHoy()): ErroresIngreso {
   const errores: ErroresIngreso = {}
-  if (!UUID.test(formulario.empresa_id)) errores.empresa_id = 'Elegí la empresa de la compra.'
+  const tieneEmpresa = UUID.test(formulario.empresa_id)
+  const tieneNombre = UUID.test(formulario.nombre_compra_id)
+  if (tieneEmpresa === tieneNombre) errores.empresa_id = 'Elegí a nombre de quién es la compra.'
   if (!UUID.test(formulario.proveedor_id)) errores.proveedor_id = 'Elegí el proveedor.'
 
   if (!/^\d{4}-\d{2}-\d{2}$/.test(formulario.fecha)) {
@@ -130,12 +135,24 @@ export function generarClaveIdempotencia(): string {
   return '00000000-0000-4000-8000-' + String(Date.now()).padStart(12, '0').slice(-12)
 }
 
+// La base rechaza repetir un ingreso ya guardado en un depósito distinto del que ahora se elige.
+export function esIngresoEnOtroDeposito(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: string; message?: string }
+  return code === '23505' && String(message ?? '').includes('en otro depósito')
+}
+
+export const MENSAJE_INGRESO_EN_OTRO_DEPOSITO =
+  'Este ingreso ya había quedado registrado en el depósito anterior y no se volvió a cargar. Revisalo en «Últimos ingresos»: si ese depósito no era el correcto, anulalo y cargalo de nuevo.'
+
 // El mensaje crudo de Postgres puede nombrar políticas o columnas: a la persona va
 // solo el texto en castellano y el detalle queda en consola.
 export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): string {
   console.error(porDefecto, error)
   const codigo = (error as { code?: string } | null)?.code
   const mensaje = String((error as { message?: string } | null)?.message ?? '')
+  if (codigo === CODIGO_DEPOSITO_NO_DISPONIBLE) {
+    return 'Todavía no se puede ingresar en otro depósito porque estamos actualizando el sistema. Probá en unos minutos o elegí el depósito por defecto.'
+  }
   if (codigo === '42501' || mensaje.includes('Tu rol no puede')) {
     return mensaje.includes('costo')
       ? 'Tu rol no puede actualizar el costo de los productos. Destildá la opción e intentá de nuevo.'
@@ -147,13 +164,17 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
   if (mensaje.includes('ya está anulado')) {
     return 'Ese ingreso ya está anulado.'
   }
+  if (esIngresoEnOtroDeposito(error)) return MENSAJE_INGRESO_EN_OTRO_DEPOSITO
   if (codigo === '23505' || mensaje.includes('duplicate key')) {
     return 'Este ingreso ya fue registrado. Recargá el historial para verlo.'
   }
   if (codigo === '22023') {
+    if (mensaje.includes('depósito')) return 'Ese depósito ya no está disponible. Elegí otro.'
     if (mensaje.includes('comprobante')) return 'El comprobante admite hasta 100 caracteres.'
     if (mensaje.includes('fecha')) return 'La fecha del ingreso no puede ser futura.'
     if (mensaje.includes('proveedor')) return 'Elegí un proveedor activo de la organización.'
+    if (mensaje.includes('nombre de compra')) return 'Elegí un nombre de compra de la organización.'
+    if (mensaje.includes('a nombre de quién')) return 'Elegí a nombre de quién es la compra.'
     if (mensaje.includes('empresa')) return 'Elegí una empresa activa a la que tengas acceso.'
     if (mensaje.includes('producto')) return 'Revisá los productos: alguno no existe, está inactivo o es de otra organización.'
     if (mensaje.includes('cantidad')) return 'La cantidad debe ser un entero mayor a cero.'

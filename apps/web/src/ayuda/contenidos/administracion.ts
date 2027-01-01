@@ -27,11 +27,12 @@ export const ayudaAdministracion: AyudaPorDestino = {
   cotizacion: {
     titulo: 'Cotización del dólar',
     resumen:
-      'Es el valor del dólar que se carga cada día para calcular los precios de los productos en USD. Ves la cotización vigente, su configuración y el historial. Cargarla requiere permiso de edición en esta sección; con permiso de lectura solo podés consultarla.',
+      'Es el valor del dólar que se carga cada día para calcular los precios de los productos en USD. Ves la cotización vigente, su configuración y el historial; la vista «Por proveedor» suma los tipos de dólar y el dólar de cada proveedor. Cargarla requiere permiso de edición en esta sección; con permiso de lectura solo podés consultarla.',
     pasos: [
       'Tocá «Cargar cotización» e ingresá el dólar del día. Si aparece la cotización sugerida, usá «Usar este valor»; si no, cargalo a mano.',
       'Si tu organización trabaja por empresa, elegí primero la empresa.',
       'Revisá la cotización vigente y el historial para ver los valores anteriores.',
+      'En «Por proveedor» editás el valor de cada tipo, lo guardás con vista previa y elegís moneda y dólar de cada proveedor.',
     ],
   },
   'listas-configurables': {

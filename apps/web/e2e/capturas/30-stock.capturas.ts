@@ -48,7 +48,7 @@ test.describe('Stock y compras', () => {
     await resaltar(page, page.getByRole('button', { name: 'Stock bajo', exact: true }), 1)
     await capturar(page, 'stock-movimientos', '03-filtro-stock-bajo'); await quitarResaltados(page)
 
-    await page.getByRole('button', { name: 'Todos', exact: true }).click()
+    await page.getByRole('group', { name: 'Filtrar por estado' }).getByRole('button', { name: 'Todos', exact: true }).click()
     await page.getByLabel('Buscar por nombre o SKU').fill('PlayStation 5 Pro')
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)
     await resaltar(page, page.getByRole('button', { name: /Nuevo movimiento de PlayStation 5 Pro/ }), 1)
@@ -149,15 +149,14 @@ test.describe('Stock y compras', () => {
   test('stock actual: selector de depósito y reserva a pedido', async ({ page }) => {
     await ingresar(page, 'admin')
     await irA(page, '/stock')
-    await page.getByRole('combobox', { name: /Depósito de mercadería/ }).click()
-    await resaltar(page, page.getByRole('listbox'), 1)
+    const depositos = page.getByRole('group', { name: 'Depósito de mercadería' })
+    await resaltar(page, depositos, 1)
     await capturar(page, 'stock-depositos-y-reservas', '05-selector-deposito'); await quitarResaltados(page)
-    await page.getByRole('option', { name: /Local Corrientes/ }).click()
+    await depositos.getByRole('button', { name: /Local Corrientes/ }).click()
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(900)
     await capturar(page, 'stock-depositos-y-reservas', '06-stock-de-un-deposito')
 
-    await page.getByRole('combobox', { name: /Depósito de mercadería/ }).click()
-    await page.getByRole('option', { name: 'Todos los depósitos' }).click()
+    await depositos.getByRole('button', { name: 'Todos', exact: true }).click()
     await page.getByLabel('Buscar por nombre o SKU').fill('PlayStation 5 Pro')
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(900)
     const fila = page.getByRole('row', { name: /PlayStation 5 Pro/ }).first()
@@ -212,10 +211,10 @@ test.describe('Stock y compras', () => {
     await page.setViewportSize({ width: 1440, height: 1250 })
     await ingresar(page, 'operador')
     await irA(page, '/stock/toma-inventario')
-    await expect(page.getByText('Elegí una categoría').first()).toBeVisible({ timeout: 20_000 })
+    await expect(page.getByRole('combobox', { name: /Categoría/ })).toBeVisible({ timeout: 20_000 })
     await page.getByRole('combobox', { name: /Categoría/ }).click()
     await page.waitForTimeout(400)
-    const opciones = page.getByRole('option')
+    const opciones = page.getByRole('option').filter({ hasNotText: 'Todas las categorías' })
     await expect(opciones.first()).toBeVisible({ timeout: 15_000 })
     const n = await opciones.count()
     console.log('categorias:', await opciones.allInnerTexts())
@@ -320,7 +319,8 @@ test.describe('Stock y compras', () => {
     const form = page.locator('form').filter({ has: page.getByLabel('Remito o factura de compra') }).first()
     await expect(form).toBeVisible()
 
-    await combo(page, form, /^Compra a nombre de/, /San Javucho/)
+    await form.getByRole('button', { name: /^Compra a nombre de:/ }).click()
+    await page.getByRole('option', { name: /San Javucho/ }).click()
     await combo(page, form, /^Proveedor/, /Distribuidora Gamer Norte/)
     await form.getByLabel('Remito o factura de compra').fill('A-0004-00006711')
     await combo(page, form, /^Producto 1/, /Joystick|Control|Auricular/, 'Auricular')
@@ -337,6 +337,7 @@ test.describe('Stock y compras', () => {
     await page.waitForTimeout(600)
     await ocultarEpica(page)
     await zona(page, form, 'ingreso-de-mercaderia', '03-formulario-varias-lineas')
+    await capturar(page.getByRole('region', { name: 'Stock resultante' }), 'ingreso-de-mercaderia', '11-stock-resultante')
 
     const costo = form.getByLabel('Actualizar el costo del producto con este ingreso')
     if (await costo.count()) {
@@ -352,10 +353,12 @@ test.describe('Stock y compras', () => {
     await page.setViewportSize({ width: 1440, height: 1600 })
     await irA(page, '/stock/ingresos')
     await ocultarEpica(page)
-    const hist = page.getByRole('heading', { name: 'Ingresos de mercadería', level: 2 }).locator('xpath=../..')
+    const hist = page.getByRole('heading', { name: 'Últimos ingresos', level: 2 }).locator('xpath=ancestor::div[contains(@class, "MuiCard-root")][1]')
     await expect(hist).toBeVisible()
-    await hist.getByLabel('Desde').fill('2026-08-15')
-    await hist.getByLabel('Hasta').fill('2026-08-31')
+    // Ventana relativa a hoy: el dataset demo siembra sus ingresos en los últimos ~88 días, así que una fecha fija se desfasa.
+    const dias = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)
+    await hist.getByLabel('Desde').fill(dias(90))
+    await hist.getByLabel('Hasta').fill(hoy())
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(900)
     await ocultarEpica(page)
     await hist.scrollIntoViewIfNeeded()
@@ -364,12 +367,16 @@ test.describe('Stock y compras', () => {
     await resaltar(page, hist.getByLabel('Desde'), 1)
     await resaltar(page, hist.getByLabel('Hasta'), 2)
     await resaltar(page, hist.getByRole('combobox', { name: 'Proveedor' }), 3)
-    await resaltar(page, hist.getByRole('group', { name: 'Filtrar por tienda' }), 4)
+    await resaltar(page, hist.getByText('Ver compras de', { exact: true }), 4)
     await zona(page, hist, 'ingreso-de-mercaderia', '05-historial-filtros', 24, 560); await quitarResaltados(page)
 
     await combo(page, hist, /^Proveedor/, /TecnoParts/, 'TecnoParts')
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(900)
     await ocultarEpica(page)
+    // La lista carga de a 25 líneas: se pide el resto para que el ingreso anulado entre en la captura.
+    for (let i = 0; i < 6 && (await hist.getByRole('button', { name: 'Cargar más' }).count()); i++) {
+      await hist.getByRole('button', { name: 'Cargar más' }).click(); await page.waitForTimeout(700)
+    }
     await expect(hist.getByText('Anulado', { exact: true }).first()).toBeVisible()
     await hist.scrollIntoViewIfNeeded()
     await zona(page, hist, 'ingreso-de-mercaderia', '06-ingreso-anulado')
@@ -436,6 +443,7 @@ test.describe('Stock y compras', () => {
 
     // Ficha de un proveedor con productos vinculados.
     const prov = await leer<{ id: string }>('admin', 'proveedores?select=id&razon_social=ilike.*Gamer Norte*', 'dominio')
+    if (!prov[0]) throw new Error('No hay un proveedor «Gamer Norte» en el dataset demo: ¿está cargado el dataset (pnpm demo:dataset)?')
     await irA(page, `/proveedores/show/${prov[0].id}`)
     await page.waitForLoadState('networkidle'); await page.waitForTimeout(900)
     await capturar(page, 'proveedores', '05-ficha')

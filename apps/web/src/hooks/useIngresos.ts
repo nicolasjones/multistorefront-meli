@@ -18,7 +18,7 @@ export type IngresoFila = {
   cantidad: number
   costo_unitario_usd: number | string | null
   destino: string
-  empresa: string
+  a_nombre: string
   proveedor: string
   operador: string
   total: number | string
@@ -28,7 +28,8 @@ export type FiltrosIngresos = {
   desde?: string | null
   hasta?: string | null
   proveedorId?: string | null
-  empresaId?: string | null
+  // Id de una empresa o de un nombre de compra («Ver compras de»).
+  aNombreId?: string | null
   productoId?: string | null
   operadorId?: string | null
   pagina: number
@@ -38,7 +39,7 @@ export type FiltrosIngresos = {
 // Historial paginado en servidor (F-PRV-05). «Última petición gana»: una respuesta
 // vieja no pisa a una más nueva cuando cambian filtros o página.
 export function useIngresos({
-  desde = null, hasta = null, proveedorId = null, empresaId = null,
+  desde = null, hasta = null, proveedorId = null, aNombreId = null,
   productoId = null, operadorId = null, pagina, tamano = TAMANO_PAGINA_INGRESOS,
 }: FiltrosIngresos) {
   const [filas, setFilas] = useState<IngresoFila[] | null>(null)
@@ -56,7 +57,7 @@ export function useIngresos({
         p_desde: desde || null,
         p_hasta: hasta || null,
         p_proveedor: proveedorId || null,
-        p_empresa: empresaId || null,
+        p_a_nombre: aNombreId || null,
         p_producto: productoId || null,
         p_operador: operadorId || null,
         p_pagina: pagina,
@@ -73,7 +74,7 @@ export function useIngresos({
     } finally {
       if (peticion === ultimaPeticion.current) setCargando(false)
     }
-  }, [desde, hasta, proveedorId, empresaId, productoId, operadorId, pagina, tamano])
+  }, [desde, hasta, proveedorId, aNombreId, productoId, operadorId, pagina, tamano])
 
   useEffect(() => {
     void cargar()

@@ -47,19 +47,19 @@ Podés combinar todos los filtros.
 | **Usuario** | **Todos los usuarios** o una persona. |
 | **Tipo** | **Todos los tipos** o una clase de evento (por ejemplo, «Cliente creado»). |
 
-![Filtro Tipo desplegado con la lista de tipos de evento, como Comprobante cobro registrado y Comprobante creado](img/actividad/02-filtro-tipo-abierto.png)
+![Filtro Tipo desplegado con la lista de tipos de evento, como Cobro registrado y Comprobante creado](img/actividad/02-filtro-tipo-abierto.png)
 
 *El filtro Tipo muestra la lista completa de eventos que se registran.*
 
-Por ejemplo, con **Período** en «Todo el historial» y **Tipo** en «Comprobante cobro registrado», cada fila cuenta un cobro: cuánto, con qué medio de pago, en qué comprobante, y quién lo registró.
+Por ejemplo, con **Período** en «Todo el historial» y **Tipo** en «Cobro registrado», cada fila cuenta un cobro: cuánto, con qué medio de pago, en qué comprobante, y quién lo registró.
 
 ![Actividad filtrada por cobros registrados, con una fila resaltada que dice Cobro por Tarjeta de débito en la factura, hecha por Lucía Benítez](img/actividad/03-filtrado-por-cobro.png)
 
 *Un evento de cobro: el recuadro 1 marca una fila con su detalle y la persona que lo hizo.*
 
-También podés combinar filtros, por ejemplo una tienda, los últimos 30 días y el tipo «Comprobante estado cambiado» para ver cómo avanzaron las ventas:
+También podés combinar filtros, por ejemplo una tienda, los últimos 30 días y el tipo «Estado de comprobante cambiado» para ver cómo avanzaron las ventas:
 
-![Actividad filtrada por la tienda Mundo JC, últimos 30 días y tipo Comprobante estado cambiado, con cambios de Pendiente a Cobrado hechos por el Sistema](img/actividad/04-una-tienda-30-dias.png)
+![Actividad filtrada por la tienda Mundo JC, últimos 30 días y tipo Estado de comprobante cambiado, con cambios de Pendiente a Cobrado hechos por el Sistema](img/actividad/04-una-tienda-30-dias.png)
 
 *Filtros combinados: tienda, período y tipo.*
 
@@ -140,3 +140,11 @@ El detalle de los eventos nunca incluye costos ni importes de los productos ni d
 **¿Por qué no veo el botón Exportar?** Porque solo el Administrador puede descargar el historial. Consultá con un Administrador si necesitás el archivo.
 
 **«No pudimos cargar la actividad».** Usá el botón de reintentar; si sigue, avisá a un Administrador.
+
+> Nota (MSF-1106): el tipo de evento `nombre_compra.creado` («Nombre de compra agregado») se registra al agregar un nombre en «Compra a nombre de» del ingreso de mercadería; no es sensible y no lleva empresa.
+
+> Nota (MSF-1131): el control de publicaciones de Mercado Libre registra «Control de publicaciones exportado» e «importado» (`publicacion_control.exportada` y `publicacion_control.importada`). Llevan solo cantidades —nunca nombres de productos ni enlaces— y no son sensibles.
+
+Los eventos del tipo de dólar (incluido «Valor de un tipo de dólar actualizado», al guardar cotizaciones) y de la asignación al proveedor se ven con su etiqueta en la Actividad (ver `docs/cotizacion-por-proveedor.md`).
+
+> Nota (MSF-1134): hay dos tipos nuevos, «Cambió las escalas por cantidad de un producto» y «Convirtió precios por escala en descuentos por cantidad»; muestran solo cantidades, nunca importes.

@@ -134,3 +134,5 @@ Quedó fuera por decisión, no por olvido:
 - Destacado, newsletter (otra épica: [Newsletter de la tienda](newsletter.md)), borrado, exportar/importar CSV,
   edición masiva de SKU, código de barras, precio o costo,
   selección más allá del tope, deshacer y duplicar desde la ficha.
+
+> Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías (técnico)](catalogo-listado-y-categorias.md).

@@ -54,7 +54,7 @@ Todas son aditivas. Las versiones se asignaron al integrar la épica con `dokplo
 | `20270213100007_alertas_inicio_respeta_aviso.sql` | `recalcular_alertas_inicio` respeta el aviso configurado | `public` (solo `service_role`) |
 | `20270213200001_simulador_precio_propio.sql` | `previsualizar_precios_empresa` suma `precio_propio` | `public` |
 | `20270216400000_confirmar_comprobante_cotizacion_por_empresa.sql` | `confirmar_comprobante` guarda costo y cotización de cada línea con la cotización de la empresa del comprobante (`private.cotizacion_para`) | `public` |
-| `20270213200002_precio_propio_tienda_y_lineas.sql` | el precio propio rige en la tienda pública (`precio_final_publico*`) y en las líneas (`precio_para`); `private.neto_precio_propio` | `private` |
+| `20270213200002_precio_propio_tienda_y_lineas.sql` | el precio propio rige en la tienda pública (`precio_final_publico*`) y en las líneas (`precio_para`); `private.neto_precio_propio` (retirada después: hoy es `private.neto_precio_propio_producto`) | `private` |
 | `20270213200003_margen_respeta_precio_propio.sql` | `analitica.margen_producto_canal` usa el precio propio | `analitica` (vista) |
 | `20270218500100_cotizacion_alcance_independiente_de_sesion.sql` | `private.cotizacion_alcance`; `cotizacion_para` ya no depende de la sesión | `private` |
 | `20270218500200_cotizacion_medida_contra_aplicada_y_confirmacion.sql` | umbral y variación contra la cotización aplicada; `confirmar_cotizacion(p_empresa, p_variacion_vista)`; `estado_cotizacion.aplicada`; muestra con precio propio | `public` |
@@ -119,3 +119,5 @@ La revisión de la épica (PR #774) encontró lo siguiente; todo está corregido
 - Reversión de `20270218500200`: hay que BORRAR `confirmar_cotizacion(uuid, numeric)` antes de recrear `confirmar_cotizacion(uuid)`; si no quedarían dos funciones con el mismo nombre.
 - Bloqueos: `confirmar_cotizacion`, `guardar_configuracion_cotizacion` y `cambiar_alcance_cotizacion` toman el mismo `pg_advisory_xact_lock('cotizacion:' || organización)` y lo hacen antes de leer la configuración; ninguna toma otro bloqueo ni `for update` en orden inverso (la pendiente se bloquea con `for update` recién después del advisory lock, solo en `confirmar_`). No hay riesgo de deadlock entre ellas.
 - **Exportación total**: `dominio.precios_propios_historial` es un dato de negocio de la organización (historia de los precios que cargó el cliente) y se EXPORTA; `20270218500700` la agrega a `private.conjuntos_exportacion_total()` (la guardia pgTAP de completitud de `exportacion_total` la exige en la lista o en las exclusiones). Incluye `actor_nombre`, igual que la actividad exportada.
+
+> Dólar por proveedor (MSF-1070): lo descripto en este documento es el dólar General. Un producto en USD cuyo proveedor tiene un tipo de dólar o un valor propio se calcula con ese dólar; ver [Cotización por proveedor](cotizacion-por-proveedor.md).

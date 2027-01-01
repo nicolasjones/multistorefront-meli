@@ -90,14 +90,14 @@ export const FORMULARIO_CLIENTE_VACIO: FormularioCliente = {
   aceptaCorreoMasivo: true,
 }
 
-// Explicación visible del tipo (FR-008, FR-010): define la escala de precios que usa Ventas.
+// Explicación visible del tipo (FR-008, FR-010). Desde F-PRE-27 los descuentos por cantidad rigen para todos los clientes.
 export const TIPOS_CLIENTE: ReadonlyArray<{ valor: TipoCliente; etiqueta: string; explicacion: string }> = [
-  { valor: 'minorista', etiqueta: 'Minorista', explicacion: 'Compra al precio de lista (escala x1).' },
-  { valor: 'mayorista', etiqueta: 'Mayorista', explicacion: 'Compra con precio por cantidad.' },
+  { valor: 'minorista', etiqueta: 'Minorista', explicacion: 'Compra al precio de lista, con los descuentos por cantidad del producto.' },
+  { valor: 'mayorista', etiqueta: 'Mayorista', explicacion: 'Además ve la tabla de tramos por cantidad en la tienda.' },
 ]
 
 export const AVISO_CAMBIO_TIPO =
-  'Al cambiar el tipo, las próximas ventas usarán la escala de precios del nuevo tipo. Lo ya vendido no cambia.'
+  'Al cambiar el tipo, cambia lo que ve en la tienda; el precio de las ventas sigue su cantidad. Lo ya vendido no cambia.'
 
 export const LARGO_MAXIMO: Readonly<Record<CampoFicha, number>> = {
   nombre: 200, documento: 40, correo: 200, telefono: 60, celular: 60, direccion: 200, codigo_postal: 20, localidad: 120, provincia: 120,

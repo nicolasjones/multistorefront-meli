@@ -37,8 +37,8 @@ export function BotonCrearPresupuesto({ consulta, items, ocupado, onOcupado, onE
         // El aviso viaja en el estado de la ruta: el diálogo y la lista se abandonan al navegar.
         navegar(`/ventas/comprobantes/${creado.id}`, { state: { aviso } })
       } else {
-        onCreado(`Presupuesto ${creado.numero} creado desde el pedido de ${consulta.nombre}`)
-        navegar(`/ventas/comprobantes/${creado.id}`, { state: { mensaje: `Presupuesto ${creado.numero} creado desde el pedido de ${consulta.nombre}` } })
+        onCreado(`Presupuesto ${creado.numero} creado desde el pedido de ${consulta.nombre ?? ''}`)
+        navegar(`/ventas/comprobantes/${creado.id}`, { state: { mensaje: `Presupuesto ${creado.numero} creado desde el pedido de ${consulta.nombre ?? ''}` } })
       }
     } catch (error) {
       if (error instanceof ErrorPresupuestoDesdePedido && error.presupuesto) {

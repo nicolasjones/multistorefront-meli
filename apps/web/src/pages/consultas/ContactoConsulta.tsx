@@ -45,7 +45,7 @@ export function ContactoConsulta({ consulta, puedeEditar, onVinculada }: Props) 
         <CrearContactoDialog
           empresaId={consulta.empresa_id}
           empresaNombre={consulta.empresa_nombre}
-          inicial={{ nombre: consulta.nombre, ...repartirContacto(consulta.contacto) }}
+          inicial={{ nombre: consulta.nombre ?? '', ...repartirContacto(consulta.contacto) }}
           consultaId={consulta.id}
           onCerrar={() => setAbierto(false)}
           onCreado={() => {

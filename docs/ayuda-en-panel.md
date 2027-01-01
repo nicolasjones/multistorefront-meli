@@ -21,7 +21,7 @@ panel lateral con una explicación breve de la pantalla en la que está la perso
 pasos o consejos principales. Se cierra con «Cerrar» o con Escape y devuelve el foco al botón.
 
 **La ayuda es contenido versionado en el repo.** No hay tabla, ni consultas, ni red: abrirla no lee datos de la empresa y no
-depende de la empresa activa. Se revisa en el PR como cualquier otro texto.
+depende de la empresa activa. Se revisa en el PR como cualquier otro texto. Ejemplo reciente: la ayuda de Consultas (`contenidos/canales.ts`) explica que un «Error reportado» puede venir sin contacto (MSF-1093).
 
 ## Piezas
 
@@ -114,4 +114,17 @@ Quitar `<PanelAyuda />` de `EncabezadoPanel` oculta la función. No hay migracio
 Los textos de ayuda se contrastaron contra el código de cada pantalla (botones, pestañas, filtros, permisos) con una verificación
 independiente; las afirmaciones no respaldadas se corrigieron antes del PR. Si cambia una pantalla, revisá su ayuda.
 
+La entrada de «Ingreso de mercadería» (`ayuda/contenidos/stock.ts`) se redacta en infinitivo y cubre el depósito
+de destino, «Stock resultante» y «Últimos ingresos» (MSF-1108).
+
 > Nota (lote 125, MSF-349): la pantalla «Cierre de caja» (`ventas-cierre-caja`) tiene entrada de ayuda contextual y apunta a la página del manual `ventas-cierre-caja`; la cobertura de ayuda por destino del menú la sigue verificando.
+
+> Nota (MSF-1106): la ayuda de Stock suma la vista «Por categorías» y la explicación de «Reservado», la de Catálogo suma la vista «Por categoría» de Productos y el «Código web», y la de Ingreso de mercaderia suma «Compra a nombre de». La ayuda de Stock y de Movimientos usa los textos de la vista «Por categorías» en tabla (MSF-1107), en infinitivo. Detalle en [Stock: movimientos](producto/stock-movimientos.md) y [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).
+
+> Nota (MSF-1127): la ayuda de «Control de publicaciones» (`control-publicaciones`, grupo Canales) suma desde MSF-1129 la pestaña «Historial» (quién hizo cada cambio y cuándo, de solo lectura) y apunta a la página del manual `mercado-libre-control-de-publicaciones`; desde MSF-1130 suma la pestaña «Productividad» y desde MSF-1131 los botones «Exportar» e «Importar Excel».
+
+La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar, su carga con vista previa y el dólar de cada proveedor); un paso de la ayuda no pasa de 140 caracteres. Detalle en `docs/cotizacion-por-proveedor.md`.
+
+> Nota (MSF-1134): la ayuda de «Comprobantes» (`ventas-comprobantes`) aclara que un precio manual o propio manda y que un descuento por cantidad rige si es menor que el precio de la lista del cliente.
+
+> Nota (MSF-1109): la ayuda de Productos indica en infinitivo cómo usar la vista «Por categoría» (elegir una categoría y marcar «Inactivos» o «Stock bajo», que incluye los sin stock). Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).

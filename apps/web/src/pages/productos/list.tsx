@@ -1,4 +1,4 @@
-import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'
 import { Alert, Box, Button, Checkbox, Chip, Snackbar, Stack, Tooltip, Typography } from '@mui/material'
 import { useEsAdministrador } from '../../hooks/useEsAdministrador'
@@ -32,6 +32,8 @@ import { BarraSeleccion } from '../../components/productos/BarraSeleccion'
 import { CambiarEstadoProducto } from '../../components/productos/CambiarEstadoProducto'
 import { DialogoExportarProductos } from '../../components/productos/DialogoExportarProductos'
 import { FiltrosListado } from '../../components/productos/FiltrosListado'
+import { VistaPorCategoria } from '../../components/productos/VistaPorCategoria'
+import { ControlSegmentado } from '../../components/base/ControlSegmentado'
 
 // El popup de alta/edición trae el formulario completo: se carga recién al abrirlo.
 const DialogoProducto = lazy(() => import('../../components/productos/DialogoProducto').then((modulo) => ({ default: modulo.DialogoProducto })))
@@ -116,12 +118,12 @@ const columnaCosto = (costos: ReadonlyMap<string, number | string>): ColumnaAdap
 })
 
 // «Margen»: (precio − costo) / precio de cada producto de la página; «—» si falta el precio o el costo.
-const columnaMargen = (precios: ReadonlyMap<string, PrecioListado>, costos: ReadonlyMap<string, number | string>): ColumnaAdaptable<FilaProducto> => ({
+const columnaMargen = (precios: ReadonlyMap<string, PrecioListado>): ColumnaAdaptable<FilaProducto> => ({
   clave: 'margen',
   encabezado: 'Margen',
   align: 'right',
   render: (producto) => {
-    const margen = margenListado(precios.get(producto.id), costos.get(producto.id))
+    const margen = margenListado(precios.get(producto.id))
     return (
       <Tooltip title="Estimado: (precio de lista − costo) / precio de lista, en pesos. No incluye impuestos ni descuentos.">
         <Typography variant="b" color={margen === null ? 'text.secondary' : undefined}>{formatearMargen(margen)}</Typography>
@@ -183,7 +185,7 @@ const columnaEstado: ColumnaAdaptable<FilaProducto> = {
 // Listado de productos (F-CAT-01, FR-001…FR-008): búsqueda por nombre, SKU o código de barras, filtro Todos/Inactivos,
 // orden por Producto/SKU/Estado y paginación, todo en el servidor sobre `v_productos_listado`.
 // «Editar» y activar/desactivar solo para quien tiene edición en Productos; la autoridad es RLS.
-export function ProductoList() {
+function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   const { nivel, isLoading: verificandoPermiso } = useNivelSeccion('productos')
   const puedeEditar = !verificandoPermiso && nivel === 'edicion'
   // MSF-363: «Actualizar precios» solo existe con la bandera `precios_masivos` encendida (apagada por defecto) y exige
@@ -285,7 +287,7 @@ export function ProductoList() {
       ...(puedeEditar ? [columnaSeleccion] : []),
       producto,
       columnaPrecio(precios),
-      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios, costos)] : []),
+      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios)] : []),
       ...resto,
       columnaVisibleEn(empresas),
       columnaEstado,
@@ -416,6 +418,7 @@ export function ProductoList() {
 
   return (
     <Box>
+      {selectorVista}
       <EncabezadoPagina
         titulo="Productos"
         accion={puedeEditar || esAdministrador ? (
@@ -583,4 +586,39 @@ export function ProductoList() {
       </Snackbar>
     </Box>
   )
+}
+
+type VistaProductos = 'listado' | 'categoria'
+
+const VISTAS: ReadonlyArray<{ valor: VistaProductos; etiqueta: string }> = [
+  { valor: 'listado', etiqueta: 'Listado' },
+  { valor: 'categoria', etiqueta: 'Por categoría' },
+]
+
+// Productos (F-CAT-01) con selector de vista arriba del título (MSF-1106, F-CAT-19): «Listado» (la vista de siempre, la que
+// abre por defecto) y «Por categoría» (stock real, tomado y disponible por categoría). La segunda necesita ver Stock.
+export function ProductoList() {
+  const [vista, setVista] = useState<VistaProductos>('listado')
+  const { nivel: nivelStock } = useNivelSeccion('stock')
+  const veStock = nivelStock === 'lectura' || nivelStock === 'edicion'
+  const selector = veStock ? (
+    <Stack sx={{ mb: 1.75 }}>
+      <ControlSegmentado etiqueta="Vista de productos" valor={vista} opciones={VISTAS} onCambiar={setVista} />
+    </Stack>
+  ) : null
+
+  if (vista === 'categoria' && veStock) {
+    return (
+      <Box>
+        {selector}
+        <EncabezadoPagina
+          titulo="Productos"
+          descripcion="Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer."
+          contexto={<ContextoOrganizacionActiva />}
+        />
+        <VistaPorCategoria />
+      </Box>
+    )
+  }
+  return <ListadoProductos selectorVista={selector} />
 }

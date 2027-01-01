@@ -4,9 +4,10 @@ import { parsearImporte } from './productos'
 import { esCodigoDeConflicto } from './mensajeErrorBase'
 
 // Precio y costo en pesos o dólares (F-PRE-01, FR-001…FR-006). La autoridad es la base
-// (migraciones 20261022120000…120300: `private.a_pesos`, vista `productos_precio_costo`);
-// acá se espeja SOLO la conversión para la vista previa mientras se escribe en el formulario
-// (el producto todavía no se guardó). No se guarda ningún importe en pesos.
+// (`private.cotizacion_producto`, `private.a_pesos_producto`, vista `productos_precio_costo`: dólar efectivo
+// del producto, el de su proveedor o el General); acá se espeja SOLO la multiplicación para la vista previa
+// mientras se escribe en el formulario (el producto todavía no se guardó), con el dólar que entrega el servidor
+// (`leerCotizacionVigente` y `leerDolarDeProveedor`). No se guarda ningún importe en pesos.
 
 export type Cotizacion = {
   // Pesos por dólar (numeric(14,4)); la base la entrega como número o texto.
@@ -91,6 +92,16 @@ export async function leerCotizacionVigente(cliente: SupabaseClient): Promise<Co
     console.error('No pudimos leer la cotización vigente; se usa la inicial.', error)
   }
   return leerCotizacionInicial(cliente)
+}
+
+// Dólar de los productos en USD de un proveedor (un tipo de dólar o su valor propio): lo calcula el servidor
+// (`dolar_de_proveedor`, acotada a la organización de la sesión y sin exigir `cotizacion_dolar`). null si el proveedor usa el General.
+export async function leerDolarDeProveedor(cliente: Pick<SupabaseClient, 'rpc'>, proveedorId: string): Promise<number | null> {
+  const { data, error } = await cliente.rpc('dolar_de_proveedor', { p_proveedor: proveedorId })
+  if (error) throw error
+  // Solo vale un número positivo: cualquier otra cosa se trata como «usa el General».
+  const valor = data === null || data === undefined || typeof data === 'object' ? NaN : Number(data)
+  return Number.isFinite(valor) && valor > 0 ? valor : null
 }
 
 // Sin consumidor en la UI hasta MSF-116 (carga de cotización, botón «Cotización →»); lo pide T006.

@@ -186,11 +186,12 @@ export async function consultarCostos(
   return new Map(filas.map((fila) => [fila.producto_id, fila.costo]))
 }
 
-export type PrecioListado = { moneda: 'USD' | 'ARS'; precioLista: number; precioArs: number | null }
+// `margen` lo calcula la base con el mismo dólar que el precio (el de su proveedor o el General); sin la sección `rentabilidad` llega null.
+export type PrecioListado = { moneda: 'USD' | 'ARS'; precioLista: number; precioArs: number | null; margen: number | null }
 
 // Precio de lista de los productos de la página, desde la vista `productos_precio_costo` (F-PRE-01).
-// `precio_central_ars` ya viene convertido por la base con la cotización vigente (`private.a_pesos`),
-// así que acá no se recalcula nada: ARS tal cual; USD → pesos con la última cotización (null si no hay).
+// `precio_central_ars` y `margen` ya vienen calculados por la base con el dólar efectivo del producto (el de su proveedor o el General),
+// así que acá no se recalcula nada (null si es USD y no hay cotización).
 export async function consultarPrecios(
   cliente: Pick<SupabaseClient, 'from'>,
   productoIds: readonly string[],
@@ -198,9 +199,9 @@ export async function consultarPrecios(
   if (productoIds.length === 0) return new Map()
   const { data, error } = await cliente
     .from('productos_precio_costo')
-    .select('producto_id, moneda, precio_lista, precio_central_ars')
+    .select('producto_id, moneda, precio_lista, precio_central_ars, margen')
     .in('producto_id', [...productoIds])
-    .returns<Array<{ producto_id: string; moneda: 'USD' | 'ARS'; precio_lista: number | string | null; precio_central_ars: number | string | null }>>()
+    .returns<Array<{ producto_id: string; moneda: 'USD' | 'ARS'; precio_lista: number | string | null; precio_central_ars: number | string | null; margen: number | string | null }>>()
   if (error) throw error
   const precios = new Map<string, PrecioListado>()
   for (const fila of data ?? []) {
@@ -209,6 +210,7 @@ export async function consultarPrecios(
       moneda: fila.moneda,
       precioLista: Number(fila.precio_lista),
       precioArs: fila.precio_central_ars === null ? null : Number(fila.precio_central_ars),
+      margen: fila.margen === null || fila.margen === undefined ? null : Number(fila.margen),
     })
   }
   return precios
@@ -219,7 +221,7 @@ const numeroPrecio = (valor: number) => formatearNumeroImporte(valor, { centavos
 const pesos = (valor: number) => formatearImporte(valor, { centavos: 'siempre', menos: 'despues' })
 
 // Precio para el listado, siempre en pesos: «$ 1.000,00» si el producto está en ARS;
-// «$ 1.570.000,00 (USD 1.000,00)» si está en USD (pesos = USD × última cotización);
+// «$ 1.570.000,00 (USD 1.000,00)» si está en USD (pesos que calculó la base con el dólar efectivo del producto);
 // «USD 1.000,00 (sin cotización)» si falta la cotización; «—» si no tiene precio.
 export function formatearPrecioListado(precio: PrecioListado | undefined): string {
   if (!precio || !Number.isFinite(precio.precioLista)) return '—'
@@ -228,18 +230,10 @@ export function formatearPrecioListado(precio: PrecioListado | undefined): strin
   return precio.precioArs === null || !Number.isFinite(precio.precioArs) ? `${usd} (sin cotización)` : `${pesos(precio.precioArs)} (${usd})`
 }
 
-// Margen del listado = (precio − costo) / precio, en pesos. El costo está en la moneda del producto: en USD se pasa a
-// pesos con la misma cotización con que la base convirtió el precio (`precioArs / precioLista`). null sin precio en
-// pesos, sin costo o con precio cero (no se inventa un margen).
-export function margenListado(precio: PrecioListado | undefined, costo: number | string | null | undefined): number | null {
-  if (!precio || costo === null || costo === undefined || costo === '') return null
-  const costoNumero = Number(costo)
-  if (!Number.isFinite(costoNumero)) return null
-  const precioArs = precio.moneda === 'ARS' ? precio.precioLista : precio.precioArs
-  if (precioArs === null || !Number.isFinite(precioArs) || precioArs <= 0) return null
-  const cotizacion = precio.moneda === 'ARS' ? 1 : precio.precioLista > 0 ? precioArs / precio.precioLista : null
-  if (cotizacion === null) return null
-  return (precioArs - costoNumero * cotizacion) / precioArs
+// Margen del listado: lo entrega la base (`productos_precio_costo.margen`, = (precio − costo) / precio en pesos con el mismo dólar efectivo
+// para precio y costo). null sin precio, sin costo, con precio cero o sin la sección `rentabilidad`: no se inventa un margen.
+export function margenListado(precio: PrecioListado | undefined): number | null {
+  return precio?.margen ?? null
 }
 
 // Costo para mostrar en el listado; «—» si el producto no tiene costo cargado.

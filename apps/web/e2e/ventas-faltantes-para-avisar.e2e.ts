@@ -26,7 +26,7 @@ test.describe('Ventas · «Para avisar» al ingresar mercadería (MSF-270, F-VTA
 
       await paso(page, 'Registra un ingreso de 10 unidades por Ingreso de mercadería', async () => {
         await page.goto('/stock/ingresos')
-        await page.getByLabel('Compra a nombre de').click()
+        await page.getByRole('button', { name: /^Compra a nombre de:/ }).click()
         await clic(page, page.getByRole('option', { name: datos!.empresa }))
         await page.locator('form').getByLabel('Proveedor').click()
         await clic(page, page.getByRole('option', { name: datos!.proveedor }))

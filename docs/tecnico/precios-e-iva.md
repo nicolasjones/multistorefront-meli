@@ -4,17 +4,17 @@ sources:
   - apps/web/e2e/precios-iva.e2e.ts
   - apps/web/src/App.tsx
   - apps/web/src/components/categorias/FormularioCategoria.tsx
-  - apps/web/src/components/precios/EscalasPrecio.tsx
   - apps/web/src/components/precios/IvaProducto.tsx
   - apps/web/src/components/precios/MargenEstimado.tsx
   - apps/web/src/components/precios/PrecioCostoBloque.tsx
   - apps/web/src/components/precios/ReglaPrecioEmpresa.tsx
   - apps/web/src/components/precios/TablaAsiQuedan.tsx
+  - apps/web/src/components/productos/EscalasCantidad.tsx
   - apps/web/src/components/productos/FormularioProducto.tsx
   - apps/web/src/hooks/useAlicuotas.ts
   - apps/web/src/hooks/useCotizacionInicial.ts
   - apps/web/src/hooks/usePreciosEmpresa.ts
-  - apps/web/src/lib/escalas.ts
+  - apps/web/src/lib/escalasCantidad.ts
   - apps/web/src/lib/iva.ts
   - apps/web/src/lib/precios.ts
   - apps/web/src/pages/categorias/list.tsx
@@ -65,7 +65,7 @@ Por eso la épica **no usa worker ni Kestra** (alcance de entrega: `refine` + `s
 proceso de recálculo masivo propio: el recálculo del dólar es una transacción de base de MSF-116.
 
 El frontend **no recalcula**: lee las vistas del servidor. Solo espeja las fórmulas en
-`apps/web/src/lib/precios.ts`, `lib/iva.ts` y `lib/escalas.ts` para los textos de ejemplo mientras se
+`apps/web/src/lib/precios.ts`, `lib/iva.ts` y `lib/escalasCantidad.ts` para los textos de ejemplo mientras se
 escribe (el precio todavía no está guardado).
 
 ## Modelo de datos (Principio VII)
@@ -79,11 +79,11 @@ expuestas viven en `public` (superficie de lectura/ejecución, **no almacenan da
 | `cotizacion_inicial` | `dominio` | **Nueva.** Una fila por organización (`organizacion_id` PK), `valor numeric(14,4) > 0`, `updated_at`. RLS por organización. Select con `productos` ≥ lectura; escritura con `empresas` = edición. Sin `DELETE`. |
 | `precios_empresa` | `dominio` | **Nueva.** Una fila por empresa (`empresa_id` PK): `base` (`central` \| `central_ajuste`), `ajuste_pct numeric(7,3) > −100`, `redondeo_pesos = 10`, `mostrar_con_iva boolean not null default false`, `updated_at`. FK compuesta `(empresa_id, organizacion_id)` → `dominio.empresas (id, organizacion_id)`. Sin fila = «Igual al central». RLS por organización; select con `empresas` ≥ lectura, escritura con `empresas` = edición. Sin `DELETE`. |
 | `alicuotas_iva` | `dominio` | **Nueva.** Catálogo por organización: `nombre`, `porcentaje numeric(5,2)` (0 ≤ pct < 100), `exento`, `activa`. Único por `(organizacion_id, lower(btrim(nombre)))`. Lectura para toda la organización autenticada; **sin escritura** desde la app en esta épica. Sin `DELETE`. |
-| `producto_precios_escala` | `dominio` | **Nueva.** Precios sin IVA de las escalas x5, x10 y x50 de un producto, **en la moneda del producto**: `(producto_id, escala)` PK, `precio numeric(14,2) ≥ 0`, `updated_at`. FK compuesta `(producto_id, organizacion_id)`. Select con `productos` ≥ lectura; escritura con `productos` = edición. Sin `DELETE`: precio `null` = escala sin precio cargado. |
+| `producto_precios_escala` | `dominio` | **Nueva (congelada desde F-PRE-27: ya no se escribe ni se lee para cobrar; sus datos se convirtieron en `producto_escalas`).** Precios sin IVA de las escalas x5, x10 y x50 de un producto, **en la moneda del producto**: `(producto_id, escala)` PK, `precio numeric(14,2) ≥ 0`, `updated_at`. FK compuesta `(producto_id, organizacion_id)`. Select con `productos` ≥ lectura; escritura con `productos` = edición. Sin `DELETE`: precio `null` = escala sin precio cargado. |
 | `categorias.alicuota_iva_id` | `dominio` | **Alterada** (columna aditiva). FK compuesta `(alicuota_iva_id, organizacion_id)` → `alicuotas_iva`. Las existentes quedan en 21 %; las nuevas nacen en 21 % por trigger. |
 | `productos.alicuota_iva_id` | `dominio` | **Alterada** (columna aditiva, nullable). `null` = hereda la de su categoría. |
 | `empresas` | `dominio` | **Alterada**: `unique (id, organizacion_id)` (constraint `empresas_id_organizacion_key`), para que la FK compuesta de `precios_empresa` no pueda apuntar a otra organización. |
-| `productos_precio_costo` | `public` | **Vista** `security_invoker`: precio central en pesos, costo en pesos y margen. El costo entra por `LEFT JOIN` con `dominio.producto_costos`, cuya RLS exige la sección `rentabilidad`: sin ella `costo_ars` y `margen` llegan en `null`. |
+| `productos_precio_costo` | `public` | **Vista** `security_invoker`: precio central en pesos, costo en pesos y margen. El costo entra por `LEFT JOIN` con `dominio.producto_costos`, cuya RLS exige la sección `rentabilidad`: sin ella `costo_ars` y `margen` llegan en `null`. Con dólar de proveedor (MSF-1070) precio, costo y margen usan el mismo dólar efectivo; el panel no los recalcula (guardián `guardianConversionDolar.test.ts`) y la vista previa del formulario lee el dólar con `public.dolar_de_proveedor` (`lib/precios.ts`, `PrecioCostoBloque`). |
 | `precios_empresa_neto` | `public` | **Vista** `security_invoker`: central y neto en pesos (sin IVA) por producto y empresa. Devuelve filas solo a quien tiene `empresas` ≥ lectura: sin ver la regla el cálculo parecería «Igual al central». |
 | `precios_empresa_final` | `public` | **Vista** `security_invoker` sobre la anterior: alícuota efectiva, **precio final** (neto + IVA, al centavo) y **precio visible** según el interruptor de la empresa. |
 | `a_pesos`, `precio_central_ars`, `aplicar_regla_precio`, `precio_neto_empresa`, `alicuota_producto`, `aplicar_iva`, `precio_para` | `private` | **Funciones de cálculo.** `a_pesos` es el **único** punto de lectura de la cotización. `alicuota_producto` es `security definer` (resuelve la categoría aunque quien llama no tenga `categorias`) y está acotada a la organización del llamador. |
@@ -138,7 +138,7 @@ $ 38.998,30 (con la regla vigente al centavo; el ejemplo original, al peso enter
 | `previsualizar_precios_empresa(p_empresa, p_base, p_ajuste_pct, p_muestra default 6)` | tabla `{ producto_id, nombre, sku, moneda, central_ars, neto_ars, final_ars }` | `security invoker`, `stable`. Exige `empresas` ≥ lectura. Muestra de productos **activos** de la organización (los primeros por nombre), con tope de 20. La muestra se recorta **antes** de resolver el IVA. |
 | `guardar_alicuota_categoria(p_categoria, p_alicuota)` | `uuid` | `security invoker`. Exige `categorias` = edición. Idempotente. |
 | `asignar_alicuota_producto(p_producto, p_alicuota)` | `uuid` | `security invoker`. Exige `productos` = edición. `p_alicuota` nulo = el producto **hereda** la de su categoría. Idempotente. |
-| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | `void` | `security invoker`. Exige `productos` = edición. Guarda las tres escalas de una vez (nulo = sin precio). Idempotente: solo escribe si el precio cambió. |
+| `guardar_precios_escala(p_producto, p_x5, p_x10, p_x50)` | `void` | `security definer`. Exige `productos` = edición. Desde F-PRE-27 convierte cada precio no nulo en una escala propia del producto (sin escribir la tabla heredada); un precio nulo o ausente no toca nada. Idempotente. |
 
 Códigos de error que devuelve la base y la UI traduce: `42501` (sin permiso), `23514` (valor inválido:
 ajuste ≤ −100 %, más de 3 decimales, alícuota inactiva, precio negativo, cotización ≤ 0), `22003` (fuera de
@@ -167,6 +167,10 @@ la regla la creó otra persona (código en [errores de negocio](../errores-negoc
   administración de alícuotas (fuera de alcance).
 - **Categorías**: las existentes quedan en 21 %; las nuevas nacen en 21 % (`private.alicuota_inicial_categoria`).
 
+## Conceptos de escala (F-PRE-26)
+
+La ficha del producto suma el acceso «Conceptos…» (`ConceptosEscala` en `FormularioProducto`), que abre el catálogo de conceptos de descuento por cantidad de la organización. Esta fase no cambia el contrato de precios: ni `private.precio_para` ni la tarjeta heredada de escalas leen todavía los conceptos. Detalle de tablas, RPC y reglas en `docs/precios.md` (sección «Conceptos de escala»). El acceso queda debajo de la tarjeta heredada hasta que F-PRE-27 la reemplace y lo ubique dentro de la tarjeta de escalas, como en la maqueta.
+
 ## Escalas: el contrato `private.precio_para`
 
 `private.precio_para(p_producto uuid, p_empresa uuid, p_escala text default 'x1')` devuelve
@@ -185,8 +189,8 @@ la regla la creó otra persona (código en [errores de negocio](../errores-negoc
 
 **Contrato con Clientes y proveedores:** `precio_para` **no consulta `tipos_cliente`**. Quien necesita el
 precio (Ventas, cuenta web) lee `tipos_cliente.escala_precio` (texto, p. ej. `x5` para «Mayorista») y se lo
-pasa. `escalaDeTipoCliente` (`apps/web/src/lib/escalas.ts`) hace el mapeo: sin escala = `x1`, valor inválido
-= error. **La tabla `tipos_cliente` todavía no existe** (ni hay pantalla «Tipos de cliente» en `apps/web`): hoy el tipo de cliente son dos valores fijos (`minorista` / `mayorista`) y Ventas elige la escala de cada línea con `private.escala_para_linea` (`20261203200300_lineas_rpc.sql`). El contrato se prueba con un tipo simulado
+pasa. `escalaDeTipoCliente` (retirada con `lib/escalas.ts` en F-PRE-27) hacía el mapeo: sin escala = `x1`, valor inválido
+= error. **La tabla `tipos_cliente` todavía no existe** (ni hay pantalla «Tipos de cliente» en `apps/web`): hoy el tipo de cliente son dos valores fijos (`minorista` / `mayorista`) y Ventas elegía la escala de cada línea con `private.escala_para_linea` (`20261203200300_lineas_rpc.sql`), que desde F-PRE-27 ya no usa el motor de línea (rige la escala por cantidad). El contrato se prueba con un tipo simulado
 (`supabase/tests/database/precios_escala.test.sql`, `tipos_cliente_simulado`).
 
 ### El cálculo de precio sin sesión de panel (MSF-176)
@@ -202,7 +206,7 @@ La migración `20270322100000_precio_sin_sesion.sql` **extrae el cálculo** a tr
 
 | Función | Qué es |
 |---|---|
-| `private.precio_para_calculo(producto, empresa, escala)` | La lógica de `precio_para` sin compuerta de sesión: `security definer`, `search_path = ''`, acotada por la organización **de la empresa** (no por `private.organizacion_id()`); alícuota por join y precio propio con `private.neto_precio_propio`. |
+| `private.precio_para_calculo(producto, empresa, escala)` | La lógica de `precio_para` sin compuerta de sesión: `security definer`, `search_path = ''`, acotada por la organización **de la empresa** (no por `private.organizacion_id()`); alícuota por join y precio propio con `private.neto_precio_propio_producto`. |
 | `private.precio_linea_venta_calculo(...)` | La lógica de `private.precio_linea_venta` (MSF-816, «gana el más bajo, sin acumular») sobre aquélla. **La llama la tienda** con el tipo y el descuento del cliente de la cuenta. |
 | `private.precio_sesion_alcanza(producto, empresa)` | La compuerta y el aislamiento de la sesión de panel, en un solo lugar: `empresas` o `ventas` en lectura/edición y producto y empresa de la organización de la sesión. |
 
@@ -247,7 +251,7 @@ Se escriben con `private.insertar_actividad`, en la **misma transacción** que e
 
 | Tipo | Cuándo | Detalle |
 |---|---|---|
-| `producto.precio_actualizado` | Cambia la moneda o el precio de lista del producto; cambia el costo; cambia el IVA del producto; cambia el precio de una escala | «Cambió el precio de lista de …», «Cambió el costo de …», «Cambió el IVA de …», «Cambió el precio de la escala x5 de …». **Sin importes en el detalle del costo** (lo ve quien no tiene `rentabilidad`). |
+| `producto.precio_actualizado` | Cambia la moneda o el precio de lista del producto; cambia el costo; cambia el IVA del producto | «Cambió el precio de lista de …», «Cambió el costo de …», «Cambió el IVA de …». Los cambios de escalas por cantidad dejan el evento `producto_escalas.guardado` (ver Actividad). **Sin importes en el detalle del costo** (lo ve quien no tiene `rentabilidad`). |
 | `empresa.regla_precio_actualizada` | Cambia la base o el ajuste de la regla; cambia el interruptor de IVA | «Cambió la regla de precio de …: Igual al central → Central con ajuste +8 %», «Los precios de … que ve el cliente pasaron a Con IVA incluido». |
 
 Guardar lo mismo **no** deja evento: los triggers comparan antes/después.
@@ -263,9 +267,9 @@ Guardar lo mismo **no** deja evento: los triggers comparan antes/después.
 | Bloque «Precio y costo» del formulario de producto | `apps/web/src/components/precios/PrecioCostoBloque.tsx` |
 | «Margen estimado (escala x1)» | `apps/web/src/components/precios/MargenEstimado.tsx` |
 | Enlace «Cotización →» del bloque (solo con la sección `cotizacion_dolar` en lectura o edición; abre `/cotizacion` en pestaña nueva con `useHref`, respetando el basename del router) | `EnlaceCotizacion` en `apps/web/src/components/precios/PrecioCostoBloque.tsx` |
-| Bloque «Precios por escala · sin IVA» | `apps/web/src/components/precios/EscalasPrecio.tsx` |
+| Tarjeta «Descuentos por cantidad» (reemplaza a «Precios por escala · sin IVA», F-PRE-27) | `apps/web/src/components/productos/EscalasCantidad.tsx` |
 | Campo «IVA» del producto | `apps/web/src/components/precios/IvaProducto.tsx` |
-| Fórmulas espejadas, formato de importes y mensajes de error | `apps/web/src/lib/precios.ts`, `lib/iva.ts`, `lib/escalas.ts` |
+| Fórmulas espejadas, formato de importes y mensajes de error | `apps/web/src/lib/precios.ts`, `lib/iva.ts`, `lib/escalasCantidad.ts` |
 | Hooks de lectura y guardado | `apps/web/src/hooks/usePreciosEmpresa.ts`, `useAlicuotas.ts`, `useCotizacionInicial.ts` |
 | Integración en las pantallas de Catálogo (formulario de producto, Categorías) | `apps/web/src/components/productos/FormularioProducto.tsx`, `apps/web/src/pages/productos/create.tsx`, `edit.tsx`, `apps/web/src/components/categorias/FormularioCategoria.tsx`, `apps/web/src/pages/categorias/list.tsx` |
 
@@ -278,7 +282,7 @@ formulario (`pages/empresas/precios.tsx` + `pages/empresas/precios.test.tsx`).
 | Tipo | Archivos |
 |---|---|
 | pgTAP | `supabase/tests/database/precios_cotizacion_conversion.test.sql`, `precios_empresa.test.sql`, `precios_iva.test.sql`, `precios_escala.test.sql`; más `rls_en_toda_tabla.test.sql` |
-| Vitest | `apps/web/src/lib/precios.test.ts`, `lib/iva.test.ts`, `lib/escalas.test.ts`, `hooks/usePreciosEmpresa.test.tsx`, `components/precios/{PrecioCostoBloque,EscalasPrecio,IvaProducto}.test.tsx`, `pages/empresas/precios.test.tsx`, `pages/productos/{create,edit}.test.tsx`, `pages/categorias/list.test.tsx` |
+| Vitest | `apps/web/src/lib/precios.test.ts`, `lib/iva.test.ts`, `lib/escalasCantidad.test.ts`, `hooks/usePreciosEmpresa.test.tsx`, `components/precios/{PrecioCostoBloque,IvaProducto}.test.tsx`, `components/productos/EscalasCantidad.test.tsx`, `pages/empresas/precios.test.tsx`, `pages/productos/{create,edit}.test.tsx`, `pages/categorias/list.test.tsx` |
 | E2E | `apps/web/e2e/precios-iva.e2e.ts` (SC-009): producto en USD con costo → precio en dos empresas con reglas distintas → interruptor de IVA → precio final y margen. Se omite sin `SUPABASE_URL`/`SUPABASE_SERVICE_ROLE_KEY` y aborta si el Supabase no es local ([detalle](../e2e-app.md)). |
 
 Los pgTAP cubren dos organizaciones (aislamiento), permisos por rol, conversión USD/ARS, sin cotización →
@@ -304,7 +308,7 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 
 | Tema | Estado |
 |---|---|
-| ¿La cantidad de la línea cambia la escala? | No en esta épica: la escala la **pasa el consumidor** a `precio_para` y hoy la define el **tipo de cliente**. La selección automática por cantidad la define Ventas (F-VTA-06). El texto del prototipo «Mayorista usa la escala según la cantidad» se adaptó a «cada tipo de cliente usa su escala». |
+| ¿La cantidad de la línea cambia la escala? | Desde F-PRE-27 sí: el motor de línea elige la escala por cantidad (`private.escala_por_cantidad`) para todos los clientes; `precio_para` con x5/x10/x50 es historia (tabla congelada). |
 | Alícuotas reales y valor inicial del interruptor | Pregunta abierta del relevamiento: se parte de 21 % / 10,5 % / Exento y del interruptor en «Sin IVA»; se ajusta editando, no con código. |
 | ¿El Operador ve el costo? | Se mantiene la matriz vigente: el costo y el margen solo con la sección `rentabilidad`. |
 | Precio propio por empresa | Entregado en MSF-352 por el punto de extensión `private.precio_neto_empresa`; ver [Configuración del dólar y precio propio](configuracion-dolar-y-precio-propio.md). |
@@ -317,3 +321,9 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 > Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).
 
 > **Categorías de 3 niveles (migración `20270608000000`):** el formulario de categorías admite categoría, subcategoría y sub subcategoría; la alícuota de IVA se sigue asignando por categoría y la ruta completa se muestra en el selector.
+
+> Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías (técnico)](catalogo-listado-y-categorias.md).
+
+## Descuentos por cantidad en cada producto (F-PRE-27, MSF-1134)
+
+Los precios fijos x5/x10/x50 de `producto_precios_escala` quedaron **congelados**: el motor de línea y la tienda ya no los leen. Rigen las escalas por cantidad de `producto_escalas` (concepto + unidades + %, general o propio). La ficha las edita con `EscalasCantidad` (`listar_escalas_producto` / `guardar_escalas_producto` con versión, `40001` si cambiaron) y `guardar_precios_escala` pasó a ser un **convertidor** que traduce un precio fijo en una escala propia (Pack 5, Caja 10, Bulto 50) o responde `22023` con el motivo. El motor y los consumidores están en `docs/precios.md`. Los consumidores de `precio_para` con escala x5/x10/x50 siguen ejecutando la cadena heredada sobre datos congelados.

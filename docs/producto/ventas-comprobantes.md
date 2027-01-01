@@ -71,9 +71,9 @@ Hasta que no guardes, no vas a poder sumar productos: la pantalla te avisa «Gua
    - **Precio s/IVA**: solo si tu rol puede editar precios (ver más abajo).
 5. Para sacar una línea, usá el ícono del tacho de basura.
 
-![Tarjeta Líneas de un borrador con una línea, el botón Agregar producto señalado y los totales abajo](img/ventas-comprobantes/05-lineas-y-totales.png)
+![Tarjeta Líneas de un borrador con dos líneas, el botón Agregar producto señalado y los totales abajo](img/ventas-comprobantes/05-lineas-y-totales.png)
 
-*Un borrador con una línea. El botón «Agregar producto» está arriba a la derecha de la tarjeta «Líneas»; los totales se ven abajo.*
+*Un borrador con dos líneas. El botón «Agregar producto» está arriba a la derecha de la tarjeta «Líneas»; los totales se ven abajo.*
 
 ![Ventana Agregar producto con el buscador completado y el botón Agregar señalado](img/ventas-comprobantes/06-agregar-producto.png)
 
@@ -89,33 +89,33 @@ Abajo de las líneas se ven **Subtotal sin IVA**, **IVA** y **Total**.
 | **Stock** | **Disp.** es lo disponible en el depósito elegido (existencias menos lo reservado). **Res.** es lo reservado. |
 | **Depósito de mercadería** | Depósito de donde sale. |
 | **Cantidad** | Unidades de la línea. |
-| **Precio s/IVA** | Precio unitario sin IVA y, debajo, de dónde sale: «escala x1», «escala x5», etc., o «precio manual». |
+| **Precio s/IVA** | Precio unitario sin IVA y, debajo, de dónde sale: el descuento por cantidad que se cobró (por ejemplo «Caja −10 %»), la lista del cliente o «precio manual». |
 | **Subtotal** | Cantidad por precio, sin IVA. |
 
 ### Cómo se calcula el precio
 
-- El precio sale del producto según el **tipo de cliente** y la **cantidad de esa línea**. El IVA se suma aparte según la categoría del producto.
-- Cliente **minorista**: siempre precio de la escala x1.
-- Cliente **mayorista**: x1 de 1 a 4 unidades, x5 de 5 a 9, x10 de 10 a 49 y x50 desde 50.
+- El precio sale del producto según la **cantidad de esa línea**. El IVA se suma aparte según la categoría del producto.
+- Si el producto tiene **descuentos por cantidad** y la línea alcanza sus unidades, rige el de mayores unidades alcanzado, para **todos los clientes**.
+- Se cobra el **menor** entre ese precio y el que le corresponde al cliente (lista o descuento personal): nunca se suman.
 - Si cambiás el cliente del comprobante y guardás, los precios de las líneas se recalculan con el tipo del nuevo cliente.
 
 ### Descuento por cliente
 
 Si el cliente de la factura tiene un **descuento propio**, el precio de cada línea baja ese porcentaje
-**antes** del IVA. Debajo del precio se lee de dónde salió: «escala x1 · 5 % de descuento».
+**antes** del IVA. Debajo del precio se lee de dónde salió: «5 % de descuento».
 
 - El descuento lo fija el **Administrador** en la ficha del cliente (ver
   [Clientes](clientes.md#descuento-por-cliente)). Vos no lo escribís en la línea.
-- Si el cliente es mayorista, primero se aplica la escala por cantidad y después el descuento.
+- Si la línea alcanza un descuento por cantidad, se cobra el menor entre el precio con el descuento del cliente y el de la escala; no se suman y la línea no lleva el descuento del cliente.
 - Si en una línea el precio está **cargado a mano**, ese precio **no** lleva descuento.
 - **Lo ya vendido no cambia**: si después se edita el descuento del cliente, esa factura sigue con el
   precio con el que se hizo. El descuento nuevo se aplica a las ventas siguientes.
 
 ### Cambiar el precio a mano
 
-Si tu rol puede editar precios, la columna **Precio s/IVA** es un campo editable. Escribí el precio (cero o más, hasta dos decimales) y apretá Enter. La línea queda marcada como «precio manual». Para volver al precio de la escala, borrá el valor y apretá Enter.
+Si tu rol puede editar precios, la columna **Precio s/IVA** es un campo editable. Escribí el precio (cero o más, hasta dos decimales) y apretá Enter. La línea queda marcada como «precio manual». Para volver al precio calculado, borrá el valor y apretá Enter.
 
-Si tu rol no puede, ves el aviso «Tu rol no puede editar precios: el precio sale de la escala del producto.»
+Si tu rol no puede, ves el aviso «Tu rol no puede editar precios: el precio sale del precio de lista del producto o de su descuento por cantidad.»
 
 ![Tarjeta Líneas con el precio sin IVA como campo editable para un usuario con rol Operador](img/ventas-comprobantes/07-precio-manual-operador.png)
 
@@ -127,7 +127,7 @@ Si pedís más unidades que las disponibles en el depósito elegido, la línea m
 
 El aviso **no te impide guardar** el borrador, pero sí confirmar la factura.
 
-![Línea con aviso rojo de que hay 5 unidades disponibles y la línea pide 400](img/ventas-comprobantes/08-aviso-faltante.png)
+![Línea con aviso rojo de que hay 10 unidades disponibles y la línea pide 400](img/ventas-comprobantes/08-aviso-faltante.png)
 
 *El aviso rojo aparece debajo de la línea que pide más de lo disponible.*
 

@@ -1,0 +1,27 @@
+{
+  "pantalla": "Ventas · Venta de mostrador",
+  "archivo": "VentasMostrador.dc.html",
+  "tablas": [
+    {
+      "columnas": [
+        "Producto",
+        "Stock",
+        "Cantidad",
+        "Precio",
+        "Subtotal",
+        "Quitar"
+      ]
+    }
+  ],
+  "campos": [
+    "(buscar: Probá «joy», «MJC-0142» o escaneá)"
+  ],
+  "botones": [
+    "Agregar",
+    "·Código web · · · ··",
+    "Quitar",
+    "Cobrar"
+  ],
+  "tabs": [],
+  "dialogos": []
+}

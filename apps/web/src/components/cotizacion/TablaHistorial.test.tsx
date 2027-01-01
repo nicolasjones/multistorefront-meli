@@ -25,6 +25,11 @@ const carga = (n: number, extra: Partial<CargaCotizacion> = {}): CargaCotizacion
   recalculoAplicado: true,
   preciosRecalculados: 89,
   umbralPct: null,
+  tipo: 'General',
+  tipoDolarId: null,
+  proveedorId: null,
+  proveedorNombre: null,
+  productosAlcanzados: 0,
   ...extra,
 })
 

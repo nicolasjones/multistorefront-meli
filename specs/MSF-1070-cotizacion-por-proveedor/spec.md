@@ -129,12 +129,12 @@ El administrador crea tipos de dólar y fija, por proveedor, su moneda de costo 
 6. **Given** un proveedor, **When** pulsa «Cambiar», **Then** se abre «Moneda y dólar de <proveedor>» con `Moneda de costo` (Dólares/Pesos), los dólares activos con su valor, «Propio» y `Valor propio (pesos por dólar)`.
 7. **Given** moneda «Pesos», **When** mira el diálogo, **Then** lee «En pesos no se usa ningún dólar…» y no elige dólar (columna `Usa` «No aplica», `Cotización` «—»).
 8. **Given** el diálogo con moneda distinta de la actual, **When** lo mira, **Then** lee «Al cambiar la moneda, los costos ya cargados no se convierten solos: hay que cargar los nuevos.» y, al aplicar, la moneda de los productos existentes **no cambia** (D4).
-9b. **Given** una asignación cuyo dólar efectivo antes o después no existe (cambio de moneda) se compara con el General; un cambio de moneda con productos USD siempre exige confirmación. **Given** un cambio de moneda o de dólar que mueve el dólar efectivo del proveedor más de 15 %, **When** pulsa «Aplicar», **Then** debe confirmar la alerta y el servidor lo exige (`p_confirmar`); y en la fase 1 (sin vista previa de impacto, que llega con F-PRE-17) el diálogo avisa «Todavía no se aplica a los precios» hasta que F-PRE-18 esté entregada; con la vista previa de F-PRE-17 se rotula igual «Todavía no se aplica a los precios».
 9. **Given** «Propio» sin valor positivo, **When** pulsa «Aplicar», **Then** ve «Cargá un valor propio mayor que cero.» y no se guarda.
+9b. **Given** una asignación de proveedor cuyo dólar efectivo antes o después no existe (por ejemplo, un cambio de moneda), **When** pulsa «Aplicar», **Then** el servidor compara contra el dólar General; y exige confirmar (`p_confirmar`, con la alerta en el diálogo) si cambia la moneda con productos en USD o si el dólar efectivo del proveedor se mueve más de 15 %. El diálogo se rotuló «Todavía no se aplica a los precios» en las fases 1 y 2, mientras el motor no usaba el dólar del proveedor; la fase 4 retira el rótulo.
 10. **Given** un proveedor con 38 productos, **When** cambia su dólar, **Then** la tabla muestra el nuevo `Usa`/`Cotización` y la columna `Productos` cuenta los productos del proveedor.
 11. **Given** un usuario con solo lectura, **When** abre la vista, **Then** ve tipos y proveedores sin botones de escritura; sin `cotizacion_dolar` no entra.
-13. **Given** la empresa activa A con la vista y un diálogo de proveedor abiertos, **When** cambia a la empresa B o a «Todas mis empresas», **Then** se recargan tipos, proveedores, historial y vista previa, el diálogo se cierra con aviso y nada se guarda con datos de A; la columna `Cotización` de quien usa General muestra el de la empresa activa.
 12. **Given** dos organizaciones, **When** una crea tipos o asigna dólares, **Then** la otra no los ve y no puede asignar un tipo ajeno.
+13. **Given** la empresa activa A con la vista y un diálogo de proveedor abiertos, **When** cambia a la empresa B o a «Todas mis empresas», **Then** se recargan tipos, proveedores, historial y vista previa, el diálogo se cierra con aviso y nada se guarda con datos de A; la columna `Cotización` de quien usa General muestra el de la empresa activa.
 
 ### User Story 2 · Carga de cotizaciones con vista previa e historial (F-PRE-17, P1, talla M)
 
@@ -147,7 +147,7 @@ El administrador edita el valor de uno o varios tipos, ve el impacto y guarda; t
 4. **Given** una variación mayor al umbral de confirmación del General (`confirmacion_pct`, 15 % por defecto) en algún tipo, **When** confirma, **Then** debe aceptar una alerta de «Variación inusual»; la RPC lo exige en el servidor (`p_confirmar`) y rechaza sin él; un valor fuera de 1–1.000.000 se rechaza (D8).
 5. **Given** el guardado, **When** termina, **Then** el historial suma una fila por tipo con `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`, `Precios` (productos alcanzados) y `Mercado Libre` «—»; sin cambios de valor no se registra nada.
 6. **Given** el valor propio de un proveedor, **When** lo cambia en «Moneda y dólar de…» y aplica, **Then** queda en el historial como tipo «Propio» con el proveedor.
-7. **Given** el historial, **When** filtra por «Todos», un tipo o «Propio», **Then** ve solo esas filas (el General sigue visible en «Todos»); el campo «buscar» filtra por nombre de tipo; la `Variación` de cada fila se mide contra la carga anterior **de la misma serie** (General, cada tipo, cada valor propio); conserva todas las columnas actuales y su exportación.
+7. **Given** el historial, **When** filtra por «Todos», un tipo o «Propio», **Then** ve solo esas filas (el General sigue visible en «Todos»); el campo «buscar» filtra por nombre de tipo; la `Variación` de cada fila se mide contra la carga anterior **de la misma serie** (General, cada tipo, cada valor propio); conserva todas las columnas actuales (el historial de cotizaciones no tiene exportación: nunca la tuvo).
 8. **Given** el historial actual del General, **When** se despliega la épica, **Then** sus filas siguen igual (tipo «General»).
 9. **Given** el diálogo «Moneda y dólar de…», **When** cambia la selección (moneda, dólar o valor propio), **Then** ve «Vista previa · así cambian costos y precios de venta» con `Producto`, `Costo USD`, `Costo hoy`, `Costo nuevo`, `Venta hoy`, `Venta nueva` (muestra de productos, sin escribir); sin `rentabilidad` no ve las columnas de costo.
 10. **Given** «Cancelar» en cualquier diálogo, **When** lo pulsa, **Then** no se escribe nada; «Aplicar» guarda y registra el evento en la actividad (sin importes de costo).
@@ -168,7 +168,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 7. **Given** los reportes de margen, rentabilidad y analítica, **When** se consultan, **Then** usan el dólar efectivo en costo y venta; una venta ya hecha usa su cotización guardada.
 8. **Given** una publicación (precio a publicar), **When** se prepara, **Then** el precio es el de venta calculado con el dólar efectivo; sin envío a Mercado Libre en esta épica (D14).
 9. **Given** el inventario de lugares que convierten USD→pesos, **When** corre el test de catálogo, **Then** falla si una función o vista con producto a mano llama a `a_pesos` sin el dólar efectivo y no está en la lista explícita de excepciones (D11).
-10. **Given** dos organizaciones, **When** una cambia sus dólares, **Then** la otra no varía y nadie puede consultar la cotización de un producto ajeno.
+10. **Given** dos organizaciones, **When** una cambia sus dólares, **Then** la otra no varía; ninguna RPC de `public` ni vista devuelve el dólar de un producto ajeno, y `private.cotizacion_producto` no se expone por la API (D13, ajustes de la fase 3).
 11. **Given** `Costo` y `Rentabilidad`, **When** una persona sin sección `rentabilidad` consulta, **Then** sigue sin ver costo ni margen (no se debilita nada).
 
 ## Requisitos funcionales
@@ -185,7 +185,7 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 - **FR-010** Eventos de actividad (la asignación cubre moneda y dólar): `tipo_dolar.creado`, `.valor_actualizado`, `.desactivado`, `.reactivado`, `.eliminado`, `proveedor.dolar_asignado` (no sensibles, sin importes de costo).
 - **FR-011** Selector «General | Por proveedor» y vista «Por proveedor» con carga diferida; ayuda del manual y capturas actualizadas.
 - **FR-012** Las dos tablas nuevas entran en la exportación total de la organización y llevan `grant … to service_role`.
-- **FR-013** Seguridad: `cotizacion_producto(p_producto, p_empresa)` deduce la organización del producto (D11) y responde error genérico si no es la organización de la sesión (nunca por llamada directa de `anon`; la tienda entra por funciones `definer`); el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación por `confirmacion_pct` exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado exige `proveedores` y `cotizacion_dolar` y cuenta productos bajo la RLS del llamador; confirmación por `confirmacion_pct` también al asignar un dólar a un proveedor; `previsualizar_dolar_proveedor` anula las columnas de costo en el servidor sin `rentabilidad`; FK con `cascade`/`no action` y `for update` contra la carrera tipo↔asignación.
+- **FR-013** Seguridad: `cotizacion_producto(p_producto, p_empresa)` deduce la organización de la fila del producto (D11), nunca de un argumento ni de la sesión (la tienda pública calcula con cualquier sesión, también la de otra organización; un rechazo por sesión la rompería): `anon` no la ejecuta, el esquema `private` no está expuesto por PostgREST, devuelve solo un número y un producto inexistente da `null`; los dólares de los proveedores como tabla (`dolares_proveedores`) sí se acotan a la organización de la sesión; el historial filtra el General por `tipo_dolar_id is null and proveedor_id is null` en todo lector y `check` de exclusión; confirmación por `confirmacion_pct` exigida en el servidor; `cotizacion` de la línea calculada solo en el servidor; el listado exige `proveedores` y `cotizacion_dolar` y cuenta productos bajo la RLS del llamador; confirmación por `confirmacion_pct` también al asignar un dólar a un proveedor; `previsualizar_dolar_proveedor` anula las columnas de costo en el servidor sin `rentabilidad`; FK con `cascade`/`no action` y `for update` contra la carrera tipo↔asignación.
 
 ## Matriz pantalla↔criterios
 
@@ -203,11 +203,14 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 | Vista previa del diálogo: `Producto`, `Costo USD`, `Costo hoy`, `Costo nuevo`, `Venta hoy`, `Venta nueva` | US2·9 | Muestra; «Venta» = precio central en pesos antes del ajuste de empresa |
 | `Cancelar` / `Aplicar` del diálogo | US2·10 | |
 | Historial: `Fecha`, `Tipo de dólar`, `Valor`, `Variación`, `Cargó`, `Precios`, `Mercado Libre`; filtro (`Todos`, tipos, `Propio`; campo «buscar») | US2·5–8 | `Mercado Libre` «—» (D14) |
+| Productos · listado: columnas `Precio` y `Margen` (`Productos.dc.html`) | US3·1, US3·4 | Salen de `productos_precio_costo`, calculados por la base con el dólar efectivo; el cliente no recalcula nada |
+| Productos · ficha: `Precio en pesos`, `Costo`, `Margen` del bloque «Precio y costo» (`ProductoAlta.dc.html`, `ProductoEditar.dc.html`) | US3·1, US3·4 | La vista previa usa el dólar del proveedor elegido (`dolar_de_proveedor`) o el General; el texto de ayuda lo aclara. Sin campos ni botones nuevos |
+| Productos · empresa activa | — | Empresa activa: no aplica a listado y ficha de producto: el precio central es de la organización (no filtra ni cambia con la empresa activa); lo que sí varía por empresa (simulador, impacto, precios por empresa) ya recarga con la empresa activa |
 | **Empresa activa** | US1·13, US3·2 | Tipos y asignaciones son de la organización: no se filtran por empresa. Con alcance «una por empresa» la columna `Cotización` de quien usa General muestra el de la empresa activa; en «Todas mis empresas», «Varía por empresa». Al cambiar de empresa se invalidan y recargan tipos, proveedores, historial y vista previa; un diálogo abierto se cierra con aviso y nunca guarda con datos de la anterior. Test que cambia de empresa. |
 
 ## Success Criteria
 
-- **SC-001** pgTAP: dólar efectivo (R1) en todos los casos de US3·1–3, aislamiento entre organizaciones, permisos por rol y `anon` sin ejecución.
+- **SC-001** pgTAP: dólar efectivo (R1) en todos los casos de US3·1–3, aislamiento entre organizaciones (por los listados y las RPC de `public`; `private.cotizacion_producto` no se compara con la sesión, D13), permisos por rol y `anon` sin ejecución.
 - **SC-002** El test de catálogo (FR-009) pasa y falla ante una llamada nueva sin cubrir.
 - **SC-003** Comprobante confirmado no cambia al mover el dólar (US3·6).
 - **SC-004** Vitest de la vista, diálogos y cambio de empresa; E2E del flujo crear tipo → asignar → ver precio.
@@ -215,6 +218,10 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 ## Supuestos a confirmar (no son decisión del dueño)
 
 Tipos compartidos entre empresas (D2) · un solo proveedor por producto (D3) · la moneda del producto manda sobre la del proveedor (D4) · sin pendiente de 24 h para tipos (D8; la confirmación usa `confirmacion_pct` del General) · «Venta» de la vista previa = precio central.
+
+## Excepción a la carga infinita
+
+El listado «Por proveedor» no carga por tandas (excepción a la regla de listados de CLAUDE.md). Barrera real: los proveedores por organización son un conjunto acotado y la tabla necesita todos para mostrar el valor efectivo de cada uno (su dólar propio, o el General si no tiene); una tanda parcial lo falsearía. Justificación y seguimiento en `plan.md`.
 
 ## Fuera de alcance
 

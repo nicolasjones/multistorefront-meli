@@ -365,10 +365,11 @@ select is(
 );
 
 select is(
-  (select string_agg(escala || '=' || precio::text, ',' order by escala) from dominio.producto_precios_escala
-    where producto_id = (select id from dominio.productos where sku = 'NEW-1' and organizacion_id = '11111111-1111-1111-1111-111111111111')),
-  'x10=2100.00,x5=2300.00,x50=1900.00',
-  'las escalas x5, x10 y x50 se escriben'
+  (select string_agg(c.nombre || '=' || pe.descuento_pct::numeric(6, 2)::text, ',' order by c.unidades)
+     from dominio.producto_escalas pe join dominio.conceptos_escala c on c.id = pe.concepto_id
+    where pe.producto_id = (select id from dominio.productos where sku = 'NEW-1' and organizacion_id = '11111111-1111-1111-1111-111111111111')),
+  'Pack=8.00,Caja=16.00,Bulto=24.00',
+  'los precios x5, x10 y x50 se convierten en escalas por cantidad propias (8, 16 y 24 % sobre la lista de 2500)'
 );
 
 select is(

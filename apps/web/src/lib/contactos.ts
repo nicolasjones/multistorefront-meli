@@ -100,8 +100,8 @@ export function mensajeDeError(error: unknown, porDefecto: string): string {
 
 // Valores de la consulta → campos del formulario: el contacto de la consulta va a `correo` si lo parece
 // y a `teléfono` en otro caso (la misma regla que valida la alta pública de consultas).
-export function repartirContacto(contacto: string): { correo: string; telefono: string } {
-  const valor = contacto.trim()
+export function repartirContacto(contacto: string | null): { correo: string; telefono: string } {
+  const valor = (contacto ?? '').trim()
   return valor.includes('@') ? { correo: valor, telefono: '' } : { correo: '', telefono: valor }
 }
 

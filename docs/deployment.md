@@ -549,7 +549,7 @@ comparten el marcador «sin-ip» (migración `20270347000300`).
 ### Orden de la promoción STG → PRD y gate (MSF-674)
 
 **Decisión:** STG va **un paso adelante** de PRD. Antes de disparar «Promover todo a producción» hay que **sincronizar STG con
-`dokploy`** (el push a `main` que corre los jobs `staging` de migraciones, infraestructura y flows) y esperar a que terminen en verde.
+`dokploy`** (el workflow manual «Sincronizar STG con dokploy» para las migraciones, ver [`promocion-stg.md`](./promocion-stg.md); y el push a `main` que corre los jobs `staging` de migraciones, infraestructura y flows) y esperar a que terminen en verde.
 El gate de cada mecanismo (`scripts/verificar-staging-exitoso.mjs`) autoriza la promoción de un SHA si hay un run de `staging`
 exitoso para ese SHA **o** si el último run exitoso es ancestro y desde entonces no cambió ningún archivo de `on.push.paths` del
 workflow (un commit que no toca ese mecanismo nunca genera run de staging y no debe bloquear). Si hay cambios relevantes sin pasar por

@@ -92,8 +92,8 @@ describe('ProductoList', () => {
     mocks.costos.mockResolvedValue({ data: [{ producto_id: 'p-1', costo: '12.5' }], error: null })
     mocks.precios.mockResolvedValue({
       data: [
-        { producto_id: 'p-1', moneda: 'USD', precio_lista: '100', precio_central_ars: '157000' },
-        { producto_id: 'p-2', moneda: 'ARS', precio_lista: '2500.5', precio_central_ars: '2500.5' },
+        { producto_id: 'p-1', moneda: 'USD', precio_lista: '100', precio_central_ars: '157000', margen: '0.875' },
+        { producto_id: 'p-2', moneda: 'ARS', precio_lista: '2500.5', precio_central_ars: '2500.5', margen: null },
       ],
       error: null,
     })
@@ -103,6 +103,34 @@ describe('ProductoList', () => {
       empresas: [{ id: 'emp-1', nombre: 'San Javucho' }, { id: 'emp-2', nombre: 'Mundo JC' }],
       valor: null, cambiar: mocks.elegirEmpresa, cargando: false, hayError: false,
     })
+  })
+
+  it('abre en «Listado» (la vista de siempre) y suma el selector con «Por categoría» (CA-CAT-19-2)', async () => {
+    abrir()
+
+    expect(await screen.findByText('Joystick')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Listado' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Por categoría' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('«Por categoría» cambia a la vista nueva y «Listado» vuelve al listado', async () => {
+    abrir()
+    await screen.findByText('Joystick')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Por categoría' }))
+    expect(await screen.findByRole('group', { name: 'Categoría' })).toBeInTheDocument()
+    expect(mocks.rpc).toHaveBeenCalledWith('listar_productos_por_categoria', expect.objectContaining({ p_desde: 0 }))
+
+    fireEvent.click(screen.getByRole('button', { name: 'Listado' }))
+    expect(await screen.findByText('Joystick')).toBeInTheDocument()
+  })
+
+  it('sin acceso a Stock no ofrece la vista «Por categoría»', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'productos' ? 'edicion' : 'ninguno', isLoading: false }))
+    abrir()
+
+    await screen.findByText('Joystick')
+    expect(screen.queryByRole('button', { name: 'Por categoría' })).not.toBeInTheDocument()
   })
 
   it('Duplicar solo con edición: navega a ?duplicar_de=<id> (FR-009)', async () => {
@@ -151,13 +179,13 @@ describe('ProductoList', () => {
     expect(within(filaCable).getAllByText('—')).toHaveLength(2)
   })
 
-  it('con acceso a Rentabilidad la columna Margen calcula (precio − costo) / precio en pesos y «—» sin costo', async () => {
+  it('con acceso a Rentabilidad la columna Margen muestra el margen que calcula la base y «—» sin margen', async () => {
     niveles('lectura', 'lectura')
     abrir()
     await screen.findByText('Joystick')
     const tabla = screen.getByRole('table', { name: 'Productos' })
     expect(within(tabla).getByRole('columnheader', { name: /Margen/ })).toBeInTheDocument()
-    // Joystick: USD 100 a 157.000 pesos (dólar 1.570), costo USD 12,50 = 19.625 pesos → 87,5 %.
+    // Joystick: el margen lo calcula la base con el dólar efectivo del producto (precio 157.000, costo 19.625) → 87,5 %; Cable sin margen → «—».
     const filaJoystick = within(tabla).getByText('Joystick').closest('tr') as HTMLElement
     expect(within(filaJoystick).getByText('87,5 %')).toBeInTheDocument()
   })
