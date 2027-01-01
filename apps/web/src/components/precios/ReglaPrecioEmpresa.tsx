@@ -110,6 +110,8 @@ export function ReglaPrecioEmpresa({
             slotProps={{
               input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
               htmlInput: { inputMode: 'decimal' },
+              // La etiqueta queda arriba para que «Sin mínimo» se vea con el campo vacío.
+              inputLabel: { shrink: true },
             }}
             sx={{ maxWidth: 240 }}
           />

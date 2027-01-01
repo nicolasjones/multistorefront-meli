@@ -1128,7 +1128,7 @@
     },
     "docs/empresas.md": {
       "title": "Empresas: datos generales y estado de la tienda",
-      "pageHash": "4829cfcfca53209bd83b092ea15a6d5ea90cba1df79e539a337283ada9156eca",
+      "pageHash": "a4877e3b461a27d5006c1d41ca1abfa60ba7e44017a7323f0f2ca237f8285435",
       "sourceHash": "8f1ba179a22667bccdacf2889d94ade420db2e0cc5149038668a850bccc6e2d5",
       "sourceAt": "0e40e5e84",
       "sources": [
@@ -2063,7 +2063,7 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "ce6228d61fbfcea6e2d984c807e3a644d149e8926f6b084762c73ee244d00843",
+      "pageHash": "787fe7ed6ad10ce7ef713ed4b2c60b421d7c0ade79141ceecf9430a177e15354",
       "sourceHash": "9891125cf08c0440245e175fdd0752b69b1f74bf1e4e53c15fdf4a07822056a3",
       "sourceAt": "ad67b8123",
       "sources": [
@@ -3062,8 +3062,8 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
-      "pageHash": "2190a00ee8579ef224b3860ba39fa3b5aa19baa5792870647304173fe6895aff",
-      "sourceHash": "505e1fce37926366cb3b8ea5a0a8f730a42d887ea2c84da872208ec83d37d29e",
+      "pageHash": "008a8ff43cab50b2061d3424687e0e2b81d920bca162ba2e0f6ade33514899aa",
+      "sourceHash": "f43c1995517d8e43fdd1fccaa0c75675606aef78b8e7437281722f918b5fd872",
       "sourceAt": "eec04d29d",
       "sources": [
         "specs/MSF-1087-proteccion-margen",

@@ -12,7 +12,7 @@ type Props = {
   deshabilitado?: boolean
 }
 
-// Campo «Margen mínimo» del producto (MSF-1089, F-PRE-31), junto a «Descuento por monto». No hay prototipo (D25).
+// Campo «Margen mínimo» del producto (MSF-1089, F-PRE-31), hermano de la tarjeta «Descuento por monto» (no va dentro de ella). No hay prototipo (D25).
 // Es ganancia mínima SOBRE EL COSTO (no sobre el precio). Vacío = rige el mínimo de cada empresa; 0 % = no vender bajo
 // el costo. Es del producto (de toda la organización), no de una tienda.
 export function MargenMinimoProducto({ valor, error, onCambiar, inputRef, soloLectura = false, deshabilitado = false }: Props) {
@@ -29,6 +29,8 @@ export function MargenMinimoProducto({ valor, error, onCambiar, inputRef, soloLe
       placeholder="Rige el de la empresa"
       slotProps={{
         htmlInput: { inputMode: 'decimal' },
+        // La etiqueta queda arriba para que «Rige el de la empresa» se vea con el campo vacío.
+        inputLabel: { shrink: true },
         input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
       }}
       sx={{ width: { xs: '100%', sm: 320 } }}

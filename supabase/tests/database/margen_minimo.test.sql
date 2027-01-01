@@ -461,6 +461,233 @@ select cmp_ok(
   '>=', 1, 'el cambio de la regla deja el evento de lote aunque la persona no edite productos');
 
 -- ============================================================================
+-- Eventos por cada camino de escritura (disparadores diferidos): precio propio, alta, solo costo, precio y costo juntos, lote
+-- ============================================================================
+
+reset role;
+-- Productos de estos escenarios: se siembran SIN la marca de la RPC para que la siembra no registre nada.
+select set_config('margen.registrar', 'off', true);
+select set_config('margen.lote', 'off', true);
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
+  ('a1000000-0000-0000-0000-000000000011', '11111111-1111-1111-1111-111111111111', 'Avi Lote', 'AVILOTE', 'ARS', 1000),
+  ('a1000000-0000-0000-0000-000000000012', '11111111-1111-1111-1111-111111111111', 'Avi Propio', 'AVIPROPIO', 'ARS', 1000),
+  ('a1000000-0000-0000-0000-000000000013', '11111111-1111-1111-1111-111111111111', 'Avi Costo', 'AVICOSTO', 'ARS', 1000),
+  ('a1000000-0000-0000-0000-000000000014', '11111111-1111-1111-1111-111111111111', 'Avi Ambos', 'AVIAMBOS', 'ARS', 1000),
+  ('a1000000-0000-0000-0000-000000000015', '11111111-1111-1111-1111-111111111111', 'Avi Sola Lectura', 'AVILECT', 'ARS', 1000),
+  ('a1000000-0000-0000-0000-000000000016', '11111111-1111-1111-1111-111111111111', 'Avi Dolar', 'AVIDOLAR', 'USD', 1);
+insert into dominio.producto_costos (producto_id, organizacion_id, costo) values
+  ('a1000000-0000-0000-0000-000000000011', '11111111-1111-1111-1111-111111111111', 100),
+  ('a1000000-0000-0000-0000-000000000012', '11111111-1111-1111-1111-111111111111', 100),
+  ('a1000000-0000-0000-0000-000000000013', '11111111-1111-1111-1111-111111111111', 50),
+  ('a1000000-0000-0000-0000-000000000014', '11111111-1111-1111-1111-111111111111', 100),
+  ('a1000000-0000-0000-0000-000000000015', '11111111-1111-1111-1111-111111111111', 100),
+  ('a1000000-0000-0000-0000-000000000016', '11111111-1111-1111-1111-111111111111', 1);
+set constraints all immediate;
+
+-- Regla vigente en este punto: Tienda Uno 40 %, Tienda Dos 20 % (sobre el costo).
+
+-- (b) Precio propio bajo el mínimo: un evento, solo de la empresa del precio propio.
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.fijar_precio_propio('a1000000-0000-0000-0000-000000000012', 'e1000000-0000-0000-0000-000000000001', 'ARS', 100)$$,
+  'fijar un precio propio bajo el mínimo no se bloquea');
+reset role;
+set constraints all immediate;
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Propio quedó bajo el margen mínimo de Tienda Uno'), 1,
+  'fijar_precio_propio deja el evento producto.precio_bajo_minimo de la empresa del precio propio');
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Propio quedó bajo el margen mínimo de Tienda Dos'), 0,
+  'y ninguno de la otra empresa (su precio no cambió)');
+
+-- (c) Alta ya bajo el mínimo: un solo evento por empresa aunque disparen el disparador del producto y el del costo.
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.crear_producto('Avi Alta', null, 'AVIALTA', '{}', 'ARS', 50, 100)$$,
+  'crear un producto ya bajo el mínimo no se bloquea');
+reset role;
+set constraints all immediate;
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Alta quedó bajo el margen mínimo de Tienda Uno'), 1,
+  'crear_producto registra una sola vez en Tienda Uno (producto y costo no duplican)');
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Alta quedó bajo el margen mínimo de Tienda Dos'), 1,
+  'y una vez en Tienda Dos');
+
+-- (d) Guardar solo el costo (el precio no cambia): registra por el disparador de producto_costos.
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.actualizar_producto(
+      'a1000000-0000-0000-0000-000000000013', (select updated_at from dominio.productos where id = 'a1000000-0000-0000-0000-000000000013'),
+      'Avi Costo', null, 'AVICOSTO', '{}', 'ARS', 1000, 1000)$$,
+  'subir solo el costo a un valor que deja el precio bajo el mínimo');
+reset role;
+set constraints all immediate;
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Costo quedó bajo el margen mínimo de Tienda Uno'), 1,
+  'guardar solo el costo registra el evento');
+
+-- (e) Precio y costo en la misma llamada: un solo evento por empresa (margen.vez).
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.actualizar_producto(
+      'a1000000-0000-0000-0000-000000000014', (select updated_at from dominio.productos where id = 'a1000000-0000-0000-0000-000000000014'),
+      'Avi Ambos', null, 'AVIAMBOS', '{}', 'ARS', 50, 90)$$,
+  'cambiar precio y costo en la misma llamada');
+reset role;
+set constraints all immediate;
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Ambos quedó bajo el margen mínimo de Tienda Uno'), 1,
+  'precio y costo juntos dejan un solo evento en Tienda Uno');
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Ambos quedó bajo el margen mínimo de Tienda Dos'), 1,
+  'y uno solo en Tienda Dos');
+
+-- (a) Edición masiva: un evento de lote por empresa y NINGUNO por producto (los disparadores por fila se omiten con margen.lote).
+create function pg_temp.versiones(p_vista jsonb) returns jsonb language sql as $$
+  select coalesce(jsonb_object_agg(f->>'producto_id', f->'actualizado'), '{}'::jsonb)
+    from jsonb_array_elements(p_vista->'filas') f
+   where f->>'producto_id' is not null
+$$;
+select set_config('t.lote_antes', pg_temp.n('precios.bajo_minimo_lote', 'bajo el margen mínimo de Tienda Uno')::text, true);
+select set_config('t.lote_antes_dos', pg_temp.n('precios.bajo_minimo_lote', 'bajo el margen mínimo de Tienda Dos')::text, true);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.aplicar_actualizacion_precios('planilla',
+      '{"filas":[{"fila":2,"sku":"AVILOTE","precio_lista":50}]}'::jsonb
+        || jsonb_build_object('versiones', pg_temp.versiones(public.previsualizar_actualizacion_precios('planilla', '{"filas":[{"fila":2,"sku":"AVILOTE","precio_lista":50}]}'::jsonb))),
+      '30000000-0000-4000-8000-0000000000a1')$$,
+  'la edición masiva que deja un producto bajo el mínimo se aplica');
+reset role;
+set constraints all immediate;
+select is(pg_temp.n('precios.bajo_minimo_lote', 'bajo el margen mínimo de Tienda Uno') - current_setting('t.lote_antes')::int, 1,
+  'un solo evento de lote en Tienda Uno');
+select is(pg_temp.n('precios.bajo_minimo_lote', 'bajo el margen mínimo de Tienda Dos') - current_setting('t.lote_antes_dos')::int, 1,
+  'y uno en Tienda Dos');
+select is(pg_temp.n('precios.bajo_minimo_lote', '1 producto quedó bajo el margen mínimo de Tienda Uno') >= 1, true,
+  'el evento de lote cuenta el producto');
+select is(pg_temp.n('producto.precio_bajo_minimo', 'Avi Lote'), 0,
+  'y no hay ningún evento por producto: los disparadores por fila se omitieron con margen.lote');
+
+-- ============================================================================
+-- Casos de borde del guardado: updated_at, permisos, p_cambiar_margen_minimo = false y alcance de empresas
+-- ============================================================================
+
+-- Cambiar SOLO el mínimo mueve updated_at del producto y el de la regla.
+select set_config('t.pu', (select updated_at::text from dominio.productos where id = 'a1000000-0000-0000-0000-000000000013'), true);
+select set_config('t.ru', (select updated_at::text from dominio.precios_empresa where empresa_id = 'e1000000-0000-0000-0000-000000000002'), true);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.actualizar_producto(
+      'a1000000-0000-0000-0000-000000000013', (select updated_at from dominio.productos where id = 'a1000000-0000-0000-0000-000000000013'),
+      'Avi Costo', null, 'AVICOSTO', '{}', 'ARS', 1000, 1000, p_margen_minimo => 15, p_cambiar_margen_minimo => true)$$,
+  'cambiar solo el mínimo del producto');
+select lives_ok(
+  $$select public.guardar_regla_precio_empresa('e1000000-0000-0000-0000-000000000002', 'central', 0,
+      (select updated_at from dominio.precios_empresa where empresa_id = 'e1000000-0000-0000-0000-000000000002'), null, 25, true)$$,
+  'cambiar solo el mínimo de la regla');
+reset role;
+select is((select updated_at > current_setting('t.pu')::timestamptz from dominio.productos where id = 'a1000000-0000-0000-0000-000000000013'), true,
+  'cambiar solo el mínimo mueve updated_at del producto');
+select is((select updated_at > current_setting('t.ru')::timestamptz from dominio.precios_empresa where empresa_id = 'e1000000-0000-0000-0000-000000000002'), true,
+  'cambiar solo el mínimo mueve updated_at de la regla');
+
+-- p_cambiar_margen_minimo = false ignora el valor enviado (producto y regla).
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.actualizar_producto(
+      'a1000000-0000-0000-0000-000000000013', (select updated_at from dominio.productos where id = 'a1000000-0000-0000-0000-000000000013'),
+      'Avi Costo', null, 'AVICOSTO', '{}', 'ARS', 1000, 1000, p_margen_minimo => 99, p_cambiar_margen_minimo => false)$$,
+  'guardar el producto con p_cambiar_margen_minimo = false');
+select is((select margen_minimo from dominio.productos where id = 'a1000000-0000-0000-0000-000000000013'), 15.00::numeric,
+  'el mínimo enviado se ignora en el producto');
+select lives_ok(
+  $$select public.guardar_regla_precio_empresa('e1000000-0000-0000-0000-000000000002', 'central', 0,
+      (select updated_at from dominio.precios_empresa where empresa_id = 'e1000000-0000-0000-0000-000000000002'), null, 99, false)$$,
+  'guardar la regla con p_cambiar_margen_minimo = false');
+select is((select margen_minimo from dominio.precios_empresa where empresa_id = 'e1000000-0000-0000-0000-000000000002'), 25.00::numeric,
+  'el mínimo enviado se ignora en la regla');
+
+-- Un update directo de quien no edita deja 0 filas (RLS), en el producto y en la regla.
+reset role;
+update public.permisos_rol set nivel = 'lectura'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'consulta' and seccion = 'empresas';
+select pg_temp.como('d1000000-0000-0000-0000-000000000003');
+select is(
+  (with u as (update dominio.productos set margen_minimo = 5 where id = 'a1000000-0000-0000-0000-000000000015' returning 1) select count(*)::int from u),
+  0, 'un update directo del mínimo del producto sin permiso deja 0 filas');
+select is(
+  (with u as (update dominio.precios_empresa set margen_minimo = 5 where empresa_id = 'e1000000-0000-0000-0000-000000000002' returning 1) select count(*)::int from u),
+  0, 'un update directo del mínimo de la regla sin permiso deja 0 filas');
+reset role;
+select is((select margen_minimo from dominio.productos where id = 'a1000000-0000-0000-0000-000000000015'), null,
+  'el mínimo del producto quedó como estaba');
+
+-- Dólar de alcance «por empresa» y precio propio en USD dentro del cálculo.
+select set_config('margen.registrar', 'off', true);
+insert into dominio.cotizacion_configuracion (organizacion_id, alcance) values ('11111111-1111-1111-1111-111111111111', 'empresa')
+  on conflict (organizacion_id) do update set alcance = 'empresa';
+insert into dominio.cotizacion_aplicada (organizacion_id, empresa_id, valor) values
+  ('11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 1500),
+  ('11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000002', 1000)
+on conflict (organizacion_id, (coalesce(empresa_id, '00000000-0000-0000-0000-000000000000'::uuid))) do update set valor = excluded.valor;
+update dominio.productos set margen_minimo = 10 where id = 'a1000000-0000-0000-0000-000000000016';
+select is((select costo_ars from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000001')),
+  1500.00::numeric, 'dólar por empresa: el costo en USD se convierte con el dólar de Tienda Uno');
+select is((select costo_ars from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000002')),
+  1000.00::numeric, 'y con el de Tienda Dos en la otra empresa');
+select is((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000001')),
+  true, 'con precio = costo y mínimo 10 % el producto queda bajo el mínimo');
+-- Precio propio en USD: 2 USD × 1.500 = 3.000 sobre un costo de 1.500 (ganancia 100 %); 1 USD = 1.500 queda bajo el 10 %.
+insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
+  ('a1000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'USD', 2);
+select is((select neto_ars from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000001')),
+  3000.00::numeric, 'un precio propio en USD entra al cálculo con el dólar de la empresa');
+select is((select ganancia_pct from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000001')),
+  100.00::numeric, 'y la ganancia se mide sobre el costo');
+select is((select bajo_minimo from private.evaluar_margen('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000016', 'e1000000-0000-0000-0000-000000000001')),
+  false, 'con ese precio propio ya no queda bajo el mínimo');
+
+-- SR-006: con rentabilidad pero con acceso limitado a Tienda Uno, una empresa fuera del alcance responde como inexistente.
+insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel)
+values ('11111111-1111-1111-1111-111111111111', 'operador', 'rentabilidad', 'lectura')
+on conflict (organizacion_id, rol_id, seccion) do update set nivel = 'lectura';
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select is(public.previsualizar_margen_minimo_regla('e1000000-0000-0000-0000-000000000001', null, null, 30) >= 0, true,
+  'con rentabilidad y acceso a Tienda Uno, la previsualización de su regla responde');
+select throws_ok($$select public.previsualizar_margen_minimo_regla('e1000000-0000-0000-0000-000000000002', null, null, 30)$$,
+  'PT404', null, 'con acceso limitado, una empresa fuera de su alcance responde PT404 (regla)');
+select throws_ok(
+  $$select * from public.previsualizar_margen_minimo_precio_propio('a1000000-0000-0000-0000-000000000013', 'e1000000-0000-0000-0000-000000000002', 'ARS', 100)$$,
+  'PT404', null, 'y también en el aviso del precio propio');
+select is((select count(*)::int from private.margen_de_sesion('a1000000-0000-0000-0000-000000000013', 'e1000000-0000-0000-0000-000000000002')), 0,
+  'y la función de sesión no devuelve nada de esa empresa');
+
+-- ============================================================================
+-- Rendimiento (plan): regla de empresa y edición masiva con ≥ 50.000 productos, bajo 2 s
+-- ============================================================================
+
+reset role;
+select set_config('margen.registrar', 'off', true);
+select set_config('request.jwt.claims', '{}', true);
+insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista)
+select '11111111-1111-1111-1111-111111111111', 'Carga ' || g, 'CARGA-' || g, 'ARS', 100 + (g % 50)
+  from generate_series(1, 50000) g;
+insert into dominio.producto_costos (producto_id, organizacion_id, costo)
+select p.id, p.organizacion_id, 100
+  from dominio.productos p where p.sku like 'CARGA-%';
+analyze dominio.productos;
+analyze dominio.producto_costos;
+
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select set_config('t.t0', clock_timestamp()::text, true);
+select cmp_ok(public.previsualizar_margen_minimo_regla('e1000000-0000-0000-0000-000000000001', null, null, 200), '>=', 50000,
+  'con 50.000 productos la previsualización de la regla los cuenta');
+select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '2 seconds',
+  'la previsualización de la regla de empresa con 50.000 productos tarda menos de 2 s');
+-- Edición masiva: el cálculo por conjuntos de toda la empresa (lo que corre al registrar el evento de lote).
+reset role;
+select set_config('t.t0', clock_timestamp()::text, true);
+select cmp_ok((select count(*)::int from private.margen_calculo('11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001',
+  (select array_agg(id) from dominio.productos where sku like 'CARGA-%'), null, '{"margen_minimo":200}'::jsonb) m where m.bajo_minimo), '>=', 50000,
+  'el cálculo por conjuntos de la edición masiva evalúa los 50.000 productos');
+select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '2 seconds',
+  'el cálculo por conjuntos con 50.000 productos tarda menos de 2 s');
+
+-- ============================================================================
 -- Catálogo de seguridad (SC-015): nada de public/publico expone el mínimo
 -- ============================================================================
 

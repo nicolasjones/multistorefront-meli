@@ -48,6 +48,15 @@ describe('parámetros de la consulta de la ficha', () => {
     expect(aParametrosAviso({ ...base, margen_minimo: '0' }, { productoId: 'p-1', conCosto: true })?.margenMinimo).toBe(0)
   })
 
+  it('borrar el costo al editar no consulta: con el costo viejo avisaría en falso', () => {
+    expect(aParametrosAviso({ ...base, costo: '' }, { productoId: 'p-1', conCosto: true })).toBeNull()
+    expect(aParametrosAviso({ ...base, costo: '   ' }, { productoId: 'p-1', conCosto: true })).toBeNull()
+  })
+
+  it('sin permiso de costo, el costo vacío del formulario no es un borrado: sí consulta', () => {
+    expect(aParametrosAviso({ ...base, costo: '' }, { productoId: 'p-1', conCosto: false })).toMatchObject({ productoId: 'p-1', costo: null })
+  })
+
   it('un mínimo inválido no consulta', () => {
     expect(aParametrosAviso({ ...base, margen_minimo: 'x' }, { productoId: 'p-1', conCosto: true })).toBeNull()
   })
@@ -76,15 +85,8 @@ describe('RPC de aviso (D27)', () => {
     expect(rpc).toHaveBeenCalledWith('previsualizar_margen_minimo_regla', { p_empresa: 'e-1', p_base: 'central_ajuste', p_ajuste_pct: -5, p_margen_minimo: 30 })
   })
 
-  it('la cantidad también se lee de una fila de un solo valor y un valor raro cuenta 0', async () => {
-    const fila = vi.fn().mockResolvedValue({ data: [{ cantidad: '3' }], error: null })
-    expect(await previsualizarMargenMinimoRegla({ rpc: fila } as never, { empresaId: 'e', base: 'central', ajustePct: 0, margenMinimo: null })).toBe(3)
-    const raro = vi.fn().mockResolvedValue({ data: null, error: null })
-    expect(await previsualizarMargenMinimoRegla({ rpc: raro } as never, { empresaId: 'e', base: 'central', ajustePct: 0, margenMinimo: null })).toBe(0)
-  })
-
   it('el precio propio consulta con la empresa, la moneda y el importe', async () => {
-    const rpc = vi.fn().mockResolvedValue({ data: [{ empresa_id: 'e-2', nombre: 'Mundo JC', margen_minimo: 20, ganancia: 5 }], error: null })
+    const rpc = vi.fn().mockResolvedValue({ data: [{ empresa_id: 'e-2', empresa_nombre: 'Mundo JC', margen_minimo: 20, ganancia_pct: 5 }], error: null })
     expect(await previsualizarMargenMinimoPrecioPropio({ rpc } as never, { productoId: 'p-1', empresaId: 'e-2', moneda: 'USD', importe: 12 })).toEqual([
       { empresaId: 'e-2', empresa: 'Mundo JC', margenMinimo: 20, ganancia: 5 },
     ])

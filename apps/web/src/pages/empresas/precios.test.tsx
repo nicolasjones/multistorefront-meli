@@ -416,6 +416,14 @@ describe('EmpresaPrecios', () => {
       expect(await screen.findByLabelText('Margen mínimo')).toHaveValue('')
     })
 
+    it('con el campo vacío la etiqueta queda arriba y «Sin mínimo» se ve', async () => {
+      mocks.regla.mockResolvedValue(conMinimo(null))
+      abrir()
+      const campo = await screen.findByLabelText('Margen mínimo')
+      expect(campo).toHaveAttribute('placeholder', 'Sin mínimo')
+      expect(screen.getByText('Margen mínimo', { selector: 'label' })).toHaveAttribute('data-shrink', 'true')
+    })
+
     it('guardar manda el mínimo escrito con coma decimal y quedan marcadas las tres banderas', async () => {
       mocks.regla.mockResolvedValue(conMinimo(null))
       abrir()

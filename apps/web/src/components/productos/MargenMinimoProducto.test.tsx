@@ -13,6 +13,8 @@ describe('campo «Margen mínimo» del producto', () => {
     render(<Envoltorio />)
     const campo = screen.getByLabelText('Margen mínimo')
     expect(campo).toHaveAttribute('placeholder', 'Rige el de la empresa')
+    // Con la etiqueta arriba el placeholder se ve aunque el campo esté vacío.
+    expect(screen.getByText('Margen mínimo', { selector: 'label' })).toHaveAttribute('data-shrink', 'true')
     expect(screen.getByText(/sobre el costo, no sobre el precio/)).toBeInTheDocument()
     expect(screen.getByText(/Vacío: rige el mínimo de cada empresa\. 0 %: no vender bajo el costo\./)).toBeInTheDocument()
   })

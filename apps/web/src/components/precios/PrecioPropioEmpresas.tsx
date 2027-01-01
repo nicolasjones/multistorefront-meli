@@ -58,8 +58,8 @@ function FilaEmpresa({ empresaId, nombre, guardado, neto, soloLectura, onFijar, 
     setError(null)
     setOcupada(true)
     try {
-      const guardado = await onFijar(empresaId, monedaActual, validado.importe)
-      if (guardado !== false) {
+      const seGuardo = await onFijar(empresaId, monedaActual, validado.importe)
+      if (seGuardo !== false) {
         setMoneda(null)
         setTexto(null)
       }

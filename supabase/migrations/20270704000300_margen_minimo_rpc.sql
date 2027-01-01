@@ -12,7 +12,7 @@
 --   fijar_precio_propio             (20270507420000)  + p_confirmo_bajo_minimo.
 --   aplicar_actualizacion_precios   (20270507470000)  + p_confirmo_bajo_minimo. `security definer`: marca `margen.lote` (los triggers por fila se omiten) y
 --                                                     escribe UN evento de lote por empresa al final (cantidad de productos cambiados que quedan bajo el mínimo).
--- Las cuatro primeras son `security invoker` (chequeo `42501` explícito dentro, como antes); `fijar_precio_propio` y `aplicar_actualizacion_precios` siguen `security definer`.
+-- Las tres primeras son `security invoker` (chequeo `42501` explícito dentro, como antes); `fijar_precio_propio` y `aplicar_actualizacion_precios` siguen `security definer`.
 -- Ninguna devuelve un indicador de «quedó bajo el mínimo» (D18): la persona lo supo antes con las RPC de aviso (`…000400`).
 -- Cada una pone, tras validar y antes de la primera escritura, las marcas LOCALES a la transacción `margen.registrar` (o `margen.lote`), `margen.confirmo` y
 -- `margen.vez`: sin ellas los triggers diferidos de `…000100` no registran nada. El servidor nunca rechaza por el margen: el registro captura toda excepción.

@@ -22,14 +22,19 @@ export type ContenidoAviso =
 
 type FilaAviso = {
   empresa_id: string
-  empresa_nombre?: string | null
-  nombre?: string | null
+  empresa_nombre: string
   margen_minimo: number | string
-  ganancia_pct?: number | string | null
-  ganancia?: number | string | null
+  ganancia_pct: number | string | null
 }
 
-const aNumeroONulo = (valor: number | string | null | undefined) => (valor === null || valor === undefined ? null : Number(valor))
+// Mapeo único de las filas de las RPC de aviso por empresa (previsualizar_margen_minimo y ..._precio_propio).
+const aAvisos = (data: unknown): AvisoBajoMinimo[] =>
+  ((data ?? []) as FilaAviso[]).map((fila) => ({
+    empresaId: fila.empresa_id,
+    empresa: fila.empresa_nombre,
+    margenMinimo: Number(fila.margen_minimo),
+    ganancia: fila.ganancia_pct === null ? null : Number(fila.ganancia_pct),
+  }))
 
 export const esSinPermisoDeRentabilidad = (error: unknown): boolean => (error as { code?: string } | null)?.code === '42501'
 
@@ -37,7 +42,7 @@ export type ParametrosAvisoProducto = {
   // null = alta (el producto todavía no existe).
   productoId: string | null
   precioLista: number | null
-  // null = «el costo actual» (sin permiso de costo, o el campo vacío al editar).
+  // null = «el costo actual» (sin permiso para editar el costo).
   costo: number | null
   moneda: Moneda
   margenMinimo: number | null
@@ -55,12 +60,7 @@ export async function previsualizarMargenMinimo(cliente: Pick<SupabaseClient, 'r
     p_cambiar_margen_minimo: parametros.cambiarMargenMinimo,
   })
   if (error) throw error
-  return ((Array.isArray(data) ? data : []) as FilaAviso[]).map((fila) => ({
-    empresaId: fila.empresa_id,
-    empresa: fila.empresa_nombre ?? fila.nombre ?? '',
-    margenMinimo: Number(fila.margen_minimo),
-    ganancia: aNumeroONulo(fila.ganancia_pct ?? fila.ganancia),
-  }))
+  return aAvisos(data)
 }
 
 export type ParametrosAvisoRegla = { empresaId: string; base: BaseRegla; ajustePct: number; margenMinimo: number | null }
@@ -74,10 +74,8 @@ export async function previsualizarMargenMinimoRegla(cliente: Pick<SupabaseClien
     p_margen_minimo: parametros.margenMinimo,
   })
   if (error) throw error
-  // La RPC devuelve la cantidad; se tolera también una fila con un solo valor.
-  const crudo = Array.isArray(data) ? Object.values((data[0] ?? {}) as Record<string, unknown>)[0] : typeof data === 'object' && data !== null ? Object.values(data as Record<string, unknown>)[0] : data
-  const cantidad = Number(crudo ?? 0)
-  return Number.isFinite(cantidad) ? cantidad : 0
+  // La RPC devuelve un entero: la cantidad de productos que quedarían bajo el mínimo.
+  return Number(data)
 }
 
 export type ParametrosAvisoPrecioPropio = { productoId: string; empresaId: string; moneda: Moneda; importe: number }
@@ -91,12 +89,7 @@ export async function previsualizarMargenMinimoPrecioPropio(cliente: Pick<Supaba
     p_importe: parametros.importe,
   })
   if (error) throw error
-  return ((Array.isArray(data) ? data : []) as FilaAviso[]).map((fila) => ({
-    empresaId: fila.empresa_id,
-    empresa: fila.empresa_nombre ?? fila.nombre ?? '',
-    margenMinimo: Number(fila.margen_minimo),
-    ganancia: aNumeroONulo(fila.ganancia_pct ?? fila.ganancia),
-  }))
+  return aAvisos(data)
 }
 
 const igual = (a: string, b: string) => a.trim() === b.trim()
@@ -112,14 +105,18 @@ export function cambiaPrecioCostoOMinimo(inicial: FormularioProducto, actual: Fo
   )
 }
 
-// Parámetros de la consulta de aviso de la ficha a partir del formulario. `conCosto`: la persona edita el costo (con
-// el costo vacío al editar se conserva el actual, que el servidor conoce). Devuelve null si el formulario no es válido.
+// Parámetros de la consulta de aviso de la ficha a partir del formulario. `conCosto`: la persona puede editar el costo;
+// si lo deja vacío al editar lo está borrando (`p_borrar_costo`) y no hay nada que avisar: devuelve null, igual que con un
+// formulario inválido. Sin `conCosto` el costo viaja nulo y el servidor usa el actual.
 export function aParametrosAviso(
   formulario: FormularioProducto,
   { productoId, conCosto }: { productoId: string | null; conCosto: boolean },
 ): ParametrosAvisoProducto | null {
   const margen = parsearMargenMinimo(formulario.margen_minimo)
   if (margen === undefined) return null
+  // Costo vacío en una edición con permiso: la persona lo está borrando (`p_borrar_costo`). Sin costo no hay margen que
+  // evaluar (como en el servidor), y consultar con nulo usaría el costo viejo y avisaría en falso.
+  if (conCosto && productoId !== null && formulario.costo.trim() === '') return null
   return {
     productoId,
     precioLista: parsearImporte(formulario.precio_lista),

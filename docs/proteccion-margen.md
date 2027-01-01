@@ -10,7 +10,7 @@ sources:
   - supabase/migrations/20270704000300_margen_minimo_rpc.sql
   - supabase/migrations/20270704000400_margen_minimo_previa.sql
   - apps/web/src/components/productos/DescuentoMaximoProducto.tsx
-revisada: 2026-12-31
+revisada: 2027-01-01
 ---
 
 # Protección de margen: descuento máximo y margen mínimo
@@ -57,7 +57,7 @@ tope. **No cambia ningún precio ni descuento que ya se calcula**: las escalas x
 ## Margen mínimo (F-PRE-31, MSF-1089)
 
 Porcentaje mínimo de **ganancia sobre el costo** por empresa, con valor general de la empresa y excepción por producto. Es **un aviso,
-nunca un bloqueo**: la protección dura es el descuento máximo de arriba. Decisiones D13–D31 de la spec.
+nunca un bloqueo**: la protección dura es el descuento máximo de arriba. Decisiones D13–D32 de la spec.
 
 | Dato | Dónde | Significa |
 |---|---|---|
@@ -66,7 +66,9 @@ nunca un bloqueo**: la protección dura es el descuento máximo de arriba. Decis
 
 - **Efectivo** = el del producto si lo tiene, si no el de la empresa; sin ninguno no hay control.
 - **Cuenta** (D13): queda bajo el mínimo si `precio neto sin IVA < round(costo × (1 + mínimo/100), 2)`. El precio es el de la empresa (propio
-  o por regla, `private.precio_neto_empresa`) y el costo se pasa a pesos con el mismo dólar (`private.a_pesos_producto`). Costo nulo o `0`
+  o por regla) y el costo se pasa a pesos con el mismo dólar; lo calcula `private.margen_calculo` por conjuntos, que replica la lógica de
+  `private.precio_neto_empresa` y `private.a_pesos_producto`. La comparación es exacta y la ganancia que muestra el aviso
+  se redondea a 2 decimales: en el límite puede verse «ganancia 30 %» con «mínimo 30 %» y aun así estar apenas bajo el mínimo. Costo nulo o `0`
   no se evalúa. No resta comisión de canal ni `costos_adicionales_canal`.
 - **Quién**: el de la empresa lo edita quien tiene `empresas` = edición (solo Administrador); el del producto, `productos` = edición. El
   aviso y la confirmación solo los ve quien tiene `rentabilidad` (compuerta en el servidor).

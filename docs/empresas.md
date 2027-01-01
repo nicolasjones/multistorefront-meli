@@ -233,4 +233,4 @@ El CUIT, el correo y el WhatsApp de `dominio.empresas` ya no se pueden leer de l
 
 > **Lote 106 (MSF-1002):** los eventos `empresa.*` emitidos antes de que llegue el destino de actividad (que ahora se carga de forma diferida en el panel) se encolan en `lib/eventosActividad.ts` (tope de 50) y salen al registrarlo; antes se descartaban sin aviso. Ver [Tienda en celular](./tienda-movil.md).
 
-> Nota (MSF-1089): el resumen de empresas lee también el margen mínimo de cada regla de precio. Ver [Protección de margen](proteccion-margen.md).
+> Nota (MSF-1089): el margen mínimo de cada empresa se edita en «Precios y moneda»; el resumen del listado de empresas no lo lee. Ver [Protección de margen](proteccion-margen.md).
