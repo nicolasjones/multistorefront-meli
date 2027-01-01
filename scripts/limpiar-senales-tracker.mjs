@@ -27,6 +27,8 @@ export function planificar({ issues, columns, labels }) {
   const plan = [];
   for (const i of issues) {
     if (!COLUMNAS_ENTREGADAS.includes(columna.get(i.columnId))) continue;
+    // El id se interpola en la ruta del PATCH: solo enteros (una respuesta manipulada no redirige la escritura).
+    if (!Number.isSafeInteger(i.id)) continue;
     const antes = i.labelIds ?? [];
     const quitar = antes.filter((id) => esSenal(etiqueta.get(id)));
     if (!quitar.length) continue;
