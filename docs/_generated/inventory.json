@@ -1339,6 +1339,10 @@
       "titulo": "Feature Specification: Descuentos por cantidad (F-PRE-26…29)"
     },
     {
+      "slug": "MSF-1141-notificaciones-en-la-campana",
+      "titulo": "Spec · MSF-1141 · Notificaciones: todo aparece en la campana y lleva a su contenido"
+    },
+    {
       "slug": "MSF-208-ventas-backlog",
       "titulo": "Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)"
     }
