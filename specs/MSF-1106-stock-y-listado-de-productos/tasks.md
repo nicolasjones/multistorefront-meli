@@ -58,6 +58,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 | T025 | US2 | Test de empresa activa: valor inicial y filtro al cambiar de empresa y con «Todas mis empresas»; lo ya elegido no se pisa | `apps/web/src/components/stock/IngresoMercaderiaForm.empresa.test.tsx` |
 | T026 | US2 | E2E: ingreso a nombre de un nombre nuevo y de Mercado Libre; filtrar (CA-STK-20-1, -4) | `apps/web/e2e/ingresos-mercaderia.e2e.ts` |
 | T027 | US2 | Documentación (`docs/producto/ingreso-de-mercaderia.md`, `docs/tecnico/ingreso-de-mercaderia.md`), ayuda, capturas, `pnpm der:check` | `docs/` |
+| T048 | US2 | Fidelidad al prototipo (RF-STK-20-5…-8, CA-STK-20-5, -6): depósito de destino (migración `20270701000000`, pgTAP `ingresos_deposito_destino`), «Stock resultante», listas en chip, «Últimos ingresos», Vitest, E2E y documentación | `apps/web`, `supabase/` |
 
 **Checkpoint:** US2 demostrable.
 

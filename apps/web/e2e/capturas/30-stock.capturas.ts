@@ -319,7 +319,8 @@ test.describe('Stock y compras', () => {
     const form = page.locator('form').filter({ has: page.getByLabel('Remito o factura de compra') }).first()
     await expect(form).toBeVisible()
 
-    await combo(page, form, /^Compra a nombre de/, /San Javucho/)
+    await form.getByRole('button', { name: /^Compra a nombre de:/ }).click()
+    await page.getByRole('option', { name: /San Javucho/ }).click()
     await combo(page, form, /^Proveedor/, /Distribuidora Gamer Norte/)
     await form.getByLabel('Remito o factura de compra').fill('A-0004-00006711')
     await combo(page, form, /^Producto 1/, /Joystick|Control|Auricular/, 'Auricular')
@@ -336,6 +337,7 @@ test.describe('Stock y compras', () => {
     await page.waitForTimeout(600)
     await ocultarEpica(page)
     await zona(page, form, 'ingreso-de-mercaderia', '03-formulario-varias-lineas')
+    await capturar(page.getByRole('region', { name: 'Stock resultante' }), 'ingreso-de-mercaderia', '11-stock-resultante')
 
     const costo = form.getByLabel('Actualizar el costo del producto con este ingreso')
     if (await costo.count()) {
@@ -351,7 +353,7 @@ test.describe('Stock y compras', () => {
     await page.setViewportSize({ width: 1440, height: 1600 })
     await irA(page, '/stock/ingresos')
     await ocultarEpica(page)
-    const hist = page.getByRole('heading', { name: 'Ingresos de mercadería', level: 2 }).locator('xpath=../..')
+    const hist = page.getByRole('heading', { name: 'Últimos ingresos', level: 2 }).locator('xpath=ancestor::div[contains(@class, "MuiCard-root")][1]')
     await expect(hist).toBeVisible()
     // Ventana relativa a hoy: el dataset demo siembra sus ingresos en los últimos ~88 días, así que una fecha fija se desfasa.
     const dias = (n: number) => new Date(Date.now() - n * 86_400_000).toISOString().slice(0, 10)

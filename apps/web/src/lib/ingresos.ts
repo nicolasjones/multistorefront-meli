@@ -9,6 +9,7 @@ export const LARGO_MAXIMO_COMPROBANTE = 100
 export const LARGO_MINIMO_MOTIVO_ANULACION = 3
 export const LARGO_MAXIMO_MOTIVO_ANULACION = 500
 export const MENSAJE_INGRESO_REGISTRADO = 'Ingreso registrado'
+export const CODIGO_DEPOSITO_NO_DISPONIBLE = 'MSF_DEPOSITO_NO_DISPONIBLE'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const CANTIDAD = /^\d{1,7}$/
@@ -134,12 +135,24 @@ export function generarClaveIdempotencia(): string {
   return '00000000-0000-4000-8000-' + String(Date.now()).padStart(12, '0').slice(-12)
 }
 
+// La base rechaza repetir un ingreso ya guardado en un depósito distinto del que ahora se elige.
+export function esIngresoEnOtroDeposito(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: string; message?: string }
+  return code === '23505' && String(message ?? '').includes('en otro depósito')
+}
+
+export const MENSAJE_INGRESO_EN_OTRO_DEPOSITO =
+  'Este ingreso ya había quedado registrado en el depósito anterior y no se volvió a cargar. Revisalo en «Últimos ingresos»: si ese depósito no era el correcto, anulalo y cargalo de nuevo.'
+
 // El mensaje crudo de Postgres puede nombrar políticas o columnas: a la persona va
 // solo el texto en castellano y el detalle queda en consola.
 export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): string {
   console.error(porDefecto, error)
   const codigo = (error as { code?: string } | null)?.code
   const mensaje = String((error as { message?: string } | null)?.message ?? '')
+  if (codigo === CODIGO_DEPOSITO_NO_DISPONIBLE) {
+    return 'Todavía no se puede ingresar en otro depósito porque estamos actualizando el sistema. Probá en unos minutos o elegí el depósito por defecto.'
+  }
   if (codigo === '42501' || mensaje.includes('Tu rol no puede')) {
     return mensaje.includes('costo')
       ? 'Tu rol no puede actualizar el costo de los productos. Destildá la opción e intentá de nuevo.'
@@ -151,10 +164,12 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
   if (mensaje.includes('ya está anulado')) {
     return 'Ese ingreso ya está anulado.'
   }
+  if (esIngresoEnOtroDeposito(error)) return MENSAJE_INGRESO_EN_OTRO_DEPOSITO
   if (codigo === '23505' || mensaje.includes('duplicate key')) {
     return 'Este ingreso ya fue registrado. Recargá el historial para verlo.'
   }
   if (codigo === '22023') {
+    if (mensaje.includes('depósito')) return 'Ese depósito ya no está disponible. Elegí otro.'
     if (mensaje.includes('comprobante')) return 'El comprobante admite hasta 100 caracteres.'
     if (mensaje.includes('fecha')) return 'La fecha del ingreso no puede ser futura.'
     if (mensaje.includes('proveedor')) return 'Elegí un proveedor activo de la organización.'

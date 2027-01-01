@@ -211,3 +211,19 @@ export async function listarStockPorDepositoDe(productoIds: string[], depositoId
     }]),
   )
 }
+
+// Stock de varios productos en todos los depósitos, para «Stock resultante» del ingreso de mercadería: una fila por
+// producto y depósito (incluye inactivos, así el total coincide con el del producto).
+export async function listarStockEnTodosLosDepositos(productoIds: string[]): Promise<{ producto_id: string; deposito_id: string; cantidad: number }[]> {
+  if (productoIds.length === 0) return []
+  const filas = await pedirEnOlas(enLotes([...new Set(productoIds)], MAXIMO_IDS_POR_PETICION), async (lote) => {
+    const { data, error } = await supabaseClient
+      .from('stock_por_deposito')
+      .select('producto_id, deposito_id, cantidad, reservado, disponible')
+      .in('producto_id', lote)
+      .returns<FilaStockPorDeposito[]>()
+    if (error) throw error
+    return data ?? []
+  })
+  return filas.map((fila) => ({ producto_id: fila.producto_id, deposito_id: fila.deposito_id, cantidad: Number(fila.cantidad) }))
+}
