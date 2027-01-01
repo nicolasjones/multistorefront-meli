@@ -10,8 +10,11 @@ import { leerOpinionesProducto, type CursorOpiniones, type OpinionPublica, type 
 import { enlaceIngresarConVolver } from '../../../lib/tiendaVolver'
 import { ErrorConReintento } from '../ErrorConReintento'
 import { EstrellasLectura } from './EstrellasPuntuacion'
+import { FotosOpinion } from './FotoFirmadaOpinion'
 import { FormularioOpinion, TEXTO_GRACIAS } from './FormularioOpinion'
 import { formatoFecha, textoResumen } from './textos'
+
+export const TEXTO_REEMPLAZA = 'Si ya opinaste sobre este producto, esta opinión reemplaza la anterior y vuelve a revisarse, pero conserva sus fotos. Las fotos de una opinión ya enviada se gestionan desde «Mis opiniones», en «Mi cuenta».'
 
 // Bloque «Opiniones» de la ficha (MSF-467, RF-OPI-11, US3): promedio y cantidad, las opiniones aceptadas por tandas con «Cargar más»
 // y, con sesión, el formulario «Tu opinión» (sin sesión, una invitación a ingresar). Solo se monta con la función encendida: con la
@@ -57,7 +60,7 @@ function BloqueOpiniones({ host, productoId }: { host: string; productoId: strin
           ) : (
             <>
               <FormularioOpinion host={host} productoId={productoId} alGuardar={() => setEnviada(true)} alSinAcceso={alSinAcceso} />
-              <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 /* estilos-sueltos: ok */ }}>Si ya opinaste sobre este producto, esta opinión reemplaza la anterior y vuelve a revisarse.</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1, fontSize: 13 /* estilos-sueltos: ok */ }}>{TEXTO_REEMPLAZA}</Typography>
             </>
           )
         ) : sesion.estado === 'sin_sesion' ? (
@@ -85,6 +88,7 @@ function BloqueOpiniones({ host, productoId }: { host: string; productoId: strin
                   </Box>
                   {/* Texto no confiable: se pinta como texto de React, con los saltos de línea respetados y sin HTML. */}
                   <Typography sx={{ mt: 0.5, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>{opinion.comentario}</Typography>
+                  <Box sx={{ mt: 0.5 }}><FotosOpinion host={host} fotos={opinion.fotos} etiqueta={`Fotos de la opinión de ${opinion.nombrePila}`} /></Box>
                 </Box>
               ))}
             </Box>

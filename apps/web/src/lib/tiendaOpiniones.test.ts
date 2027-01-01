@@ -56,7 +56,7 @@ describe('tiendaOpiniones · lectura de la ficha', () => {
     const pagina = await leerOpinionesProducto(HOST, P, { creada: '2027-03-11T00:00:00+00:00', id: O }, 5)
     expect(mocks.rpc).toHaveBeenCalledWith('opiniones_producto_por_dominio', { host: HOST, producto_id: P, desde_creada: '2027-03-11T00:00:00+00:00', desde_id: O, limite: 5 })
     expect(pagina.resumen).toEqual({ promedio: 4.5, cantidad: 2 })
-    expect(pagina.filas).toEqual([{ id: O, nombrePila: 'Valeria', puntuacion: 5, comentario: '<b>Genial</b> producto', fecha: '2027-03-10', esMia: true }])
+    expect(pagina.filas).toEqual([{ id: O, nombrePila: 'Valeria', puntuacion: 5, comentario: '<b>Genial</b> producto', fecha: '2027-03-10', esMia: true, fotos: [] }])
     expect(pagina.siguiente).toEqual({ creada: '2027-03-10T10:00:00+00:00', id: O })
   })
 
@@ -126,5 +126,26 @@ describe('tiendaOpiniones · límite de «Mis opiniones»', () => {
   it('un estado distinto de ok (por ejemplo limite) es un error con reintento, no una lista vacía', async () => {
     responde({ estado: 'limite', espera_segundos: 20 })
     await expect(leerMisOpiniones(HOST)).rejects.toMatchObject({ codigo: 'error' })
+  })
+})
+
+describe('tiendaOpiniones · fotos', () => {
+  const F1 = 'f0000000-0000-4000-8000-000000000001'
+  const F2 = 'f0000000-0000-4000-8000-000000000002'
+  const fotosCrudas = [{ foto_id: F2, orden: 2 }, { foto_id: F1, orden: 1 }, { foto_id: 'no-es-uuid', orden: 3 }, { foto_id: F1, orden: 9 }, { foto_id: F1 }, 'basura', null]
+
+  it('la ficha lee las fotos ordenadas y descarta las filas con otra forma', async () => {
+    responde({ estado: 'ok', resumen: { promedio: 5, cantidad: 1 }, siguiente: null, filas: [{ id: O, nombre_pila: 'Valeria', puntuacion: 5, comentario: 'Muy bueno', fecha: '2027-03-10', es_mia: false, fotos: fotosCrudas }] })
+    const pagina = await leerOpinionesProducto(HOST, P)
+    expect(pagina.filas[0].fotos).toEqual([{ fotoId: F1, orden: 1 }, { fotoId: F2, orden: 2 }])
+  })
+  it('sin el campo fotos (servidor viejo) queda vacío', async () => {
+    responde({ estado: 'ok', resumen: { promedio: 5, cantidad: 1 }, siguiente: null, filas: [{ id: O, nombre_pila: 'Valeria', puntuacion: 5, comentario: 'Muy bueno', fecha: '2027-03-10', es_mia: false }] })
+    expect((await leerOpinionesProducto(HOST, P)).filas[0].fotos).toEqual([])
+  })
+  it('mis opiniones lee las fotos propias y corta en 3', async () => {
+    const cuatro = [1, 2, 3].map((orden) => ({ foto_id: `f0000000-0000-4000-8000-00000000000${orden}`, orden }))
+    responde({ estado: 'ok', total: 1, siguiente: null, filas: [{ id: O, producto_id: P, producto_nombre: 'Joystick', puntuacion: 2, comentario: 'x', estado: 'pendiente', motivo_rechazo: null, creada_en: '', actualizada_en: '', fotos: [...cuatro, { foto_id: 'f0000000-0000-4000-8000-000000000009', orden: 3 }] }] })
+    expect((await leerMisOpiniones(HOST)).filas[0].fotos).toHaveLength(3)
   })
 })

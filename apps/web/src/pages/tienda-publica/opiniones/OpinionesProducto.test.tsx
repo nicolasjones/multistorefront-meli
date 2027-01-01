@@ -136,6 +136,12 @@ describe('OpinionesProducto · «Tu opinión» (RF-OPI-11)', () => {
     mocks.sesionActivaEnTienda.mockResolvedValue({ estado: 'activa', tipo: 'minorista' })
   })
 
+  it('avisa que las fotos de una opinión ya enviada se gestionan desde «Mis opiniones» y que reemplazar conserva sus fotos', async () => {
+    montar()
+    await screen.findByRole('radiogroup', { name: 'Tu puntuación' })
+    expect(screen.getByText(/conserva sus fotos/)).toHaveTextContent('Las fotos de una opinión ya enviada se gestionan desde «Mis opiniones»')
+  })
+
   it('las estrellas se operan con el teclado: flechas, Inicio y Fin; una sola parada de tabulación', async () => {
     montar()
     const grupo = await screen.findByRole('radiogroup', { name: 'Tu puntuación' })
