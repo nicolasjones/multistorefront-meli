@@ -182,12 +182,12 @@ reset role;
 
 -- Un recálculo idéntico no reescribe el aviso sin leer; un cambio real sí.
 create temp table antes as
-  select ctid::text as ctid, datos from public.avisos_pendientes
+  select ctid::text as fila_antes, datos from public.avisos_pendientes
    where user_id = 'a1000000-0000-0000-0000-000000000002' and tipo_aviso = 'alerta_sin_stock';
 select is((select count(*)::int from antes), 1, 'la segunda persona administradora tiene su aviso de la alerta viva');
 select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
 select is((select a.ctid::text from public.avisos_pendientes a where a.user_id = 'a1000000-0000-0000-0000-000000000002' and a.tipo_aviso = 'alerta_sin_stock'),
-  (select ctid from antes), 'un recálculo sin cambios no reescribe la fila');
+  (select fila_antes from antes), 'un recálculo sin cambios no reescribe la fila');
 update dominio.alertas_inicio set cantidad = 4 where organizacion_id = '11111111-1111-1111-1111-111111111111' and tipo = 'sin_stock';
 select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
 select is((select datos from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000002' and tipo_aviso = 'alerta_sin_stock'),
