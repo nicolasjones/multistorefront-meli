@@ -530,9 +530,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "a776300d1ef44f07eb2d4c50d5240a797505e3c657203a74d8509893aa61208f",
-      "sourceHash": "d4014b45be5ce3d21074fb25ccf17dcbe6e15b3d7fe87e8e2cb68a53a3c8b628",
-      "sourceAt": "e033071a3",
+      "pageHash": "a4e6bc38a8629de8663d3c22e38c8cbdec5bdb6778e8a5862840b5d345ef07c7",
+      "sourceHash": "7e5f932b049c4d7e55dc280938dfe7d15fdc4791fdd6f0d02b436ea8b2fadeaa",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -553,7 +553,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "38730f022"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -1080,11 +1080,12 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "fbff0b19cb21f4c891df99685058a0faf60df0c68264920cde05bcf3829c57ec",
-      "sourceHash": "6d8e0e6727d8baaba4b64a4fbe70501f0472759f5cb66aad5ccd84eb66c74198",
-      "sourceAt": "b2d7391a8",
+      "pageHash": "dd60a34b83a3df139d7e103b717e21cd64aa7610b5dda6b410afd5e65a276077",
+      "sourceHash": "0dafe131e174c97ee84b4c446bb55997b5c367e9b2dab188123f01483dca92b3",
+      "sourceAt": "e4eb4c13b",
       "sources": [
         "apps/web/playwright.config.ts",
+        "apps/web/e2e/ancho-pantallas.e2e.ts",
         "apps/web/e2e/verificar-dist.mjs",
         ".github/workflows/validate.yml",
         ".github/workflows/e2e-nocturno.yml",
@@ -1098,7 +1099,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "b2d7391a8"
+      "commit": "e4eb4c13b"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1506,9 +1507,9 @@
     },
     "docs/inicio-y-alertas.md": {
       "title": "Inicio y alertas",
-      "pageHash": "ce87920e06eb5e07ceb94872e955953ecb34d83a643353e4c5f6bc6f43fb9835",
-      "sourceHash": "2238a5e1a89e7b66770fb7f65a3f7d832d2848fd031d536eb0866b5759528cde",
-      "sourceAt": "fd7e28864",
+      "pageHash": "4753ea4253cab7f949e43878d628bdd1c82cb067fc7da27ef8a751f9ba8b6682",
+      "sourceHash": "d56b9b12ae3f6134e44db6cd90da1ddb9e496cdf169d6630c73ed54332a55970",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261030-100000-inicio-y-alertas",
         "specs/20270305-100000-inicio-tablero-completo",
@@ -1527,7 +1528,7 @@
         "supabase/migrations/20270305105000_resumen_inicio_periodo.sql"
       ],
       "owner": "tecnico",
-      "commit": "fd7e28864"
+      "commit": "38730f022"
     },
     "docs/integracion-dokploy-main.md": {
       "title": "Integración `dokploy` → `main` (gate de Release, MSF-858 y MSF-590)",
@@ -2064,9 +2065,9 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "787fe7ed6ad10ce7ef713ed4b2c60b421d7c0ade79141ceecf9430a177e15354",
-      "sourceHash": "16074c0ca56b8a08ba0124d185158a40b9148838e250a0ae5f661e132b145e84",
-      "sourceAt": "d658b910c",
+      "pageHash": "dff4a08baf31016686b3c8a7581563a734ff647bcf541bed88753854beebb6bf",
+      "sourceHash": "6274e3b441c162acf0a0f795528dc00a53af396b83e9f353ea13044bbd5be767",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "apps/web/src/pages/productos/create.tsx",
@@ -2078,7 +2079,7 @@
         "supabase/migrations/20261017120300_catalogo_sku_unico.sql"
       ],
       "owner": "producto",
-      "commit": "d658b910c"
+      "commit": "38730f022"
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
@@ -2099,9 +2100,9 @@
     },
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
-      "pageHash": "c42c0eb243ad8f9a6b9bfe2b9c77b3f63985a0e0f4737eb414e3b1ba353cc023",
-      "sourceHash": "d62d10630e53dfba237d12d12a50088f06b3d194c55adc94c18fd91fd0883b8b",
-      "sourceAt": "e033071a3",
+      "pageHash": "d5932a9e81590d416d6ba4942bb1dd91e530de0c04b5627d60734324d7eb718d",
+      "sourceHash": "655d24cf9a08af1aa6023e06bf26bd2d047faab702ac3054bee039cf9fa7102f",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
         "apps/web/e2e/catalogo-costo-disponibilidad.e2e.ts",
@@ -2110,26 +2111,26 @@
         "apps/web/src/components/productos/FormularioProducto.tsx"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "38730f022"
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "28a006871192b8c0cb1c5f38840f0d04d2ca6ba1a0709a5ae02130e68a845a18",
-      "sourceHash": "0b3ef192864065be741ca43aa71b18367faadd92cbc92f1dee039656d49b4490",
-      "sourceAt": "82fbef80d",
+      "pageHash": "b255079ead709c0d7ef0f37a1f5a678c100ef8d1b7839f47c0f6bf091d9b0481",
+      "sourceHash": "bd5bb71bcfebf43719cc87ca0a4ad1b971fd57959d946ec74006094c991fad14",
+      "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/categorias",
         "apps/web/src/pages/productos/list.tsx",
         "specs/20261020-120000-catalogo-listado-y-categorias"
       ],
       "owner": "producto",
-      "commit": "82fbef80d"
+      "commit": "38730f022"
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
-      "pageHash": "ead7634d4ba834d637bbe546a6beb2a5d1220054ec46ec88f126e88983988460",
-      "sourceHash": "762b7b2b87ab7bad5efc625e81797b6e6573a9f0e9c5f1e1797307c33384a949",
-      "sourceAt": "e033071a3",
+      "pageHash": "7d92fdea6dd714110219756676ea8013e034af7606f8111a053ee7fb4071203a",
+      "sourceHash": "794ad6d06a8dcf713e65e88fd2235f1e41bf32621e7e6a3133e6b4a00c973d12",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261103-100000-catalogo-productividad",
         "apps/web/src/pages/productos/list.tsx",
@@ -2140,20 +2141,20 @@
         "apps/web/src/components/productos/CambiarEmpresasDialog.tsx"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "38730f022"
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "69238e1982ed75d204193ce947f1c56aa1d9be72bae43f5b8714021dcf59fe24",
-      "sourceHash": "289177ac80e4bc8b9435dfc902689cd800d2bf20d0b5e7d5093a6dc1bf13d49d",
-      "sourceAt": "90567a581",
+      "pageHash": "b7c065ac44292ebef445bde4f9f07f4ab7c42b6c906a432b0f855de19af48ffb",
+      "sourceHash": "db4340e5213a630d7d8b0f0601f6260eeaa77c32878a7a24d7cb072f4c4bb176",
+      "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "90567a581"
+      "commit": "38730f022"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -2173,9 +2174,9 @@
     },
     "docs/producto/clientes.md": {
       "title": "Clientes",
-      "pageHash": "90c88a0db45471dba7aea9156a97d59169f5f2603fdfea532afcdfc2e195dbdb",
-      "sourceHash": "1c0ee68ca8863b5592b7d46d73e66df76336a76fca0943ed2ad11977051fae7e",
-      "sourceAt": "e033071a3",
+      "pageHash": "0f665543a956001f08d0af023bf4da0dcd5f3ed564a54899a81d47834d07f38a",
+      "sourceHash": "5ea6688a73029ff824be01d8dc1783ee21bfe9f85d3caad55e9fd2e394aa9cdb",
+      "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/clientes/list.tsx",
         "apps/web/src/pages/clientes/create.tsx",
@@ -2186,7 +2187,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "38730f022"
     },
     "docs/producto/consultas.md": {
       "title": "Consultas de las tiendas online",
@@ -2294,14 +2295,14 @@
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
-      "pageHash": "0d740d16a09cd3bb19ba7210ce8d82c8012f9af538e828d146e1a52204ee7c22",
-      "sourceHash": "eed950294935b789c0c2393cc53ca7931bfeda9ed0de62824d25e6442dfcbd66",
-      "sourceAt": "484909c11",
+      "pageHash": "2b53f07e833b97ba8457e4726c5970037d8e3ebabb3c09b6868cdedc6974446c",
+      "sourceHash": "5e0ab5acd96c313a84e16ee2aaea12eedd8fa18008046e606b97f16854ef92e2",
+      "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/inicio"
       ],
       "owner": "producto",
-      "commit": "484909c11"
+      "commit": "38730f022"
     },
     "docs/producto/listados.md": {
       "title": "Cómo se muestran las listas",
@@ -2707,9 +2708,9 @@
     },
     "docs/producto/stock-movimientos.md": {
       "title": "Stock: ver, mover y controlar",
-      "pageHash": "e1815eb4beef1c892514faa4659517f175dadea41b7426f1f8f067476cb15f84",
-      "sourceHash": "877887afb1b1a842b1d3ae2dba3d61e8b4495378b94b070bc2f5630e18100a0c",
-      "sourceAt": "6b5f09351",
+      "pageHash": "100cfbd74f2f60ce966a39ba5ae372e964e10dcd25767d6776e41c4493c9d222",
+      "sourceHash": "c20534fe2c12129158c9c0d66f391d96174216d6034b0a2225e8159693663f28",
+      "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/stock/movimientos.tsx",
         "apps/web/src/pages/stock/list.tsx",
@@ -2718,7 +2719,7 @@
         "apps/web/src/components/stock/ArbolCategoriasStock.tsx"
       ],
       "owner": "producto",
-      "commit": "6b5f09351"
+      "commit": "38730f022"
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
@@ -3012,14 +3013,14 @@
     },
     "docs/producto/ventas-rma-devoluciones.md": {
       "title": "Registrar y resolver devoluciones y reclamos (RMA)",
-      "pageHash": "e1e1456075076065b5ab8f0b5e264dfb0955df948874e438edafd81ff5483886",
-      "sourceHash": "5cba2b0407b15aaaa8b473777e2de59b8798bed6a3225b66fc4c300ead139d8f",
-      "sourceAt": "bd0c28b66",
+      "pageHash": "78b5b6ca876ca80c3c93c34c0ef3b7d0dd3f92f67ab73ee36688479ef6a09ece",
+      "sourceHash": "626309c4ee178cb8c4289d45bd9f8beb2a0414bcdebddf71f328b3c5ee6699bc",
+      "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/ventas/devoluciones.tsx"
       ],
       "owner": "producto",
-      "commit": "bd0c28b66"
+      "commit": "38730f022"
     },
     "docs/profundidad.md": {
       "title": "F5 — Profundidad (no bloqueante)",
@@ -3342,7 +3343,7 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "dcd9ff89a46055db95d2c60a89a275aa341622ce0be5f645df0672c33b8806ef",
+      "pageHash": "ec81588ba3e7ac894f6fedb8677f6e4e1015d62f02460d9b8cb058465986c806",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
@@ -3351,9 +3352,9 @@
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
-      "pageHash": "df7cd42a1d5073ef2b492013f4e7c4e7e63bb6c2d2f1e56ff87bf79460ee9da4",
-      "sourceHash": "fb7858f5fc2bf7253d5e31aac812dee4a00c48d06b808eb367ebc6b4cf128850",
-      "sourceAt": "528b92a99",
+      "pageHash": "7d46bcfc5d994893e629abe818a7f0f2609fccd7c66fb9e51f6637a247ab5431",
+      "sourceHash": "f48a9a45ec1173a7e20ddea711cf72aa271e5c6501b37079a641c2bb8d354270",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20270305-100000-inicio-tablero-completo",
         "scripts/verificar-documentacion-cambios.mjs",
@@ -3371,7 +3372,7 @@
         "supabase/tests/database/privilegios_anon_endurecidos.test.sql"
       ],
       "owner": "plataforma",
-      "commit": "528b92a99"
+      "commit": "38730f022"
     },
     "docs/seguridad-tienda-compra-y-cuentas.md": {
       "title": "Revisión de seguridad · Tienda: compra y cuentas (MSF-176)",
@@ -3669,9 +3670,9 @@
     },
     "docs/sistema-de-diseno.md": {
       "title": "Sistema de diseño — catálogo de componentes base (MSF-117)",
-      "pageHash": "f90e8acaa45b2e79f7d39e5f28c8f8184b12bac82a07c89b90da7f5e70d51ebf",
-      "sourceHash": "4490ece3eb03362eb9962db24c021df96a4b838788eab45bba68d7ea2ef1875e",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "dc9aa6ee9525b0ecec7660cfab3848a7fca385afaa1dd80c9a884ad13e0bcec4",
+      "sourceHash": "583f77f86c56b2bb93413487625d5ea0542fb3dc8ddf973f0bab576b3934d8d0",
+      "sourceAt": "e4eb4c13b",
       "sources": [
         "specs/20261012-130000-sistema-de-diseno",
         "specs/20261017-150000-paridad-visual-prototipo",
@@ -3688,7 +3689,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "7b86ffa33"
+      "commit": "e4eb4c13b"
     },
     "docs/skills.md": {
       "title": "Cómo usar las skills del proyecto",
@@ -3896,9 +3897,9 @@
     },
     "docs/stock.md": {
       "title": "Stock · movimientos, alertas e historial (MSF-136 y MSF-231)",
-      "pageHash": "93bb0784de593eaf43662f5d30a9164e0e186941a458b172b85c07cbb4e5334c",
-      "sourceHash": "eee52b5847edbfe02445124abd15945740c9758d23c38225258a32218601cee8",
-      "sourceAt": "abbc6cd2f",
+      "pageHash": "61c89d65cca5ece471a04ccfb689ec09d7f5d0ecb0a313843aac68934623c347",
+      "sourceHash": "ac9320bd07875b6bdb17992a6efcdb39122f4dec543c7eb2a301fdee2950f101",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261017-120000-stock-movimientos",
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -3922,7 +3923,7 @@
         "supabase/tests/database/stock_historial.test.sql"
       ],
       "owner": "producto",
-      "commit": "abbc6cd2f"
+      "commit": "38730f022"
     },
     "docs/system-design/README.md": {
       "title": "System design · San Javucho / Mundo JC",
@@ -4408,9 +4409,9 @@
     },
     "docs/tecnico/clientes.md": {
       "title": "Clientes: modelo, RPC y pantallas (MSF-180)",
-      "pageHash": "5c19f43ada33dccf641f208954a43bfbc2fafba4a4f5605c81111137fbb41995",
-      "sourceHash": "7b638da99f09b3655fdb4b937e02bcb158d1f012c5d3d9c2d1e7f5ab61a01ab8",
-      "sourceAt": "8219cbd54",
+      "pageHash": "e6def0b68ad1dfd53561cd3ab848ba06ab73746b729580e743fb65413caf046d",
+      "sourceHash": "c38be20420c853911729a06a46d922aaf871a7795791b88cb696d8a2675cf59e",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261016-130000-clientes-alta-y-busqueda",
         "apps/web/src/lib/clientes.ts",
@@ -4445,7 +4446,7 @@
         "supabase/migrations/20270602000000_variantes_stock_saldo_y_exportar_clientes_responden_4xx.sql"
       ],
       "owner": "tecnico",
-      "commit": "8219cbd54"
+      "commit": "38730f022"
     },
     "docs/tecnico/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio",
@@ -4650,6 +4651,21 @@
       "owner": "tecnico",
       "commit": "b87f897e1"
     },
+    "docs/tecnico/descuentos-por-cantidad.md": {
+      "title": "Descuentos por cantidad · nota técnica y de seguridad",
+      "pageHash": "c4729065823d5957034b8dd86ea8dcd43ce07e0bfef50d134284f91f3f5a5827",
+      "sourceHash": "21c4a3889aa7d2a4055b0ab701e26b79ae19dca0a4c0f8aaf609e6a8b392083e",
+      "sourceAt": "a6d884e57",
+      "sources": [
+        "supabase/migrations/20270615000000_conceptos_escala.sql",
+        "supabase/migrations/20270619000300_producto_escalas_rpc.sql",
+        "supabase/migrations/20270619000400_escalas_motor_precio.sql",
+        "supabase/migrations/20270620000100_concepto_cambio_general.sql",
+        "supabase/migrations/20270705000000_escalas_listado.sql"
+      ],
+      "owner": "tecnico",
+      "commit": "a6d884e57"
+    },
     "docs/tecnico/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo: modelo, RPC y operación",
       "pageHash": "7d612615eaba322a9b8b745e92930e7249e405579564be42c001f38ca4fa4712",
@@ -4779,9 +4795,9 @@
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
-      "pageHash": "15b4d5d0760580d7cecdddcb92e5ca331d155a6346abbe43fb3e86cff4ebcea0",
-      "sourceHash": "47900aab4f896e3f1505b0a245df16c169a24310e2ebc7c513177122bc3e6899",
-      "sourceAt": "333f68570",
+      "pageHash": "a94edf62275a5181f3adf32126ec43815593d73ef3c7176507bd6854556f7cbd",
+      "sourceHash": "849b211105ae1f0992ce018c6b5c19f298af3958d7148a900ca891daf5f8ddce",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20270305-100000-inicio-tablero-completo",
         "apps/web/e2e/inicio.e2e.ts",
@@ -4809,7 +4825,7 @@
         "supabase/tests/database/resumen_inicio_periodo.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "38730f022"
     },
     "docs/tecnico/inicio-y-alertas.md": {
       "title": "Inicio y alertas: pantalla, recálculo y búsqueda global",
@@ -4933,9 +4949,9 @@
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
-      "pageHash": "735b0c06f7f2382b74d1cdf3065c24007b577da21bb1f0c5f9257168ce7cb4d9",
-      "sourceHash": "6f1c7bc390ec22306ae7652f86466b7ba14f478029da1cfe4c4aaaa4e77ee790",
-      "sourceAt": "68c3370b8",
+      "pageHash": "d737d4d82eea298d1f2a494959108faf48096e9548f8d083deffc4968598e41f",
+      "sourceHash": "83daa73bf370680099a3aee2aaabd6d64ee319d0348ba040cc453f2e17733abc",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261029-100000-mejoras-de-clientes-y-proveedores",
         "apps/web/src/components/clientes/DialogoFusionarClientes.tsx",
@@ -4961,7 +4977,7 @@
         "supabase/migrations/20270205110209_proveedores_contactos_actividad.sql"
       ],
       "owner": "tecnico",
-      "commit": "68c3370b8"
+      "commit": "38730f022"
     },
     "docs/tecnico/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos: modelo, RPC y operación",
@@ -5249,9 +5265,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "a2f37e0bbf98efb04a2d8ed784817e12d69abb75115331033db61cb2cd31914e",
-      "sourceHash": "add2036c15e2c16976d8f32126b2af4351aaab419323dc69aba4f57128625952",
-      "sourceAt": "abb23a868",
+      "pageHash": "377341afda19246b4658cf4df4b587ee1b6fc71ece4877ca138512435955a052",
+      "sourceHash": "4eaa4c405df279be6b667c0b456c2af7d9251d7f8f165dedd7ba42a1cb422cd4",
+      "sourceAt": "38730f022",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5295,7 +5311,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "abb23a868"
+      "commit": "38730f022"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",
@@ -5331,9 +5347,9 @@
     },
     "docs/tecnico/ranking-avanzado-de-clientes.md": {
       "title": "Ranking avanzado de clientes: RPC y pantallas (MSF-171)",
-      "pageHash": "1834c497061b6a7c86ae30f7cf2783175ac2e02a62d41d9046ac13d19be02631",
-      "sourceHash": "4440f45080d412f6dadd0172c22b474f70e2cd07c480a2fb042ef40e32d343ec",
-      "sourceAt": "40b4a5d2d",
+      "pageHash": "c50cc0a4b8df5b22e16dd1a1ce89bc6a2c914949c56ead1ea977152ce10648c1",
+      "sourceHash": "3aa11fb0644f7ff70ce69a96c19d126a6ab61829db5eec1e14abb4cbe0304641",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261028-100000-ranking-avanzado-de-clientes",
         "apps/web/src/components/clientes/ClientesInactivos.tsx",
@@ -5352,13 +5368,13 @@
         "supabase/migrations/20270201200126_ranking_clientes_por_dimension.sql"
       ],
       "owner": "tecnico",
-      "commit": "40b4a5d2d"
+      "commit": "38730f022"
     },
     "docs/tecnico/ranking-de-clientes.md": {
       "title": "Ranking de clientes: contrato, RPC y pantallas (MSF-126)",
-      "pageHash": "f6dad6a76bd19606b6ed82ecea14ed2a66533a8188f5f05cd7a88d4924dc8817",
-      "sourceHash": "cf52b8442cf6514d3888259e94d1bced1a65664538aa3ed8a269282004004616",
-      "sourceAt": "630511488",
+      "pageHash": "92c959df4dc2a0e7b895da0b2693a109c53a5ed36d4c3992715a66d9101b13c4",
+      "sourceHash": "352340b8860f9496638bf2897586ff16dd05c919731533b196107e1f2c9e01b8",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261018-100000-ranking-de-clientes",
         "apps/web/src/components/clientes/RankingClientes.tsx",
@@ -5373,7 +5389,7 @@
         "supabase/migrations/20261018100200_clientes_compras.sql"
       ],
       "owner": "tecnico",
-      "commit": "630511488"
+      "commit": "38730f022"
     },
     "docs/tecnico/rentabilidad.md": {
       "title": "Rentabilidad: datos, RPC y tableros (MSF-120, MSF-127, MSF-192)",
@@ -5785,9 +5801,9 @@
     },
     "docs/tecnico/stock-carga-exportacion-y-avisos.md": {
       "title": "Stock · carga inicial, exportación y avisos (MSF-368)",
-      "pageHash": "bf5b065cea02994c283f1b8c7853aad248261e1e8da50aa26072f8cd201c3094",
-      "sourceHash": "1a36d2d19dd1b39f6b1888341f94cf87a6d877729cf75fb8b1b5fb3a3565e447",
-      "sourceAt": "8e3a68bdc",
+      "pageHash": "95e8b9ad27e81eb2ce90251543e9e4c3bc6a7f3536afc3f5c9d4ac81ec51a8d5",
+      "sourceHash": "7f3f8f5fabe137254e327f5847ac27e36bd679c50fb38ee54f28fd5c8f063ff1",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "supabase/migrations/20261212140000_stock_avisos_reposicion.sql",
@@ -5817,13 +5833,13 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "8e3a68bdc"
+      "commit": "38730f022"
     },
     "docs/tecnico/stock-depositos-y-reservas.md": {
       "title": "Stock · depósitos, traslados y reservas (MSF-292)",
-      "pageHash": "7ec7b90cfbff3b94ecb8f8ed26ad9104b7d2b81ca484914b8850e58547272cca",
-      "sourceHash": "cabfefcec989a6405a2c1561fa2e12b869665de307d28788569ae46c6fba62c7",
-      "sourceAt": "68c3370b8",
+      "pageHash": "f1bfc9fcb3ee971c08681accd69e173d328f0b063da3e90209a338c90a4b212b",
+      "sourceHash": "46fa0f48cc1520cbd19567edd50c360d9eabdff253c46edb59505eefe700a6b8",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
         "supabase/migrations/20261018180100_stock_evento_actualizado.sql",
@@ -5850,7 +5866,7 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "68c3370b8"
+      "commit": "38730f022"
     },
     "docs/tecnico/stock-lotes-e-inventario.md": {
       "title": "Stock · lotes e inventario (MSF-131)",
@@ -5881,9 +5897,9 @@
     },
     "docs/tecnico/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas: cola de eventos y Realtime (MSF-231)",
-      "pageHash": "4f2223075affbbe925b280f6467999d3ef83d5b4eae3f0b330cdf87a075b8474",
-      "sourceHash": "b38f0b514d2cb2e2a2884b75db5409982eba6d601b82146b7a8509f499366e7a",
-      "sourceAt": "408da9364",
+      "pageHash": "f92f4162b4d2f3dbabc55a32c1e8433a381edd1e45a7c2d7c4c95478dbd14911",
+      "sourceHash": "485310cbad172b96acb91ae39a5b7f9e86bf59da894f1c15791c133c6592df6c",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261018-180000-stock-unico-y-alertas",
         "supabase/migrations/20261018180000_stock_cola_eventos.sql",
@@ -5905,7 +5921,7 @@
         "apps/web/e2e/stock-concurrencia.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "408da9364"
+      "commit": "38730f022"
     },
     "docs/tecnico/subsitio-api-publica.md": {
       "title": "Subsitio público de la API (`/api-publica/`)",
@@ -6603,9 +6619,9 @@
     },
     "docs/tecnico/ventas-rma-devoluciones.md": {
       "title": "Ventas · devoluciones (RMA), técnico (MSF-178)",
-      "pageHash": "00de5fe5f73c38097d80e1e4112e3082ff8f9b53049eacb8a9133ce655dc438b",
-      "sourceHash": "17151ffe28ca77ca5ecfbba574e1467bdca3cd326cc3e86d4be4c5bf8df1e2ec",
-      "sourceAt": "5ac918aa0",
+      "pageHash": "26a06b95a14e9f387f6050a2229ff3ea0dc02df57c9393b2c31ce5b125cbfaa6",
+      "sourceHash": "6a81cd162392884d6f695df9742b9e697c63cf7451f89d7750f075d53428bfcf",
+      "sourceAt": "38730f022",
       "sources": [
         "specs/20261027-100000-ventas-rma-devoluciones",
         "apps/web/src/pages/ventas/devoluciones.tsx",
@@ -6629,7 +6645,7 @@
         "supabase/migrations/20270113120300_listar_rma_vinculo.sql"
       ],
       "owner": "tecnico",
-      "commit": "5ac918aa0"
+      "commit": "38730f022"
     },
     "docs/tienda-busqueda.md": {
       "title": "Búsqueda de productos de la tienda online (F-TDA-15)",
