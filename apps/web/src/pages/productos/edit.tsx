@@ -16,6 +16,9 @@ import { SIN_ALICUOTA_PRODUCTO, asignarAlicuotaProducto, mensajeErrorIva } from 
 import { type Relacionado, guardarRelacionados, leerRelacionados, mensajeErrorRelacionados, relacionadosCambiaron } from '../../lib/productos-relacionados'
 import { ErrorGuardarVariantes, type FilaVariante, guardarVariantes, leerVariantes, variantesCambiaron } from '../../lib/productos-variantes'
 import { supabaseClient } from '../../lib/supabase'
+import { GuardadoCancelado, aParametrosAviso, cambiaPrecioCostoOMinimo, previsualizarMargenMinimo } from '../../lib/margenMinimo'
+import { useConfirmarBajoMinimo } from '../../hooks/useConfirmarBajoMinimo'
+import { ConfirmacionBajoMinimo } from '../../components/margen/ConfirmacionBajoMinimo'
 import { CambiarEstadoProducto } from '../../components/productos/CambiarEstadoProducto'
 import { PrecioPropioEmpresas } from '../../components/precios/PrecioPropioEmpresas'
 import { FormularioProducto } from '../../components/productos/FormularioProducto'
@@ -25,7 +28,7 @@ import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 
-const COLUMNAS = 'id, organizacion_id, nombre, descripcion, sku, compatible_con, moneda, precio_lista, activo, updated_at, proveedor_id, codigo_proveedor, codigo_barras, codigo_web, categoria_id, alicuota_iva_id, disponibilidad_manual, descuento_maximo'
+const COLUMNAS = 'id, organizacion_id, nombre, descripcion, sku, compatible_con, moneda, precio_lista, activo, updated_at, proveedor_id, codigo_proveedor, codigo_barras, codigo_web, categoria_id, alicuota_iva_id, disponibilidad_manual, descuento_maximo, margen_minimo'
 
 type Carga = { producto: Producto | null; costo: number | string | null; imagenes: ImagenExistente[]; empresaIds: string[]; categoriaId: string; alicuotaId: string; disponibilidad: Disponibilidad | null; relacionados: Relacionado[] | null; variantes: FilaVariante[] | null }
 
@@ -68,6 +71,8 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
   const [relacionadosPendientes, setRelacionadosPendientes] = useState<string[] | null>(null)
   const [errorRelacionados, setErrorRelacionados] = useState<string | null>(null)
   const ultimaPeticion = useRef(0)
+  // Aviso «Queda bajo el margen mínimo» (F-PRE-31): atado al producto; se cierra si cambia la empresa activa.
+  const avisoBajoMinimo = useConfirmarBajoMinimo(id ?? '')
 
   const cargar = useCallback(async () => {
     const peticion = ++ultimaPeticion.current
@@ -195,6 +200,20 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     const cambioAlicuota = (alicuotaId ?? SIN_ALICUOTA_PRODUCTO) !== (carga?.alicuotaId ?? SIN_ALICUOTA_PRODUCTO)
     const cambioRelacionados = carga?.relacionados != null && relacionadosCambiaron(relacionadosIds, carga.relacionados.map((r) => r.id))
     const cambioVariantes = carga?.variantes != null && variantesCambiaron(variantes, carga.variantes)
+    // Aviso de margen mínimo (D18): solo con `rentabilidad` y solo si el guardado cambia precio, costo o mínimo. Antes de
+    // guardar nada; «Volver» corta todo sin error. Nunca bloquea: ante cualquier fallo de la consulta se guarda igual.
+    let confirmoBajoMinimo = false
+    if (veCosto && cambiaPrecioCostoOMinimo(inicial, formulario)) {
+      const parametrosAviso = aParametrosAviso(formulario, { productoId: producto.id, conCosto: editaCosto })
+      if (parametrosAviso) {
+        const resultado = await avisoBajoMinimo.confirmar(async () => {
+          const avisos = await previsualizarMargenMinimo(supabaseClient, parametrosAviso)
+          return avisos.length > 0 ? { tipo: 'productos', avisos } : null
+        })
+        if (!resultado.continuar) throw new GuardadoCancelado()
+        confirmoBajoMinimo = resultado.confirmo
+      }
+    }
     // Variantes (F-CAT-15) primero: un código repetido se ve en su campo con el formulario intacto y sin dejar el
     // producto a medias; con el `updated_at` leído al abrir la ficha (bloqueo optimista). Reenviar es idempotente.
     if (cambioVariantes) {
@@ -205,7 +224,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
       }
     }
     if (hayCambios || !(hayCambiosImagenes(imagenes) || cambioEmpresas || cambioCategoria || cambioAlicuota || cambioRelacionados || cambioVariantes)) {
-      const parametros = aParametrosActualizar(formulario, { conCosto: editaCosto, id: producto.id, actualizadoEn: producto.updated_at })
+      const parametros = aParametrosActualizar(formulario, { conCosto: editaCosto, id: producto.id, actualizadoEn: producto.updated_at, confirmoBajoMinimo })
       const { error } = await supabaseClient.rpc('actualizar_producto', parametros)
       if (error) {
         throw error
@@ -501,6 +520,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
               ) : null}
             </Stack>
             {errorEstado ? <Alert severity="error">{errorEstado}</Alert> : null}
+          <ConfirmacionBajoMinimo control={avisoBajoMinimo} />
           <FormularioProducto
             key={`${producto.id}:${producto.updated_at}`}
             inicial={aFormulario(producto, carga?.costo ?? null)}
@@ -534,7 +554,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
             editaCosto={editaCosto}
             onCambiado={() => void cargar()}
           />
-          <PrecioPropioEmpresas key={producto.id} productoId={producto.id} empresaIds={carga?.empresaIds ?? []} soloLectura={nivel !== 'edicion'} />
+          <PrecioPropioEmpresas key={producto.id} productoId={producto.id} empresaIds={carga?.empresaIds ?? []} soloLectura={nivel !== 'edicion'} conAvisoBajoMinimo={veCosto} />
           </Stack>
         )}
     </>

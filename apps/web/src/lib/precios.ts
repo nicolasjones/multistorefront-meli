@@ -144,19 +144,22 @@ export type ReglaPrecio = {
   ajustePct: number
   // «Precios que ve el cliente»: false = Sin IVA (valor inicial), true = Con IVA incluido (F-PRE-12).
   mostrarConIva: boolean
+  // F-PRE-31: «Margen mínimo» de la empresa en % sobre el costo; null = sin mínimo.
+  margenMinimo: number | null
   // `updated_at` leído, para el bloqueo optimista; null = la empresa aún no tiene regla.
   actualizadoEn: string | null
 }
 
 // Empresa sin regla guardada ≡ «Igual al central».
-export const REGLA_SIN_GUARDAR: ReglaPrecio = { base: 'central', ajustePct: 0, mostrarConIva: false, actualizadoEn: null }
+export const REGLA_SIN_GUARDAR: ReglaPrecio = { base: 'central', ajustePct: 0, mostrarConIva: false, margenMinimo: null, actualizadoEn: null }
 
-type FilaRegla = { base: BaseRegla; ajuste_pct: number | string; mostrar_con_iva?: boolean; updated_at: string }
+type FilaRegla = { base: BaseRegla; ajuste_pct: number | string; mostrar_con_iva?: boolean; margen_minimo?: number | string | null; updated_at: string }
 
 const aRegla = (fila: FilaRegla): ReglaPrecio => ({
   base: fila.base,
   ajustePct: Number(fila.ajuste_pct),
   mostrarConIva: fila.mostrar_con_iva === true,
+  margenMinimo: fila.margen_minimo == null ? null : Number(fila.margen_minimo),
   actualizadoEn: fila.updated_at,
 })
 
@@ -164,7 +167,7 @@ export async function leerReglaPrecioEmpresa(cliente: SupabaseClient, empresaId:
   const { data, error } = await cliente
     .schema('dominio')
     .from('precios_empresa')
-    .select('base, ajuste_pct, mostrar_con_iva, updated_at')
+    .select('base, ajuste_pct, mostrar_con_iva, margen_minimo, updated_at')
     .eq('empresa_id', empresaId)
     .maybeSingle<FilaRegla>()
   if (error) throw error
@@ -174,8 +177,10 @@ export async function leerReglaPrecioEmpresa(cliente: SupabaseClient, empresaId:
 export async function guardarReglaPrecioEmpresa(
   cliente: SupabaseClient,
   empresaId: string,
-  regla: { base: BaseRegla; ajustePct: number; mostrarConIva: boolean },
+  regla: { base: BaseRegla; ajustePct: number; mostrarConIva: boolean; margenMinimo: number | null },
   actualizadoEn: string | null,
+  // F-PRE-31: la persona vio el aviso «Queda bajo el margen mínimo» y eligió «Guardar igual» (solo un dato del evento).
+  confirmoBajoMinimo = false,
 ): Promise<ReglaPrecio> {
   const { data, error } = await cliente
     .rpc('guardar_regla_precio_empresa', {
@@ -184,6 +189,10 @@ export async function guardarReglaPrecioEmpresa(
       p_ajuste_pct: regla.ajustePct,
       p_updated_at: actualizadoEn,
       p_mostrar_con_iva: regla.mostrarConIva,
+      // La pantalla siempre reenvía el mínimo (vaciarlo lo quita); un llamador que no lo envía no lo borra (D28).
+      p_margen_minimo: regla.margenMinimo,
+      p_cambiar_margen_minimo: true,
+      p_confirmo_bajo_minimo: confirmoBajoMinimo,
     })
     .single<FilaRegla>()
   if (error) throw error
@@ -272,7 +281,7 @@ export function mensajeErrorRegla(error: unknown): string {
   const code = (error as { code?: string } | null)?.code
   if (code === '42501') return 'Solo el Administrador puede editar los precios de la empresa. Puede que tu rol haya cambiado: recargá la página.'
   if (esCodigoDeConflicto(code)) return 'Otra persona modificó los precios de esta empresa. Recargá para ver los cambios y volvé a intentar.'
-  if (code === '23514') return 'Revisá el ajuste: tiene que ser mayor a −100 %, con hasta 3 decimales.'
+  if (code === '23514') return 'Revisá el ajuste (mayor a −100 %, con hasta 3 decimales) y el margen mínimo (0 % o más, con hasta 2 decimales).'
   if (code === '22003') return 'El ajuste es demasiado grande. Revisá el valor.'
   if (code === 'P0002' || code === 'PT404') return 'La empresa ya no existe en tu organización.'
   return 'No pudimos guardar los precios de la empresa. Probá de nuevo.'

@@ -4,6 +4,10 @@ import { useEmpresas } from '../../hooks/useEmpresas'
 import { usePreciosPropios } from '../../hooks/usePreciosPropios'
 import { MONEDAS, type Moneda } from '../../lib/productos'
 import { formatearPesosPrecio } from '../../lib/precios'
+import { previsualizarMargenMinimoPrecioPropio } from '../../lib/margenMinimo'
+import { useConfirmarBajoMinimo } from '../../hooks/useConfirmarBajoMinimo'
+import { supabaseClient } from '../../lib/supabase'
+import { ConfirmacionBajoMinimo } from '../margen/ConfirmacionBajoMinimo'
 import {
   MARCA_PRECIO_PROPIO,
   type PrecioPropio,
@@ -18,6 +22,8 @@ type Props = {
   // Empresas a las que se vende el producto (F-CAT-07): una fila por cada una.
   empresaIds: readonly string[]
   soloLectura: boolean
+  // F-PRE-31: con `rentabilidad` se consulta el aviso «Queda bajo el margen mínimo» antes de guardar (nunca bloquea).
+  conAvisoBajoMinimo?: boolean
 }
 
 type FilaProps = {
@@ -26,7 +32,8 @@ type FilaProps = {
   guardado: PrecioPropio | undefined
   neto: number | null | undefined
   soloLectura: boolean
-  onFijar: (empresaId: string, moneda: Moneda, importe: number) => Promise<void>
+  // false = la persona eligió «Volver» en el aviso de margen mínimo: no se guardó y el borrador queda como estaba.
+  onFijar: (empresaId: string, moneda: Moneda, importe: number) => Promise<boolean | void>
   onQuitar: (empresaId: string) => Promise<void>
 }
 
@@ -51,9 +58,11 @@ function FilaEmpresa({ empresaId, nombre, guardado, neto, soloLectura, onFijar, 
     setError(null)
     setOcupada(true)
     try {
-      await onFijar(empresaId, monedaActual, validado.importe)
-      setMoneda(null)
-      setTexto(null)
+      const seGuardo = await onFijar(empresaId, monedaActual, validado.importe)
+      if (seGuardo !== false) {
+        setMoneda(null)
+        setTexto(null)
+      }
     } catch (excepcion) {
       console.error('No pudimos guardar el precio propio.', excepcion)
       setError(mensajeErrorPrecioPropio(excepcion))
@@ -131,9 +140,24 @@ function FilaEmpresa({ empresaId, nombre, guardado, neto, soloLectura, onFijar, 
 // que se vende el producto: `Moneda`, `Precio propio` y «Quitar». Cada fila guarda por sí sola (la RPC es atómica e
 // idempotente). Con lectura en Productos se ve sin poder editar. No depende de la empresa activa de la barra
 // superior: la ficha edita todas las empresas del producto; al cambiar de producto el bloque se recarga entero.
-export function PrecioPropioEmpresas({ productoId, empresaIds, soloLectura }: Props) {
+export function PrecioPropioEmpresas({ productoId, empresaIds, soloLectura, conAvisoBajoMinimo = false }: Props) {
   const { empresas, isLoading: cargandoEmpresas } = useEmpresas()
   const { precios, netos, cargando, hayError, fijar, quitar } = usePreciosPropios(productoId)
+  const avisoBajoMinimo = useConfirmarBajoMinimo(productoId)
+  // Con `rentabilidad`: ¿el precio propio deja el producto bajo el mínimo de esa empresa? Se pregunta antes de guardar.
+  const fijarConAviso = async (empresaId: string, moneda: Moneda, importe: number): Promise<boolean> => {
+    let confirmoBajoMinimo = false
+    if (conAvisoBajoMinimo) {
+      const resultado = await avisoBajoMinimo.confirmar(async () => {
+        const avisos = await previsualizarMargenMinimoPrecioPropio(supabaseClient, { productoId, empresaId, moneda, importe })
+        return avisos.length > 0 ? { tipo: 'productos', avisos } : null
+      })
+      if (!resultado.continuar) return false
+      confirmoBajoMinimo = resultado.confirmo
+    }
+    await fijar(empresaId, moneda, importe, confirmoBajoMinimo)
+    return true
+  }
   const porEmpresa = new Map(precios.map((precio) => [precio.empresaId, precio]))
   // Una fila por empresa a la que se vende el producto Y por cada empresa que ya tenga un precio propio guardado:
   // si se quitó la empresa del producto, el precio propio sigue vigente en el cálculo y tiene que poder quitarse.
@@ -144,6 +168,7 @@ export function PrecioPropioEmpresas({ productoId, empresaIds, soloLectura }: Pr
     <Box component="section" aria-labelledby="precio-propio-titulo">
       <Typography id="precio-propio-titulo" variant="t3" component="h2">Precio propio por empresa</Typography>
       <Typography variant="caption" color="text.secondary" sx={{ display: 'block' }}>{TEXTO_PRECIO_PROPIO}</Typography>
+      <ConfirmacionBajoMinimo control={avisoBajoMinimo} />
       {cargando || cargandoEmpresas ? (
         <Typography variant="b" color="text.secondary" sx={{ display: 'block', mt: 1 }} role="status">Cargando…</Typography>
       ) : hayError ? (
@@ -163,7 +188,7 @@ export function PrecioPropioEmpresas({ productoId, empresaIds, soloLectura }: Pr
               guardado={porEmpresa.get(empresa.id)}
               neto={netos.get(empresa.id)}
               soloLectura={soloLectura}
-              onFijar={fijar}
+              onFijar={fijarConAviso}
               onQuitar={quitar}
             />
           ))}

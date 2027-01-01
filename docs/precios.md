@@ -4,6 +4,7 @@ sources:
   - specs/20261022-120000-precios-e-iva
   - specs/20261104-103000-precios-masivos-y-promociones
   - specs/20270105-100000-configuracion-dolar-y-precio-propio
+  - specs/MSF-1087-proteccion-margen
   - supabase/migrations/20270213200001_simulador_precio_propio.sql
   - supabase/functions/cotizacion-sugerida
 ---
@@ -251,6 +252,10 @@ Sobre ese precio normal:
 - **Actividad:** `lista_precios.creada`, `lista_precios.editada` (porcentaje anterior y nuevo), `lista_precios.archivada`, `lista_precios.restaurada` y `cliente.lista_precio_asignada` (lista anterior y nueva, sin datos de contacto).
 - **Pruebas:** pgTAP `listas_precios.test.sql`, `listas_precios_bandera.test.sql` y `clientes_lista_precios.test.sql`; `exportacion_total.test.sql` extendido; Vitest `listas-de-precios.test.tsx` y `FormularioCliente.test.tsx`. Fases 3 y 4: pgTAP `precio_lista_cliente.test.sql` (paridad con la bandera apagada y con clientes sin lista contra una copia del cálculo anterior, y cada regla de precedencia), `ventas_lista_precios.test.sql` (guardar líneas, copiar presupuesto, notas de crédito, snapshot, validación de la confirmación) y `precio_lista_tienda_paridad.test.sql` (mostrador↔tienda, estados de cuenta, lista blanca); Vitest `LineasComprobante.test.tsx`, `ventasLineas.test.ts`, `ficha-precios-cliente.test.tsx` y `TarjetaProducto.test.tsx`.
 - **Reversión inmediata, sin migrar:** apagar la bandera. De cada fase: `git revert -m 1` de su merge; la tabla y la columna quedan inertes (aditivas).
+
+## Margen mínimo (F-PRE-31, MSF-1089 · épica MSF-1087)
+
+Cada empresa puede fijar un **margen mínimo** (% de ganancia sobre el costo) y cada producto una excepción propia. Al guardar un precio (ficha del producto, precio propio, regla de empresa o actualización masiva) quien tiene acceso a Rentabilidad ve el aviso «Queda bajo el margen mínimo» y confirma; el aviso **nunca bloquea** el guardado. El cálculo compara el precio neto (sin IVA, con la cotización del dólar que rige) contra el costo más el mínimo, y no se evalúa si el producto no tiene costo. Detalle, permisos y reversión en [Protección de margen](proteccion-margen.md).
 
 ## Listado de Productos: Margen y Cotización
 

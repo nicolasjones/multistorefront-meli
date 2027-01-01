@@ -274,3 +274,5 @@ verificación «producto_empresa/precios/costos < producto» ahora cubre `produc
 mismo lunes y, según la hora sorteada, **después** del comprobante, y la verificación «comprobante < cliente» abortaba el dataset. Era
 intermitente porque el sorteo depende de los ids, que cambian en cada corrida. Ahora usa `sin_domingo_atras` (un domingo se corre al
 sábado). Las demás fechas que no deben quedar antes de un hito siguen con `sin_domingo`.
+
+> Nota (MSF-1089): el módulo de catálogo llama a `crear_producto` y `guardar_regla_precio_empresa` con los parámetros nuevos del margen mínimo (vacíos: el dataset no define mínimos). Ver [Protección de margen](proteccion-margen.md).

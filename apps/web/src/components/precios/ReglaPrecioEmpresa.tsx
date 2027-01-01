@@ -12,6 +12,7 @@ import {
 } from '../../lib/precios'
 import { formatearCotizacion } from '../../lib/cotizacion'
 import { AYUDA_IVA_EMPRESA } from '../../lib/iva'
+import { AYUDA_MARGEN_MINIMO_EMPRESA } from '../../lib/margenMinimo'
 import { SOLO_LECTORES } from '../base/solo-lectores'
 
 // Producto de muestra con su neto y su final para el texto de ejemplo del interruptor (viene de la
@@ -27,6 +28,10 @@ type Props = {
   onAjuste: (event: ChangeEvent<HTMLInputElement>) => void
   mostrarConIva: boolean
   onMostrarConIva: (mostrarConIva: boolean) => void
+  // F-PRE-31: «Margen mínimo» de la empresa (% sobre el costo; vacío = sin mínimo). Solo `empresas` = edición lo escribe.
+  margenMinimo: string
+  errorMargenMinimo?: string
+  onMargenMinimo: (event: ChangeEvent<HTMLInputElement>) => void
   ejemplo: EjemploIva | null
   soloLectura: boolean
   cotizacion: Cotizacion | null
@@ -42,7 +47,7 @@ type Props = {
 // (F-PRE-07, FR-012; StorePrecios.dc.html). Es presentación pura: el estado y el guardado viven
 // en la pantalla. «Precios que ve el cliente» (IVA, F-PRE-12 FR-022) elige qué importe ve el cliente.
 export function ReglaPrecioEmpresa({
-  nombreEmpresa, base, ajuste, errorAjuste, onBase, onAjuste, mostrarConIva, onMostrarConIva, ejemplo, soloLectura, cotizacion, cargandoCotizacion, errorCotizacion, cotizacionQueUsa = 'La general del sistema', puedeAbrirCotizacion = false,
+  nombreEmpresa, base, ajuste, errorAjuste, onBase, onAjuste, mostrarConIva, onMostrarConIva, margenMinimo, errorMargenMinimo, onMargenMinimo, ejemplo, soloLectura, cotizacion, cargandoCotizacion, errorCotizacion, cotizacionQueUsa = 'La general del sistema', puedeAbrirCotizacion = false,
 }: Props) {
   const fecha = cotizacion ? formatearFechaCotizacion(cotizacion.fecha) : ''
   let textoDolar: string
@@ -93,6 +98,23 @@ export function ReglaPrecioEmpresa({
             />
           ) : null}
           <TextField label="Redondeo" value={TEXTO_REDONDEO} disabled sx={{ maxWidth: 360 }} />
+          <TextField
+            label="Margen mínimo"
+            value={margenMinimo}
+            onChange={onMargenMinimo}
+            error={Boolean(errorMargenMinimo)}
+            helperText={errorMargenMinimo ?? AYUDA_MARGEN_MINIMO_EMPRESA}
+            disabled={soloLectura}
+            autoComplete="off"
+            placeholder="Sin mínimo"
+            slotProps={{
+              input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
+              htmlInput: { inputMode: 'decimal' },
+              // La etiqueta queda arriba para que «Sin mínimo» se vea con el campo vacío.
+              inputLabel: { shrink: true },
+            }}
+            sx={{ maxWidth: 240 }}
+          />
           <Box>
             <Typography id="regla-iva-etiqueta" variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>Precios que ve el cliente</Typography>
             <ToggleButtonGroup

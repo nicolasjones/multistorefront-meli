@@ -15,7 +15,7 @@ vi.mock('../../hooks/useCotizacion', () => ({
 }))
 
 vi.mock('@refinedev/core', () => ({ useWarnAboutChange: () => ({ setWarnWhen: mocks.setWarnWhen }) }))
-vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: () => ({ nivel: mocks.nivel(), isLoading: false }) }))
+vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: (seccion: string) => ({ nivel: mocks.nivel(seccion), isLoading: false }) }))
 vi.mock('../../hooks/useCotizacionInicial', () => ({
   useCotizacionInicial: () => ({ cotizacion: { valor: 1465, fecha: '2026-09-25T15:00:00Z' }, cargando: false, hayError: false, recargar: vi.fn() }),
 }))
@@ -95,7 +95,9 @@ describe('EmpresaPrecios', () => {
     mocks.rpc.mockImplementation((nombre: string, args: { p_empresa: string; p_base: string; p_ajuste_pct: number }) =>
       nombre === 'previsualizar_precios_empresa'
         ? Promise.resolve({ data: filasPara(args), error: null })
-        : Promise.resolve({ data: { base: args.p_base, ajuste_pct: args.p_ajuste_pct, updated_at: '2026-10-22T11:00:00.000Z' }, error: null }),
+        : nombre === 'previsualizar_margen_minimo_regla'
+          ? Promise.resolve({ data: 0, error: null })
+          : Promise.resolve({ data: { base: args.p_base, ajuste_pct: args.p_ajuste_pct, updated_at: '2026-10-22T11:00:00.000Z' }, error: null }),
     )
   })
 
@@ -174,6 +176,9 @@ describe('EmpresaPrecios', () => {
       p_ajuste_pct: 8,
       p_updated_at: '2026-10-22T10:00:00.000Z',
       p_mostrar_con_iva: false,
+      p_margen_minimo: null,
+      p_cambiar_margen_minimo: true,
+      p_confirmo_bajo_minimo: false,
     })
     await waitFor(() => expect(mocks.setWarnWhen).toHaveBeenLastCalledWith(false))
   })
@@ -378,5 +383,182 @@ describe('EmpresaPrecios', () => {
     abrir('/empresas/edit/e-9/precios')
     expect(await screen.findByText('Empresa no encontrada')).toBeInTheDocument()
     expect(screen.queryByRole('table')).not.toBeInTheDocument()
+  })
+
+  describe('margen mínimo de la empresa (F-PRE-31)', () => {
+    const conMinimo = (margen: number | string | null, ajuste = 0) => ({ data: { base: 'central', ajuste_pct: ajuste, margen_minimo: margen, updated_at: '2026-10-22T10:00:00.000Z' }, error: null })
+    const guardados = () => mocks.rpc.mock.calls.filter(([nombre]) => nombre === 'guardar_regla_precio_empresa')
+    const respuesta = (cantidad: number) =>
+      mocks.rpc.mockImplementation((nombre: string, args: { p_empresa: string; p_base: string; p_ajuste_pct: number }) =>
+        nombre === 'previsualizar_precios_empresa'
+          ? Promise.resolve({ data: filasPara(args), error: null })
+          : nombre === 'previsualizar_margen_minimo_regla'
+            ? Promise.resolve({ data: cantidad, error: null })
+            : Promise.resolve({ data: { base: args.p_base, ajuste_pct: args.p_ajuste_pct, margen_minimo: 30, updated_at: '2026-10-22T11:00:00.000Z' }, error: null }),
+      )
+
+    it('muestra el campo «Margen mínimo» con su ayuda «sobre el costo» y el valor guardado con coma', async () => {
+      mocks.regla.mockResolvedValue(conMinimo('30.5'))
+      abrir()
+      const campo = await screen.findByLabelText('Margen mínimo')
+      expect(campo).toHaveValue('30,5')
+      expect(campo).toBeEnabled()
+      expect(screen.getByText(/Ganancia mínima sobre el costo, no sobre el precio/)).toBeInTheDocument()
+    })
+
+    it('distingue vacío (sin mínimo) de 0 al abrir', async () => {
+      mocks.regla.mockResolvedValue(conMinimo(0))
+      const cero = abrir()
+      expect(await screen.findByLabelText('Margen mínimo')).toHaveValue('0')
+      cero.unmount()
+      mocks.regla.mockResolvedValue(conMinimo(null))
+      abrir()
+      expect(await screen.findByLabelText('Margen mínimo')).toHaveValue('')
+    })
+
+    it('con el campo vacío la etiqueta queda arriba y «Sin mínimo» se ve', async () => {
+      mocks.regla.mockResolvedValue(conMinimo(null))
+      abrir()
+      const campo = await screen.findByLabelText('Margen mínimo')
+      expect(campo).toHaveAttribute('placeholder', 'Sin mínimo')
+      expect(screen.getByText('Margen mínimo', { selector: 'label' })).toHaveAttribute('data-shrink', 'true')
+    })
+
+    it('guardar manda el mínimo escrito con coma decimal y quedan marcadas las tres banderas', async () => {
+      mocks.regla.mockResolvedValue(conMinimo(null))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '30,5' } })
+      expect(mocks.setWarnWhen).toHaveBeenLastCalledWith(true)
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(guardados()).toHaveLength(1))
+      expect(guardados()[0][1]).toMatchObject({ p_margen_minimo: 30.5, p_cambiar_margen_minimo: true, p_confirmo_bajo_minimo: false })
+    })
+
+    it('vaciar el mínimo lo quita (nulo) y 0 se guarda como 0', async () => {
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      const campo = await screen.findByLabelText('Margen mínimo')
+      fireEvent.change(campo, { target: { value: '' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(guardados()).toHaveLength(1))
+      expect(guardados()[0][1]).toMatchObject({ p_margen_minimo: null, p_cambiar_margen_minimo: true })
+      fireEvent.change(campo, { target: { value: '0' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(guardados()).toHaveLength(2))
+      expect(guardados()[1][1]).toMatchObject({ p_margen_minimo: 0 })
+    })
+
+    it('un mínimo inválido no llama al servidor y deja el mensaje en el campo', async () => {
+      mocks.regla.mockResolvedValue(conMinimo(null))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '12.345' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(await screen.findByText('Ingresá un porcentaje de 0 o más.')).toBeInTheDocument()
+      expect(guardados()).toHaveLength(0)
+    })
+
+    it('sin edición en Empresas el campo se ve deshabilitado y no hay Guardar', async () => {
+      mocks.nivel.mockReturnValue('lectura')
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      const campo = await screen.findByLabelText('Margen mínimo')
+      expect(campo).toBeDisabled()
+      expect(campo).toHaveValue('30')
+      expect(screen.queryByRole('button', { name: 'Guardar' })).not.toBeInTheDocument()
+    })
+
+    it('subir el mínimo avisa cuántos productos quedan bajo el mínimo y «Guardar igual» guarda confirmado', async () => {
+      respuesta(12)
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '50' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(await screen.findByRole('dialog', { name: 'Queda bajo el margen mínimo' })).toBeInTheDocument()
+      expect(screen.getByText(/12 productos quedan bajo el margen mínimo en Mundo JC/)).toBeInTheDocument()
+      expect(mocks.rpc).toHaveBeenCalledWith('previsualizar_margen_minimo_regla', { p_empresa: 'e-2', p_base: 'central', p_ajuste_pct: 0, p_margen_minimo: 50 })
+      expect(guardados()).toHaveLength(0)
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar igual' }))
+      await waitFor(() => expect(guardados()).toHaveLength(1))
+      expect(guardados()[0][1]).toMatchObject({ p_margen_minimo: 50, p_confirmo_bajo_minimo: true })
+    })
+
+    it('«Volver» no guarda nada y deja lo escrito', async () => {
+      respuesta(3)
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '50' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(guardados()).toHaveLength(0)
+      expect(screen.getByLabelText('Margen mínimo')).toHaveValue('50')
+      expect(screen.getByRole('button', { name: 'Guardar' })).toBeEnabled()
+    })
+
+    it('sin productos bajo el mínimo guarda directo, sin diálogo', async () => {
+      respuesta(0)
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '10' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(guardados()).toHaveLength(1))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      expect(guardados()[0][1]).toMatchObject({ p_confirmo_bajo_minimo: false })
+    })
+
+    it('si lo único que cambia es «Con IVA incluido» no consulta el aviso: el precio neto no cambia', async () => {
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      fireEvent.click(await screen.findByRole('button', { name: 'Con IVA incluido' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(guardados()).toHaveLength(1))
+      expect(mocks.rpc).not.toHaveBeenCalledWith('previsualizar_margen_minimo_regla', expect.anything())
+    })
+
+    it('sin permiso de costos (Rentabilidad) no consulta el aviso y guarda sin pantalla extra', async () => {
+      respuesta(12)
+      mocks.nivel.mockImplementation((seccion: string) => (seccion === 'rentabilidad' ? 'ninguno' : 'edicion'))
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '50' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(guardados()).toHaveLength(1))
+      expect(mocks.rpc).not.toHaveBeenCalledWith('previsualizar_margen_minimo_regla', expect.anything())
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('un fallo de la consulta de aviso no bloquea el guardado', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      mocks.rpc.mockImplementation((nombre: string, args: { p_empresa: string; p_base: string; p_ajuste_pct: number }) =>
+        nombre === 'previsualizar_precios_empresa'
+          ? Promise.resolve({ data: filasPara(args), error: null })
+          : nombre === 'previsualizar_margen_minimo_regla'
+            ? Promise.resolve({ data: null, error: { code: '42501' } })
+            : Promise.resolve({ data: { base: args.p_base, ajuste_pct: args.p_ajuste_pct, updated_at: '2026-10-22T11:00:00.000Z' }, error: null }),
+      )
+      mocks.regla.mockResolvedValue(conMinimo(30))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '50' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      await waitFor(() => expect(guardados()).toHaveLength(1))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('al abrir otra empresa con el aviso abierto se cierra y nunca guarda con los datos de la anterior (Principio VIII)', async () => {
+      respuesta(12)
+      mocks.regla.mockImplementation((id: string) => Promise.resolve(id === 'e-2' ? conMinimo(30) : conMinimo(null)))
+      abrir()
+      fireEvent.change(await screen.findByLabelText('Margen mínimo'), { target: { value: '50' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
+      expect(await screen.findByRole('dialog', { name: 'Queda bajo el margen mínimo' })).toBeInTheDocument()
+
+      // El diálogo oculta el resto a los lectores de pantalla: se navega al enlace oculto, como lo haría la barra de empresas.
+      fireEvent.click(screen.getByRole('link', { name: 'Cambiar a San Javucho ↔', hidden: true }))
+
+      expect(await screen.findByRole('heading', { name: 'Precio de venta de San Javucho' })).toBeInTheDocument()
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(screen.getByLabelText('Margen mínimo')).toHaveValue('')
+      expect(guardados()).toHaveLength(0)
+    })
   })
 })
