@@ -10,6 +10,7 @@ sources:
   - supabase/migrations/20270419000100_opiniones_lectura_publica.sql
   - supabase/migrations/20270419000200_opiniones_fusion_clientes.sql
   - supabase/migrations/20270507000001_opiniones_resumen_indice.sql
+  - supabase/config.toml
   - apps/web/src/pages/opiniones
   - apps/web/src/pages/tienda-publica/opiniones
   - apps/web/src/lib/tiendaOpiniones.ts
@@ -75,6 +76,18 @@ Reglas comunes: `security definer`, `search_path` vacío, ninguna recibe cliente
 - **Ficha** (`/producto/:id`): el bloque «Opiniones» (`pages/tienda-publica/opiniones/OpinionesProducto.tsx`, carga diferida) solo se monta si `capacidades_opiniones_por_dominio` dice `true`. Muestra el promedio y la cantidad, las opiniones por tandas con «Cargar más», y, con sesión, el formulario «Tu opinión» (estrellas con teclado, contador de caracteres, errores por campo y el aviso «se publicará cuando la revisemos»); sin sesión, una invitación a ingresar. El texto de una opinión siempre se pinta como texto de React (nunca como HTML).
 - **Mi cuenta**: «Mi cuenta» existe solo con la bandera `tienda_pedidos` encendida; con `tienda_opiniones` también encendida aparece la pestaña «Mis opiniones» (`?seccion=opiniones`): estado de cada opinión («Pendiente de revisión», «Publicada», «Rechazada» con su motivo), editar (vuelve a pendiente) y borrar con confirmación.
 - La validación del cliente (`validacion.ts`) es un **espejo** de `private.validar_texto_opinion` para avisar antes de enviar; el servidor manda siempre.
+
+## Fotos en las opiniones (MSF-1094)
+
+La persona con cuenta puede adjuntar hasta **3 fotos** (JPG, PNG o WebP, 5 MB cada una) a su opinión, desde el formulario de la ficha y desde «Mis opiniones» (`pages/tienda-publica/opiniones/FormularioOpinion.tsx`, `lib/tiendaOpinionesFotos.ts`). El tipo se valida por contenido (firma de bytes), no por extensión. Cada foto tiene su estado (subiendo, lista, error con «Reintentar»); si una falla, la opinión queda guardada. Agregar o quitar una foto devuelve la opinión a `pendiente` y la tienda avisa «se publicará cuando la revisemos»; la persona ve sus propias fotos pendientes en «Mis opiniones». Las fotos de una opinión **aceptada** se muestran en la ficha como miniaturas chicas con zoom al pasar el mouse (`MiniaturaProducto`), servidas por URL firmada de 60 s; para visitantes y otras cuentas, las fotos de opiniones rechazadas o pendientes no se firman; sí se firman para la cuenta autora (`foto_opinion_para_firmar` con su uid), que las ve en «Mis opiniones». Las fotos de una opinión ya enviada se gestionan desde «Mis opiniones»; reenviar la opinión desde la ficha reemplaza el texto y conserva las fotos. Si se quitan fotos y se cancela la edición, la lista se recarga con el estado real.
+
+- **Datos**: `dominio.opiniones_fotos` (`orden` 1–3, `extension`, `reservada_en`, `confirmada_en`; cascada con la opinión) y bucket privado `opiniones-fotos` con ruta `<organizacion>/<empresa>/<opinion>/<foto_id>.<ext>`.
+- **RPC de la cuenta** (`publico`, solo `authenticated`): reservar, confirmar y quitar; devuelven `foto_id` y `orden`, nunca rutas (quitar devuelve además `borrada`, true solo si borró una fila de la propia cuenta). La reserva no cambia el estado de la opinión; confirmar exige que el archivo exista en el bucket y vuelve la opinión a `pendiente`.
+- **Configuración** (`supabase/config.toml`): `opinion-foto` se declara con `verify_jwt = false` porque `firmar` lo pide un visitante sin sesión; la función valida sola: `subir` y `borrar` exigen la sesión de la cuenta, `firmar` la admite opcional y `barrer` exige la clave de servicio o un Administrador.
+- **Edge Function `opinion-foto`** (`supabase/functions/opinion-foto`): acciones `subir`, `borrar`, `firmar` y `barrer`; `service_role` solo dentro de la función. `borrar` elimina el archivo solo si la RPC informa `borrada: true`. El barrido se invoca a pedido (`service_role` o Administrador) y lo disparará «eliminar» en la Fase 4; su programación periódica es un pendiente trazado: los huérfanos no se borran solos. Pruebas: `node --test supabase/functions/opinion-foto/*.test.ts` (`pnpm test:edge:opinion-foto`).
+- **Bandera**: todo cuelga de `tienda_opiniones`; apagada, no se sube ni se sirve ninguna foto.
+- **Empresa activa**: no aplica; la tienda sale del host.
+- **Pruebas**: pgTAP `opiniones_fotos.test.sql`, Vitest de `tiendaOpinionesFotos` y `opiniones/`, y el E2E de la base en `tienda-opiniones.e2e.ts` (sin Edge). Modelo de amenazas en [Seguridad de opiniones](seguridad-tienda-opiniones.md).
 
 ## Encender y apagar
 

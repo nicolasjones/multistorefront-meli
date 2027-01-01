@@ -733,8 +733,8 @@
     },
     "docs/control-ci.md": {
       "title": "Control de concurrencia del CI",
-      "pageHash": "6b0cd4e16a4cde417a3b6393559cf3af61f390b9a78daebf63f12120b8f67e08",
-      "sourceHash": "5f89568eb5bccf6b9f0a272b35bc4bedb5125f9a480afbb9355cb25e6df55c1b",
+      "pageHash": "22c8862c02d8c73c99330a3e43e6066557e1b7fd1b4dc71770f202025a67222d",
+      "sourceHash": "1cbf48a705d98f18790ea9cb45b24f5ecee38ef0a2e468c9c9642344e46db207",
       "sourceAt": "5ca5aea83",
       "sources": [
         "infra/runner",
@@ -747,6 +747,7 @@
         "scripts/migraciones-reversion.mjs",
         "scripts/verificar-validacion.mjs",
         "scripts/verificar-tracker-vs-repo.mjs",
+        "scripts/limpiar-senales-tracker.mjs",
         "scripts/auditar-prs-abiertos.mjs",
         "supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql",
         ".github/workflows/validate.yml"
@@ -1156,7 +1157,7 @@
     },
     "docs/endurecimiento-infra.md": {
       "title": "Endurecimiento de la infraestructura (lote 99)",
-      "pageHash": "a3d18ab4ab4fb1f1fb6da0768e3f6c0f3b9a22fbe5e5dec1ad918fdc517e3582",
+      "pageHash": "caa4ee5701a3485e6e0c65ccc874410b5a4319860269c8766ca6dc7d4440c19a",
       "sourceHash": "ffa17163b97c3af665aab858ed69a1a1e1e97931ccfe9dba9a1ee2bd5ff6e4dc",
       "sourceAt": "5ca5aea83",
       "sources": [
@@ -2062,8 +2063,8 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "a3d096256925d0dcdcc868292df071809a037da20aacc428f4ef4e927c556852",
-      "sourceHash": "49ba708937e082c1f6a1c2747936d7228d1960611cc46784245c6a04a95f180d",
+      "pageHash": "f026c1452a663091a1d3242df022df6f58aa4350c25c1e076d5530e6aaa796d3",
+      "sourceHash": "9bb6f20a5544e28e2592e4997e5fc156030b6c5d0af53d1318e400a9cdf31f01",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -2097,8 +2098,8 @@
     },
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
-      "pageHash": "c9f0ee22cd28e27e22cb9dd971ebe9b8d30ffdad78a2022f7172478d0c60fd78",
-      "sourceHash": "0978ce2d879896ce4dd8e75ccf23471e209523f4b5352fbd5dffe8ae95a45529",
+      "pageHash": "c42c0eb243ad8f9a6b9bfe2b9c77b3f63985a0e0f4737eb414e3b1ba353cc023",
+      "sourceHash": "d62d10630e53dfba237d12d12a50088f06b3d194c55adc94c18fd91fd0883b8b",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
@@ -2142,16 +2143,16 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "39b29dc4cb6f51f197679791e44b20ec4bb9d28e245d7793edb78b9ceecd79d0",
-      "sourceHash": "82c52723b544645e20adf682c1cd4ae3d45653bd1ba74ca0eb0d634f9c8c0bbe",
-      "sourceAt": "e033071a3",
+      "pageHash": "7759f7b3bf524a4f3a21f6fa150e965462509f244e5d035bc8c636f2cde22829",
+      "sourceHash": "1c6fce8cd1061d8860dc5acc5cf87988df84b974c72d6eae874bd118ba50495b",
+      "sourceAt": "cec558e02",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "cec558e02"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -2434,8 +2435,8 @@
     },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
-      "pageHash": "1bb596273c7e4af4176e1deb9fa66ce7207a9e440ec4aedd967c48756b82c7ae",
-      "sourceHash": "504ce16cbac5ac029a655044c5aa60334186bd32095160045b6c7eceb56bb986",
+      "pageHash": "f6b0880be2c5e88ea246d99b3bba6ef0f55de19bcf492ce44d550b2decdde579",
+      "sourceHash": "d62a6ea7d0a126ecdb8e7cf5214437b3c1e9400f5452b0900f1481bfd5110396",
       "sourceAt": "24c0ac9d7",
       "sources": [
         "apps/web/src/pages/cotizacion"
@@ -3061,8 +3062,8 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo por producto",
-      "pageHash": "22f95cb2cd25f7fc7dd7111003b6d4bd7bf43b6372eb5a93ab7579391def6fa8",
-      "sourceHash": "3e151fb74237d84dbf1aa2874daabf8e494939eec29858a9495a9253a0230eb0",
+      "pageHash": "3cd41393e77d9f06ad507e3f08f4dc8890e37b1d65dcb74028153be09bc52215",
+      "sourceHash": "0503c37132768f5dc662b510ef3b181258405faaec94788b3b6b5ea5090e7088",
       "sourceAt": "6c51dd931",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
@@ -3122,7 +3123,7 @@
     },
     "docs/pruebas.md": {
       "title": "Pruebas: qué corre según el cambio (determinista)",
-      "pageHash": "8c721026ac8695bcf954ad537235efe6b26240229ee11c7f19cf9eb8391f01bf",
+      "pageHash": "a2a5712a6d626abbfe95914a3c4a0b8271bddec65bb85fd12d8e660b2376dc24",
       "sourceHash": "a6f90ed11acabe02025942a3fe5f78d98d5fdc000c6c77c137ccf8c3bad6f1e1",
       "sourceAt": "35ce556b0",
       "sources": [
@@ -3335,12 +3336,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "24da698c0ff2a87296d2072e2874cb59c35a6ee82735d1a07e1750ba332269f4",
+      "pageHash": "dcd9ff89a46055db95d2c60a89a275aa341622ce0be5f645df0672c33b8806ef",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "421972d45"
+      "commit": "3d5cb1272"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
@@ -3379,9 +3380,9 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "1e4818187f28dfd9ec120926af4d424a8e4a657119e2c448dd90ca2cd2bc5aec",
-      "sourceHash": "2d900f5aff5b15dad148086c14294333be4240f36b8b4d7d307ce1f6a3407edd",
-      "sourceAt": "650059a1b",
+      "pageHash": "c943331e4b5027c2e6a952419a92a9ca20dff2f62703dccc2c53960939d6ce92",
+      "sourceHash": "a679388595daaa35c93b0674cdd342c20acc05a327c06b752ae3c25281686660",
+      "sourceAt": "46224b4ae",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -3398,7 +3399,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "650059a1b"
+      "commit": "46224b4ae"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
@@ -4271,8 +4272,8 @@
     },
     "docs/tecnico/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456), construcción interna",
-      "pageHash": "4f76f35f36ad044239f3c7f44c372a4637ae76cbddddff176ffbde21cb23b722",
-      "sourceHash": "c37c9806b641d74402eb086233cdc051bfa579f42828cf63b7f55d8a2f91c3ba",
+      "pageHash": "0070de2e6a5dc7e26a21589ce6c6052e570bdd0996bf40e0845e781d1f807b6d",
+      "sourceHash": "93b2604119129fe0aef199f4859ba31d44dbfc06fe5c9ec3f7ed296fc1fcb17c",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -4442,9 +4443,9 @@
     },
     "docs/tecnico/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio",
-      "pageHash": "9f59057f9fdb46923e7fa8f8f43d2fa0905c5f4a691b999598a7eeb105af337f",
-      "sourceHash": "7ffc3fd5c1897c2db4fc2804bb729056cdbcf5cf982da05e67ed95a9b55b1cd0",
-      "sourceAt": "2b9c406be",
+      "pageHash": "10bf9405ac73de4c3642e259e616f8f61c0d7d793cdf28e4816541edcfb38d7d",
+      "sourceHash": "ff30824bab44a975a24fdceaf83edfffa743e2cd18cab42af6bc2e191f76ccb2",
+      "sourceAt": "9961cf06e",
       "sources": [
         "apps/web/e2e/configuracion-dolar-precio-propio.e2e.ts",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -4475,7 +4476,7 @@
         "apps/web/src/pages/empresas/precios.tsx"
       ],
       "owner": "tecnico",
-      "commit": "2b9c406be"
+      "commit": "9961cf06e"
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
@@ -4645,8 +4646,8 @@
     },
     "docs/tecnico/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo: modelo, RPC y operación",
-      "pageHash": "648262d2819957d05df6c8a759f4eefd76e9d6ca419efb7cc4066ea41074182c",
-      "sourceHash": "0bf93928da60c01722cf598ac654849fde40b307a5e14d9e1169a3e1119a8158",
+      "pageHash": "7d612615eaba322a9b8b745e92930e7249e405579564be42c001f38ca4fa4712",
+      "sourceHash": "68fb88afeb60c987f41b1555bbc09745883e3bd4c6d86c3ab5db79f3b4a24657",
       "sourceAt": "247ee6547",
       "sources": [
         "apps/web/e2e/cotizacion-recalculo.e2e.ts",
@@ -5192,8 +5193,8 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "2384976430fb6a013dbe295fd87866ebc1303b2ece1698c51d3fc7d5712054fa",
-      "sourceHash": "51e4813a623c01ed7544cb51dfb89841ea1c64ba013221a37cd102c0b782fa03",
+      "pageHash": "54d0194492a53668e4a1d144daa58d54f8225f1dcb3e20f59ecc4fda21bd7baf",
+      "sourceHash": "87f67e4fc0a7a24789d6135f1f2248cea2b8ffd2ddaa66236b73286c68d8aabd",
       "sourceAt": "e033071a3",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
@@ -6711,9 +6712,9 @@
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "7f719438059df6972deb12b877a1dafe018937dffb31d8695c1ade2cc9dd2299",
-      "sourceHash": "5592948fc1fa47f22af16b3de790426f0118dd13d7e548d2b69cdcf9865d32b1",
-      "sourceAt": "650059a1b",
+      "pageHash": "a82a64385027daa3a99b442789520f795f21b233b33690cd2807aa1caaf4a2ea",
+      "sourceHash": "5f12b1d2dc1ab415d5e9b973d376639065b294111ad7a018abcf5c83512fb17a",
+      "sourceAt": "e09af16e6",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -6724,6 +6725,7 @@
         "supabase/migrations/20270419000100_opiniones_lectura_publica.sql",
         "supabase/migrations/20270419000200_opiniones_fusion_clientes.sql",
         "supabase/migrations/20270507000001_opiniones_resumen_indice.sql",
+        "supabase/config.toml",
         "apps/web/src/pages/opiniones",
         "apps/web/src/pages/tienda-publica/opiniones",
         "apps/web/src/lib/tiendaOpiniones.ts",
@@ -6733,7 +6735,7 @@
         "scripts/verificar-bundle-tienda-opiniones.mjs"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "e09af16e6"
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixture'
-import { altaUsuario, borrar, cabeceras, CONTRASENA_E2E, leer, rest, serviceKey, url } from './soporte/fixtures'
+import { altaUsuario, borrar, cabeceras, claveAnonima, CONTRASENA_E2E, leer, rest, serviceKey, url } from './soporte/fixtures'
 
 // Opiniones de productos (spec `opiniones-de-productos`, T027): un cliente con cuenta web opina desde la ficha → la opinión queda
 // pendiente y no se ve → el administrador la acepta → se ve con su promedio → el cliente la edita → vuelve a pendiente y desaparece
@@ -195,5 +195,88 @@ test.describe('Tienda · opiniones de productos', () => {
     await page.getByRole('dialog').getByRole('button', { name: 'Borrar' }).click()
     await expect(page.getByText('Todavía no dejaste opiniones')).toBeVisible()
     expect(await leerOpiniones()).toHaveLength(0)
+  })
+
+  // Fotos de la opinión (CA-303, CA-304, CA-305): a nivel de la base, sin Edge Function (el job de la tienda levanta el stack sin
+  // `edge-runtime`; la subida, la validación de bytes y la URL firmada se prueban con `node --test` en `supabase/functions/opinion-foto`).
+  // La cuenta reserva y confirma una foto con su propia sesión; confirmar exige que el objeto exista en el bucket, y como la cuenta no puede
+  // escribir en Storage, el objeto lo crea acá la service key por la API de Storage (lo que en producción hace la función de borde).
+  // La foto solo se puede firmar mientras la opinión esté aceptada.
+  test('foto de la opinión: pendiente no se firma ni se lista → aceptada sí → rechazada deja de firmarse', async () => {
+    test.setTimeout(120_000)
+    const anonima = claveAnonima()
+    const sesion = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: cabeceras(), body: JSON.stringify({ email: cliente.correo, password: CLAVE }) })
+    if (!sesion.ok) throw new Error(`sesión del cliente: ${sesion.status} ${await sesion.text()}`)
+    const jwt = ((await sesion.json()) as { access_token: string }).access_token
+    const comoCuenta = async (funcion: string, cuerpo: unknown) => {
+      const r = await fetch(`${url}/rest/v1/rpc/${funcion}`, {
+        method: 'POST',
+        headers: { apikey: anonima, authorization: `Bearer ${jwt}`, 'content-type': 'application/json', 'content-profile': 'publico', 'accept-profile': 'publico' },
+        body: JSON.stringify(cuerpo),
+      })
+      if (!r.ok) throw new Error(`${funcion}: ${r.status} ${await r.text()}`)
+      return (await r.json()) as { estado: string; foto_id?: string; orden?: number; borrada?: boolean }
+    }
+    const comoServicio = async (funcion: string, cuerpo: unknown) => {
+      const r = await fetch(`${url}/rest/v1/rpc/${funcion}`, { method: 'POST', headers: cabeceras(), body: JSON.stringify(cuerpo) })
+      if (!r.ok) throw new Error(`${funcion}: ${r.status} ${await r.text()}`)
+      return (await r.json()) as string | null
+    }
+    const fotosEnFicha = async () => {
+      const r = await fetch(`${url}/rest/v1/rpc/opiniones_producto_por_dominio`, {
+        method: 'POST',
+        headers: { apikey: anonima, 'content-type': 'application/json', 'content-profile': 'publico', 'accept-profile': 'publico' },
+        body: JSON.stringify({ host: MUNDO.host, producto_id: productoId }),
+      })
+      if (!r.ok) throw new Error(`opiniones_producto_por_dominio: ${r.status} ${await r.text()}`)
+      const cuerpo = JSON.stringify(await r.json())
+      return cuerpo
+    }
+
+    // La cuenta opina (queda pendiente) y reserva y confirma una foto: la opinión sigue pendiente.
+    const guardada = await comoCuenta('guardar_opinion_por_dominio', { host: MUNDO.host, producto_id: productoId, puntuacion: 5, comentario: 'Con foto de la compra' })
+    expect(guardada.estado).toBe('ok')
+    const [opinion] = await leerOpiniones()
+    expect(opinion.estado).toBe('pendiente')
+    const reserva = await comoCuenta('reservar_foto_opinion_por_dominio', { host: MUNDO.host, opinion_id: opinion.id })
+    expect(reserva).toMatchObject({ estado: 'ok', orden: 1 })
+    const fotoId = reserva.foto_id as string
+    // Sin confirmar, ni se firma ni cuenta; confirmada, sigue sin firmarse mientras la opinión esté pendiente (CA-304).
+    expect(await comoServicio('foto_opinion_para_firmar', { p_host: MUNDO.host, p_foto_id: fotoId, p_uid: null })).toBeNull()
+    // Confirmar sin que el archivo exista en el bucket no vale: invalido y la reserva sigue.
+    expect(await comoCuenta('confirmar_foto_opinion_por_dominio', { host: MUNDO.host, foto_id: fotoId, extension: 'jpg' })).toMatchObject({ estado: 'invalido' })
+    const prefijo = await comoServicio('ruta_foto_opinion', { p_foto_id: fotoId })
+    expect(prefijo).toMatch(/^[0-9a-f-]{36}(\/[0-9a-f-]{36}){3}$/)
+    const rutaObjeto = `${prefijo as string}.jpg`
+    const urlObjeto = `${url}/storage/v1/object/opiniones-fotos/${rutaObjeto}`
+    const crearObjeto = await fetch(urlObjeto, { method: 'POST', headers: cabeceras({ 'content-type': 'image/jpeg' }), body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) })
+    if (!crearObjeto.ok) throw new Error(`crear el objeto de la foto: ${crearObjeto.status} ${await crearObjeto.text()}`)
+    try {
+      expect(await comoCuenta('confirmar_foto_opinion_por_dominio', { host: MUNDO.host, foto_id: fotoId, extension: 'jpg' })).toMatchObject({ estado: 'ok' })
+      expect(await comoServicio('foto_opinion_para_firmar', { p_host: MUNDO.host, p_foto_id: fotoId, p_uid: null })).toBeNull()
+      expect(await fotosEnFicha()).not.toContain(fotoId)
+      // La dueña sí puede pedir la suya mientras está pendiente (lectura autenticada de «Mis opiniones»).
+      expect(await comoServicio('foto_opinion_para_firmar', { p_host: MUNDO.host, p_foto_id: fotoId, p_uid: cliente.authId })).toMatch(/\.jpg$/)
+
+      // Aceptada: se firma para cualquiera y la ficha trae su foto_id (sin ruta).
+      await moderar('aceptar')
+      const ruta = await comoServicio('foto_opinion_para_firmar', { p_host: MUNDO.host, p_foto_id: fotoId, p_uid: null })
+      expect(ruta).toMatch(/\.jpg$/)
+      const ficha = await fotosEnFicha()
+      expect(ficha).toContain(fotoId)
+      expect(ficha).not.toContain(ruta as string)
+
+      // Rechazada: deja de firmarse y de listarse.
+      await moderar('rechazar')
+      expect(await comoServicio('foto_opinion_para_firmar', { p_host: MUNDO.host, p_foto_id: fotoId, p_uid: null })).toBeNull()
+      expect(await fotosEnFicha()).not.toContain(fotoId)
+
+      // Quitar la foto la libera y vuelve la opinión a pendiente.
+      expect(await comoCuenta('quitar_foto_opinion_por_dominio', { host: MUNDO.host, foto_id: fotoId })).toMatchObject({ estado: 'ok', borrada: true })
+      expect(await comoCuenta('quitar_foto_opinion_por_dominio', { host: MUNDO.host, foto_id: fotoId })).toMatchObject({ estado: 'ok', borrada: false })
+      expect((await leerOpiniones())[0].estado).toBe('pendiente')
+    } finally {
+      await fetch(urlObjeto, { method: 'DELETE', headers: cabeceras() }).catch(() => undefined)
+    }
   })
 })

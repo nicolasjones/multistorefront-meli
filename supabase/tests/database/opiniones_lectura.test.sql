@@ -127,7 +127,7 @@ select is((select v->'resumen' from res where k = 'a'), '{"promedio":4.3,"cantid
 select is((select jsonb_array_length(v->'filas') from res where k = 'a'), 3, 'la lista trae solo las aceptadas');
 select is((select count(*)::int from res r, jsonb_array_elements(r.v->'filas') f where r.k = 'a' and (f->>'comentario' like '%nadie debe ver%' or f->>'comentario' like '%tienda B%')), 0, 'ni pendientes, ni rechazadas, ni opiniones de otra tienda');
 select is((select array_agg(x order by x) from res r, jsonb_array_elements(r.v->'filas') f, jsonb_object_keys(f) x where r.k = 'a' and f->>'id' = '0c000000-0000-0000-0000-000000000001'),
-  array['comentario','es_mia','fecha','id','nombre_pila','puntuacion'], 'LISTA BLANCA exacta de claves por fila');
+  array['comentario','es_mia','fecha','fotos','id','nombre_pila','puntuacion'], 'LISTA BLANCA exacta de claves por fila');
 select is((select array_agg(x order by x) from res r, jsonb_object_keys(r.v) x where r.k = 'a'), array['estado','filas','resumen','siguiente'], 'claves de primer nivel exactas');
 select is((select f->>'nombre_pila' from res r, jsonb_array_elements(r.v->'filas') f where r.k = 'a' and f->>'id' = '0c000000-0000-0000-0000-000000000001'), 'Valeria', 'solo el nombre de pila (CA-OPI-6)');
 select is((select r.v::text !~ '(Sánchez|Díaz|Gómez|@example|ca000000|e1000000|11111111|c1000000)' from res r where r.k = 'a'), true, 'sin apellido, correo ni ids de cuenta, tienda, organización o cliente');
