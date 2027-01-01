@@ -1,7 +1,7 @@
 # Tasks: Precio calculado desde costo y margen (MSF-1074)
 
 **Spec**: [`spec.md`](./spec.md) · **Plan**: [`plan.md`](./plan.md)
-**Formato**: casillas `- [ ] T### [P] [Historia][USx] descripción (FR/SC)`; las marcas `[x]` con su evidencia viven en `tasks/<HISTORIA>.md` (se vuelcan con `pnpm tareas:consolidar`, MSF-914).
+**Formato**: la historia en curso usa casillas `- [ ] T### [P] [Historia][USx] descripción (FR/SC)` (las marcas `[x]` con su evidencia viven en `tasks/<HISTORIA>.md` y se vuelcan con `pnpm tareas:consolidar`, MSF-914); las historias que aún no empezaron siguen como tabla `Tarea | Historia | Descripción` (atajo de spec mergeada sola: sin casillas abiertas) y `desarrollar-epica` las convierte al empezarlas.
 **Validación por fase**: `pnpm test:db`, `pnpm lint`, `pnpm build`, `pnpm test:web`, `pnpm der:check`, `pnpm docs:check`, `pnpm prototipo:check`, `pnpm matriz:check`. Cada tabla nueva: esquema `dominio` re-verificado (Principio VII). Antes de cada fase: re-verificar la numeración de migraciones contra `origin/dokploy`. Tras tocar código: `graphify update .`. Un PR por historia.
 
 ## Fase 1: F-PRE-19 · Costo, margen y precio calculado en la ficha
@@ -26,27 +26,33 @@
 
 ## Fase 2: F-PRE-20 · Recálculo y simulación con vista previa
 
-- [ ] T012 [F-PRE-20][US2] pgTAP `recalculo_simulacion.test.sql`: `CA-PRE-20-1/2`, a mano intacto en precio y con costo cambiado, alcance por proveedor y categoría, 0 % = desactualizados, «no se puede calcular» sin abortar, huella de insumos (`40001`), modo precio con `updated_at` cambiado (`40001`, como hoy), motivo neutro sin `rentabilidad`, idempotencia, tope `54000`, bandera `55000`, `rentabilidad`/`productos` insuficientes, productos calculados salteados por F-PRE-10 en modo precio, `productos`=`edicion` sin `rentabilidad` en modo precio sin ningún dato de costo ni margen, simulación e importación con `42501` sin `rentabilidad`, dos organizaciones, historial con origen y lote (FR-005, FR-007, SC-002)
-- [ ] T013 [F-PRE-20][US2] Migración `20270709000100_recalculo_y_simulacion.sql`: extensión de `previsualizar_actualizacion_precios` (base `20270228300200`) y `aplicar_actualizacion_precios` (base vigente `20270507470000`, conserva el remapeo de errores 4xx) (alcance, modo, huella, orden de bloqueo, historial) y `private.precio_desactualizado` (FR-005, FR-007)
-- [ ] T014 [F-PRE-20][US2] `PreciosCalculados`: «Simular», tabla «Revisar antes de aplicar», `Aplicar N precios` con diálogo de confirmación, conflicto y tope; «Actualizar precios» sigue como está (FR-010, US2·1–11)
-- [ ] T015 [F-PRE-20][US2] Vitest de simulación, «0 %» lista solo desactualizados (US2·5), fila «No se puede calcular» (US2·10), aplicar y conflicto, y de la **empresa activa** (el diálogo se cierra con aviso, nada se aplica con datos de otra) (US2·12, SC-004)
-- [ ] T016 [F-PRE-20][US2] Documentación (`docs/precios-masivos.md`, ayuda, manual), capturas y validaciones de la fase
+| Tarea | Historia | Descripción |
+|---|---|---|
+| T012 | [F-PRE-20][US2] | pgTAP `recalculo_simulacion.test.sql`: `CA-PRE-20-1/2`, a mano intacto en precio y con costo cambiado, alcance por proveedor y categoría, 0 % = desactualizados, «no se puede calcular» sin abortar, huella de insumos (`40001`), modo precio con `updated_at` cambiado (`40001`, como hoy), motivo neutro sin `rentabilidad`, idempotencia, tope `54000`, bandera `55000`, `rentabilidad`/`productos` insuficientes, productos calculados salteados por F-PRE-10 en modo precio, `productos`=`edicion` sin `rentabilidad` en modo precio sin ningún dato de costo ni margen, simulación e importación con `42501` sin `rentabilidad`, dos organizaciones, historial con origen y lote (FR-005, FR-007, SC-002) |
+| T013 | [F-PRE-20][US2] | Migración `20270709000100_recalculo_y_simulacion.sql`: extensión de `previsualizar_actualizacion_precios` (base `20270228300200`) y `aplicar_actualizacion_precios` (base vigente `20270507470000`, conserva el remapeo de errores 4xx) (alcance, modo, huella, orden de bloqueo, historial) y `private.precio_desactualizado` (FR-005, FR-007) |
+| T014 | [F-PRE-20][US2] | `PreciosCalculados`: «Simular», tabla «Revisar antes de aplicar», `Aplicar N precios` con diálogo de confirmación, conflicto y tope; «Actualizar precios» sigue como está (FR-010, US2·1–11) |
+| T015 | [F-PRE-20][US2] | Vitest de simulación, «0 %» lista solo desactualizados (US2·5), fila «No se puede calcular» (US2·10), aplicar y conflicto, y de la **empresa activa** (el diálogo se cierra con aviso, nada se aplica con datos de otra) (US2·12, SC-004) |
+| T016 | [F-PRE-20][US2] | Documentación (`docs/precios-masivos.md`, ayuda, manual), capturas y validaciones de la fase |
 
 **Checkpoint F-PRE-20**: validaciones de la fase verdes.
 
 ## Fase 3: F-PRE-21 · Importar la lista del proveedor e historial
 
-- [ ] T017 [F-PRE-21][US3] `supply-chain-security` sobre la librería de lectura `.xlsx` (no el paquete `xlsx` de npm; evaluar `exceljs` o `read-excel-file`, con tope de hojas y celdas); si se rechaza, solo CSV y anotar el desvío (plan, «Dependencia nueva»)
-- [ ] T018 [F-PRE-21][US3] pgTAP `importacion_costos_historial.test.sql`: `CA-PRE-21-1/2`, motivos de falla, código repetido, ajeno o inactivo fuera del alcance con el mismo motivo, moneda distinta, > 5.000 filas, rangos, clave idempotente, aplicar solo correctas, historial con origen «excel» y usuario, filtros y tandas, sin `rentabilidad`, dos organizaciones, `anon`, payload no arreglo, elemento no objeto, texto largo y 2 MB (`54000`/`22023`), `NaN`/`Infinity`, misma clave con otro contenido (conflicto), comodines y cursor inválidos del historial, payload de eventos sin costos (FR-004, FR-006, FR-012, SC-002)
-- [ ] T019 [F-PRE-21][US3] Migración `20270710000100_importacion_costos_e_historial.sql`: `previsualizar_importacion_costos`, `listar_historial_precios` y origen `excel` en aplicar (FR-004, FR-006)
-- [ ] T020 [F-PRE-21][US3] `lib/importacionCostos.ts`: lectura de `.xlsx`/CSV (solo valores, topes de 2 MB y 5.000 filas, prefijo `'` ante `=`, `+`, `-`, `@`, tab y retorno de carro en plantilla y archivo de errores), modelo descargable y «Descargar las que fallan» (US3·1–2, 8)
-- [ ] T021 [F-PRE-21][US3] Sección «Importar lista del proveedor» (tabla `Fila`/`Código`/`Costo leído`/`Resultado`, pasa por «Revisar antes de aplicar») y sección «Historial de costos y precios» con filtro `Proveedor`, búsqueda y «Cargar más» (FR-010, US3·1–7)
-- [ ] T022 [F-PRE-21][US3] Vitest de importación, historial y **empresa activa** (se descarta la importación con aviso); E2E Playwright del flujo completo de la épica (US3·11, SC-004)
-- [ ] T023 [F-PRE-21][US3] Documentación (`docs/precio-calculado.md`, ayuda, manual), capturas y validaciones de la fase
+| Tarea | Historia | Descripción |
+|---|---|---|
+| T017 | [F-PRE-21][US3] | `supply-chain-security` sobre la librería de lectura `.xlsx` (no el paquete `xlsx` de npm; evaluar `exceljs` o `read-excel-file`, con tope de hojas y celdas); si se rechaza, solo CSV y anotar el desvío (plan, «Dependencia nueva») |
+| T018 | [F-PRE-21][US3] | pgTAP `importacion_costos_historial.test.sql`: `CA-PRE-21-1/2`, motivos de falla, código repetido, ajeno o inactivo fuera del alcance con el mismo motivo, moneda distinta, > 5.000 filas, rangos, clave idempotente, aplicar solo correctas, historial con origen «excel» y usuario, filtros y tandas, sin `rentabilidad`, dos organizaciones, `anon`, payload no arreglo, elemento no objeto, texto largo y 2 MB (`54000`/`22023`), `NaN`/`Infinity`, misma clave con otro contenido (conflicto), comodines y cursor inválidos del historial, payload de eventos sin costos (FR-004, FR-006, FR-012, SC-002) |
+| T019 | [F-PRE-21][US3] | Migración `20270710000100_importacion_costos_e_historial.sql`: `previsualizar_importacion_costos`, `listar_historial_precios` y origen `excel` en aplicar (FR-004, FR-006) |
+| T020 | [F-PRE-21][US3] | `lib/importacionCostos.ts`: lectura de `.xlsx`/CSV (solo valores, topes de 2 MB y 5.000 filas, prefijo `'` ante `=`, `+`, `-`, `@`, tab y retorno de carro en plantilla y archivo de errores), modelo descargable y «Descargar las que fallan» (US3·1–2, 8) |
+| T021 | [F-PRE-21][US3] | Sección «Importar lista del proveedor» (tabla `Fila`/`Código`/`Costo leído`/`Resultado`, pasa por «Revisar antes de aplicar») y sección «Historial de costos y precios» con filtro `Proveedor`, búsqueda y «Cargar más» (FR-010, US3·1–7) |
+| T022 | [F-PRE-21][US3] | Vitest de importación, historial y **empresa activa** (se descarta la importación con aviso); E2E Playwright del flujo completo de la épica (US3·11, SC-004) |
+| T023 | [F-PRE-21][US3] | Documentación (`docs/precio-calculado.md`, ayuda, manual), capturas y validaciones de la fase |
 
 **Checkpoint F-PRE-21**: E2E y validaciones verdes.
 
 ## Fase 4: Cierre
 
-- [ ] T024 — Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y `docs/dolar-y-recalculo.md` con un puntero a esta spec; alinear `tasks.md` con lo implementado; `pnpm tareas:consolidar` y `pnpm tareas:check`
-- [ ] T025 — `pnpm prepush` y PR de implementación contra `dokploy` por historia; anotar en la descripción las diferencias con el prototipo (regla de fuentes), p. ej. el diálogo de confirmación de «Aplicar»
+| Tarea | Historia | Descripción |
+|---|---|---|
+| T024 | — | Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y `docs/dolar-y-recalculo.md` con un puntero a esta spec; alinear `tasks.md` con lo implementado; `pnpm tareas:consolidar` y `pnpm tareas:check` |
+| T025 | — | `pnpm prepush` y PR de implementación contra `dokploy` por historia; anotar en la descripción las diferencias con el prototipo (regla de fuentes), p. ej. el diálogo de confirmación de «Aplicar» |
