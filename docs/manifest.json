@@ -4653,9 +4653,9 @@
     },
     "docs/tecnico/descuentos-por-cantidad.md": {
       "title": "Descuentos por cantidad · nota técnica y de seguridad",
-      "pageHash": "79a4154e88e1ad73123b8f967e6e98ca66be05bf7826b7b73be30022f2e52aa8",
+      "pageHash": "c4729065823d5957034b8dd86ea8dcd43ce07e0bfef50d134284f91f3f5a5827",
       "sourceHash": "21c4a3889aa7d2a4055b0ab701e26b79ae19dca0a4c0f8aaf609e6a8b392083e",
-      "sourceAt": null,
+      "sourceAt": "a6d884e57",
       "sources": [
         "supabase/migrations/20270615000000_conceptos_escala.sql",
         "supabase/migrations/20270619000300_producto_escalas_rpc.sql",
@@ -4664,7 +4664,7 @@
         "supabase/migrations/20270705000000_escalas_listado.sql"
       ],
       "owner": "tecnico",
-      "commit": null
+      "commit": "a6d884e57"
     },
     "docs/tecnico/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo: modelo, RPC y operación",

@@ -24,7 +24,7 @@ Spec: [`specs/MSF-1132-descuentos-por-cantidad`](../../specs/MSF-1132-descuentos
 ## Revisión de seguridad integral (cierre)
 
 - **RLS**: ambas tablas nuevas tienen RLS activa; `anon` y `public` no tienen ningún privilegio, `authenticated` solo `select` y `service_role` el CRUD (regla de `CLAUDE.md`). Toda escritura pasa por RPC.
-- **RPC de `public`**: todas llevan `revoke … from public, anon` y `grant execute … to authenticated` explícitos. Las `SECURITY DEFINER` fijan `search_path = ''`, resuelven la organización con `private.organizacion_id()` y filtran por ella cada tabla leída; las utilitarias de `private` (`validar_*`, `impacto_concepto`, `version_escalas_producto`) no son ejecutables por `authenticated`.
+- **RPC de `public`**: todas llevan `revoke … from public, anon` y `grant execute … to authenticated` explícitos. Las `SECURITY DEFINER` fijan `search_path = ''` y resuelven la organización con `private.organizacion_id()`; las RPC públicas acotan por organización y por permiso de `productos`. Las funciones de `private` del módulo (`validar_*`, `impacto_concepto`, `version_escalas_producto`, `escala_por_cantidad`, `descuento_escala_aplicable`) están cerradas a `authenticated` y **no filtran por organización por sí mismas**: reciben un producto ya acotado por la RPC que las llama, así que un llamador nuevo debe acotar antes.
 - **Aislamiento entre organizaciones**: un concepto de otra organización no se puede asociar a un producto propio (FK compuestas por `organizacion_id`); lo cubre `escalas_seguridad.test.sql`.
 - **Concurrencia**: `guardar_escalas_producto` exige la versión leída (`private.version_escalas_producto`) y rechaza un guardado sobre datos cambiados.
 - **Motor**: el precio por cantidad elige la escala de mayores unidades efectivas ≤ cantidad y aplica el tope de `private.descuento_con_tope` (MSF-1087); el snapshot de la línea congela concepto, unidades y % para que un cambio posterior no reescriba comprobantes.
@@ -39,4 +39,4 @@ La maqueta `ProductoEditar.dc.html` elige la escala por el orden de los concepto
 
 ## Retiro de `private.escala_para_linea` (T032)
 
-No se retira: el motor de línea ya no la llama, pero la siguen usando tres pgTAP de equivalencia histórica (`precio_lista_cliente`, `precio_sin_sesion`, `ventas_precio_promocional`), el test de privilegios de `ventas_comprobantes_lineas` y migraciones vigentes de la tienda. Queda como seguimiento: migración posterior que la elimine junto con esos tests.
+No se retira: el motor de línea ya no la llama, pero la siguen usando tres pgTAP de equivalencia histórica (`precio_lista_cliente`, `precio_sin_sesion`, `ventas_precio_promocional`), el test de privilegios de `ventas_comprobantes_lineas` y migraciones vigentes de la tienda. Queda como seguimiento (comentario «📌 Pendiente» de MSF-1132 en el tracker): migración posterior que la elimine junto con esos tests.
