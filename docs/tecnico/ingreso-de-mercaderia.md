@@ -350,7 +350,10 @@ El detalle está en el encabezado de cada migración.
 - **`registrar_ingreso_mercaderia`** suma `p_deposito uuid default null` (migración
   `20270701000000_ingresos_deposito_destino.sql`, que borra la firma de 8 parámetros). Nulo = depósito por defecto.
   Exige un depósito activo de la organización (`22023`) y todas las líneas entran al mismo. Un reintento con la misma
-  clave y otro depósito se rechaza (`23505`).
+  clave y otro depósito se rechaza (`23505`), también cuando los dos envíos llegan a la vez.
+- **Ante ese rechazo** el panel avisa que el ingreso quedó en el depósito anterior, vacía las líneas, cambia la clave y
+  recarga el historial. «Stock resultante» se vuelve a leer tras cada envío (fallido o no) y tras anular un ingreso, y
+  suma las líneas repetidas de un producto.
 - **Orden de despliegue:** el panel puede publicarse antes que la migración. La base anterior responde `PGRST202` sin
   mover stock; `useRegistrarIngreso` reintenta sin `p_deposito` solo si el depósito elegido sigue siendo el por
   defecto y, si no, avisa que todavía no se puede. El panel anterior sigue funcionando con la función nueva.

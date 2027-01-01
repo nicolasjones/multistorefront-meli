@@ -37,6 +37,12 @@ export function StockResultante({ lineas, depositos, destinoId, revision }: Prop
   }, [ids, clave, reintento])
 
   const vigente = stock?.clave === clave ? stock : null
+  // Un producto cargado en dos líneas se muestra una sola vez, con las cantidades sumadas.
+  const porProducto = new Map<string, LineaResultante>()
+  for (const linea of lineas) {
+    const previa = porProducto.get(linea.productoId)
+    porProducto.set(linea.productoId, previa ? { ...previa, cantidad: previa.cantidad + linea.cantidad } : linea)
+  }
 
   return (
     <Card variant="outlined" component="section" aria-label="Stock resultante">
@@ -52,12 +58,12 @@ export function StockResultante({ lineas, depositos, destinoId, revision }: Prop
           <Typography variant="s" color="text.secondary">Cargando stock…</Typography>
         ) : (
           <Stack>
-            {lineas.map((linea, indice) => {
+            {[...porProducto.values()].map((linea) => {
               const filas = vigente.filas.filter((fila) => fila.producto_id === linea.productoId)
               const total = filas.reduce((suma, fila) => suma + fila.cantidad, 0)
               const conCambio = (actual: number) => `${actual} → ${actual + linea.cantidad}`
               return (
-                <Box key={`${linea.productoId}-${indice}`} sx={{ py: 1.25, borderBottom: 1, borderColor: 'divider' }}>
+                <Box key={linea.productoId} sx={{ py: 1.25, borderBottom: 1, borderColor: 'divider' }}>
                   <Typography variant="b" component="p" sx={{ fontWeight: 600 }}>{linea.nombre}</Typography>
                   <Typography variant="s" component="p">
                     {depositos.map((deposito) => {

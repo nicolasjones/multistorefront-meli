@@ -179,6 +179,16 @@ begin
      where organizacion_id = v_organizacion
        and clave_idempotencia = v_clave;
     if found then
+      -- El envío simultáneo que ganó pudo haber entrado en otro depósito: misma regla que el reintento.
+      if p_deposito is not null and exists (
+        select 1
+          from dominio.ingresos_mercaderia_lineas l
+          join dominio.movimientos_stock m on m.id = l.movimiento_id
+         where l.ingreso_id = v_ingreso.id
+           and m.deposito_id is distinct from p_deposito
+      ) then
+        raise exception 'Este ingreso ya se registró en otro depósito' using errcode = '23505';
+      end if;
       return v_ingreso;
     end if;
     raise;

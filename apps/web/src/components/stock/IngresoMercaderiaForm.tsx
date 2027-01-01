@@ -17,7 +17,7 @@ import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { useOpcionesCompra, type OpcionCompra } from '../../hooks/useOpcionesCompra'
 import { useRegistrarIngreso } from '../../hooks/useRegistrarIngreso'
 import {
-  MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
+  MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, esIngresoEnOtroDeposito, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
   mensajeDeErrorIngreso, validarIngreso, type ErroresIngreso, type FormularioIngreso, type LineaIngreso,
 } from '../../lib/ingresos'
 
@@ -95,12 +95,14 @@ function SelectorProducto({ indice, producto, proveedorId, error, onElegir }: Se
 
 type Props = {
   onRegistrado: () => void
+  // Cambia cuando el stock se movió fuera del formulario (se anuló un ingreso).
+  revisionExterna?: number
 }
 
 // Formulario «Nuevo ingreso» del prototipo (F-PRV-04, FR-001/FR-002/FR-006).
 // No calcula stock: la RPC atómica lo mueve por línea. La casilla de costo solo
 // aparece con edición en Rentabilidad; la base vuelve a validarlo.
-export function IngresoMercaderiaForm({ onRegistrado }: Props) {
+export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Props) {
   const { empresas, empresaActivaId, isLoading: cargandoEmpresas, isError: errorEmpresas } = useEmpresasAccesibles()
   const { nivel: nivelStock } = useNivelSeccion('stock')
   const { nivel: nivelRentabilidad } = useNivelSeccion('rentabilidad')
@@ -109,7 +111,7 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
   const { registrar, enviando } = useRegistrarIngreso()
   const opcionesCompra = useOpcionesCompra()
   const destinos = useDepositosDestino()
-  // Revisión del stock mostrado en «Stock resultante»: se vuelve a leer después de cada ingreso.
+  // Revisión del stock mostrado en «Stock resultante»: se vuelve a leer después de cada envío, haya salido bien o no.
   const [revisionStock, setRevisionStock] = useState(0)
   // «Compra a nombre de»: una empresa o un nombre de compra. Mientras la persona no elija, sigue a la empresa activa.
   const [compraA, setCompraA] = useState<OpcionCompra | null>(null)
@@ -178,6 +180,7 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
     setFormulario((previo) => ({ ...previo, lineas: previo.lineas.filter((_, i) => i !== indice) }))
   }
 
+  // Vacía las líneas y cambia la clave; conserva «Compra a nombre de» y el proveedor.
   const limpiar = () => {
     setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, nombre_compra_id: formulario.nombre_compra_id, proveedor_id: formulario.proveedor_id })
     setActualizarCosto(false)
@@ -207,7 +210,14 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
       actualizarCosto: puedeActualizarCosto && actualizarCosto,
       claveIdempotencia,
     })
+    // Un envío fallido pudo haber entrado igual (se perdió la respuesta): el stock se vuelve a leer siempre.
+    setRevisionStock((valor) => valor + 1)
     if (!resultado.ok) {
+      // Ya estaba guardado en otro depósito: con las líneas vacías no se puede cargar dos veces sin querer.
+      if (esIngresoEnOtroDeposito(resultado.error)) {
+        limpiar()
+        onRegistrado()
+      }
       setErrorEnvio(mensajeDeErrorIngreso(resultado.error, 'No pudimos registrar el ingreso. Intentá de nuevo.'))
       // El depósito pudo desactivarse: se vuelve a leer la lista y, si ya no está, hay que elegir otro.
       destinos.recargar()
@@ -215,11 +225,7 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
     }
 
     setAviso(`${MENSAJE_INGRESO_REGISTRADO} · ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} en ${destino.nombre}`)
-    setRevisionStock((valor) => valor + 1)
-    setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, nombre_compra_id: formulario.nombre_compra_id, proveedor_id: formulario.proveedor_id })
-    setActualizarCosto(false)
-    setIntento(false)
-    setClaveIdempotencia(generarClaveIdempotencia())
+    limpiar()
     onRegistrado()
   }
 
@@ -455,7 +461,7 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
         })}
         depositos={destinos.depositos}
         destinoId={destinos.elegido?.id ?? null}
-        revision={revisionStock + destinos.revisionEmpresa}
+        revision={revisionStock + revisionExterna + destinos.revisionEmpresa}
       />
 
       <Snackbar open={aviso !== null} autoHideDuration={3000} onClose={() => setAviso(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>

@@ -135,6 +135,15 @@ export function generarClaveIdempotencia(): string {
   return '00000000-0000-4000-8000-' + String(Date.now()).padStart(12, '0').slice(-12)
 }
 
+// La base rechaza repetir un ingreso ya guardado en un depósito distinto del que ahora se elige.
+export function esIngresoEnOtroDeposito(error: unknown): boolean {
+  const { code, message } = (error ?? {}) as { code?: string; message?: string }
+  return code === '23505' && String(message ?? '').includes('en otro depósito')
+}
+
+export const MENSAJE_INGRESO_EN_OTRO_DEPOSITO =
+  'Este ingreso ya había quedado registrado en el depósito anterior y no se volvió a cargar. Revisalo en «Últimos ingresos»: si ese depósito no era el correcto, anulalo y cargalo de nuevo.'
+
 // El mensaje crudo de Postgres puede nombrar políticas o columnas: a la persona va
 // solo el texto en castellano y el detalle queda en consola.
 export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): string {
@@ -155,6 +164,7 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
   if (mensaje.includes('ya está anulado')) {
     return 'Ese ingreso ya está anulado.'
   }
+  if (esIngresoEnOtroDeposito(error)) return MENSAJE_INGRESO_EN_OTRO_DEPOSITO
   if (codigo === '23505' || mensaje.includes('duplicate key')) {
     return 'Este ingreso ya fue registrado. Recargá el historial para verlo.'
   }

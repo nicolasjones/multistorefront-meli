@@ -91,6 +91,7 @@ Al marcar **Actualizar el costo del producto con este ingreso**, el costo de cad
 | «Revisá los productos: alguno no existe, está inactivo o es de otra organización.» | Cambiar el producto que corresponda |
 | «Este ingreso ya fue registrado. Recargá el historial para verlo.» | No volver a cargarlo: ya está en el historial |
 | «Ese depósito ya no está disponible. Elegí otro.» | El depósito se desactivó; elegir otro |
+| «Este ingreso ya había quedado registrado en el depósito anterior y no se volvió a cargar…» | El primer envío sí había entrado. Revisarlo en **Últimos ingresos** y, si el depósito no era el correcto, anularlo y cargarlo de nuevo |
 | «No pudimos registrar el ingreso. Intentá de nuevo.» | No se guardó nada; reintentar |
 
 ## Ver el historial de ingresos

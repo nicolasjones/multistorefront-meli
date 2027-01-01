@@ -15,6 +15,7 @@ import { PestanasStock } from './PestanasStock'
 // F-MIG-03: segunda pestaña «Archivo anterior al sistema» (solo consulta).
 export function IngresosMercaderia() {
   const [revision, setRevision] = useState(0)
+  const [anulaciones, setAnulaciones] = useState(0)
   const [vista, setVista] = useState<'ingresos' | 'archivo'>('ingresos')
   const { nivel, isLoading } = useNivelSeccion('stock')
 
@@ -44,12 +45,12 @@ export function IngresosMercaderia() {
       ) : (
         <Box role="tabpanel" id="panel-ingresos" aria-labelledby="tab-ingresos">
           {isLoading ? <EstadoCargaPagina /> : nivel === 'edicion' ? (
-            <IngresoMercaderiaForm onRegistrado={() => setRevision((valor) => valor + 1)} />
+            <IngresoMercaderiaForm onRegistrado={() => setRevision((valor) => valor + 1)} revisionExterna={anulaciones} />
           ) : (
             <Alert severity="info">Tu rol puede ver el historial, pero no registrar ingresos de mercadería.</Alert>
           )}
           <Box sx={{ mt: 2 }}>
-            <HistorialIngresos revision={revision} />
+            <HistorialIngresos revision={revision} onAnulado={() => setAnulaciones((valor) => valor + 1)} />
           </Box>
         </Box>
       )}

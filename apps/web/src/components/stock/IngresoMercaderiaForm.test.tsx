@@ -324,4 +324,53 @@ describe('IngresoMercaderiaForm', () => {
       expect(await screen.findByText('Elegí a nombre de quién es la compra.')).toBeInTheDocument()
     })
   })
+
+  const elegirProducto = async (linea: number) => {
+    fireEvent.mouseDown(screen.getByLabelText(`Producto ${linea}`))
+    fireEvent.click(await screen.findByRole('option', { name: 'Producto Uno · SKU-1' }))
+  }
+
+  it('suma en «Stock resultante» las líneas repetidas de un mismo producto', async () => {
+    abrir()
+    await completar()
+    fireEvent.click(screen.getByRole('button', { name: 'Agregar producto' }))
+    await elegirProducto(2)
+    const panel = screen.getByRole('region', { name: 'Stock resultante' })
+    expect(await within(panel).findByText('Total 12 → 14')).toBeInTheDocument()
+    expect(within(panel).getByText('Depósito principal 8 → 10 · Local mostrador 4')).toBeInTheDocument()
+    expect(within(panel).getAllByText('Producto Uno')).toHaveLength(1)
+  })
+
+  it('vuelve a leer «Stock resultante» tras un envío fallido y cuando se anula un ingreso', async () => {
+    const registrar = vi.fn().mockResolvedValue({ ok: false, error: { message: 'Failed to fetch' } })
+    mocks.useRegistrarIngreso.mockReturnValue({ registrar, enviando: false })
+    const onRegistrado = vi.fn()
+    const vista = render(<IngresoMercaderiaForm onRegistrado={onRegistrado} />)
+    await completar()
+    await waitFor(() => expect(mocks.stock).toHaveBeenCalledTimes(1))
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+    await waitFor(() => expect(mocks.stock).toHaveBeenCalledTimes(2))
+    vista.rerender(<IngresoMercaderiaForm onRegistrado={onRegistrado} revisionExterna={1} />)
+    await waitFor(() => expect(mocks.stock).toHaveBeenCalledTimes(3))
+  })
+
+  it('si el ingreso ya estaba en otro depósito lo dice, recarga el historial y no permite duplicarlo', async () => {
+    const registrar = vi.fn().mockResolvedValue({ ok: false, error: { code: '23505', message: 'Este ingreso ya se registró en otro depósito' } })
+    mocks.useRegistrarIngreso.mockReturnValue({ registrar, enviando: false })
+    const onRegistrado = vi.fn()
+    render(<IngresoMercaderiaForm onRegistrado={onRegistrado} />)
+    await completar()
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+    expect(await screen.findByText(/ya había quedado registrado en el depósito anterior/)).toBeInTheDocument()
+    expect(onRegistrado).toHaveBeenCalledTimes(1)
+    expect(screen.getByLabelText('Producto 1')).toHaveValue('')
+    // Las líneas quedaron vacías: otro envío no sale sin volver a cargarlas.
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+    expect(registrar).toHaveBeenCalledTimes(1)
+    // El formulario sigue usable y la carga nueva lleva otra clave.
+    await elegirProducto(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+    await waitFor(() => expect(registrar).toHaveBeenCalledTimes(2))
+    expect(registrar.mock.calls[1][0].claveIdempotencia).not.toBe(registrar.mock.calls[0][0].claveIdempotencia)
+  })
 })

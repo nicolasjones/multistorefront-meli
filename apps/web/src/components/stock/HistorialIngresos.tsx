@@ -31,12 +31,14 @@ const etiquetaProducto = (producto: ProductoOpcion) => (producto.sku ? `${produc
 type Props = {
   // Cambia cuando se registra un ingreso para volver a leer el historial.
   revision: number
+  // Anular mueve stock: quien muestre stock en la misma pantalla tiene que volver a leerlo.
+  onAnulado?: () => void
 }
 
 // Historial de ingresos (F-PRV-05): filtros por fechas, proveedor, empresa, producto y
 // operador; carga infinita sobre la consulta paginada del servidor; estado de anulación visible. La RLS decide qué filas
 // ve cada rol; el formulario de alta vive en la misma pantalla.
-export function HistorialIngresos({ revision }: Props) {
+export function HistorialIngresos({ revision, onAnulado }: Props) {
   const [pagina, setPagina] = useState(1)
   const [desde, setDesde] = useState('')
   const [hasta, setHasta] = useState('')
@@ -321,6 +323,7 @@ export function HistorialIngresos({ revision }: Props) {
           setIngresoAAnular(null)
           setAviso('Ingreso anulado')
           recargarDesdeInicio()
+          onAnulado?.()
         }}
       />
       <Snackbar open={aviso !== null} autoHideDuration={3000} onClose={() => setAviso(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
