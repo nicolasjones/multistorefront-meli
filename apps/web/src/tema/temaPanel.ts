@@ -304,7 +304,7 @@ const crearTemaPanel = (color: Paleta, modo: 'light' | 'dark') => createTheme({
     },
     MuiTableCell: {
       styleOverrides: {
-        root: { borderColor: color.bordeSuave, padding: '12px 16px', fontSize: 14 },
+        root: { borderColor: color.bordeSuave, padding: '12px 10px', fontSize: 14 },
         head: {
           backgroundColor: 'transparent',
           color: color.textoSecundario,
@@ -312,8 +312,8 @@ const crearTemaPanel = (color: Paleta, modo: 'light' | 'dark') => createTheme({
           fontSize: 12,
           textTransform: 'uppercase',
           letterSpacing: '0.05em',
-          padding: '10px 16px',
-          whiteSpace: 'nowrap',
+          padding: '10px',
+          whiteSpace: 'normal',
         },
       },
     },

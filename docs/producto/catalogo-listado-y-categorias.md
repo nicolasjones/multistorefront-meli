@@ -172,3 +172,7 @@ Todavía **no existe un E2E de navegador** para esta épica (pendiente de automa
 `lib/productosListado`, componentes de `categorias/`). Candidatos E2E, con el rótulo de la tarea que los cubre:
 `[MSF-160:T008]` búsqueda y filtros del listado, `[MSF-160:T016]` empresas que venden el producto y `[MSF-160:T028]`
 árbol de categorías (crear, mover, eliminar).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.

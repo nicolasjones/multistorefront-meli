@@ -40,6 +40,16 @@ type ContenidoAdaptableProps<T> = {
   accionesSinTitulo?: boolean
 }
 
+// (12 px: cabe en el aire lateral de dos celdas vecinas, también en las compactas.)
+// La flecha de un encabezado que no ordena (solo se insinúa al pasar el mouse) no ocupa lugar: si lo ocupara, cada columna
+// ordenable sumaría unos 22 px al mínimo de la tabla y las de muchas columnas se pasaban de ancho (MSF-1144).
+const SX_ORDEN_SIN_ANCHO_EXTRA = {
+  position: 'relative',
+  '&:not(.Mui-active) .MuiTableSortLabel-icon': { position: 'absolute', left: '100%', margin: 0, fontSize: '0.75rem', width: '1em', height: '1em' },
+  // En la última columna la flecha va a la izquierda del texto: a la derecha quedaría fuera de la tabla.
+  '.MuiTableCell-head:last-of-type &:not(.Mui-active) .MuiTableSortLabel-icon': { left: 'auto', right: '100%' },
+} as const
+
 function fondoFila(variante: VarianteFila | undefined) {
   if (variante === 'negativa') return tokens.color.fila.negativa
   if (variante === 'destacada') return tokens.color.fila.destacada
@@ -84,7 +94,7 @@ export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones,
     <TableContainer tabIndex={0} role="region" aria-label={etiquetaTabla ? `${etiquetaTabla} (se desplaza)` : undefined}>
       <Table
         aria-label={etiquetaTabla}
-        sx={{ '& .MuiTableRow-root:last-child .MuiTableCell-root': { borderBottom: 0 }, ...(compacta && { '& .MuiTableCell-root': { px: 1 } }) }}
+        sx={{ '& .MuiTableRow-root:last-child .MuiTableCell-root': { borderBottom: 0 }, ...(compacta && { '& .MuiTableCell-root': { px: 0.75 } }) }}
       >
         <TableHead>
           <TableRow>
@@ -102,6 +112,7 @@ export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones,
                     <TableSortLabel
                       active={activa}
                       direction={activa ? orden.direccion : 'asc'}
+                      sx={SX_ORDEN_SIN_ANCHO_EXTRA}
                       onClick={() => alOrdenar(columna.clave)}
                     >
                       {columna.encabezado}

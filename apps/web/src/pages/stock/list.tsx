@@ -234,7 +234,7 @@ export function StockList() {
   )
   const acciones = puedeEditar
     ? (fila: FilaStock) => (
-        <Stack direction="row" spacing={1} justifyContent="flex-end">
+        <Stack direction="row" spacing={1} justifyContent="flex-end" flexWrap="wrap" useFlexGap>
           <Button size="small" variant="outlined" onClick={() => abrirDialogo(fila.producto_id)} aria-label={`Nuevo movimiento de ${fila.nombre}`}>
             Movimiento
           </Button>
@@ -410,6 +410,7 @@ export function StockList() {
                       columnas={columnas}
                       obtenerClave={(fila) => fila.producto_id}
                       etiquetaTabla="Stock actual"
+                      compacta
                       acciones={acciones}
                     />
                     <CargaInfinita
