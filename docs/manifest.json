@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "d6d7f0508a79ac1654ccdd668f1ec5f6f35576cdafa6d106568d3836fcaf6bcd",
-      "sourceHash": "2b9ff3521e267b98a7bc79766a2806a56c9a3b631d5b564967ab4950073d77bb",
-      "sourceAt": "0b4fe4cb1",
+      "pageHash": "15ed619ca4ba9721f76eff8d5d87c7f918f854915cef04dc950ab82ec7870c98",
+      "sourceHash": "6312f5adb1e6ab8ab8c49d57472db96cdb9e1aad75e378d8ad9f3e53fef12676",
+      "sourceAt": "68c3370b8",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "0b4fe4cb1"
+      "commit": "68c3370b8"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -3740,9 +3740,9 @@
     },
     "docs/stock-depositos.md": {
       "title": "Stock · Depósitos y existencias por depósito (F-STK-14, MSF-316)",
-      "pageHash": "29afd30829ab8d8741759a9122d6fda69e25f41c736abc070188c30c056a1104",
-      "sourceHash": "71fcf95c227b6f26188f3f8f8efb0df001530d62df61a9e62f15898732a5c2ef",
-      "sourceAt": "c7860a7c9",
+      "pageHash": "7d1672beedb92e3614a64caff47b80dc6b09b7a723cbb6f2cb935f31cf05834d",
+      "sourceHash": "4d65ad75441373c6aa89a7816d1f2dc7c0f14c8d1cc55e72af2305c512219cbc",
+      "sourceAt": "68c3370b8",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
         "apps/web/src/lib/depositos.ts",
@@ -3754,7 +3754,7 @@
         "supabase/migrations/20261023120400_stock_lecturas_deposito.sql"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "68c3370b8"
     },
     "docs/stock-eventos.md": {
       "title": "Stock · eventos `stock.actualizado` y cola durable (F-STK-04, MSF-249)",
@@ -4924,9 +4924,9 @@
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
-      "pageHash": "192d16ea59df9807ab64c5612028cefc2fdbf0c67bde453482a9dc33fe1ec935",
-      "sourceHash": "63777fd302997d46f4e1485d2e7c2d00b5642dbb6491a8864b7fe27d042aa581",
-      "sourceAt": "333f68570",
+      "pageHash": "735b0c06f7f2382b74d1cdf3065c24007b577da21bb1f0c5f9257168ce7cb4d9",
+      "sourceHash": "6f1c7bc390ec22306ae7652f86466b7ba14f478029da1cfe4c4aaaa4e77ee790",
+      "sourceAt": "68c3370b8",
       "sources": [
         "specs/20261029-100000-mejoras-de-clientes-y-proveedores",
         "apps/web/src/components/clientes/DialogoFusionarClientes.tsx",
@@ -4952,7 +4952,7 @@
         "supabase/migrations/20270205110209_proveedores_contactos_actividad.sql"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "68c3370b8"
     },
     "docs/tecnico/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos: modelo, RPC y operación",
@@ -5812,9 +5812,9 @@
     },
     "docs/tecnico/stock-depositos-y-reservas.md": {
       "title": "Stock · depósitos, traslados y reservas (MSF-292)",
-      "pageHash": "e95aa4ddf63df524b57406460486159732aaba8e1653a536af54fd784a1950df",
-      "sourceHash": "37f8b9e19eb3930865fe0c548f49523e3ad56e0d3814d4bc8626e435623bb9e2",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "7ec7b90cfbff3b94ecb8f8ed26ad9104b7d2b81ca484914b8850e58547272cca",
+      "sourceHash": "cabfefcec989a6405a2c1561fa2e12b869665de307d28788569ae46c6fba62c7",
+      "sourceAt": "68c3370b8",
       "sources": [
         "specs/20261022-180000-stock-depositos-y-reservas",
         "supabase/migrations/20261018180100_stock_evento_actualizado.sql",
@@ -5841,7 +5841,7 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "7b86ffa33"
+      "commit": "68c3370b8"
     },
     "docs/tecnico/stock-lotes-e-inventario.md": {
       "title": "Stock · lotes e inventario (MSF-131)",
