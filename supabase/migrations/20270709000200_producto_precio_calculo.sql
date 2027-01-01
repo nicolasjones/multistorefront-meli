@@ -234,7 +234,7 @@ language sql stable security definer
 set search_path = ''
 as $$
   select exists (select 1 from dominio.producto_precio_calculo c where c.producto_id = p_producto and c.modo = 'calculado'
-    and ((private.organizacion_id() is null and current_user not in ('authenticated', 'anon'))
+    and ((private.organizacion_id() is null and coalesce(current_setting('role', true), '') not in ('authenticated', 'anon'))
          or c.organizacion_id = private.organizacion_id()));
 $$;
 revoke execute on function private.producto_es_calculado(uuid) from public, anon;

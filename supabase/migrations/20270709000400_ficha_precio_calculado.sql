@@ -8,10 +8,10 @@
 --     un calculado sin cambio con el motivo en `omitido` y sigue con las demás filas.
 --   · `private.aplicar_fila_importacion_productos` (importación masiva, definer): no pisa el precio de lista de un calculado.
 --   · Triggers `sincronizar_*` de proveedor/costo: no escriben precio.
--- Decisión de implementación (plan, migración la migración descartada del plan (revocar los grants por columna) descartada): `actualizar_producto` y `crear_producto` son `security invoker`, así
+-- Decisión de implementación (se descartó la migración del plan que revocaba los grants por columna): `actualizar_producto` y `crear_producto` son `security invoker`, así
 -- que el `UPDATE`/`INSERT` por columna de `authenticated` sobre `precio_lista`/`moneda` no se puede revocar sin reescribirlos como `definer`.
 -- La barrera es el trigger invariante (exige que escriba el dueño de las funciones `definer` del cálculo) y que `authenticated` no tiene
--- privilegios sobre `producto_precio_calculo`. Ver `specs/MSF-1074-precio-calculado/decisiones.md`.
+-- privilegios de escritura sobre `producto_precio_calculo` (solo `select` bajo RLS de `rentabilidad`). Ver `specs/MSF-1074-precio-calculado/decisiones.md`.
 --
 -- Migración aditiva en lo funcional. Reversión: recrear `actualizar_producto` y `crear_producto` con las firmas de 20270706000300 y de su
 -- migración vigente (sin `p_calculo`), restaurar `private.calcular_actualizacion_precios` y `private.aplicar_fila_importacion_productos`
@@ -79,11 +79,11 @@ begin
     raise exception 'Los parámetros del cálculo son demasiado grandes' using errcode = '54000';
   end if;
 
-  if coalesce(current_setting('margen.registrar', true), '') <> 'on' then
-    perform set_config('margen.registrar', 'on', true);
-    perform set_config('margen.confirmo', 'off', true);
-    perform set_config('margen.vez', gen_random_uuid()::text, true);
-  end if;
+  -- Marcas locales de registro del margen mínimo: las fija siempre esta función (nunca se heredan de la sesión); la confirmación
+  -- del aviso llega como dato de `p_parametros`, igual que `p_confirmo_bajo_minimo` en las otras RPC.
+  perform set_config('margen.registrar', 'on', true);
+  perform set_config('margen.confirmo', case when p_parametros ->> 'confirmo_bajo_minimo' = 'true' then 'on' else 'off' end, true);
+  perform set_config('margen.vez', gen_random_uuid()::text, true);
 
   select * into v_prod from dominio.productos where id = p_producto and organizacion_id = v_org for update;
   if not found then
@@ -275,6 +275,7 @@ begin
       p_id,
       p_calculo
         || jsonb_strip_nulls(jsonb_build_object('costo', p_costo, 'moneda', p_moneda))
+        || jsonb_build_object('confirmo_bajo_minimo', coalesce(p_confirmo_bajo_minimo, false))
         || case when coalesce(p_cambiar_proveedor, false) then jsonb_build_object('proveedor_id', p_proveedor_id) else '{}'::jsonb end);
     if v_calc->>'modo' = 'calculado' then
       v_precio := (v_calc->>'precio_lista')::numeric;
@@ -392,7 +393,7 @@ begin
 
   -- MSF-1074: con `p_calculo` el precio del alta sale del cálculo del servidor (el costo ya quedó cargado arriba).
   if p_calculo is not null then
-    v_calc := public.guardar_precio_calculo(v_fila.id, p_calculo || jsonb_strip_nulls(jsonb_build_object('costo', p_costo, 'moneda', p_moneda)));
+    v_calc := public.guardar_precio_calculo(v_fila.id, p_calculo || jsonb_strip_nulls(jsonb_build_object('costo', p_costo, 'moneda', p_moneda)) || jsonb_build_object('confirmo_bajo_minimo', coalesce(p_confirmo_bajo_minimo, false)));
     select * into v_fila from dominio.productos where id = v_fila.id;
   end if;
 

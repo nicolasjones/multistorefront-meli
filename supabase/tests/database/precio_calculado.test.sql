@@ -2,7 +2,7 @@
 -- invariante de precio_lista (R7), historial append-only, aislamiento entre organizaciones, permisos (con y sin `rentabilidad`) y `anon`.
 begin;
 
-select plan(85);
+select plan(89);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -10,6 +10,7 @@ insert into organizaciones (id, nombre) values
 insert into auth.users (id, email) values
   ('d1000000-0000-0000-0000-000000000001', 'administrador@example.com'),
   ('d1000000-0000-0000-0000-000000000003', 'deposito@example.com'),
+  ('d3000000-0000-0000-0000-000000000009', 'sin-org@example.com'),
   ('d2000000-0000-0000-0000-000000000001', 'admin-dos@example.com');
 insert into usuarios_organizacion (user_id, organizacion_id, rol_id) values
   ('d1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'administrador'),
@@ -119,12 +120,23 @@ select throws_ok(format($$select public.actualizar_producto(%L, %L, 'X', null, '
     (select id from dominio.productos where sku = 'CALC-1'), (select updated_at from dominio.productos where sku = 'CALC-1')),
   '22023', null, 'actualizar_producto rechaza cambiar la moneda de un calculado');
 
+-- El alta ya quedó registrada: desde acá es una edición de un producto existente (creado antes de esta transacción).
+reset role;
+update dominio.productos set creado_en = now() - interval '1 day' where sku = 'CALC-1';
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+
 -- actualizar_producto con cálculo: recalcula con el costo nuevo; a mano conserva el precio.
 select lives_ok(format($$select public.actualizar_producto(%L, %L, 'Calculado USD 2', null, 'CALC-1', '{}', 'USD', 19.30, 20, 'b1000000-0000-0000-0000-000000000001', null, false, null, false, null, false, false, null, false, null, false, false,
   '{"modo":"calculado","margen_pct":45}'::jsonb)$$,
     (select id from dominio.productos where sku = 'CALC-1'), (select updated_at from dominio.productos where sku = 'CALC-1')), 'actualizar_producto con p_calculo recalcula');
 select is((select precio_lista from dominio.productos where sku = 'CALC-1'), 29.00, 'costo 20 × 1,45 = 29,00 (USD)');
 select is((select count(*)::int from dominio.precio_costo_historial h join dominio.productos p on p.id = h.producto_id where p.sku = 'CALC-1'), 4, 'el historial suma costo y precio del segundo guardado');
+select is((select h.valor_anterior from dominio.precio_costo_historial h join dominio.productos p on p.id = h.producto_id where p.sku = 'CALC-1' and campo = 'precio' order by h.creado_en desc, h.id limit 1), 19.30,
+  'una edición registra como anterior el precio que había (no es un alta)');
+select lives_ok(format($$select public.guardar_precio_calculo(%L, '{"modo":"calculado","margen_pct":45}'::jsonb)$$, (select id from dominio.productos where sku = 'CALC-1')),
+  'guardar de nuevo el mismo cálculo no falla');
+select is((select count(*)::int from dominio.precio_costo_historial h join dominio.productos p on p.id = h.producto_id where p.sku = 'CALC-1'), 4,
+  'guardar el mismo cálculo otra vez no suma filas al historial');
 
 -- Pasar a mano conserva el último precio; después el precio se escribe a mano.
 select lives_ok(format($$select public.actualizar_producto(%L, %L, 'Calculado USD 2', null, 'CALC-1', '{}', 'USD', 25, 20, 'b1000000-0000-0000-0000-000000000001', null, false, null, false, null, false, false, null, false, null, false, false,
@@ -205,6 +217,10 @@ select throws_ok($$select public.guardar_margen_categoria('ca000000-0000-0000-00
 select throws_ok($$select public.listar_margenes_categoria()$$, '42501', null, 'sin rentabilidad no se listan los márgenes');
 select is((select count(*)::int from dominio.producto_precio_calculo), 0, 'sin rentabilidad la RLS no muestra parámetros');
 select is((select count(*)::int from dominio.precio_costo_historial), 0, 'sin rentabilidad la RLS no muestra el historial');
+
+-- Un usuario autenticado sin organización tampoco averigua si un producto es calculado.
+select pg_temp.como('d3000000-0000-0000-0000-000000000009');
+select is((select private.producto_es_calculado(current_setting('t.calc2')::uuid)), false, 'sin organización la marca de calculado no se filtra');
 
 -- Otra organización -------------------------------------------------------------------------------------------------------------
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');

@@ -210,6 +210,8 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     const calculoInicial = aParametrosCalculo(aCalculoFormulario(carga?.calculo ?? null))
     const propios = (c: Record<string, unknown> | null) => (c ? [c.modo, c.descuento_compra_pct, c.gastos_adicionales, c.margen_pct] : [])
     const cambioCalculo = calculo !== null && JSON.stringify(propios(calculo)) !== JSON.stringify(propios(calculoInicial))
+    // Con la tarjeta activa, cambiar el costo también se guarda por el cálculo: así el historial lo registra siempre.
+    const cambioCosto = calculo !== null && inicial.costo !== formulario.costo
     const cambioEmpresas = empresasCambiaron(empresaIds, carga?.empresaIds ?? [])
     const cambioCategoria = (categoriaId ?? '') !== (carga?.categoriaId ?? '')
     const cambioAlicuota = (alicuotaId ?? SIN_ALICUOTA_PRODUCTO) !== (carga?.alicuotaId ?? SIN_ALICUOTA_PRODUCTO)
@@ -239,7 +241,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
       }
     }
     if (hayCambios || cambioCalculo || !(hayCambiosImagenes(imagenes) || cambioEmpresas || cambioCategoria || cambioAlicuota || cambioRelacionados || cambioVariantes)) {
-      const parametros = aParametrosActualizar(formulario, { conCosto: editaCosto, id: producto.id, actualizadoEn: producto.updated_at, confirmoBajoMinimo, calculo: cambioCalculo || calculo?.modo === 'calculado' ? calculo : null })
+      const parametros = aParametrosActualizar(formulario, { conCosto: editaCosto, id: producto.id, actualizadoEn: producto.updated_at, confirmoBajoMinimo, calculo: cambioCalculo || cambioCosto || calculo?.modo === 'calculado' ? calculo : null })
       const { error } = await supabaseClient.rpc('actualizar_producto', parametros)
       if (error) {
         throw error

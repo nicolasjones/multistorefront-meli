@@ -965,6 +965,15 @@ describe('ProductoEdit', () => {
       expect(mocks.rpc).not.toHaveBeenCalledWith('previsualizar_precio_producto', expect.anything())
     })
 
+    it('un producto a mano que cambia su costo lo guarda por el cálculo para que el historial lo registre', async () => {
+      configurarRpc()
+      abrir()
+      expect(await screen.findByLabelText('Prefiero poner el precio yo')).toBeChecked()
+      fireEvent.change(screen.getByLabelText(/^Costo/), { target: { value: '25' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_costo: 25, p_calculo: expect.objectContaining({ modo: 'mano' }) })))
+    })
+
     it('desmarcar «Prefiero poner el precio yo» calcula y marcarla de nuevo conserva el último precio como importe a mano', async () => {
       configurarRpc()
       abrir()
