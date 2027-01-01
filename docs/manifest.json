@@ -530,8 +530,8 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "9c8c47669df0065f3fc83bccca20666b52d232d8c09b2b80c5a964e06e59c9a6",
-      "sourceHash": "e9f9390813d5c23f39a094a71783ac0507e38da5012a992a5b92dd07082290e0",
+      "pageHash": "a776300d1ef44f07eb2d4c50d5240a797505e3c657203a74d8509893aa61208f",
+      "sourceHash": "d4014b45be5ce3d21074fb25ccf17dcbe6e15b3d7fe87e8e2cb68a53a3c8b628",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -2062,8 +2062,8 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "76d939c63686cac36caff8f816cc7c23789d5d18aef7906defa1fb5aff7c9569",
-      "sourceHash": "fc40805b853d65710930297ed5e193b8a210aaa1993edcb5744a5bcc455f1828",
+      "pageHash": "a3d096256925d0dcdcc868292df071809a037da20aacc428f4ef4e927c556852",
+      "sourceHash": "49ba708937e082c1f6a1c2747936d7228d1960611cc46784245c6a04a95f180d",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
