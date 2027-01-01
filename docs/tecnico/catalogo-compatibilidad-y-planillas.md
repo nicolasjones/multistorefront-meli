@@ -390,3 +390,5 @@ Revertir el merge del PR de la épica con `git revert -m 1` deshace el código; 
 - [Datos](datos.md)
 
 - **Filtro «Stock bajo» (MSF-611):** `exportar_productos` acepta `p_filtros.stock_bajo` (columna `estado_stock` de `v_productos_listado`, migración `20270510000100`); `filtrosExportacion` lo envía solo cuando está activo.
+
+Margen mínimo (F-PRE-32): `v_productos_listado` suma `empresas_bajo_minimo`, `ganancia_empresas` y `minimo_visible`; `consultarProductos` las pide solo con `conMargen` y el filtro «Bajo el mínimo» se arma con `filtroBajoMinimo`. Contrato y compuerta `rentabilidad` en [Protección de margen](../proteccion-margen.md).

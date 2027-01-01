@@ -63,6 +63,7 @@ export type TipoAlerta =
   | 'margen_negativo'
   | 'cobros_pendientes'
   | 'faltantes'
+  | 'margen_bajo_minimo'
 
 export type AlertaInicio = {
   id: string
@@ -80,6 +81,8 @@ export const ENLACE_ALERTA: Record<TipoAlerta, string> = {
   margen_negativo: '/rentabilidad/productos',
   cobros_pendientes: '/ventas/comprobantes',
   faltantes: '/stock/faltantes',
+  // Listado de productos ya filtrado por «Bajo el mínimo» (MSF-1090); la lista cerrada evita usar la columna `enlace` como ruta.
+  margen_bajo_minimo: '/productos?bajo_minimo=1',
 }
 
 const ORDEN_ALERTA = Object.keys(ENLACE_ALERTA) as TipoAlerta[]
@@ -133,5 +136,6 @@ export function textoAlerta(tipo: TipoAlerta, cantidad: number): string {
     case 'margen_negativo': return pluralizar(cantidad, 'producto con margen negativo', 'productos con margen negativo')
     case 'cobros_pendientes': return pluralizar(cantidad, 'cobro pendiente', 'cobros pendientes')
     case 'faltantes': return pluralizar(cantidad, 'faltante avisado sin resolver', 'faltantes avisados sin resolver')
+    case 'margen_bajo_minimo': return pluralizar(cantidad, 'producto bajo el mínimo de margen', 'productos bajo el mínimo de margen')
   }
 }

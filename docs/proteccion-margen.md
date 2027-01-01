@@ -9,6 +9,13 @@ sources:
   - supabase/migrations/20270706000200_margen_minimo_actividad.sql
   - supabase/migrations/20270706000300_margen_minimo_rpc.sql
   - supabase/migrations/20270706000400_margen_minimo_previa.sql
+  - supabase/migrations/20270708000000_margen_minimo_reportes_calculo.sql
+  - supabase/migrations/20270708000100_margen_minimo_reportes_listado.sql
+  - supabase/migrations/20270708000200_margen_minimo_reportes_analitica.sql
+  - supabase/migrations/20270708000300_margen_minimo_reportes_alerta.sql
+  - apps/web/src/lib/productosListado.ts
+  - apps/web/src/lib/inicio.ts
+  - infra/superset/dashboards/rentabilidad/datasets/Rentabilidad_analitica/margen_producto_canal.yaml
   - apps/web/src/components/productos/DescuentoMaximoProducto.tsx
 revisada: 2027-01-01
 ---
@@ -89,6 +96,43 @@ nunca un bloqueo**: la protección dura es el descuento máximo de arriba. Decis
 - No se publica (ni la tienda ni `publico.*`), la planilla de importación no lo incluye y duplicar un producto copia su mínimo.
 - **Límite conocido**: la importación por planilla no avisa ni registra productos que queden bajo el mínimo.
 
+## Reportes del margen mínimo (F-PRE-32, MSF-1090)
+
+Tres lugares muestran qué productos están fuera de margen. Todos se calculan con el mismo núcleo (`private.margen_calculo`) y exigen
+`rentabilidad` ≥ lectura **en el servidor**: quien no la tiene no puede deducir costos ni con un filtro armado a mano (D19).
+
+- **Precio con el que se evalúa (D23):** el precio neto vigente de la empresa (lista o precio propio, ya con la regla de la empresa), **sin**
+  descuentos por cantidad ni por total: MSF-1132 y MSF-1078 todavía no guardan un precio final, así que no entran en la cuenta. Cuando lo
+  hagan, el cálculo se actualiza en `margen_calculo` y en la vista de `analitica` (hoy son dos copias de la misma fórmula y un pgTAP las compara).
+- **Listado de productos** (`public.v_productos_listado`, `security_invoker`): suma `empresas_bajo_minimo uuid[]` (empresas accesibles donde el
+  producto queda bajo el mínimo), `ganancia_empresas jsonb` (`{empresa_id: ganancia % sobre el costo}`) y `minimo_visible boolean`. Más `filtro_bajo_minimo uuid[]`, solo para filtrar: el mismo dato calculado por conjuntos (`private.bajo_minimo_sesion()`, una pasada del núcleo) y unido con un `left join` que el planificador quita si la consulta no lo pide. Las otras son subconsultas
+  escalares: si la consulta no las pide, no se calculan. La pantalla las pide solo con `rentabilidad`. Columna «Ganancia sobre el costo» con la marca
+  «Bajo el mínimo»: con una empresa elegida muestra la de esa empresa; con «Todas» la **peor**. El filtro «Bajo el mínimo» es
+  `minimo_visible = false OR filtro_bajo_minimo && {empresa}` (sin empresa: `<> '{}'`): sin permiso deja pasar todo, así el resultado y el
+  contador no cambian. Reinicia la lista y, al cambiar la empresa activa, se vuelve a resolver para la empresa nueva (Principio VIII).
+- **Rentabilidad de productos** (Superset): la vista `analitica.margen_producto_canal` suma `ganancia_costo_pct`, `margen_minimo` y `bajo_minimo`
+  con su propia conversión de dólar (el rol de Superset no ejecuta funciones de `private`); el dataset, el gráfico «Productos por canal» y el
+  dashboard «Por producto» agregan la columna «Ganancia s/ costo», la marca y el filtro «Mínimo de margen». Compara todas las empresas y no depende
+  de la empresa activa; el aislamiento es el de siempre (cláusula `rls` por `organizacion_id` del token, que ya exige la sección `rentabilidad`).
+- **Alerta de Inicio** `margen_bajo_minimo` («N productos bajo el mínimo de margen»): por empresa, sección `rentabilidad`, enlace `/productos?bajo_minimo=1`
+  (listado ya filtrado). La calcula `recalcular_alertas_inicio` por conjuntos con `private.margen_calculo` (una llamada por empresa); se ve
+  solo con `rentabilidad` y la empresa accesible. Los `check` de `dominio.alertas_inicio` se ampliaron (tipo, enlace y
+  `alertas_inicio_tipo_coherente`).
+- **Rendimiento:** el pgTAP `margen_minimo_reportes.test.sql` mide con 50.000 productos: cálculo de la alerta con 50.000 productos < 5 s (el recálculo completo < 1 min), una página del
+  listado con las columnas de margen < 2 s. El filtro completo se calcula por conjuntos (`private.bajo_minimo_sesion()`, una pasada del núcleo por
+  empresa; el medido por fila tardaba 3 min): el límite del pgTAP es de 30 s. Los límites son absolutos medidos en el CI (no hay línea base del listado
+  anterior en el pgTAP); el «20 % del listado actual» del plan queda cubierto por el test de plan que exige que el listado que no filtra no pague el
+  cálculo por conjuntos.
+- **Núcleo más rápido:** `20270708000000` separa en `margen_calculo` la rama «lista de productos» de la de «todos los activos» (una sola condición `or` hacía recorrer el catálogo en cada llamada: ~8 ms por producto con 50.000). Además `emp` pasa a `materialized` para que la cotización se calcule una vez por empresa y no por producto. El resultado no cambia. La vista de `analitica` omite los pares con precio neto ≤ 0 (su filtro previo); el núcleo los evalúa como «bajo el mínimo» (alerta y listado).
+- **Activos e inactivos:** la alerta de Inicio cuenta solo productos activos (el núcleo sin lista evalúa los activos). El listado muestra el chip y el filtro «Bajo el mínimo» también para los inactivos cuando el filtro de estado los incluye (por defecto «Todos»), así que el listado al que lleva la alerta puede traer más filas que su cantidad. Es deliberado: la columna y el filtro dicen lo mismo para todo producto visible; para ver solo los activos se usa el filtro de estado.
+- **Límites:** la ganancia no resta comisión ni costos adicionales del canal (igual que el aviso); un producto sin costo o sin mínimo no se evalúa.
+- **Reversión (migración posterior):** borrar los avisos y el tipo (`delete from public.avisos_pendientes where tipo_aviso = 'alerta_margen_bajo_minimo'`;
+  `delete from public.tipos_aviso where clave = 'alerta_margen_bajo_minimo'`) y `delete from dominio.alertas_inicio where tipo = 'margen_bajo_minimo'`;
+  restaurar los tres `check` de `20270325000000` y `recalcular_alertas_inicio` de `20270707000300` (la de `20270614000200` perdería los avisos
+  de campana); recrear `v_productos_listado` (definición de `20270610000100`) y la vista de `analitica` (definición de `20270616000600`);
+  `private.margen_calculo` a la de `20270706000100`; `drop function private.minimo_visible()`, `private.empresas_bajo_minimo_de(uuid)`,
+  `private.ganancias_por_empresa_de(uuid)` y `private.bajo_minimo_sesion()`.
+
 ## Reversión
 
 Exportar antes los valores. Migración posterior: recrear las firmas anteriores de `crear_producto` y `actualizar_producto`, restaurar
@@ -102,7 +146,7 @@ definiciones previas; restaurar la política `registro_actividad_select`; `drop`
 
 ## Fuera de alcance
 
-Reportes de margen (F-PRE-32, MSF-1090: columna, filtro «bajo el mínimo», alerta y Rentabilidad). Topes por proveedor, generales o por
+Topes por proveedor, generales o por
 tienda. Avisar o registrar al importar por planilla.
 
 > El campo «Descuento máximo» muestra la etiqueta siempre arriba, para que «Sin máximo» se vea con el campo vacío; la tarjeta va entre «Precio y costo» y «Variantes».

@@ -6,7 +6,7 @@ export const ayudaCatalogo: AyudaPorDestino = {
     resumen:
       'Es el listado de los productos de tu organización. Podés buscar, filtrar y ordenar, ver el precio, el estado y en qué empresas se vende cada uno. Con permiso de edición también podés crear, editar, duplicar, activar o desactivar productos; con edición en todas las tiendas podés actualizar precios en bloque (si está activado), y los administradores importan un CSV y exportan el listado. Los productos no se borran: se desactivan.',
     pasos: [
-      'Buscá por nombre, SKU o código de barras y ajustá los filtros (estado, tienda, categoría, disponibilidad).',
+      'Buscá por nombre, SKU o código de barras y filtrá por estado, tienda, categoría, disponibilidad o «Bajo el mínimo».',
       '«Nuevo producto» o «Editar»: cargás «Código web», «Descuento máximo» y «Margen mínimo» (% sobre el costo; avisa, no bloquea).',
       'Usá «Duplicar» para partir de un producto parecido; desactivá el que ya no vendés (queda como «Inactivo»).',
       'Si está activado, «Actualizar precios» sube o baja precios en bloque; pide edición de productos en todas las tiendas.',

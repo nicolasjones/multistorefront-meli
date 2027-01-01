@@ -1,5 +1,5 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
 import { Alert, Box, Button, Checkbox, Chip, Snackbar, Stack, Tooltip, Typography } from '@mui/material'
 import { useEsAdministrador } from '../../hooks/useEsAdministrador'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
@@ -23,6 +23,8 @@ import {
   expandirCompatibles,
   formatearCosto,
   margenListado,
+  gananciaListado,
+  estaBajoMinimo,
   hayFiltrosActivos,
   type ColumnaOrdenProducto,
   type ConsultaProductos,
@@ -49,6 +51,7 @@ import { EtiquetaEstado } from '../../components/base/EtiquetaEstado'
 import { MiniaturaProducto } from '../../components/base/MiniaturaProducto'
 import { infoDisponibilidad } from '../../lib/productos'
 import { formatearMargen } from '../../lib/precios'
+import { formatearNumeroImporte } from '../../lib/formatoImporte'
 import { tokens } from '../../tema/tokens'
 
 // Diálogos de la edición masiva (F-CAT-12): carga diferida, no pesan en el recorrido principal del listado.
@@ -134,6 +137,23 @@ const columnaMargen = (precios: ReadonlyMap<string, PrecioListado>): ColumnaAdap
   },
 })
 
+// «Ganancia sobre el costo» (MSF-1090, D22): la de la empresa elegida o, con «Todas», la peor; con la marca «Bajo el mínimo» si queda bajo el
+// mínimo de margen. Los datos vienen de la vista con la compuerta `rentabilidad` en el servidor; «—» si no se puede evaluar.
+const columnaGanancia = (empresaId: string | null): ColumnaAdaptable<FilaProducto> => ({
+  clave: 'ganancia',
+  encabezado: 'Ganancia sobre el costo',
+  align: 'right',
+  render: (producto) => {
+    const ganancia = gananciaListado(producto, empresaId)
+    return (
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+        {estaBajoMinimo(producto, empresaId) ? <Chip size="small" color="warning" label="Bajo el mínimo" /> : null}
+        <Typography variant="b" color={ganancia === null ? 'text.secondary' : undefined}>{ganancia === null ? SIN_DATO : `${formatearNumeroImporte(ganancia, { centavos: 'siempre' })} %`}</Typography>
+      </Stack>
+    )
+  },
+})
+
 // «Compatible con» (F-CAT-09, FR-004): cada valor es una etiqueta; sin valores no se muestra nada.
 const etiquetasCompatible = (producto: FilaProducto) => {
   const valores = producto.compatible_con ?? []
@@ -200,7 +220,9 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, hayError: errorEmpresas } = useFiltroPorEmpresaActiva()
   // undefined = cerrado, null = producto nuevo, id = editar ese producto.
   const [productoEnDialogo, setProductoEnDialogo] = useState<string | null | undefined>(undefined)
-  const [consultaBase, setConsulta] = useState<ConsultaProductos>(CONSULTA_INICIAL)
+  // «Bajo el mínimo» puede venir de la alerta de Inicio (`?bajo_minimo=1`, MSF-1090); solo se aplica con `rentabilidad`.
+  const [parametros] = useSearchParams()
+  const [consultaBase, setConsulta] = useState<ConsultaProductos>(() => ({ ...CONSULTA_INICIAL, bajoMinimo: parametros.get('bajo_minimo') === '1' }))
   // Exportar (F-CAT-11, FR-201): solo el Administrador; el diálogo y el aviso de resultado viven acá.
   const [exportando, setExportando] = useState(false)
   const [avisoExportacion, setAvisoExportacion] = useState<{ severidad: 'success' | 'info' | 'warning'; texto: string } | null>(null)
@@ -229,15 +251,16 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   // Identidad estable mientras el contenido no cambia: evita consultar de nuevo por un arreglo equivalente.
   const variantesClave = JSON.stringify(variantes)
   const variantesCompatibles = useMemo(() => variantes, [variantesClave])
+  // Costo, margen y reportes de margen (MSF-1090): solo con `rentabilidad` ≥ lectura; el servidor aplica la misma compuerta.
+  const { nivel: nivelRentabilidad, isLoading: cargandoRentabilidad } = useNivelSeccion('rentabilidad')
+  const veCosto = !cargandoRentabilidad && (nivelRentabilidad === 'lectura' || nivelRentabilidad === 'edicion')
   const { nivel: nivelStock, isLoading: cargandoStock } = useNivelSeccion('stock')
   // El estado de stock lo calcula la base solo para quien ve Stock (RLS de las existencias): sin acceso no se ofrece el filtro.
   const veStock = !cargandoStock && (nivelStock === 'lectura' || nivelStock === 'edicion')
   const consulta = useMemo<ConsultaProductos>(
-    () => ({ ...consultaBase, empresaId, categoriaId, compatibles: variantesCompatibles, stockBajo: consultaBase.stockBajo && veStock }),
-    [consultaBase, empresaId, categoriaId, variantesCompatibles, veStock],
+    () => ({ ...consultaBase, empresaId, categoriaId, compatibles: variantesCompatibles, stockBajo: consultaBase.stockBajo && veStock, bajoMinimo: consultaBase.bajoMinimo && veCosto, conMargen: veCosto }),
+    [consultaBase, empresaId, categoriaId, variantesCompatibles, veStock, veCosto],
   )
-  const { nivel: nivelRentabilidad, isLoading: cargandoRentabilidad } = useNivelSeccion('rentabilidad')
-  const veCosto = !cargandoRentabilidad && (nivelRentabilidad === 'lectura' || nivelRentabilidad === 'edicion')
   const [costos, setCostos] = useState<ReadonlyMap<string, number | string>>(new Map())
   const [precios, setPrecios] = useState<ReadonlyMap<string, PrecioListado>>(new Map())
   const [textoEscrito, setTextoEscrito] = useState('')
@@ -289,12 +312,12 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
       ...(puedeEditar ? [columnaSeleccion] : []),
       producto,
       columnaPrecio(precios),
-      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios)] : []),
+      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios), columnaGanancia(empresaId)] : []),
       ...resto,
       columnaVisibleEn(empresas),
       columnaEstado,
     ]
-  }, [empresas, veCosto, costos, precios, puedeEditar, idsMarcados, alternar])
+  }, [empresas, empresaId, veCosto, costos, precios, puedeEditar, idsMarcados, alternar])
 
   // Espera de tipeo: el texto se aplica a la consulta tras una pausa y vuelve a la página 1.
   useEffect(() => {
@@ -480,6 +503,8 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
                 errorEmpresas={errorEmpresas}
                 stockBajo={consulta.stockBajo}
                 onStockBajo={veStock ? (stockBajo) => setConsulta((actual) => ({ ...actual, stockBajo, pagina: 1 })) : undefined}
+                bajoMinimo={consulta.bajoMinimo}
+                onBajoMinimo={veCosto ? (bajoMinimo) => setConsulta((actual) => ({ ...actual, bajoMinimo, pagina: 1 })) : undefined}
                 categorias={categorias}
                 categoriaId={consulta.categoriaId}
                 onCategoria={(categoriaId) => setConsulta((actual) => ({ ...actual, categoriaId, pagina: 1 }))}

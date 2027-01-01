@@ -2,10 +2,10 @@
 owner: tecnico
 sources:
   - specs/MSF-1074-precio-calculado
-  - supabase/migrations/20270708000100_categoria_margenes.sql
-  - supabase/migrations/20270708000200_producto_precio_calculo.sql
-  - supabase/migrations/20270708000300_precio_costo_historial.sql
-  - supabase/migrations/20270708000400_ficha_precio_calculado.sql
+  - supabase/migrations/20270709000100_categoria_margenes.sql
+  - supabase/migrations/20270709000200_producto_precio_calculo.sql
+  - supabase/migrations/20270709000300_precio_costo_historial.sql
+  - supabase/migrations/20270709000400_ficha_precio_calculado.sql
   - apps/web/src/lib/precioCalculado.ts
   - apps/web/src/hooks/useVistaPreviaPrecio.ts
   - apps/web/src/components/precios/PrecioCostoBloque.tsx

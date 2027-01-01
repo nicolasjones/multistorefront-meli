@@ -44,10 +44,11 @@ describe('Lista de alertas de Inicio (FR-025, FR-026)', () => {
       alerta('margen_negativo', 4, 'e1'),
       alerta('cobros_pendientes', 1, 'e1'),
       alerta('faltantes', 3, 'e1'),
+      alerta('margen_bajo_minimo', 2, 'e1'),
     ])
     render(<MemoryRouter><AlertasInicio /></MemoryRouter>)
     const lista = await screen.findByRole('list', { name: 'Alertas' })
-    expect(within(lista).getAllByRole('listitem')).toHaveLength(7)
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(8)
     expect(screen.getByRole('link', { name: 'Ver: 3 productos sin stock' })).toHaveAttribute('href', '/stock')
     expect(screen.getByRole('link', { name: 'Ver: 1 producto con stock bajo' })).toHaveAttribute('href', '/stock')
     expect(screen.getByRole('link', { name: 'Abrir: 2 consultas nuevas sin atender' })).toHaveAttribute('href', '/consultas')
@@ -55,7 +56,8 @@ describe('Lista de alertas de Inicio (FR-025, FR-026)', () => {
     expect(screen.getByRole('link', { name: 'Ver: 4 productos con margen negativo' })).toHaveAttribute('href', '/rentabilidad/productos')
     expect(screen.getByRole('link', { name: 'Ver: 1 cobro pendiente' })).toHaveAttribute('href', '/ventas/comprobantes')
     expect(screen.getByRole('link', { name: 'Ver: 3 faltantes avisados sin resolver' })).toHaveAttribute('href', '/stock/faltantes')
-    expect(screen.getAllByText('San Javucho')).toHaveLength(4)
+    expect(screen.getByRole('link', { name: 'Ver: 2 productos bajo el mínimo de margen' })).toHaveAttribute('href', '/productos?bajo_minimo=1')
+    expect(screen.getAllByText('San Javucho')).toHaveLength(5)
   })
 
   it('pide las alertas de la empresa activa de la barra superior', async () => {

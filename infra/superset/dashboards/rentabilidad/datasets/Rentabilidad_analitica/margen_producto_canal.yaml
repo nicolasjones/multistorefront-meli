@@ -182,6 +182,42 @@ columns:
   description: ok, bajo o negativo, contra el umbral de margen bajo de la organización.
   python_date_format: null
   extra: {}
+- column_name: ganancia_costo_pct
+  verbose_name: Ganancia sobre el costo (%)
+  is_dttm: false
+  is_active: true
+  type: NUMERIC
+  advanced_data_type: null
+  groupby: false
+  filterable: true
+  expression: null
+  description: 'Ganancia sobre el costo en %: (precio neto - costo) / costo, en pesos con el mismo dólar. Nula sin costo o con costo 0.'
+  python_date_format: null
+  extra: {}
+- column_name: margen_minimo
+  verbose_name: Margen mínimo (%)
+  is_dttm: false
+  is_active: true
+  type: NUMERIC
+  advanced_data_type: null
+  groupby: false
+  filterable: true
+  expression: null
+  description: 'Mínimo efectivo de ganancia sobre el costo: el del producto o, si no tiene, el de la tienda. Nulo si no hay mínimo.'
+  python_date_format: null
+  extra: {}
+- column_name: bajo_minimo
+  verbose_name: Bajo el mínimo
+  is_dttm: false
+  is_active: true
+  type: BOOLEAN
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: null
+  description: 'Verdadero si el precio neto queda por debajo de costo x (1 + mínimo/100). Nulo si no se puede evaluar.'
+  python_date_format: null
+  extra: {}
 - column_name: producto_busqueda
   verbose_name: Buscar producto o SKU
   is_dttm: false
@@ -324,6 +360,42 @@ columns:
   filterable: false
   expression: "CASE estado WHEN 'negativo' THEN '#C62828' WHEN 'bajo' THEN '#B36B00' ELSE '#2E7D32' END"
   description: 'Texto del chip de estado.'
+  python_date_format: null
+  extra: {}
+- column_name: ganancia_costo_texto
+  verbose_name: Ganancia sobre el costo
+  is_dttm: false
+  is_active: true
+  type: TEXT
+  advanced_data_type: null
+  groupby: false
+  filterable: false
+  expression: "CASE WHEN ganancia_costo_pct IS NULL THEN '—' ELSE replace(to_char(round(ganancia_costo_pct, 1), 'FM990.0'), '.', ',') || ' %' END"
+  description: 'Texto de la ganancia sobre el costo; guion si no se puede evaluar.'
+  python_date_format: null
+  extra: {}
+- column_name: bajo_minimo_etiqueta
+  verbose_name: Mínimo de margen
+  is_dttm: false
+  is_active: true
+  type: TEXT
+  advanced_data_type: null
+  groupby: true
+  filterable: true
+  expression: "CASE bajo_minimo WHEN true THEN 'Bajo el mínimo' WHEN false THEN 'Sobre el mínimo' ELSE 'Sin mínimo' END"
+  description: 'Etiqueta del filtro Bajo el mínimo.'
+  python_date_format: null
+  extra: {}
+- column_name: bajo_minimo_marca
+  verbose_name: Marca bajo el mínimo
+  is_dttm: false
+  is_active: true
+  type: TEXT
+  advanced_data_type: null
+  groupby: false
+  filterable: false
+  expression: "CASE WHEN bajo_minimo THEN 'Bajo el mínimo' ELSE '' END"
+  description: 'Marca de la celda: solo si queda bajo el mínimo.'
   python_date_format: null
   extra: {}
 version: 1.0.0
