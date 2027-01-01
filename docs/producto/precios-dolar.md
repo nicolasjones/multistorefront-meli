@@ -34,7 +34,7 @@ En el menú de la izquierda: **Administración → Cotización del dólar**.
 
 ![Pantalla Cotización del dólar en la vista General: valor vigente, productos con precio en USD, configuración e historial de cargas](img/precios-dolar/01-vigente-historial.png)
 
-*La vista General: lo vigente arriba, la configuración al medio y el historial de cargas abajo.*
+*La vista General en pantalla ancha: a la izquierda lo vigente y la configuración; a la derecha el historial de cargas. En pantalla angosta quedan una debajo de otra.*
 
 - **Vigente**: el valor del dólar con el que se calculan hoy los precios, quién lo cargó y cuándo («Cargada hoy 09:40 por…»).
 - **Al día** o **Sin cargar hoy**: te dice si ya cargaste la cotización de hoy. Cuando falta, aparece además un aviso «Todavía no se cargó el dólar de hoy» con el valor que se sigue usando y un botón **Cargar ahora**.
@@ -67,13 +67,13 @@ El botón **+ Nuevo tipo de dólar** abre el alta en línea (nombre y cotizació
 
 ![Cuadro de moneda y dólar de un proveedor con la moneda de costo, el dólar que usa y la vista previa de costo y venta hoy y nuevos](img/precios-dolar/10-cambiar-dolar-del-proveedor.png)
 
-Para cambiar el valor de uno o varios tipos, editá su campo: aparece «N cambio(s) sin guardar» y se habilita **Guardar cotizaciones** (**Descartar** deja todo como estaba). Antes de guardar ves el impacto por tipo (cuántos proveedores y productos en dólares alcanza) y, si algún valor se mueve más de lo configurado, el sistema te pide confirmar la variación inusual. Si otra persona cambió el mismo tipo mientras editabas, te avisa y no pisa su valor. Al elegir moneda y dólar de un proveedor ves además una **vista previa** de cómo cambian los costos y los precios de venta de una muestra de sus productos (los costos solo si tenés acceso a Rentabilidad). Más abajo, el **Historial de cargas** muestra cada carga con su tipo de dólar: filtrá por **Todos**, **General**, un tipo o **Propio**, buscá por nombre y usá **Cargar más** para ver las anteriores. La elección que guardás **ya se usa**: el sistema calcula con ella los costos y los precios de los productos en dólares de ese proveedor.
+Para cambiar el valor de uno o varios tipos, editá su campo: aparece «N cambio(s) sin guardar» y se habilita **Guardar cotizaciones** (**Descartar** deja todo como estaba). Antes de guardar ves el impacto por tipo (cuántos proveedores y productos en dólares alcanza) y, si algún valor se mueve más de lo configurado, el sistema te pide confirmar la variación inusual. Si otra persona cambió el mismo tipo mientras editabas, te avisa y no pisa su valor. Con la moneda **Dólares**, el cuadro del proveedor muestra además una **vista previa** de cómo cambian los costos y los precios de venta de una muestra de sus productos (los costos, solo con acceso a Rentabilidad); con **Pesos** no hay vista previa, porque no se usa ningún dólar. En la tarjeta **Tipos de dólar**, las cotizaciones que no se editan ahí (la General, las de tipos desactivados y todas con permiso de lectura) se ven como campos de solo lectura. Más abajo, el **Historial de cargas** muestra cada carga con su tipo de dólar: filtrá por **Todos**, **General**, un tipo o **Propio**, buscá por nombre y usá **Cargar más** para ver las anteriores. La elección que guardás **ya se usa**: el sistema calcula con ella los costos y los precios de los productos en dólares de ese proveedor.
 
 **Esa elección se aplica a los precios**: el costo, el margen y el precio de venta de un producto en dólares se calculan con el dólar de su proveedor (el tipo o el valor propio que elegiste) y, si el proveedor usa el General o está en pesos, con el dólar General. Costo y precio de un mismo producto siempre usan el mismo dólar. Al cambiar un tipo, los precios cambian al instante; las ventas ya confirmadas conservan la cotización con la que se vendieron.
 
 ## Configuración de la cotización
 
-Debajo del valor vigente está la tarjeta **Configuración**. Ahí el Administrador decide cómo se usa el dólar. Si entrás solo con permiso de lectura, ves los valores pero no podés cambiarlos.
+Debajo de la tarjeta **Vigente** está la tarjeta **Configuración**. Ahí el Administrador decide cómo se usa el dólar. Si entrás solo con permiso de lectura, ves los valores pero no podés cambiarlos.
 
 Hasta ahora estos valores eran fijos. Si no cambiás nada, el sistema se comporta igual que antes:
 

@@ -184,6 +184,9 @@ Migración `20261023120400_stock_lecturas_deposito.sql` (sin tablas nuevas):
 
 Todas son `security_invoker` (rige la RLS de Stock) y `anon` no tiene acceso.
 
+El panel «Stock resultante» del ingreso de mercadería (MSF-1108) lee `public.stock_por_deposito` por tandas de
+productos (`listarStockEnTodosLosDepositos`, en `apps/web/src/lib/depositos.ts`).
+
 ## Eventos
 
 - `stock.actualizado` (migración `20261023120300_stock_evento_deposito.sql`): la carga gana, de forma **aditiva**,

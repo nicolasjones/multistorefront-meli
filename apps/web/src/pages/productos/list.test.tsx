@@ -119,7 +119,7 @@ describe('ProductoList', () => {
     await screen.findByText('Joystick')
 
     fireEvent.click(screen.getByRole('button', { name: 'Por categoría' }))
-    expect(await screen.findByRole('combobox', { name: 'Categoría' })).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Categoría' })).toBeInTheDocument()
     expect(mocks.rpc).toHaveBeenCalledWith('listar_productos_por_categoria', expect.objectContaining({ p_desde: 0 }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Listado' }))

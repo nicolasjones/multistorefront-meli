@@ -104,21 +104,25 @@ Como administrador quiero elegir a nombre de quién es cada ingreso, incluidas M
 - **RF-STK-20-2** Se puede agregar un nombre nuevo desde la misma lista, sin duplicados (sin distinguir mayúsculas ni espacios extremos, y sin repetir el nombre de una empresa).
 - **RF-STK-20-3** «Todas las empresas», «Mercado Libre» y las agregadas son solo un nombre: no crean empresas, no facturan ni separan stock.
 - **RF-STK-20-4** El ingreso guarda lo elegido y el historial lo muestra en la columna «A nombre de».
-- **RF-STK-20-5** El historial se filtra por «A nombre de» («Ver compras de»).
+- **RF-STK-20-5** El historial se filtra por «A nombre de» («Ver compras de»). La primera opción es «Todas las compras» y un nombre recién agregado aparece sin recargar la pantalla.
+- **RF-STK-20-6** (fidelidad al prototipo) La pantalla se titula «Ingreso de mercadería», con su descripción; formulario y «Stock resultante» en dos columnas y «Últimos ingresos» debajo. «Compra a nombre de» y «Ver compras de» son botones en forma de chip que abren una lista con buscador; la primera ofrece «+ Agregar «X»». «A nombre de» se muestra como chip.
+- **RF-STK-20-7** El ingreso entra al «Depósito de mercadería de destino» elegido (precargado con el por defecto; solo activos). La confirmación y la columna «Destino» nombran ese depósito. Si el elegido deja de estar disponible no se reemplaza solo.
+- **RF-STK-20-8** «Stock resultante» muestra, por producto cargado, las unidades de cada depósito, el cambio en el de destino y el total. No muestra costos.
 
 ### US3 · F-CAT-19 — Vista por categoría en Productos (P2)
 
 Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y cuánto queda.
 
-- **RF-CAT-19-1** Productos suma la vista «Por categoría» con un selector, sin cambiar el listado actual ni que sea el que abre por defecto.
+- **RF-CAT-19-1** Productos suma la vista «Por categoría» con un selector (control segmentado arriba del título), sin cambiar el listado actual ni que sea el que abre por defecto. Las categorías se eligen con chips («Todas las categorías», cada categoría con su ruta y «Sin categoría»), solo las visibles en la tienda elegida (con «Todas», en alguna accesible) que tienen productos en ella.
 - **RF-CAT-19-2** Por producto: SKU, código web, stock real, tomado, disponible y vendidos (30 días).
 - **RF-CAT-19-3** Advierte cuando hay unidades tomadas (reservadas).
+- **RF-CAT-19-5** (fidelidad al prototipo) Subtítulo «Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.» (el prototipo dice «pedidos armados»; manda el comportamiento de RF-STK-19-7). Cada producto muestra debajo el nombre de su categoría, sin miniatura; «Tomado» es un chip; «Disponible» va en número grande con el chip «Sin stock», «Bajo» o «Hay»; «Estado» es solo «Activo» o «Inactivo»; bajo la tabla, «Disponible = stock real menos lo tomado.».
 - **RF-CAT-19-4** «Código web» es un campo propio del producto, distinto del SKU y opcional; sin dato se muestra «—». Se carga en el alta y la edición del producto.
 
 ### US4 · F-CAT-20 — Accesos y orden en la vista por categoría (P2, requiere US3)
 
-- **RF-CAT-20-1** Accesos a «Inactivos» y «Stock bajo» con su cantidad dentro de la categoría elegida.
-- **RF-CAT-20-2** Orden por producto, SKU, estado, stock y más vendidos.
+- **RF-CAT-20-1** Accesos a «Inactivos» y «Stock bajo» con su cantidad dentro de la categoría elegida. Son independientes, se combinan (juntos no dan resultados, porque el stock bajo solo cuenta activos) y se mantienen al cambiar de categoría. «Stock bajo» incluye los productos activos sin stock, en la lista y en la cantidad.
+- **RF-CAT-20-2** Orden por producto, SKU, estado, stock y más vendidos, en un control segmentado. Arranca en «Más vendidos»; «Stock» ordena por disponible de menor a mayor.
 
 ## Escenarios de aceptación
 
@@ -134,6 +138,8 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 | CA-STK-20-2 | un ingreso anterior | se consulta | conserva su asignación (la empresa de siempre) |
 | CA-STK-20-3 | un nombre ya existente (otra mayúscula) | se intenta agregar | no se duplica; se elige el existente |
 | CA-STK-20-4 | ingresos a nombre de «Mercado Libre» y de una empresa | se filtra por «Mercado Libre» | solo se ven los primeros |
+| CA-STK-20-5 | dos depósitos activos | se registra eligiendo el que no es el por defecto | el stock sube solo en él, y la confirmación y el historial lo nombran |
+| CA-STK-20-6 | un producto cargado con 5 unidades y 8 en el destino | se mira «Stock resultante» | muestra «8 → 13» en ese depósito y el total |
 | CA-CAT-19-1 | 22 unidades y 5 tomadas | se abre la vista | muestra 22, 5 tomadas y 17 disponibles |
 | CA-CAT-19-2 | la vista actual | se entra a Productos | se ve igual que hoy, más el selector |
 | CA-CAT-19-3 | un producto sin código web | se abre la vista | muestra «—» |
@@ -143,7 +149,7 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 ## Empresa activa
 
 **Pantallas de stock (US1) y vista «Por categoría» (US3–US4):** son de empresa. Con una empresa activa filtran categorías visibles, productos de esa tienda, ventas y unidades de Mercado Libre de esa tienda; el stock, reservado y depósitos son de la organización y no cambian. Con «Todas mis empresas» se ve la unión de las categorías visibles en las empresas a las que la persona tiene acceso y sus productos (nunca las de empresas sin acceso), y Mercado Libre muestra el total con «en N cuentas». Al cambiar de empresa se invalidan y recargan **todas** las consultas de la pantalla (resumen por categoría, listas, contadores), se reinicia la carga por tandas, y se descarta la categoría elegida si no es visible en la nueva tienda. El diálogo «Registrar movimiento» abierto se cierra con aviso: nunca guarda con la empresa anterior.
-**Ingreso de mercadería (US2):** la empresa activa es el valor inicial de «Compra a nombre de» (como hoy); el filtro «Ver compras de» del historial parte de ella y también ofrece «Todas las empresas», Mercado Libre y los nombres agregados. Con «Todas mis empresas» el formulario no trae valor inicial (se elige) y el filtro del historial queda en «Todas». Al cambiar la empresa con el formulario sin tocar se actualiza el valor inicial; si la persona ya eligió, no se pisa.
+**Ingreso de mercadería (US2):** la empresa activa es el valor inicial de «Compra a nombre de» (como hoy); el filtro «Ver compras de» del historial parte de ella y también ofrece «Todas las empresas», Mercado Libre y los nombres agregados (primera opción: «Todas las compras»). Con «Todas mis empresas» el formulario no trae valor inicial (se elige) y el filtro del historial queda en «Todas». Al cambiar la empresa con el formulario sin tocar se actualiza el valor inicial; si la persona ya eligió, no se pisa. Los depósitos y el stock son de la organización: al cambiar la empresa se vuelven a leer y el destino elegido se conserva.
 
 ## Casos borde
 
@@ -212,12 +218,20 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 | Ingreso · desplegable «Compra a nombre de» con «Buscar o escribir uno nuevo» | RF-STK-20-1, RF-STK-20-2, CA-STK-20-1, CA-STK-20-3 | Con «Agregar» |
 | Ingreso · columna «A nombre de» del historial | RF-STK-20-4, CA-STK-20-2 | Reemplaza la columna «Tienda» actual |
 | Ingreso · filtro «Ver compras de» | RF-STK-20-5, CA-STK-20-4 | |
-| Ingreso · resto del formulario (Proveedor, Fecha, Remito, Depósito, Agregar producto, costo) | Fuera de alcance | No cambia |
+| Ingreso · título, descripción, dos columnas, «Últimos ingresos», ayuda bajo «Compra a nombre de», chip de «A nombre de» | RF-STK-20-6 | |
+| Ingreso · «Depósito de mercadería de destino» | RF-STK-20-7, CA-STK-20-5 | |
+| Ingreso · «Stock resultante» | RF-STK-20-8, CA-STK-20-6 | |
+| Ingreso · aviso «Stock entrante en breve pasa a Stock al registrar» | Fuera de alcance | El sistema no lo hace (F-CAT-17: lo elegido a mano sigue mandando); requiere decisión del dueño |
+| Ingreso · «Traer de una orden…», «Subir Excel», campo único «Escribí el nombre, el código o escaneá» | Fuera de alcance | Pendientes: hoy se usa una lista por línea y «Agregar producto» |
+| Ingreso · Proveedor, Fecha, Remito, cantidad, costo, «Limpiar», «Registrar ingreso» | RF-STK-20-6 | Misma función que antes |
+| Ingreso · pestaña «Archivo anterior al sistema», filtros del historial, Estado y «Anular» (no están en el prototipo) | RF-STK-20-6 | Se conservan |
 | Productos · selector de vista «Listado» (actual, por defecto) | RF-CAT-19-1, CA-CAT-19-2 | El resto de la pantalla actual no cambia |
 | Por categoría · botones «Listado» / «Por categoría» | RF-CAT-19-1, CA-CAT-19-2 | «Precios calculados» y «Descuentos por cantidad»: otras épicas |
-| Por categoría · selector de categoría | RF-CAT-19-1 | |
+| Por categoría · chips de categoría | RF-CAT-19-1 | |
+| Por categoría · subtítulo, categoría bajo el producto, chips de Tomado, Disponible y Estado | RF-CAT-19-5 | |
 | Por categoría · columnas Producto, SKU, Código web, Stock real, Tomado, Disponible, Vendidos 30 días, Estado | RF-CAT-19-2, RF-CAT-19-4, CA-CAT-19-1, CA-CAT-19-3 | |
-| Por categoría · texto «Disponible = stock real menos lo tomado» y aviso de tomado | RF-CAT-19-3 | |
+| Por categoría · texto «Disponible = stock real menos lo tomado» y aviso de tomado | RF-CAT-19-3, RF-CAT-19-5 | |
+| Por categoría · búsqueda, desplegable «Tienda», chip «Sin categoría» y cantidad de productos (no están en el prototipo) | RF-CAT-19-1, RF-TRV-1, RF-TRV-3 | Se conservan |
 | Por categoría · «Inactivos · N», «Stock bajo · N» | RF-CAT-20-1, CA-CAT-20-1 | |
 | Por categoría · «Ordenar por» | RF-CAT-20-2, CA-CAT-20-2 | |
 | Por categoría · «No hay productos con esos filtros» | RF-TRV-1 | Estado vacío compartido |
