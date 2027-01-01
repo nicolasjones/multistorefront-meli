@@ -11,6 +11,7 @@ sources:
   - scripts/migraciones-reversion.mjs
   - scripts/verificar-validacion.mjs
   - scripts/verificar-tracker-vs-repo.mjs
+  - scripts/limpiar-senales-tracker.mjs
   - scripts/auditar-prs-abiertos.mjs
   - supabase/migrations/20270531100000_tienda_identidad_oraculo_cross_tenant.sql
   - .github/workflows/validate.yml
@@ -746,6 +747,8 @@ Lee el tablero de ItsAPlan por API y el historial de `origin/dokploy`, y lista l
 Códigos de salida: 0 sin inconsistencias nuevas; 1 con inconsistencias nuevas (hay trabajo que revisar); 2 si no pudo leer el tracker o el repo, un argumento es inválido o un bloque de la auditoría está mal formado (marcas repetidas o faltantes, rango inválido o demasiado ancho). Un tablero vacío es una lectura rota, no un tablero limpio.
 
 Las inconsistencias ya auditadas y aceptadas están en el bloque `excepciones` de [la auditoría](auditoria-tracker-vs-repo-2026-11.md): solo las que quedan fuera de esa lista hacen fallar el comando. Cuando se audita un ítem de la línea base, se saca de la lista.
+
+**Limpieza de etiquetas de señal (MSF-906).** Un ítem entregado (`Review In DEV` / `Finalizada`) no debe conservar `escalado`, `🔴`, `flagged`, `ci-rojo`, `espera-dependencia`, `escala-humano`, `espera-fase`, `sin-evidencia` ni `sindrome-*`: el tablero muestra trabajo pendiente donde no lo hay y el watchdog puede re-escalar. `pnpm tracker:limpiar-senales` es un simulacro de solo lectura (sale 1 si hay ítems por limpiar; `--detalle` imprime los `labelIds` previos); con `--aplicar` hace `PATCH /issues/<id>` con las etiquetas actuales menos las de señal, sin tocar columna ni asignación ni otras etiquetas (`cierre-administrativo`, `gate`...). Con `--aplicar` imprime, antes de cada PATCH, el ítem con sus `labelIds` anteriores (un corte a mitad no pierde el rastro). Reversión: `PATCH /issues/<id>` con esos `labelIds`; se leen del tablero un instante antes, así que si alguien cambió etiquetas en el medio, el último que escribe gana. Los ítems en curso no se tocan. La API no pagina y puede devolver una lectura truncada: «0 pendientes» no prueba que el tablero esté limpio; el script falla (código 2) si la lectura viene vacía o sin `columns`/`labels`. Mismo requisito de clave y de red que el verificador.
 
 **No está cableado al CI**: el CI no tiene la clave del tracker. Sugerencia de job programado (cron diario en la máquina que ya tiene la clave), con alertas distintas según el código:
 
