@@ -170,6 +170,11 @@ select throws_ok($$select public.guardar_precio_calculo('a1000000-0000-0000-0000
 select throws_ok($$select public.guardar_precio_calculo('a1000000-0000-0000-0000-000000000001', '{"modo":"mano","proveedor_id":"no-es-uuid"}'::jsonb)$$,
   '22023', null, 'un proveedor con formato inválido se rechaza con un mensaje');
 
+-- La bandera `precios_masivos` nace apagada: este bloque la enciende y la deja como estaba al terminar la transacción.
+reset role;
+delete from public.banderas_plataforma where clave = 'precios_masivos';
+insert into public.banderas_plataforma (clave, activa, descripcion) values ('precios_masivos', true, 'Actualización masiva de precios');
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 -- F-PRE-10: un producto calculado conserva su precio; la vista previa lo dice y el aplicar no lo toca.
 select is((select (f ->> 'lista_despues')::numeric from jsonb_array_elements(public.previsualizar_actualizacion_precios('porcentaje',
     '{"cambia":"precio_lista","alcance":"todos","porcentaje":10}'::jsonb) -> 'filas') f where f ->> 'sku' = 'CALC-2'),
