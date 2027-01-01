@@ -241,13 +241,13 @@ describe('filtro «Bajo el mínimo» (margen mínimo)', () => {
   it('con una empresa filtra en el servidor por esa empresa', async () => {
     const { cliente, llamadas } = clienteFalso(respuesta)
     await consultarProductos(cliente, { ...CONSULTA_INICIAL, bajoMinimo: true, empresaId: EMPRESA })
-    expect(llamadas).toContainEqual(['or', `margen_visible.eq.false,empresas_bajo_minimo.ov.{${EMPRESA}}`])
+    expect(llamadas).toContainEqual(['or', `minimo_visible.eq.false,empresas_bajo_minimo.ov.{${EMPRESA}}`])
   })
 
   it('sin empresa filtra por cualquiera de las accesibles', async () => {
     const { cliente, llamadas } = clienteFalso(respuesta)
     await consultarProductos(cliente, { ...CONSULTA_INICIAL, bajoMinimo: true })
-    expect(llamadas).toContainEqual(['or', 'margen_visible.eq.false,empresas_bajo_minimo.not.eq.{}'])
+    expect(llamadas).toContainEqual(['or', 'minimo_visible.eq.false,empresas_bajo_minimo.not.eq.{}'])
   })
 
   it('cuenta como filtro activo', () => {

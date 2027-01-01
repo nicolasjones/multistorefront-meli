@@ -80,7 +80,7 @@ select is(
 select is(
   (select attname::text from pg_attribute
     where attrelid = 'public.v_productos_listado'::regclass and attnum > 0 and not attisdropped
-    order by attnum desc offset 2 limit 1),
+    order by attnum desc offset 5 limit 1),
   'compatible_con', 'compatible_con es la antepenúltima columna de la vista (MSF-360; estado_stock, de MSF-611, y codigo_web, de MSF-1106, la siguen; codigo_barras la precede, F-CAT-14)'
 );
 select is(has_table_privilege('anon', 'public.v_categorias_productos', 'SELECT'), false, 'anon no lee v_categorias_productos');

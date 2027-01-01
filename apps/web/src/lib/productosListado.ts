@@ -80,12 +80,12 @@ const COLUMNAS = 'id, nombre, sku, activo, imagen_ruta, empresa_ids, categoria_i
 // Columnas de margen de la vista: se piden aparte para que quien no ve rentabilidad (o el listado sin margen) no pague su cálculo.
 const COLUMNAS_MARGEN = `${COLUMNAS}, empresas_bajo_minimo, ganancia_empresas`
 
-// Condición `or` del filtro «Bajo el mínimo» (MSF-1090, D19/D22): `margen_visible.eq.false` deja pasar todo a quien no tiene `rentabilidad`
+// Condición `or` del filtro «Bajo el mínimo» (MSF-1090, D19/D22): `minimo_visible.eq.false` deja pasar todo a quien no tiene `rentabilidad`
 // (el filtro no cambia el resultado ni el contador); con permiso exige estar bajo el mínimo en la empresa elegida o, sin empresa, en alguna.
 export function filtroBajoMinimo(empresaId: string | null): string {
   return empresaId
-    ? `margen_visible.eq.false,empresas_bajo_minimo.ov.{${empresaId}}`
-    : 'margen_visible.eq.false,empresas_bajo_minimo.not.eq.{}'
+    ? `minimo_visible.eq.false,empresas_bajo_minimo.ov.{${empresaId}}`
+    : 'minimo_visible.eq.false,empresas_bajo_minimo.not.eq.{}'
 }
 
 // Ganancia sobre el costo que muestra la columna (MSF-1090, D22): la de la empresa elegida; con «Todas» la peor de las evaluables. null = sin dato.

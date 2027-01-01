@@ -9,9 +9,10 @@ sources:
   - supabase/migrations/20270706000200_margen_minimo_actividad.sql
   - supabase/migrations/20270706000300_margen_minimo_rpc.sql
   - supabase/migrations/20270706000400_margen_minimo_previa.sql
-  - supabase/migrations/20270707000000_margen_minimo_reportes_listado.sql
-  - supabase/migrations/20270707000100_margen_minimo_reportes_analitica.sql
-  - supabase/migrations/20270707000200_margen_minimo_reportes_alerta.sql
+  - supabase/migrations/20270708000000_margen_minimo_reportes_calculo.sql
+  - supabase/migrations/20270708000100_margen_minimo_reportes_listado.sql
+  - supabase/migrations/20270708000200_margen_minimo_reportes_analitica.sql
+  - supabase/migrations/20270708000300_margen_minimo_reportes_alerta.sql
   - apps/web/src/lib/productosListado.ts
   - apps/web/src/lib/inicio.ts
   - infra/superset/dashboards/rentabilidad/datasets/Rentabilidad_analitica/margen_producto_canal.yaml
@@ -104,10 +105,10 @@ Tres lugares muestran qué productos están fuera de margen. Todos se calculan c
   descuentos por cantidad ni por total: MSF-1132 y MSF-1078 todavía no guardan un precio final, así que no entran en la cuenta. Cuando lo
   hagan, el cálculo se actualiza en `margen_calculo` y en la vista de `analitica` (hoy son dos copias de la misma fórmula y un pgTAP las compara).
 - **Listado de productos** (`public.v_productos_listado`, `security_invoker`): suma `empresas_bajo_minimo uuid[]` (empresas accesibles donde el
-  producto queda bajo el mínimo), `ganancia_empresas jsonb` (`{empresa_id: ganancia % sobre el costo}`) y `margen_visible boolean`. Son subconsultas
+  producto queda bajo el mínimo), `ganancia_empresas jsonb` (`{empresa_id: ganancia % sobre el costo}`) y `minimo_visible boolean`. Son subconsultas
   escalares: si la consulta no las pide, no se calculan. La pantalla las pide solo con `rentabilidad`. Columna «Ganancia sobre el costo» con la marca
   «Bajo el mínimo»: con una empresa elegida muestra la de esa empresa; con «Todas» la **peor**. El filtro «Bajo el mínimo» es
-  `margen_visible = false OR empresas_bajo_minimo && {empresa}` (sin empresa: `<> '{}'`): sin permiso deja pasar todo, así el resultado y el
+  `minimo_visible = false OR empresas_bajo_minimo && {empresa}` (sin empresa: `<> '{}'`): sin permiso deja pasar todo, así el resultado y el
   contador no cambian. Reinicia la lista y, al cambiar la empresa activa, se vuelve a resolver para la empresa nueva (Principio VIII).
 - **Rentabilidad de productos** (Superset): la vista `analitica.margen_producto_canal` suma `ganancia_costo_pct`, `margen_minimo` y `bajo_minimo`
   con su propia conversión de dólar (el rol de Superset no ejecuta funciones de `private`); el dataset, el gráfico «Productos por canal» y el
@@ -117,13 +118,14 @@ Tres lugares muestran qué productos están fuera de margen. Todos se calculan c
   (listado ya filtrado). La calcula `recalcular_alertas_inicio` por conjuntos con `private.margen_calculo` (una llamada por empresa); se ve
   solo con `rentabilidad` y la empresa accesible. Los `check` de `dominio.alertas_inicio` se ampliaron (tipo, enlace y
   `alertas_inicio_tipo_coherente`).
-- **Rendimiento:** el pgTAP `margen_minimo_reportes.test.sql` mide con 50.000 productos: recálculo de una organización < 5 s, una página del
+- **Rendimiento:** el pgTAP `margen_minimo_reportes.test.sql` mide con 50.000 productos: cálculo de la alerta con 50.000 productos < 5 s (el recálculo completo < 1 min), una página del
   listado con las columnas de margen < 2 s. El filtro completo recorre el catálogo (una evaluación por producto y empresa): el límite del pgTAP
   es de 2 min y la medición real queda en el CI; si se queda corto se pasa a un cálculo por conjuntos de la vista.
+- **Núcleo más rápido:** `20270708000000` separa en `margen_calculo` la rama «lista de productos» de la de «todos los activos» (una sola condición `or` hacía recorrer el catálogo en cada llamada: ~8 ms por producto con 50.000). El resultado no cambia.
 - **Límites:** la ganancia no resta comisión ni costos adicionales del canal (igual que el aviso); un producto sin costo o sin mínimo no se evalúa.
 - **Reversión (migración posterior):** `delete from dominio.alertas_inicio where tipo = 'margen_bajo_minimo'`, restaurar los `check` de
   `20270325000000` y `recalcular_alertas_inicio` de `20270614000200`; recrear `v_productos_listado` (definición de `20270610000100`) y la vista de
-  `analitica` (definición de `20270616000600`); `drop function private.margen_visible()`, `private.empresas_bajo_minimo_de(uuid)` y
+  `analitica` (definición de `20270616000600`); `drop function private.minimo_visible()`, `private.empresas_bajo_minimo_de(uuid)` y
   `private.ganancias_por_empresa_de(uuid)`.
 
 ## Reversión

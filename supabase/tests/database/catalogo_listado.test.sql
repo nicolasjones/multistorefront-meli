@@ -45,7 +45,8 @@ select is(
   (select array_agg(attname::text order by attnum) from pg_attribute
     where attrelid = 'public.v_productos_listado'::regclass and attnum > 0 and not attisdropped),
   array['id', 'organizacion_id', 'nombre', 'sku', 'activo', 'imagen_ruta', 'updated_at', 'empresa_ids',
-    'categoria_id', 'categoria_ruta', 'categoria_ids', 'disponibilidad', 'codigo_barras', 'compatible_con', 'estado_stock', 'codigo_web'],
+    'categoria_id', 'categoria_ruta', 'categoria_ids', 'disponibilidad', 'codigo_barras', 'compatible_con', 'estado_stock', 'codigo_web',
+    'empresas_bajo_minimo', 'ganancia_empresas', 'minimo_visible'],
   'la vista no expone costo ni precio y sus columnas son el contrato'
 );
 

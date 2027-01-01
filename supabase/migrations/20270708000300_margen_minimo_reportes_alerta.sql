@@ -1,4 +1,4 @@
--- MSF-1090 (F-PRE-32, épica MSF-1087): alerta de Inicio «N productos bajo el mínimo de margen» (D21). Parte 3 de 3.
+-- MSF-1090 (F-PRE-32, épica MSF-1087): alerta de Inicio «N productos bajo el mínimo de margen» (D21). Parte 3 de 4.
 -- Esquemas (Principio VII): `dominio.alertas_inicio` ya existe; sin tablas ni columnas nuevas. Se amplían sus cuatro `check` (tipo, enlace y
 -- `alertas_inicio_tipo_coherente`; la sección `rentabilidad` ya estaba) y se redefine `public.recalcular_alertas_inicio` partiendo de su
 -- versión vigente (20270614000200) con un bloque nuevo que calcula por conjuntos con `private.margen_calculo`.

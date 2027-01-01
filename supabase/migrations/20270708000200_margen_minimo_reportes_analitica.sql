@@ -1,5 +1,5 @@
 -- MSF-1090 (F-PRE-32, épica MSF-1087): Rentabilidad de productos (tablero de Superset) suma la ganancia sobre el costo, el margen mínimo y la
--- marca «bajo el mínimo» (D21). Parte 2 de 3. Esquemas (Principio VII): `analitica` es el contrato de solo lectura de Superset; sin tablas nuevas.
+-- marca «bajo el mínimo» (D21). Parte 2 de 4. Esquemas (Principio VII): `analitica` es el contrato de solo lectura de Superset; sin tablas nuevas.
 --
 -- Parte de la definición VIGENTE (20270616000600) y solo AGREGA tres columnas al final: ganancia_costo_pct, margen_minimo y bajo_minimo.
 -- La vista no es `security_invoker`: aísla por la cláusula `rls` por `organizacion_id` del guest token (D21) y cada fila usa su propia

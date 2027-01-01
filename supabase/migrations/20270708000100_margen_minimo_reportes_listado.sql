@@ -1,23 +1,23 @@
 -- MSF-1090 (F-PRE-32, épica MSF-1087): el listado de productos informa el margen mínimo (D21, D22, D23).
--- Parte 1 de 3. Esquemas (Principio VII): cálculo → `private`; la vista de lectura sigue en `public`; sin tablas ni columnas nuevas de datos.
+-- Parte 1 de 4. Esquemas (Principio VII): cálculo → `private`; la vista de lectura sigue en `public`; sin tablas ni columnas nuevas de datos.
 --
 -- `public.v_productos_listado` (security_invoker, definición vigente de 20270610000100) suma tres columnas AL FINAL, cada una como subconsulta
 -- escalar del `select` (no `join lateral`): el planificador descarta las que la consulta no pide, así que el listado que no las selecciona
 -- cuesta lo mismo que hoy y `exportar_productos`, `nombre_norm(v_productos_listado)` y demás dependientes no pagan el cálculo.
 --   empresas_bajo_minimo uuid[]   empresas accesibles y activas donde el producto queda bajo el mínimo (vacía sin `rentabilidad`).
 --   ganancia_empresas jsonb       {empresa_id: ganancia sobre el costo en %} de las empresas accesibles donde se puede evaluar (vacío sin permiso).
---   margen_visible boolean        la persona tiene `rentabilidad` ≥ lectura. El filtro «Bajo el mínimo» se arma como
---                                 `margen_visible.eq.false` OR `empresas_bajo_minimo.ov.{…}`: sin permiso todas las filas pasan y el contador no
+--   minimo_visible boolean        la persona tiene `rentabilidad` ≥ lectura. El filtro «Bajo el mínimo» se arma como
+--                                 `minimo_visible.eq.false` OR `empresas_bajo_minimo.ov.{…}`: sin permiso todas las filas pasan y el contador no
 --                                 cambia, ni con un filtro armado a mano (SR-004, D19).
 -- Las dos funciones de apoyo son `security definer` (el núcleo `margen_calculo` es solo `service_role`), con la compuerta `rentabilidad`
 -- y las empresas accesibles DENTRO; se evalúa el precio neto vigente de la empresa, sin descuentos por cantidad ni por total (D23).
 --
 -- Migración aditiva. Reversión (migración posterior): recrear `public.v_productos_listado` sin las tres columnas (definición de
 -- 20270610000100: `create or replace` no quita columnas, así que `drop view public.v_productos_listado` y volver a crearla con sus
--- `revoke`/`grant`; sus dependientes se recrean con ella) y `drop function private.margen_visible()`,
+-- `revoke`/`grant`; sus dependientes se recrean con ella) y `drop function private.minimo_visible()`,
 -- `private.empresas_bajo_minimo_de(uuid)` y `private.ganancias_por_empresa_de(uuid)`.
 
-create or replace function private.margen_visible()
+create or replace function private.minimo_visible()
 returns boolean
 language sql
 stable
@@ -28,11 +28,11 @@ as $$
      and (select private.nivel_seccion('rentabilidad')) in ('lectura', 'edicion');
 $$;
 
-comment on function private.margen_visible() is
+comment on function private.minimo_visible() is
   'MSF-1090: la persona de la sesión tiene rentabilidad ≥ lectura en su organización. Lo usa el listado de productos para que el filtro «Bajo el mínimo» no cambie el resultado sin permiso.';
 
-revoke execute on function private.margen_visible() from public, anon;
-grant execute on function private.margen_visible() to authenticated;
+revoke execute on function private.minimo_visible() from public, anon;
+grant execute on function private.minimo_visible() to authenticated;
 
 create or replace function private.empresas_bajo_minimo_de(p_producto uuid)
 returns uuid[]
@@ -44,7 +44,7 @@ as $$
 declare
   v_organizacion uuid := (select private.organizacion_id());
 begin
-  if not (select private.margen_visible()) then
+  if not (select private.minimo_visible()) then
     return '{}'::uuid[];
   end if;
   return coalesce((
@@ -72,7 +72,7 @@ as $$
 declare
   v_organizacion uuid := (select private.organizacion_id());
 begin
-  if not (select private.margen_visible()) then
+  if not (select private.minimo_visible()) then
     return '{}'::jsonb;
   end if;
   return coalesce((
@@ -147,7 +147,7 @@ SELECT id,
     codigo_web,
     private.empresas_bajo_minimo_de(p.id) AS empresas_bajo_minimo,
     private.ganancias_por_empresa_de(p.id) AS ganancia_empresas,
-    (SELECT private.margen_visible()) AS margen_visible
+    (SELECT private.minimo_visible()) AS minimo_visible
    FROM dominio.productos p;
 
 revoke all on public.v_productos_listado from public, anon;

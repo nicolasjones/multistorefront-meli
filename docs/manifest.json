@@ -3072,9 +3072,9 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
-      "pageHash": "0b177c537dc74a200d2ddaa354ce0e570dfc2abda99e75ab73f8f95212e153c3",
-      "sourceHash": "a7638f3bd0128c0b70771168f487a996ba7491d765e13018d53017ba543b9577",
-      "sourceAt": "bfd9aad24",
+      "pageHash": "8467f6c8a7a9a4ee0f02e4203a3303f20c7bdf1c577fa38a068003ec36197810",
+      "sourceHash": "77d3341d666cb32f4e73aea3cfaa16f0ead830c07972bcd44f8e272bb71571a4",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
@@ -3084,16 +3084,17 @@
         "supabase/migrations/20270706000200_margen_minimo_actividad.sql",
         "supabase/migrations/20270706000300_margen_minimo_rpc.sql",
         "supabase/migrations/20270706000400_margen_minimo_previa.sql",
-        "supabase/migrations/20270707000000_margen_minimo_reportes_listado.sql",
-        "supabase/migrations/20270707000100_margen_minimo_reportes_analitica.sql",
-        "supabase/migrations/20270707000200_margen_minimo_reportes_alerta.sql",
+        "supabase/migrations/20270708000000_margen_minimo_reportes_calculo.sql",
+        "supabase/migrations/20270708000100_margen_minimo_reportes_listado.sql",
+        "supabase/migrations/20270708000200_margen_minimo_reportes_analitica.sql",
+        "supabase/migrations/20270708000300_margen_minimo_reportes_alerta.sql",
         "apps/web/src/lib/productosListado.ts",
         "apps/web/src/lib/inicio.ts",
         "infra/superset/dashboards/rentabilidad/datasets/Rentabilidad_analitica/margen_producto_canal.yaml",
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "bfd9aad24"
+      "commit": "2a16fb50a"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
@@ -4321,9 +4322,9 @@
     },
     "docs/tecnico/catalogo-compatibilidad-y-planillas.md": {
       "title": "Catálogo: compatibilidad y planillas — filtro, importación y exportación (MSF-202)",
-      "pageHash": "c87e9a5e5d822e79114e54431c3de5a483e61c01b9e4953a33eb05a4a3d1c49b",
-      "sourceHash": "8edeb9c00510cdd1ba80768ff85394161162de80912929de417ad8135546c8ad",
-      "sourceAt": "f0b452fd9",
+      "pageHash": "78f1ddaf41f51a89ba21a72494094b0e9f89347f0e5cbecb629c2e7b092dd07c",
+      "sourceHash": "e7826b7b5dc1510895ca63e0ada296f6bc1158ec4e1775b571151c348e68153d",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "specs/20270125-100000-catalogo-compatibilidad-y-planillas",
         "supabase/migrations/20270205110210_exportar_productos.sql",
@@ -4349,7 +4350,7 @@
         "apps/web/src/hooks/useCompatibles.ts"
       ],
       "owner": "tecnico",
-      "commit": "f0b452fd9"
+      "commit": "2a16fb50a"
     },
     "docs/tecnico/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (técnico)",
@@ -4845,9 +4846,9 @@
     },
     "docs/tecnico/inicio-y-alertas.md": {
       "title": "Inicio y alertas: pantalla, recálculo y búsqueda global",
-      "pageHash": "35fb48f1dfcc6e66aee38b2179030406210c86206a21071fbac77097ba62ac9b",
+      "pageHash": "9437e33947fa999f1e95e5aff80ee980fd5edb6bd86e7b4cb98f3dd40434e61e",
       "sourceHash": "6a0e927fd493f85e5ec6dd68d40ade62450ebbc8ba2c120c6bf314dda2ce477b",
-      "sourceAt": "788c48679",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "specs/20261030-100000-inicio-y-alertas",
         "apps/web/e2e/inicio.e2e.ts",
@@ -4873,13 +4874,13 @@
         "supabase/tests/database/busqueda_global.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "788c48679"
+      "commit": "2a16fb50a"
     },
     "docs/tecnico/listados.md": {
       "title": "Listados: carga infinita e imagen de producto (MSF-789)",
-      "pageHash": "f56fd853d4605b86aae3fb4ef9e21ac6f1fc16ffe93940853ad4d0e1e5d5fe89",
-      "sourceHash": "4343541f5dc2a1b21ba9de66c0463a33ffc4920f52cd5b32ebec37572d5bb1f5",
-      "sourceAt": "333f68570",
+      "pageHash": "b05c8303269ea47f0ffe03b6ee1f07670349428bfd28f77dd7e3847e0b0a3a85",
+      "sourceHash": "1501903da810afbb48d2ae799b76434f625cd1f5f34a52deeae5017286f717d1",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "apps/web/src/components/base/MiniaturaProducto.tsx",
         "apps/web/src/components/clientes/ClientesInactivos.tsx",
@@ -4961,7 +4962,7 @@
         "apps/web/src/pages/ventas/transportes/list.tsx"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "2a16fb50a"
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
@@ -5281,9 +5282,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "0b6d2bb81b9b66c37951bbbf4921648e41589e17f205a9be3ed80bac26217073",
+      "pageHash": "16b7ac2cc4192c76e66e42743819db098cf15b9957017be2b1e8a623d16aeeeb",
       "sourceHash": "5dd3f2c431d5994525bf96b26742537ee4ed1a467409df572e8c48a29076ddaa",
-      "sourceAt": "38730f022",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5327,7 +5328,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "38730f022"
+      "commit": "2a16fb50a"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",

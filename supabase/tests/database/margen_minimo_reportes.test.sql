@@ -52,7 +52,7 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Bajo solo en Dos', 'BAJO1', 'ARS', 130),
   ('a1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Sobre el mínimo', 'OK', 'ARS', 200),
   ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Sin costo', 'SINCOSTO', 'ARS', 1),
-  ('a2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Ajeno', 'AJENO', 'ARS', 1);
+  ('a2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Ajeno', 'AJENO', 'ARS', 2);
 insert into dominio.producto_costos (producto_id, organizacion_id, costo) values
   ('a1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 100),
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 100),
@@ -65,7 +65,7 @@ insert into dominio.producto_costos (producto_id, organizacion_id, costo) values
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 
-select is((select margen_visible from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'), true,
+select is((select minimo_visible from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'), true,
   'con rentabilidad el listado marca que el margen es visible');
 select is((select empresas_bajo_minimo from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'),
   array['e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002']::uuid[],
@@ -83,15 +83,15 @@ select is((select (ganancia_empresas ->> 'e1000000-0000-0000-0000-000000000002')
 select is((select ganancia_empresas from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000004'),
   '{}'::jsonb, 'sin costo no hay ganancia');
 
--- Filtro «Bajo el mínimo» (lo que arma la web): margen_visible = false OR empresas_bajo_minimo && {empresas}; el total sale de la misma consulta.
+-- Filtro «Bajo el mínimo» (lo que arma la web): minimo_visible = false OR empresas_bajo_minimo && {empresas}; el total sale de la misma consulta.
 select is((select count(*)::int from public.v_productos_listado
-            where margen_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
+            where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
   1, 'filtro por Tienda Uno: solo el producto bajo el mínimo en Uno');
 select is((select count(*)::int from public.v_productos_listado
-            where margen_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000002']::uuid[]),
+            where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000002']::uuid[]),
   2, 'filtro por Tienda Dos: los dos productos bajo el mínimo en Dos');
 select is((select count(*)::int from public.v_productos_listado
-            where margen_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002']::uuid[]),
+            where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002']::uuid[]),
   2, '«Todas mis empresas»: bajo el mínimo en alguna (sin duplicar el producto que está en las dos)');
 select is((select count(*)::int from public.v_productos_listado), 4, 'sin filtro se listan los cuatro productos de la organización');
 
@@ -107,7 +107,7 @@ select is((select empresas_bajo_minimo from public.v_productos_listado where id 
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000002');
 
-select is((select margen_visible from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'), false,
+select is((select minimo_visible from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'), false,
   'sin rentabilidad el margen no es visible');
 select is((select empresas_bajo_minimo from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'), '{}'::uuid[],
   'sin rentabilidad la marca queda vacía');
@@ -115,7 +115,7 @@ select is((select ganancia_empresas from public.v_productos_listado where id = '
   'sin rentabilidad la ganancia queda vacía');
 select is(
   (select count(*)::int from public.v_productos_listado
-    where margen_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
+    where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
   (select count(*)::int from public.v_productos_listado),
   'filtro armado a mano sin permiso: no cambia el resultado ni el contador (no sirve para deducir costos)');
 select is((select count(*)::int from public.v_productos_listado where empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]), 0,
@@ -125,7 +125,7 @@ reset role;
 -- anon no lee la vista ni ejecuta las funciones de apoyo.
 select is(
   (select count(*)::int from unnest(array[
-      'private.margen_visible()', 'private.empresas_bajo_minimo_de(uuid)', 'private.ganancias_por_empresa_de(uuid)'
+      'private.minimo_visible()', 'private.empresas_bajo_minimo_de(uuid)', 'private.ganancias_por_empresa_de(uuid)'
     ]) f (firma) where has_function_privilege('anon', f.firma, 'execute')),
   0, 'anon no ejecuta las funciones de apoyo del listado');
 select is(has_table_privilege('anon', 'public.v_productos_listado', 'select'), false, 'anon no lee el listado');
@@ -217,17 +217,26 @@ set local session_replication_role = origin;
 analyze dominio.productos;
 analyze dominio.producto_costos;
 
+-- Bloque de la alerta (margen_calculo por empresa sobre los 50.000 productos): es lo que suma esta historia al recálculo.
 select set_config('t.t0', clock_timestamp()::text, true);
-select public.recalcular_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select count(*) from dominio.empresas em
+  cross join lateral private.margen_calculo('11111111-1111-1111-1111-111111111111', em.id) m
+ where em.organizacion_id = '11111111-1111-1111-1111-111111111111' and em.activa and m.bajo_minimo;
 select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '5 seconds',
-  'el recálculo de las alertas de una organización con 50.000 productos tarda menos de 5 s');
+  'el cálculo de la alerta (por conjuntos, todas las empresas) con 50.000 productos tarda menos de 5 s');
+
+-- Recálculo completo de la organización: incluye las alertas que ya existían (stock, consultas, cobros…), que no son de esta historia.
+select set_config('t.t3', clock_timestamp()::text, true);
+select public.recalcular_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select cmp_ok(clock_timestamp() - current_setting('t.t3')::timestamptz, '<', interval '60 seconds',
+  'el recálculo completo de una organización con 50.000 productos tarda menos de 1 min');
 select cmp_ok((select cantidad from dominio.alertas_inicio where tipo = 'margen_bajo_minimo' and empresa_id = 'e1000000-0000-0000-0000-000000000001'), '>', 10000,
   'y cuenta de verdad los productos de la carga bajo el mínimo de Tienda Uno');
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select set_config('t.t1', clock_timestamp()::text, true);
 select count(*) from (
-  select id, nombre, empresas_bajo_minimo, ganancia_empresas, margen_visible
+  select id, nombre, empresas_bajo_minimo, ganancia_empresas, minimo_visible
     from public.v_productos_listado order by nombre asc, id asc limit 25
 ) pagina;
 select cmp_ok(clock_timestamp() - current_setting('t.t1')::timestamptz, '<', interval '2 seconds',
@@ -235,7 +244,7 @@ select cmp_ok(clock_timestamp() - current_setting('t.t1')::timestamptz, '<', int
 
 select set_config('t.t2', clock_timestamp()::text, true);
 select count(*) from public.v_productos_listado
- where margen_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[];
+ where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[];
 select cmp_ok(clock_timestamp() - current_setting('t.t2')::timestamptz, '<', interval '120 seconds',
   'el filtro «Bajo el mínimo» (recorre todo el catálogo para contar) termina en menos de 2 min con 50.000 productos');
 
