@@ -86,6 +86,10 @@ Los valores reales viven solo en los secretos de la función y en `infra/kestra/
 - Handler: `pnpm test:edge:enviar-resumen-reposicion`.
 - Flow: `pnpm test:kestra:avisos-reposicion` y `pnpm infra:config`.
 
+## También en la campana (MSF-1143)
+
+Al cerrar el resumen como enviado (`cerrar_resumen_reposicion`) quienes lo reciben por correo (rol con edición de Stock) ven además una notificación «Resumen de reposición de stock · Productos: N» que lleva a `/stock` (tipo `resumen_reposicion`, canal `solo_campana`). Idempotente por resumen; si notificar falla, el resumen se cierra igual. Ver [`notificaciones-en-panel.md`](notificaciones-en-panel.md).
+
 ## Reversión
 
 Migraciones aditivas `20261212140000` y `20261212140100` (la spec preveía `20261206110000…110100`; se

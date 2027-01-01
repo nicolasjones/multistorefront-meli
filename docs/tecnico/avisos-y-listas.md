@@ -240,6 +240,13 @@ avisos por empresa (`dominio.consultas_configuracion`) no se usa en el camino nu
 - La pausa de toda la organización se hace en «Mi organización», no en esta pantalla.
 - Detalle: [Resumen semanal por correo](../resumen-semanal-correo.md).
 
+## Canales, episodios y alertas en la campana (MSF-1143)
+
+- `tipos_aviso.canal`: `cola_correo` (`private.emitir_aviso`), `correo_propio` y `solo_campana` (`private.emitir_notificacion(p_tipo, p_organizacion, p_datos, p_destino, p_empresa, p_clave_episodio, p_solo_user)`; `p_solo_user` solo reduce el conjunto de destinatarios válidos). Las filas de campana nacen en estado `solo_campana`; `reclamar_avisos_listos` solo toca `pendiente`/`enviando`.
+- `avisos_pendientes.clave_episodio` (índice único parcial por persona) y `descartado_en` sostienen los episodios de `private.avisar_alertas_inicio`, llamada al final de `public.recalcular_alertas_inicio` dentro de un bloque `exception` (solo `sqlstate`). Destinatarios: `private.destinatarios_alertas_inicio` (misma política que `dominio.alertas_inicio`).
+- `listar_notificaciones` y `contar_notificaciones_sin_leer` miran los últimos 90 días; `listar_preferencias_aviso` no incluye `solo_campana`.
+- Detalle, reversión y pruebas: [`../notificaciones-en-panel.md`](../notificaciones-en-panel.md).
+
 ## Operación
 
 Variables del envío, solo en `.env` (nunca en Git):

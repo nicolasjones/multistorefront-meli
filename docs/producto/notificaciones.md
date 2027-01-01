@@ -37,6 +37,10 @@ En la barra superior, entre el buscador y el menú con tu nombre, hay un botón 
 
 Si no tenés ningún aviso, la lista muestra «No tenés notificaciones».
 
+## Qué avisos aparecen
+
+Además de las consultas y los presupuestos de la tienda, en la campana ves **las alertas de «Qué hacer hoy»** que te corresponden (productos sin stock o con stock bajo, consultas sin atender, dólar sin cargar, margen negativo, cobros pendientes, faltantes) y los **resúmenes** semanal y de reposición cuando salen. Son los mismos que ves en Inicio: solo las de tu sección y tus empresas (el dólar, solo si podés editar la cotización). Cada alerta es **un solo aviso** que se mantiene al día: si sigue pendiente, cambia la cantidad en vez de repetirse; si se resuelve, desaparece, y si vuelve enseguida reaparece el mismo. La campana muestra los últimos 90 días. Estos avisos no se pueden apagar en «Avisos por correo» porque no llegan por correo.
+
 ## Ir al contenido del aviso
 
 Al tocar un aviso (con clic o con Enter) **se abre lo que avisa**: una consulta nueva te lleva a esa consulta, un
