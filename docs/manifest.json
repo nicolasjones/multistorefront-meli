@@ -439,8 +439,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "9dc3ebf1c3338ce179de93a133e0ace8c5a28a6aa35f3f718b1f60dbf6d9d687",
-      "sourceHash": "f5b30c12478c3d4d1d0f599c6afb45bb62179d46536e1c769fd0395d8f5f28c1",
+      "pageHash": "a3afbed25ccf57b0641a221812265af18cbb6ceb853fb0b168ed221e67fe40b6",
+      "sourceHash": "e6c68859e0020a74ffb1bd29510e212857939e4d7cae8ad225836a68d93c8a2f",
       "sourceAt": "db252bdfa",
       "sources": [
         "infra/docs",
@@ -653,7 +653,7 @@
     "docs/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio (épica MSF-352)",
       "pageHash": "85447a47a80cdc0cdada61490d5df07db46024cb0ac7a150472194fef5dc3183",
-      "sourceHash": "93fce164fb4cbb65d30323bd4b2d8a1f4b47c936efff2ec9f5766dac847a41d2",
+      "sourceHash": "d44ea2e3279ed9df44b57b8640a84734cded2abf46b7bb1e6d0dd816ccb15690",
       "sourceAt": "0e40e5e84",
       "sources": [
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -1130,7 +1130,7 @@
       "title": "Empresas: datos generales y estado de la tienda",
       "pageHash": "a4877e3b461a27d5006c1d41ca1abfa60ba7e44017a7323f0f2ca237f8285435",
       "sourceHash": "8f1ba179a22667bccdacf2889d94ade420db2e0cc5149038668a850bccc6e2d5",
-      "sourceAt": "0e40e5e84",
+      "sourceAt": "d658b910c",
       "sources": [
         "specs/20261012-140000-empresas",
         "specs/20261015-100000-alta-de-empresas",
@@ -1153,7 +1153,7 @@
         "apps/web/e2e/avisos-acceso.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "0e40e5e84"
+      "commit": "d658b910c"
     },
     "docs/endurecimiento-infra.md": {
       "title": "Endurecimiento de la infraestructura (lote 99)",
@@ -1952,9 +1952,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "050d4fe7ded8b2efd3dbd5a844a78183df0a6c90ebcd43de137423d2105a0849",
-      "sourceHash": "eabecf9777e473e131e918093350634cf20dc4786629f37b14a976bf774c3e40",
-      "sourceAt": "c7c68cac4",
+      "pageHash": "bd75bb17e2728472b4c3e4f584385795fa49584d28bfcdfaca34a20ecd7d6c75",
+      "sourceHash": "8fa4dfe7325ec7f95742415b62a1f6d1cadede7da1cfc62080d8f7c129ba7142",
+      "sourceAt": "c13eeef25",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1964,7 +1964,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "c7c68cac4"
+      "commit": "c13eeef25"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2065,8 +2065,8 @@
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
       "pageHash": "787fe7ed6ad10ce7ef713ed4b2c60b421d7c0ade79141ceecf9430a177e15354",
-      "sourceHash": "9891125cf08c0440245e175fdd0752b69b1f74bf1e4e53c15fdf4a07822056a3",
-      "sourceAt": "ad67b8123",
+      "sourceHash": "16074c0ca56b8a08ba0124d185158a40b9148838e250a0ae5f661e132b145e84",
+      "sourceAt": "d658b910c",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "apps/web/src/pages/productos/create.tsx",
@@ -2078,7 +2078,7 @@
         "supabase/migrations/20261017120300_catalogo_sku_unico.sql"
       ],
       "owner": "producto",
-      "commit": "ad67b8123"
+      "commit": "d658b910c"
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
@@ -2144,16 +2144,16 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "7759f7b3bf524a4f3a21f6fa150e965462509f244e5d035bc8c636f2cde22829",
-      "sourceHash": "1c6fce8cd1061d8860dc5acc5cf87988df84b974c72d6eae874bd118ba50495b",
-      "sourceAt": "cec558e02",
+      "pageHash": "69238e1982ed75d204193ce947f1c56aa1d9be72bae43f5b8714021dcf59fe24",
+      "sourceHash": "289177ac80e4bc8b9435dfc902689cd800d2bf20d0b5e7d5093a6dc1bf13d49d",
+      "sourceAt": "90567a581",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "cec558e02"
+      "commit": "90567a581"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -2413,7 +2413,7 @@
     "docs/producto/organizacion-y-empresas.md": {
       "title": "Tu organización y tus empresas",
       "pageHash": "230d77a78ee01781bde2faee72140a2cf1b5538c1415b816d4431039196c820a",
-      "sourceHash": "0cbfefeb3240d4058e62806b56778aaeeee9a26264eaceeaa2a3d25794aa6890",
+      "sourceHash": "46e3b9c10bc7e7009a05153203c9d06f4b6c93b342dcd4bc75419a219a7c5064",
       "sourceAt": "0e40e5e84",
       "sources": [
         "apps/web/src/pages/empresas",
@@ -3064,8 +3064,8 @@
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
       "pageHash": "008a8ff43cab50b2061d3424687e0e2b81d920bca162ba2e0f6ade33514899aa",
-      "sourceHash": "f43c1995517d8e43fdd1fccaa0c75675606aef78b8e7437281722f918b5fd872",
-      "sourceAt": "eec04d29d",
+      "sourceHash": "69d70ef7ecf907a0d26d3942a9767be65062395268c44045ca6e98d64afb7faa",
+      "sourceAt": "d658b910c",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
@@ -3078,7 +3078,7 @@
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "eec04d29d"
+      "commit": "d658b910c"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
@@ -4450,7 +4450,7 @@
     "docs/tecnico/configuracion-dolar-y-precio-propio.md": {
       "title": "Configuración del dólar y precio propio",
       "pageHash": "2b856fc181ebe9ce68f0b89d38595c368c5f4f758660a1f0fd59f09b17033587",
-      "sourceHash": "4f2e36cb7cb2093091f22ec4e1bd342814f283354ad4dada43482c427f5eb839",
+      "sourceHash": "03b46c2ae6d5293f96fd7dca427c0ad0080caa6bc0be6e5c525865901fdbe684",
       "sourceAt": "ad67b8123",
       "sources": [
         "apps/web/e2e/configuracion-dolar-precio-propio.e2e.ts",
@@ -5200,7 +5200,7 @@
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
       "pageHash": "1408fc9041a51620d04d6835f281adb751b777a825afe4a7664624bc04a6a381",
-      "sourceHash": "1576c2dbe7fa82b52da4bc92e7318343eb075b15bb5a33f54ebce61404df3518",
+      "sourceHash": "9f2ea60db5ec91e2ae5a8054261bff8986a4275c2170f3e1717f0780f005da66",
       "sourceAt": "ad67b8123",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
@@ -5249,8 +5249,8 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "752aec6be73990b32d3c5c409da53e0c229d659f3601e517e8f470b0b6e21198",
-      "sourceHash": "a166d2252bb169fb8fcf13d9462e2a0c61b541ccd54555b8c0f539a54e57b540",
+      "pageHash": "a2f37e0bbf98efb04a2d8ed784817e12d69abb75115331033db61cb2cd31914e",
+      "sourceHash": "add2036c15e2c16976d8f32126b2af4351aaab419323dc69aba4f57128625952",
       "sourceAt": "abb23a868",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
