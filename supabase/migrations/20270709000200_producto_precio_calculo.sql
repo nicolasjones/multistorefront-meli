@@ -1,7 +1,7 @@
 -- MSF-1074 · F-PRE-19 · Precio calculado desde costo y margen: parámetros por producto y cálculo único.
 --
 -- Esquemas (Principio VII): `dominio.producto_precio_calculo` es dato de negocio (`dominio`); las funciones de cálculo viven en `private`
--- (no guardan datos) y ninguna se ejecuta por `authenticated`: solo las RPC públicas ya autorizadas (migración 20270708000400) las invocan.
+-- (no guardan datos) y ninguna se ejecuta por `authenticated`: solo las RPC públicas ya autorizadas (migración 20270709000400) las invocan.
 -- Excepción declarada: `private.producto_es_calculado(uuid)` (lo llama el trigger invariante como `authenticated`; devuelve un booleano y
 -- `private` no está expuesto por la API).
 --
@@ -234,7 +234,8 @@ language sql stable security definer
 set search_path = ''
 as $$
   select exists (select 1 from dominio.producto_precio_calculo c where c.producto_id = p_producto and c.modo = 'calculado'
-    and (private.organizacion_id() is null or c.organizacion_id = private.organizacion_id()));
+    and ((private.organizacion_id() is null and current_user not in ('authenticated', 'anon'))
+         or c.organizacion_id = private.organizacion_id()));
 $$;
 revoke execute on function private.producto_es_calculado(uuid) from public, anon;
 grant execute on function private.producto_es_calculado(uuid) to authenticated, service_role;

@@ -1946,8 +1946,8 @@
     },
     "docs/precio-calculado.md": {
       "title": "Precio calculado desde costo y margen (MSF-1074)",
-      "pageHash": "b881d530b3448a9613a4b4a95f087efc3822148cc46791c28074e151de1b792f",
-      "sourceHash": "14acc5973993b6a09f3bfbf7678f504c691a091baf9d4b63edab9cfc71714286",
+      "pageHash": "87fd888277315dc183fbd064af987ed98198c4046b06543af724cbda0de14c73",
+      "sourceHash": "e27677511e3234f6611f7c12c317057e4d6e117415ae090cc69013b02d745394",
       "sourceAt": "bf23eb13a",
       "sources": [
         "specs/MSF-1074-precio-calculado",

@@ -5,7 +5,7 @@
 --
 -- Migración aditiva. Reversión: `drop function public.guardar_margen_categoria(uuid, numeric), public.listar_margenes_categoria();`,
 -- `delete from private.exportacion_total_columnas where tabla = 'categoria_margenes'; drop table dominio.categoria_margenes;`
--- (antes, quitar la migración 20270708000200 que la usa); los tipos de evento se retiran solo si no tienen filas (registro inalterable).
+-- (antes, quitar la migración 20270709000200 que la usa); los tipos de evento se retiran solo si no tienen filas (registro inalterable).
 
 create table if not exists dominio.categoria_margenes (
   categoria_id uuid primary key,

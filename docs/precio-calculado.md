@@ -26,7 +26,7 @@ sources:
 | `private.calcular_precio_producto`, `private.margen_efectivo`, `private.dolar_efectivo_proveedor`, `private.param_numerico` | `private` | cálculo, sin datos; sin `execute` para `authenticated` |
 | RPC `previsualizar_precio_producto`, `guardar_precio_calculo`, `guardar_margen_categoria`, `listar_margenes_categoria` y `p_calculo` en `crear_producto` / `actualizar_producto` | `public` | superficie de ejecución |
 
-Historial: todo cambio de costo lo registra un trigger de `producto_costos` (origen `ficha` por defecto) y el precio lo registra `guardar_precio_calculo`; un cambio de precio de un producto a mano no se registra.
+Historial: lo escribe `guardar_precio_calculo` (costo y precio, con origen `ficha` y el usuario); el alta deja siempre su fila de precio con anterior nulo. Los cambios de costo por otros caminos (ficha de un producto a mano sin cálculo, precios masivos, importación CSV) no entran en este historial hasta F-PRE-20 y F-PRE-21; el costo ya tiene su propio historial (`producto_costos_historial`).
 
 Las tres tablas tienen RLS por organización y por `rentabilidad`≥`lectura`, sin política de escritura (solo escriben las RPC `security definer`), `anon` sin privilegios, `grant … to service_role` y alta en la exportación total. Sin fila de cálculo un producto está **a mano** (todos los existentes al desplegar: no cambia ningún precio).
 

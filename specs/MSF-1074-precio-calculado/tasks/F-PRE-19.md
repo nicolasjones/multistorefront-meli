@@ -2,7 +2,7 @@
 
 - [x] T000 Evidencia: Inventario en `docs/precio-calculado.md` y en el encabezado de `20270709000400`: cuatro escritores (`actualizar_producto`, `crear_producto`, F-PRE-10, importación masiva).
 - [x] T000b Evidencia: Desvío: no se revoca el grant por columna (`actualizar_producto` y `crear_producto` son invoker); barrera = trigger + sin privilegios sobre las tablas de cálculo, probado por catálogo en `precio_calculado.test.sql`. Ver decisiones.
-- [x] T001 Evidencia: `supabase/tests/database/precio_calculado.test.sql` (68 pruebas, verde).
+- [x] T001 Evidencia: `supabase/tests/database/precio_calculado.test.sql` (85 pruebas, verde).
 - [x] T002 Evidencia: `20270709000200_producto_precio_calculo.sql`.
 - [x] T003 Evidencia: Cubierto en `precio_calculado.test.sql` (márgenes, aislamiento, sin `rentabilidad`, `anon`).
 - [x] T003b Evidencia: `20270709000100_categoria_margenes.sql`; evento sembrado en `registro_inalterable.test.sql`.

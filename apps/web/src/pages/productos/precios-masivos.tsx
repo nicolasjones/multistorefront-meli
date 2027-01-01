@@ -198,7 +198,7 @@ function PantallaPreciosMasivos() {
       encabezado: 'Resultado',
       render: (f) => f.error
         ? <EtiquetaEstado texto={f.error} variante="error" />
-        : <EtiquetaEstado texto={f.omitido ? `Sin cambio: ${f.omitido}` : f.cambia ? 'Se actualiza' : 'Sin cambio'} variante={f.cambia ? 'exito' : 'neutral'} />,
+        : <EtiquetaEstado texto={f.omitido ? (f.cambia ? `Se actualiza el costo; el precio no cambia: ${f.omitido}` : `Sin cambio: ${f.omitido}`) : f.cambia ? 'Se actualiza' : 'Sin cambio'} variante={f.cambia ? 'exito' : 'neutral'} />,
     },
   ]
 

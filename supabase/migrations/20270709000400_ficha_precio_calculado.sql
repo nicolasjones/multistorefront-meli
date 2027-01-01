@@ -1,6 +1,6 @@
 -- MSF-1074 · F-PRE-19 · Ficha con precio calculado: vista previa, guardado atómico, e integración con los escritores de `precio_lista`.
 --
--- Esquemas (Principio VII): RPC en `public`; el cálculo vive en `private` (migración 20270708000200). Sin tablas nuevas.
+-- Esquemas (Principio VII): RPC en `public`; el cálculo vive en `private` (migración 20270709000200). Sin tablas nuevas.
 -- Inventario de escritores de `dominio.productos.precio_lista`/`moneda` (T000, R7):
 --   · `actualizar_producto` (invoker): rechaza con 22023 cambiar precio o moneda de un producto calculado; con `p_calculo` guarda el cálculo.
 --   · `crear_producto` (invoker): con `p_calculo` el precio del alta sale del cálculo del servidor.
@@ -8,7 +8,7 @@
 --     un calculado sin cambio con el motivo en `omitido` y sigue con las demás filas.
 --   · `private.aplicar_fila_importacion_productos` (importación masiva, definer): no pisa el precio de lista de un calculado.
 --   · Triggers `sincronizar_*` de proveedor/costo: no escriben precio.
--- Decisión de implementación (plan, migración 20270618000050 descartada): `actualizar_producto` y `crear_producto` son `security invoker`, así
+-- Decisión de implementación (plan, migración la migración descartada del plan (revocar los grants por columna) descartada): `actualizar_producto` y `crear_producto` son `security invoker`, así
 -- que el `UPDATE`/`INSERT` por columna de `authenticated` sobre `precio_lista`/`moneda` no se puede revocar sin reescribirlos como `definer`.
 -- La barrera es el trigger invariante (exige que escriba el dueño de las funciones `definer` del cálculo) y que `authenticated` no tiene
 -- privilegios sobre `producto_precio_calculo`. Ver `specs/MSF-1074-precio-calculado/decisiones.md`.
@@ -66,7 +66,6 @@ declare
   v_costo_cambio boolean := false;
   v_precio numeric;
   v_moneda text;
-  v_alta boolean := coalesce(current_setting('precios.alta', true), '') = 'on';
 begin
   if v_actor is null or v_org is null
      or (select private.nivel_seccion('rentabilidad')) <> 'edicion'
@@ -132,11 +131,11 @@ begin
 
   -- Costo (se escribe en cualquier modo; el historial lo registra con origen «ficha»).
   if v_costo is not null and v_costo is distinct from v_costo_prev then
-    perform set_config('precios.proveedor', coalesce(v_prov::text, ''), true);
     insert into dominio.producto_costos as c (producto_id, organizacion_id, costo)
     values (p_producto, v_org, v_costo)
     on conflict (producto_id) do update set costo = excluded.costo where c.costo is distinct from excluded.costo;
-    perform set_config('precios.proveedor', '', true);
+    insert into dominio.precio_costo_historial (organizacion_id, producto_id, proveedor_id, campo, valor_anterior, valor_nuevo, origen, usuario_id)
+    values (v_org, p_producto, v_prov, 'costo', v_costo_prev, v_costo, 'ficha', v_actor);
     v_costo_cambio := true;
     perform set_config('catalogo.costo_cambio', 'on', true);
   end if;
@@ -147,9 +146,9 @@ begin
     perform set_config('precios.calculando', 'on', true);
     update dominio.productos set moneda = v_moneda, precio_lista = v_precio where id = p_producto and organizacion_id = v_org;
     perform set_config('precios.calculando', 'off', true);
-    if v_alta or v_precio is distinct from v_prod.precio_lista or v_moneda is distinct from v_prod.moneda then
+    if v_prod.creado_en = now() or v_precio is distinct from v_prod.precio_lista or v_moneda is distinct from v_prod.moneda then
       insert into dominio.precio_costo_historial (organizacion_id, producto_id, proveedor_id, campo, valor_anterior, valor_nuevo, origen, usuario_id)
-      values (v_org, p_producto, v_prov, 'precio', case when v_alta then null else v_prod.precio_lista end, v_precio, 'ficha', v_actor);
+      values (v_org, p_producto, v_prov, 'precio', case when v_prod.creado_en = now() then null else v_prod.precio_lista end, v_precio, 'ficha', v_actor);
     end if;
     insert into dominio.producto_precio_calculo as k
       (producto_id, organizacion_id, modo, descuento_compra_pct, gastos_adicionales, margen_pct,
@@ -215,7 +214,8 @@ begin
   if coalesce(p_borrar_costo, false) and p_costo is not null then
     raise exception 'No se puede cargar y borrar el costo a la vez' using errcode = '22023';
   end if;
-  if coalesce(p_borrar_costo, false) and coalesce(p_calculo ->> 'modo', '') = 'calculado' then
+  if coalesce(p_borrar_costo, false)
+     and coalesce(p_calculo ->> 'modo', case when private.producto_es_calculado(p_id) then 'calculado' else 'mano' end) = 'calculado' then
     raise exception 'Un precio calculado necesita costo: no se puede borrar' using errcode = '22023';
   end if;
 
@@ -290,14 +290,12 @@ begin
   end if;
 
   if p_costo is not null then
-    perform set_config('precios.proveedor', coalesce((case when coalesce(p_cambiar_proveedor, false) then p_proveedor_id else v_actual.proveedor_id end)::text, ''), true);
     insert into dominio.producto_costos as c (producto_id, organizacion_id, costo)
     values (p_id, v_actual.organizacion_id, p_costo)
     on conflict (producto_id) do update set costo = excluded.costo
       where c.costo is distinct from excluded.costo;
     get diagnostics v_filas = row_count;
     v_costo_cambio := v_costo_cambio or v_filas > 0;
-    perform set_config('precios.proveedor', '', true);
   elsif coalesce(p_borrar_costo, false) then
     -- «Vaciar» el costo lo borra (un costo nulo = «sin cambio» no lo distinguía de «no se envió»).
     v_costo_cambio := private.borrar_costo_producto(p_id, v_actual.organizacion_id);
@@ -394,9 +392,7 @@ begin
 
   -- MSF-1074: con `p_calculo` el precio del alta sale del cálculo del servidor (el costo ya quedó cargado arriba).
   if p_calculo is not null then
-    perform set_config('precios.alta', 'on', true);
     v_calc := public.guardar_precio_calculo(v_fila.id, p_calculo || jsonb_strip_nulls(jsonb_build_object('costo', p_costo, 'moneda', p_moneda)));
-    perform set_config('precios.alta', 'off', true);
     select * into v_fila from dominio.productos where id = v_fila.id;
   end if;
 
@@ -425,6 +421,7 @@ declare
   v_escala record;
   v_conversion record;
   v_mensaje text;
+  v_msg_ok text;
 begin
   v_imp := private.autorizar_worker_importacion_productos(p_ejecucion_id);
 
@@ -532,21 +529,20 @@ begin
 
     v_imagenes := private.imagenes_de_carga_importacion(v_f.carga);
 
+    v_msg_ok := case when v_nuevo then 'Producto creado'
+                     when btrim(coalesce(c.precio_x1, '')) <> '' and private.producto_es_calculado(v_producto.id)
+                       then 'Producto actualizado (su precio es calculado: no se cambió)'
+                     else 'Producto actualizado' end;
+
     update dominio.importaciones_productos_filas
        set resultado = 'aplicada', producto_id = v_producto.id, aplicada_en = now(),
            imagenes_pendientes = jsonb_array_length(v_imagenes) > 0,
-           resultado_mensaje = case when v_nuevo then 'Producto creado'
-             when btrim(coalesce(c.precio_x1, '')) <> '' and private.producto_es_calculado(v_producto.id)
-               then 'Producto actualizado (su precio es calculado: no se cambió)'
-             else 'Producto actualizado' end
+           resultado_mensaje = v_msg_ok
      where id = v_f.id;
 
     return jsonb_build_object(
       'resultado', 'aplicada', 'producto_id', v_producto.id,
-      'mensaje', case when v_nuevo then 'Producto creado'
-                      when btrim(coalesce(c.precio_x1, '')) <> '' and private.producto_es_calculado(v_producto.id)
-                        then 'Producto actualizado (su precio es calculado: no se cambió)'
-                      else 'Producto actualizado' end,
+      'mensaje', v_msg_ok,
       'imagenes', v_imagenes
     );
   exception when others then
