@@ -152,7 +152,7 @@ const columnasBase: ColumnaAdaptable<FilaProducto>[] = [
       <Stack direction="row" spacing={1.5} alignItems="center">
         <MiniaturaProducto alt="" src={producto.imagen_url} />
         <Stack spacing={0}>
-          <Typography variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>{producto.nombre}</Typography>
+          <Typography variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis, overflowWrap: 'anywhere' }}>{producto.nombre}</Typography>
           <Typography variant="xs">{producto.sku ?? SIN_DATO}</Typography>
           {etiquetasCompatible(producto)}
         </Stack>
@@ -171,7 +171,7 @@ const columnasBase: ColumnaAdaptable<FilaProducto>[] = [
   {
     clave: 'categoria',
     encabezado: 'Categoría',
-    render: (producto) => <Typography variant="b" color={producto.categoria_ruta ? undefined : 'text.secondary'}>{producto.categoria_ruta ?? SIN_DATO}</Typography>,
+    render: (producto) => <Typography variant="b" sx={{ overflowWrap: 'anywhere' }} color={producto.categoria_ruta ? undefined : 'text.secondary'}>{producto.categoria_ruta ?? SIN_DATO}</Typography>,
   },
 ]
 
@@ -507,6 +507,7 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
                   columnas={columnas}
                   obtenerClave={(producto) => producto.id}
                   etiquetaTabla="Productos"
+                  compacta
                   orden={{ clave: consulta.columnaOrden, direccion: consulta.direccion }}
                   alOrdenar={ordenar}
                   seleccionEnCabecera={puedeEditar ? (
@@ -520,7 +521,7 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
                   acciones={
                     puedeEditar
                       ? (producto) => (
-                          <Stack direction="row" spacing={1} alignItems="center">
+                          <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap" useFlexGap>
                             <Button onClick={() => setProductoEnDialogo(producto.id)} aria-label={`Editar ${producto.nombre}`}>Editar</Button>
                             <Button onClick={() => navigate(`/productos/create?${PARAMETRO_DUPLICAR}=${encodeURIComponent(producto.id)}`)} aria-label={`Duplicar ${producto.nombre}`}>Duplicar</Button>
                             <CambiarEstadoProducto

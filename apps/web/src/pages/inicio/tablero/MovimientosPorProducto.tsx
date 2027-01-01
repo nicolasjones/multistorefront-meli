@@ -100,12 +100,12 @@ export function MovimientosPorProducto({ contexto, verVentas = true }: Props) {
           <Stack direction="row" spacing={1} alignItems="center">
             {/* Decorativa (alt vacío): el nombre del producto está al lado. */}
             <MiniaturaProducto alt="" src={imagenes.get(fila.productoId)} onFallo={() => renovar(fila.productoId)} />
-            <Typography component={RouterLink} to={`/productos/${fila.productoId}/edit`} color="primary" sx={{ fontWeight: 600 }}>{fila.nombre}</Typography>
+            <Typography component={RouterLink} to={`/productos/${fila.productoId}/edit`} color="primary" sx={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{fila.nombre}</Typography>
           </Stack>
         ),
       },
       { clave: 'sku', encabezado: 'SKU', ordenable: true, render: (fila) => fila.sku ?? '—' },
-      { clave: 'categoria', encabezado: 'Categoría', ordenable: true, render: (fila) => fila.categoria },
+      { clave: 'categoria', encabezado: 'Categoría', ordenable: true, render: (fila) => <Box component="span" sx={{ overflowWrap: 'anywhere' }}>{fila.categoria}</Box> },
       { clave: 'stock_inicial', encabezado: 'Stock inicial', ordenable: true, align: 'right', render: (fila) => formatoEntero(fila.stockInicial) },
       { clave: 'entradas', encabezado: 'Entradas', ordenable: true, align: 'right', render: (fila) => formatoEntero(fila.entradas) },
       { clave: 'salidas', encabezado: 'Salidas', ordenable: true, align: 'right', render: (fila) => formatoEntero(fila.salidas) },
@@ -207,6 +207,7 @@ export function MovimientosPorProducto({ contexto, verVentas = true }: Props) {
               columnas={columnas}
               obtenerClave={(fila) => fila.productoId}
               etiquetaTabla="Movimientos por producto"
+              compacta
               orden={{ clave: filtros.orden, direccion: filtros.direccion }}
               alOrdenar={alOrdenar}
             />

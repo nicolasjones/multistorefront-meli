@@ -72,7 +72,7 @@ const columnas = (empresaId: string | null): ColumnaAdaptable<ClienteListado>[] 
     clave: 'contacto', encabezado: 'Contacto',
     render: (cliente) => (
       <Stack spacing={0}>
-        <span>{cliente.correo ?? '—'}</span>
+        <Typography component="span" sx={{ overflowWrap: 'anywhere' }}>{cliente.correo ?? '—'}</Typography>
         <Typography component="span" variant="xs">
           {[cliente.telefono, cliente.celular].filter(Boolean).join(' · ') || '—'}
         </Typography>
@@ -351,7 +351,7 @@ export function ClienteList() {
                   obtenerClave={(cliente) => cliente.id}
                   etiquetaTabla="Clientes"
                   acciones={(cliente) => (
-                    <Stack direction="row" spacing={1} alignItems="center">
+                    <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap" useFlexGap>
                       {puedeEditar ? (
                         <Checkbox
                           checked={seleccion.has(cliente.id)}
