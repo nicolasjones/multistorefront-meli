@@ -2279,14 +2279,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "f274839cb299dd5533ce45b3f2e11310f3ad5874b74a0fbb84a0dcc5772bd040",
-      "sourceHash": "5c1ac2862febce85638abf357234606989dfa803487a80e720a70e1e4206406b",
-      "sourceAt": "8fbf630d4",
+      "pageHash": "cac20b5f33b3d2f10d1d10e421d2c9a8ddb17c5409b1f27394592a30dcf3da04",
+      "sourceHash": "405e01be85eac72071e7ed9681cf35ac7f436ee37057023947744fa7ff459e39",
+      "sourceAt": "6c9ef4565",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "8fbf630d4"
+      "commit": "6c9ef4565"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -4159,14 +4159,14 @@
     },
     "docs/tecnico/api.md": {
       "title": "API y RPC",
-      "pageHash": "71fc11226be62cac764229ee91c5ea607149a424976cdfc7654d535a5ad99ef4",
-      "sourceHash": "4f77bcfef96543b72a0a3498607f4fe96d7fae386e68c1635d9d064a50095f4f",
-      "sourceAt": "e033071a3",
+      "pageHash": "80648539f1b787c46c90b150bd25bdb852e45f43484d44ff8da3bbceee8c3362",
+      "sourceHash": "7e2c2d195dfd37bb2b6735ab026b0ac9d2ea62378fe101f16f9de3240c5a2708",
+      "sourceAt": "6c9ef4565",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "e033071a3"
+      "commit": "6c9ef4565"
     },
     "docs/tecnico/arquitectura.md": {
       "title": "Arquitectura",
@@ -4759,14 +4759,14 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "41330ad0cae1f344153f8d42ab7d21101e0b1a80733915764ed9fbb7117f68c3",
-      "sourceHash": "6cd51d67458c0a5b48fb487f261d1c31225778507cc0cd829d5a3e34b13b6ff5",
-      "sourceAt": "8fbf630d4",
+      "pageHash": "1652e2e18d7c51f0cdfdaa99bcb98d48886485b90ae64ebf237a0352158efc1f",
+      "sourceHash": "7e2c2d195dfd37bb2b6735ab026b0ac9d2ea62378fe101f16f9de3240c5a2708",
+      "sourceAt": "6c9ef4565",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "8fbf630d4"
+      "commit": "6c9ef4565"
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
