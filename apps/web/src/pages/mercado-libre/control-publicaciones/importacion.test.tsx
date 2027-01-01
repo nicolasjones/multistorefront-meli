@@ -231,8 +231,7 @@ describe('control de publicaciones: importar y exportar', () => {
   it('Exportar baja todo el filtro del Registro (estado incluido) y avisa', async () => {
     activar('e1')
     render(vista())
-    fireEvent.mouseDown(await screen.findByLabelText('Estado'))
-    fireEvent.click(await screen.findByRole('option', { name: 'Publicar' }))
+        fireEvent.click(within(await screen.findByRole('group', { name: 'Estado' })).getByRole('button', { name: 'Publicar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
     expect(await screen.findByText('Exportación lista: se descargó el archivo.')).toBeInTheDocument()
     expect(llamadasA('exportar_publicaciones_control')[0]).toMatchObject({ p_empresa: 'e1', p_estado: 'Publicar', p_limite: 1000 })
@@ -259,11 +258,14 @@ describe('control de publicaciones: importar y exportar', () => {
     expect(screen.queryByRole('button', { name: '+ Registrar publicación' })).not.toBeInTheDocument()
   })
 
-  it('Importar y Exportar son del Registro: no aparecen en el Historial ni en la Productividad', async () => {
+  it('desde el Historial, «Exportar» baja el Registro con los filtros que se ven, sin Estado ni búsqueda', async () => {
     activar('e1')
     render(vista())
-    fireEvent.click(await screen.findByRole('tab', { name: 'Historial' }))
-    expect(screen.queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Importar Excel' })).not.toBeInTheDocument()
+    fireEvent.click(within(await screen.findByRole('group', { name: 'Estado' })).getByRole('button', { name: 'Publicar' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Historial' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
+    expect(await screen.findByText('Exportación lista: se descargó el archivo.')).toBeInTheDocument()
+    const llamada = mocks.rpc.mock.calls.find(([n]) => n === 'exportar_publicaciones_control')?.[1]
+    expect(llamada).toMatchObject({ p_empresa: 'e1', p_estado: null, p_texto: null })
   })
 })

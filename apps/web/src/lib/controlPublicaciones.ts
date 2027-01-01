@@ -1,3 +1,4 @@
+import { hoyEnOrganizacion } from './periodosRanking'
 import { supabaseClient } from './supabase'
 
 // Control de publicaciones de Mercado Libre (MSF-1127, F-MLP-08). Registro manual: «Suma stock» es solo una marca y nada de esto
@@ -17,9 +18,9 @@ export const CUENTA_MAXIMA = 60
 
 export type PeriodoControl = 'hoy' | '7dias' | 'todo'
 export const PERIODOS_CONTROL: ReadonlyArray<{ valor: PeriodoControl; etiqueta: string }> = [
+  { valor: 'todo', etiqueta: 'Todo' },
   { valor: 'hoy', etiqueta: 'Hoy' },
   { valor: '7dias', etiqueta: 'Últimos 7 días' },
-  { valor: 'todo', etiqueta: 'Todo' },
 ]
 
 export type FiltrosControl = {
@@ -45,6 +46,8 @@ export type PublicacionControl = {
   productoId: string
   productoNombre: string
   productoSku: string | null
+  // «Código web» del producto (MSF-1106). Nulo si no tiene o si la base todavía no lo devuelve.
+  productoCodigoWeb: string | null
   cuentaId: string
   cuentaNombre: string
   accion: AccionControl
@@ -63,11 +66,13 @@ export type PublicacionRpc = {
   producto_sku: string | null; cuenta_id: string; cuenta_nombre: string; accion: AccionControl; cantidad: number
   suma_stock: boolean; estado: EstadoControl; referencia: string | null; cargado_por: string; cargado_por_nombre: string
   created_at: string; updated_at: string
+  // Última columna, sumada por una migración posterior: el panel se publica antes que ella.
+  producto_codigo_web?: string | null
 }
 
 export const aPublicacion = (f: PublicacionRpc): PublicacionControl => ({
   id: f.id, empresaId: f.empresa_id, empresaNombre: f.empresa_nombre, fecha: f.fecha, productoId: f.producto_id,
-  productoNombre: f.producto_nombre, productoSku: f.producto_sku, cuentaId: f.cuenta_id, cuentaNombre: f.cuenta_nombre,
+  productoNombre: f.producto_nombre, productoSku: f.producto_sku, productoCodigoWeb: f.producto_codigo_web ?? null, cuentaId: f.cuenta_id, cuentaNombre: f.cuenta_nombre,
   accion: f.accion, cantidad: Number(f.cantidad), sumaStock: f.suma_stock, estado: f.estado, referencia: f.referencia,
   cargadoPor: f.cargado_por, cargadoPorNombre: f.cargado_por_nombre, creadoEn: f.created_at, actualizadoEn: f.updated_at,
 })
@@ -160,8 +165,8 @@ const formatoMomento = new Intl.DateTimeFormat('es-AR', {
   day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'America/Argentina/Buenos_Aires',
 })
 
-// «29/12, 11:02» en la hora de Buenos Aires (la que usa el servidor para los períodos).
-export const textoMomentoControl = (iso: string): string => formatoMomento.format(new Date(iso))
+// «29/12 11:02» en la hora de Buenos Aires (la que usa el servidor para los períodos).
+export const textoMomentoControl = (iso: string): string => formatoMomento.format(new Date(iso)).replace(', ', ' ')
 
 export type PersonaControl = { id: string; nombre: string }
 export type CuentaControl = { id: string; empresaId: string; nombre: string }
@@ -303,8 +308,21 @@ const MENSAJES_VALIDACION: ReadonlySet<string> = new Set([
 
 const formatoFecha = new Intl.DateTimeFormat('es-AR', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' })
 
-// «2026-12-31» → «31/12/2026» (la fecha es un día, no un instante: sin conversión de zona).
-export function textoFechaControl(dia: string): string {
+// «2026-12-29» → «29/12», como el prototipo; si es de otro año se agrega el año para que no se confunda.
+// La fecha es un día, no un instante: sin conversión de zona. `hoy` es el día de Buenos Aires.
+export function textoFechaControl(dia: string, hoy: string = hoyEnOrganizacion()): string {
   const fecha = new Date(`${dia}T00:00:00Z`)
-  return Number.isNaN(fecha.getTime()) ? '' : formatoFecha.format(fecha)
+  if (Number.isNaN(fecha.getTime())) return ''
+  const completa = formatoFecha.format(fecha)
+  return dia.slice(0, 4) === hoy.slice(0, 4) ? completa.slice(0, 5) : completa
+}
+
+// --- «Código web» del producto (MSF-1106) ------------------------------------------------------------------------------------
+
+export const CODIGO_WEB_MAXIMO = 60
+
+export async function leerCodigoWeb(productoId: string): Promise<string> {
+  const { data, error } = await supabaseClient.schema('dominio').from('productos').select('codigo_web').eq('id', productoId).maybeSingle()
+  if (error) throw error
+  return (data as { codigo_web: string | null } | null)?.codigo_web ?? ''
 }

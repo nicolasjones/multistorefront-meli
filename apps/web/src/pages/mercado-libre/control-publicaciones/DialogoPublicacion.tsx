@@ -1,21 +1,29 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import {
-  Alert, Autocomplete, Button, Dialog, DialogActions, DialogContent, FormControlLabel, MenuItem, Stack, Switch, TextField,
-  ToggleButton, ToggleButtonGroup,
+  Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, Stack, TextField, Typography,
 } from '@mui/material'
 import { SelectorEmpresas } from '../../../components/base/SelectorEmpresas'
 import { TituloDialogo } from '../../../components/base/TituloDialogo'
+import { GrupoPildoras } from '../../../components/pagina/GrupoPildoras'
 import { renderOpcionProducto } from '../../../components/base/OpcionProducto'
 import { useBuscadorCatalogo } from '../../../hooks/useBuscadorCatalogo'
 import { useImagenesProductos } from '../../../hooks/useImagenesProductos'
+import { useNivelSeccion } from '../../../hooks/useNivelSeccion'
+import { guardarCodigoWeb } from '../../../lib/productos'
+import { supabaseClient } from '../../../lib/supabase'
+import { tokens } from '../../../tema/tokens'
 import {
-  ACCIONES_CONTROL, CUENTA_MAXIMA, ESTADOS_CONTROL, REFERENCIA_MAXIMA, esConflictoControl, guardarPublicacionControl,
-  mensajeDeErrorControl, parsearCantidad, sugerirCuentasControl, validarPublicacion,
+  ACCIONES_CONTROL, CODIGO_WEB_MAXIMO, CUENTA_MAXIMA, ESTADOS_CONTROL, REFERENCIA_MAXIMA, esConflictoControl, guardarPublicacionControl,
+  leerCodigoWeb, mensajeDeErrorControl, parsearCantidad, sugerirCuentasControl, validarPublicacion,
   type AccionControl, type CuentaControl, type EstadoControl, type PublicacionControl,
 } from '../../../lib/controlPublicaciones'
 
 type EmpresaOpcion = { id: string; nombre: string }
-type ProductoOpcion = { id: string; nombre: string; sku: string | null }
+type ProductoOpcion = { id: string; nombre: string; sku: string | null; codigo_web?: string | null }
+// Código web del producto elegido: `original` es el guardado (null = no se pudo leer) y `texto` lo que se ve en el campo.
+type CodigoWeb = { productoId: string; original: string | null; texto: string }
+
+const AVISO_CODIGO_SIN_GUARDAR = 'La publicación se guardó, pero el código web del producto no. Cargalo desde Productos.'
 
 type Props = {
   // null = alta; con publicación = edición (fecha y responsable no se editan).
@@ -23,14 +31,18 @@ type Props = {
   empresas: ReadonlyArray<EmpresaOpcion>
   empresaInicialId: string | null
   onCerrar: () => void
-  onGuardado: (alta: boolean, huboCambios: boolean) => void
+  // `fallaCodigo`: la publicación se guardó pero el código web del producto no.
+  onGuardado: (alta: boolean, huboCambios: boolean, fallaCodigo?: string) => void
   // El conflicto de edición (PT412) pide recargar la lista de fondo.
   onConflicto: () => void
 }
 
+// Valor de la píldora que abre el campo para una cuenta nueva (no puede ser el nombre de una: lleva un carácter de control).
+const OTRA_CUENTA = '\u0000otra'
+
 const etiquetaProducto = (p: ProductoOpcion) => (p.sku ? `${p.nombre} · ${p.sku}` : p.nombre)
 
-// Diálogo «Registrar publicación» / «Editar publicación» (prototipo MLControlPublicaciones, sin «Código web»). El dueño lo MONTA al
+// Diálogo «Registrar publicación» / «Editar publicación» (prototipo MLControlPublicaciones). El dueño lo MONTA al
 // abrir y lo desmonta al cerrar o al cambiar la empresa activa: nunca guarda con datos de la empresa anterior (Principio VIII).
 export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, onCerrar, onGuardado, onConflicto }: Props) {
   const [empresaIds, setEmpresaIds] = useState<string[]>(
@@ -50,12 +62,15 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
   const [error, setError] = useState<string | null>(null)
   const [guardando, setGuardando] = useState(false)
   const [desplegableAbierto, setDesplegableAbierto] = useState(false)
-  const [sugerencias, setSugerencias] = useState<CuentaControl[]>([])
+  const [sugerencias, setSugerencias] = useState<{ empresaId: string; cuentas: CuentaControl[] } | null>(null)
+  const [cuentaNueva, setCuentaNueva] = useState(false)
+  const [codigo, setCodigo] = useState<CodigoWeb | null>(null)
+  const puedeEditarProducto = useNivelSeccion('productos').nivel === 'edicion'
   const enCurso = useRef(false)
   const empresaId = empresaIds[0] ?? null
 
   const buscador = useBuscadorCatalogo<ProductoOpcion>({
-    tabla: 'productos', columnas: 'id, nombre, sku', columnasBusqueda: 'nombre, sku', orden: 'nombre', habilitado: desplegableAbierto,
+    tabla: 'productos', columnas: 'id, nombre, sku, codigo_web', columnasBusqueda: 'nombre, sku, codigo_web', orden: 'nombre', habilitado: desplegableAbierto,
   })
   const imagenes = useImagenesProductos(desplegableAbierto ? buscador.opciones.map((o) => o.id) : [])
 
@@ -63,9 +78,30 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
   useEffect(() => {
     if (!empresaId) return undefined
     let vigente = true
-    sugerirCuentasControl(empresaId).then((c) => { if (vigente) setSugerencias(c) }).catch(() => { if (vigente) setSugerencias([]) })
+    sugerirCuentasControl(empresaId)
+      .then((c) => { if (vigente) setSugerencias({ empresaId, cuentas: c.filter((x) => x.empresaId === empresaId) }) })
+      .catch(() => { if (vigente) setSugerencias({ empresaId, cuentas: [] }) })
     return () => { vigente = false }
   }, [empresaId])
+
+  // El código web se lee del producto elegido (no de la lista): así se ve el vigente.
+  const productoId = producto?.id ?? null
+  useEffect(() => {
+    if (!productoId) return undefined
+    let vigente = true
+    leerCodigoWeb(productoId)
+      .then((c) => { if (vigente) setCodigo({ productoId, original: c, texto: c }) })
+      .catch(() => { if (vigente) setCodigo({ productoId, original: null, texto: '' }) })
+    return () => { vigente = false }
+  }, [productoId])
+  const codigoVigente = codigo && codigo.productoId === productoId ? codigo : null
+
+  // Las cuentas de la tienda elegida, como píldoras. Con una sola, el alta la marca; escribir una nueva queda en «Otra cuenta».
+  const cuentasTienda = sugerencias && sugerencias.empresaId === empresaId ? sugerencias.cuentas.map((c) => c.nombre) : null
+  const opcionesCuenta = cuentasTienda === null ? [] : publicacion && !cuentasTienda.includes(publicacion.cuentaNombre)
+    ? [publicacion.cuentaNombre, ...cuentasTienda] : cuentasTienda
+  if (publicacion === null && !cuentaNueva && cuenta === '' && opcionesCuenta.length === 1) setCuenta(opcionesCuenta[0])
+  const escribirCuenta = cuentaNueva || (cuentasTienda !== null && opcionesCuenta.length === 0)
 
   const errores = validarPublicacion({ empresaIds, productoId: producto?.id ?? '', cantidadTexto, referencia, accion, cuenta, sumaStock, estado })
   const hayErrores = Object.keys(errores).length > 0
@@ -83,7 +119,18 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
         id: publicacion?.id ?? null, empresaId, productoId: producto.id, cuentaNombre: cuenta, accion, cantidad, sumaStock, estado,
         referencia, actualizadoEn: publicacion?.actualizadoEn ?? null,
       })
-      onGuardado(publicacion === null, resultado.huboCambios)
+      // El código web es del producto: se guarda aparte, solo si se cambió y con permiso de Productos.
+      const nuevoCodigo = codigoVigente?.texto.trim() ?? ''
+      const cambiaCodigo = puedeEditarProducto && codigoVigente !== null && codigoVigente.original !== null && nuevoCodigo !== codigoVigente.original
+      let fallaCodigo: string | undefined
+      if (cambiaCodigo) {
+        try {
+          await guardarCodigoWeb(supabaseClient, producto.id, nuevoCodigo)
+        } catch {
+          fallaCodigo = AVISO_CODIGO_SIN_GUARDAR
+        }
+      }
+      onGuardado(publicacion === null, resultado.huboCambios || (cambiaCodigo && !fallaCodigo), fallaCodigo)
     } catch (fallo) {
       const f = fallo as { code?: string; message?: string }
       setError(mensajeDeErrorControl(f))
@@ -97,13 +144,13 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
   const opcionesProducto = producto && !buscador.opciones.some((o) => o.id === producto.id) ? [producto, ...buscador.opciones] : buscador.opciones
 
   return (
-    <Dialog open onClose={guardando ? undefined : onCerrar} fullWidth maxWidth="sm" aria-labelledby="titulo-publicacion">
+    <Dialog open onClose={guardando ? undefined : onCerrar} fullWidth maxWidth="md" slotProps={{ paper: { sx: { maxWidth: 720 } } }} aria-labelledby="titulo-publicacion">
       <form onSubmit={(evento) => void enviar(evento)} noValidate>
         <TituloDialogo id="titulo-publicacion" onCerrar={guardando ? undefined : onCerrar}>
           {publicacion ? 'Editar publicación' : 'Registrar publicación'}
         </TituloDialogo>
         <DialogContent>
-          <Stack spacing={2} sx={{ pt: 1 }}>
+          <Stack spacing={1.5} sx={{ pt: 1 }}>
             {error ? <Alert severity="error" role="alert">{error}</Alert> : null}
             {empresas.length > 1 ? (
               <SelectorEmpresas
@@ -111,11 +158,12 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
                 etiqueta="Tienda"
                 empresas={empresas}
                 seleccion={empresaIds}
-                onCambiar={(ids) => { setEmpresaIds(ids); setCuenta('') }}
+                onCambiar={(ids) => { setEmpresaIds(ids); setCuenta(''); setCuentaNueva(false) }}
                 deshabilitado={publicacion !== null}
                 error={intento ? errores.empresa : undefined}
               />
             ) : null}
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: 'repeat(2, minmax(0, 1fr))' }, gap: 1.5, alignItems: 'start' }}>
             <Autocomplete
               options={opcionesProducto}
               value={producto}
@@ -142,7 +190,18 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
                 />
               )}
             />
-            <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
+              <TextField
+                label="Código web"
+                value={codigoVigente?.texto ?? ''}
+                onChange={(evento) => { if (codigoVigente) setCodigo({ ...codigoVigente, texto: evento.target.value }) }}
+                disabled={codigoVigente === null || codigoVigente.original === null}
+                helperText={
+                  !producto ? 'Elegí primero el producto.'
+                    : codigoVigente?.original === null ? 'No pudimos leer el código web del producto.'
+                      : puedeEditarProducto ? 'Es del producto: vale para todas sus publicaciones.' : 'Se cambia con permiso de Productos.'
+                }
+                slotProps={{ htmlInput: { maxLength: CODIGO_WEB_MAXIMO, autoComplete: 'off', readOnly: !puedeEditarProducto } }}
+              />
               <TextField
                 label="Cantidad"
                 value={cantidadTexto}
@@ -151,7 +210,6 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
                 helperText={intento && errores.cantidad ? errores.cantidad : undefined}
                 slotProps={{ htmlInput: { inputMode: 'numeric', maxLength: 6, autoComplete: 'off' } }}
                 required
-                sx={{ flex: 1 }}
               />
               <TextField
                 label="N.º o enlace de la publicación (opcional)"
@@ -161,41 +219,57 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
                 helperText={errores.referencia}
                 placeholder="MLA…"
                 slotProps={{ htmlInput: { maxLength: REFERENCIA_MAXIMA + 50, autoComplete: 'off' } }}
-                sx={{ flex: 2 }}
               />
-            </Stack>
-            <ToggleButtonGroup
-              exclusive
-              size="small"
-              aria-label="Acción"
-              value={accion}
-              onChange={(_, siguiente: AccionControl | null) => { if (siguiente) setAccion(siguiente) }}
-            >
-              {ACCIONES_CONTROL.map((a) => <ToggleButton key={a} value={a}>{a}</ToggleButton>)}
-            </ToggleButtonGroup>
-            <Autocomplete
-              freeSolo
-              options={sugerencias.filter((c) => c.empresaId === empresaId).map((c) => c.nombre)}
-              inputValue={cuenta}
-              onInputChange={(_, texto) => setCuenta(texto)}
-              renderInput={(params) => (
+            </Box>
+            <GrupoPildoras<AccionControl>
+              etiqueta="Acción"
+              valor={accion}
+              onCambiar={setAccion}
+              opciones={ACCIONES_CONTROL.map((a) => ({ valor: a, etiqueta: a }))}
+            />
+            <Stack spacing={1}>
+              {cuentasTienda === null ? (
+                <Box>
+                  <Typography variant="s" component="p" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>Cuenta</Typography>
+                  <Typography variant="xs" color="text.secondary">{empresaId ? 'Cargando las cuentas…' : 'Elegí la tienda para ver sus cuentas.'}</Typography>
+                </Box>
+              ) : opcionesCuenta.length > 0 ? (
+                <GrupoPildoras
+                  etiqueta="Cuenta"
+                  valor={cuentaNueva ? OTRA_CUENTA : opcionesCuenta.find((c) => c.toLowerCase() === cuenta.trim().toLowerCase()) ?? null}
+                  onCambiar={(c) => {
+                    if (c === OTRA_CUENTA) { if (!cuentaNueva) { setCuentaNueva(true); setCuenta('') } return }
+                    setCuentaNueva(false)
+                    setCuenta(c)
+                  }}
+                  opciones={[...opcionesCuenta.map((c) => ({ valor: c, etiqueta: c })), { valor: OTRA_CUENTA, etiqueta: 'Otra cuenta' }]}
+                />
+              ) : null}
+              {escribirCuenta ? (
                 <TextField
-                  {...params}
-                  label="Cuenta"
+                  label="Nombre de la cuenta"
+                  value={cuenta}
+                  onChange={(evento) => setCuenta(evento.target.value)}
                   required
                   error={intento && Boolean(errores.cuenta)}
-                  helperText={(intento && errores.cuenta) || 'Elegí una existente o escribí una nueva.'}
-                  slotProps={{ htmlInput: { ...params.inputProps, maxLength: CUENTA_MAXIMA + 20 } }}
+                  helperText={(intento && errores.cuenta) || 'Si ya existe con ese nombre, se usa esa.'}
+                  slotProps={{ htmlInput: { maxLength: CUENTA_MAXIMA + 20, autoComplete: 'off' } }}
                 />
-              )}
+              ) : intento && errores.cuenta ? <Typography variant="xs" color="error">{errores.cuenta}</Typography> : null}
+            </Stack>
+            <GrupoPildoras<'si' | 'no'>
+              etiqueta="¿Suma stock?"
+              valor={sumaStock ? 'si' : 'no'}
+              onCambiar={(v) => setSumaStock(v === 'si')}
+              opciones={[{ valor: 'si', etiqueta: 'Sí' }, { valor: 'no', etiqueta: 'No' }]}
             />
-            <FormControlLabel
-              control={<Switch checked={sumaStock} onChange={(evento) => setSumaStock(evento.target.checked)} />}
-              label="Suma stock (solo una marca: no modifica el stock)"
+            <GrupoPildoras<EstadoControl>
+              etiqueta="Estado"
+              valor={estado}
+              onCambiar={setEstado}
+              opciones={ESTADOS_CONTROL.map((e) => ({ valor: e, etiqueta: e }))}
             />
-            <TextField select label="Estado" value={estado} onChange={(evento) => setEstado(evento.target.value as EstadoControl)}>
-              {ESTADOS_CONTROL.map((e) => <MenuItem key={e} value={e}>{e}</MenuItem>)}
-            </TextField>
+            <Typography variant="xs" color="text.secondary">La fecha y quién carga se guardan solos.</Typography>
           </Stack>
         </DialogContent>
         <DialogActions>

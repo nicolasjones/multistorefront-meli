@@ -1,6 +1,7 @@
 import { Box, Card, CardContent, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Typography, useMediaQuery, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
 import { tokens } from '../../tema/tokens'
+import { SOLO_LECTORES } from '../base/solo-lectores'
 
 export type ColumnaAdaptable<T> = {
   clave: string
@@ -33,6 +34,8 @@ type ContenidoAdaptableProps<T> = {
   // columna de selección, sin texto visible). En la vista angosta, donde no hay tabla, se dibuja una
   // sola vez arriba de las tarjetas para que el «seleccionar todo» no se pierda a 320 px.
   seleccionEnCabecera?: ReactNode
+  // El prototipo dibuja sin título la columna de acciones: el nombre queda solo para lectores de pantalla.
+  accionesSinTitulo?: boolean
 }
 
 function fondoFila(variante: VarianteFila | undefined) {
@@ -44,7 +47,7 @@ function fondoFila(variante: VarianteFila | undefined) {
 // T040 (US4, contracts): un único punto donde tabla y tarjeta comparten las
 // mismas columnas y acciones, para que angosto (xs) y ancho (sm+) nunca
 // diverjan en qué datos o acciones expone una fila.
-export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones, etiquetaTabla, varianteFila, orden, alOrdenar, seleccionEnCabecera }: ContenidoAdaptableProps<T>) {
+export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones, etiquetaTabla, varianteFila, orden, alOrdenar, seleccionEnCabecera, accionesSinTitulo = false }: ContenidoAdaptableProps<T>) {
   const theme = useTheme()
   const esAngosta = useMediaQuery(theme.breakpoints.down('sm'))
 
@@ -105,7 +108,7 @@ export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones,
                 </TableCell>
               )
             })}
-            {acciones && <TableCell align="right">Acciones</TableCell>}
+            {acciones && <TableCell align="right">{accionesSinTitulo ? <Box component="span" sx={SOLO_LECTORES}>Acciones</Box> : 'Acciones'}</TableCell>}
           </TableRow>
         </TableHead>
         <TableBody>
