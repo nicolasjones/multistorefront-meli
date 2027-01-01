@@ -60,7 +60,8 @@ describe('control de publicaciones: formato y llamadas', () => {
   beforeEach(() => { vi.clearAllMocks() })
 
   it('muestra el día sin correrlo por la zona horaria', () => {
-    expect(textoFechaControl('2026-12-31')).toBe('31/12/2026')
+    expect(textoFechaControl('2026-12-31', '2026-12-31')).toBe('31/12')
+    expect(textoFechaControl('2025-12-31', '2026-01-02')).toBe('31/12/2025')
     expect(textoFechaControl('basura')).toBe('')
   })
 

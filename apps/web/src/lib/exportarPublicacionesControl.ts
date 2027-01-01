@@ -21,6 +21,7 @@ const COLUMNAS: ReadonlyArray<{ encabezado: string; valor: (p: PublicacionContro
   { encabezado: 'Fecha', valor: (p) => p.fecha, ancho: 12 },
   { encabezado: 'Producto', valor: (p) => p.productoNombre, ancho: 34 },
   { encabezado: 'SKU', valor: (p) => p.productoSku ?? '', ancho: 16 },
+  { encabezado: 'Código web', valor: (p) => p.productoCodigoWeb ?? '', ancho: 16 },
   { encabezado: 'Acción', valor: (p) => p.accion, ancho: 12 },
   { encabezado: 'Cuenta', valor: (p) => p.cuentaNombre, ancho: 16 },
   { encabezado: 'Cantidad', valor: (p) => p.cantidad, ancho: 10 },

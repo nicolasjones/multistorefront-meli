@@ -53,6 +53,12 @@ const subir = async () => {
   fireEvent.change(entrada, { target: { files: [new File([new Uint8Array(10)], 'planilla.xlsx')] } })
 }
 
+const FILA_EXPORTADA = {
+  id: 'x', empresa_id: 'e1', empresa_nombre: 'Tienda Uno', fecha: '2026-12-30', producto_id: 'p', producto_nombre: 'Zapato', producto_sku: 'P-1',
+  cuenta_id: 'c1', cuenta_nombre: 'M1', accion: 'Subida', cantidad: 1, suma_stock: false, estado: 'Publicar', referencia: null,
+  cargado_por: 'u1', cargado_por_nombre: 'Ana Admin', created_at: '2026-12-30T09:00:00Z', updated_at: '2026-12-30T10:00:00Z',
+}
+
 describe('control de publicaciones: importar y exportar', () => {
   beforeEach(() => {
     vi.clearAllMocks()
@@ -61,7 +67,7 @@ describe('control de publicaciones: importar y exportar', () => {
     mocks.rpc.mockImplementation(async (nombre: string) => {
       if (nombre === 'validar_importacion_control') return { data: VISTA, error: null }
       if (nombre === 'importar_publicaciones_control') return { data: { cargadas: 1, ya_existian: 0, con_error: 1, errores: [{ indice: 2, motivo: 'Producto no encontrado' }] }, error: null }
-      if (nombre === 'exportar_publicaciones_control') return { data: [], error: null }
+      if (nombre === 'exportar_publicaciones_control') return { data: [FILA_EXPORTADA], error: null }
       if (nombre === 'listar_publicaciones_control') return { data: [], error: null }
       if (nombre === 'contar_publicaciones_control') return { data: 0, error: null }
       if (nombre === 'personas_control_publicaciones') return { data: [], error: null }
@@ -231,8 +237,7 @@ describe('control de publicaciones: importar y exportar', () => {
   it('Exportar baja todo el filtro del Registro (estado incluido) y avisa', async () => {
     activar('e1')
     render(vista())
-    fireEvent.mouseDown(await screen.findByLabelText('Estado'))
-    fireEvent.click(await screen.findByRole('option', { name: 'Publicar' }))
+        fireEvent.click(within(await screen.findByRole('group', { name: 'Estado' })).getByRole('button', { name: 'Publicar' }))
     fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
     expect(await screen.findByText('Exportación lista: se descargó el archivo.')).toBeInTheDocument()
     expect(llamadasA('exportar_publicaciones_control')[0]).toMatchObject({ p_empresa: 'e1', p_estado: 'Publicar', p_limite: 1000 })
@@ -259,11 +264,25 @@ describe('control de publicaciones: importar y exportar', () => {
     expect(screen.queryByRole('button', { name: '+ Registrar publicación' })).not.toBeInTheDocument()
   })
 
-  it('Importar y Exportar son del Registro: no aparecen en el Historial ni en la Productividad', async () => {
+  it('si el Registro no tiene filas con esos filtros, no descarga y lo avisa', async () => {
     activar('e1')
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) => (n === 'exportar_publicaciones_control' ? { data: [], error: null } : base(n, a)))
     render(vista())
     fireEvent.click(await screen.findByRole('tab', { name: 'Historial' }))
-    expect(screen.queryByRole('button', { name: 'Exportar' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Importar Excel' })).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
+    expect(await screen.findByText('No se descargó nada: el Registro no tiene publicaciones con esos filtros.')).toBeInTheDocument()
+    expect(mocks.descargar).not.toHaveBeenCalled()
+  })
+
+  it('desde el Historial, «Exportar» baja el Registro con los filtros que se ven, sin Estado ni búsqueda', async () => {
+    activar('e1')
+    render(vista())
+    fireEvent.click(within(await screen.findByRole('group', { name: 'Estado' })).getByRole('button', { name: 'Publicar' }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Historial' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Exportar' }))
+    expect(await screen.findByText('Exportación lista: se descargó el archivo.')).toBeInTheDocument()
+    const llamada = mocks.rpc.mock.calls.find(([n]) => n === 'exportar_publicaciones_control')?.[1]
+    expect(llamada).toMatchObject({ p_empresa: 'e1', p_estado: null, p_texto: null })
   })
 })
