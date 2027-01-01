@@ -114,6 +114,9 @@ Quitar `<PanelAyuda />` de `EncabezadoPanel` oculta la función. No hay migracio
 Los textos de ayuda se contrastaron contra el código de cada pantalla (botones, pestañas, filtros, permisos) con una verificación
 independiente; las afirmaciones no respaldadas se corrigieron antes del PR. Si cambia una pantalla, revisá su ayuda.
 
+La entrada de «Ingreso de mercadería» (`ayuda/contenidos/stock.ts`) se redacta en infinitivo y cubre el depósito
+de destino, «Stock resultante» y «Últimos ingresos» (MSF-1108).
+
 > Nota (lote 125, MSF-349): la pantalla «Cierre de caja» (`ventas-cierre-caja`) tiene entrada de ayuda contextual y apunta a la página del manual `ventas-cierre-caja`; la cobertura de ayuda por destino del menú la sigue verificando.
 
 > Nota (MSF-1106): la ayuda de Stock suma la vista «Por categorías» y la explicación de «Reservado», la de Catálogo suma la vista «Por categoría» de Productos y el «Código web», y la de Ingreso de mercaderia suma «Compra a nombre de». La ayuda de Stock y de Movimientos usa los textos de la vista «Por categorías» en tabla (MSF-1107), en infinitivo. Detalle en [Stock: movimientos](producto/stock-movimientos.md) y [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).

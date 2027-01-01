@@ -246,7 +246,8 @@ Frontend (`apps/web/src/components/clientes/DialogoFusionarClientes.tsx` y `apps
   `p_comprobante`, `p_lineas`, `p_actualizar_costo`, `p_clave_idempotencia`): la línea sin costo se guarda
   con `v_costo` nulo y, con `p_actualizar_costo`, el `insert into dominio.producto_costos` solo ocurre
   `if coalesce(p_actualizar_costo, false) and v_costo is not null`. No es un cambio incompatible para los
-  llamadores actuales.
+  llamadores actuales. (MSF-1108 agrega después `p_deposito` al final: ver
+  `docs/tecnico/ingreso-de-mercaderia.md`, «Depósito de destino y pantalla del prototipo».)
 - `public.historial_costos_producto(p_producto_id uuid, p_proveedor_id uuid default null)` devuelve una
   fila por línea de ingreso **registrado** (no anulado) **con costo**, con `proveedor_id`,
   `proveedor_razon_social`, `ingreso_id`, `fecha`, `comprobante` y `costo_unitario_usd`; ordena por
