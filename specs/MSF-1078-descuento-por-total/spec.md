@@ -160,7 +160,7 @@ Copiar un presupuesto recalcula con las líneas copiadas y los tramos vigentes; 
 - **RF-PRE-25-2** `facturar_presupuesto` DEBE copiar sin recalcular los precios y el snapshot de cada línea y del encabezado.
 - **RF-PRE-25-3** `emitir_nota_credito` DEBE copiar el snapshot de la línea original y devolver al precio cobrado, sin volver a elegir tramo; su encabezado no lleva el snapshot (D10).
 - **RF-PRE-25-4** Cambiar tramos o el interruptor NO DEBE alterar ningún comprobante ya guardado; la copia, la factura y la nota de crédito devuelven el snapshot por `obtener_comprobante`.
-- **RF-PRE-25-5** La migración de esta historia NO DEBE encender la bandera `descuento_total`; `docs/deployment.md` DEBE documentar cómo encenderla y apagarla por SQL en cada entorno (desarrollo → staging → producción).
+- **RF-PRE-25-5** Ninguna migración de la épica (ni la que crea la bandera en F-PRE-23 ni la de esta historia) DEBE encender la bandera `descuento_total`; `docs/deployment.md` DEBE documentar cómo encenderla y apagarla por SQL en cada entorno (desarrollo → staging → producción).
 
 **Transversales**
 - **RF-DT-1** Ninguna RPC de tienda ni de la API pública devuelve tramos, totales de referencia ni porcentajes del descuento por total; `anon` no ejecuta nada nuevo (D16).
@@ -178,6 +178,8 @@ Copiar un presupuesto recalcula con las líneas copiadas y los tramos vigentes; 
 | MSF-1082, por texto: facturar con los mismos descuentos · nota de crédito al precio cobrado · copiar recalcula con las reglas vigentes; escenarios 5 % y tramos cambiados, línea cobrada con 8 % | RF-PRE-25-2, CA-PRE-25-2 · RF-PRE-25-3, CA-PRE-25-3 · RF-PRE-25-1, CA-PRE-25-1 |
 
 ## Criterios de aceptación
+
+**Estado de la bandera**: salvo CA-PRE-23-4 y CA-PRE-25-4 (bandera apagada), todos los criterios se prueban con la bandera `descuento_total` **encendida** en el test (D38).
 
 | ID | Criterio | Historia |
 |---|---|---|
@@ -200,7 +202,7 @@ Copiar un presupuesto recalcula con las líneas copiadas y los tramos vigentes; 
 | CA-PRE-23-9 | Con un producto que el máximo deja en 3 % y otro sin máximo en un tramo de 8 %, el segundo recibe 8 % y el primero 3 %; nada se reparte | US2 |
 | CA-PRE-23-10 | Confirmar un borrador cuyo tramo vigente cambió desde el guardado responde `PT412` (`precios_cambiaron`, `descuento_total`) aun con las banderas de promociones y listas apagadas; sin cambio confirma normal; una factura que nace de un presupuesto no se controla; bajar el máximo del producto tras guardar da `PT412` (`descuento_maximo`) y **subirlo no** | US2 |
 | CA-PRE-23-11 | Encendida y con tramos pero sin tramo alcanzado el encabezado guarda el total y el tramo nulo; apagada o sin tramos todo nulo; con tienda encendida, con tramos y ninguna línea elegible (solo flete, manual o `sin_stock`) se guarda total 0, tramo nulo y se muestra «La compra no llega al primer tramo.» | US2 |
-| CA-PRE-23-12 | La venta de mostrador con un total que alcanza un tramo recibe el descuento y su línea muestra «Por monto −N %» con el mismo helper; cambiar la empresa activa con el mostrador abierto no altera sus precios | US2 |
+| CA-PRE-23-12 | La venta de mostrador con un total que alcanza un tramo recibe el descuento y su línea muestra «Por monto −N %» con el mismo helper; cambiar la empresa activa con el mostrador abierto **descarta la venta en curso con aviso** y no guarda datos de la tienda anterior | US2 |
 | CA-PRE-23-13 | `authenticated` no tiene `select` sobre `total_descuento_pct` ni `precio_lista_unitario`, y sigue sin tenerlo sobre `costo_unitario` ni `cotizacion`; el borde de $ 100 000,00 / $ 99 999,99 de CA-PRE-23-1 usa el IVA redondeado por línea | US2 |
 | CA-PRE-24-1 | Cliente con lista −20 % y tramo 8 % paga la lista; sin lista paga el tramo; nunca los dos sumados | US3 |
 | CA-PRE-24-2 | 10 % por cantidad y 5 % por total rige 10 %; 10 % por cantidad con máximo 8 % y 5 % por total rige 8 %; sin escala y 5 % por total rige 5 %; el snapshot guarda solo el que rigió | US3 |
@@ -211,7 +213,7 @@ Copiar un presupuesto recalcula con las líneas copiadas y los tramos vigentes; 
 | CA-PRE-25-1 | Copiar un presupuesto con tramo 5 % crea otro con el mismo tramo, snapshot y frase; si los tramos cambiaron usa los vigentes; con la tienda apagada copia sin tramo | US4 |
 | CA-PRE-25-2 | Facturar un presupuesto conserva los precios y la marca de cada línea aunque los tramos hayan cambiado | US4 |
 | CA-PRE-25-3 | La nota de crédito devuelve al precio con descuento y muestra la misma marca; una devolución parcial no vuelve a elegir tramo; su encabezado no lleva la frase | US4 |
-| CA-PRE-25-4 | Editar o apagar los tramos no cambia ningún comprobante ya guardado; la bandera sigue apagada tras las migraciones y `docs/deployment.md` explica cómo encenderla y apagarla por SQL | US4 |
+| CA-PRE-25-4 | Editar o apagar los tramos no cambia ningún comprobante ya guardado; la bandera sigue apagada tras todas las migraciones de la épica y `docs/deployment.md` explica cómo encenderla y apagarla por SQL | US4 |
 | CA-DT-1 | Ni la tienda, ni el presupuesto de la tienda, ni las RPC públicas devuelven datos del descuento por total; `anon` no ejecuta las funciones nuevas y `authenticated` ni `service_role` ejecutan las `private`, y ninguna función con un parámetro `p_total_referencia` es ejecutable por un rol de la API (test de catálogo genérico) | todas |
 | CA-DT-2 | Aislamiento entre organizaciones y entre tiendas sin acceso, con `search_path = ''` en las funciones `security definer`; las tablas y las cinco columnas figuran en la exportación total; `obtener_comprobante` y el motor no filtran datos entre organizaciones; las dos RPC públicas tienen `search_path = ''` | todas |
 
@@ -243,7 +245,7 @@ pgTAP para tablas, RPC, motor, guarda, combinaciones, copia, factura, nota de cr
 | Botones «Copiar» y «Facturar» | CA-PRE-25-1, CA-PRE-25-2 | Solo que conserven o recalculen según la spec; los botones no cambian |
 | «Nota de crédito» / «Emitir nota de crédito» (diálogo y líneas) | CA-PRE-25-3 | El diálogo no cambia |
 | Resto del comprobante (datos del cliente, entrega, envío, cobro, «Ir a Pagos», WhatsApp, correo, impresión y remito, «Local»/«Principal», historial, «Comprobantes») | — | **Fuera de alcance**: sin cambios |
-| **Empresa activa** | D17, D28 | **Configuración**: la pestaña edita la tienda de su selector «Empresa»; al cambiar la empresa activa de la barra superior el selector vuelve a ella, se invalidan y recargan todos los datos de la pestaña, se descartan las filas sin guardar y un aviso o diálogo abierto se cierra sin guardar datos de la tienda anterior; «Todas mis empresas» no se ofrece (CA-PRE-22-7). **Comprobante**: usa la empresa del propio comprobante; cambiar la empresa activa no lo altera (CA-PRE-23-7). **Mostrador**: usa la empresa activa de la venta (la del comprobante que crea); cambiar la empresa activa no altera una venta abierta (CA-PRE-23-12). Tests Vitest que cambian de empresa en las tres pantallas |
+| **Empresa activa** | D17, D28 | **Configuración**: la pestaña edita la tienda de su selector «Empresa»; al cambiar la empresa activa de la barra superior el selector vuelve a ella, se invalidan y recargan todos los datos de la pestaña, se descartan las filas sin guardar y un aviso o diálogo abierto se cierra sin guardar datos de la tienda anterior; «Todas mis empresas» no se ofrece (CA-PRE-22-7). **Comprobante**: usa la empresa del propio comprobante; cambiar la empresa activa no lo altera (CA-PRE-23-7). **Mostrador**: cambiar la empresa activa **descarta la venta en curso con aviso** (`mostrador.tsx:42,79-81,175`) y no guarda datos de la tienda anterior (CA-PRE-23-12). Tests Vitest que cambian de empresa en las tres pantallas |
 
 No se absorbe en otra pantalla: la pestaña vive en «Configuración de ventas», donde ya conviven los catálogos por tienda. **Carga infinita**: excepción declarada (D29), la tabla de tramos tiene como máximo 20 filas y se carga completa. **Ayuda y manual**: entrada de ayuda de la pestaña, mapeo en `manualPorDestino.ts` y capturas (`pnpm docs:capturas`).
 
