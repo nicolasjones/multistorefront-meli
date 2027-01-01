@@ -182,22 +182,85 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
     return `Otra persona eliminó ${nombres}: se quitó lo que habías cambiado ahí. Tocá «Listo» otra vez.`
   }
 
-  // Guarda en orden hasta el primer cambio que pide el aviso; sin nada pendiente, cierra.
-  const procesar = async (cambios: Cambio[]) => {
+  // Un campo tocado que además cambió en el servidor no se pisa sin avisar: se muestra el valor vigente y decide la persona.
+  const avisarCambioAjeno = (concepto: ConceptoEscala): boolean => {
+    const edicion = ediciones[concepto.id]
+    if (!edicion) return false
+    const guardado = valoresDe(concepto)
+    const distintos = CAMPOS.filter((campo) => edicion.campos[campo] !== undefined && guardado[campo] !== edicion.base[campo] && guardado[campo] !== edicion.campos[campo]?.trim())
+    if (distintos.length === 0) return false
+    const detalle = distintos.map((campo) => `${ETIQUETAS_CAMPO[campo]} (ahora: ${guardado[campo]})`).join(' y ')
+    setEdiciones((actuales) => ({ ...actuales, [concepto.id]: { ...edicion, base: { ...edicion.base, ...Object.fromEntries(distintos.map((campo) => [campo, guardado[campo]])) } } }))
+    setAviso(`«${concepto.nombre}»: otra persona cambió ${detalle}. Lo tuyo sigue en la fila: corregilo o tocá «Listo» otra vez para guardarlo igual.`)
+    return true
+  }
+
+  // Lo que hay que escribir de un concepto: el valor vigente más los campos tocados. `null` si no queda nada; `undefined` si no es válido.
+  const armarCambio = (concepto: ConceptoEscala, resultantes: readonly ConceptoEscala[]): Cambio | null | undefined => {
+    const valores = conEdicion(concepto, ediciones[concepto.id])
+    const validacion = validarConcepto(valores.nombre, valores.unidades, valores.pct, resultantes, concepto.id)
+    if (!validacion.ok) {
+      setAviso(`«${concepto.nombre}»: ${validacion.mensaje}`)
+      return undefined
+    }
+    const { datos } = validacion
+    const cambiaGeneral = datos.unidades !== concepto.unidades || datos.descuentoPct !== concepto.descuentoPct
+    if (cambiaGeneral || datos.nombre !== concepto.nombre) return { concepto, datos, conAviso: concepto.enUso > 0 && cambiaGeneral }
+    olvidar(concepto.id)
+    return null
+  }
+
+  // Los nombres como quedarían con lo tocado en los conceptos `ids`.
+  const conNombresTocados = (lista: readonly ConceptoEscala[], ids: readonly string[]) =>
+    lista.map((concepto) => (ids.includes(concepto.id) ? { ...concepto, nombre: conEdicion(concepto, ediciones[concepto.id]).nombre.trim() } : concepto))
+
+  const releer = async (): Promise<ConceptoEscala[] | null> => {
+    const lista = await onReleer()
+    if (!lista) setAviso('No pudimos releer los conceptos. Reintentá antes de tocar «Listo».')
+    return lista
+  }
+
+  // El cambio siguiente de la cola rearmado con el catálogo releído: mientras se guardaba o se decidía un aviso, otra persona pudo
+  // tocar el concepto. `undefined` detiene la cola (ya se avisó por qué).
+  const rearmar = async (cambios: readonly Cambio[]): Promise<Cambio | null | undefined> => {
+    const lista = await releer()
+    if (!lista) return undefined
+    const concepto = lista.find((actual) => actual.id === cambios[0].concepto.id)
+    if (!concepto) {
+      setAviso(quitarHuerfanas(lista))
+      return undefined
+    }
+    if (avisarCambioAjeno(concepto)) return undefined
+    return armarCambio(concepto, conNombresTocados(lista, cambios.map((cambio) => cambio.concepto.id)))
+  }
+
+  // Guarda en orden hasta el primer cambio que pide el aviso; sin nada pendiente, cierra. `desactualizado`: hay que releer antes de seguir.
+  const procesar = async (cambios: Cambio[], desactualizado: boolean) => {
     let resto = cambios
+    let viejo = desactualizado
+    ponerCola([])
     enVuelo.current = true
     setGuardando(true)
     try {
-      while (resto.length > 0 && !resto[0].conAviso) {
+      while (resto.length > 0) {
+        if (viejo) {
+          const vigente = await rearmar(resto)
+          if (vigente === undefined) return
+          resto = vigente ? [vigente, ...resto.slice(1)] : resto.slice(1)
+          // Sin nada que escribir en ese concepto, el siguiente también se rearma.
+          viejo = !vigente
+          continue
+        }
+        if (resto[0].conAviso) break
         const { concepto, datos } = resto[0]
         const resultado = await onGuardar(concepto.id, datos)
         if (!resultado.ok) {
-          ponerCola([])
           setAviso(`«${concepto.nombre}»: ${resultado.mensaje}`)
           return
         }
         olvidar(concepto.id)
         resto = resto.slice(1)
+        viejo = true
       }
     } finally {
       enVuelo.current = false
@@ -221,54 +284,33 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
     setGuardando(true)
     let lista: ConceptoEscala[] | null
     try {
-      lista = await onReleer()
+      lista = await releer()
     } finally {
       enVuelo.current = false
       setGuardando(false)
     }
-    if (!lista) {
-      setAviso('No pudimos releer los conceptos. Reintentá antes de tocar «Listo».')
-      return
-    }
+    if (!lista) return
     const huerfanas = quitarHuerfanas(lista)
     if (huerfanas) {
       setAviso(huerfanas)
       return
     }
-    // Un campo tocado que además cambió en el servidor no se pisa sin avisar: se muestra el valor vigente y decide la persona.
-    for (const concepto of lista) {
-      const edicion = ediciones[concepto.id]
-      if (!edicion) continue
-      const guardado = valoresDe(concepto)
-      const distintos = CAMPOS.filter((campo) => edicion.campos[campo] !== undefined && guardado[campo] !== edicion.base[campo] && guardado[campo] !== edicion.campos[campo]?.trim())
-      if (distintos.length === 0) continue
-      const detalle = distintos.map((campo) => `${ETIQUETAS_CAMPO[campo]} (ahora: ${guardado[campo]})`).join(' y ')
-      setEdiciones((actuales) => ({ ...actuales, [concepto.id]: { ...edicion, base: { ...edicion.base, ...Object.fromEntries(distintos.map((campo) => [campo, guardado[campo]])) } } }))
-      setAviso(`«${concepto.nombre}»: otra persona cambió ${detalle}. Lo tuyo sigue en la fila: corregilo o tocá «Listo» otra vez para guardarlo igual.`)
-      return
-    }
+    if (lista.some(avisarCambioAjeno)) return
     // Se valida contra la lista como quedaría, antes de escribir nada.
-    const resultantes = lista.map((concepto) => ({ ...concepto, nombre: conEdicion(concepto, ediciones[concepto.id]).nombre.trim() }))
+    const resultantes = conNombresTocados(lista, Object.keys(ediciones))
     const cambios: Cambio[] = []
     for (const concepto of lista) {
       if (!ediciones[concepto.id]) continue
-      const valores = conEdicion(concepto, ediciones[concepto.id])
-      const validacion = validarConcepto(valores.nombre, valores.unidades, valores.pct, resultantes, concepto.id)
-      if (!validacion.ok) {
-        setAviso(`«${concepto.nombre}»: ${validacion.mensaje}`)
-        return
-      }
-      const { datos } = validacion
-      const cambiaGeneral = datos.unidades !== concepto.unidades || datos.descuentoPct !== concepto.descuentoPct
-      if (cambiaGeneral || datos.nombre !== concepto.nombre) cambios.push({ concepto, datos, conAviso: concepto.enUso > 0 && cambiaGeneral })
-      else olvidar(concepto.id)
+      const cambio = armarCambio(concepto, resultantes)
+      if (cambio === undefined) return
+      if (cambio) cambios.push(cambio)
     }
     const ordenados = ordenarCambios([...cambios.filter((cambio) => !cambio.conAviso), ...cambios.filter((cambio) => cambio.conAviso)])
     if ('ciclo' in ordenados) {
       setAviso(`No se pueden intercambiar nombres de una vez (${ordenados.ciclo.map((nombre) => `«${nombre}»`).join(', ')}). Poné un nombre provisorio en uno, tocá «Listo» y después cambialo.`)
       return
     }
-    await procesar(ordenados.orden)
+    await procesar(ordenados.orden, false)
   }
 
   const listo = () => { if (!enVuelo.current) void guardarYCerrar() }
@@ -283,10 +325,9 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
   const resolverAviso = (id: string) => {
     if (!colaActual.current.some((cambio) => cambio.concepto.id === id)) return
     const resto = colaActual.current.filter((cambio) => cambio.concepto.id !== id)
-    colaActual.current = resto
-    setCola(resto)
     olvidar(id)
-    void procesar(resto)
+    // La cola queda vacía mientras se relee: el aviso siguiente no se muestra con datos viejos.
+    void procesar(resto, true)
   }
   const cambioPendiente = cola[0]?.conAviso ? cola[0] : undefined
 

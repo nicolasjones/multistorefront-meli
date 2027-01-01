@@ -1,12 +1,18 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DialogoConceptosEscala } from './DialogoConceptosEscala'
-import type { ConceptoEscala } from '../../lib/conceptosEscala'
+import type { ConceptoEscala, DatosConcepto } from '../../lib/conceptosEscala'
 
 const caja: ConceptoEscala = { id: 'c-1', nombre: 'Caja', unidades: 10, descuentoPct: 10, enUso: 0 }
 const pack: ConceptoEscala = { id: 'c-2', nombre: 'Pack', unidades: 5, descuentoPct: 2.5, enUso: 3 }
 
 function montar(sobrescribir: Partial<Parameters<typeof DialogoConceptosEscala>[0]> = {}) {
+  // Catálogo del «servidor»: lo guardado o aplicado se ve al releer.
+  let catalogo: ConceptoEscala[] = sobrescribir.conceptos ?? [pack, caja]
+  const escribirCatalogo = (id: string | null, datos: DatosConcepto) => {
+    catalogo = catalogo.map((concepto) => (concepto.id === id ? { ...concepto, ...datos } : concepto))
+    return Promise.resolve({ ok: true as const })
+  }
   const props = {
     open: true,
     onCerrar: vi.fn(),
@@ -16,12 +22,12 @@ function montar(sobrescribir: Partial<Parameters<typeof DialogoConceptosEscala>[
     hayError: false,
     escribiendo: false,
     onReintentar: vi.fn(),
-    onReleer: vi.fn().mockImplementation(() => Promise.resolve(sobrescribir.conceptos ?? [pack, caja])),
-    onGuardar: vi.fn().mockResolvedValue({ ok: true }),
+    onReleer: vi.fn().mockImplementation(() => Promise.resolve(catalogo)),
+    onGuardar: vi.fn().mockImplementation(escribirCatalogo),
     onEliminar: vi.fn().mockResolvedValue({ ok: true }),
     onContarImpacto: vi.fn().mockResolvedValue({ usan: 4, propios: 0, actualizadoEn: 't1' }),
     onListarImpacto: vi.fn().mockResolvedValue([]),
-    onAplicarCambio: vi.fn().mockResolvedValue({ ok: true }),
+    onAplicarCambio: vi.fn().mockImplementation(escribirCatalogo),
     ...sobrescribir,
   }
   const resultado = render(<DialogoConceptosEscala {...props} />)
@@ -364,5 +370,36 @@ describe('DialogoConceptosEscala (F-PRE-26)', () => {
     montar()
     escribirEn('Nombre de Caja', 'Caja ')
     expect(screen.getByLabelText('Nombre de Caja')).toHaveValue('Caja ')
+  })
+
+  const dosConAviso = async (vigente: ConceptoEscala) => {
+    const enUso = { ...caja, enUso: 1 }
+    const onReleer = vi.fn().mockResolvedValueOnce([pack, enUso]).mockResolvedValue([pack, { ...vigente, enUso: 1 }])
+    const montado = montar({ conceptos: [pack, enUso], onReleer })
+    escribirEn('Unidades de Pack', '6')
+    escribirEn('Unidades de Caja', '12')
+    listo()
+    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
+    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
+    return montado
+  }
+
+  it('el aviso siguiente se arma con el catálogo releído: no pisa el % que otra persona cambió', async () => {
+    const { props } = await dosConAviso({ ...caja, descuentoPct: 20 })
+    const aviso = await screen.findByRole('dialog', { name: /Caja cambia/ })
+    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(props.onAplicarCambio).toHaveBeenLastCalledWith('c-1', { nombre: 'Caja', unidades: 12, descuentoPct: 20 }, 't1', 'dejar', []))
+    await waitFor(() => expect(props.onCerrar).toHaveBeenCalledTimes(1))
+  })
+
+  it('si mientras se decidía un aviso cambió el mismo campo del siguiente, lo avisa en vez de abrirlo', async () => {
+    const { props } = await dosConAviso({ ...caja, unidades: 30 })
+    expect(await screen.findByRole('alert')).toHaveTextContent('otra persona cambió las unidades (ahora: 30)')
+    expect(screen.queryByRole('dialog', { name: /Caja cambia/ })).not.toBeInTheDocument()
+    expect(screen.getByLabelText('Unidades de Caja')).toHaveValue('12')
+    expect(props.onAplicarCambio).toHaveBeenCalledTimes(1)
+    expect(props.onCerrar).not.toHaveBeenCalled()
   })
 })
