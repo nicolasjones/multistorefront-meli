@@ -9,6 +9,7 @@ export const LARGO_MAXIMO_COMPROBANTE = 100
 export const LARGO_MINIMO_MOTIVO_ANULACION = 3
 export const LARGO_MAXIMO_MOTIVO_ANULACION = 500
 export const MENSAJE_INGRESO_REGISTRADO = 'Ingreso registrado'
+export const CODIGO_DEPOSITO_NO_DISPONIBLE = 'MSF_DEPOSITO_NO_DISPONIBLE'
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 const CANTIDAD = /^\d{1,7}$/
@@ -140,6 +141,9 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
   console.error(porDefecto, error)
   const codigo = (error as { code?: string } | null)?.code
   const mensaje = String((error as { message?: string } | null)?.message ?? '')
+  if (codigo === CODIGO_DEPOSITO_NO_DISPONIBLE) {
+    return 'Todavía no se puede ingresar en otro depósito porque estamos actualizando el sistema. Probá en unos minutos o elegí el depósito por defecto.'
+  }
   if (codigo === '42501' || mensaje.includes('Tu rol no puede')) {
     return mensaje.includes('costo')
       ? 'Tu rol no puede actualizar el costo de los productos. Destildá la opción e intentá de nuevo.'
@@ -155,6 +159,7 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
     return 'Este ingreso ya fue registrado. Recargá el historial para verlo.'
   }
   if (codigo === '22023') {
+    if (mensaje.includes('depósito')) return 'Ese depósito ya no está disponible. Elegí otro.'
     if (mensaje.includes('comprobante')) return 'El comprobante admite hasta 100 caracteres.'
     if (mensaje.includes('fecha')) return 'La fecha del ingreso no puede ser futura.'
     if (mensaje.includes('proveedor')) return 'Elegí un proveedor activo de la organización.'

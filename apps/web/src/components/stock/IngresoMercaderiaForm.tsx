@@ -1,12 +1,15 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Alert, Autocomplete, Box, Button, Checkbox, FormControlLabel, IconButton, Snackbar,
-  Stack, TextField, Typography,
+  Alert, Autocomplete, Box, Button, Card, CardContent, Checkbox, FormControlLabel, IconButton, Snackbar,
+  Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import RemoveIcon from '@mui/icons-material/Remove'
 import { renderOpcionProducto } from '../base/OpcionProducto'
+import { ListaEnChip } from '../pagina/ListaEnChip'
+import { StockResultante } from './StockResultante'
+import { useDepositosDestino } from '../../hooks/useDepositosDestino'
 import { useImagenesProductos } from '../../hooks/useImagenesProductos'
 import { avisoCatalogoTruncado, useBuscadorCatalogo } from '../../hooks/useBuscadorCatalogo'
 import { useEmpresasAccesibles } from '../../hooks/useEmpresasAccesibles'
@@ -17,12 +20,6 @@ import {
   MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
   mensajeDeErrorIngreso, validarIngreso, type ErroresIngreso, type FormularioIngreso, type LineaIngreso,
 } from '../../lib/ingresos'
-
-// Fila de la lista que ofrece crear el nombre escrito; no es una opción real hasta que se agrega.
-type OpcionAgregar = { id: '__agregar__'; tipo: 'agregar'; nombre: string }
-type OpcionLista = OpcionCompra | OpcionAgregar
-
-const etiquetaOpcionCompra = (opcion: OpcionLista) => (opcion.tipo === 'agregar' ? `Agregar «${opcion.nombre}»` : opcion.nombre)
 
 type ProveedorOpcion = { id: string; razon_social: string }
 type ProductoOpcion = { id: string; nombre: string; sku: string | null; proveedor_id: string | null }
@@ -66,7 +63,7 @@ function SelectorProducto({ indice, producto, proveedorId, error, onElegir }: Se
   return (
     <Autocomplete
       size="small"
-      sx={{ flex: 2, minWidth: { xs: '100%', md: 260 } }}
+      sx={{ flex: 1, minWidth: 0, width: { xs: '100%', md: 'auto' } }}
       options={producto && !productos.opciones.some((opcion) => opcion.id === producto.id) ? [producto, ...productos.opciones] : productos.opciones}
       value={producto}
       loading={productos.cargando}
@@ -111,6 +108,9 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
   const puedeActualizarCosto = nivelRentabilidad === 'edicion'
   const { registrar, enviando } = useRegistrarIngreso()
   const opcionesCompra = useOpcionesCompra()
+  const destinos = useDepositosDestino()
+  // Revisión del stock mostrado en «Stock resultante»: se vuelve a leer después de cada ingreso.
+  const [revisionStock, setRevisionStock] = useState(0)
   // «Compra a nombre de»: una empresa o un nombre de compra. Mientras la persona no elija, sigue a la empresa activa.
   const [compraA, setCompraA] = useState<OpcionCompra | null>(null)
   const elegidoAMano = useRef(false)
@@ -193,11 +193,14 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
     setErrorEnvio(null)
     const revision = validarIngreso(formulario)
     if (Object.keys(revision).length > 0) return
+    const destino = destinos.elegido
+    if (!destino) return
 
     const resultado = await registrar({
       empresaId: formulario.empresa_id === '' ? null : formulario.empresa_id,
       nombreCompraId: formulario.nombre_compra_id === '' ? null : formulario.nombre_compra_id,
       proveedorId: formulario.proveedor_id,
+      depositoId: destino.id,
       fecha: formulario.fecha,
       comprobante: formulario.comprobante,
       lineas: formulario.lineas,
@@ -206,10 +209,13 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
     })
     if (!resultado.ok) {
       setErrorEnvio(mensajeDeErrorIngreso(resultado.error, 'No pudimos registrar el ingreso. Intentá de nuevo.'))
+      // El depósito pudo desactivarse: se vuelve a leer la lista y, si ya no está, hay que elegir otro.
+      destinos.recargar()
       return
     }
 
-    setAviso(`${MENSAJE_INGRESO_REGISTRADO} · ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'}`)
+    setAviso(`${MENSAJE_INGRESO_REGISTRADO} · ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} en ${destino.nombre}`)
+    setRevisionStock((valor) => valor + 1)
     setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, nombre_compra_id: formulario.nombre_compra_id, proveedor_id: formulario.proveedor_id })
     setActualizarCosto(false)
     setIntento(false)
@@ -219,65 +225,58 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
 
   if (!puedeEditar) return null
 
-  const catalogosListos = !cargandoEmpresas && !errorEmpresas
+  const catalogosListos = !cargandoEmpresas && !errorEmpresas && destinos.elegido !== null
+  const nombreCompra = compraA?.nombre ?? 'Elegí una opción'
+
+  const agregarNombre = (nombre: string) => {
+    setErrorNombre(null)
+    opcionesCompra.crear(nombre)
+      .then((creada) => { elegidoAMano.current = true; aplicarCompra(creada) })
+      .catch((error) => setErrorNombre(mensajeDeErrorNombreCompra(error)))
+  }
 
   return (
-    <Box component="form" onSubmit={(evento) => void registrarIngreso(evento)} noValidate>
-      <Stack spacing={2}>
-        <Stack direction="row" justifyContent="space-between" alignItems="baseline" useFlexGap flexWrap="wrap">
-          <Typography variant="h3" component="h2">Nuevo ingreso</Typography>
-          <Typography variant="xs">El stock es compartido: lo ven todas las tiendas.</Typography>
-        </Stack>
+    <Box sx={{ display: 'grid', gap: 2, alignItems: 'start', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 1fr) 368px' } }}>
+      <Card variant="outlined" component="form" onSubmit={(evento) => void registrarIngreso(evento)} noValidate>
+       <CardContent>
+        <Stack spacing={2}>
+        <Typography variant="t3" component="h2">Nuevo ingreso</Typography>
 
         {errorEmpresas ? (
           <Alert severity="error">No pudimos cargar las empresas. Recargá la página para reintentar.</Alert>
         ) : null}
         {errorEnvio ? <Alert severity="error">{errorEnvio}</Alert> : null}
 
-        <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} useFlexGap flexWrap="wrap">
-          <Autocomplete<OpcionLista, false, false, false>
-            size="small"
-            sx={{ minWidth: { xs: '100%', md: 240 }, flex: 1 }}
-            options={compraA && !opcionesCompra.opciones.some((opcion) => opcion.id === compraA.id) ? [compraA, ...opcionesCompra.opciones] : opcionesCompra.opciones}
-            value={compraA}
-            loading={opcionesCompra.cargando}
-            loadingText="Buscando…"
-            filterOptions={(opciones, estado) => {
-              // El servidor ya filtra por el texto; solo se suma «Agregar» cuando lo escrito no existe todavía.
-              const texto = estado.inputValue.trim()
-              const existe = texto === '' || opciones.some((opcion) => opcion.nombre.trim().toLowerCase() === texto.toLowerCase())
-              const agregar: OpcionAgregar[] = existe ? [] : [{ id: '__agregar__', tipo: 'agregar', nombre: texto }]
-              return [...opciones, ...agregar]
-            }}
-            onInputChange={(_, texto, motivo) => { if (motivo === 'input') opcionesCompra.buscar(texto); else if (motivo === 'clear') opcionesCompra.buscar('') }}
-            getOptionLabel={etiquetaOpcionCompra}
-            isOptionEqualToValue={(opcion, valor) => opcion.id === valor.id}
-            onChange={(_, nueva) => {
-              setErrorNombre(null)
-              if (nueva && nueva.tipo === 'agregar') {
-                const nombre = nueva.nombre
-                opcionesCompra.crear(nombre)
-                  .then((creada) => { elegidoAMano.current = true; aplicarCompra(creada); opcionesCompra.buscar('') })
-                  .catch((error) => setErrorNombre(mensajeDeErrorNombreCompra(error)))
-                return
-              }
-              elegidoAMano.current = true
-              aplicarCompra(nueva)
-              opcionesCompra.buscar('')
-            }}
-            noOptionsText={opcionesCompra.hayError ? 'No pudimos cargar las opciones. Probá de nuevo.' : 'Sin opciones'}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label="Compra a nombre de"
-                error={Boolean(errores.empresa_id) || Boolean(errorNombre)}
-                helperText={errorNombre ?? errores.empresa_id ?? (opcionesCompra.truncado ? 'Se muestran las primeras 50 opciones: escribí para buscar.' : 'Empresa o nombre que figura en la compra.')}
-              />
-            )}
+        <Box>
+          <Typography variant="s" component="p" sx={{ fontWeight: 600, mb: 0.75 }}>Compra a nombre de</Typography>
+          <ListaEnChip
+            etiqueta="Compra a nombre de"
+            texto={nombreCompra}
+            valorId={compraA?.id ?? null}
+            opciones={opcionesCompra.opciones}
+            placeholderBusqueda="Buscar o escribir uno nuevo"
+            onBuscar={opcionesCompra.buscar}
+            onElegir={(opcion) => { setErrorNombre(null); elegidoAMano.current = true; aplicarCompra(opcion) }}
+            onAgregar={agregarNombre}
+            cargando={opcionesCompra.cargando}
+            anchoBoton={240}
+            mensajeError={opcionesCompra.hayError ? 'No pudimos cargar las opciones. Probá de nuevo.' : undefined}
           />
+          {errorNombre ?? errores.empresa_id ? (
+            <Typography variant="xs" color="error" component="p" role="alert" sx={{ mt: 0.75 }}>{errorNombre ?? errores.empresa_id}</Typography>
+          ) : null}
+          {opcionesCompra.truncado ? (
+            <Typography variant="xs" component="p" sx={{ mt: 0.75 }}>Se muestran las primeras 50 opciones: escribí para buscar.</Typography>
+          ) : null}
+          <Typography variant="xs" component="p" color="text.secondary" sx={{ mt: 0.75 }}>
+            Solo indica quién figura en la compra: no crea una empresa ni separa stock. La mercadería entra al depósito elegido y queda disponible para todas las tiendas.
+          </Typography>
+        </Box>
+
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2}>
           <Autocomplete
             size="small"
-            sx={{ minWidth: { xs: '100%', md: 240 }, flex: 1 }}
+            sx={{ flex: 1, minWidth: 0 }}
             options={proveedor && !proveedores.opciones.some((opcion) => opcion.id === proveedor.id) ? [proveedor, ...proveedores.opciones] : proveedores.opciones}
             value={proveedor}
             loading={proveedores.cargando}
@@ -313,8 +312,11 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
             error={Boolean(errores.fecha)}
             helperText={errores.fecha}
             slotProps={{ inputLabel: { shrink: true } }}
-            sx={{ minWidth: { xs: '100%', md: 170 } }}
+            sx={{ flex: 1, minWidth: 0 }}
           />
+        </Stack>
+
+        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} alignItems="flex-start">
           <TextField
             size="small"
             label="Remito o factura de compra"
@@ -322,18 +324,42 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
             onChange={(evento) => cambiar('comprobante', evento.target.value)}
             error={Boolean(errores.comprobante)}
             helperText={errores.comprobante ?? 'Opcional'}
-            sx={{ minWidth: { xs: '100%', md: 230 }, flex: 1 }}
+            sx={{ flex: 1, minWidth: 0 }}
           />
+          <Box sx={{ flex: 1, minWidth: 0, width: '100%' }}>
+            <Typography variant="s" component="p" sx={{ fontWeight: 600, mb: 0.75 }}>Depósito de mercadería de destino</Typography>
+            {destinos.hayError ? (
+              <Alert severity="error" action={<Button color="inherit" size="small" onClick={destinos.recargar}>Reintentar</Button>}>
+                No pudimos cargar los depósitos.
+              </Alert>
+            ) : (
+              <ToggleButtonGroup
+                exclusive
+                size="small"
+                aria-label="Depósito de mercadería de destino"
+                value={destinos.elegido?.id ?? null}
+                onChange={(_, nuevo: string | null) => { if (nuevo !== null) destinos.elegir(nuevo) }}
+                sx={{ flexWrap: 'wrap' }}
+              >
+                {destinos.depositos.map((deposito) => (
+                  <ToggleButton key={deposito.id} value={deposito.id}>{deposito.nombre}</ToggleButton>
+                ))}
+              </ToggleButtonGroup>
+            )}
+            {destinos.faltaElegir ? (
+              <Typography variant="xs" color="error" component="p" sx={{ mt: 0.5 }}>Elegí el depósito de destino.</Typography>
+            ) : null}
+          </Box>
         </Stack>
 
-        <Box>
-          <Stack direction="row" spacing={1} sx={{ px: 1, pb: 0.5 }} alignItems="center">
-            <Typography variant="xs" sx={{ flex: 2 }}>Producto</Typography>
+        <Box sx={{ border: 1, borderColor: 'divider', borderRadius: 1, overflow: 'hidden' }}>
+          <Stack direction="row" spacing={1} sx={{ px: 1.5, py: 1, bgcolor: 'action.hover', display: { xs: 'none', md: 'flex' } }} alignItems="center">
+            <Typography variant="xs" sx={{ flex: 1 }}>Producto</Typography>
             <Typography variant="xs" sx={{ width: 150, textAlign: 'center' }}>Cantidad</Typography>
-            <Typography variant="xs" sx={{ width: 150 }}>Costo unit. USD</Typography>
+            <Typography variant="xs" sx={{ width: 120, textAlign: 'right' }}>Costo unit. USD</Typography>
             <Box sx={{ width: 40 }} />
           </Stack>
-          <Stack spacing={1}>
+          <Stack spacing={1} sx={{ p: 1.5 }}>
             {formulario.lineas.map((linea, indice) => {
               const producto = productosElegidos[linea.producto_id] ?? null
               const erroresLinea = errores.porLinea?.[indice] ?? {}
@@ -385,7 +411,7 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
                     error={Boolean(erroresLinea.costo_unitario_usd)}
                     helperText={erroresLinea.costo_unitario_usd}
                     slotProps={{ htmlInput: { min: 0, step: '0.01', inputMode: 'decimal' } }}
-                    sx={{ width: { xs: '100%', md: 150 } }}
+                    sx={{ width: { xs: '100%', md: 120 } }}
                   />
                   <IconButton
                     aria-label={`Quitar el producto ${indice + 1}`}
@@ -399,32 +425,38 @@ export function IngresoMercaderiaForm({ onRegistrado }: Props) {
               )
             })}
           </Stack>
-          <Stack direction="row" spacing={1} sx={{ mt: 1 }} alignItems="center" useFlexGap flexWrap="wrap">
+          <Stack direction="row" spacing={1} sx={{ px: 1.5, py: 1, borderTop: 1, borderColor: 'divider' }} alignItems="center" justifyContent="space-between" useFlexGap flexWrap="wrap">
             <Button startIcon={<AddIcon />} onClick={agregarLinea} disabled={formulario.lineas.length >= 100}>Agregar producto</Button>
-            <Typography variant="xs">{unidades} {unidades === 1 ? 'unidad' : 'unidades'} en {formulario.lineas.length} {formulario.lineas.length === 1 ? 'producto' : 'productos'}</Typography>
+            <Typography variant="s">{unidades} {unidades === 1 ? 'unidad' : 'unidades'} en {formulario.lineas.length} {formulario.lineas.length === 1 ? 'producto' : 'productos'}</Typography>
           </Stack>
-          {errores.lineas ? <Typography variant="xs" color="error" sx={{ mt: 0.5 }}>{errores.lineas}</Typography> : null}
+          {errores.lineas ? <Typography variant="xs" color="error" sx={{ px: 1.5, pb: 1 }}>{errores.lineas}</Typography> : null}
         </Box>
 
-        <Stack direction={{ xs: 'column', sm: 'row' }} spacing={2} justifyContent="space-between" alignItems={{ sm: 'center' }}>
-          {puedeActualizarCosto ? (
-            <FormControlLabel
-              control={<Checkbox checked={actualizarCosto} onChange={(evento) => setActualizarCosto(evento.target.checked)} />}
-              label="Actualizar el costo del producto con este ingreso"
-            />
-          ) : <Box />}
-          <Stack direction="row" spacing={1} sx={{ alignSelf: { xs: 'stretch', sm: 'auto' } }}>
-            <Button onClick={limpiar} disabled={enviando}>Limpiar</Button>
-            <Button type="submit" variant="contained" disabled={enviando || !catalogosListos} sx={{ minWidth: 180 }}>
-              {enviando ? 'Registrando…' : 'Registrar ingreso'}
-            </Button>
-          </Stack>
+        {puedeActualizarCosto ? (
+          <FormControlLabel
+            control={<Checkbox checked={actualizarCosto} onChange={(evento) => setActualizarCosto(evento.target.checked)} />}
+            label="Actualizar el costo del producto con este ingreso"
+          />
+        ) : null}
+        <Stack direction="row" spacing={1} justifyContent="flex-end">
+          <Button onClick={limpiar} disabled={enviando}>Limpiar</Button>
+          <Button type="submit" variant="contained" disabled={enviando || !catalogosListos} sx={{ minWidth: 180 }}>
+            {enviando ? 'Registrando…' : 'Registrar ingreso'}
+          </Button>
         </Stack>
+        </Stack>
+       </CardContent>
+      </Card>
 
-        <Typography variant="xs" color="text.secondary">
-          El stock ingresado suma al depósito principal.
-        </Typography>
-      </Stack>
+      <StockResultante
+        lineas={formulario.lineas.flatMap((linea) => {
+          const producto = productosElegidos[linea.producto_id]
+          return producto ? [{ productoId: producto.id, nombre: producto.nombre, cantidad: Number(linea.cantidad) || 0 }] : []
+        })}
+        depositos={destinos.depositos}
+        destinoId={destinos.elegido?.id ?? null}
+        revision={revisionStock + destinos.revisionEmpresa}
+      />
 
       <Snackbar open={aviso !== null} autoHideDuration={3000} onClose={() => setAviso(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" onClose={() => setAviso(null)} variant="filled">{aviso}</Alert>

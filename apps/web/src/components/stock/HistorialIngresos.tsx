@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Alert, Autocomplete, Box, Button, Chip, Snackbar, Stack, TextField, Typography,
+  Alert, Autocomplete, Box, Button, Card, CardContent, Chip, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
 import { avisoCatalogoTruncado, useBuscadorCatalogo } from '../../hooks/useBuscadorCatalogo'
 import { supabaseClient } from '../../lib/supabase'
@@ -57,7 +57,9 @@ export function HistorialIngresos({ revision }: Props) {
   })
   // «Ver compras de»: empresas y nombres de compra (F-STK-20). Se vuelve a leer al cambiar la empresa activa.
   const opcionesCompra = useOpcionesCompra()
-  const { empresaActivaId, isLoading: cargandoEmpresas } = useEmpresasAccesibles()
+  const { empresas, empresaActivaId, isLoading: cargandoEmpresas } = useEmpresasAccesibles()
+  // Nombre de lo elegido: la lista visible cambia con cada búsqueda en el servidor.
+  const [nombreElegido, setNombreElegido] = useState<{ id: string; nombre: string } | null>(null)
   const [operadores, setOperadores] = useState<OperadorOpcion[]>([])
   const [errorFiltros, setErrorFiltros] = useState(false)
   const [ingresoAAnular, setIngresoAAnular] = useState<IngresoAAnular | null>(null)
@@ -104,11 +106,12 @@ export function HistorialIngresos({ revision }: Props) {
     }
   }, [empresaActivaId, cargandoEmpresas])
 
-  // Si al cambiar la empresa activa la opción elegida ya no existe en la lista, el filtro vuelve a «Todas».
+  // Si al cambiar la empresa activa la opción elegida ya no existe en la lista, el filtro vuelve a «Todas». Solo se
+  // decide con la lista entera: una búsqueda o el tope de 50 no prueban que haya dejado de existir.
   useEffect(() => {
-    if (aNombreId === '' || opcionesCompra.cargando || opcionesCompra.hayError) return
+    if (aNombreId === '' || !opcionesCompra.completa || opcionesCompra.cargando || opcionesCompra.hayError) return
     if (!opcionesCompra.opciones.some((opcion) => opcion.id === aNombreId)) setANombreId('')
-  }, [aNombreId, opcionesCompra.opciones, opcionesCompra.cargando, opcionesCompra.hayError])
+  }, [aNombreId, opcionesCompra.opciones, opcionesCompra.completa, opcionesCompra.cargando, opcionesCompra.hayError])
 
   const listado = useListadoAcumulado({
     items: filas ?? SIN_FILAS, pagina, setPagina, total, cargando,
@@ -164,7 +167,7 @@ export function HistorialIngresos({ revision }: Props) {
     },
     { clave: 'cantidad', encabezado: 'Cantidad', align: 'right', render: (fila) => <Typography variant="b">{`+${fila.cantidad}`}</Typography> },
     { clave: 'destino', encabezado: 'Destino', render: (fila) => <Typography variant="b">{fila.destino}</Typography> },
-    { clave: 'a_nombre', encabezado: 'A nombre de', render: (fila) => <Typography variant="b">{fila.a_nombre}</Typography> },
+    { clave: 'a_nombre', encabezado: 'A nombre de', render: (fila) => <Chip size="small" label={fila.a_nombre} /> },
     { clave: 'proveedor', encabezado: 'Proveedor', render: (fila) => <Typography variant="b">{fila.proveedor}</Typography> },
     { clave: 'operador', encabezado: 'Operador', render: (fila) => <Typography variant="b">{fila.operador}</Typography> },
     {
@@ -200,13 +203,38 @@ export function HistorialIngresos({ revision }: Props) {
   const proveedorActual = proveedorId !== '' ? proveedorElegido : null
   const productoActual = productoId !== '' ? productoElegido : null
   const conActual = <T extends { id: string }>(opciones: T[], actual: T | null) => (actual && !opciones.some((opcion) => opcion.id === actual.id) ? [actual, ...opciones] : opciones)
+  const nombreFiltrado = opcionesCompra.opciones.find((opcion) => opcion.id === aNombreId)?.nombre
+    ?? (nombreElegido?.id === aNombreId ? nombreElegido.nombre : undefined)
+    ?? empresas.find((empresa) => empresa.id === aNombreId)?.nombre
   const operadorActual = operadores.find((opcion) => opcion.actor_id === operadorId) ?? null
 
   return (
-    <Stack spacing={1.5}>
-      <Stack direction="row" justifyContent="space-between" alignItems="baseline" useFlexGap flexWrap="wrap">
-        <Typography variant="h3" component="h2">Ingresos de mercadería</Typography>
-        <Typography variant="xs">{total} {total === 1 ? 'línea' : 'líneas'}</Typography>
+    <Card variant="outlined">
+     <CardContent>
+      <Stack spacing={1.5}>
+      <Stack direction="row" justifyContent="space-between" alignItems="center" spacing={2} useFlexGap flexWrap="wrap">
+        <Stack direction="row" alignItems="baseline" spacing={1.5}>
+          <Typography variant="t3" component="h2">Últimos ingresos</Typography>
+          <Typography variant="xs">{total} {total === 1 ? 'línea' : 'líneas'}</Typography>
+        </Stack>
+        <FiltroEmpresa
+          variante="chip"
+          etiqueta="Ver compras de"
+          ariaLabel="Ver compras de"
+          etiquetaTodas="Todas las compras"
+          empresas={opcionesCompra.opciones.map((opcion) => ({ id: opcion.id, nombre: opcion.nombre }))}
+          cargando={opcionesCompra.cargando}
+          hayError={opcionesCompra.hayError}
+          textoAyuda={opcionesCompra.truncado ? 'Se muestran las primeras 50 opciones.' : undefined}
+          valor={aNombreId === '' ? null : aNombreId}
+          nombreElegido={nombreFiltrado}
+          onBuscar={opcionesCompra.buscar}
+          onCambiar={(nuevo) => cambiarFiltro(() => {
+            const opcion = opcionesCompra.opciones.find((otra) => otra.id === nuevo)
+            setNombreElegido(opcion ? { id: opcion.id, nombre: opcion.nombre } : null)
+            setANombreId(nuevo ?? '')
+          })}
+        />
       </Stack>
 
       <BarraHerramientas ayuda="El historial no se edita: una corrección es una anulación con motivo.">
@@ -230,17 +258,6 @@ export function HistorialIngresos({ revision }: Props) {
           onChange={(_, nueva) => cambiarFiltro(() => { setProveedorElegido(nueva); setProveedorId(nueva?.id ?? ''); proveedores.buscar('') })}
           noOptionsText={proveedores.error ? 'No pudimos buscar proveedores. Probá de nuevo.' : 'Sin proveedores'}
           renderInput={(params) => <TextField {...params} label="Proveedor" error={proveedores.error} helperText={proveedores.error ? 'No pudimos buscar proveedores. Probá de nuevo.' : proveedores.truncado ? avisoCatalogoTruncado('proveedores') : undefined} />}
-        />
-        <FiltroEmpresa
-          variante="desplegable"
-          etiqueta="Ver compras de"
-          ariaLabel="Ver compras de"
-          empresas={opcionesCompra.opciones.map((opcion) => ({ id: opcion.id, nombre: opcion.nombre }))}
-          cargando={opcionesCompra.cargando && opcionesCompra.opciones.length === 0}
-          hayError={opcionesCompra.hayError}
-          textoAyuda={opcionesCompra.truncado ? 'Se muestran las primeras 50 opciones.' : undefined}
-          valor={aNombreId === '' ? null : aNombreId}
-          onCambiar={(nuevo) => cambiarFiltro(() => setANombreId(nuevo ?? ''))}
         />
         <Autocomplete
           size="small" sx={{ width: 240 }} options={conActual(productos.opciones, productoActual)} value={productoActual}
@@ -309,6 +326,8 @@ export function HistorialIngresos({ revision }: Props) {
       <Snackbar open={aviso !== null} autoHideDuration={3000} onClose={() => setAviso(null)} anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}>
         <Alert severity="success" onClose={() => setAviso(null)} variant="filled">{aviso}</Alert>
       </Snackbar>
-    </Stack>
+      </Stack>
+     </CardContent>
+    </Card>
   )
 }

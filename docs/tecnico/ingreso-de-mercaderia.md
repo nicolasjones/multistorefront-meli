@@ -209,7 +209,7 @@ p_actualizar_costo boolean default false, p_clave_idempotencia uuid default null
 
 | RPC | Contrato |
 |---|---|
-| `public.listar_ingresos_mercaderia(p_desde date, p_hasta date, p_proveedor uuid, p_empresa uuid, p_producto uuid, p_operador uuid, p_pagina integer, p_tamano integer)` | `security invoker`: la RLS decide las filas. Una fila **por producto**. Devuelve `ingreso_id`, `fecha`, `creado_en`, `estado`, `comprobante`, `motivo_anulacion`, `anulado_en`, `producto_id`, `producto_nombre`, `producto_sku`, `cantidad`, `costo_unitario_usd`, `destino`, `empresa`, `proveedor`, `operador` y `total`. Orden `creado_en desc, ingreso_id, producto_nombre`; tamaño 25 por defecto, tope 100; `total` cuenta las líneas del conjunto filtrado. «Destino» es siempre `Depósito principal`. |
+| `public.listar_ingresos_mercaderia(p_desde date, p_hasta date, p_proveedor uuid, p_empresa uuid, p_producto uuid, p_operador uuid, p_pagina integer, p_tamano integer)` | `security invoker`: la RLS decide las filas. Una fila **por producto**. Devuelve `ingreso_id`, `fecha`, `creado_en`, `estado`, `comprobante`, `motivo_anulacion`, `anulado_en`, `producto_id`, `producto_nombre`, `producto_sku`, `cantidad`, `costo_unitario_usd`, `destino`, `empresa`, `proveedor`, `operador` y `total`. Orden `creado_en desc, ingreso_id, producto_nombre`; tamaño 25 por defecto, tope 100; `total` cuenta las líneas del conjunto filtrado. «Destino» es el depósito del movimiento de entrada de la línea (MSF-1108). |
 | `public.detalle_ingreso_mercaderia(p_ingreso uuid)` | `security invoker`; devuelve `jsonb` con cabecera, líneas y vínculos a los movimientos, o `null` si no existe o es de otra organización. La pantalla de esta entrega no abre un detalle dedicado. |
 | `public.operadores_ingresos_mercaderia()` | `security invoker`; `actor_id` y `actor_nombre` distintos de quienes registraron ingresos, para el filtro Operador. |
 
@@ -328,9 +328,8 @@ El detalle está en el encabezado de cada migración.
 
 ## Fuera de alcance
 
-- Depósitos, selector de depósito y stock por depósito: MSF-292 (los depósitos y el stock por depósito están
-  implementados en la rama de la épica; el **selector de depósito en este formulario** no, porque el ingreso entra
-  al depósito por defecto). Con MSF-292, `anular_ingreso_mercaderia` devuelve la salida al depósito del movimiento
+- Gestión de depósitos y stock por depósito: MSF-292 (el selector de destino de este formulario llegó con MSF-1108,
+  ver abajo). Con MSF-292, `anular_ingreso_mercaderia` devuelve la salida al depósito del movimiento
   de entrada original (`20261023120500_ingresos_anular_deposito_original.sql`).
 - Archivo consultable del historial de ingresos del sistema anterior: MSF-330.
 - Ingreso en lote de Stock (F-STK-10): decisión abierta en Stock; no se implementa acá.
@@ -345,3 +344,17 @@ El detalle está en el encabezado de cada migración.
 - **Ingresos:** `registrar_ingreso_mercaderia` suma `p_nombre_compra uuid` (con `p_empresa`, exactamente uno); `listar_ingresos_mercaderia` suma `p_a_nombre` (id de empresa o de nombre) y devuelve `a_nombre` en lugar de `empresa`; `detalle_ingreso_mercaderia` suma `a_nombre`. `ingreso.registrado` e `ingreso.anulado` llevan `empresa_id` nulo si es un nombre. `anular_ingreso_mercaderia` e `historial_costos_producto` se corrigieron para ese caso. `dominio.archivo_ingresos_mercaderia` no tiene empresa y no cambia. Los ingresos anteriores conservan su empresa.
 - **Interfaz:** `useOpcionesCompra` (lista con búsqueda en el servidor y alta de nombres) alimenta la lista «Compra a nombre de» del formulario y el filtro «Ver compras de» del historial (`FiltroEmpresa` variante desplegable). Con la empresa activa: el formulario arranca en ella (vacío con «Todas mis empresas») y la sigue mientras no se elija otra cosa; el filtro del historial vuelve a «Todas» si la opción elegida deja de existir al cambiar la empresa.
 - **Reversión:** ver la cabecera de `20270611000100_nombres_compra.sql` y `20270611000200_ingresos_a_nombre_de.sql`.
+
+## Depósito de destino y pantalla del prototipo (MSF-1108)
+
+- **`registrar_ingreso_mercaderia`** suma `p_deposito uuid default null` (migración
+  `20270640000000_ingresos_deposito_destino.sql`, que borra la firma de 8 parámetros). Nulo = depósito por defecto.
+  Exige un depósito activo de la organización (`22023`) y todas las líneas entran al mismo. Un reintento con la misma
+  clave y otro depósito se rechaza (`23505`).
+- **Orden de despliegue:** el panel puede publicarse antes que la migración. La base anterior responde `PGRST202` sin
+  mover stock; `useRegistrarIngreso` reintenta sin `p_deposito` solo si el depósito elegido sigue siendo el por
+  defecto y, si no, avisa que todavía no se puede. El panel anterior sigue funcionando con la función nueva.
+- **Pantalla:** formulario y panel «Stock resultante» en dos columnas (vista previa calculada sobre
+  `stock_por_deposito`), «Últimos ingresos» debajo. «Compra a nombre de» y «Ver compras de» usan `ListaEnChip`.
+- **Reversión:** ver la cabecera de la migración.
+

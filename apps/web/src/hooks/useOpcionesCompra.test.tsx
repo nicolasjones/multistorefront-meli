@@ -58,4 +58,15 @@ describe('useOpcionesCompra', () => {
     expect(mocks.rpc).toHaveBeenLastCalledWith('crear_nombre_compra', { p_nombre: 'Mi Socio' })
     expect(creada).toEqual({ id: 'n-9', nombre: 'Mi Socio', tipo: 'agregado' })
   })
+
+  it('un nombre agregado en una instancia recarga las demás', async () => {
+    mocks.rpc.mockResolvedValue({ data: OPCIONES, error: null })
+    const formulario = renderHook(() => useOpcionesCompra())
+    const filtro = renderHook(() => useOpcionesCompra())
+    await waitFor(() => expect(filtro.result.current.opciones).toHaveLength(2))
+    const nueva = { id: 'n-9', nombre: 'Mi Socio', tipo: 'agregado' }
+    mocks.rpc.mockImplementation((funcion: string) => Promise.resolve({ data: funcion === 'crear_nombre_compra' ? nueva : [...OPCIONES, nueva], error: null }))
+    await act(async () => { await formulario.result.current.crear('Mi Socio') })
+    await waitFor(() => expect(filtro.result.current.opciones).toHaveLength(3))
+  })
 })

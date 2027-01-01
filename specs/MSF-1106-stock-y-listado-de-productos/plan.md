@@ -60,3 +60,5 @@ Migraciones (numeración final desde `origin/dokploy`): `…_productos_codigo_we
 - **Toma de inventario:** su árbol cuenta solo productos activos (`p_solo_activos`), igual que su lista.
 - **«Ver compras de»** parte de la empresa activa y queda en «Todas» con «Todas mis empresas».
 - **Capturas del manual y E2E:** no se pudieron rehacer/correr en el nodo sin stack local; quedan como seguimiento trazado con `sdlc pendiente` en cada historia.
+- **Fidelidad del ingreso de mercadería (RF-STK-20-6…-8):** `registrar_ingreso_mercaderia` suma `p_deposito` y `listar_ingresos_mercaderia` toma el destino del movimiento (sin cambios de esquema). El panel se publica antes que la migración: ante `PGRST202` reintenta sin `p_deposito` solo si el elegido es el depósito por defecto.
+
