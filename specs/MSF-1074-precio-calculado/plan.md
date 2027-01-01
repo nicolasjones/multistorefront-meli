@@ -38,17 +38,16 @@ Las tres tablas nuevas → `dominio` (dato de negocio). RPC → `public`. Cálcu
 
 Errores de negocio: `42501`, `22023` (dato inválido), `40001` (conflicto), `54000` (tope), `55000` (bandera), `PT404`.
 
-## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270617000200`; se re-verifica y renumera al implementar cada historia)
+## Migraciones (numeración por encima de la máxima de `origin/dokploy`, al implementar F-PRE-19 era `20270707000500`; se re-verifica y renumera al implementar cada historia)
 
 | Migración | Historia | Contenido (reversión en el encabezado) |
 |---|---|---|
-| `20270618000050_productos_sin_update_directo_de_precio.sql` | F-PRE-19 | `revoke update (precio_lista, moneda)` y `revoke insert (precio_lista, moneda) on dominio.productos from authenticated` (hoy existen los grants por columna de `20261017120100:176` y `:178`, que dejan escribir esas columnas por PostgREST con solo la RLS; el alta pasa por `crear_producto`). Los escritores legítimos son RPC `security definer` (`crear_producto`, `actualizar_producto`, F-PRE-10, importación); T000 verifica que el navegador no escribe esas columnas directo (la ficha usa la RPC). Reversión: `grant update (moneda, precio_lista)` y `grant insert (moneda, precio_lista) on dominio.productos to authenticated` |
-| `20270618000100_producto_precio_calculo.sql` | F-PRE-19 | Tabla, RLS, grants, exportación (copia la lista vigente de `conjuntos_exportacion_total()` y suma solo sus filas); `private.margen_efectivo`, `private.calcular_precio_producto`; invariante de `precio_lista` |
-| `20270618000200_categoria_margenes.sql` | F-PRE-19 | Tabla, RLS, grants, exportación; `guardar_margen_categoria`, `listar_margenes_categoria` y su evento |
-| `20270618000300_precio_costo_historial.sql` | F-PRE-19 | Tabla append-only, RLS, grants, exportación; escritura desde las RPC |
-| `20270618000400_ficha_precio_calculado.sql` | F-PRE-19 | `previsualizar_precio_producto`, `guardar_precio_calculo`, extensión de `crear/actualizar_producto` y evento |
-| `20270619000100_recalculo_y_simulacion.sql` | F-PRE-20 | Extensión de `previsualizar/aplicar_actualizacion_precios`: alcance por proveedor, respeto del modo, huella, historial con origen y lote |
-| `20270620000100_importacion_costos_e_historial.sql` | F-PRE-21 | `previsualizar_importacion_costos`, `listar_historial_precios` y el origen `excel` en aplicar |
+| `20270708000200_producto_precio_calculo.sql` | F-PRE-19 | Tabla, RLS, grants, exportación (copia la lista vigente de `conjuntos_exportacion_total()` y suma solo sus filas); `private.margen_efectivo`, `private.calcular_precio_producto`; invariante de `precio_lista` |
+| `20270708000100_categoria_margenes.sql` | F-PRE-19 | Tabla, RLS, grants, exportación; `guardar_margen_categoria`, `listar_margenes_categoria` y su evento |
+| `20270708000300_precio_costo_historial.sql` | F-PRE-19 | Tabla append-only, RLS, grants, exportación; escritura desde las RPC |
+| `20270708000400_ficha_precio_calculado.sql` | F-PRE-19 | `previsualizar_precio_producto`, `guardar_precio_calculo`, extensión de `crear/actualizar_producto` y evento |
+| `20270709000100_recalculo_y_simulacion.sql` | F-PRE-20 | Extensión de `previsualizar/aplicar_actualizacion_precios`: alcance por proveedor, respeto del modo, huella, historial con origen y lote |
+| `20270710000100_importacion_costos_e_historial.sql` | F-PRE-21 | `previsualizar_importacion_costos`, `listar_historial_precios` y el origen `excel` en aplicar |
 
 ## Reversión
 

@@ -137,6 +137,23 @@ describe('ProductoList', () => {
     expect(screen.getByRole('button', { name: 'Descuentos por cantidad' })).toHaveAttribute('aria-pressed', 'true')
   })
 
+  it('«Precios calculados» se ofrece solo con acceso a Rentabilidad y abre «Margen por categoría»', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'rentabilidad' ? 'lectura' : 'edicion', isLoading: false }))
+    mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'listar_margenes_categoria' ? { data: [], error: null } : { data: [], error: null }))
+    abrir()
+    await screen.findByText('Joystick')
+    fireEvent.click(screen.getByRole('button', { name: 'Precios calculados' }))
+    expect(await screen.findByRole('heading', { name: 'Margen por categoría' })).toBeInTheDocument()
+    expect(mocks.rpc).toHaveBeenCalledWith('listar_margenes_categoria')
+  })
+
+  it('sin acceso a Rentabilidad no ofrece la vista «Precios calculados»', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'rentabilidad' ? 'ninguno' : 'edicion', isLoading: false }))
+    abrir()
+    await screen.findByText('Joystick')
+    expect(screen.queryByRole('button', { name: 'Precios calculados' })).not.toBeInTheDocument()
+  })
+
   it('sin acceso a Stock no ofrece la vista «Por categoría»', async () => {
     mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'productos' ? 'edicion' : 'ninguno', isLoading: false }))
     abrir()

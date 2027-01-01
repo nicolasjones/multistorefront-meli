@@ -753,3 +753,58 @@ describe('ProductoCreate', () => {
     })
   })
 })
+
+describe('ProductoCreate · precio calculado (F-PRE-19)', () => {
+  const VISTA = { calculable: true, motivo: null, precio: 19.3, precio_pesos: 29142.25, moneda: 'USD', costo: 13.31, dolar: 1510, descuento: 0, gastos: 0, margen: 45, margen_origen: 'producto' }
+
+  beforeEach(() => {
+    vi.clearAllMocks()
+    mocks.useCategorias.mockReturnValue({ categorias: [], isLoading: false, isError: false, refetch: vi.fn() })
+    mocks.useCotizacionInicial.mockReturnValue({ cotizacion: null, cargando: false, hayError: false, recargar: vi.fn() })
+    mocks.useAlicuotas.mockReturnValue({ alicuotas: [], porId: new Map(), isLoading: false, isError: false, refetch: vi.fn() })
+    mocks.useEmpresas.mockReturnValue({ empresas: EMPRESAS, isLoading: false, isError: false, refetch: vi.fn() })
+    mocks.useProveedoresBasico.mockReturnValue({ proveedores: [], cargando: false, hayError: false, recargar: vi.fn() })
+    mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'previsualizar_precio_producto' ? { data: VISTA, error: null } : { data: { id: 'p-9', organizacion_id: 'org-1', nombre: 'Joystick Pro' }, error: null }))
+    mocks.subir.mockResolvedValue({ error: null })
+    mocks.insertarImagen.mockResolvedValue({ error: null })
+    mocks.leerImagenes.mockResolvedValue({ data: [], error: null })
+    mocks.leerEmpresas.mockResolvedValue({ data: [], error: null })
+    mocks.leerFila.mockResolvedValue({ data: null, error: null })
+  })
+
+  const abrirAlta = () => render(<MemoryRouter initialEntries={['/productos/create']}><Routes><Route path="/productos/create" element={<ProductoCreate />} /></Routes></MemoryRouter>)
+
+  it('con rentabilidad en edición el alta calcula el precio en el servidor y manda p_calculo al crear', async () => {
+    niveles('edicion', 'edicion')
+    abrirAlta()
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Joystick Pro' } })
+    fireEvent.click(screen.getByLabelText('Prefiero poner el precio yo'))
+    fireEvent.change(await screen.findByLabelText('Costo original'), { target: { value: '13,31' } })
+    fireEvent.change(screen.getByLabelText('Margen de rentabilidad (%)'), { target: { value: '45' } })
+    await waitFor(() => expect(screen.getByLabelText('Precio de venta (sin IVA)')).toHaveValue('$ 29.142,25'))
+    expect(mocks.rpc).toHaveBeenCalledWith('previsualizar_precio_producto', { p_producto: null, p_parametros: expect.objectContaining({ modo: 'calculado', costo: 13.31, margen_pct: 45 }) })
+    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
+    await waitFor(() =>
+      expect(mocks.rpc).toHaveBeenCalledWith('crear_producto', expect.objectContaining({ p_precio_lista: 19.3, p_costo: 13.31, p_calculo: expect.objectContaining({ modo: 'calculado', margen_pct: 45 }) })),
+    )
+  })
+
+  it('sin rentabilidad en edición el alta no ofrece el precio calculado', () => {
+    niveles('edicion', 'ninguno')
+    abrirAlta()
+    expect(screen.queryByLabelText('Prefiero poner el precio yo')).not.toBeInTheDocument()
+  })
+
+  it('si no hay margen el servidor lo dice y no se puede crear en modo calculado', async () => {
+    niveles('edicion', 'edicion')
+    mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'previsualizar_precio_producto' ? { data: { calculable: false, motivo: 'Cargá un margen en el producto o en su categoría' }, error: null } : { data: { id: 'p-9', organizacion_id: 'org-1', nombre: 'X' }, error: null }))
+    abrirAlta()
+    fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Joystick Pro' } })
+    fireEvent.click(screen.getByLabelText('Prefiero poner el precio yo'))
+    fireEvent.change(await screen.findByLabelText('Costo original'), { target: { value: '10' } })
+    expect(await screen.findByText('Cargá un margen en el producto o en su categoría')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
+    expect((await screen.findAllByText('Cargá un margen en el producto o en su categoría')).length).toBeGreaterThan(0)
+    expect(mocks.rpc).not.toHaveBeenCalledWith('crear_producto', expect.anything())
+  })
+})

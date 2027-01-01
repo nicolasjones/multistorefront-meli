@@ -62,3 +62,13 @@ Cada decisión dice qué se eligió, por qué y qué se descartó. Las marcadas 
 ## Ajuste de la ronda 3
 
 - **La barrera de privilegios hay que construirla** (D2): hoy `authenticated` tiene `UPDATE` e `INSERT` por columna sobre `precio_lista` y `moneda` (`20261017120100:176` y `:178`). F-PRE-19 los revoca con una migración aditiva (reversión: volver a conceder) antes del trigger; los escritores legítimos son RPC `security definer`. Test de catálogo con `has_column_privilege`.
+
+## Ajustes de implementación F-PRE-19
+
+- **No se revocan los grants por columna de `precio_lista`/`moneda`** (reemplaza a la ronda 3; la migración `…050` no existe): `actualizar_producto` y `crear_producto` son `security invoker` y escriben esas columnas con el privilegio de `authenticated`; revocarlo obligaba a reescribirlas como `definer` (más superficie). La barrera real es el trigger `productos_invariante_precio_calculado`: en un producto calculado solo deja escribir `precio_lista`/`moneda` al dueño de las funciones `definer` del cálculo con la marca `precios.calculando`; `authenticated` no tiene ningún privilegio sobre `producto_precio_calculo` (no puede cambiar el modo). Probado fijando la marca desde una sesión `authenticated`.
+- **Margen heredado**: `private.categoria_rama` recorre hacia abajo (descendientes); el margen necesita subir por los antecesores, así que `private.margen_efectivo` tiene su propia recursión (hasta tres niveles).
+- **Dólar efectivo**: `private.dolar_efectivo_proveedor` (proveedor o, si no, el General) sirve al alta y a cambios de proveedor o moneda todavía no guardados, que `private.cotizacion_producto` no puede resolver (necesita el producto guardado); entra en la lista de excepciones de `cotizacion_producto_catalogo.test.sql`.
+- **Guardado atómico**: `p_calculo jsonb default null` se suma al final de `crear_producto` y `actualizar_producto` (firmas nuevas, compatibles para quien no lo manda); ambas llaman a `public.guardar_precio_calculo`, que escribe costo, parámetros, precio, snapshot, historial y evento. En el alta la categoría se asigna después (como hoy): el margen de categoría del alta se calcula con la categoría elegida en el formulario, pero la fila del producto recibe su categoría en el paso siguiente.
+- **F-PRE-10 y la importación masiva con un producto calculado**: no fallan; el precio de lista queda sin cambio (con motivo `omitido` en la vista previa) y el resto de la fila se aplica.
+- **Por defecto un producto queda a mano** (también en el alta): el precio calculado es una elección («Prefiero poner el precio yo» viene marcada), para no cambiar el comportamiento actual.
+- **Vista «Precios calculados»** = cuarta vista del listado de Productos (no una ruta), visible con `rentabilidad`≥`lectura`.

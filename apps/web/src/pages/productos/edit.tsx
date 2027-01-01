@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import { Alert, Box, Button, Chip, Stack, Typography } from '@mui/material'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
+import { type FilaCalculo, aCalculoFormulario, aParametrosCalculo } from '../../lib/precioCalculado'
 import { type Disponibilidad, type FormularioProducto as DatosFormulario, type Producto, aFormulario, aParametrosActualizar, guardarCodigoWeb } from '../../lib/productos'
 import {
   type CambiosImagenes,
@@ -30,7 +31,7 @@ import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrga
 
 const COLUMNAS = 'id, organizacion_id, nombre, descripcion, sku, compatible_con, moneda, precio_lista, activo, updated_at, proveedor_id, codigo_proveedor, codigo_barras, codigo_web, categoria_id, alicuota_iva_id, disponibilidad_manual, descuento_maximo, margen_minimo'
 
-type Carga = { producto: Producto | null; costo: number | string | null; imagenes: ImagenExistente[]; empresaIds: string[]; categoriaId: string; alicuotaId: string; disponibilidad: Disponibilidad | null; relacionados: Relacionado[] | null; variantes: FilaVariante[] | null }
+type Carga = { producto: Producto | null; costo: number | string | null; calculo: FilaCalculo | null; imagenes: ImagenExistente[]; empresaIds: string[]; categoriaId: string; alicuotaId: string; disponibilidad: Disponibilidad | null; relacionados: Relacionado[] | null; variantes: FilaVariante[] | null }
 
 // Edición de producto (F-CAT-04, FR-009/FR-011). La autoridad es RLS dentro de
 // public.actualizar_producto (security invoker, bloqueo optimista por updated_at):
@@ -98,7 +99,17 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
         .maybeSingle<Producto & { categoria_id: string | null; alicuota_iva_id: string | null }>()
       if (error) throw error
       let costo: number | string | null = null
+      let calculo: FilaCalculo | null = null
       if (data && veCosto) {
+        const { data: filaCalculo, error: errorCalculo } = await supabaseClient
+          .schema('dominio')
+          .from('producto_precio_calculo')
+          .select('modo, descuento_compra_pct, gastos_adicionales, margen_pct')
+          .eq('producto_id', data.id)
+          .maybeSingle<FilaCalculo>()
+        if (errorCalculo) throw errorCalculo
+        calculo = filaCalculo
+
         const { data: fila, error: errorCosto } = await supabaseClient
           .schema('dominio')
           .from('producto_costos')
@@ -157,7 +168,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
         if (errorImagenes) throw errorImagenes
         imagenes = await firmarImagenes(supabaseClient, filas ?? [])
       }
-      if (peticion === ultimaPeticion.current) setCarga({ producto: data, costo, imagenes, empresaIds, categoriaId: data?.categoria_id ?? '', alicuotaId: data?.alicuota_iva_id ?? SIN_ALICUOTA_PRODUCTO, disponibilidad, relacionados, variantes })
+      if (peticion === ultimaPeticion.current) setCarga({ producto: data, costo, calculo, imagenes, empresaIds, categoriaId: data?.categoria_id ?? '', alicuotaId: data?.alicuota_iva_id ?? SIN_ALICUOTA_PRODUCTO, disponibilidad, relacionados, variantes })
     } catch (error) {
       console.error('No pudimos cargar el producto.', error)
       if (peticion === ultimaPeticion.current) setHayError(true)
@@ -189,12 +200,16 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
     }
   }
 
-  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[]) => {
+  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[], calculo: Record<string, unknown> | null) => {
     if (!producto) return
     // Si solo cambian imágenes o empresas no se llama a la RPC: evita subir `updated_at`, un evento
     // «producto actualizado» sin cambio real y un conflicto de bloqueo optimista falso.
     const inicial = aFormulario(producto, carga?.costo ?? null)
     const hayCambios = (Object.keys(inicial) as Array<keyof DatosFormulario>).some((campo) => inicial[campo] !== formulario[campo])
+    // Precio calculado (MSF-1074): parámetros distintos de los que se leyeron al abrir la ficha.
+    const calculoInicial = aParametrosCalculo(aCalculoFormulario(carga?.calculo ?? null))
+    const propios = (c: Record<string, unknown> | null) => (c ? [c.modo, c.descuento_compra_pct, c.gastos_adicionales, c.margen_pct] : [])
+    const cambioCalculo = calculo !== null && JSON.stringify(propios(calculo)) !== JSON.stringify(propios(calculoInicial))
     const cambioEmpresas = empresasCambiaron(empresaIds, carga?.empresaIds ?? [])
     const cambioCategoria = (categoriaId ?? '') !== (carga?.categoriaId ?? '')
     const cambioAlicuota = (alicuotaId ?? SIN_ALICUOTA_PRODUCTO) !== (carga?.alicuotaId ?? SIN_ALICUOTA_PRODUCTO)
@@ -223,8 +238,8 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
         throw new ErrorGuardarVariantes(errorVariantes)
       }
     }
-    if (hayCambios || !(hayCambiosImagenes(imagenes) || cambioEmpresas || cambioCategoria || cambioAlicuota || cambioRelacionados || cambioVariantes)) {
-      const parametros = aParametrosActualizar(formulario, { conCosto: editaCosto, id: producto.id, actualizadoEn: producto.updated_at, confirmoBajoMinimo })
+    if (hayCambios || cambioCalculo || !(hayCambiosImagenes(imagenes) || cambioEmpresas || cambioCategoria || cambioAlicuota || cambioRelacionados || cambioVariantes)) {
+      const parametros = aParametrosActualizar(formulario, { conCosto: editaCosto, id: producto.id, actualizadoEn: producto.updated_at, confirmoBajoMinimo, calculo: cambioCalculo || calculo?.modo === 'calculado' ? calculo : null })
       const { error } = await supabaseClient.rpc('actualizar_producto', parametros)
       if (error) {
         throw error
@@ -538,6 +553,7 @@ export function EdicionProducto({ id, onCancelar, onGuardado, etiquetaSalir = 'I
             editarStock={nivelStock === 'edicion'}
             conCosto={veCosto}
             costoEditable={editaCosto}
+            calculoInicial={editaCosto ? aCalculoFormulario(carga?.calculo ?? null) : undefined}
             soloLectura={nivel !== 'edicion'}
             etiquetaGuardar="Guardar cambios"
             rutaCancelar="/productos"

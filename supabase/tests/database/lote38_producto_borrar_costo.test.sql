@@ -86,7 +86,7 @@ select lives_ok(
 
 reset role;
 select is(has_function_privilege('anon', 'private.borrar_costo_producto(uuid,uuid)', 'EXECUTE'), false, 'anon no ejecuta el borrado interno');
-select is(has_function_privilege('anon', 'public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean, numeric, boolean, numeric, boolean, boolean)', 'EXECUTE'), false, 'anon no ejecuta actualizar_producto');
+select is(has_function_privilege('anon', 'public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean, numeric, boolean, numeric, boolean, boolean, jsonb)', 'EXECUTE'), false, 'anon no ejecuta actualizar_producto');
 select is((select p.prosecdef from pg_proc p where p.oid = 'private.borrar_costo_producto(uuid,uuid)'::regprocedure), true, 'el borrado interno es security definer');
 
 select * from finish();

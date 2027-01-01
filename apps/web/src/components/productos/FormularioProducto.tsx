@@ -34,6 +34,8 @@ import { DescuentoMaximoProducto } from './DescuentoMaximoProducto'
 import { MargenMinimoProducto } from './MargenMinimoProducto'
 import { GuardadoCancelado } from '../../lib/margenMinimo'
 import { PrecioCostoBloque } from '../precios/PrecioCostoBloque'
+import { type CalculoFormulario, aParametrosCalculo, validarCalculo } from '../../lib/precioCalculado'
+import { useVistaPreviaPrecio } from '../../hooks/useVistaPreviaPrecio'
 import { EscalasCantidad } from './EscalasCantidad'
 import { IvaProducto } from '../precios/IvaProducto'
 import { SIN_ALICUOTA_PRODUCTO } from '../../lib/iva'
@@ -76,7 +78,7 @@ type Props = {
   costoEditable?: boolean
   etiquetaGuardar: string
   // Rechaza con el error del servidor; el formulario conserva lo escrito.
-  onGuardar: (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[]) => Promise<void>
+  onGuardar: (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[], calculo: Record<string, unknown> | null) => Promise<void>
   rutaCancelar: string
   // Dentro de un popup no se navega: al cancelar (o descartar) se avisa al que lo abrió.
   onCancelar?: () => void
@@ -84,6 +86,8 @@ type Props = {
   soloLectura?: boolean
   // Ante un conflicto de edición concurrente (`PT412`, antes `40001`) se ofrece recargar el producto.
   onRecargar?: () => void
+  // MSF-1074: parámetros del precio calculado de la ficha. Sin ellos (o sin `rentabilidad` en edición) no hay precio calculado.
+  calculoInicial?: CalculoFormulario
 }
 
 const ETIQUETAS: Readonly<Record<CampoProducto, string>> = {
@@ -107,7 +111,7 @@ const ETIQUETAS: Readonly<Record<CampoProducto, string>> = {
 // (FR-001, FR-003, FR-004). Sin stock inicial (FR-002).
 const AYUDA_COSTO = 'Si lo dejás vacío se conserva el costo actual: todavía no se puede quitar un costo ya cargado.'
 
-export function FormularioProducto({ inicial, imagenesExistentes = [], empresasIniciales = [], categoriaInicial = '', alicuotaInicial = SIN_ALICUOTA_PRODUCTO, disponibilidadActual = null, productoId = null, relacionadosIniciales = [], errorRelacionados = false, variantesIniciales = [], errorVariantes = false, verStock = false, editarStock = false, conCosto, costoEditable = conCosto, etiquetaGuardar, onGuardar, rutaCancelar, onCancelar, soloLectura = false, onRecargar }: Props) {
+export function FormularioProducto({ inicial, imagenesExistentes = [], empresasIniciales = [], categoriaInicial = '', alicuotaInicial = SIN_ALICUOTA_PRODUCTO, disponibilidadActual = null, productoId = null, relacionadosIniciales = [], errorRelacionados = false, variantesIniciales = [], errorVariantes = false, verStock = false, editarStock = false, conCosto, costoEditable = conCosto, etiquetaGuardar, onGuardar, rutaCancelar, onCancelar, soloLectura = false, onRecargar, calculoInicial }: Props) {
   const navigate = useNavigate()
   const salir = () => (onCancelar ? onCancelar() : navigate(rutaCancelar))
   const [formulario, setFormulario] = useState<DatosFormulario>(inicial)
@@ -136,12 +140,24 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
   const esperaDolarProveedor = dolarProveedor.cargando || dolarProveedor.hayError
   const cotizacionEfectiva = esperaDolarProveedor ? null : usaDolarDelProveedor ? { valor: dolarProveedor.valor as number, fecha: '' } : cotizacion.cotizacion
   const [empresaIds, setEmpresaIds] = useState<string[]>(() => [...empresasIniciales])
+  const calculoActivo = conCosto && costoEditable && !soloLectura && calculoInicial !== undefined
+  const [calculo, setCalculo] = useState<CalculoFormulario>(calculoInicial ?? { modo: 'mano', descuento_compra_pct: '', gastos_adicionales: '', margen_pct: '' })
   const { empresas, isLoading: cargandoEmpresas, isError: errorEmpresas, refetch: recargarEmpresas } = useEmpresas()
   const [categoriaId, setCategoriaId] = useState<string>(categoriaInicial)
   const { categorias, isLoading: cargandoCategorias, isError: errorCategorias, refetch: recargarCategorias } = useCategorias()
   const [alicuotaId, setAlicuotaId] = useState<string>(alicuotaInicial)
   const { alicuotas, porId: alicuotaPorId, isLoading: cargandoAlicuotas, isError: errorAlicuotas, refetch: recargarAlicuotas } = useAlicuotas()
   const alicuotaCategoria = alicuotaPorId.get(categorias.find((categoria) => categoria.id === categoriaId)?.alicuota_iva_id ?? '') ?? null
+  const erroresCalculo = validarCalculo(calculo)
+  const costoLeido = formulario.costo.trim() !== '' && parsearImporte(formulario.costo) !== null
+  const parametrosCalculo = calculoActivo && calculo.modo === 'calculado' && Object.keys(erroresCalculo).length === 0 && costoLeido
+    ? aParametrosCalculo(calculo, { costo: formulario.costo, moneda: formulario.moneda, proveedorId: formulario.proveedor_id, categoriaId })
+    : null
+  const vistaPrecio = useVistaPreviaPrecio(productoId, parametrosCalculo)
+  const precioDelServidor = vistaPrecio.vista?.calculable && parametrosCalculo ? String(vistaPrecio.vista.precio) : null
+  useEffect(() => {
+    if (precioDelServidor !== null) setFormulario((actual) => (actual.precio_lista === precioDelServidor ? actual : { ...actual, precio_lista: precioDelServidor }))
+  }, [precioDelServidor])
   const [relacionados, setRelacionados] = useState<Relacionado[]>(() => [...relacionadosIniciales])
   const [variantes, setVariantes] = useState<FilaVariante[]>(() => [...variantesIniciales])
   const [erroresVariantes, setErroresVariantes] = useState<Record<string, ErrorVariante>>({})
@@ -181,7 +197,16 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
     setErroresVariantes({})
     setConflicto(false)
     const nuevos = validarProducto(formulario, { conCosto, costoInicial: inicial.costo })
+    const calculado = calculoActivo && calculo.modo === 'calculado'
+    if (calculado) {
+      delete nuevos.precio_lista
+      if (!costoLeido && !nuevos.costo) nuevos.costo = 'Ingresá el costo para calcular el precio.'
+    }
     setErrores(nuevos)
+    if (calculado && Object.keys(nuevos).length === 0 && (Object.keys(erroresCalculo).length > 0 || !vistaPrecio.vista?.calculable || vistaPrecio.cargando)) {
+      setErrorServidor(Object.keys(erroresCalculo).length > 0 ? 'Revisá los datos del precio calculado.' : vistaPrecio.cargando ? 'Esperá a que termine el cálculo del precio.' : (vistaPrecio.vista?.motivo ?? 'No se puede calcular el precio.'))
+      return
+    }
     const primero = (Object.keys(nuevos) as CampoProducto[])[0]
     if (primero) {
       refs.current[primero]?.focus()
@@ -190,7 +215,8 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
     enVuelo.current = true
     setGuardando(true)
     try {
-      await onGuardar(formulario, imagenes, empresaIds, categoriaId === '' ? null : categoriaId, alicuotaId === SIN_ALICUOTA_PRODUCTO ? null : alicuotaId, relacionados.map((r) => r.id), variantes)
+      await onGuardar(formulario, imagenes, empresaIds, categoriaId === '' ? null : categoriaId, alicuotaId === SIN_ALICUOTA_PRODUCTO ? null : alicuotaId, relacionados.map((r) => r.id), variantes,
+        calculoActivo ? aParametrosCalculo(calculo, { costo: formulario.costo, moneda: formulario.moneda, proveedorId: formulario.proveedor_id, categoriaId }) : null)
     } catch (error) {
       // «Volver» en el aviso de margen mínimo: no se guardó nada y no hay error que mostrar.
       if (error instanceof GuardadoCancelado) {
@@ -335,6 +361,7 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           errorCotizacion={cotizacion.hayError}
           errorDolarProveedor={dolarProveedor.hayError}
           onReintentarDolarProveedor={dolarProveedor.reintentar}
+          calculo={calculoActivo ? { valor: calculo, errores: erroresCalculo, vista: vistaPrecio.vista, cargando: vistaPrecio.cargando, error: vistaPrecio.error, onCambiar: (cambios) => setCalculo((actual) => ({ ...actual, ...cambios })) } : undefined}
           ayudaCosto={AYUDA_COSTO}
         />
         {productoId ? (

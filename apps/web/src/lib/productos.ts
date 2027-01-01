@@ -195,11 +195,13 @@ export type ParametrosCrearProducto = {
   // MSF-1089: la persona vio el aviso «Queda bajo el margen mínimo» y eligió «Guardar igual». Es solo un dato del
   // evento de Actividad: el servidor nunca rechaza ni decide por este valor.
   p_confirmo_bajo_minimo: boolean
+  // MSF-1074: parámetros del precio calculado (modo, descuento, gastos y margen); solo viaja con `rentabilidad` en edición.
+  p_calculo?: Record<string, unknown>
 }
 
 export function aParametrosCrear(
   formulario: FormularioProducto,
-  { conCosto, confirmoBajoMinimo = false }: { conCosto: boolean; confirmoBajoMinimo?: boolean },
+  { conCosto, confirmoBajoMinimo = false, calculo = null }: { conCosto: boolean; confirmoBajoMinimo?: boolean; calculo?: Record<string, unknown> | null },
 ): ParametrosCrearProducto {
   const costo = conCosto ? parsearImporte(formulario.costo) : null
   return {
@@ -217,6 +219,7 @@ export function aParametrosCrear(
     p_descuento_maximo: parsearDescuentoMaximo(formulario.descuento_maximo) ?? null,
     p_margen_minimo: parsearMargenMinimo(formulario.margen_minimo) ?? null,
     p_confirmo_bajo_minimo: confirmoBajoMinimo,
+    ...(calculo ? { p_calculo: calculo } : {}),
   }
 }
 
@@ -282,9 +285,9 @@ export type ParametrosActualizarProducto = ParametrosCrearProducto & {
 
 export function aParametrosActualizar(
   formulario: FormularioProducto,
-  { conCosto, id, actualizadoEn, confirmoBajoMinimo = false }: { conCosto: boolean; id: string; actualizadoEn: string; confirmoBajoMinimo?: boolean },
+  { conCosto, id, actualizadoEn, confirmoBajoMinimo = false, calculo = null }: { conCosto: boolean; id: string; actualizadoEn: string; confirmoBajoMinimo?: boolean; calculo?: Record<string, unknown> | null },
 ): ParametrosActualizarProducto {
-  return { p_id: id, p_actualizado_en: actualizadoEn, p_cambiar_proveedor: true, p_cambiar_codigo_barras: true, p_cambiar_disponibilidad: true, p_cambiar_descuento_maximo: true, p_cambiar_margen_minimo: true, p_borrar_costo: conCosto && formulario.costo.trim() === '', ...aParametrosCrear(formulario, { conCosto, confirmoBajoMinimo }) }
+  return { p_id: id, p_actualizado_en: actualizadoEn, p_cambiar_proveedor: true, p_cambiar_codigo_barras: true, p_cambiar_disponibilidad: true, p_cambiar_descuento_maximo: true, p_cambiar_margen_minimo: true, p_borrar_costo: conCosto && formulario.costo.trim() === '', ...aParametrosCrear(formulario, { conCosto, confirmoBajoMinimo, calculo }) }
 }
 
 // ¿Hay algo cargado que se perdería al salir? (diálogo «Descartar cambios»).
