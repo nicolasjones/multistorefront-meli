@@ -211,7 +211,7 @@ Diferencia anotada para el PR: el prototipo ubica la tarjeta entre «Precio y co
 
 ## Supuestos a confirmar (del redactor, no del dueño)
 
-D5 (el descuento del cliente y las listas no se frenan) · D7 (basta `productos` = edición) · D9 (alta lleva el campo; el CSV no) · D10 (sin tope por tienda) · D17 (basta `productos` = edición para el mínimo del producto) · D19 (sin `rentabilidad` no hay aviso ni reportes). Los supuestos del ticket (sin topes por proveedor ni general; ofertas = máximo 0 %) se respetan tal cual. Las decisiones D13–D26 vienen del dueño (delegadas por coordinación, 2026-12-31) salvo las marcadas como supuesto; **D27–D30 son del redactor** (aviso, firmas, listado paginado, funciones) y se someten a confirmación; D31 (lectura de los dos eventos solo con `rentabilidad`) también.
+D5 (el descuento del cliente y las listas no se frenan) · D7 (basta `productos` = edición) · D9 (alta lleva el campo; el CSV no) · D10 (sin tope por tienda) · D17 (basta `productos` = edición para el mínimo del producto) · D19 (sin `rentabilidad` no hay aviso ni reportes). Los supuestos del ticket (sin topes por proveedor ni general; ofertas = máximo 0 %) se respetan tal cual. Las decisiones D13–D26 vienen del dueño (delegadas por coordinación, 2026-12-31) salvo las marcadas como supuesto; **D27–D30 son del redactor** (aviso, firmas, listado con carga infinita, funciones) y se someten a confirmación; D31 (lectura de los dos eventos solo con `rentabilidad`) también.
 
 ## Riesgos y reversión
 
