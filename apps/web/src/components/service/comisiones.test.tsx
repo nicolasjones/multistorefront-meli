@@ -85,7 +85,7 @@ describe('MisComisiones', () => {
     mocks.rpc.mockImplementationOnce(() => new Promise((r) => { tardia = r }))
     mocks.rpc.mockResolvedValueOnce({ data: DETALLE({ total: 111 }), error: null })
     render(<MisComisiones />)
-    fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '2027-01' } })
+    fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '2099-05' } })
     expect(await screen.findByTestId('total-comision')).toHaveTextContent('$ 111')
     await act(async () => {
       tardia?.({ data: DETALLE({ total: 999 }), error: null })
@@ -170,7 +170,7 @@ describe('ComisionesEquipo', () => {
     expect(await screen.findByRole('heading', { name: 'Detalle de Tamara Dos' })).toBeInTheDocument()
     expect(llamadas('comisiones_de_tecnico')[0][1]).toMatchObject({ p_tecnico: 'u-2' })
     expect(await screen.findByText(/en 2 reparaciones/)).toBeInTheDocument()
-    fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '2027-03' } })
+    fireEvent.change(screen.getByLabelText('Mes'), { target: { value: '2099-05' } })
     await waitFor(() => expect(screen.queryByRole('heading', { name: 'Detalle de Tamara Dos' })).not.toBeInTheDocument())
   })
 
