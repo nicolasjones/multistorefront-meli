@@ -121,7 +121,7 @@ Tres lugares muestran qué productos están fuera de margen. Todos se calculan c
 - **Rendimiento:** el pgTAP `margen_minimo_reportes.test.sql` mide con 50.000 productos: cálculo de la alerta con 50.000 productos < 5 s (el recálculo completo < 1 min), una página del
   listado con las columnas de margen < 2 s. El filtro completo recorre el catálogo (una evaluación por producto y empresa): el límite del pgTAP
   es de 2 min y la medición real queda en el CI; si se queda corto se pasa a un cálculo por conjuntos de la vista.
-- **Núcleo más rápido:** `20270708000000` separa en `margen_calculo` la rama «lista de productos» de la de «todos los activos» (una sola condición `or` hacía recorrer el catálogo en cada llamada: ~8 ms por producto con 50.000). El resultado no cambia.
+- **Núcleo más rápido:** `20270708000000` separa en `margen_calculo` la rama «lista de productos» de la de «todos los activos» (una sola condición `or` hacía recorrer el catálogo en cada llamada: ~8 ms por producto con 50.000). Además `emp` pasa a `materialized` para que la cotización se calcule una vez por empresa y no por producto. El resultado no cambia.
 - **Límites:** la ganancia no resta comisión ni costos adicionales del canal (igual que el aviso); un producto sin costo o sin mínimo no se evalúa.
 - **Reversión (migración posterior):** `delete from dominio.alertas_inicio where tipo = 'margen_bajo_minimo'`, restaurar los `check` de
   `20270325000000` y `recalcular_alertas_inicio` de `20270614000200`; recrear `v_productos_listado` (definición de `20270610000100`) y la vista de

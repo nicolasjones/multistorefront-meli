@@ -1,6 +1,8 @@
 -- MSF-1090 (F-PRE-32, épica MSF-1087): el núcleo `private.margen_calculo` (F-PRE-31, 20270706000100) evalúa un producto suelto sin recorrer el catálogo.
 -- Parte 0 de 4. Esquemas (Principio VII): cálculo → `private`; sin tablas ni columnas.
--- Mismo cuerpo y mismo resultado; solo cambia el `where` de `fuente`: la condición `(p_productos is null and p.activo) or p.id = any(p_productos)` pasa a dos
+-- Mismo cuerpo y mismo resultado; cambian dos cosas. (1) `emp` pasa a `materialized`: sin eso el planificador fusiona la CTE con la consulta y evalúa
+-- `private.cotizacion_para` una vez por producto (medido en el CI: 22 s por 50.000 productos y 2 empresas), igual que la vista de `analitica` con `offset 0`.
+-- (2) el `where` de `fuente`: la condición `(p_productos is null and p.activo) or p.id = any(p_productos)` pasa a dos
 -- ramas con `union all`. Medido en el CI: con 50.000 productos una llamada por producto tardaba ~8 ms (plan con recorrido completo) y el listado y la alerta
 -- del reporte dependen de ese costo. Las demás funciones de F-PRE-31 (`evaluar_margen`, `margen_de_sesion`…) lo heredan sin cambios.
 -- Migración aditiva. Reversión (migración posterior): `create or replace` con el cuerpo de 20270706000100.
@@ -25,7 +27,7 @@ stable
 security definer
 set search_path = ''
 as $$
-  with emp as (
+  with emp as materialized (
     select e.id,
            e.organizacion_id,
            private.cotizacion_para(e.organizacion_id, e.id) as general,
