@@ -99,9 +99,8 @@ begin
   if new.margen_minimo is distinct from v_minimo_antes then
     perform private.insertar_actividad(
       new.organizacion_id, v_actor, 'empresa.regla_precio_actualizada',
-      format('Cambió el margen mínimo de %s: %s → %s', coalesce(v_nombre, 'la empresa'),
-        coalesce(replace(trim_scale(v_minimo_antes)::text, '.', ',') || ' %', 'sin mínimo'),
-        coalesce(replace(trim_scale(new.margen_minimo)::text, '.', ',') || ' %', 'sin mínimo')),
+      -- Sin valores: Actividad la lee quien tiene `actividad`, no sólo `rentabilidad` (D19/D20).
+      format('Cambió el margen mínimo de %s', coalesce(v_nombre, 'la empresa')),
       new.empresa_id
     );
   end if;
