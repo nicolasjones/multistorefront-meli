@@ -195,3 +195,7 @@ Si dejás el campo **Costo** vacío en la ficha y tenés edición en Rentabilida
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).
 
 > En el formulario, «Variantes» y «Productos relacionados» van a continuación de «Descuento por monto», que a su vez sigue a «Precio y costo» (como en la maqueta).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.

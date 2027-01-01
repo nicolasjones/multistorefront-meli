@@ -357,3 +357,7 @@ Si no hubo facturación en esas fechas, ves «Sin facturación en el período».
 
 - **Asignar lista de precios:** en el listado de Clientes, el administrador asigna (o quita) una lista a los clientes marcados o a todos los que coinciden con la búsqueda y los filtros (hasta 5000 por vez; el Consumidor final y los archivados se omiten). Detalle en [Listas de precios](listas-de-precios.md).
 - **Planilla de clientes:** la exportación suma la columna **Lista de precios** (la propia o la de su tipo de cliente).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.

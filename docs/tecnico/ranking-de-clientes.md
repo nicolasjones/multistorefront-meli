@@ -129,3 +129,7 @@ Reglas del ranking:
 Entrada oficial (Clientes), Consumidor final (excluido), con/sin IVA, criterio de estados (Ventas), quién ve
 el ranking, tabla de contrato y garantía del Excel: ver `spec.md`, «Decisiones abiertas». TODO (dueño:
 Nicolás Jones): confirmarlas; la épica MSF-171 depende de ellas.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.

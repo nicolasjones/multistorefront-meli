@@ -330,3 +330,7 @@ En una pantalla de tablet (768 px) y en un celular (320 px) se ve así:
 - No se puede personalizar qué bloques se ven ni en qué orden.
 
 Ver también: [Stock](stock-movimientos.md) · [Consultas](consultas.md) · [Cotización del dólar](precios-dolar.md) · [Rentabilidad](rentabilidad.md) · [Tu organización y tus empresas](organizacion-y-empresas.md) · [Reportes de ventas](ventas-reportes.md).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.
