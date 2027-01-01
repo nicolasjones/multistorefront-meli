@@ -13,4 +13,5 @@ PR #1381, rama `epic/MSF-1087-margen-minimo`. Sin Docker ni dependencias en el n
 - [x] T019 Vitest del diálogo, los campos y el cambio de empresa activa; pgTAP `margen_minimo.test.sql` (eventos por camino, casos de borde, SR-006 y rendimiento con 50.000 productos). Desvío: los pgTAP y el E2E no se corrieron localmente (sin Docker); los ejecuta el CI.
 - [x] T020 `docs/proteccion-margen.md`, `docs/precios.md` (sección «Margen mínimo»), `docs/actividad.md`, ayuda, notas de manual, inventario y DER. Desvío: las capturas del manual (`pnpm docs:capturas`) de la ficha de producto y de «Precios y moneda» no se rehicieron por falta de stack local con dataset demo; ver seguimiento.
 
+Seguimiento: medir `aplicar_actualizacion_precios` completo con 50.000 productos en el CI (pgTAP de rendimiento de F-PRE-32 o de la edición masiva de la épica MSF-1087), sin tope asumido hasta tener la medición.
 Seguimiento: rehacer las capturas de `docs/producto/img/` de la ficha de producto y de «Precios y moneda» cuando haya stack local con dataset demo (misma deuda que F-PRE-30).

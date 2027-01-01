@@ -691,6 +691,8 @@ select is((select count(*)::int from private.margen_de_sesion('a1000000-0000-000
 -- ============================================================================
 
 reset role;
+-- Los disparadores diferidos que quedaron encolados antes se ejecutan ahora, fuera de lo que se mide.
+set constraints all immediate;
 select set_config('margen.registrar', 'off', true);
 select set_config('request.jwt.claims', '{}', true);
 insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista)
@@ -734,6 +736,8 @@ select lives_ok(
   'el registro del evento de lote de una edición masiva sobre 50.000 productos');
 select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '2 seconds',
   'el evento de lote de la edición masiva con 50.000 productos tarda menos de 2 s');
+select cmp_ok(pg_temp.n('precios.bajo_minimo_lote', '50000 productos quedaron bajo el margen mínimo de Tienda Uno'), '>=', 1,
+  'y escribió de verdad el evento con la cantidad (Tienda Uno quedó con mínimo 200 %)');
 
 -- ============================================================================
 -- Catálogo de seguridad (SC-015): nada de public/publico expone el mínimo
