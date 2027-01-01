@@ -53,9 +53,10 @@ Si el flow falla, avisa al equipo de soporte por correo mediante el subflow `pla
 
 La entrega y los destinatarios los debe definir el mecanismo de avisos del componente Plataforma
 (**MSF-189**), que **todavía no está en `main`**. Mientras tanto,
-`private.destinatarios_resumen_reposicion(organizacion)` es el **único punto** que resuelve a quién se envía:
-los correos de los miembros **activos** de la organización con **edición** en la sección Stock. Cuando MSF-189
-entregue su contrato, se reemplaza solo esa función (sin tocar la Edge Function ni el flow). Esta historia no
+`private.usuarios_resumen_reposicion(organizacion)` es el **único punto** que resuelve a quién se envía (el correo y la
+campana lo comparten): los miembros **activos** de la organización con **edición** en la sección Stock;
+`private.destinatarios_resumen_reposicion` le suma solo el correo. Cuando MSF-189
+entregue su contrato, se reemplaza solo esa función de personas (sin tocar la Edge Function ni el flow). Esta historia no
 agrega pantalla de destinatarios ni de configuración.
 
 Si no hay destinatarios, el resumen queda registrado como `sin_destinatario`, **no marca productos** y se

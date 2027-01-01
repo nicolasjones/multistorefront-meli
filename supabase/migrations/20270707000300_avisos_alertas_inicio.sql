@@ -208,7 +208,7 @@ end;
 $$;
 
 comment on function private.avisar_alertas_inicio(uuid) is
-  'MSF-1143: deja los avisos de campana de las alertas de Inicio de la organización al día (episodios: crea, actualiza la cantidad si sigue sin leer, descarta al desaparecer, reabre dentro de 6 horas) y barre las filas solo_campana de más de 90 días. La llama recalcular_alertas_inicio, que ya tomó el lock de la organización.';
+  'MSF-1143: deja los avisos de campana de las alertas de Inicio de la organización al día (episodios: crea, actualiza la cantidad si sigue sin leer, descarta al desaparecer, reabre dentro de 6 horas) y barre, de su organización, las filas solo_campana de más de 90 días (salvo el episodio abierto de una alerta viva) y los descartados de más de 90 días. La llama recalcular_alertas_inicio, que ya tomó el lock de la organización.';
 
 revoke execute on function private.avisar_alertas_inicio(uuid) from public, anon, authenticated;
 

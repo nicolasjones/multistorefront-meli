@@ -2,7 +2,7 @@
 -- El fixture corre como postgres; las lecturas de la campana, como authenticated.
 begin;
 
-select plan(36);
+select plan(45);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -179,6 +179,45 @@ set local role authenticated;
 select is((select count(*)::int from jsonb_array_elements(public.listar_notificaciones(50) -> 'items') i where i ->> 'id' = 'b0000000-0000-0000-0000-000000000009'), 1,
   'y la campana lo sigue listando');
 reset role;
+
+-- Un recálculo idéntico no reescribe el aviso sin leer; un cambio real sí.
+create temp table antes as
+  select ctid::text as ctid, datos from public.avisos_pendientes
+   where user_id = 'a1000000-0000-0000-0000-000000000002' and tipo_aviso = 'alerta_sin_stock';
+select is((select count(*)::int from antes), 1, 'la segunda persona administradora tiene su aviso de la alerta viva');
+select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select is((select a.ctid::text from public.avisos_pendientes a where a.user_id = 'a1000000-0000-0000-0000-000000000002' and a.tipo_aviso = 'alerta_sin_stock'),
+  (select ctid from antes), 'un recálculo sin cambios no reescribe la fila');
+update dominio.alertas_inicio set cantidad = 4 where organizacion_id = '11111111-1111-1111-1111-111111111111' and tipo = 'sin_stock';
+select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select is((select datos from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000002' and tipo_aviso = 'alerta_sin_stock'),
+  '{"Cantidad": 4}'::jsonb, 'un cambio de cantidad sí la actualiza');
+
+-- Purga de los avisos descartados de alertas: solo los de más de 90 días, de su organización y con marca de descarte.
+insert into public.avisos_pendientes (id, organizacion_id, user_id, tipo_aviso, grupo_id, estado, descartado_en, creado_en) values
+  ('b0000000-0000-0000-0000-0000000000a1', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'alerta_faltantes', gen_random_uuid(), 'descartado', now() - interval '100 days', now() - interval '101 days'),
+  ('b0000000-0000-0000-0000-0000000000a2', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'alerta_faltantes', gen_random_uuid(), 'descartado', now() - interval '1 day', now() - interval '2 days'),
+  ('b0000000-0000-0000-0000-0000000000a3', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'consulta_nueva', gen_random_uuid(), 'descartado', null, now() - interval '101 days'),
+  ('b0000000-0000-0000-0000-0000000000a4', '22222222-2222-2222-2222-222222222222', 'a2000000-0000-0000-0000-000000000001', 'alerta_faltantes', gen_random_uuid(), 'descartado', now() - interval '100 days', now() - interval '101 days');
+select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select is((select count(*)::int from public.avisos_pendientes where id = 'b0000000-0000-0000-0000-0000000000a1'), 0, 'se purga el descartado de una alerta de más de 90 días');
+select is((select count(*)::int from public.avisos_pendientes where id in ('b0000000-0000-0000-0000-0000000000a2', 'b0000000-0000-0000-0000-0000000000a3')), 2,
+  'se conservan el descartado reciente y el de la cola de correo (sin marca de descarte)');
+select is((select count(*)::int from public.avisos_pendientes where id = 'b0000000-0000-0000-0000-0000000000a4'), 1, 'y no se toca el de otra organización');
+
+-- La campana no exige correo: una persona administradora sin correo recibe el resumen, aunque el correo no le llegue.
+insert into auth.users (id) values ('a1000000-0000-0000-0000-000000000005');
+insert into usuarios_organizacion (user_id, organizacion_id, rol_id, estado) values
+  ('a1000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'administrador', 'activo');
+select is((select count(*)::int from private.usuarios_resumen_semanal('11111111-1111-1111-1111-111111111111') u(user_id) where u.user_id = 'a1000000-0000-0000-0000-000000000005'), 1,
+  'la persona sin correo figura entre quienes reciben el resumen en la campana');
+select is(coalesce(array_length(private.destinatarios_resumen_semanal('11111111-1111-1111-1111-111111111111'), 1), 0), 1,
+  'pero el correo sigue yendo solo a quien tiene correo y no lo apagó');
+select is(has_function_privilege('anon', 'private.usuarios_resumen_semanal(uuid)', 'execute')
+       or has_function_privilege('authenticated', 'private.usuarios_resumen_semanal(uuid)', 'execute')
+       or has_function_privilege('anon', 'private.usuarios_resumen_reposicion(uuid)', 'execute')
+       or has_function_privilege('authenticated', 'private.usuarios_resumen_reposicion(uuid)', 'execute'), false,
+  'las funciones de personas de los resúmenes no las ejecuta la app');
 
 select * from finish();
 rollback;
