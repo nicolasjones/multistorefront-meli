@@ -17,7 +17,7 @@ const reportes = JSON.parse(leer('reportes.json')) as { reportes: { nombre: stri
 describe('tablero «Por producto» (YAML versionado)', () => {
   it('la tabla tiene las columnas del prototipo, en orden, y el contador «N filas»', () => {
     const encabezados = [...grafico.matchAll(/<th [^>]*>([^<]+)<\/th>/g)].map((m) => m[1])
-    expect(encabezados).toEqual(['Producto', 'Canal', 'Precio', 'Costo', 'Comisión', 'Margen', 'Margen %', 'Estado'])
+    expect(encabezados).toEqual(['Producto', 'Canal', 'Precio', 'Costo', 'Comisión', 'Margen', 'Margen %', 'Ganancia s/ costo', 'Estado'])
     expect(grafico).toContain('{{data.length}} filas')
     expect(grafico).toContain('{{sku}}')
   })
@@ -37,6 +37,17 @@ describe('tablero «Por producto» (YAML versionado)', () => {
     expect(dataset).toContain("CASE WHEN margen < 0 THEN '#C62828'")
   })
 
+  it('suma la ganancia sobre el costo con la marca «Bajo el mínimo» y el filtro, desde la vista de analitica', () => {
+    expect(grafico).toContain('{{ganancia_costo_texto}}')
+    expect(grafico).toContain('{{#if bajo_minimo_marca}}')
+    for (const columna of ['ganancia_costo_pct', 'margen_minimo', 'bajo_minimo', 'ganancia_costo_texto', 'bajo_minimo_etiqueta', 'bajo_minimo_marca']) {
+      expect(dataset).toContain(`column_name: ${columna}`)
+    }
+    expect(dataset).toContain("'Bajo el mínimo'")
+    // Compara todas las empresas: la columna de empresa es el Canal, no una empresa activa (D22).
+    expect(dashboard).toContain('NATIVE_FILTER-minimo')
+  })
+
   it('ordena por margen % ascendente por defecto (menor margen primero)', () => {
     expect(grafico).toContain('"order_by_cols": ["[\\"margen_pct\\", true]"]')
   })
@@ -49,6 +60,7 @@ describe('tablero «Por producto» (YAML versionado)', () => {
     expect(filtros.map((f) => [f.id, f.name, f.targets[0].column.name])).toEqual([
       ['NATIVE_FILTER-estado', 'Estado', 'estado_etiqueta'],
       ['NATIVE_FILTER-canal', 'Canal', 'empresa_nombre'],
+      ['NATIVE_FILTER-minimo', 'Mínimo de margen', 'bajo_minimo_etiqueta'],
       ['NATIVE_FILTER-buscar', 'Buscar producto o SKU', 'producto_busqueda'],
     ])
     expect(dataset).toContain("producto_nombre || ' ' || coalesce(sku, '')")

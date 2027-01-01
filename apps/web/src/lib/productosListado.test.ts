@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { MAXIMO_IDS_POR_PETICION } from './repartoIds'
-import { CONSULTA_INICIAL, codigoBarrasBuscado, consultarCostos, consultarProductos, filtroBusquedaProductos, formatearCosto, hayFiltrosActivos, margenListado, LARGO_MAXIMO_BUSQUEDA } from './productosListado'
+import { CONSULTA_INICIAL, codigoBarrasBuscado, consultarCostos, consultarProductos, estaBajoMinimo, filtroBusquedaProductos, gananciaListado, formatearCosto, hayFiltrosActivos, margenListado, LARGO_MAXIMO_BUSQUEDA } from './productosListado'
 
 function clienteFalso(respuesta: { data: unknown; error: unknown; count: number | null }) {
   const llamadas: Array<[string, ...unknown[]]> = []
@@ -50,7 +50,7 @@ describe('consultarProductos', () => {
 
   it('aplica inactivos, búsqueda, orden descendente por estado y la página pedida', async () => {
     const { cliente, llamadas } = clienteFalso(respuesta)
-    await consultarProductos(cliente, { texto: 'cab', estado: 'inactivos', columnaOrden: 'activo', direccion: 'desc', pagina: 3, empresaId: null, categoriaId: null, disponibilidad: null, compatibles: [], stockBajo: false })
+    await consultarProductos(cliente, { texto: 'cab', estado: 'inactivos', columnaOrden: 'activo', direccion: 'desc', pagina: 3, empresaId: null, categoriaId: null, disponibilidad: null, compatibles: [], stockBajo: false, bajoMinimo: false, conMargen: false })
     expect(llamadas).toContainEqual(['eq', 'activo', false])
     expect(llamadas).toContainEqual(['or', 'nombre_norm.ilike.%cab%,sku.ilike.%cab%'])
     expect(llamadas).toContainEqual(['order', 'activo', { ascending: false, nullsFirst: true }])
@@ -215,5 +215,58 @@ describe('margenListado', () => {
     expect(margenListado(undefined)).toBeNull()
     expect(margenListado({ moneda: 'USD', precioLista: 100, precioArs: null, margen: null })).toBeNull()
     expect(margenListado({ moneda: 'ARS', precioLista: 0, precioArs: 0, margen: null })).toBeNull()
+  })
+})
+
+describe('filtro «Bajo el mínimo» (margen mínimo)', () => {
+  const respuesta = { data: [], error: null, count: 0 }
+  const EMPRESA = 'e1000000-0000-0000-0000-000000000001'
+
+  it('no pide columnas de margen ni filtra si la persona no las pidió', async () => {
+    const { cliente, llamadas } = clienteFalso(respuesta)
+    await consultarProductos(cliente, CONSULTA_INICIAL)
+    const seleccion = llamadas.find(([m]) => m === 'select')?.[1] as string
+    expect(seleccion).not.toContain('empresas_bajo_minimo')
+    expect(llamadas.some(([m]) => m === 'or')).toBe(false)
+  })
+
+  it('pide las columnas de margen solo con conMargen', async () => {
+    const { cliente, llamadas } = clienteFalso(respuesta)
+    await consultarProductos(cliente, { ...CONSULTA_INICIAL, conMargen: true })
+    const seleccion = llamadas.find(([m]) => m === 'select')?.[1] as string
+    expect(seleccion).toContain('empresas_bajo_minimo')
+    expect(seleccion).toContain('ganancia_empresas')
+  })
+
+  it('con una empresa filtra en el servidor por esa empresa', async () => {
+    const { cliente, llamadas } = clienteFalso(respuesta)
+    await consultarProductos(cliente, { ...CONSULTA_INICIAL, bajoMinimo: true, empresaId: EMPRESA })
+    expect(llamadas).toContainEqual(['or', `margen_visible.eq.false,empresas_bajo_minimo.ov.{${EMPRESA}}`])
+  })
+
+  it('sin empresa filtra por cualquiera de las accesibles', async () => {
+    const { cliente, llamadas } = clienteFalso(respuesta)
+    await consultarProductos(cliente, { ...CONSULTA_INICIAL, bajoMinimo: true })
+    expect(llamadas).toContainEqual(['or', 'margen_visible.eq.false,empresas_bajo_minimo.not.eq.{}'])
+  })
+
+  it('cuenta como filtro activo', () => {
+    expect(hayFiltrosActivos({ ...CONSULTA_INICIAL, bajoMinimo: true })).toBe(true)
+  })
+
+  it('la ganancia es la de la empresa elegida o, sin empresa, la peor', () => {
+    const fila = { ganancia_empresas: { 'e-1': 29.99, 'e-2': 30, 'e-3': -5 } }
+    expect(gananciaListado(fila, 'e-2')).toBe(30)
+    expect(gananciaListado(fila, null)).toBe(-5)
+    expect(gananciaListado(fila, 'e-9')).toBeNull()
+    expect(gananciaListado({}, null)).toBeNull()
+  })
+
+  it('la marca es por la empresa elegida o por alguna', () => {
+    const fila = { empresas_bajo_minimo: ['e-2'] }
+    expect(estaBajoMinimo(fila, 'e-2')).toBe(true)
+    expect(estaBajoMinimo(fila, 'e-1')).toBe(false)
+    expect(estaBajoMinimo(fila, null)).toBe(true)
+    expect(estaBajoMinimo({}, null)).toBe(false)
   })
 })

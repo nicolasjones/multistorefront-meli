@@ -289,3 +289,5 @@ Los precios ya aplicados **no se deshacen solos**: se corrigen con otra actualiz
 A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.
 
 > Nota (MSF-1136): el cambio en `apps/web/src/ayuda/contenidos/catalogo.ts` es solo el paso de la vista «Descuentos por cantidad» de Productos; la ayuda de precios masivos y promociones no cambia.
+
+Margen mínimo (F-PRE-32): `v_productos_listado` suma `empresas_bajo_minimo`, `ganancia_empresas` y `margen_visible`; `consultarProductos` las pide solo con `conMargen` y el filtro «Bajo el mínimo» se arma con `filtroBajoMinimo`. Contrato y compuerta `rentabilidad` en [Protección de margen](../proteccion-margen.md).

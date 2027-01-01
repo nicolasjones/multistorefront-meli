@@ -442,3 +442,5 @@ La épica no cambia la base, así que el camino de reversión es el del código:
 - Si se revierte la migración `20270204100000_ventas_listados_producto_id.sql` (cuando se integre), su encabezado
   documenta el camino: recrear `public.listar_faltantes`, `private.listar_rma_sesion` y `public.listar_rma` con las
   definiciones de `20270112130300_faltantes_listar.sql` y `20270113120300_listar_rma_vinculo.sql`.
+
+Margen mínimo (F-PRE-32): `v_productos_listado` suma `empresas_bajo_minimo`, `ganancia_empresas` y `margen_visible`; `consultarProductos` las pide solo con `conMargen` y el filtro «Bajo el mínimo» se arma con `filtroBajoMinimo`. Contrato y compuerta `rentabilidad` en [Protección de margen](../proteccion-margen.md).

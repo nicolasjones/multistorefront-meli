@@ -26,6 +26,9 @@ type FiltrosListadoProps = {
   // Filtro «Stock bajo» (MSF-611): solo se ofrece a quien ve el stock (la pantalla pasa `onStockBajo` solo con acceso a Stock).
   stockBajo?: boolean
   onStockBajo?: (stockBajo: boolean) => void
+  // Filtro «Bajo el mínimo» (MSF-1090): solo se ofrece a quien tiene `rentabilidad` (la pantalla pasa `onBajoMinimo` solo con ese acceso).
+  bajoMinimo?: boolean
+  onBajoMinimo?: (bajoMinimo: boolean) => void
   hayFiltros: boolean
   onLimpiar: () => void
   contador?: string
@@ -51,7 +54,7 @@ type FiltrosListadoProps = {
 
 // Barra de búsqueda y filtros del listado de productos. Solo presenta: el estado y la espera de
 // tipeo viven en la pantalla (el texto sube sin demora; ella decide cuándo consultar).
-export function FiltrosListado({ texto, onTexto, onBuscar, estado, onEstado, columnaOrden, direccion, onOrden, stockBajo = false, onStockBajo, hayFiltros, onLimpiar, contador, ayuda, empresas = [], empresaId = null, onEmpresa, errorEmpresas = false, categorias = [], categoriaId = null, onCategoria, disponibilidad = null, onDisponibilidad, grupoCompatibles = [], compatibles = [], onCompatibles, errorCompatibles = false }: FiltrosListadoProps) {
+export function FiltrosListado({ texto, onTexto, onBuscar, estado, onEstado, columnaOrden, direccion, onOrden, stockBajo = false, onStockBajo, bajoMinimo = false, onBajoMinimo, hayFiltros, onLimpiar, contador, ayuda, empresas = [], empresaId = null, onEmpresa, errorEmpresas = false, categorias = [], categoriaId = null, onCategoria, disponibilidad = null, onDisponibilidad, grupoCompatibles = [], compatibles = [], onCompatibles, errorCompatibles = false }: FiltrosListadoProps) {
   const opcionesCategoria = opcionesCategoriaProducto(categorias)
   return (
     <BarraHerramientas contador={contador} ayuda={ayuda}>
@@ -97,6 +100,16 @@ export function FiltrosListado({ texto, onTexto, onBuscar, estado, onEstado, col
             variant={stockBajo ? 'filled' : 'outlined'}
             aria-pressed={stockBajo}
             onClick={() => onStockBajo(!stockBajo)}
+          />
+        ) : null}
+        {onBajoMinimo ? (
+          <Chip
+            label="Bajo el mínimo"
+            clickable
+            color={bajoMinimo ? 'primary' : 'default'}
+            variant={bajoMinimo ? 'filled' : 'outlined'}
+            aria-pressed={bajoMinimo}
+            onClick={() => onBajoMinimo(!bajoMinimo)}
           />
         ) : null}
       </Stack>
