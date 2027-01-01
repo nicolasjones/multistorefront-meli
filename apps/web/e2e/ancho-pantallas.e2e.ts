@@ -9,7 +9,7 @@ import { paso, prepararPaginaVisible } from './visible'
 //
 // Dos modos:
 // - Por defecto siembra una organización con una persona administradora, productos de nombre largo con movimientos y clientes,
-//   y mide las 20 pantallas. Las que necesitan más datos (comprobantes, devoluciones, despacho…) se miden con lo que haya:
+//   y mide las 22 pantallas. Las que necesitan más datos (comprobantes, devoluciones, despacho…) se miden con lo que haya:
 //   el contenedor de una tabla vacía no se desborda, así que esas pasan por una tabla con encabezados o por el vacío.
 // - `E2E_ANCHO_DEMO=1` (solo lectura: no siembra ni borra nada y no necesita SUPABASE_URL) entra como `admin@demo.msf.test` al dataset de demostración (docs/dataset-demo.md): es la medición
 //   con todas las tablas llenas, la que se corre contra el entorno de desarrollo antes de cerrar un cambio de tablas.

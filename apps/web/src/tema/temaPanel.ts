@@ -312,7 +312,7 @@ const crearTemaPanel = (color: Paleta, modo: 'light' | 'dark') => createTheme({
           fontSize: 12,
           textTransform: 'uppercase',
           letterSpacing: '0.05em',
-          padding: '10px 10px',
+          padding: '10px',
           whiteSpace: 'normal',
         },
       },
