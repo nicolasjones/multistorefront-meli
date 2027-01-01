@@ -78,6 +78,10 @@ Ningún valor real está en Git (solo `.env.example`).
 
 Se probó con pgTAP, handlers con mocks y el contrato estático del flow, pero **no** en un Kestra real (el cron con `timezone` y el secreto en base64), **ni con un SMTP real**, ni el recorrido de punta a punta. Además, **la Edge Function `enviar-resumen-semanal` no queda registrada en el runtime de dev hasta recrear el stack** (una función nueva responde «Function not found»; reiniciar solo el runtime no alcanza). Seguimiento: **MSF-949**.
 
+## También en la campana (MSF-1143)
+
+Al cerrar el resumen como enviado (`cerrar_resumen_semanal`) cada administrador que no apagó el resumen recibe una notificación en la campana («Resumen semanal de la organización · Semana: 01/06 al 07/06») que lleva a Inicio. Es idempotente por resumen (`resumen:<id>`): un reintento del cierre no duplica. Si notificar falla, el resumen se cierra igual. Ver [`notificaciones-en-panel.md`](notificaciones-en-panel.md).
+
 ## Reversión
 
 Desactivar el flow `resumen-semanal` y la función; migración posterior que borre las RPC (`estado_resumen_semanal`, `configurar_resumen_semanal`, `cerrar_resumen_semanal`, `generar_resumen_semanal`, `organizaciones_con_resumen_semanal_pendiente` y las `private.*`), las dos tablas, la fila de `tipos_aviso` y las dos filas de `private.exclusiones_exportacion_total()`.
