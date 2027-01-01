@@ -36,4 +36,17 @@ describe('useEmpresaActiva — última petición gana', () => {
     await act(async () => { await result.current.cambiar('e-2') })
     expect(mocks.avisar).toHaveBeenCalledTimes(1)
   })
+
+  it('otra instancia del hook que cambia la empresa hace que esta se relea; la que cambia no recarga dos veces', async () => {
+    mocks.listar.mockResolvedValue([empresa('e-1'), empresa('e-2')])
+    mocks.cambiar.mockResolvedValue(undefined)
+    const selector = renderHook(() => useEmpresaActiva())
+    const campana = renderHook(() => useEmpresaActiva())
+    await waitFor(() => expect(selector.result.current.empresas.length).toBe(2))
+    await waitFor(() => expect(campana.result.current.empresas.length).toBe(2))
+    mocks.listar.mockClear()
+    await act(async () => { await campana.result.current.cambiar('e-2') })
+    // Una lectura de la instancia que cambió y una de la otra: ninguna duplicada.
+    expect(mocks.listar).toHaveBeenCalledTimes(2)
+  })
 })

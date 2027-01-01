@@ -92,13 +92,13 @@ Las tres son `security definer` con `search_path = ''`; la persona y la organiza
 
 | Función | Devuelve / hace | Seguridad |
 |---|---|---|
-| `public.listar_notificaciones(p_limite int default 20, p_antes_de timestamptz default null, p_antes_id uuid default null)` | `jsonb` `{ total, items[] }` con `id`, `tipo_nombre`, `datos`, `creado_en`, `leido_en`. Orden `creado_en desc, id desc`; cursor compuesto `(creado_en, id)`; `p_limite` acotado a 1..50 | `revoke … from public, anon`; `grant execute … to authenticated` |
+| `public.listar_notificaciones(p_limite int default 20, p_antes_de timestamptz default null, p_antes_id uuid default null)` | `jsonb` `{ total, items[] }` con `id`, `tipo_nombre`, `datos`, `creado_en`, `leido_en`, `destino` (el propio o el `destino_base` del tipo) y `empresa_id` (MSF-1142). Orden `creado_en desc, id desc`; cursor compuesto `(creado_en, id)`; `p_limite` acotado a 1..50 | `revoke … from public, anon`; `grant execute … to authenticated` |
 | `public.contar_notificaciones_sin_leer()` | `integer`: avisos propios sin leer con los mismos filtros | ídem |
 | `public.marcar_notificaciones_leidas(p_ids uuid[] default null, p_todas boolean default false)` | `integer`: cuántos marcó. «Todas» es **explícito** (`p_todas = true`, sin ids): sin ids y sin `p_todas`, o con ambos, falla (`PARAMETRO_REQUERIDO` / `PARAMETRO_AMBIGUO`; códigos en [errores-negocio-postgrest.md](../errores-negocio-postgrest.md)); un arreglo vacío marca 0 (MSF-817, `20270516000200`). Idempotente y **conserva el primer** `leido_en` | ídem |
 
 Filtros comunes: `estado <> 'descartado'`, `user_id = auth.uid()`, `organizacion_id = private.organizacion_id()` y el
 tipo de aviso debe seguir siendo visible (`private.nivel_seccion_de_usuario(...) <> 'ninguno'`). El acceso se evalúa
-**una vez por tipo** de aviso (no por fila) desde `20270217300005`.
+**una vez por tipo** de aviso (no por fila) desde `20270217300005`. Desde `20270707000100` (MSF-1142), lista y conteo excluyen además los avisos con `empresa_id` de una empresa fuera de `private.empresas_accesibles_de_usuario` de la persona.
 
 ### Panel
 
@@ -113,15 +113,14 @@ tipo de aviso debe seguir siendo visible (`private.nivel_seccion_de_usuario(...)
   (`document.visibilityState`). Un contador de generación descarta respuestas viejas: el punto rojo no reaparece
   por una respuesta que llega tarde.
 - `notificaciones.ts`: `LIMITE_TANDA = 20`, `MAXIMO_DETALLE = 140`.
+- Tocar un aviso lo marca leído, activa la empresa del contenido (si la persona accede a ella y no está en «Todas mis empresas»), navega al `destino` revalidado por `validarDestino` y cierra el desplegable (MSF-1142; ver `docs/notificaciones-en-panel.md`).
 - «Marcar todas como leídas» llama `marcar_notificaciones_leidas` con `p_ids: null, p_todas: true`; el doble clic sobre un aviso no
   descuenta dos veces el contador.
 - `EncabezadoPanel.tsx`: el botón va entre `BusquedaGlobal` y `MenuCuenta`.
 
-### Empresa activa: no aplica
+### Empresa activa
 
-Los avisos son personales: al emitirse ya se filtraron por las empresas a las que la persona accede
-(`private.empresas_accesibles_de_usuario`, F-NOT-01) y no se reencuadran por la empresa de la barra superior. La
-campanita no guarda su propia empresa ni duplica el selector.
+La **lista** es personal: no se reencuadra por la empresa de la barra superior ni guarda la suya (se filtra por las empresas a las que la persona accede). El **toque** de un aviso activa la empresa del contenido, salvo en «Todas mis empresas» (MSF-1142, `docs/notificaciones-en-panel.md`).
 
 ## F-CFG-02 · Ayuda dentro del panel
 

@@ -38,6 +38,7 @@ import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
 import { ContenidoAdaptable, type ColumnaAdaptable } from '../../components/pagina/ContenidoAdaptable'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 import { SOLO_LECTORES } from '../../components/base/solo-lectores'
+import { consumirAperturaDeAviso } from '../../lib/aperturaDeAviso'
 
 const ESPERA_BUSQUEDA_MS = 300
 // Barra de progreso indeterminada: alto fino propio del componente, no un valor del sistema.
@@ -50,7 +51,7 @@ const textoConteo = (total: number) => `${total} ${total === 1 ? 'consulta' : 'c
 // con edición, además, cambia estado, responsable y nota desde el detalle. La búsqueda, los
 // filtros y la paginación se resuelven en el servidor (vista `consultas_bandeja`, RLS del
 // llamador). La empresa activa de la barra superior es la fuente de verdad del filtro «Tienda»
-// (Principio VIII, FR-008): al cambiarla se recarga todo, se reencuadra la paginación y se cierra
+// (Principio VIII, FR-008; salvo el detalle que abre la campana, ver `lib/aperturaDeAviso`): al cambiarla se recarga todo, se reencuadra la paginación y se cierra
 // el detalle abierto.
 export function ConsultaList() {
   const { nivel } = useNivelSeccion('consultas')
@@ -118,12 +119,15 @@ export function ConsultaList() {
         setRespuestasAbierto(false)
         setAviso('Cambió la empresa activa: se cerró «Respuestas rápidas». Volvé a abrirlo para la nueva empresa.')
       }
-      setParams((actual) => {
-        if (!actual.has('consulta')) return actual
-        const copia = new URLSearchParams(actual)
-        copia.delete('consulta')
-        return copia
-      }, { replace: true })
+      // Salvo que el cambio lo haya producido la campana al abrir un aviso: ese detalle es el que se pidió abrir.
+      if (!consumirAperturaDeAviso(empresaId)) {
+        setParams((actual) => {
+          if (!actual.has('consulta')) return actual
+          const copia = new URLSearchParams(actual)
+          copia.delete('consulta')
+          return copia
+        }, { replace: true })
+      }
     }
   }, [listo, empresaId, setParams, respuestasAbierto])
 

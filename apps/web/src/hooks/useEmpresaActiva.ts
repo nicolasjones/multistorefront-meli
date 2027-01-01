@@ -3,7 +3,7 @@ import { useInvalidate } from '@refinedev/core'
 import { usePermisosPanel } from '../context/PermisosPanel'
 import { avisarCambioEmpresaActiva } from '../lib/cambioEmpresaActiva'
 import { cambiarEmpresaActiva, listarEmpresasSelector, usarTodasLasEmpresas, type EmpresaSelector } from '../lib/empresaActiva'
-import { notificarEmpresaActivaCambiada } from '../lib/empresaActivaRevision'
+import { notificarEmpresaActivaCambiada, suscribirEmpresaActiva } from '../lib/empresaActivaRevision'
 import { invalidarCachePermisos } from '../lib/permisos'
 import { useOrganizacionActiva } from './useOrganizacionActiva'
 
@@ -21,6 +21,7 @@ export function useEmpresaActiva() {
   const recargarPermisos = usePermisosPanel()?.recargar
   const invalidar = useInvalidate()
   const ultimaPeticion = useRef(0)
+  const cambioPropio = useRef(false)
 
   // «Última petición gana»: una respuesta vieja no pisa a la más reciente.
   const cargar = useCallback(async () => {
@@ -45,6 +46,12 @@ export function useEmpresaActiva() {
     void cargar()
   }, [cargar])
 
+  // Otra instancia del hook (p. ej. la campana al abrir un aviso de otra empresa) cambió la empresa activa: este selector se relee.
+  // El cambio propio ya recarga al terminar, así que se ignora.
+  useEffect(() => suscribirEmpresaActiva(() => {
+    if (!cambioPropio.current) void cargar()
+  }), [cargar])
+
   const limpiarError = useCallback(() => setErrorCambio(null), [])
 
   // Cambio efectivo (elegir una empresa o pasar a «Todas mis empresas»): RPC →
@@ -52,12 +59,14 @@ export function useEmpresaActiva() {
   const aplicarCambio = useCallback(async (accion: () => Promise<void>): Promise<boolean> => {
     setCambiando(true)
     setErrorCambio(null)
+    cambioPropio.current = true
     try {
       await accion()
     } catch (error) {
       console.error('No se pudo cambiar la empresa activa', error instanceof Error ? error.message : error)
       setErrorCambio('No pudimos cambiar la empresa. Probá de nuevo.')
       setCambiando(false)
+      cambioPropio.current = false
       return false
     }
     invalidarCachePermisos()
@@ -71,6 +80,7 @@ export function useEmpresaActiva() {
     // Reencuadra la pantalla abierta: remonta el contenido (paginación, selección y diálogos).
     avisarCambioEmpresaActiva()
     await cargar()
+    cambioPropio.current = false
     setCambiando(false)
     return true
   }, [cargar, recargarPermisos, invalidar])

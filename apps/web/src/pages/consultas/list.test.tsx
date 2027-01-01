@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { anularAperturaDeAviso, registrarAperturaDeAviso } from '../../lib/aperturaDeAviso'
 
 const mocks = vi.hoisted(() => ({
   useOpcionesEstado: vi.fn(),
@@ -100,6 +101,7 @@ const ultimosFiltros = () => mocks.useBandejaConsultas.mock.calls.at(-1)![0]
 
 describe('ConsultaList (F-CON-01, FR-006)', () => {
   beforeEach(() => {
+    anularAperturaDeAviso()
     vi.clearAllMocks()
     mocks.imagenes.clear()
     mocks.useNivelSeccion.mockReturnValue({ nivel: 'edicion', isLoading: false })
@@ -362,6 +364,34 @@ describe('ConsultaList (F-CON-01, FR-006)', () => {
     )
     expect(screen.queryByText('Consulta de Ana Pérez')).not.toBeInTheDocument()
     expect(ultimosFiltros()).toMatchObject({ empresaId: 'e-2', pagina: 1 })
+  })
+
+  it('si el cambio de empresa lo produjo la apertura de un aviso de la campana, el detalle pedido queda abierto', () => {
+    vi.useFakeTimers()
+    mocks.useBandejaConsultas.mockReturnValue(bandeja([consulta()], { total: 60 }))
+    const { rerender } = render(
+      <MemoryRouter initialEntries={[`/consultas?consulta=${ID_CONSULTA}`]}>
+        <ConsultaList />
+      </MemoryRouter>,
+    )
+    registrarAperturaDeAviso('e-2')
+    estadoFiltro.empresaActivaId = 'e-2'
+    rerender(
+      <MemoryRouter initialEntries={[`/consultas?consulta=${ID_CONSULTA}`]}>
+        <ConsultaList />
+      </MemoryRouter>,
+    )
+    expect(screen.getByText('Consulta de Ana Pérez')).toBeInTheDocument()
+    expect(ultimosFiltros()).toMatchObject({ empresaId: 'e-2', pagina: 1 })
+
+    // La marca se consumió: un segundo cambio de empresa a mano cierra el detalle como siempre (Principio VIII).
+    estadoFiltro.empresaActivaId = 'e-3'
+    rerender(
+      <MemoryRouter initialEntries={[`/consultas?consulta=${ID_CONSULTA}`]}>
+        <ConsultaList />
+      </MemoryRouter>,
+    )
+    expect(screen.queryByText('Consulta de Ana Pérez')).not.toBeInTheDocument()
   })
 
   it('el encabezado ofrece el botón «Interés por WhatsApp» junto a «Respuestas rápidas»', () => {

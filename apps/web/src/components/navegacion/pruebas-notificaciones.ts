@@ -10,6 +10,8 @@ export function notificacion(n: number, extra: Partial<Notificacion> = {}): Noti
     datos: { Nombre: `Persona ${n}`, Producto: 'Remera' },
     creado_en: new Date(Date.now() - n * 3_600_000).toISOString(),
     leido_en: null,
+    destino: null,
+    empresa_id: null,
     ...extra,
   }
 }
