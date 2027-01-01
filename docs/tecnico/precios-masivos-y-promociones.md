@@ -281,3 +281,5 @@ Los precios ya aplicados **no se deshacen solos**: se corrigen con otra actualiz
 > Nota (MSF-1088): la ayuda de Productos (`ayuda/contenidos/catalogo.ts`) menciona ahora el campo «Descuento máximo» del alta y la edición de producto; no cambia precios ni promociones. Detalle en [Protección de margen](../proteccion-margen.md).
 
 > Nota (MSF-1109): el cambio en `apps/web/src/ayuda/contenidos/catalogo.ts` es solo el paso de la vista «Por categoría» de Productos; la ayuda de precios masivos y promociones no cambia.
+
+> Nota (MSF-1136): el cambio en `apps/web/src/ayuda/contenidos/catalogo.ts` es solo el paso de la vista «Descuentos por cantidad» de Productos; la ayuda de precios masivos y promociones no cambia.

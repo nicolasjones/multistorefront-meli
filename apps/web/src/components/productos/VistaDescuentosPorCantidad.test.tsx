@@ -39,7 +39,7 @@ import { VistaDescuentosPorCantidad } from './VistaDescuentosPorCantidad'
 
 // Barra superior: lee la empresa activa como lo hace el panel y la vista convive con ella.
 function ConBarra() {
-  const { empresaId } = useEmpresaActiva() as { empresaId: string }
+  const { empresaId } = useEmpresaActiva() as unknown as { empresaId: string }
   return (<><span data-testid="empresa">{empresaId}</span><VistaDescuentosPorCantidad soloLectura={false} /></>)
 }
 

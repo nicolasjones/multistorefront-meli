@@ -439,8 +439,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "1f08d043ac6d081f2c96d06282f8301cd7a4d4070b102e4d9b9cc2a9ea3803a4",
-      "sourceHash": "44133c70c203f78a8159479703777b31ed59e2aeced604cf7801179ecf2abbfe",
+      "pageHash": "c48a809128715b17140634f95d5cdfb7871b98785e7efb061edb0ff0d91a4afd",
+      "sourceHash": "048fa2aa0ab2ff9e53b573f84a1a8154c11cfacbfbce8342b7a263c410f5ed1b",
       "sourceAt": "db252bdfa",
       "sources": [
         "infra/docs",
@@ -5243,8 +5243,8 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "f74c367a7fac39adb82ff44f9c2fc028b78296eb275355402d374b8adcc7511c",
-      "sourceHash": "3366cd7f0619ef24ad13ff51675f610abac10da50e007db586537a2b27f551d9",
+      "pageHash": "4213227b0095286a06160f7ff5f199522fe98d876f98b697a9411973164287ca",
+      "sourceHash": "a2864714b156883a72a2eb46c45445553dc5e8f3cd72af676870f80c3c6c8a37",
       "sourceAt": "0b4fe4cb1",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
