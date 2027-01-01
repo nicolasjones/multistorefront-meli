@@ -174,6 +174,8 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'producto.imagen_eliminada': 'Imagen eliminada',
   'producto.precio_actualizado': 'Precio actualizado',
   'producto.precio_bajo_minimo': 'Precio bajo el margen mínimo',
+  'precio.calculo_guardado': 'Cálculo de precio guardado',
+  'categoria.margen_guardado': 'Margen de categoría guardado',
   'producto.precio_propio_fijado': 'Precio propio fijado',
   'producto.precio_propio_quitado': 'Precio propio quitado',
   'producto.relacionados_editados': 'Productos relacionados editados',

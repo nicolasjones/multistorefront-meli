@@ -31,6 +31,8 @@ create table if not exists dominio.producto_precio_calculo (
 comment on table dominio.producto_precio_calculo is
   'MSF-1074: modo (calculado o mano), descuento de compra, gastos, margen propio y snapshot del último cálculo de cada producto. Sin fila = a mano.';
 
+create index if not exists producto_precio_calculo_org_idx on dominio.producto_precio_calculo (organizacion_id);
+create index if not exists producto_precio_calculo_producto_org_idx on dominio.producto_precio_calculo (producto_id, organizacion_id);
 create index if not exists producto_precio_calculo_calculados_idx
   on dominio.producto_precio_calculo (organizacion_id) where modo = 'calculado';
 
@@ -224,6 +226,8 @@ revoke execute on function private.param_numerico(jsonb, text, numeric) from pub
 revoke execute on function private.dolar_efectivo_proveedor(uuid, uuid) from public, anon, authenticated;
 revoke execute on function private.margen_efectivo(uuid, uuid, numeric) from public, anon, authenticated;
 revoke execute on function private.calcular_precio_producto(uuid, uuid, jsonb) from public, anon, authenticated;
+-- El disparador invariante referencia esta función: service_role la ejecuta como el resto de los helpers evaluados por disparadores.
+grant execute on function private.calcular_precio_producto(uuid, uuid, jsonb) to service_role;
 
 -- Invariante (R7): en un producto calculado `precio_lista` y `moneda` solo los escribe el cálculo. La marca `precios.calculando` es un GUC
 -- (cualquier sesión puede fijarla): no es la barrera. El trigger exige además que quien escribe sea el dueño de las funciones `definer`

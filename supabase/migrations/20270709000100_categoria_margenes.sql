@@ -23,6 +23,8 @@ create policy categoria_margenes_select on dominio.categoria_margenes
   using (organizacion_id = (select private.organizacion_id())
          and (select private.nivel_seccion('rentabilidad')) in ('lectura', 'edicion'));
 revoke all on dominio.categoria_margenes from public, anon, authenticated;
+create index if not exists categoria_margenes_categoria_org_idx on dominio.categoria_margenes (categoria_id, organizacion_id);
+create index if not exists categoria_margenes_org_idx on dominio.categoria_margenes (organizacion_id);
 grant select on dominio.categoria_margenes to authenticated;
 grant select, insert, update, delete on dominio.categoria_margenes to service_role;
 

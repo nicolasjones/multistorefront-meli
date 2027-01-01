@@ -23,6 +23,7 @@ create table if not exists dominio.precio_costo_historial (
 comment on table dominio.precio_costo_historial is
   'MSF-1074: cambios de costo y precio con origen y usuario. Append-only. proveedor_id y usuario_id sin FK dura: el dato se conserva.';
 
+create index if not exists precio_costo_historial_producto_idx on dominio.precio_costo_historial (producto_id, organizacion_id);
 create index if not exists precio_costo_historial_org_fecha_idx on dominio.precio_costo_historial (organizacion_id, creado_en desc, id);
 create index if not exists precio_costo_historial_proveedor_idx on dominio.precio_costo_historial (organizacion_id, proveedor_id, creado_en desc);
 
@@ -51,7 +52,8 @@ create policy precio_costo_historial_select on dominio.precio_costo_historial
          and (select private.nivel_seccion('rentabilidad')) in ('lectura', 'edicion'));
 revoke all on dominio.precio_costo_historial from public, anon, authenticated;
 grant select on dominio.precio_costo_historial to authenticated;
-grant select, insert on dominio.precio_costo_historial to service_role;
+-- Inalterable: service_role solo lee (como las demás tablas de historial de solo agregar).
+grant select on dominio.precio_costo_historial to service_role;
 
 insert into private.exportacion_total_columnas (esquema, tabla, columna, exportar, motivo)
 select 'dominio', 'precio_costo_historial', c, true, null
