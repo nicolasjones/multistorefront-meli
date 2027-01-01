@@ -167,6 +167,11 @@ Se simula **solo** `Date` (no `setTimeout`) para no frenar `findBy*`/`waitFor`. 
 la medianoche o Nochevieja. Aplicado en `vencimientoSesion`, `InvitacionesPendientes`, `alertas-demora` y el pie de `tiendaDiseno`. Los tests que miden
 una duración real (`Date.now() - inicio < tope`) no entran: miden tiempo, no una fecha.
 
+**Un mes u año literal como «otro distinto del actual» también depende del reloj.** Un test que arranca en el mes actual y cambia el selector a `'2027-01'`
+(o a `'2028-02'`) para forzar un cambio deja de cambiar nada el día que ese mes pasa a ser el actual: el 1 de enero de 2027 falló así
+`comisiones.test.tsx` en el CI de todo PR que tocaba web. Si el test no fija `Date`, el «otro mes» va lejos en el futuro (`'2099-05'`; `'2096-02'` cuando el
+caso necesita un febrero de 29 días) y la aserción no compara contra el literal.
+
 ## Esperas asincrónicas y «Cargar más»: piso de 5 s y refs en `useLayoutEffect`
 
 **Piso de espera.** `apps/web/src/test/setup.ts` fija `configure({ asyncUtilTimeout: 5000 })` para `findBy*`/`waitFor` de Testing Library y envuelve
