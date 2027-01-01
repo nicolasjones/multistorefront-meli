@@ -19,7 +19,7 @@ export const UNIDADES_MAXIMAS = 100000
 export const MENSAJE_SIN_PERMISO_CONCEPTOS = 'Tu rol no puede cambiar los conceptos de escala.'
 export const MENSAJE_ERROR_CONCEPTOS = 'No pudimos guardar el concepto. Probá de nuevo.'
 export const MENSAJE_CONCEPTO_EN_USO = 'En uso: al cambiar unidades o % te avisamos qué pasa con los productos.'
-export const MENSAJE_CONFLICTO_CONCEPTO = 'El concepto cambió mientras mirabas el aviso: cerralo y volvé a abrirlo.'
+export const MENSAJE_CONFLICTO_CONCEPTO = 'El concepto cambió mientras mirabas el aviso: cerralo y tocá «Listo» otra vez.'
 export const LIMITE_PRODUCTOS_ELEGIDOS = 200
 
 const aConcepto = (fila: ConceptoEscalaRpc): ConceptoEscala => ({

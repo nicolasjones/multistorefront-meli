@@ -103,7 +103,7 @@ En la ficha, la tarjeta de escalas lista **Concepto, Desde unidades, Descuento y
 
 ### US3 · Aviso al cambiar un valor general (F-PRE-28, MSF-1135) — P2
 
-Al «Aplicar» en «Conceptos…» un cambio de unidades o %, aparece **un aviso por concepto cambiado**: «N productos usan el general y cambian. M productos tienen valores propios. ¿Qué hacemos con esos?» con tres opciones: **dejarlos como están** (marcada), **pasarlos todos al general** o **elegir uno por uno** (lista con buscador, «Hoy (propio)» y «Quedaría», «Tildar todos» y «Destildar todos»). Cancelar no aplica nada.
+Los conceptos se editan en el lugar, sin «Aplicar» por fila, y «Listo» guarda lo editado (como la maqueta). «Listo» no cierra con datos inválidos, con un alta sin agregar ni si el servidor rechaza un guardado; cerrar con la cruz, Escape o clic afuera con cambios pide confirmar el descarte. Mientras se escribe no se cierra. Antes de guardar se relee el catálogo y solo se pisan los campos tocados; si el mismo campo cambió por otra persona, o el concepto ya no existe, se avisa. Los renombres encadenados se guardan en el orden que libera cada nombre; un intercambio directo se rechaza con su explicación. En el aviso, la cruz, Escape, clic afuera y «Cancelar» después de un rechazo vuelven a la ventana con lo escrito, para corregirlo o reintentarlo con «Listo». Al pulsar «Listo» con un cambio de unidades o % de un concepto en uso, aparece **un aviso por concepto cambiado**: «N productos usan el general y cambian. M productos tienen valores propios. ¿Qué hacemos con esos?» con tres opciones: **dejarlos como están** (marcada), **pasarlos todos al general** o **elegir uno por uno** (lista con buscador, «Hoy (propio)» y «Quedaría», «Tildar todos» y «Destildar todos»). «Cancelar» (sin un rechazo previo) no aplica nada y deja ese concepto como estaba; resuelto el último aviso, la ventana se cierra.
 
 ### US4 · Ver y editar las escalas de todos los productos (F-PRE-29, MSF-1136) — P2
 
@@ -212,7 +212,7 @@ Productos suma la cuarta vista «Descuentos por cantidad»: una **fila por produ
 | Ayuda «General» / «Propio (general: …)» bajo unidades y %, placeholders con el general | CA-PRE-27-2, 3 | |
 | Nota «Frenado por el máximo (…)» | CA-DQ-11 | **Condicional**: se construye en la tarjeta de escalas cuando `private.descuento_con_tope` ya existe (S4); mientras no exista, queda fuera con seguimiento trazado. El campo «Descuento máximo» y su tarjeta son de MSF-1087 y no se tocan |
 | Nota «Queda debajo del costo» | CA-DQ-10 | Solo a quien ya ve costos (D13); el precio c/u de la ficha se calcula sobre el precio de lista, sin empresa (D23), y la venta aplica la regla de cada tienda |
-| «Conceptos…» y ventana «Conceptos de escala»: Nombre, Unidades, % general, «Eliminar» (deshabilitado si está en uso), fila de alta («Nombre, ej.: Caja x12», «Unid.», «%», «Agregar») y «Listo» | CA-PRE-26-1…3 | |
+| «Conceptos…» y ventana «Conceptos de escala»: Nombre, Unidades, % general, «Eliminar» («En uso» y deshabilitado si está en uso), fila de alta («Nombre, ej.: Caja x12», «Unid.», «%», «Agregar») y «Listo» | CA-PRE-26-1…3 | |
 | Aviso «Aplicar»: título por concepto, conteos, tres opciones con la primera marcada, buscador, tabla «Hoy (propio)» / «Quedaría», «Tildar todos», «Destildar todos», contador, «Aplicar» | CA-PRE-28-1…4 | El «120 productos» de la maqueta es de ejemplo; sale del servidor. Desvío: sin productos con valores propios no se muestran las tres opciones (no hay nada que decidir) |
 | `DescuentosPorCantidad` · pestañas de vistas «Listado», «Por categoría», «Precios calculados», «Descuentos por cantidad» | CA-PRE-29-1 | Solo se suma la cuarta vista y su acceso en el listado de Productos (guía); las otras no cambian |
 | Tabla Producto + una columna por concepto con «general: …» / valor propio | CA-PRE-29-2 | **Adición declarada**: miniatura chica con zoom (`MiniaturaProducto`), «Ver ficha» por fila |
@@ -227,7 +227,7 @@ No se absorbe en otra pantalla: ningún listado existente administra escalas. **
 ## Flujos
 
 1. **Armar escalas**: «Conceptos…» → crear Pack/Caja/Bulto → en la ficha «+ Agregar escala» → elegir concepto, ajustar propios → «Guardar escalas».
-2. **Cambiar un general**: «Conceptos…» → editar % → «Aplicar» → aviso (uno por concepto) → elegir modo → `aplicar_cambio_concepto` en una transacción.
+2. **Cambiar un general**: «Conceptos…» → editar % → «Listo» → aviso (uno por concepto) → elegir modo → `aplicar_cambio_concepto` en una transacción.
 3. **Vender**: línea con cantidad → el motor busca la escala que alcanza, compara con el precio normal y guarda el snapshot.
 
 ## Riesgos y desvíos declarados

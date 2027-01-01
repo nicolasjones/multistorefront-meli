@@ -59,14 +59,14 @@ export function DialogoDolarProveedor({ proveedor, tipos, valorGeneral, onCerrar
   // El resultado lleva la clave de la selección que lo pidió: uno viejo no se muestra mientras llega el nuevo.
   const [previa, setPrevia] = useState<{ clave: string; vista: VistaPreviaProveedor | null; fallo: boolean } | null>(null)
 
-  // Parámetros de la vista previa con la selección actual; nulos si todavía no hay algo calculable («Propio» sin valor válido).
+  // Parámetros de la vista previa con la selección actual; nulos en pesos (no usa dólar) o si todavía no hay algo calculable («Propio» sin valor válido).
   const valorPropioNumero = parsearCotizacion(valorPropio)
-  const clavePrevia = moneda === 'ARS' ? 'ARS' : seleccion === PROPIO ? (valorPropioNumero === null ? null : `propio:${valorPropioNumero}`) : seleccion
+  const clavePrevia = moneda === 'ARS' ? null : seleccion === PROPIO ? (valorPropioNumero === null ? null : `propio:${valorPropioNumero}`) : seleccion
   useEffect(() => {
     if (clavePrevia === null) return undefined
     let vigente = true
     const espera = setTimeout(() => {
-      const modo: ParametrosAsignacion['modo'] = moneda === 'ARS' ? 'general' : seleccion === PROPIO ? 'propio' : seleccion === GENERAL ? 'general' : 'tipo'
+      const modo: ParametrosAsignacion['modo'] = seleccion === PROPIO ? 'propio' : seleccion === GENERAL ? 'general' : 'tipo'
       onPrevisualizar({
         proveedorId: proveedor.proveedorId,
         moneda,

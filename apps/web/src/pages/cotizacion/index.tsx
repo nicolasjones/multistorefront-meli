@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react'
-import { Alert, Button, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Alert, Box, Button, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { AvisoCotizacion } from '../../components/cotizacion/AvisoCotizacion'
 import { TarjetaConfiguracion, type ValoresConfiguracion } from '../../components/cotizacion/TarjetaConfiguracion'
 import { TablaHistorial } from '../../components/cotizacion/TablaHistorial'
@@ -130,6 +130,9 @@ function CotizacionGeneral() {
           textoAyuda={sinEmpresaElegida ? 'Elegí una empresa para ver y cargar su cotización; mientras tanto se muestra la general.' : undefined}
         />
       ) : null}
+      {/* Dos columnas como la maqueta: Vigente y Configuración (400 px) a la izquierda, Historial a la derecha. */}
+      <Stack direction={{ xs: 'column', lg: 'row' }} spacing={2} sx={{ alignItems: { xs: 'stretch', lg: 'flex-start' } }}>
+      <Stack spacing={2} sx={{ width: { xs: '100%', lg: 400 }, flexShrink: 0 }}>
       {contenido}
       {config.hayError ? <EstadoError descripcion="No pudimos leer la configuración de la cotización." reintentar={() => void config.recargar()} /> : null}
       {config.configuracion ? (
@@ -146,7 +149,9 @@ function CotizacionGeneral() {
           {!puedeEditar ? <Typography variant="xs">Tenés acceso de lectura: la configuración solo se edita con permiso de edición.</Typography> : null}
         </Stack>
       ) : null}
+      </Stack>
       {puedeVerHistorial ? (
+        <Box sx={{ flex: 1, minWidth: 0 }}>
         <TablaHistorial
           filas={historial.filas}
           numeroPagina={historial.numeroPagina}
@@ -158,7 +163,9 @@ function CotizacionGeneral() {
           onAnterior={historial.anterior}
           onReintentar={historial.recargar}
         />
+        </Box>
       ) : null}
+      </Stack>
       {dialogoAbierto ? (
         <Suspense fallback={null}>
           <DialogoCargarDolar
