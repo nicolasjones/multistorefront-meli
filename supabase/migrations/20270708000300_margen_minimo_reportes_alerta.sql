@@ -1,12 +1,13 @@
 -- MSF-1090 (F-PRE-32, épica MSF-1087): alerta de Inicio «N productos bajo el mínimo de margen» (D21). Parte 3 de 4.
 -- Esquemas (Principio VII): `dominio.alertas_inicio` ya existe; sin tablas ni columnas nuevas. Se amplían sus cuatro `check` (tipo, enlace y
 -- `alertas_inicio_tipo_coherente`; la sección `rentabilidad` ya estaba) y se redefine `public.recalcular_alertas_inicio` partiendo de su
--- versión vigente (20270614000200) con un bloque nuevo que calcula por conjuntos con `private.margen_calculo`.
+-- versión vigente (20270707000300, con el aviso de campana de MSF-1143) con un bloque nuevo que calcula por conjuntos con `private.margen_calculo`.
 -- Tipo `margen_bajo_minimo`: sección `rentabilidad`, por empresa, enlace `/productos?bajo_minimo=1` (listado filtrado). La ve solo quien tiene
 -- `rentabilidad` y la empresa accesible (vista `alertas_inicio_visibles`).
 --
 -- Migración aditiva. Reversión (migración posterior): `delete from dominio.alertas_inicio where tipo = 'margen_bajo_minimo'`, volver a crear los
--- cuatro `check` como en 20270325000000 y `create or replace public.recalcular_alertas_inicio` con el cuerpo de 20270614000200.
+-- cuatro `check` como en 20270325000000, `delete from public.tipos_aviso where clave = 'alerta_margen_bajo_minimo'` (tras borrar sus avisos) y
+-- `create or replace public.recalcular_alertas_inicio` con el cuerpo de 20270707000300.
 
 do $$
 declare r record;
@@ -33,6 +34,12 @@ alter table dominio.alertas_inicio
     or (tipo = 'faltantes' and seccion = 'stock' and enlace = '/stock/faltantes' and empresa_id is not null)
     or (tipo = 'margen_bajo_minimo' and seccion = 'rentabilidad' and enlace = '/productos?bajo_minimo=1' and empresa_id is not null)
   );
+
+
+-- Toda alerta de Inicio llega a la campana (MSF-1141): el tipo de aviso lleva la sección y el destino de la alerta que lo origina.
+insert into public.tipos_aviso (clave, nombre, seccion, canal, destino_base) values
+  ('alerta_margen_bajo_minimo', 'Productos bajo el mínimo de margen', 'rentabilidad', 'solo_campana', '/productos?bajo_minimo=1')
+on conflict (clave) do nothing;
 
 create or replace function public.recalcular_alertas_inicio(p_organizacion uuid)
 returns jsonb
@@ -165,6 +172,14 @@ begin
   insert into dominio.alertas_inicio_calculos (organizacion_id, calculada_en, alertas)
   values (p_organizacion, v_ahora, v_total)
   on conflict (organizacion_id) do update set calculada_en = excluded.calculada_en, alertas = excluded.alertas;
+
+  -- MSF-1143: las alertas vivas llegan también a la campana. Un fallo acá (RF-NOT-04-8) nunca frena el recálculo:
+  -- el bloque solo registra el sqlstate (sqlerrm podría traer datos de la organización).
+  begin
+    perform private.avisar_alertas_inicio(p_organizacion);
+  exception when others then
+    raise warning 'No se pudieron emitir los avisos de las alertas de Inicio: %', sqlstate;
+  end;
 
   return jsonb_build_object('alertas', v_total, 'calculada_en', v_ahora);
 end;

@@ -32,7 +32,7 @@ export type FilaProductoListado = {
   // «Compatible con» (F-CAT-09, FR-004): se muestra como etiquetas; null/vacío = nada.
   compatible_con: string[] | null
   // Margen mínimo (MSF-1090, D22): solo llegan si la consulta pide `conMargen` (persona con `rentabilidad`). `empresas_bajo_minimo` son las
-  // empresas accesibles donde el producto queda bajo el mínimo; `ganancia_empresas`, la ganancia sobre el costo (%) por empresa evaluable.
+  // empresas accesibles donde el producto queda bajo el mínimo; `ganancia_empresas`, la ganancia sobre el costo (%) por empresa evaluable. El filtro usa `filtro_bajo_minimo` (mismo dato, calculado por conjuntos).
   empresas_bajo_minimo?: string[]
   ganancia_empresas?: Record<string, number>
 }
@@ -84,8 +84,8 @@ const COLUMNAS_MARGEN = `${COLUMNAS}, empresas_bajo_minimo, ganancia_empresas`
 // (el filtro no cambia el resultado ni el contador); con permiso exige estar bajo el mínimo en la empresa elegida o, sin empresa, en alguna.
 export function filtroBajoMinimo(empresaId: string | null): string {
   return empresaId
-    ? `minimo_visible.eq.false,empresas_bajo_minimo.ov.{${empresaId}}`
-    : 'minimo_visible.eq.false,empresas_bajo_minimo.not.eq.{}'
+    ? `minimo_visible.eq.false,filtro_bajo_minimo.ov.{${empresaId}}`
+    : 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}'
 }
 
 // Ganancia sobre el costo que muestra la columna (MSF-1090, D22): la de la empresa elegida; con «Todas» la peor de las evaluables. null = sin dato.

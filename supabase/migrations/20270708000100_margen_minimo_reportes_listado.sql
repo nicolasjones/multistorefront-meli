@@ -6,6 +6,11 @@
 -- cuesta lo mismo que hoy y `exportar_productos`, `nombre_norm(v_productos_listado)` y demás dependientes no pagan el cálculo.
 --   empresas_bajo_minimo uuid[]   empresas accesibles y activas donde el producto queda bajo el mínimo (vacía sin `rentabilidad`).
 --   ganancia_empresas jsonb       {empresa_id: ganancia sobre el costo en %} de las empresas accesibles donde se puede evaluar (vacío sin permiso).
+--   filtro_bajo_minimo uuid[]     SOLO PARA FILTRAR: lo mismo que `empresas_bajo_minimo`, pero calculado por conjuntos con `private.bajo_minimo_sesion()`
+--                                 (una sola pasada del núcleo para todo el catálogo) y unido con un `left join` a un subselect agrupado por producto: si la
+--                                 consulta no lo pide, el planificador quita la unión y no cuesta nada; si filtra por él, cuesta una pasada en vez de una
+--                                 llamada por fila (medido en el CI: por fila, 3 min con 50.000 productos y 2 empresas). La pantalla pide el dato por
+--                                 fila solo para las filas de la página y filtra con este.
 --   minimo_visible boolean        la persona tiene `rentabilidad` ≥ lectura. El filtro «Bajo el mínimo» se arma como
 --                                 `minimo_visible.eq.false` OR `empresas_bajo_minimo.ov.{…}`: sin permiso todas las filas pasan y el contador no
 --                                 cambia, ni con un filtro armado a mano (SR-004, D19).
@@ -14,7 +19,7 @@
 --
 -- Migración aditiva. Reversión (migración posterior): recrear `public.v_productos_listado` sin las tres columnas (definición de
 -- 20270610000100: `create or replace` no quita columnas, así que `drop view public.v_productos_listado` y volver a crearla con sus
--- `revoke`/`grant`; sus dependientes se recrean con ella) y `drop function private.minimo_visible()`,
+-- `revoke`/`grant`; sus dependientes se recrean con ella) y `drop function private.minimo_visible()`, `private.bajo_minimo_sesion()`,
 -- `private.empresas_bajo_minimo_de(uuid)` y `private.ganancias_por_empresa_de(uuid)`.
 
 create or replace function private.minimo_visible()
@@ -89,6 +94,33 @@ comment on function private.ganancias_por_empresa_de(uuid) is
 revoke execute on function private.ganancias_por_empresa_de(uuid) from public, anon;
 grant execute on function private.ganancias_por_empresa_de(uuid) to authenticated;
 
+create or replace function private.bajo_minimo_sesion()
+returns table (producto_id uuid, empresa_id uuid)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_organizacion uuid := (select private.organizacion_id());
+begin
+  if not (select private.minimo_visible()) then
+    return;
+  end if;
+  return query
+    select m.producto_id, e.id
+      from (select a as id from private.empresas_accesibles() a) e
+      cross join lateral private.margen_calculo(v_organizacion, e.id) m
+     where m.bajo_minimo;
+end;
+$$;
+
+comment on function private.bajo_minimo_sesion() is
+  'MSF-1090 (D22): pares (producto, empresa accesible) de la organización de la sesión que quedan bajo el margen mínimo, calculados por conjuntos (una pasada del núcleo por empresa). Vacío sin rentabilidad ≥ lectura. Lo usa el filtro del listado.';
+
+revoke execute on function private.bajo_minimo_sesion() from public, anon;
+grant execute on function private.bajo_minimo_sesion() to authenticated;
+
 create or replace view public.v_productos_listado
 with (security_invoker = true) as
 SELECT id,
@@ -147,8 +179,12 @@ SELECT id,
     codigo_web,
     private.empresas_bajo_minimo_de(p.id) AS empresas_bajo_minimo,
     private.ganancias_por_empresa_de(p.id) AS ganancia_empresas,
-    (SELECT private.minimo_visible()) AS minimo_visible
-   FROM dominio.productos p;
+    (SELECT private.minimo_visible()) AS minimo_visible,
+    COALESCE(bm.empresas, '{}'::uuid[]) AS filtro_bajo_minimo
+   FROM dominio.productos p
+     LEFT JOIN ( SELECT b.producto_id, array_agg(b.empresa_id ORDER BY b.empresa_id) AS empresas
+           FROM private.bajo_minimo_sesion() b(producto_id, empresa_id)
+          GROUP BY b.producto_id) bm ON bm.producto_id = p.id;
 
 revoke all on public.v_productos_listado from public, anon;
 grant select on public.v_productos_listado to authenticated;

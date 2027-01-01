@@ -105,10 +105,10 @@ Tres lugares muestran qué productos están fuera de margen. Todos se calculan c
   descuentos por cantidad ni por total: MSF-1132 y MSF-1078 todavía no guardan un precio final, así que no entran en la cuenta. Cuando lo
   hagan, el cálculo se actualiza en `margen_calculo` y en la vista de `analitica` (hoy son dos copias de la misma fórmula y un pgTAP las compara).
 - **Listado de productos** (`public.v_productos_listado`, `security_invoker`): suma `empresas_bajo_minimo uuid[]` (empresas accesibles donde el
-  producto queda bajo el mínimo), `ganancia_empresas jsonb` (`{empresa_id: ganancia % sobre el costo}`) y `minimo_visible boolean`. Son subconsultas
+  producto queda bajo el mínimo), `ganancia_empresas jsonb` (`{empresa_id: ganancia % sobre el costo}`) y `minimo_visible boolean`. Más `filtro_bajo_minimo uuid[]`, solo para filtrar: el mismo dato calculado por conjuntos (`private.bajo_minimo_sesion()`, una pasada del núcleo) y unido con un `left join` que el planificador quita si la consulta no lo pide. Las otras son subconsultas
   escalares: si la consulta no las pide, no se calculan. La pantalla las pide solo con `rentabilidad`. Columna «Ganancia sobre el costo» con la marca
   «Bajo el mínimo»: con una empresa elegida muestra la de esa empresa; con «Todas» la **peor**. El filtro «Bajo el mínimo» es
-  `minimo_visible = false OR empresas_bajo_minimo && {empresa}` (sin empresa: `<> '{}'`): sin permiso deja pasar todo, así el resultado y el
+  `minimo_visible = false OR filtro_bajo_minimo && {empresa}` (sin empresa: `<> '{}'`): sin permiso deja pasar todo, así el resultado y el
   contador no cambian. Reinicia la lista y, al cambiar la empresa activa, se vuelve a resolver para la empresa nueva (Principio VIII).
 - **Rentabilidad de productos** (Superset): la vista `analitica.margen_producto_canal` suma `ganancia_costo_pct`, `margen_minimo` y `bajo_minimo`
   con su propia conversión de dólar (el rol de Superset no ejecuta funciones de `private`); el dataset, el gráfico «Productos por canal» y el

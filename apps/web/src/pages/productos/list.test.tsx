@@ -503,7 +503,7 @@ describe('ProductoList', () => {
       expect(chip).toHaveAttribute('aria-pressed', 'false')
       mocks.llamadas.length = 0
       fireEvent.click(chip)
-      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,empresas_bajo_minimo.not.eq.{}']))
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}']))
       expect(mocks.llamadas).toContainEqual(['range', 0, 24])
       expect(screen.getByRole('button', { name: 'Bajo el mínimo' })).toHaveAttribute('aria-pressed', 'true')
       mocks.llamadas.length = 0
@@ -518,11 +518,11 @@ describe('ProductoList', () => {
       const vista = abrir()
       await screen.findByText('Joystick')
       fireEvent.click(screen.getByRole('button', { name: 'Bajo el mínimo' }))
-      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,empresas_bajo_minimo.not.eq.{}']))
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}']))
       mocks.llamadas.length = 0
       otraEmpresa('emp-2')
       vista.rerender(<MemoryRouter><ProductoList /></MemoryRouter>)
-      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,empresas_bajo_minimo.ov.{emp-2}']))
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.ov.{emp-2}']))
       expect(mocks.llamadas).toContainEqual(['range', 0, 24])
       expect(screen.getByRole('button', { name: 'Bajo el mínimo' })).toHaveAttribute('aria-pressed', 'true')
     })
@@ -531,7 +531,7 @@ describe('ProductoList', () => {
       niveles('edicion', 'lectura')
       render(<MemoryRouter initialEntries={['/productos?bajo_minimo=1']}><ProductoList /></MemoryRouter>)
       await screen.findByText('Joystick')
-      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,empresas_bajo_minimo.not.eq.{}']))
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}']))
       expect(screen.getByRole('button', { name: 'Bajo el mínimo' })).toHaveAttribute('aria-pressed', 'true')
     })
 

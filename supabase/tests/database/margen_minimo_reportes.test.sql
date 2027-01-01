@@ -40,6 +40,13 @@ begin
   set local role authenticated;
 end $$;
 
+create function pg_temp.plan(p_consulta text) returns text language plpgsql as $$
+declare v_linea text; v_texto text := '';
+begin
+  for v_linea in execute 'explain ' || p_consulta loop v_texto := v_texto || v_linea || E'\n'; end loop;
+  return v_texto;
+end $$;
+
 -- Mínimos: Tienda Uno 30 %, Tienda Dos 50 % (sobre el costo). Productos ARS con costo 100: el neto mínimo es 130 en Uno y 150 en Dos.
 insert into dominio.precios_empresa (empresa_id, organizacion_id, margen_minimo) values
   ('e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 30),
@@ -85,15 +92,25 @@ select is((select ganancia_empresas from public.v_productos_listado where id = '
 
 -- Filtro «Bajo el mínimo» (lo que arma la web): minimo_visible = false OR empresas_bajo_minimo && {empresas}; el total sale de la misma consulta.
 select is((select count(*)::int from public.v_productos_listado
-            where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
+            where minimo_visible = false or filtro_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
   1, 'filtro por Tienda Uno: solo el producto bajo el mínimo en Uno');
 select is((select count(*)::int from public.v_productos_listado
-            where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000002']::uuid[]),
+            where minimo_visible = false or filtro_bajo_minimo && array['e1000000-0000-0000-0000-000000000002']::uuid[]),
   2, 'filtro por Tienda Dos: los dos productos bajo el mínimo en Dos');
 select is((select count(*)::int from public.v_productos_listado
-            where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002']::uuid[]),
+            where minimo_visible = false or filtro_bajo_minimo && array['e1000000-0000-0000-0000-000000000001', 'e1000000-0000-0000-0000-000000000002']::uuid[]),
   2, '«Todas mis empresas»: bajo el mínimo en alguna (sin duplicar el producto que está en las dos)');
 select is((select count(*)::int from public.v_productos_listado), 4, 'sin filtro se listan los cuatro productos de la organización');
+
+-- Las dos columnas (por fila y por conjuntos) dicen lo mismo.
+select is(
+  (select count(*)::int from public.v_productos_listado where empresas_bajo_minimo is distinct from filtro_bajo_minimo),
+  0, 'la columna por fila y la de filtro coinciden en todos los productos');
+
+select unlike(pg_temp.plan('select id, nombre, empresas_bajo_minimo, ganancia_empresas, minimo_visible from public.v_productos_listado order by nombre limit 25'),
+  '%bajo_minimo_sesion%', 'el listado que no filtra no calcula el margen por conjuntos');
+select like(pg_temp.plan('select id from public.v_productos_listado where filtro_bajo_minimo && array[''e1000000-0000-0000-0000-000000000001'']::uuid[]'),
+  '%bajo_minimo_sesion%', 'el filtro sí lo usa');
 
 -- Aislamiento entre organizaciones: el listado de la otra no trae nada de esta.
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
@@ -115,10 +132,10 @@ select is((select ganancia_empresas from public.v_productos_listado where id = '
   'sin rentabilidad la ganancia queda vacía');
 select is(
   (select count(*)::int from public.v_productos_listado
-    where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
+    where minimo_visible = false or filtro_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]),
   (select count(*)::int from public.v_productos_listado),
   'filtro armado a mano sin permiso: no cambia el resultado ni el contador (no sirve para deducir costos)');
-select is((select count(*)::int from public.v_productos_listado where empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]), 0,
+select is((select count(*)::int from public.v_productos_listado where filtro_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[]), 0,
   'y filtrar por la columna sola tampoco revela nada: queda vacía');
 reset role;
 
@@ -244,9 +261,9 @@ select cmp_ok(clock_timestamp() - current_setting('t.t1')::timestamptz, '<', int
 
 select set_config('t.t2', clock_timestamp()::text, true);
 select count(*) from public.v_productos_listado
- where minimo_visible = false or empresas_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[];
-select cmp_ok(clock_timestamp() - current_setting('t.t2')::timestamptz, '<', interval '120 seconds',
-  'el filtro «Bajo el mínimo» (recorre todo el catálogo para contar) termina en menos de 2 min con 50.000 productos');
+ where minimo_visible = false or filtro_bajo_minimo && array['e1000000-0000-0000-0000-000000000001']::uuid[];
+select cmp_ok(clock_timestamp() - current_setting('t.t2')::timestamptz, '<', interval '30 seconds',
+  'el filtro «Bajo el mínimo» (recorre todo el catálogo para contar) termina en menos de 30 s con 50.000 productos');
 
 select * from finish();
 rollback;
