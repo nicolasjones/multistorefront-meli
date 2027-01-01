@@ -1289,6 +1289,10 @@
       "titulo": "Feature Specification: Descuento por total de la compra (F-PRE-22…25)"
     },
     {
+      "slug": "MSF-1083-descuentos-en-la-tienda",
+      "titulo": "Feature Specification: Descuentos a la vista y pedido simple (F-TDA-29, F-TDA-30, F-TDA-31, F-CLI-22)"
+    },
+    {
       "slug": "MSF-1087-proteccion-margen",
       "titulo": "Feature Specification: Precios y dólar · Protección de margen"
     },

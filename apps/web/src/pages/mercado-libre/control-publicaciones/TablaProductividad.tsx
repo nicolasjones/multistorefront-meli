@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Box, LinearProgress, Stack, Typography } from '@mui/material'
+import { tokens } from '../../../tema/tokens'
 import type { ProductividadPersona } from '../../../lib/controlPublicaciones'
 import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../../../components/estados/EstadosPagina'
 import { ContenidoAdaptable, type ColumnaAdaptable } from '../../../components/pagina/ContenidoAdaptable'
@@ -24,7 +25,7 @@ function decimasDePorcentaje(filas: ProductividadPersona[]): Map<string, number>
 export function TablaProductividad({ filas, cargando, hayError, recargar }: Props) {
   const decimas = useMemo(() => decimasDePorcentaje(filas), [filas])
   const columnas = useMemo<ColumnaAdaptable<ProductividadPersona>[]>(() => [
-    { clave: 'persona', encabezado: 'Persona', render: (f) => f.personaNombre },
+    { clave: 'persona', encabezado: 'Persona', render: (f) => <Typography component="span" variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>{f.personaNombre}</Typography> },
     { clave: 'cargadas', encabezado: 'Cargadas', align: 'right', render: (f) => f.cargadas },
     { clave: 'subidas', encabezado: 'Subidas', align: 'right', render: (f) => f.subidas },
     { clave: 'vinculadas', encabezado: 'Vinculadas', align: 'right', render: (f) => f.vinculadas },
@@ -36,7 +37,7 @@ export function TablaProductividad({ filas, cargando, hayError, recargar }: Prop
       render: (f) => {
         const porcentaje = (decimas.get(f.personaId) ?? 0) / 10
         return (
-        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 140 }}>
+        <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 140, width: { md: 320 } }}>
           <Box sx={{ flexGrow: 1 }}>
             <LinearProgress variant="determinate" value={porcentaje} aria-label={`Parte de las cargadas de ${f.personaNombre}`} />
           </Box>
