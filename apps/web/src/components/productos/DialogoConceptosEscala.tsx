@@ -24,6 +24,8 @@ type Props = {
   hayError: boolean
   escribiendo: boolean
   onReintentar: () => void
+  // Lectura fresca antes de guardar lo editado; `null` si falló.
+  onReleer: () => Promise<ConceptoEscala[] | null>
   onGuardar: (id: string | null, datos: DatosConcepto) => Promise<ResultadoEscrituraConcepto>
   onEliminar: (id: string) => Promise<ResultadoEscrituraConcepto>
   // F-PRE-28: el cambio de unidades o % de un concepto en uso pasa por el aviso.
@@ -34,16 +36,40 @@ type Props = {
 
 type Valores = { nombre: string; unidades: string; pct: string }
 
-type Cambio = { concepto: ConceptoEscala; datos: DatosConcepto }
+type Campo = keyof Valores
+
+// Solo lo tocado: `campos` es lo tipeado y `base` el valor guardado que había al tocarlo, para notar si otra persona lo cambió.
+type Edicion = { nombre: string; campos: Partial<Valores>; base: Partial<Valores> }
+
+type Cambio = { concepto: ConceptoEscala; datos: DatosConcepto; conAviso: boolean }
+
+const ETIQUETAS_CAMPO: Record<Campo, string> = { nombre: 'el nombre', unidades: 'las unidades', pct: 'el % general' }
+
+const CAMPOS = Object.keys(ETIQUETAS_CAMPO) as Campo[]
+
+const sinClave = <T,>(registro: Record<string, T>, id: string): Record<string, T> => Object.fromEntries(Object.entries(registro).filter(([clave]) => clave !== id))
+
+const conEdicion = (concepto: ConceptoEscala, edicion: Edicion | undefined): Valores => ({ ...valoresDe(concepto), ...edicion?.campos })
+
+const clave = (nombre: string) => nombre.trim().toLowerCase()
+
+// Orden de guardado: primero quien libera un nombre que otro va a usar (el servidor no admite repetidos ni un instante). Sin esa
+// dependencia se respeta el orden recibido. Un intercambio (o un ciclo) no tiene orden posible: se devuelven sus nombres.
+function ordenarCambios(cambios: readonly Cambio[]): { orden: Cambio[] } | { ciclo: string[] } {
+  const pendientes = [...cambios]
+  const orden: Cambio[] = []
+  const esperaA = (cambio: Cambio) => pendientes.some((otro) => otro !== cambio && clave(otro.concepto.nombre) === clave(cambio.datos.nombre) && clave(otro.datos.nombre) !== clave(otro.concepto.nombre))
+  while (pendientes.length > 0) {
+    const indice = pendientes.findIndex((cambio) => !esperaA(cambio))
+    if (indice < 0) return { ciclo: pendientes.map((cambio) => cambio.concepto.nombre) }
+    orden.push(...pendientes.splice(indice, 1))
+  }
+  return { orden }
+}
 
 const VACIO: Valores = { nombre: '', unidades: '', pct: '' }
 
 const valoresDe = (concepto: ConceptoEscala): Valores => ({ nombre: concepto.nombre, unidades: String(concepto.unidades), pct: formatearPct(concepto.descuentoPct) })
-
-const igualA = (valores: Valores, concepto: ConceptoEscala) => {
-  const original = valoresDe(concepto)
-  return valores.nombre.trim() === original.nombre && valores.unidades.trim() === original.unidades && valores.pct.trim() === original.pct
-}
 
 type FilaProps = {
   concepto: ConceptoEscala
@@ -75,16 +101,18 @@ function FilaConcepto({ concepto, valores, soloLectura, bloqueada, onEditar, onE
 
 // «Conceptos de escala» (F-PRE-26; ProductoEditar.dc.html): lista con Nombre, Unidades y % general editables en el lugar, alta en la
 // última fila, «Eliminar» («En uso» y deshabilitado si el concepto está en uso) y «Listo», que guarda todo lo editado; un cambio de
-// unidades o % de un concepto en uso pasa antes por el aviso, uno por concepto (F-PRE-28). Nada tipeado se pierde sin avisar: «Listo»
+// unidades o % de un concepto en uso pasa antes por el aviso, uno por concepto (F-PRE-28). Antes de guardar se relee el catálogo y solo
+// se pisan los campos tocados. Nada tipeado se pierde sin avisar: «Listo»
 // no cierra con datos inválidos ni con un alta sin agregar, y cerrar de otra forma pide confirmar el descarte. Sin permiso de edición
 // solo se lee. Empresa activa: no aplica; el diálogo no depende de la empresa y no se cierra ni pierde lo escrito al cambiarla.
-export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura, cargando, hayError, escribiendo, onReintentar, onGuardar, onEliminar, onContarImpacto, onListarImpacto, onAplicarCambio }: Props) {
+export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura, cargando, hayError, escribiendo, onReintentar, onReleer, onGuardar, onEliminar, onContarImpacto, onListarImpacto, onAplicarCambio }: Props) {
   const [nuevo, setNuevo] = useState<Valores>(VACIO)
-  // Solo los conceptos con algo distinto de lo guardado (id → lo tipeado).
-  const [ediciones, setEdiciones] = useState<Record<string, Valores>>({})
+  // Solo los conceptos con algo distinto de lo guardado (id → campos tocados).
+  const [ediciones, setEdiciones] = useState<Record<string, Edicion>>({})
   const [aviso, setAviso] = useState<string | null>(null)
-  // Conceptos en uso cuyo cambio espera la decisión del aviso, de a uno.
+  // Cambios que faltan, en orden de guardado; se detiene en el primero que necesita el aviso. La referencia evita avanzar dos veces.
   const [cola, setCola] = useState<Cambio[]>([])
+  const colaActual = useRef<Cambio[]>([])
   const [confirmandoDescarte, setConfirmandoDescarte] = useState(false)
   const [guardando, setGuardando] = useState(false)
   const enVuelo = useRef(false)
@@ -93,12 +121,35 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
   const pendiente = !soloLectura && (hayAlta || Object.keys(ediciones).length > 0)
   const bloqueado = escribiendo || guardando
 
-  const olvidar = (id: string) => setEdiciones((actuales) => Object.fromEntries(Object.entries(actuales).filter(([clave]) => clave !== id)))
+  const olvidar = (id: string) => setEdiciones((actuales) => sinClave(actuales, id))
+
+  const ponerCola = (cambios: Cambio[]) => {
+    colaActual.current = cambios
+    setCola(cambios)
+  }
 
   const editar = (concepto: ConceptoEscala, valores: Valores) => {
     setAviso(null)
-    if (igualA(valores, concepto)) olvidar(concepto.id)
-    else setEdiciones((actuales) => ({ ...actuales, [concepto.id]: valores }))
+    setEdiciones((actuales) => {
+      const previa = actuales[concepto.id]
+      const guardado = valoresDe(concepto)
+      const mostrado = conEdicion(concepto, previa)
+      const campos = { ...previa?.campos }
+      const base = { ...previa?.base }
+      for (const campo of CAMPOS) {
+        if (valores[campo] === mostrado[campo]) continue
+        // Comparación exacta: con recorte, el espacio de «Caja grande» se borraría mientras se lo escribe.
+        if (valores[campo] === guardado[campo]) {
+          delete campos[campo]
+          delete base[campo]
+        } else {
+          campos[campo] = valores[campo]
+          base[campo] ??= guardado[campo]
+        }
+      }
+      if (Object.keys(campos).length === 0) return sinClave(actuales, concepto.id)
+      return { ...actuales, [concepto.id]: { nombre: concepto.nombre, campos, base } }
+    })
   }
 
   const agregar = async () => {
@@ -122,6 +173,40 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
     setAviso(resultado.ok ? null : resultado.mensaje)
   }
 
+  // Ediciones de conceptos que otra persona eliminó: se quitan avisando (no hay dónde guardarlas).
+  const quitarHuerfanas = (lista: readonly ConceptoEscala[]): string | null => {
+    const huerfanas = Object.entries(ediciones).filter(([id]) => !lista.some((concepto) => concepto.id === id))
+    if (huerfanas.length === 0) return null
+    for (const [id] of huerfanas) olvidar(id)
+    const nombres = huerfanas.map(([, edicion]) => `«${edicion.nombre}»`).join(', ')
+    return `Otra persona eliminó ${nombres}: se quitó lo que habías cambiado ahí. Tocá «Listo» otra vez.`
+  }
+
+  // Guarda en orden hasta el primer cambio que pide el aviso; sin nada pendiente, cierra.
+  const procesar = async (cambios: Cambio[]) => {
+    let resto = cambios
+    enVuelo.current = true
+    setGuardando(true)
+    try {
+      while (resto.length > 0 && !resto[0].conAviso) {
+        const { concepto, datos } = resto[0]
+        const resultado = await onGuardar(concepto.id, datos)
+        if (!resultado.ok) {
+          ponerCola([])
+          setAviso(`«${concepto.nombre}»: ${resultado.mensaje}`)
+          return
+        }
+        olvidar(concepto.id)
+        resto = resto.slice(1)
+      }
+    } finally {
+      enVuelo.current = false
+      setGuardando(false)
+    }
+    ponerCola(resto)
+    if (resto.length === 0) onCerrar()
+  }
+
   const guardarYCerrar = async () => {
     if (!pendiente) {
       onCerrar()
@@ -131,17 +216,43 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
       setAviso('Hay un concepto nuevo sin agregar: tocá «Agregar» o borrá sus campos.')
       return
     }
-    if (Object.keys(ediciones).some((id) => !conceptos.some((concepto) => concepto.id === id))) {
-      setAviso('No pudimos releer todos los conceptos que editaste. Reintentá antes de tocar «Listo».')
+    setAviso(null)
+    enVuelo.current = true
+    setGuardando(true)
+    let lista: ConceptoEscala[] | null
+    try {
+      lista = await onReleer()
+    } finally {
+      enVuelo.current = false
+      setGuardando(false)
+    }
+    if (!lista) {
+      setAviso('No pudimos releer los conceptos. Reintentá antes de tocar «Listo».')
+      return
+    }
+    const huerfanas = quitarHuerfanas(lista)
+    if (huerfanas) {
+      setAviso(huerfanas)
+      return
+    }
+    // Un campo tocado que además cambió en el servidor no se pisa sin avisar: se muestra el valor vigente y decide la persona.
+    for (const concepto of lista) {
+      const edicion = ediciones[concepto.id]
+      if (!edicion) continue
+      const guardado = valoresDe(concepto)
+      const distintos = CAMPOS.filter((campo) => edicion.campos[campo] !== undefined && guardado[campo] !== edicion.base[campo] && guardado[campo] !== edicion.campos[campo]?.trim())
+      if (distintos.length === 0) continue
+      const detalle = distintos.map((campo) => `${ETIQUETAS_CAMPO[campo]} (ahora: ${guardado[campo]})`).join(' y ')
+      setEdiciones((actuales) => ({ ...actuales, [concepto.id]: { ...edicion, base: { ...edicion.base, ...Object.fromEntries(distintos.map((campo) => [campo, guardado[campo]])) } } }))
+      setAviso(`«${concepto.nombre}»: otra persona cambió ${detalle}. Lo tuyo sigue en la fila: corregilo o tocá «Listo» otra vez para guardarlo igual.`)
       return
     }
     // Se valida contra la lista como quedaría, antes de escribir nada.
-    const resultantes = conceptos.map((concepto) => (ediciones[concepto.id] ? { ...concepto, nombre: ediciones[concepto.id].nombre.trim() } : concepto))
-    const directos: Cambio[] = []
-    const conAviso: Cambio[] = []
-    for (const concepto of conceptos) {
-      const valores = ediciones[concepto.id]
-      if (!valores) continue
+    const resultantes = lista.map((concepto) => ({ ...concepto, nombre: conEdicion(concepto, ediciones[concepto.id]).nombre.trim() }))
+    const cambios: Cambio[] = []
+    for (const concepto of lista) {
+      if (!ediciones[concepto.id]) continue
+      const valores = conEdicion(concepto, ediciones[concepto.id])
       const validacion = validarConcepto(valores.nombre, valores.unidades, valores.pct, resultantes, concepto.id)
       if (!validacion.ok) {
         setAviso(`«${concepto.nombre}»: ${validacion.mensaje}`)
@@ -149,44 +260,35 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
       }
       const { datos } = validacion
       const cambiaGeneral = datos.unidades !== concepto.unidades || datos.descuentoPct !== concepto.descuentoPct
-      if (concepto.enUso > 0 && cambiaGeneral) conAviso.push({ concepto, datos })
-      else if (cambiaGeneral || datos.nombre !== concepto.nombre) directos.push({ concepto, datos })
+      if (cambiaGeneral || datos.nombre !== concepto.nombre) cambios.push({ concepto, datos, conAviso: concepto.enUso > 0 && cambiaGeneral })
+      else olvidar(concepto.id)
     }
-    setAviso(null)
-    enVuelo.current = true
-    setGuardando(true)
-    try {
-      for (const { concepto, datos } of directos) {
-        const resultado = await onGuardar(concepto.id, datos)
-        if (!resultado.ok) {
-          setAviso(`«${concepto.nombre}»: ${resultado.mensaje}`)
-          return
-        }
-        olvidar(concepto.id)
-      }
-    } finally {
-      enVuelo.current = false
-      setGuardando(false)
+    const ordenados = ordenarCambios([...cambios.filter((cambio) => !cambio.conAviso), ...cambios.filter((cambio) => cambio.conAviso)])
+    if ('ciclo' in ordenados) {
+      setAviso(`No se pueden intercambiar nombres de una vez (${ordenados.ciclo.map((nombre) => `«${nombre}»`).join(', ')}). Poné un nombre provisorio en uno, tocá «Listo» y después cambialo.`)
+      return
     }
-    if (conAviso.length > 0) setCola(conAviso)
-    else onCerrar()
+    await procesar(ordenados.orden)
   }
 
   const listo = () => { if (!enVuelo.current) void guardarYCerrar() }
 
   const cerrar = () => {
-    if (enVuelo.current) return
+    if (bloqueado || enVuelo.current) return
     if (pendiente) setConfirmandoDescarte(true)
     else onCerrar()
   }
 
-  // Resuelto un aviso (aplicado o cancelado, que vuelve al valor guardado) se pasa al siguiente; sin más, el diálogo se cierra.
-  const siguienteAviso = (id: string) => {
+  // Resuelto un aviso (aplicado, o cancelado y vuelto al valor guardado) se sigue con lo que falta. Por id: repetirlo no saltea nada.
+  const resolverAviso = (id: string) => {
+    if (!colaActual.current.some((cambio) => cambio.concepto.id === id)) return
+    const resto = colaActual.current.filter((cambio) => cambio.concepto.id !== id)
+    colaActual.current = resto
+    setCola(resto)
     olvidar(id)
-    setCola((actual) => actual.slice(1))
-    if (cola.length === 1) onCerrar()
+    void procesar(resto)
   }
-  const cambioPendiente = cola[0]
+  const cambioPendiente = cola[0]?.conAviso ? cola[0] : undefined
 
   let contenido
   if (hayError) contenido = <EstadoError descripcion="No pudimos leer los conceptos de escala." reintentar={onReintentar} />
@@ -205,7 +307,7 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
           <FilaConcepto
             key={concepto.id}
             concepto={concepto}
-            valores={ediciones[concepto.id] ?? valoresDe(concepto)}
+            valores={conEdicion(concepto, ediciones[concepto.id])}
             soloLectura={soloLectura}
             bloqueada={bloqueado}
             onEditar={(valores) => editar(concepto, valores)}
@@ -248,10 +350,11 @@ export function DialogoConceptosEscala({ open, onCerrar, conceptos, soloLectura,
           onListar={onListarImpacto}
           onAplicar={async (modo, productos, actualizadoEn) => {
             const resultado = await onAplicarCambio(cambioPendiente.concepto.id, cambioPendiente.datos, actualizadoEn, modo, productos)
-            if (resultado.ok) siguienteAviso(cambioPendiente.concepto.id)
+            if (resultado.ok) resolverAviso(cambioPendiente.concepto.id)
             return resultado
           }}
-          onCancelar={() => siguienteAviso(cambioPendiente.concepto.id)}
+          onCancelar={() => resolverAviso(cambioPendiente.concepto.id)}
+          onVolver={() => ponerCola([])}
         />
       ) : null}
       {confirmandoDescarte ? (

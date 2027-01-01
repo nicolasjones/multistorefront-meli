@@ -16,6 +16,7 @@ function montar(sobrescribir: Partial<Parameters<typeof DialogoConceptosEscala>[
     hayError: false,
     escribiendo: false,
     onReintentar: vi.fn(),
+    onReleer: vi.fn().mockImplementation(() => Promise.resolve(sobrescribir.conceptos ?? [pack, caja])),
     onGuardar: vi.fn().mockResolvedValue({ ok: true }),
     onEliminar: vi.fn().mockResolvedValue({ ok: true }),
     onContarImpacto: vi.fn().mockResolvedValue({ usan: 4, propios: 0, actualizadoEn: 't1' }),
@@ -84,11 +85,11 @@ describe('DialogoConceptosEscala (F-PRE-26)', () => {
     await waitFor(() => expect(screen.queryByRole('dialog', { name: /Pack cambia/ })).not.toBeInTheDocument())
   })
 
-  it('cambiar solo el nombre de un concepto en uso no abre el aviso', () => {
+  it('cambiar solo el nombre de un concepto en uso no abre el aviso', async () => {
     const { props } = montar()
     fireEvent.change(screen.getByLabelText('Nombre de Pack'), { target: { value: 'Pack chico' } })
     fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
-    expect(props.onGuardar).toHaveBeenCalledWith('c-2', { nombre: 'Pack chico', unidades: 5, descuentoPct: 2.5 })
+    await waitFor(() => expect(props.onGuardar).toHaveBeenCalledWith('c-2', { nombre: 'Pack chico', unidades: 5, descuentoPct: 2.5 }))
     expect(props.onContarImpacto).not.toHaveBeenCalled()
   })
 
@@ -138,12 +139,12 @@ describe('DialogoConceptosEscala (F-PRE-26)', () => {
     expect(props.onGuardar).toHaveBeenCalledWith('c-1', { nombre: 'Caja', unidades: 10, descuentoPct: 15 })
   })
 
-  it('«Listo» con una fila inválida avisa, no escribe nada y no cierra', () => {
+  it('«Listo» con una fila inválida avisa, no escribe nada y no cierra', async () => {
     const { props } = montar()
     fireEvent.change(screen.getByLabelText('Nombre de Caja'), { target: { value: 'Caja grande' } })
     fireEvent.change(screen.getByLabelText('Unidades de Pack'), { target: { value: '1' } })
     fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('«Pack»: Las unidades tienen que ser 2 o más.')
+    expect(await screen.findByRole('alert')).toHaveTextContent('«Pack»: Las unidades tienen que ser 2 o más.')
     expect(screen.getByLabelText('Nombre de Caja')).toHaveValue('Caja grande')
     expect(props.onGuardar).not.toHaveBeenCalled()
     expect(props.onCerrar).not.toHaveBeenCalled()
@@ -216,5 +217,152 @@ describe('DialogoConceptosEscala (F-PRE-26)', () => {
     const { props } = montar()
     fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
     expect(props.onCerrar).toHaveBeenCalled()
+  })
+
+  const escribirEn = (etiqueta: string, valor: string) => fireEvent.change(screen.getByLabelText(etiqueta), { target: { value: valor } })
+  const listo = () => fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
+
+  it('un guardado parcial se reintenta sin repetir lo que ya se guardó', async () => {
+    const onGuardar = vi.fn().mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({ ok: false, mensaje: 'Falló.' }).mockResolvedValue({ ok: true })
+    const { props } = montar({ conceptos: [caja, { ...pack, enUso: 0 }], onGuardar })
+    escribirEn('Unidades de Caja', '12')
+    escribirEn('Unidades de Pack', '6')
+    listo()
+    expect(await screen.findByRole('alert')).toHaveTextContent('«Pack»: Falló.')
+    listo()
+    await waitFor(() => expect(props.onCerrar).toHaveBeenCalled())
+    expect(vi.mocked(props.onGuardar).mock.calls.map(([id]) => id)).toEqual(['c-1', 'c-2', 'c-2'])
+  })
+
+  it('un refresco no pisa el cambio ajeno: solo viajan los campos tocados', async () => {
+    const ajena = { ...caja, descuentoPct: 20 }
+    const { props, rerender } = montar()
+    escribirEn('Unidades de Caja', '12')
+    rerender(<DialogoConceptosEscala {...props} conceptos={[pack, ajena]} />)
+    expect(screen.getByLabelText('Unidades de Caja')).toHaveValue('12')
+    expect(screen.getByLabelText('Porcentaje general de Caja')).toHaveValue('20')
+    vi.mocked(props.onReleer).mockResolvedValue([pack, ajena])
+    listo()
+    await waitFor(() => expect(props.onGuardar).toHaveBeenCalledWith('c-1', { nombre: 'Caja', unidades: 12, descuentoPct: 20 }))
+  })
+
+  it('si el mismo campo cambió en el servidor avisa en vez de pisar, y un segundo «Listo» lo guarda', async () => {
+    const ajena = { ...caja, unidades: 20 }
+    const { props } = montar({ onReleer: vi.fn().mockResolvedValue([pack, ajena]) })
+    escribirEn('Unidades de Caja', '12')
+    listo()
+    expect(await screen.findByRole('alert')).toHaveTextContent('otra persona cambió las unidades (ahora: 20)')
+    expect(props.onGuardar).not.toHaveBeenCalled()
+    listo()
+    await waitFor(() => expect(props.onGuardar).toHaveBeenCalledWith('c-1', { nombre: 'Caja', unidades: 12, descuentoPct: 10 }))
+  })
+
+  it('una edición de un concepto que otra persona eliminó se informa y se quita', async () => {
+    const { props } = montar({ onReleer: vi.fn().mockResolvedValue([pack]) })
+    escribirEn('Unidades de Caja', '12')
+    listo()
+    expect(await screen.findByRole('alert')).toHaveTextContent('Otra persona eliminó «Caja»')
+    listo()
+    await waitFor(() => expect(props.onCerrar).toHaveBeenCalled())
+    expect(props.onGuardar).not.toHaveBeenCalled()
+  })
+
+  it('los renombres encadenados guardan primero el que libera el nombre', async () => {
+    const bulto: ConceptoEscala = { id: 'c-3', nombre: 'Bulto', unidades: 50, descuentoPct: 15, enUso: 0 }
+    const { props } = montar({ conceptos: [bulto, caja] })
+    escribirEn('Nombre de Bulto', 'Caja')
+    escribirEn('Nombre de Caja', 'Caja chica')
+    listo()
+    await waitFor(() => expect(props.onCerrar).toHaveBeenCalled())
+    expect(vi.mocked(props.onGuardar).mock.calls.map(([id]) => id)).toEqual(['c-1', 'c-3'])
+  })
+
+  it('un nombre que libera un concepto con aviso se usa recién después de aplicarlo', async () => {
+    const libre: ConceptoEscala = { ...caja, nombre: 'Bulto' }
+    const { props } = montar({ conceptos: [pack, libre] })
+    escribirEn('Nombre de Pack', 'Pack viejo')
+    escribirEn('Unidades de Pack', '6')
+    escribirEn('Nombre de Bulto', 'Pack')
+    listo()
+    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
+    expect(props.onGuardar).not.toHaveBeenCalled()
+    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(props.onCerrar).toHaveBeenCalled())
+    expect(props.onGuardar).toHaveBeenCalledWith('c-1', { nombre: 'Pack', unidades: 10, descuentoPct: 10 })
+  })
+
+  it('un intercambio de nombres se explica y no escribe nada', async () => {
+    const { props } = montar()
+    escribirEn('Nombre de Caja', 'Pack')
+    escribirEn('Nombre de Pack', 'Caja')
+    listo()
+    expect(await screen.findByRole('alert')).toHaveTextContent('No se pueden intercambiar nombres de una vez')
+    expect(props.onGuardar).not.toHaveBeenCalled()
+  })
+
+  it('mezcla un guardado directo y un aviso: guarda lo directo, avisa y cierra al aplicar', async () => {
+    const { props } = montar()
+    escribirEn('Unidades de Pack', '6')
+    escribirEn('Unidades de Caja', '12')
+    listo()
+    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
+    expect(props.onGuardar).toHaveBeenCalledWith('c-1', { nombre: 'Caja', unidades: 12, descuentoPct: 10 })
+    expect(props.onCerrar).not.toHaveBeenCalled()
+    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(props.onCerrar).toHaveBeenCalledTimes(1))
+  })
+
+  it.each(['Cancelar', 'Cerrar', 'Escape'])('tras un rechazo, salir del aviso con %s conserva lo escrito', async (salida) => {
+    const { props } = montar({ onAplicarCambio: vi.fn().mockResolvedValue({ ok: false, mensaje: 'Rechazado.' }) })
+    escribirEn('Unidades de Pack', '6')
+    listo()
+    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
+    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
+    expect(await within(aviso).findByText('Rechazado.')).toBeInTheDocument()
+    if (salida === 'Escape') fireEvent.keyDown(aviso, { key: 'Escape' })
+    else fireEvent.click(within(aviso).getByRole('button', { name: salida }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Pack cambia/ })).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Unidades de Pack')).toHaveValue('6')
+    expect(props.onCerrar).not.toHaveBeenCalled()
+  })
+
+  it('cerrar el aviso sin haber aplicado (cruz) tampoco descarta lo escrito', async () => {
+    const { props } = montar()
+    escribirEn('Unidades de Pack', '6')
+    listo()
+    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Pack cambia/ })).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Unidades de Pack')).toHaveValue('6')
+    expect(props.onCerrar).not.toHaveBeenCalled()
+  })
+
+  it('mientras se escribe no se cierran ni el aviso ni el diálogo', async () => {
+    const { props, rerender } = montar()
+    escribirEn('Unidades de Pack', '6')
+    listo()
+    const aviso = await screen.findByRole('dialog', { name: /Pack cambia/ })
+    rerender(<DialogoConceptosEscala {...props} escribiendo />)
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Cerrar' }))
+    fireEvent.keyDown(aviso, { key: 'Escape' })
+    expect(screen.getByRole('dialog', { name: /Pack cambia/ })).toBeInTheDocument()
+    fireEvent.click(screen.getAllByRole('button', { name: 'Cerrar', hidden: true })[0])
+    expect(screen.queryByRole('dialog', { name: 'Descartar cambios' })).not.toBeInTheDocument()
+    expect(props.onCerrar).not.toHaveBeenCalled()
+  })
+
+  it('con un alta o una baja en vuelo la cruz no cierra', () => {
+    const { props } = montar({ escribiendo: true })
+    fireEvent.click(screen.getByRole('button', { name: 'Cerrar' }))
+    expect(props.onCerrar).not.toHaveBeenCalled()
+  })
+
+  it('deja escribir un espacio a continuación del nombre guardado', () => {
+    montar()
+    escribirEn('Nombre de Caja', 'Caja ')
+    expect(screen.getByLabelText('Nombre de Caja')).toHaveValue('Caja ')
   })
 })

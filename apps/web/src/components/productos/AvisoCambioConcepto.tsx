@@ -27,7 +27,10 @@ type Props = {
   onContar: (id: string, datos: DatosConcepto) => Promise<ImpactoConcepto>
   onListar: (id: string, datos: DatosConcepto, buscar: string, despues: string | null) => Promise<FilaImpacto[]>
   onAplicar: (modo: ModoCambioConcepto, productos: string[], actualizadoEn: string) => Promise<ResultadoEscrituraConcepto>
+  // «Cancelar» sin ningún rechazo: el concepto vuelve a su valor guardado (como la maqueta).
   onCancelar: () => void
+  // Cruz, Escape, clic afuera o «Cancelar» después de un error: se vuelve al diálogo con lo escrito, para corregirlo o reintentar.
+  onVolver: () => void
 }
 
 const OPCIONES: ReadonlyArray<{ valor: ModoCambioConcepto; etiqueta: string }> = [
@@ -41,7 +44,7 @@ const plural = (n: number) => `${n} producto${n === 1 ? '' : 's'}`
 // Aviso «Aplicar» de un concepto en uso (F-PRE-28; ProductoEditar.dc.html): cuántos productos usan el general y cambian, cuántos tienen
 // valores propios y qué hacer con esos (dejarlos, pasarlos todos o elegir uno por uno, con buscador). Cancelar no aplica nada. Empresa
 // activa: no aplica (los conceptos son de la organización); el aviso no se cierra ni pierde lo elegido al cambiar de empresa.
-export function AvisoCambioConcepto({ concepto, datos, escribiendo, onContar, onListar, onAplicar, onCancelar }: Props) {
+export function AvisoCambioConcepto({ concepto, datos, escribiendo, onContar, onListar, onAplicar, onCancelar, onVolver }: Props) {
   const [impacto, setImpacto] = useState<ImpactoConcepto | null>(null)
   const [errorConteo, setErrorConteo] = useState(false)
   const [modo, setModo] = useState<ModoCambioConcepto>('dejar')
@@ -52,6 +55,8 @@ export function AvisoCambioConcepto({ concepto, datos, escribiendo, onContar, on
   const [errorLista, setErrorLista] = useState(false)
   const [tildados, setTildados] = useState<ReadonlySet<string>>(new Set())
   const [error, setError] = useState<string | null>(null)
+  // Queda marcado aunque se cierre el mensaje: después de un rechazo, cancelar no descarta lo escrito.
+  const [rechazado, setRechazado] = useState(false)
   const peticionConteo = useRef(0)
   const peticionLista = useRef(0)
   const cambia = camposQueCambian(concepto, datos)
@@ -115,8 +120,14 @@ export function AvisoCambioConcepto({ concepto, datos, escribiendo, onContar, on
   const aplicar = async () => {
     if (!impacto) return
     const resultado = await onAplicar(modo, modo === 'elegidos' ? [...tildados] : [], impacto.actualizadoEn)
-    if (!resultado.ok) setError(resultado.mensaje)
+    if (!resultado.ok) {
+      setError(resultado.mensaje)
+      setRechazado(true)
+    }
   }
+
+  // Mientras se escribe no se cierra: la respuesta todavía puede ser un rechazo.
+  const volver = () => { if (!escribiendo) onVolver() }
 
   const hayPropios = (impacto?.propios ?? 0) > 0
   let contenido
@@ -197,8 +208,8 @@ export function AvisoCambioConcepto({ concepto, datos, escribiendo, onContar, on
   }
 
   return (
-    <Dialog open onClose={escribiendo ? undefined : onCancelar} fullWidth maxWidth="sm" aria-labelledby="titulo-aviso-concepto">
-      <TituloDialogo id="titulo-aviso-concepto" onCerrar={onCancelar}>{tituloAviso(concepto, datos)}</TituloDialogo>
+    <Dialog open onClose={volver} fullWidth maxWidth="sm" aria-labelledby="titulo-aviso-concepto">
+      <TituloDialogo id="titulo-aviso-concepto" onCerrar={volver}>{tituloAviso(concepto, datos)}</TituloDialogo>
       <DialogContent>
         <Stack spacing={2}>
           {contenido}
@@ -206,7 +217,7 @@ export function AvisoCambioConcepto({ concepto, datos, escribiendo, onContar, on
         </Stack>
       </DialogContent>
       <DialogActions>
-        <Button color="inherit" onClick={onCancelar} disabled={escribiendo}>Cancelar</Button>
+        <Button color="inherit" onClick={rechazado || errorConteo ? onVolver : onCancelar} disabled={escribiendo}>Cancelar</Button>
         <Button variant="contained" onClick={() => void aplicar()} disabled={escribiendo || !impacto || errorConteo}>Aplicar</Button>
       </DialogActions>
     </Dialog>

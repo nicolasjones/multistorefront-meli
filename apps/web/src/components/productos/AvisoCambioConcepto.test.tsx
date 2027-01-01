@@ -21,6 +21,7 @@ function montar(sobrescribir: Partial<Parameters<typeof AvisoCambioConcepto>[0]>
     onListar: vi.fn().mockResolvedValue([fila(1), fila(2), fila(3)]),
     onAplicar: vi.fn().mockResolvedValue({ ok: true }),
     onCancelar: vi.fn(),
+    onVolver: vi.fn(),
     ...sobrescribir,
   }
   render(<AvisoCambioConcepto {...props} />)

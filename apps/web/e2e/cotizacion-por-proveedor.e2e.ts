@@ -98,7 +98,9 @@ test.describe('Dólar por proveedor', () => {
       const dialogo = page.getByRole('dialog', { name: `Moneda y dólar de ${proveedor}` })
       // En pesos no se usa dólar: no hay vista previa.
       await dialogo.getByRole('button', { name: 'Pesos' }).click()
-      await expect(dialogo.getByRole('heading', { name: /Vista previa/ })).toBeHidden()
+      // La vista previa se pide 250 ms después de elegir: se espera de más para que, si apareciera, se vea.
+      await page.waitForTimeout(1500)
+      await expect(dialogo.getByText(/Vista previa|Calculando la vista previa/)).toHaveCount(0)
       await dialogo.getByRole('button', { name: 'Dólares' }).click()
       await expect(dialogo.getByRole('heading', { name: /Vista previa/ })).toBeVisible()
       await dialogo.getByRole('button', { name: new RegExp(`^${tipo} · `) }).click()
