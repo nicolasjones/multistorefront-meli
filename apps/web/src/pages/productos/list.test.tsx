@@ -452,7 +452,7 @@ describe('ProductoList', () => {
     expect(screen.getByRole('button', { name: 'Inactivos' })).toBeInTheDocument()
   })
 
-  describe('margen mínimo (MSF-1090)', () => {
+  describe('margen mínimo en el listado', () => {
     const FILAS_MARGEN = [
       { ...FILAS[0], empresas_bajo_minimo: ['emp-2'], ganancia_empresas: { 'emp-1': 40, 'emp-2': 12.5 } },
       { ...FILAS[1], empresas_bajo_minimo: [], ganancia_empresas: {} },

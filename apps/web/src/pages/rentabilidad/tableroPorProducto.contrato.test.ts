@@ -37,7 +37,7 @@ describe('tablero «Por producto» (YAML versionado)', () => {
     expect(dataset).toContain("CASE WHEN margen < 0 THEN '#C62828'")
   })
 
-  it('suma la ganancia sobre el costo con la marca «Bajo el mínimo» y el filtro, desde la vista de analitica (MSF-1090)', () => {
+  it('suma la ganancia sobre el costo con la marca «Bajo el mínimo» y el filtro, desde la vista de analitica', () => {
     expect(grafico).toContain('{{ganancia_costo_texto}}')
     expect(grafico).toContain('{{#if bajo_minimo_marca}}')
     for (const columna of ['ganancia_costo_pct', 'margen_minimo', 'bajo_minimo', 'ganancia_costo_texto', 'bajo_minimo_etiqueta', 'bajo_minimo_marca']) {

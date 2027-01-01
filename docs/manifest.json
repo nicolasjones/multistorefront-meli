@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "a3afbed25ccf57b0641a221812265af18cbb6ceb853fb0b168ed221e67fe40b6",
-      "sourceHash": "e6c68859e0020a74ffb1bd29510e212857939e4d7cae8ad225836a68d93c8a2f",
-      "sourceAt": "db252bdfa",
+      "pageHash": "ada66fd330ae96e96a8f77ef7c9ea7392760a826623e9092db10bbbc6cfd6540",
+      "sourceHash": "81cd1bca11a0ec9d3117abe6c692b0a97954945d0e212084f2a22b61f23386f7",
+      "sourceAt": "8a0b39ef5",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "db252bdfa"
+      "commit": "8a0b39ef5"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -530,8 +530,8 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "a4e6bc38a8629de8663d3c22e38c8cbdec5bdb6778e8a5862840b5d345ef07c7",
-      "sourceHash": "7e5f932b049c4d7e55dc280938dfe7d15fdc4791fdd6f0d02b436ea8b2fadeaa",
+      "pageHash": "8cf23c401a347e645ebafae0f474433a7b503edcf2f12f608d854f8913a7dfa7",
+      "sourceHash": "e1c6fc2f010c9fdd77c33edfdabe834bee09e4eddb28374e9f59491da1945f14",
       "sourceAt": "38730f022",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -2065,8 +2065,8 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "dff4a08baf31016686b3c8a7581563a734ff647bcf541bed88753854beebb6bf",
-      "sourceHash": "6274e3b441c162acf0a0f795528dc00a53af396b83e9f353ea13044bbd5be767",
+      "pageHash": "2730438d96a901b12a8d97a76f3a0aace835415b6f641e254dbddeef1ea35c63",
+      "sourceHash": "4032acc70b58a8baabf1e0aec8ca40c351f36b5fe0c698d4233a5f5c73df4d9d",
       "sourceAt": "38730f022",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -2083,8 +2083,8 @@
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
-      "pageHash": "386907d24da416b47243fd0e1db07c5a2796708b07972e6cb7c9d8e03a6d0d90",
-      "sourceHash": "16ba787654b18fd5a91531149661433cc1561047c4c6a96371691eef13d40d8f",
+      "pageHash": "db02382a1a2694083360dd9329b6f9573d2a4e8a9b961ea0e4823b201a9d924e",
+      "sourceHash": "467a5677cb3d0075d9513053af18c3b7d33f6044e3985e4617a1922055de603f",
       "sourceAt": "e033071a3",
       "sources": [
         "workers/importar-productos/src",
@@ -2100,8 +2100,8 @@
     },
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
-      "pageHash": "d5932a9e81590d416d6ba4942bb1dd91e530de0c04b5627d60734324d7eb718d",
-      "sourceHash": "655d24cf9a08af1aa6023e06bf26bd2d047faab702ac3054bee039cf9fa7102f",
+      "pageHash": "4897937bf550eb3d76e77b02b4ad260bff7c3b131667c6e608aa14a2f18f0e63",
+      "sourceHash": "8494b3d6f8932247f89a94ebc9ef720eaf8bdf60f9823b455f4a37b381c7158f",
       "sourceAt": "38730f022",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
@@ -2115,8 +2115,8 @@
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "b255079ead709c0d7ef0f37a1f5a678c100ef8d1b7839f47c0f6bf091d9b0481",
-      "sourceHash": "bd5bb71bcfebf43719cc87ca0a4ad1b971fd57959d946ec74006094c991fad14",
+      "pageHash": "003e018aafd9fa49122644b2e4cec58725f225e9e89a891c3ce179ca5afeaae7",
+      "sourceHash": "fec5389a81546e080e1e8a0d5a4234afa6e1510eccda6f3c33b9439891259430",
       "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/categorias",
@@ -2128,8 +2128,8 @@
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
-      "pageHash": "7d92fdea6dd714110219756676ea8013e034af7606f8111a053ee7fb4071203a",
-      "sourceHash": "794ad6d06a8dcf713e65e88fd2235f1e41bf32621e7e6a3133e6b4a00c973d12",
+      "pageHash": "c736676e6842dc694f2772bdb160358b006d9e7957ce94931380fdcb5182e5c4",
+      "sourceHash": "1f7e5429cdb535764b410aac2cf322e91151edefcac2026addbcbce9e9a3afeb",
       "sourceAt": "38730f022",
       "sources": [
         "specs/20261103-100000-catalogo-productividad",
@@ -2145,8 +2145,8 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "b7c065ac44292ebef445bde4f9f07f4ab7c42b6c906a432b0f855de19af48ffb",
-      "sourceHash": "db4340e5213a630d7d8b0f0601f6260eeaa77c32878a7a24d7cb072f4c4bb176",
+      "pageHash": "eee4b457fd1851995d24e45c98abb1442d4b51e5df8c89946ca9a49d431d19b2",
+      "sourceHash": "b3fed6e0631d57bc228860edde56e6dfa3a903c8ab3fb4d6f603407833636f4d",
       "sourceAt": "38730f022",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
@@ -3186,9 +3186,9 @@
     },
     "docs/rentabilidad.md": {
       "title": "Rentabilidad (margen por producto y canal)",
-      "pageHash": "4d391267963173c633ef61cddf1127aa2d3d1a80564771255d8828f0ae77799e",
-      "sourceHash": "9c1d65682905ec57e3c605ff4f267fb4359b4326bfb15c9ef5c01bf3d3c0b27c",
-      "sourceAt": "7d9d16b64",
+      "pageHash": "929f527decadee361ae2558fa076216b84114816f976bf466ac296784168b65c",
+      "sourceHash": "c7615bb5042aecea8cb95338d602f5327b5fcb87b8fea53ec019486881bb3c64",
+      "sourceAt": "9961cf06e",
       "sources": [
         "specs/20261023-170000-rentabilidad-margen",
         "specs/20261024-130000-rentabilidad-comparativos-e-historia",
@@ -3211,7 +3211,7 @@
         "supabase/tests/database/margen_costos_fijos_paridad.test.sql"
       ],
       "owner": "datos",
-      "commit": "7d9d16b64"
+      "commit": "9961cf06e"
     },
     "docs/reportes-inventario.md": {
       "title": "Reportes de inventario (épica MSF-140)",
@@ -4311,8 +4311,8 @@
     },
     "docs/tecnico/catalogo-compatibilidad-y-planillas.md": {
       "title": "Catálogo: compatibilidad y planillas — filtro, importación y exportación (MSF-202)",
-      "pageHash": "7b8d8b629f6566503d02944e0047280ef299cfb5fc9631bc0204a245175fbdd8",
-      "sourceHash": "8ab5ec5d62f38663359e2e8f005eedc35eeff0ca73c15077545f08963a9ebf21",
+      "pageHash": "c87e9a5e5d822e79114e54431c3de5a483e61c01b9e4953a33eb05a4a3d1c49b",
+      "sourceHash": "8edeb9c00510cdd1ba80768ff85394161162de80912929de417ad8135546c8ad",
       "sourceAt": "f0b452fd9",
       "sources": [
         "specs/20270125-100000-catalogo-compatibilidad-y-planillas",
@@ -4867,8 +4867,8 @@
     },
     "docs/tecnico/listados.md": {
       "title": "Listados: carga infinita e imagen de producto (MSF-789)",
-      "pageHash": "747bff27b5212bece963be809ba0c5fc880e95e53496b8970a6395bcf2e78bab",
-      "sourceHash": "467ab2cc7dd91f8a9420b5549bcf5c3dfec4a3936135fdc1fa12a76cd9aaf66a",
+      "pageHash": "f56fd853d4605b86aae3fb4ef9e21ac6f1fc16ffe93940853ad4d0e1e5d5fe89",
+      "sourceHash": "16ff9db2ca4d2dd20bea9d01d428401297d624ffc6e03f941da10a1023ecbe54",
       "sourceAt": "333f68570",
       "sources": [
         "apps/web/src/components/base/MiniaturaProducto.tsx",
@@ -5271,8 +5271,8 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "377341afda19246b4658cf4df4b587ee1b6fc71ece4877ca138512435955a052",
-      "sourceHash": "4eaa4c405df279be6b667c0b456c2af7d9251d7f8f165dedd7ba42a1cb422cd4",
+      "pageHash": "0b6d2bb81b9b66c37951bbbf4921648e41589e17f205a9be3ed80bac26217073",
+      "sourceHash": "5dd3f2c431d5994525bf96b26742537ee4ed1a467409df572e8c48a29076ddaa",
       "sourceAt": "38730f022",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
@@ -5399,9 +5399,9 @@
     },
     "docs/tecnico/rentabilidad.md": {
       "title": "Rentabilidad: datos, RPC y tableros (MSF-120, MSF-127, MSF-192)",
-      "pageHash": "abb18dc12adf3819b14b11b7598f080308607321024130b8879934397f32b582",
-      "sourceHash": "937488e75a601c175cc8ec549f3ac05b0be2a8e94a5c4c9a6c7f40e94a4a56ab",
-      "sourceAt": "95ec89587",
+      "pageHash": "b30b6496f6eb5f1e2bcfc992ce1ca17610fe0a6272785d19e6b1a1dcb63dcd38",
+      "sourceHash": "bd367e7c82227797c30f724d96b4405bebb4a712f77798b584cf8ebee14b6932",
+      "sourceAt": "9961cf06e",
       "sources": [
         "apps/web/e2e/rentabilidad-real-reportes-roles.e2e.ts",
         "apps/web/e2e/rentabilidad-roles.e2e.ts",
@@ -5453,7 +5453,7 @@
         "supabase/tests/database/rentabilidad_ventas_real_aislamiento.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "95ec89587"
+      "commit": "9961cf06e"
     },
     "docs/tecnico/reportes-inventario.md": {
       "title": "Reportes de inventario y exportación (técnico, MSF-140)",
