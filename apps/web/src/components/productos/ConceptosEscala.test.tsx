@@ -58,7 +58,7 @@ describe('ConceptosEscala (acceso «Conceptos…» de la ficha)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Conceptos…' }))
     await screen.findByLabelText('Nombre de Caja')
     fireEvent.change(screen.getByLabelText('Unidades de Caja'), { target: { value: '12' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Aplicar cambios de Caja' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
     const aviso = await screen.findByRole('dialog', { name: /Caja cambia/ })
     await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
     fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
