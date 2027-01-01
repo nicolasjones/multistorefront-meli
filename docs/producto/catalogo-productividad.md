@@ -12,6 +12,8 @@ sources:
 
 # Catálogo: cambios masivos y duplicar productos
 
+> **Precio calculado (MSF-1074):** los productos de precio calculado no cambian su precio por edición ni por importación; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 Esta página te explica cómo cambiar muchos productos de una vez y cómo crear un producto nuevo a partir de uno
 parecido. Las dos cosas se hacen desde la lista de **Productos** (`/productos`).
 

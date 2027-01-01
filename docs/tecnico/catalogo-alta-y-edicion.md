@@ -21,6 +21,8 @@ sources:
 
 # Catálogo: alta y edición (MSF-456), construcción interna
 
+> **Precio calculado (MSF-1074):** `crear_producto` y `actualizar_producto` aceptan `p_calculo` (jsonb, opcional, al final) y un producto calculado rechaza otro precio o moneda; ver [`precio-calculado.md`](../precio-calculado.md).
+
 **Épica:** MSF-456 · **Spec:** `specs/20261017-120000-catalogo-alta-y-edicion/` · **Producto:**
 [Catálogo: alta y edición](../producto/catalogo-alta-y-edicion.md). Detalle por historia, límites y reversiones:
 [Catálogo de productos](../catalogo.md).

@@ -8,6 +8,8 @@ sources:
 
 # Catálogo: listado y categorías (MSF-160)
 
+> **Precios calculados (MSF-1074):** el listado de Productos suma la vista «Precios calculados» con el margen por categoría (visible con acceso a Rentabilidad); ver [Precio calculado desde el costo](./precio-calculado.md).
+
 **Épica:** MSF-160 · **Historias:** F-CAT-01 (listado con búsqueda y filtros), F-CAT-07 (empresas que venden el
 producto) y F-CAT-08 (categorías).
 **Spec:** `specs/20261020-120000-catalogo-listado-y-categorias/` (`spec.md`, `plan.md`, `tasks.md`).

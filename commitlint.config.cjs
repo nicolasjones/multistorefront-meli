@@ -18,6 +18,8 @@ module.exports = {
     (message) => /^Integra (la historia de stock por categorías \(MSF-1107\)|la compra a nombre de \(MSF-1108\)|la vista por categoría de Productos \(MSF-1109 y MSF-1110\))(\r?\n|$)/.test(message || ""),
     (message) => /^(Merge (pull request|branch|remote-tracking|tag)|MSF-\d+: F-[A-Z]+-\d+ · )/.test(message || ""),
     (message) => /^Merge base de la épica en /.test(message || ""),
+    // MSF-1074: el merge de `dokploy` en la rama de la épica de precio calculado quedó publicado sin `type(scope):`; reescribirlo exigiría forzar el push.
+    (message) => /^Merge dokploy en epic\/MSF-1074-precio-calculado y renumera las migraciones a 20270709(\r?\n|$)/.test(message || ""),
     // PR de capturas del manual: el merge de `dokploy` quedó publicado con un título sin `type(scope):`; reescribirlo exigiría forzar el push.
     // Se exceptúa ESE mensaje exacto.
     (message) => /^Merge dokploy en docs\/capturas-manual-pantallas-nuevas(\r?\n|$)/.test(message || ""),

@@ -8,6 +8,8 @@ sources:
 
 # Productos y categorías
 
+> **Precio calculado (MSF-1074):** un producto puede tener su precio calculado desde el costo y el margen; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 ## Para qué sirve
 
 Acá cargás y ordenás todo lo que vendés: cada producto con su nombre, su precio, su costo, sus fotos y las tiendas donde se vende. Las **categorías** agrupan los productos y arman el menú de las tiendas online. El catálogo es uno solo para todo el negocio: cada producto se publica en las tiendas que vos elijas.

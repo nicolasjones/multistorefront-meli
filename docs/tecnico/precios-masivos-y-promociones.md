@@ -45,6 +45,8 @@ sources:
 
 # Precios masivos y promociones
 
+> **Precio calculado (MSF-1074):** la vista previa de `aplicar_actualizacion_precios` deja sin cambio el precio de lista de un producto calculado (clave `omitido` con el motivo) y sigue con el resto; ver [`precio-calculado.md`](../precio-calculado.md).
+
 **Épica:** MSF-363 · **Spec:** `specs/20261104-103000-precios-masivos-y-promociones/` (`spec.md`, `plan.md`, `tasks.md`, `contracts/`) · **Rama:** `epic/MSF-363-precios-y-dolar-precios-masivos-y-promoc` (PR #822, merge `d4675f21`; la épica está integrada en `dokploy`; en `main` llega con la próxima promoción — las citas de este documento salen de `dokploy`) · **Alcance de entrega:** `refine` y `supabase` (sin `kestra`, `superset` ni `workers`).
 
 Historias: F-PRE-10 (MSF-436, actualización masiva de costos y precios) y F-PRE-11 (MSF-439, promociones de precio por empresa). **Después de la épica** entraron tres correcciones aprobadas el 2026-11-12 y ya integradas en `dokploy`: la lectura de promociones **por tienda** (`20270223200000`), el permiso de los precios masivos **en todas las tiendas** y las **banderas de plataforma** `promociones_precio` y `precios_masivos`, **apagadas por defecto** (ver «Banderas de plataforma y permiso por tienda»). Base: [Precios e IVA](precios-e-iva.md) (MSF-114) y [Configuración del dólar y precio propio](configuracion-dolar-y-precio-propio.md) (MSF-352). Resumen de producto: [Actualizar precios en bloque](../producto/precios-masivos.md) y [Promociones de precio por empresa](../producto/promociones.md).
