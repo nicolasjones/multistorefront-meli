@@ -27,7 +27,7 @@ create trigger productos_updated_at_real_codigo_web
   for each row when (old.codigo_web is distinct from new.codigo_web)
   execute function private.tocar_producto_codigo_web();
 
-drop function public.guardar_codigo_web(uuid, text);
+drop function if exists public.guardar_codigo_web(uuid, text);
 
 create function public.guardar_codigo_web(p_producto_id uuid, p_codigo_web text, p_esperado text default null)
 returns text
