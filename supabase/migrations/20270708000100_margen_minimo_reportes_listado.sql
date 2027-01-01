@@ -107,10 +107,19 @@ begin
   if not (select private.minimo_visible()) then
     return;
   end if;
+  -- Activos (el núcleo sin lista) más los inactivos por lista: el listado muestra el chip de un producto inactivo (filtro de estado),
+  -- así que el filtro lo trae igual que la columna por fila.
   return query
     select m.producto_id, e.id
       from (select a as id from private.empresas_accesibles() a) e
       cross join lateral private.margen_calculo(v_organizacion, e.id) m
+     where m.bajo_minimo
+    union all
+    select m.producto_id, e.id
+      from (select a as id from private.empresas_accesibles() a) e
+      cross join lateral private.margen_calculo(
+        v_organizacion, e.id,
+        (select array_agg(p.id) from dominio.productos p where p.organizacion_id = v_organizacion and not p.activo)) m
      where m.bajo_minimo;
 end;
 $$;

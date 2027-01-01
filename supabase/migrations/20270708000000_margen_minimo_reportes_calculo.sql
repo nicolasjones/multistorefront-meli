@@ -60,6 +60,8 @@ as $$
      where p.organizacion_id = p_organizacion
        and p_productos is null and p.activo
     union all
+    -- (Las dos ramas de productos repiten el select a propósito: unirlas con un `or` o una CTE común pierde el plan por rama medido en
+    -- el CI, de 3 min a más por llamada; lo único que difiere es el `where`.)
     -- Lista explícita en una rama aparte: una sola condición `or` obliga a un plan que recorre todo el catálogo por cada llamada (la función
     -- SQL se planifica sin conocer el parámetro) y un producto suelto costaría lo mismo que todos (MSF-1090, listado y alerta).
     select p.id as producto_id,

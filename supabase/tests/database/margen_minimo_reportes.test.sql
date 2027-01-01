@@ -102,10 +102,26 @@ select is((select count(*)::int from public.v_productos_listado
   2, '«Todas mis empresas»: bajo el mínimo en alguna (sin duplicar el producto que está en las dos)');
 select is((select count(*)::int from public.v_productos_listado), 4, 'sin filtro se listan los cuatro productos de la organización');
 
+-- Un producto inactivo bajo el mínimo: el listado muestra su chip (filtro de estado) y el filtro lo trae igual que la columna.
+reset role;
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, activo) values
+  ('a1000000-0000-0000-0000-0000000000f1', '11111111-1111-1111-1111-111111111111', 'Inactivo bajo', 'INACTIVO', 'ARS', 100, false);
+insert into dominio.producto_costos (producto_id, organizacion_id, costo) values
+  ('a1000000-0000-0000-0000-0000000000f1', '11111111-1111-1111-1111-111111111111', 100);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select is((select filtro_bajo_minimo from public.v_productos_listado where id = 'a1000000-0000-0000-0000-0000000000f1'),
+  (select empresas_bajo_minimo from public.v_productos_listado where id = 'a1000000-0000-0000-0000-0000000000f1'),
+  'un producto inactivo bajo el mínimo: la columna de filtro dice lo mismo que la de cada fila');
+select isnt((select empresas_bajo_minimo from public.v_productos_listado where id = 'a1000000-0000-0000-0000-0000000000f1'), '{}'::uuid[],
+  'y el inactivo figura bajo el mínimo en alguna empresa');
+
 -- Las dos columnas (por fila y por conjuntos) dicen lo mismo.
 select is(
   (select count(*)::int from public.v_productos_listado where empresas_bajo_minimo is distinct from filtro_bajo_minimo),
   0, 'la columna por fila y la de filtro coinciden en todos los productos');
+reset role;
+delete from dominio.producto_costos where producto_id = 'a1000000-0000-0000-0000-0000000000f1';
+delete from dominio.productos where id = 'a1000000-0000-0000-0000-0000000000f1';
 
 select unalike(pg_temp.plan('select id, nombre, empresas_bajo_minimo, ganancia_empresas, minimo_visible from public.v_productos_listado order by nombre limit 25'),
   '%bajo_minimo_sesion%', 'el listado que no filtra no calcula el margen por conjuntos');
@@ -142,10 +158,13 @@ reset role;
 -- anon no lee la vista ni ejecuta las funciones de apoyo.
 select is(
   (select count(*)::int from unnest(array[
-      'private.minimo_visible()', 'private.empresas_bajo_minimo_de(uuid)', 'private.ganancias_por_empresa_de(uuid)'
+      'private.minimo_visible()', 'private.empresas_bajo_minimo_de(uuid)', 'private.ganancias_por_empresa_de(uuid)',
+      'private.bajo_minimo_sesion()', 'private.margen_calculo(uuid, uuid, uuid[], jsonb, jsonb)'
     ]) f (firma) where has_function_privilege('anon', f.firma, 'execute')),
   0, 'anon no ejecuta las funciones de apoyo del listado');
 select is(has_table_privilege('anon', 'public.v_productos_listado', 'select'), false, 'anon no lee el listado');
+select is(has_function_privilege('authenticated', 'private.margen_calculo(uuid, uuid, uuid[], jsonb, jsonb)', 'execute'), false,
+  'el núcleo del margen sigue cerrado a authenticated');
 
 -- ============================================================================
 -- Vista de analitica (Rentabilidad de productos) contra el núcleo
@@ -159,6 +178,14 @@ select is(
     cross join lateral private.margen_calculo(v.organizacion_id, v.empresa_id, array[v.producto_id]) m
     where v.ganancia_costo_pct is distinct from m.ganancia_pct or v.bajo_minimo is distinct from m.bajo_minimo or v.margen_minimo is distinct from m.minimo),
   0, 'contrato: ganancia, mínimo y marca de la vista de analitica coinciden con el núcleo en todas las filas');
+-- Sentido inverso: todo par que el núcleo evalúa con neto > 0 (la vista omite los de neto 0, por su filtro previo) está en la vista.
+select is(
+  (select count(*)::int
+     from dominio.empresas e
+    cross join lateral private.margen_calculo(e.organizacion_id, e.id) m
+    where e.organizacion_id = '11111111-1111-1111-1111-111111111111' and e.activa and m.neto_ars > 0
+      and not exists (select 1 from analitica.margen_producto_canal v where v.empresa_id = e.id and v.producto_id = m.producto_id)),
+  0, 'contrato inverso: todo par evaluable del núcleo con neto positivo aparece en la vista de analitica');
 select is(
   (select count(*)::int from analitica.margen_producto_canal v
     where v.organizacion_id = '11111111-1111-1111-1111-111111111111' and v.bajo_minimo),

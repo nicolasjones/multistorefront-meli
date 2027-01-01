@@ -1,12 +1,12 @@
 -- MSF-1090 (F-PRE-32, épica MSF-1087): alerta de Inicio «N productos bajo el mínimo de margen» (D21). Parte 3 de 4.
--- Esquemas (Principio VII): `dominio.alertas_inicio` ya existe; sin tablas ni columnas nuevas. Se amplían sus cuatro `check` (tipo, enlace y
+-- Esquemas (Principio VII): `dominio.alertas_inicio` ya existe; sin tablas ni columnas nuevas. Se amplían sus tres `check` (tipo, enlace y
 -- `alertas_inicio_tipo_coherente`; la sección `rentabilidad` ya estaba) y se redefine `public.recalcular_alertas_inicio` partiendo de su
 -- versión vigente (20270707000300, con el aviso de campana de MSF-1143) con un bloque nuevo que calcula por conjuntos con `private.margen_calculo`.
 -- Tipo `margen_bajo_minimo`: sección `rentabilidad`, por empresa, enlace `/productos?bajo_minimo=1` (listado filtrado). La ve solo quien tiene
 -- `rentabilidad` y la empresa accesible (vista `alertas_inicio_visibles`).
 --
 -- Migración aditiva. Reversión (migración posterior): `delete from dominio.alertas_inicio where tipo = 'margen_bajo_minimo'`, volver a crear los
--- cuatro `check` como en 20270325000000, `delete from public.tipos_aviso where clave = 'alerta_margen_bajo_minimo'` (tras borrar sus avisos) y
+-- tres `check` como en 20270325000000, `delete from public.tipos_aviso where clave = 'alerta_margen_bajo_minimo'` (tras borrar sus avisos) y
 -- `create or replace public.recalcular_alertas_inicio` con el cuerpo de 20270707000300.
 
 do $$
