@@ -441,7 +441,7 @@
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
       "pageHash": "c48a809128715b17140634f95d5cdfb7871b98785e7efb061edb0ff0d91a4afd",
       "sourceHash": "048fa2aa0ab2ff9e53b573f84a1a8154c11cfacbfbce8342b7a263c410f5ed1b",
-      "sourceAt": "db252bdfa",
+      "sourceAt": "8a0b39ef5",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "db252bdfa"
+      "commit": "8a0b39ef5"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1954,7 +1954,7 @@
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
       "pageHash": "ef3481078b31025d45c12ef44cfb965069fd638676a0622a74d6252da3d510ee",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "c7c68cac4",
+      "sourceAt": "b0fd8b4e9",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1963,7 +1963,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "c7c68cac4"
+      "commit": "b0fd8b4e9"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2064,7 +2064,7 @@
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
       "pageHash": "f026c1452a663091a1d3242df022df6f58aa4350c25c1e076d5530e6aaa796d3",
-      "sourceHash": "9d17e4b3f2c85ef633b397101e0db3360f4125c034a7f8c518fca283893777ff",
+      "sourceHash": "9bb6f20a5544e28e2592e4997e5fc156030b6c5d0af53d1318e400a9cdf31f01",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
@@ -2099,7 +2099,7 @@
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
       "pageHash": "c42c0eb243ad8f9a6b9bfe2b9c77b3f63985a0e0f4737eb414e3b1ba353cc023",
-      "sourceHash": "46f86da2a682f646664c18de5ef10e432fab7efc5553e3d843e92a6c9ae1bde7",
+      "sourceHash": "d62d10630e53dfba237d12d12a50088f06b3d194c55adc94c18fd91fd0883b8b",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
@@ -2145,14 +2145,14 @@
       "title": "Productos y categorías",
       "pageHash": "69238e1982ed75d204193ce947f1c56aa1d9be72bae43f5b8714021dcf59fe24",
       "sourceHash": "289177ac80e4bc8b9435dfc902689cd800d2bf20d0b5e7d5093a6dc1bf13d49d",
-      "sourceAt": "b0fd8b4e9",
+      "sourceAt": "90567a581",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "b0fd8b4e9"
+      "commit": "90567a581"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -3336,12 +3336,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "24da698c0ff2a87296d2072e2874cb59c35a6ee82735d1a07e1750ba332269f4",
+      "pageHash": "dcd9ff89a46055db95d2c60a89a275aa341622ce0be5f645df0672c33b8806ef",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "421972d45"
+      "commit": "3d5cb1272"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
@@ -3380,9 +3380,9 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "1e4818187f28dfd9ec120926af4d424a8e4a657119e2c448dd90ca2cd2bc5aec",
-      "sourceHash": "2d900f5aff5b15dad148086c14294333be4240f36b8b4d7d307ce1f6a3407edd",
-      "sourceAt": "650059a1b",
+      "pageHash": "c943331e4b5027c2e6a952419a92a9ca20dff2f62703dccc2c53960939d6ce92",
+      "sourceHash": "a679388595daaa35c93b0674cdd342c20acc05a327c06b752ae3c25281686660",
+      "sourceAt": "46224b4ae",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -3399,7 +3399,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "650059a1b"
+      "commit": "46224b4ae"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
@@ -5245,7 +5245,7 @@
       "title": "Precios masivos y promociones",
       "pageHash": "4213227b0095286a06160f7ff5f199522fe98d876f98b697a9411973164287ca",
       "sourceHash": "a2864714b156883a72a2eb46c45445553dc5e8f3cd72af676870f80c3c6c8a37",
-      "sourceAt": "0b4fe4cb1",
+      "sourceAt": "8a0b39ef5",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5289,7 +5289,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "0b4fe4cb1"
+      "commit": "8a0b39ef5"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",
@@ -6712,9 +6712,9 @@
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "7f719438059df6972deb12b877a1dafe018937dffb31d8695c1ade2cc9dd2299",
-      "sourceHash": "5592948fc1fa47f22af16b3de790426f0118dd13d7e548d2b69cdcf9865d32b1",
-      "sourceAt": "650059a1b",
+      "pageHash": "a82a64385027daa3a99b442789520f795f21b233b33690cd2807aa1caaf4a2ea",
+      "sourceHash": "5f12b1d2dc1ab415d5e9b973d376639065b294111ad7a018abcf5c83512fb17a",
+      "sourceAt": "e09af16e6",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
@@ -6725,6 +6725,7 @@
         "supabase/migrations/20270419000100_opiniones_lectura_publica.sql",
         "supabase/migrations/20270419000200_opiniones_fusion_clientes.sql",
         "supabase/migrations/20270507000001_opiniones_resumen_indice.sql",
+        "supabase/config.toml",
         "apps/web/src/pages/opiniones",
         "apps/web/src/pages/tienda-publica/opiniones",
         "apps/web/src/lib/tiendaOpiniones.ts",
@@ -6734,7 +6735,7 @@
         "scripts/verificar-bundle-tienda-opiniones.mjs"
       ],
       "owner": "tecnico",
-      "commit": "650059a1b"
+      "commit": "e09af16e6"
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",

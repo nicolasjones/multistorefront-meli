@@ -13,6 +13,7 @@ import { VacioMiCuenta } from '../cuenta/VacioMiCuenta'
 import { ErrorConReintento } from '../ErrorConReintento'
 import { LINEA_SUAVE } from '../layout/medidas'
 import { EstrellasLectura } from './EstrellasPuntuacion'
+import { FotosOpinion } from './FotoFirmadaOpinion'
 import { FormularioOpinion, TEXTO_GRACIAS } from './FormularioOpinion'
 
 const ETIQUETA_ESTADO: Record<EstadoOpinion, { texto: string; color: 'default' | 'success' | 'error' | 'warning' }> = {
@@ -83,8 +84,10 @@ export function MisOpiniones({ host, alSinAcceso }: { host: string; alSinAcceso:
                     host={host}
                     productoId={opinion.productoId}
                     inicial={{ puntuacion: opinion.puntuacion, comentario: opinion.comentario }}
+                    fotosIniciales={opinion.fotos}
+                    estadoInicial={opinion.estado}
                     textoEnviar="Guardar cambios"
-                    alCancelar={() => setEditando(null)}
+                    alCancelar={(huboCambios) => { setEditando(null); if (huboCambios) listado.reintentar() }}
                     alSinAcceso={alSinAcceso}
                     alGuardar={() => { setEditando(null); publicar(TEXTO_GRACIAS); listado.reintentar() }}
                   />
@@ -93,6 +96,7 @@ export function MisOpiniones({ host, alSinAcceso }: { host: string; alSinAcceso:
                 <>
                   <Box sx={{ mt: 0.5 }}><EstrellasLectura valor={opinion.puntuacion} tamano="small" /></Box>
                   <Typography sx={{ mt: 0.5, overflowWrap: 'anywhere', whiteSpace: 'pre-line' }}>{opinion.comentario}</Typography>
+                  <Box sx={{ mt: 0.5 }}><FotosOpinion host={host} fotos={opinion.fotos} etiqueta={`Fotos de mi opinión sobre ${opinion.productoNombre}`} /></Box>
                   {opinion.estado === 'rechazada' ? (
                     <Typography color="text.secondary" sx={{ mt: 0.5 }}>{opinion.motivoRechazo ? `Motivo: ${opinion.motivoRechazo}` : 'No cumple con las pautas de la tienda.'}</Typography>
                   ) : null}

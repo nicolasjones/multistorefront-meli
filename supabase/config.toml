@@ -474,6 +474,12 @@ ALERTAS_INICIO_TOKEN = "env(ALERTAS_INICIO_TOKEN)"
 [functions.consultar-estado-reparacion]
 verify_jwt = false
 
+# opinion-foto (F-OPI-22): fotos de las opiniones de la tienda. La función valida sola: subir/borrar exigen la sesión de la cuenta (su JWT
+# rige la RPC), firmar la admite opcional y barrer exige la service-role o un Administrador. El gateway no puede exigir un JWT porque
+# firmar lo pide un visitante sin sesión.
+[functions.opinion-foto]
+verify_jwt = false
+
 # API pública v1 (MSF-403, F-API-01): autentica con la clave de API de la
 # organización (`Authorization: Bearer msf_…` o `X-API-Key`), que NO es un JWT
 # de Supabase. Sin esto el gateway rechaza la llamada antes del handler.
