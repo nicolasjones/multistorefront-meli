@@ -3081,9 +3081,9 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
-      "pageHash": "fff32435ba4b9067ccd7c2204a64927a55eb7df4e03e36e3ce5e4dfb77fc18eb",
-      "sourceHash": "0a12a55b87f088145fb3d0db8eea9fcaaad9164d1412fc4fc5b9390e6f1f060b",
-      "sourceAt": "7e351d417",
+      "pageHash": "ae6c1a0e65eed22fccff20eb4294394450be146aead3ad5b1dca438cfdbe355f",
+      "sourceHash": "bc1954d29ee60f0dbf6f0f006dc294e42d6148e43ec6f6cda69df5db52ba58e0",
+      "sourceAt": "fa44ff1f7",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
@@ -3103,7 +3103,7 @@
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "7e351d417"
+      "commit": "fa44ff1f7"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",

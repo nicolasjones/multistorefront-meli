@@ -119,14 +119,18 @@ Tres lugares muestran qué productos están fuera de margen. Todos se calculan c
   solo con `rentabilidad` y la empresa accesible. Los `check` de `dominio.alertas_inicio` se ampliaron (tipo, enlace y
   `alertas_inicio_tipo_coherente`).
 - **Rendimiento:** el pgTAP `margen_minimo_reportes.test.sql` mide con 50.000 productos: cálculo de la alerta con 50.000 productos < 5 s (el recálculo completo < 1 min), una página del
-  listado con las columnas de margen < 2 s. El filtro completo recorre el catálogo (una evaluación por producto y empresa): el límite del pgTAP
-  es de 2 min y la medición real queda en el CI; si se queda corto se pasa a un cálculo por conjuntos de la vista.
-- **Núcleo más rápido:** `20270708000000` separa en `margen_calculo` la rama «lista de productos» de la de «todos los activos» (una sola condición `or` hacía recorrer el catálogo en cada llamada: ~8 ms por producto con 50.000). Además `emp` pasa a `materialized` para que la cotización se calcule una vez por empresa y no por producto. El resultado no cambia.
+  listado con las columnas de margen < 2 s. El filtro completo se calcula por conjuntos (`private.bajo_minimo_sesion()`, una pasada del núcleo por
+  empresa; el medido por fila tardaba 3 min): el límite del pgTAP es de 30 s. Los límites son absolutos medidos en el CI (no hay línea base del listado
+  anterior en el pgTAP); el «20 % del listado actual» del plan queda cubierto por el test de plan que exige que el listado que no filtra no pague el
+  cálculo por conjuntos.
+- **Núcleo más rápido:** `20270708000000` separa en `margen_calculo` la rama «lista de productos» de la de «todos los activos» (una sola condición `or` hacía recorrer el catálogo en cada llamada: ~8 ms por producto con 50.000). Además `emp` pasa a `materialized` para que la cotización se calcule una vez por empresa y no por producto. El resultado no cambia. La vista de `analitica` omite los pares con precio neto ≤ 0 (su filtro previo); el núcleo los evalúa como «bajo el mínimo» (alerta y listado).
 - **Límites:** la ganancia no resta comisión ni costos adicionales del canal (igual que el aviso); un producto sin costo o sin mínimo no se evalúa.
-- **Reversión (migración posterior):** `delete from dominio.alertas_inicio where tipo = 'margen_bajo_minimo'`, restaurar los `check` de
-  `20270325000000` y `recalcular_alertas_inicio` de `20270614000200`; recrear `v_productos_listado` (definición de `20270610000100`) y la vista de
-  `analitica` (definición de `20270616000600`); `drop function private.minimo_visible()`, `private.empresas_bajo_minimo_de(uuid)` y
-  `private.ganancias_por_empresa_de(uuid)`.
+- **Reversión (migración posterior):** borrar los avisos y el tipo (`delete from public.avisos_pendientes where tipo_aviso = 'alerta_margen_bajo_minimo'`;
+  `delete from public.tipos_aviso where clave = 'alerta_margen_bajo_minimo'`) y `delete from dominio.alertas_inicio where tipo = 'margen_bajo_minimo'`;
+  restaurar los tres `check` de `20270325000000` y `recalcular_alertas_inicio` de `20270707000300` (la de `20270614000200` perdería los avisos
+  de campana); recrear `v_productos_listado` (definición de `20270610000100`) y la vista de `analitica` (definición de `20270616000600`);
+  `private.margen_calculo` a la de `20270706000100`; `drop function private.minimo_visible()`, `private.empresas_bajo_minimo_de(uuid)`,
+  `private.ganancias_por_empresa_de(uuid)` y `private.bajo_minimo_sesion()`.
 
 ## Reversión
 

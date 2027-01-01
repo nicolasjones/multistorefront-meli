@@ -197,6 +197,43 @@ select is(
   (select bajo_minimo from analitica.margen_producto_canal where producto_id = 'a1000000-0000-0000-0000-000000000003' and empresa_id = 'e1000000-0000-0000-0000-000000000001'),
   false, 'sobre el mínimo: marca en falso');
 
+-- Contrato con USD, precio propio y ajuste con redondeo: productos temporales y la regla de Tienda Uno en «central_ajuste».
+reset role;
+create temp table pe_bak as select * from dominio.precios_empresa;
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
+  ('a1000000-0000-0000-0000-0000000000f2', '11111111-1111-1111-1111-111111111111', 'Lista en dólares', 'USDLISTA', 'USD', 0.2),
+  ('a1000000-0000-0000-0000-0000000000f3', '11111111-1111-1111-1111-111111111111', 'Propio en dólares', 'USDPROPIO', 'ARS', 50),
+  ('a1000000-0000-0000-0000-0000000000f4', '11111111-1111-1111-1111-111111111111', 'Lista con ajuste', 'AJUSTE', 'ARS', 333);
+insert into dominio.producto_costos (producto_id, organizacion_id, costo) values
+  ('a1000000-0000-0000-0000-0000000000f2', '11111111-1111-1111-1111-111111111111', 0.1),
+  ('a1000000-0000-0000-0000-0000000000f3', '11111111-1111-1111-1111-111111111111', 100),
+  ('a1000000-0000-0000-0000-0000000000f4', '11111111-1111-1111-1111-111111111111', 100);
+insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
+  ('a1000000-0000-0000-0000-0000000000f3', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'USD', 0.15);
+update dominio.precios_empresa set base = 'central_ajuste', ajuste_pct = 7, redondeo_pesos = 10
+ where empresa_id = 'e1000000-0000-0000-0000-000000000001';
+select cmp_ok((select count(*)::int from analitica.margen_producto_canal where producto_id in
+    ('a1000000-0000-0000-0000-0000000000f2', 'a1000000-0000-0000-0000-0000000000f3', 'a1000000-0000-0000-0000-0000000000f4')), '>=', 5,
+  'los productos en dólares, con precio propio y con ajuste figuran en la vista de analitica');
+select is(
+  (select count(*)::int
+     from (select v.empresa_id, v.producto_id, v.ganancia_costo_pct g, v.bajo_minimo b, v.margen_minimo mm
+             from analitica.margen_producto_canal v where v.organizacion_id = '11111111-1111-1111-1111-111111111111') v
+     full join (select e.id empresa_id, m.producto_id, m.ganancia_pct g, m.bajo_minimo b, m.minimo mm
+                  from dominio.empresas e cross join lateral private.margen_calculo(e.organizacion_id, e.id) m
+                 where e.organizacion_id = '11111111-1111-1111-1111-111111111111' and e.activa and m.neto_ars > 0) c
+       using (empresa_id, producto_id)
+    where v.g is distinct from c.g or v.b is distinct from c.b or v.mm is distinct from c.mm),
+  0, 'contrato en los dos sentidos con USD, precio propio y ajuste: la vista de analitica y el núcleo dan lo mismo');
+delete from dominio.precios_propios_empresa where producto_id = 'a1000000-0000-0000-0000-0000000000f3';
+delete from dominio.producto_costos where producto_id in
+  ('a1000000-0000-0000-0000-0000000000f2', 'a1000000-0000-0000-0000-0000000000f3', 'a1000000-0000-0000-0000-0000000000f4');
+delete from dominio.productos where id in
+  ('a1000000-0000-0000-0000-0000000000f2', 'a1000000-0000-0000-0000-0000000000f3', 'a1000000-0000-0000-0000-0000000000f4');
+update dominio.precios_empresa r set base = b.base, ajuste_pct = b.ajuste_pct, redondeo_pesos = b.redondeo_pesos
+  from pe_bak b where b.empresa_id = r.empresa_id;
+drop table pe_bak;
+
 -- ============================================================================
 -- Alerta de Inicio
 -- ============================================================================
@@ -220,6 +257,36 @@ select is((select count(*)::int from public.alertas_inicio_visibles where tipo =
 select pg_temp.como('d1000000-0000-0000-0000-000000000002');
 select is((select count(*)::int from public.alertas_inicio_visibles where tipo = 'margen_bajo_minimo'), 0, 'sin rentabilidad no se ve ninguna');
 reset role;
+
+-- Avisos de la campana: solo quien tiene rentabilidad, uno por empresa y con el enlace de la alerta.
+select is((select count(*)::int from public.avisos_pendientes where tipo_aviso = 'alerta_margen_bajo_minimo'
+             and user_id = 'd1000000-0000-0000-0000-000000000001' and estado = 'solo_campana' and destino = '/productos?bajo_minimo=1'), 2,
+  'el administrador recibe un aviso de campana por empresa con el enlace del listado filtrado');
+select is((select count(*)::int from public.avisos_pendientes where tipo_aviso = 'alerta_margen_bajo_minimo'
+             and user_id = 'd1000000-0000-0000-0000-000000000002'), 0,
+  'quien no tiene rentabilidad no recibe el aviso de campana');
+
+-- Persona con rentabilidad y acceso solo a Tienda Uno: no ve nada de Tienda Dos (SR-006).
+insert into permisos_rol (organizacion_id, rol_id, seccion, nivel)
+values ('11111111-1111-1111-1111-111111111111', 'operador', 'rentabilidad', 'lectura')
+on conflict (organizacion_id, rol_id, seccion) do update set nivel = 'lectura';
+select public.recalcular_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select is((select empresas_bajo_minimo from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'),
+  array['e1000000-0000-0000-0000-000000000001']::uuid[], 'acceso limitado con rentabilidad: empresas_bajo_minimo solo trae Tienda Uno');
+select is((select filtro_bajo_minimo from public.v_productos_listado where id = 'a1000000-0000-0000-0000-000000000001'),
+  array['e1000000-0000-0000-0000-000000000001']::uuid[], 'acceso limitado con rentabilidad: el filtro solo trae Tienda Uno');
+select is((select count(*)::int from public.v_productos_listado, jsonb_object_keys(ganancia_empresas) k
+            where k = 'e1000000-0000-0000-0000-000000000002'), 0, 'acceso limitado con rentabilidad: la ganancia no trae Tienda Dos');
+select is((select count(*)::int from public.alertas_inicio_visibles where tipo = 'margen_bajo_minimo'), 1,
+  'acceso limitado con rentabilidad: solo la alerta de Tienda Uno');
+reset role;
+select is((select count(*)::int from public.avisos_pendientes where tipo_aviso = 'alerta_margen_bajo_minimo'
+             and user_id = 'd1000000-0000-0000-0000-000000000002' and empresa_id = 'e1000000-0000-0000-0000-000000000001'), 1,
+  'y recibe solo el aviso de campana de Tienda Uno');
+select is((select count(*)::int from public.avisos_pendientes where tipo_aviso = 'alerta_margen_bajo_minimo'
+             and user_id = 'd1000000-0000-0000-0000-000000000002' and empresa_id = 'e1000000-0000-0000-0000-000000000002'), 0,
+  'y ninguno de Tienda Dos');
 
 -- check ampliados
 select lives_ok(
