@@ -8,6 +8,8 @@ sources:
   - supabase/migrations/20270613000350_control_publicaciones_historial_consulta.sql
   - supabase/migrations/20270613000355_control_publicaciones_productividad.sql
   - supabase/migrations/20270613000400_control_publicaciones_importacion.sql
+  - supabase/migrations/20270702000000_control_publicaciones_codigo_web.sql
+  - supabase/migrations/20270702000100_codigo_web_valor_esperado_y_rastro.sql
   - apps/web/src/lib/exportarPublicacionesControl.ts
   - apps/web/src/lib/importarPublicacionesControl.ts
   - apps/web/src/pages/mercado-libre/control-publicaciones
@@ -39,15 +41,21 @@ Registro manual de las publicaciones subidas o vinculadas, sin integración con 
 
 Todas se acotan a las empresas accesibles de la organización; una empresa, producto o cuenta ajenos contestan igual que «no existe» (`PT404`). `anon` no ejecuta ninguna. Ninguna lee ni escribe tablas de stock: «Suma stock» es una marca.
 
+## «Código web» (fidelidad con el prototipo)
+
+El dato es el del producto (`dominio.productos.codigo_web`, MSF-1106). `20270702000000_control_publicaciones_codigo_web.sql` suma `producto_codigo_web` al final de `listar_publicaciones_control` y `exportar_publicaciones_control` (con `drop` y `create`, mismos argumentos) y lo agrega a la búsqueda de las tres consultas. El diálogo lo lee de `dominio.productos` y, solo si cambió y hay edición en Productos, lo guarda con `guardar_codigo_web` después de guardar la publicación; si esa segunda escritura falla, la publicación queda guardada y se avisa. El panel puede publicarse antes que la migración: la columna queda vacía y la búsqueda por código web no encuentra hasta que se aplica.
+
+Reglas de escritura (`20270702000100_codigo_web_valor_esperado_y_rastro.sql`): sin ver la fila del producto (sin permiso de Productos) se muestra el código que trae la publicación, de solo lectura, y nunca se escribe. Antes de escribir se relee y además se envía `p_esperado` a `guardar_codigo_web` (PT412 si otra persona lo cambió; si la función todavía no lo acepta, se reintenta sin él). El cambio hecho desde esta pantalla avanza `updated_at` del producto y deja `producto.editado`; la ficha y el alta del producto (sin `p_esperado`) no suman un segundo evento. El aviso de un código no guardado dice el producto y lo escrito. «Exportar» sin filas no descarga y lo avisa.
+
 ## Pantalla
 
-`/mercado-libre/control-publicaciones` (menú Canales). Pestañas **Registro**, **Historial** y **Productividad**, con los mismos filtros de empresa, persona, cuenta, período y Desde–hasta; el Historial y la Productividad no usan estado ni búsqueda y son de solo lectura (el historial lo escriben las RPC de guardado; la productividad se calcula al leer). Registro e Historial cargan por tandas; la Productividad es un agregado con una fila por persona, así que se ve completa (excepción declarada a la carga infinita: no es una lista de registros y su tamaño lo acota la cantidad de personas). La pestaña que no se ve no consulta nada. Al cambiar la empresa activa se recarga todo y el diálogo abierto se cierra con aviso. La referencia se muestra como texto, nunca como enlace.
+`/mercado-libre/control-publicaciones` (menú Canales). Pestañas (dibujadas como chips) **Registro**, **Historial** y **Productividad**, con «Importar Excel», «Exportar» y «+ Registrar publicación» en las tres, y los mismos filtros de empresa, persona, cuenta, período y Desde–hasta; el Historial y la Productividad no usan estado ni búsqueda y son de solo lectura (el historial lo escriben las RPC de guardado; la productividad se calcula al leer). Registro e Historial cargan por tandas; la Productividad es un agregado con una fila por persona, así que se ve completa (excepción declarada a la carga infinita: no es una lista de registros y su tamaño lo acota la cantidad de personas). La pestaña que no se ve no consulta nada. Al cambiar la empresa activa se recarga todo y el diálogo abierto se cierra con aviso. La referencia se muestra como texto, nunca como enlace.
 
 «Qué hizo»: «Registró la publicación» (acción Subida), «Vinculó la publicación» (Vinculada), «Editó la publicación», «Cambió el estado a «X»» (cuando el estado cambió, aunque cambien otros campos) e «Importó la publicación». Nadie puede modificar ni borrar una fila del historial: la tabla no admite `UPDATE` ni `DELETE` para ningún rol; la única excepción es el borrado en cascada cuando se da de baja la organización entera.
 
 ### Importar y exportar (MSF-1131)
 
-**Exportar** baja en `.xlsx` todo lo que filtra el Registro (no la página visible) con las columnas Fecha, Producto, SKU, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó; cualquier persona con `lectura` exporta lo de las empresas que ve.
+**Exportar** baja en `.xlsx` todo lo que filtra el Registro (no la página visible) con las columnas Fecha, Producto, SKU, Código web, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó (desde Historial o Productividad, sin Estado ni búsqueda); cualquier persona con `lectura` exporta lo de las empresas que ve.
 
 **Importar Excel** (solo con `edicion`): el archivo se lee en el navegador (`.xlsx`; extensión y 5 MB se comprueban antes de parsear y las 2000 filas apenas leída la hoja, antes de enviar nada al servidor; las fórmulas se leen como texto y nunca se evalúan; un `.xlsx` muy comprimido igual se descomprime en el navegador de quien lo sube, riesgo acotado a su propia pestaña). Un archivo exportado se puede volver a importar: se quita el apóstrofo que la exportación antepone a los textos que empiezan con `=`, `+`, `-`, `@`, tab o retorno. Se importa para **una sola empresa**: con «Todas las tiendas» hay que elegirla. La vista previa muestra filas válidas, las que ya existen (misma referencia en la cuenta, o misma clave natural cuando no tienen referencia) y las que tienen error con su motivo (producto por SKU o nombre exacto, ambiguo o inexistente; «Persona no válida» —el mismo mensaje si no existe, es de otra organización o no tiene acceso a la empresa—; fecha futura o inválida; cantidad, acción o estado fuera de catálogo; cuenta fuera del tope de 200). «Cargó» se resuelve solo en el servidor, por correo o nombre exacto. Cambiar de empresa con el diálogo abierto lo cierra con aviso y **corta** la carga o la exportación en curso (no sigue en segundo plano ni descarga el archivo de la empresa anterior). Si una tanda posterior falla (por ejemplo por el tope), el diálogo muestra lo ya cargado y la lista se actualiza; volver a importar no duplica.
 

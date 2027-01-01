@@ -193,3 +193,5 @@ mano con `pnpm dev:supabase` (ver [Suite E2E](../e2e-app.md)).
 Si dejás el campo **Costo** vacío en la ficha y tenés edición en Rentabilidad, el costo se **borra** (antes quedaba el anterior y el mensaje decía igual «Producto guardado»). Borrar el costo no toca la historia de costos ni lo ya vendido. Sin permiso de costo, el campo no se ve y el costo nunca se toca. Técnico: `actualizar_producto(..., p_borrar_costo)`.
 
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).
+
+> En el formulario, «Variantes» y «Productos relacionados» van a continuación de «Descuento por monto», que a su vez sigue a «Precio y costo» (como en la maqueta).

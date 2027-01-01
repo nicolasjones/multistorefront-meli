@@ -26,12 +26,12 @@ export const ayudaStock: AyudaPorDestino = {
   'stock-ingresos': {
     titulo: 'Ingreso de mercadería',
     resumen:
-      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock y queda el historial de cada ingreso. Con permiso de edición en Stock podés cargar ingresos y anularlos con un motivo; con solo lectura ves el historial. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
+      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock del depósito elegido y queda el historial de cada ingreso. Con permiso de edición en Stock se pueden cargar ingresos y anularlos con un motivo; con solo lectura se ve el historial. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
     pasos: [
-      'Elegí «Compra a nombre de» (empresa, «Todas las empresas», «Mercado Libre» o un nombre nuevo), el proveedor, la fecha y el remito.',
-      'Agregá cada producto con su cantidad y su costo unitario en USD.',
-      'Pulsá «Registrar ingreso» para que el stock se actualice.',
-      'Si te equivocaste, anulá el ingreso desde el historial indicando el motivo.',
+      'Elegir «Compra a nombre de» (o agregar un nombre), el proveedor, la fecha, el remito y el depósito de destino.',
+      'Agregar cada producto con su cantidad y su costo unitario en USD, y revisar el panel «Stock resultante».',
+      'Pulsar «Registrar ingreso» para actualizar el stock.',
+      'Ante un error, anular el ingreso desde «Últimos ingresos» indicando el motivo.',
     ],
   },
   'stock-depositos': {

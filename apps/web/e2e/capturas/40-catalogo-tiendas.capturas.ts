@@ -98,8 +98,10 @@ test('productos: formulario de creación', async ({ page }) => {
   // El alta no ofrece descuentos por cantidad (se cargan al editar): el corte va hasta «Disponibilidad».
   const yEsc = await topDe(page, 'Disponibilidad')
   const yImg = await topDe(page, 'Imágenes', 3).catch(() => topDe(page, 'Imágenes'))
+  // «Variantes» y «Productos relacionados» van entre el descuento máximo y «Disponibilidad»: el corte de precios termina antes.
+  const yVar = await topDe(page, 'Variantes')
   await franja(page, 70, yPrecio - 8, G1, '05-form-datos')
-  await franja(page, yPrecio - 8, yEsc - 8, G1, '06-form-precio-costo')
+  await franja(page, yPrecio - 8, yVar - 8, G1, '06-form-precio-costo')
   await franja(page, yEsc - 8, yImg - 8, G1, '07-form-escalas-disponibilidad')
   await franja(page, yImg - 8, total - 20, G1, '08-form-imagenes-empresas')
 })
@@ -112,8 +114,8 @@ test('productos: edición y desactivar', async ({ page }) => {
   await expect(page.getByRole('textbox', { name: /^Nombre/ }).first()).not.toHaveValue('')
   await page.waitForLoadState('networkidle'); await page.waitForTimeout(800)
   const yPrecio = await topDe(page, 'Precio y costo')
-  const yDisp = await topDe(page, 'Disponibilidad')
-  await franja(page, yPrecio - 8, yDisp - 8, G1, '09-edicion-precios-escalas')
+  const yVar = await topDe(page, 'Variantes')
+  await franja(page, yPrecio - 8, yVar - 8, G1, '09-edicion-precios-escalas')
   await page.evaluate(() => window.scrollTo(0, 0))
   await resaltar(page, page.getByRole('button', { name: /^Desactivar/ }), 1)
   await capturar(page, G1, '10-boton-desactivar'); await quitarResaltados(page)

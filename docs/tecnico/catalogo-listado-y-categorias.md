@@ -229,7 +229,7 @@ productos quedaron sin categoría; M subcategorías subieron a raíz».
 ## Vista «Por categoría» (MSF-1106: F-CAT-19 y F-CAT-20)
 
 - **Código web:** columna `dominio.productos.codigo_web` (texto nulo, hasta 60, sin unicidad; migración `20270610000100`). Se
-  escribe con `public.guardar_codigo_web(p_producto_id, p_codigo_web)` (security invoker, exige edición en Productos) y se
+  escribe con `public.guardar_codigo_web(p_producto_id, p_codigo_web, p_esperado)` (security invoker, exige edición en Productos; `p_esperado` opcional, migración `20270702000100`: responde PT412 si el código cambió y, solo cuando viene —Control de publicaciones—, el disparador `productos_updated_at_real_codigo_web` avanza `updated_at` y queda `producto.editado`) y se
   expone en `v_productos_listado` (columna al final). Desvío de la spec: no se sumó a `crear_producto`/`actualizar_producto`
   (11 y 17 parámetros con varios llamadores: reemplazar su firma arriesga sobrecargas ambiguas); el formulario la llama
   después de crear/actualizar y, si falla, ofrece «Reintentar código web».
@@ -239,16 +239,21 @@ productos quedaron sin categoría; M subcategorías subieron a raíz».
   `search_path = ''` y delegan en `private.productos_por_categoria_base`, que valida organización, Stock en
   lectura/edición, empresas accesibles y categoría de la organización, y arma el conjunto (productos de la tienda o de las
   empresas accesibles, rama de `private.categoria_rama`, categoría visible en la tienda). Listas cerradas: filtro
-  `todos|inactivos|stock_bajo`, orden `producto|sku|estado|stock|vendidos`, dirección `asc|desc`; `p_limite` 1–200,
+  `todos|inactivos|stock_bajo|inactivos_stock_bajo`, orden `producto|sku|estado|stock|vendidos`, dirección `asc|desc`; `p_limite` 1–200,
   búsqueda de hasta 100 caracteres con comodines escapados. `tomado` = `existencias.reservado`; `disponible` = stock −
   tomado; vendidos = unidades netas de notas de crédito de los últimos 30 días (fecha de Buenos Aires), solo de las
   empresas en las que la persona ve ventas.
+- **Fidelidad al prototipo** (migración `20270621000000`, MSF-1109/1110): `stock_bajo` (filtro y contador) incluye los
+  activos sin stock; `inactivos_stock_bajo` combina los dos accesos; el orden `stock` es por disponible; el listado suma la
+  columna `categoria` (nombre de la categoría propia del producto). El listado se quita y se recrea en la misma
+  transacción con los mismos parámetros y grants. `public.categorias_con_productos(p_empresa)` devuelve las categorías de los
+  chips (visibles según `private.categorias_visibles_efectivas` y con productos en la tienda; fila nula = «Sin categoría»).
 - **Web:** `lib/productosPorCategoria.ts` (contrato) y `components/productos/VistaPorCategoria.tsx`; `pages/productos/list.tsx`
-  suma el selector. La vista usa `FiltroEmpresa` en su variante desplegable con buscador, `MiniaturaProducto` y `CargaInfinita`.
+  suma el selector. La vista usa `FiltroEmpresa` en su variante desplegable con buscador, `ControlSegmentado` (selector de vista y orden) y `CargaInfinita`; no muestra miniaturas, como el prototipo.
 - **Pruebas:** pgTAP `productos_por_categoria` y `productos_codigo_web`; Vitest `VistaPorCategoria.test.tsx` y `list.test.tsx`;
   E2E `productos-por-categoria.e2e.ts`.
 - **Reversión:** `drop function public.listar_productos_por_categoria(...)`, `public.contar_productos_por_categoria(...)`,
-  `private.productos_por_categoria_base(...)`, `public.guardar_codigo_web(uuid, text)`; recrear `v_productos_listado` sin la
+  `private.productos_por_categoria_base(...)`, el disparador `productos_updated_at_real_codigo_web`, `private.tocar_producto_codigo_web()` y `public.guardar_codigo_web(uuid, text, text)`; recrear `v_productos_listado` sin la
   columna y, tras exportar el dato, quitar `codigo_web`.
 
 ## Empresa activa

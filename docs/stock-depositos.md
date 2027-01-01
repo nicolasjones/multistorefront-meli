@@ -161,6 +161,10 @@ pnpm docs:check
 
 ## Anulación de ingresos y depósito
 
+Desde MSF-1108 el ingreso elige el depósito de destino entre los activos (migración `20270701000000`), con el
+depósito por defecto preseleccionado; `apps/web/src/lib/depositos.ts` suma la lectura del stock de esos
+productos en todos los depósitos para el panel «Stock resultante».
+
 `anular_ingreso_mercaderia` (migración `20261023120500`) saca cada línea del depósito donde entró el
 movimiento original (`movimientos_stock.deposito_id`), no del depósito por defecto de hoy. Test:
 `supabase/tests/database/ingresos_anular_deposito_original.test.sql`.

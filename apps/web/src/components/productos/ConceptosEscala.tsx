@@ -18,6 +18,7 @@ function DialogoAbierto({ soloLectura, onCerrar }: Props & { onCerrar: () => voi
       hayError={hayError}
       escribiendo={escribiendo}
       onReintentar={() => void recargar()}
+      onReleer={recargar}
       onGuardar={guardar}
       onEliminar={eliminar}
       onContarImpacto={contarImpacto}

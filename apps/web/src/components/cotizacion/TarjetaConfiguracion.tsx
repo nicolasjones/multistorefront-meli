@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { Box, Button, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
+import { Box, Button, Card, CardContent, Stack, Switch, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import {
   type AlcanceCotizacion,
   type ConfiguracionCotizacion,
@@ -52,7 +52,8 @@ export function TarjetaConfiguracion({ configuracion, nombresEmpresas, soloLectu
   }
 
   return (
-    <Box component="section" aria-labelledby="titulo-configuracion-cotizacion" sx={{ border: 1, borderColor: 'divider', borderRadius: 2, p: 2.5 }}>
+    <Card variant="outlined" component="section" aria-labelledby="titulo-configuracion-cotizacion">
+      <CardContent>
       <Typography id="titulo-configuracion-cotizacion" component="h2" variant="t3" sx={{ mb: 2 }}>Configuración</Typography>
       <Stack spacing={2}>
         <Stack spacing={0.75}>
@@ -121,6 +122,7 @@ export function TarjetaConfiguracion({ configuracion, nombresEmpresas, soloLectu
           </Button>
         </Box>
       </Stack>
-    </Box>
+      </CardContent>
+    </Card>
   )
 }
