@@ -522,3 +522,5 @@ código de barras **o** por SKU. El buscador de «Agregar producto» avisa «Hay
 > Nota (MSF-1134): `pages/productos/create.tsx` y `edit.tsx` ya no guardan precios por escala ni ofrecen «Reintentar precios por escala»; las escalas por cantidad se editan en la tarjeta «Descuentos por cantidad» de la ficha (`EscalasCantidad`). Ver [Precios](precios.md).
 
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](proteccion-margen.md).
+
+> Nota (MSF-1127): el «Código web» del producto también se ve y se puede cambiar desde Control de publicaciones (con edición en Productos). El cambio queda en Actividad como «Editó el producto» y avanza la fecha de actualización del producto.

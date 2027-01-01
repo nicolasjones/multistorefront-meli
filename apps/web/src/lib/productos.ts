@@ -321,7 +321,12 @@ export async function guardarCodigoWeb(
   cliente: Pick<SupabaseClient, 'rpc'>,
   productoId: string,
   codigoWeb: string,
+  // Valor que la persona estaba viendo ('' = sin código): la base responde PT412 si cambió.
+  esperado?: string,
 ): Promise<void> {
-  const { error } = await cliente.rpc('guardar_codigo_web', { p_producto_id: productoId, p_codigo_web: codigoWeb.trim() === '' ? null : codigoWeb.trim() })
+  const parametros = { p_producto_id: productoId, p_codigo_web: codigoWeb.trim() === '' ? null : codigoWeb.trim() }
+  let { error } = await cliente.rpc('guardar_codigo_web', esperado === undefined ? parametros : { ...parametros, p_esperado: esperado })
+  // El panel puede publicarse antes que la migración: la función todavía no acepta `p_esperado`.
+  if (error?.code === 'PGRST202' && esperado !== undefined) ({ error } = await cliente.rpc('guardar_codigo_web', parametros))
   if (error) throw error
 }
