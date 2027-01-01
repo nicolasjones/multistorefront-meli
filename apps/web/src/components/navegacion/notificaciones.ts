@@ -5,6 +5,9 @@ export interface Notificacion {
   datos: Record<string, unknown> | null
   creado_en: string
   leido_en: string | null
+  // MSF-1142: ruta interna del contenido (el propio o el base del tipo) y empresa del contenido; nulos si el aviso no lleva a nada.
+  destino: string | null
+  empresa_id: string | null
 }
 
 export interface TandaNotificaciones {

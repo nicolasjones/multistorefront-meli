@@ -17,7 +17,7 @@
 -- (cotizar y crear con un cliente con lista, snapshot en las líneas, paridad con el panel y bandera apagada). Acá el motor sigue sin lista.
 begin;
 
-select plan(233);
+select plan(235);
 
 -- ============================================================================
 -- Fixture
@@ -981,6 +981,8 @@ select is((select datos ->> 'Presupuesto' from public.avisos_pendientes where ti
 select is((select datos ->> 'Empresa' from public.avisos_pendientes where tipo_aviso = 'presupuesto_tienda_nuevo'), 'Tienda A', 'MSF-940: y la tienda');
 select is((select datos ->> 'Cliente' from public.avisos_pendientes where tipo_aviso = 'presupuesto_tienda_nuevo'), 'Nº 920 · Cliente Aviso', 'MSF-940: y el cliente (Nº y nombre, sin caracteres de dirección del texto)');
 select is((select datos ->> 'Total' from public.avisos_pendientes where tipo_aviso = 'presupuesto_tienda_nuevo'), (pg_temp.fila('av_1') ->> 'total_con_iva')::numeric(14, 2)::text, 'MSF-940: y el total con IVA');
+select is((select destino from public.avisos_pendientes where tipo_aviso = 'presupuesto_tienda_nuevo'), '/ventas/comprobantes/' || (select c.id from dominio.comprobantes_venta c where c.numero = pg_temp.fila('av_1') ->> 'numero' and c.tipo = 'presupuesto')::text, 'MSF-1142: el aviso lleva al presupuesto (/ventas/comprobantes/<id>)');
+select is((select empresa_id from public.avisos_pendientes where tipo_aviso = 'presupuesto_tienda_nuevo'), (select c.empresa_id from dominio.comprobantes_venta c where c.numero = pg_temp.fila('av_1') ->> 'numero' and c.tipo = 'presupuesto'), 'MSF-1142: y guarda la tienda del presupuesto');
 select is((select count(*)::int from public.avisos_pendientes where tipo_aviso = 'presupuesto_tienda_nuevo' and (datos::text like '%@%' or datos::text like '%Nota privada%' or datos ? 'Mensaje' or datos ? 'Contacto')), 0, 'MSF-940: el aviso NO lleva correo, teléfono ni la nota del cliente');
 -- Repetir la misma clave idempotente no emite otro aviso.
 select pg_temp.como('f3000000-0000-0000-0000-00000000000c', '10.80.0.2');
@@ -1006,8 +1008,8 @@ select is(has_function_privilege('authenticated', 'private.emitir_aviso_presupue
 -- MSF-940: un fallo del aviso NO deshace ni bloquea la creación del presupuesto
 -- ============================================================================
 delete from public.preferencias_aviso where tipo_aviso = 'presupuesto_tienda_nuevo';
-drop function private.emitir_aviso(text, uuid, jsonb, uuid);
-create function private.emitir_aviso(p_tipo text, p_organizacion uuid, p_datos jsonb, p_empresa uuid default null)
+drop function private.emitir_aviso(text, uuid, jsonb, uuid, text);
+create function private.emitir_aviso(p_tipo text, p_organizacion uuid, p_datos jsonb, p_empresa uuid default null, p_destino text default null)
 returns integer language plpgsql security definer set search_path = '' as $$
 begin
   raise exception 'falla provocada del aviso';

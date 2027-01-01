@@ -49,17 +49,18 @@ test.describe('Centro de notificaciones en el panel (MSF-378)', () => {
         expect(await violacionesAxe(page)).toEqual([])
       })
 
-      await paso(page, 'Abre un aviso y queda leído', async () => {
+      await paso(page, 'Abre un aviso: queda leído y lleva a su contenido', async () => {
+        // El aviso sembrado no tiene destino propio: va al destino base del tipo (Consultas).
         await clic(page, page.getByText(`Nombre: Ana ${sufijo}`))
-        // Con la lista abierta (modal) la campanita queda fuera del árbol accesible: se cuentan los avisos sin leer de la lista.
-        await expect(page.getByRole('button', { name: /^Consulta nueva \(sin leer\)/ })).toHaveCount(2)
-        await expect(page.getByRole('button', { name: new RegExp(`^Consulta nueva Nombre: Ana ${sufijo}`) })).toBeVisible()
-        // Y el contador de la campanita, ya sin el modal, baja de 3 a 2.
-        await page.keyboard.press('Escape')
+        await expect(page).toHaveURL(/\/consultas$/)
         await expect(page.getByRole('dialog', { name: 'Notificaciones' })).toBeHidden()
+        // Y el contador de la campanita baja de 3 a 2.
         await expect(page.getByRole('button', { name: 'Notificaciones, 2 sin leer' })).toBeVisible()
         await clic(page, page.getByRole('button', { name: 'Notificaciones, 2 sin leer' }))
         await expect(page.getByRole('dialog', { name: 'Notificaciones' })).toBeVisible()
+        // Con la lista abierta (modal) la campanita queda fuera del árbol accesible: se cuentan los avisos sin leer de la lista.
+        await expect(page.getByRole('button', { name: /^Consulta nueva \(sin leer\)/ })).toHaveCount(2)
+        await expect(page.getByRole('button', { name: new RegExp(`^Consulta nueva Nombre: Ana ${sufijo}`) })).toBeVisible()
       })
 
       await paso(page, 'Marca todas como leídas', async () => {
@@ -89,6 +90,54 @@ test.describe('Centro de notificaciones en el panel (MSF-378)', () => {
         await borrar(`organizaciones?id=eq.${orgId}`)
       }
       for (const id of usuarios) await borrarUsuario(id)
+    }
+  })
+
+  test('[MSF-1142:T008] tocar el aviso de otra empresa la activa y abre su contenido', async ({ browser }, testInfo) => {
+    test.setTimeout(180_000)
+    const sufijo = randomUUID().slice(0, 8)
+    const correo = `notif-empresa-${sufijo}@example.com`
+    let orgId: string | undefined
+    let usuarioId: string | undefined
+    const sesion = await abrirContextoGrabado(browser, testInfo)
+    try {
+      ;[{ id: orgId }] = await rest<{ id: string }>('organizaciones', [{ nombre: `E2E notificaciones empresa ${sufijo}` }])
+      const [empresaA] = await rest<{ id: string }>('empresas', [{ organizacion_id: orgId, nombre: `Tienda A ${sufijo}`, activa: true }], 'dominio')
+      const [empresaB] = await rest<{ id: string }>('empresas', [{ organizacion_id: orgId, nombre: `Tienda B ${sufijo}`, activa: true }], 'dominio')
+      usuarioId = await altaUsuario(correo)
+      await rest('usuarios_organizacion', { user_id: usuarioId, organizacion_id: orgId, rol_id: 'administrador' })
+      await rest('usuario_empresa_activa', [{ user_id: usuarioId, empresa_id: empresaA.id }])
+      await sql(
+        'insert into public.avisos_pendientes (organizacion_id, user_id, tipo_aviso, grupo_id, datos, destino, empresa_id) values ($1, $2, $3, $4, $5::jsonb, $6, $7)',
+        [orgId, usuarioId, 'consulta_nueva', randomUUID(), JSON.stringify({ Nombre: `Bruno ${sufijo}` }), '/consultas', empresaB.id],
+      )
+
+      const { page } = sesion
+      await prepararPaginaVisible(page)
+      await ingresar(page, correo)
+
+      await paso(page, 'Toca el aviso de la tienda B con la tienda A activa', async () => {
+        await clic(page, page.getByRole('button', { name: 'Notificaciones, 1 sin leer' }))
+        await clic(page, page.getByText(`Nombre: Bruno ${sufijo}`))
+        await expect(page).toHaveURL(/\/consultas$/)
+        await expect(page.getByRole('dialog', { name: 'Notificaciones' })).toBeHidden()
+      })
+
+      await paso(page, 'La tienda B quedó activa', async () => {
+        await expect
+          .poll(async () => (await sql<{ empresa_id: string }>('select empresa_id from public.usuario_empresa_activa where user_id = $1', [usuarioId])).at(0)?.empresa_id)
+          .toBe(empresaB.id)
+      })
+    } finally {
+      await cerrarContextoGrabado(sesion.contexto, sesion.page, testInfo)
+      if (orgId) {
+        await sql('delete from public.avisos_pendientes where organizacion_id = $1', [orgId]).catch((e) => console.warn(`limpieza E2E: avisos_pendientes → ${(e as Error).message}`))
+        await borrar(`usuario_empresa_activa?user_id=eq.${usuarioId}`).catch(() => {})
+        await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
+        await borrar(`empresas?organizacion_id=eq.${orgId}`, 'dominio').catch(() => {})
+        await borrar(`organizaciones?id=eq.${orgId}`)
+      }
+      if (usuarioId) await borrarUsuario(usuarioId)
     }
   })
 })

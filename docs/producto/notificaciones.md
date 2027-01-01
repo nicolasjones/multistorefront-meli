@@ -2,6 +2,7 @@
 owner: producto
 sources:
   - apps/web/src/components/navegacion/CampanitaNotificaciones.tsx
+  - apps/web/src/components/navegacion/destinoNotificacion.ts
   - apps/web/src/components/navegacion/ListaNotificaciones.tsx
   - apps/web/src/components/navegacion/notificaciones.ts
   - apps/web/src/components/navegacion/useNotificaciones.ts
@@ -36,6 +37,19 @@ En la barra superior, entre el buscador y el menú con tu nombre, hay un botón 
 
 Si no tenés ningún aviso, la lista muestra «No tenés notificaciones».
 
+## Ir al contenido del aviso
+
+Al tocar un aviso (con clic o con Enter) **se abre lo que avisa**: una consulta nueva te lleva a esa consulta, un
+presupuesto de la tienda te lleva a ese presupuesto, y los avisos más viejos te llevan a la pantalla de su tipo
+(Consultas, Presupuestos…). La lista se cierra sola.
+
+- Si el aviso es de **otra empresa** y la tenés, el panel **cambia a esa empresa** antes de abrir el contenido. Si estás
+  viendo **Todas mis empresas**, no se cambia nada.
+- Si no se pudo cambiar de empresa, el aviso no se abre y te lo dice; probá de nuevo.
+- Un aviso que no lleva a ningún lado solo se marca como leído.
+- Si dejaste de tener acceso a la sección, el aviso no aparece; si abrís el enlace a mano, la pantalla te dice que no
+  tenés acceso. Tampoco aparecen los avisos de una empresa a la que ya no accedés.
+
 ## Marcar los avisos como leídos
 
 - **Abrir un aviso** (con clic o con la tecla Enter) lo marca como leído: el punto rojo se apaga a medida que los vas
@@ -58,13 +72,12 @@ marcaste siguen marcados.
 
 ## La empresa activa
 
-La campanita **no cambia con la empresa activa**. Los avisos son personales y ya se filtraron al generarse según las
-empresas a las que tenés acceso: no hace falta cambiar de empresa para verlos.
+La lista de la campanita **no cambia con la empresa activa**: los avisos son personales y se filtran según las empresas
+a las que tenés acceso. Lo que sí hace la empresa es el toque: abrir un aviso te lleva a la empresa del contenido (ver
+«Ir al contenido del aviso»).
 
 ## Lo que todavía no hace
 
-- **No se entra al detalle desde el aviso**: la campanita sirve para saber que hay algo y marcarlo como leído; para
-  trabajar el aviso tenés que ir a la pantalla que lo originó.
 - **No tiene preferencias propias**: no hay una forma de apagar un aviso solo en el panel y seguir recibiéndolo por
   correo. El interruptor de **Avisos por correo** manda para los dos.
 - **No avisa mientras la pestaña está escondida**: el punto se actualiza al volver a la pestaña.
