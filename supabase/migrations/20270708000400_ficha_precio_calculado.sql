@@ -175,8 +175,8 @@ grant execute on function public.guardar_precio_calculo(uuid, jsonb) to authenti
 
 -- ===== funciones existentes modificadas (generadas desde la definición vigente) =====
 
-drop function public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean, numeric, boolean, numeric, boolean, boolean);
-drop function public.crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text, numeric, numeric, boolean);
+drop function if exists public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean, numeric, boolean, numeric, boolean, boolean);
+drop function if exists public.crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text, numeric, numeric, boolean);
 
 CREATE FUNCTION public.actualizar_producto(p_id uuid, p_actualizado_en timestamp with time zone, p_nombre text, p_descripcion text, p_sku text, p_compatible_con text[], p_moneda text, p_precio_lista numeric, p_costo numeric DEFAULT NULL::numeric, p_proveedor_id uuid DEFAULT NULL::uuid, p_codigo_proveedor text DEFAULT NULL::text, p_cambiar_proveedor boolean DEFAULT false, p_codigo_barras text DEFAULT NULL::text, p_cambiar_codigo_barras boolean DEFAULT false, p_disponibilidad_manual text DEFAULT NULL::text, p_cambiar_disponibilidad boolean DEFAULT false, p_borrar_costo boolean DEFAULT false, p_descuento_maximo numeric DEFAULT NULL::numeric, p_cambiar_descuento_maximo boolean DEFAULT false, p_margen_minimo numeric DEFAULT NULL::numeric, p_cambiar_margen_minimo boolean DEFAULT false, p_confirmo_bajo_minimo boolean DEFAULT false, p_calculo jsonb DEFAULT NULL::jsonb)
  RETURNS dominio.productos

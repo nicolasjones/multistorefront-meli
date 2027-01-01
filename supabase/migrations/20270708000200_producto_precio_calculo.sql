@@ -11,7 +11,7 @@
 -- `delete from private.exportacion_total_columnas where tabla = 'producto_precio_calculo'; drop table dominio.producto_precio_calculo;`.
 -- Los productos calculados conservan su último `precio_lista` y quedan «a mano» de hecho.
 
-create table dominio.producto_precio_calculo (
+create table if not exists dominio.producto_precio_calculo (
   producto_id uuid primary key,
   organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   modo text not null default 'mano' check (modo in ('calculado', 'mano')),
@@ -31,7 +31,7 @@ create table dominio.producto_precio_calculo (
 comment on table dominio.producto_precio_calculo is
   'MSF-1074: modo (calculado o mano), descuento de compra, gastos, margen propio y snapshot del último cálculo de cada producto. Sin fila = a mano.';
 
-create index producto_precio_calculo_calculados_idx
+create index if not exists producto_precio_calculo_calculados_idx
   on dominio.producto_precio_calculo (organizacion_id) where modo = 'calculado';
 
 alter table dominio.producto_precio_calculo enable row level security;

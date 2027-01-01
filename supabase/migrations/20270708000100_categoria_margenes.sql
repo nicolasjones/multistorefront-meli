@@ -7,7 +7,7 @@
 -- `delete from private.exportacion_total_columnas where tabla = 'categoria_margenes'; drop table dominio.categoria_margenes;`
 -- (antes, quitar la migración 20270708000200 que la usa); los tipos de evento se retiran solo si no tienen filas (registro inalterable).
 
-create table dominio.categoria_margenes (
+create table if not exists dominio.categoria_margenes (
   categoria_id uuid primary key,
   organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   margen_pct numeric(7,2) not null check (margen_pct >= 0 and margen_pct <= 1000),

@@ -6,7 +6,7 @@
 -- Migración aditiva. Reversión: `drop table dominio.precio_costo_historial` y `delete from private.exportacion_total_columnas where
 -- tabla = 'precio_costo_historial'` (exportar antes: revertir pierde el historial).
 
-create table dominio.precio_costo_historial (
+create table if not exists dominio.precio_costo_historial (
   id uuid primary key default gen_random_uuid(),
   organizacion_id uuid not null references public.organizaciones (id) on delete cascade,
   producto_id uuid not null,
@@ -23,8 +23,8 @@ create table dominio.precio_costo_historial (
 comment on table dominio.precio_costo_historial is
   'MSF-1074: cambios de costo y precio con origen y usuario. Append-only. proveedor_id y usuario_id sin FK dura: el dato se conserva.';
 
-create index precio_costo_historial_org_fecha_idx on dominio.precio_costo_historial (organizacion_id, creado_en desc, id);
-create index precio_costo_historial_proveedor_idx on dominio.precio_costo_historial (organizacion_id, proveedor_id, creado_en desc);
+create index if not exists precio_costo_historial_org_fecha_idx on dominio.precio_costo_historial (organizacion_id, creado_en desc, id);
+create index if not exists precio_costo_historial_proveedor_idx on dominio.precio_costo_historial (organizacion_id, proveedor_id, creado_en desc);
 
 create function private.bloquear_alteracion_precio_costo_historial()
 returns trigger
