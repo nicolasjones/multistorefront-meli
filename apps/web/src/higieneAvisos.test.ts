@@ -22,6 +22,18 @@ function funcionesVigentes(): Map<string, string> {
   return vigentes
 }
 
+function escrituraDirecta(funciones: Map<string, string>): string[] {
+  return [...funciones]
+    .filter(([nombre, cuerpo]) => /insert\s+into\s+public\.avisos_pendientes/i.test(cuerpo) && !ESCRIBEN_AVISOS.has(nombre))
+    .map(([nombre]) => nombre)
+}
+
+function emisoresSinFuncionComun(funciones: Map<string, string>): string[] {
+  return [...funciones]
+    .filter(([nombre, cuerpo]) => /^private\.emitir_(aviso|notificacion)_/.test(nombre) && !/private\.emitir_(aviso|notificacion)\s*\(/i.test(cuerpo))
+    .map(([nombre]) => nombre)
+}
+
 describe('higiene de avisos · toda emisión pasa por las funciones comunes', () => {
   const funciones = funcionesVigentes()
 
@@ -30,24 +42,21 @@ describe('higiene de avisos · toda emisión pasa por las funciones comunes', ()
   })
 
   it('ninguna otra función escribe directo en avisos_pendientes', () => {
-    const intrusas = [...funciones]
-      .filter(([nombre, cuerpo]) => /insert\s+into\s+public\.avisos_pendientes/i.test(cuerpo) && !ESCRIBEN_AVISOS.has(nombre))
-      .map(([nombre]) => nombre)
-    expect(intrusas).toEqual([])
+    expect(escrituraDirecta(funciones)).toEqual([])
   })
 
   it('todo emisor private.emitir_aviso_* o private.emitir_notificacion_* llama a una función común', () => {
-    const emisores = [...funciones].filter(([nombre]) => /^private\.emitir_(aviso|notificacion)_/.test(nombre))
-    expect(emisores.length).toBeGreaterThan(0)
-    const sinComun = emisores
-      .filter(([, cuerpo]) => !/private\.emitir_(aviso|notificacion)\s*\(/i.test(cuerpo))
-      .map(([nombre]) => nombre)
-    expect(sinComun).toEqual([])
+    expect([...funciones.keys()].some((n) => /^private\.emitir_aviso_/.test(n))).toBe(true)
+    expect(emisoresSinFuncionComun(funciones)).toEqual([])
   })
 
-  it('el guardián detecta una escritura directa (prueba del propio guardián)', () => {
-    const intruso = 'private.emitir_aviso_nuevo() returns void as $$ insert into public.avisos_pendientes (x) values (1); $$;'
-    expect(/insert\s+into\s+public\.avisos_pendientes/i.test(intruso)).toBe(true)
-    expect(/private\.emitir_(aviso|notificacion)\s*\(/i.test(intruso)).toBe(false)
+  it('el guardián detecta una escritura directa y un emisor que no usa las funciones comunes', () => {
+    const sintetico = new Map([
+      ['private.emitir_aviso_nuevo', 'insert into public.avisos_pendientes (x) values (1);'],
+      ['private.emitir_aviso_bueno', 'select private.emitir_aviso(\'t\', null, null);'],
+      ['private.emitir_aviso', 'insert into public.avisos_pendientes (x) values (1);'],
+    ])
+    expect(escrituraDirecta(sintetico)).toEqual(['private.emitir_aviso_nuevo'])
+    expect(emisoresSinFuncionComun(sintetico)).toEqual(['private.emitir_aviso_nuevo'])
   })
 })

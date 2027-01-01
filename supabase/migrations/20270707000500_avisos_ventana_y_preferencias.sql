@@ -36,6 +36,8 @@ begin
     select t.clave
     from public.tipos_aviso t
     where private.nivel_seccion_de_usuario(v_user, t.seccion) <> 'ninguno'
+      -- El dólar sin cargar solo lo ve quien edita la cotización (igual que en Inicio), también si le bajaron el permiso después.
+      and (t.clave <> 'alerta_dolar_sin_cargar' or private.nivel_seccion_de_usuario(v_user, t.seccion) = 'edicion')
   ),
   empresas as materialized (
     select ea.id from private.empresas_accesibles_de_usuario(v_user) ea(id)
@@ -43,7 +45,7 @@ begin
   select
     (select count(*)::int
        from public.avisos_pendientes a
-      where a.user_id = v_user and a.organizacion_id = v_org and a.estado <> 'descartado' and a.creado_en > now() - interval '90 days'
+      where a.user_id = v_user and a.organizacion_id = v_org and a.estado <> 'descartado' and (a.creado_en > now() - interval '90 days' or a.clave_episodio like 'alerta:%')
         and a.tipo_aviso in (select clave from visibles)
         and (a.empresa_id is null or a.empresa_id in (select id from empresas))),
     coalesce((
@@ -58,7 +60,7 @@ begin
                coalesce(a.destino, t.destino_base) as destino, a.empresa_id
         from public.avisos_pendientes a
         join public.tipos_aviso t on t.clave = a.tipo_aviso
-        where a.user_id = v_user and a.organizacion_id = v_org and a.estado <> 'descartado' and a.creado_en > now() - interval '90 days'
+        where a.user_id = v_user and a.organizacion_id = v_org and a.estado <> 'descartado' and (a.creado_en > now() - interval '90 days' or a.clave_episodio like 'alerta:%')
           and a.tipo_aviso in (select clave from visibles)
           and (a.empresa_id is null or a.empresa_id in (select id from empresas))
           and (p_antes_de is null or (a.creado_en, a.id) < (p_antes_de, coalesce(p_antes_id, 'ffffffff-ffff-ffff-ffff-ffffffffffff'::uuid)))
@@ -85,6 +87,7 @@ as $$
     from public.tipos_aviso t
     where auth.uid() is not null
       and private.nivel_seccion_de_usuario(auth.uid(), t.seccion) <> 'ninguno'
+      and (t.clave <> 'alerta_dolar_sin_cargar' or private.nivel_seccion_de_usuario(auth.uid(), t.seccion) = 'edicion')
   ),
   empresas as materialized (
     select ea.id from private.empresas_accesibles_de_usuario(auth.uid()) ea(id)
@@ -94,7 +97,7 @@ as $$
   where auth.uid() is not null
     and a.user_id = auth.uid()
     and a.organizacion_id = private.organizacion_id()
-    and a.estado <> 'descartado' and a.creado_en > now() - interval '90 days'
+    and a.estado <> 'descartado' and (a.creado_en > now() - interval '90 days' or a.clave_episodio like 'alerta:%')
     and a.leido_en is null
     and a.tipo_aviso in (select clave from visibles)
     and (a.empresa_id is null or a.empresa_id in (select id from empresas));

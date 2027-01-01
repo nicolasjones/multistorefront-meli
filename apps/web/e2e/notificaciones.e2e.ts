@@ -171,14 +171,17 @@ test.describe('Centro de notificaciones en el panel (MSF-378)', () => {
 
       await paso(page, 'La alerta aparece en la campana con su cantidad', async () => {
         await clic(page, page.getByRole('button', { name: 'Notificaciones, 1 sin leer' }))
-        await expect(page.getByText('Productos sin stock')).toBeVisible()
-        await expect(page.getByText('Cantidad: 3')).toBeVisible()
+        const lista = page.getByRole('dialog', { name: 'Notificaciones' })
+        await expect(lista.getByText('Productos sin stock', { exact: true })).toBeVisible()
+        await expect(lista.getByText('Cantidad: 3')).toBeVisible()
       })
 
       await paso(page, 'Tocarla lleva a Stock y la deja leída', async () => {
-        await clic(page, page.getByText('Productos sin stock'))
+        await clic(page, page.getByRole('dialog', { name: 'Notificaciones' }).getByText('Productos sin stock', { exact: true }))
         await expect(page).toHaveURL(/\/stock$/)
-        await expect(page.getByRole('button', { name: 'Notificaciones' })).toBeVisible()
+        await expect(page.getByRole('button', { name: 'Notificaciones', exact: true })).toBeVisible()
+        const leidos = await sql<{ n: string }>('select count(*)::text as n from public.avisos_pendientes where user_id = $1 and leido_en is not null', [idAdmin])
+        expect(leidos[0].n).toBe('1')
       })
 
       await paso(page, 'Quien no tiene acceso a Stock no recibió nada', async () => {

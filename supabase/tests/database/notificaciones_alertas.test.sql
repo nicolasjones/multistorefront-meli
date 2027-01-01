@@ -2,7 +2,7 @@
 -- El fixture corre como postgres; las lecturas de Inicio (la política que define quién ve cada alerta), como authenticated.
 begin;
 
-select plan(41);
+select plan(46);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -129,6 +129,12 @@ select is((select count(*)::int from public.avisos_pendientes where tipo_aviso =
 select is((select count(*)::int from public.avisos_pendientes where tipo_aviso = 'alerta_dolar_sin_cargar' and user_id = 'a1000000-0000-0000-0000-000000000002'), 0,
   'y no a quien solo la lee (CA-NOT-04-5)');
 
+-- Roles distintos por empresa: la persona mixta es consulta en la B (Ventas en lectura) y la otra, operadora en la B (Ventas en ninguno).
+select is((select count(*)::int from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000002' and tipo_aviso = 'alerta_cobros_pendientes'), 1,
+  'el rol de una empresa que habilita Ventas alcanza para recibir la alerta de cobros de la otra');
+select is((select count(*)::int from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000003' and tipo_aviso = 'alerta_cobros_pendientes'), 0,
+  'y quien solo tiene un rol sin Ventas no la recibe aunque acceda a la empresa');
+
 -- CA-NOT-04-12: aislamiento entre organizaciones.
 select is((select count(*)::int from public.avisos_pendientes where user_id = 'a2000000-0000-0000-0000-000000000001' and clave_episodio like 'alerta:%'), 1,
   'la otra organización recibe solo sus alertas');
@@ -238,6 +244,20 @@ begin
 end $$;
 select is((select count(*)::int from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000004' and tipo_aviso = 'alerta_stock_bajo'), 1,
   'también con un aviso que ya vivía hace más de 6 horas: se reabre, no se duplica');
+
+-- Elección de un único candidato: con dos avisos descartados sin leer de la misma persona y alerta, se reabre el más reciente.
+delete from dominio.alertas_inicio where organizacion_id = '11111111-1111-1111-1111-111111111111' and tipo = 'stock_bajo';
+select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
+insert into public.avisos_pendientes (id, organizacion_id, user_id, tipo_aviso, grupo_id, estado, descartado_en) values
+  ('b0000000-0000-0000-0000-0000000000d1', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000004', 'alerta_stock_bajo', gen_random_uuid(), 'descartado', now() - interval '3 hours');
+insert into dominio.alertas_inicio (organizacion_id, empresa_id, tipo, seccion, cantidad, enlace)
+  values ('11111111-1111-1111-1111-111111111111', null, 'stock_bajo', 'stock', 2, '/stock');
+select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select is((select estado from public.avisos_pendientes where id = 'b0000000-0000-0000-0000-0000000000d1'), 'descartado', 'el descartado más viejo no se reabre');
+select is((select count(*)::int from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000004' and tipo_aviso = 'alerta_stock_bajo' and estado = 'solo_campana'), 1,
+  'se reabre uno solo: el más reciente');
+select is((select count(*)::int from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000004' and tipo_aviso = 'alerta_stock_bajo'), 2,
+  'y no nace ninguno nuevo');
 
 -- ============================================================================
 -- RF-NOT-04-8: recalcular_alertas_inicio avisa y un fallo al avisar no frena el recálculo

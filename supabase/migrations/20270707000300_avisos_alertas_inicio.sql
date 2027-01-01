@@ -186,14 +186,24 @@ begin
     from private.destinatarios_alertas_inicio(p_organizacion) d
   on conflict (user_id, clave_episodio) where clave_episodio is not null
   do update set datos = excluded.datos, destino = excluded.destino
-   where ap.leido_en is null;
+   -- Sin leer y con algo distinto: un recálculo que no cambia nada no reescribe la fila.
+   where ap.leido_en is null
+     and (ap.datos, ap.destino) is distinct from (excluded.datos, excluded.destino);
 
   -- 4) Retención: la campana muestra 90 días; se borran de ESTA organización las filas de estado solo_campana más
-  --    viejas (de cualquier canal). La cola de correo no se toca.
+  --    viejas (de cualquier canal). La cola de correo no se toca. El episodio abierto de una alerta que sigue viva se
+  --    conserva aunque sea viejo: si se borrara, el recálculo siguiente la volvería a notificar como nueva.
   delete from public.avisos_pendientes a
    where a.organizacion_id = p_organizacion
      and a.estado = 'solo_campana'
-     and a.creado_en < now() - interval '90 days';
+     and a.creado_en < now() - interval '90 days'
+     and (a.clave_episodio is null or a.clave_episodio not like 'alerta:%');
+
+  -- Los avisos descartados de una alerta ya no se pueden reabrir (la amortiguación dura 6 horas): se purgan a los 90 días.
+  delete from public.avisos_pendientes a
+   where a.organizacion_id = p_organizacion
+     and a.estado = 'descartado'
+     and a.descartado_en < now() - interval '90 days';
 end;
 $$;
 

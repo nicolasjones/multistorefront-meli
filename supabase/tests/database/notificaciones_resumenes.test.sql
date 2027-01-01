@@ -2,7 +2,7 @@
 -- El fixture corre como postgres; las lecturas de la campana, como authenticated.
 begin;
 
-select plan(29);
+select plan(36);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -103,6 +103,20 @@ select is((select estado from dominio.resumen_semanal_envios where id = 'e100000
 drop trigger zz_falla_avisos on public.avisos_pendientes;
 drop function public.zz_falla_avisos();
 
+-- Lo mismo para la reposición.
+insert into dominio.stock_avisos_reposicion (id, organizacion_id, estado, productos) values
+  ('e2000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'pendiente', '[]'::jsonb);
+create function public.zz_falla_repo() returns trigger language plpgsql as $$
+begin
+  raise exception 'falla simulada al avisar';
+end $$;
+create trigger zz_falla_repo before insert on public.avisos_pendientes
+  for each row when (new.tipo_aviso = 'resumen_reposicion') execute function public.zz_falla_repo();
+select is(public.cerrar_resumen_reposicion('e2000000-0000-0000-0000-000000000002', true), 'enviado', 'el cierre de la reposición sale bien aunque falle la notificación');
+select is((select estado from dominio.stock_avisos_reposicion where id = 'e2000000-0000-0000-0000-000000000002'), 'enviado', 'y el resumen queda enviado');
+drop trigger zz_falla_repo on public.avisos_pendientes;
+drop function public.zz_falla_repo();
+
 -- ============================================================================
 -- Retención: el barrido de su organización borra lo solo_campana de más de 90 días (CA-NOT-04-10)
 -- ============================================================================
@@ -131,6 +145,39 @@ select set_config('request.jwt.claims', json_build_object('sub', 'a1000000-0000-
 set local role authenticated;
 select is((public.listar_notificaciones(50) ->> 'total')::int, 2, 'la lista trae solo lo de los últimos 90 días (no el de 91 ni la cola vieja)');
 select is(public.contar_notificaciones_sin_leer(), 2, 'y el conteo de sin leer coincide, con alertas y resúmenes incluidos');
+reset role;
+
+-- El dólar sin cargar solo se lista y cuenta con edición de la cotización, aunque el aviso ya exista (bajaron el permiso).
+insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel) values
+  ('11111111-1111-1111-1111-111111111111', 'operador', 'cotizacion_dolar', 'edicion')
+on conflict (organizacion_id, rol_id, seccion) do update set nivel = excluded.nivel;
+insert into public.avisos_pendientes (id, organizacion_id, user_id, tipo_aviso, grupo_id, estado) values
+  ('b0000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000003', 'alerta_dolar_sin_cargar', gen_random_uuid(), 'solo_campana');
+select set_config('request.jwt.claims', json_build_object('sub', 'a1000000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+set local role authenticated;
+select is(public.contar_notificaciones_sin_leer(), 1, 'con edición de la cotización el aviso del dólar cuenta');
+reset role;
+update public.permisos_rol set nivel = 'lectura'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'operador' and seccion = 'cotizacion_dolar';
+select set_config('request.jwt.claims', json_build_object('sub', 'a1000000-0000-0000-0000-000000000003', 'role', 'authenticated')::text, true);
+set local role authenticated;
+select is(public.contar_notificaciones_sin_leer(), 0, 'con solo lectura el aviso del dólar ya no cuenta');
+select is((public.listar_notificaciones(50) ->> 'total')::int, 0, 'ni se lista');
+reset role;
+
+-- El episodio abierto de una alerta que sigue viva no se borra por viejo ni se vuelve a notificar como nuevo.
+insert into dominio.alertas_inicio (organizacion_id, empresa_id, tipo, seccion, cantidad, enlace)
+  values ('11111111-1111-1111-1111-111111111111', null, 'sin_stock', 'stock', 3, '/stock');
+insert into public.avisos_pendientes (id, organizacion_id, user_id, tipo_aviso, grupo_id, datos, estado, creado_en, clave_episodio, leido_en) values
+  ('b0000000-0000-0000-0000-000000000009', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'alerta_sin_stock', gen_random_uuid(),
+   '{"Cantidad": 3}', 'solo_campana', now() - interval '120 days', 'alerta:sin_stock:org', now() - interval '100 days');
+select private.avisar_alertas_inicio('11111111-1111-1111-1111-111111111111');
+select is((select count(*)::int from public.avisos_pendientes where user_id = 'a1000000-0000-0000-0000-000000000001' and clave_episodio = 'alerta:sin_stock:org'), 1,
+  'el aviso viejo de una alerta viva se conserva y no nace otro');
+select set_config('request.jwt.claims', json_build_object('sub', 'a1000000-0000-0000-0000-000000000001', 'role', 'authenticated')::text, true);
+set local role authenticated;
+select is((select count(*)::int from jsonb_array_elements(public.listar_notificaciones(50) -> 'items') i where i ->> 'id' = 'b0000000-0000-0000-0000-000000000009'), 1,
+  'y la campana lo sigue listando');
 reset role;
 
 select * from finish();

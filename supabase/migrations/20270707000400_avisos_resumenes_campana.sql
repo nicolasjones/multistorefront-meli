@@ -7,7 +7,82 @@
 -- `resumen:<id>`: un reintento del cierre no duplica). Los destinatarios son los del correo (mismo criterio de rol), sin exigir
 -- el correo en sí. Un fallo al notificar solo registra el sqlstate y nunca impide cerrar el resumen (RF-NOT-04-8).
 --
--- Migración aditiva. Reversión (migración posterior): recrear ambas funciones con los cuerpos de las migraciones citadas.
+-- Quién recibe cada resumen se define UNA sola vez, por persona: `private.usuarios_resumen_semanal` y
+-- `private.usuarios_resumen_reposicion` (nuevas). Las funciones de correo (`destinatarios_resumen_*`, vigentes en
+-- 20270324100200 y 20261212140100) se redefinen para tomar de ahí a las personas y sumarle solo el correo; así el correo y la
+-- campana no pueden divergir.
+--
+-- Migración aditiva. Reversión (migración posterior): recrear las cuatro funciones públicas/privadas con los cuerpos de las
+-- migraciones citadas y `drop function private.usuarios_resumen_semanal(uuid), private.usuarios_resumen_reposicion(uuid)`.
+
+create or replace function private.usuarios_resumen_semanal(p_organizacion uuid)
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select uo.user_id
+    from public.usuarios_organizacion uo
+   where uo.organizacion_id = p_organizacion
+     and uo.estado = 'activo'
+     and uo.rol_id = 'administrador';
+$$;
+
+create or replace function private.usuarios_resumen_reposicion(p_organizacion uuid)
+returns setof uuid
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select uo.user_id
+    from public.usuarios_organizacion uo
+   where uo.organizacion_id = p_organizacion
+     and uo.estado = 'activo'
+     and coalesce(
+       (select p.nivel from public.permisos_rol p
+         where p.organizacion_id = uo.organizacion_id and p.rol_id = uo.rol_id and p.seccion = 'stock'),
+       (select m.nivel from private.matriz_inicial() m
+         where m.rol_id = uo.rol_id and m.seccion = 'stock')
+     ) = 'edicion';
+$$;
+
+create or replace function private.destinatarios_resumen_semanal(p_organizacion uuid)
+returns text[]
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(array_agg(distinct lower(btrim(u.email)) order by lower(btrim(u.email))), '{}'::text[])
+  from private.usuarios_resumen_semanal(p_organizacion) r(user_id)
+  join auth.users u on u.id = r.user_id
+  where u.email is not null
+    and btrim(u.email) <> ''
+    and coalesce(
+      (select p.activo from public.preferencias_aviso p
+        where p.user_id = r.user_id and p.tipo_aviso = 'resumen_semanal'),
+      true
+    );
+$$;
+
+create or replace function private.destinatarios_resumen_reposicion(p_organizacion uuid)
+returns text[]
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select coalesce(array_agg(distinct lower(btrim(u.email))), '{}'::text[])
+  from private.usuarios_resumen_reposicion(p_organizacion) r(user_id)
+  join auth.users u on u.id = r.user_id
+  where u.email is not null
+    and btrim(u.email) <> '';
+$$;
+
+revoke execute on function private.usuarios_resumen_semanal(uuid) from public, anon, authenticated;
+revoke execute on function private.usuarios_resumen_reposicion(uuid) from public, anon, authenticated;
 
 create or replace function public.cerrar_resumen_semanal(p_resumen uuid, p_enviado boolean, p_error text default null)
 returns text
@@ -31,9 +106,7 @@ begin
     if found then
       -- Notificación en la campana: los administradores con el resumen encendido (la baja personal vale en correo_propio).
       begin
-        for v_user in
-          select uo.user_id from public.usuarios_organizacion uo
-           where uo.organizacion_id = v_org and uo.estado = 'activo' and uo.rol_id = 'administrador'
+        for v_user in select r.user_id from private.usuarios_resumen_semanal(v_org) r(user_id)
         loop
           perform private.emitir_notificacion(
             'resumen_semanal', v_org,
@@ -94,17 +167,9 @@ begin
        set estado = 'enviado', enviado_en = now(), ultimo_error = null, updated_at = now()
      where id = p_resumen;
 
-    -- Notificación en la campana: quienes reciben el correo (rol con edición de Stock), sin exigir el correo en sí.
+    -- Notificación en la campana: las mismas personas que el correo (`usuarios_resumen_reposicion`), sin exigir el correo en sí.
     begin
-      for v_user in
-        select uo.user_id from public.usuarios_organizacion uo
-         where uo.organizacion_id = v_resumen.organizacion_id and uo.estado = 'activo'
-           and coalesce(
-             (select p.nivel from public.permisos_rol p
-               where p.organizacion_id = uo.organizacion_id and p.rol_id = uo.rol_id and p.seccion = 'stock'),
-             (select m.nivel from private.matriz_inicial() m
-               where m.rol_id = uo.rol_id and m.seccion = 'stock')
-           ) = 'edicion'
+      for v_user in select r.user_id from private.usuarios_resumen_reposicion(v_resumen.organizacion_id) r(user_id)
       loop
         perform private.emitir_notificacion(
           'resumen_reposicion', v_resumen.organizacion_id,
