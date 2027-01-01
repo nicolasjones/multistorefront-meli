@@ -9,7 +9,6 @@ import {
   MENSAJE_VALOR_TIPO_INVALIDO,
   TEXTO_SIN_CAMBIOS,
   calcularCambiosTipos,
-  formatearDolar,
   motivoBloqueoTipo,
   textoCambiosPendientes,
   textoProveedoresUsan,
@@ -36,6 +35,20 @@ type Props = {
   onDescartar: () => void
   // «Guardar cotizaciones»: abre la vista previa con los cambios válidos.
   onGuardarCotizaciones: (cambios: CambioTipo[]) => void
+}
+
+// Una cotización que acá no se edita (el General, un tipo desactivado o sin permiso) se ve como campo, igual que en la maqueta.
+function CampoSoloLectura({ nombre, valor }: { nombre: string; valor: number | null }) {
+  return (
+    <TextField
+      size="small"
+      value={valor === null ? '—' : textoValorEditable(valor)}
+      slotProps={{
+        input: { readOnly: true, startAdornment: <InputAdornment position="start">$</InputAdornment> },
+        htmlInput: { 'aria-label': `Cotización de ${nombre}` },
+      }}
+    />
+  )
 }
 
 // «Tipos de dólar» (F-PRE-16, FR-001; F-PRE-17, FR-004; CotizacionProveedor.dc.html). «General» va siempre primero y su valor se
@@ -96,14 +109,14 @@ export function TarjetaTiposDolar({
       <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} role="list" aria-label="Tipos de dólar">
         <Stack role="listitem" spacing={0.5} sx={{ width: 200 }}>
           <Typography variant="s" sx={{ fontWeight: 600 }}>General</Typography>
-          <Typography sx={{ fontVariantNumeric: 'tabular-nums' }}>{valorGeneral === null ? '—' : formatearDolar(valorGeneral)}</Typography>
+          <CampoSoloLectura nombre="General" valor={valorGeneral} />
           <Typography variant="xs">{textoProveedoresUsan(proveedoresUsanGeneral)}</Typography>
         </Stack>
         {tipos.map((tipo) => (
           <Stack key={tipo.id} role="listitem" spacing={0.5} sx={{ width: 200 }}>
             <Typography variant="s" sx={{ fontWeight: 600 }}>{tipo.nombre}</Typography>
             {soloLectura || !tipo.activo ? (
-              <Typography sx={{ fontVariantNumeric: 'tabular-nums' }}>{formatearDolar(tipo.valor)}</Typography>
+              <CampoSoloLectura nombre={tipo.nombre} valor={tipo.valor} />
             ) : (
               <TextField
                 size="small"
@@ -168,7 +181,7 @@ export function TarjetaTiposDolar({
           ) : null}
           {contenido}
           {soloLectura ? null : (
-            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} sx={{ alignItems: 'center' }}>
+            <Stack direction="row" useFlexGap flexWrap="wrap" spacing={1.5} sx={{ alignItems: 'center', justifyContent: 'flex-end', borderTop: 1, borderColor: 'divider', pt: 1.5 }}>
               <Typography variant="s" aria-live="polite" role={hayInvalido ? 'alert' : undefined}>{textoPendiente}</Typography>
               <Button color="inherit" disabled={!hayEdicion || escribiendo} onClick={onDescartar}>Descartar</Button>
               <Button variant="contained" disabled={cambios.length === 0 || hayInvalido || escribiendo} onClick={() => onGuardarCotizaciones(cambios)}>Guardar cotizaciones</Button>

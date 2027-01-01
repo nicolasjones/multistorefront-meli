@@ -90,11 +90,17 @@ test.describe('Dólar por proveedor', () => {
       await tarjetaTipos.getByLabel('Cotización', { exact: true }).fill('1500')
       await tarjetaTipos.getByRole('button', { name: 'Crear' }).click()
       await expect(tarjetaTipos.getByText(tipo).first()).toBeVisible()
+      // El General se ve como campo de solo lectura.
+      await expect(tarjetaTipos.getByLabel('Cotización de General')).toHaveValue('1000')
 
       // Asignarlo al proveedor: moneda en dólares y ese tipo (el cambio de moneda con productos en USD pide confirmar).
       await page.getByRole('button', { name: `Cambiar moneda y dólar de ${proveedor}` }).click()
       const dialogo = page.getByRole('dialog', { name: `Moneda y dólar de ${proveedor}` })
+      // En pesos no se usa dólar: no hay vista previa.
+      await dialogo.getByRole('button', { name: 'Pesos' }).click()
+      await expect(dialogo.getByRole('heading', { name: /Vista previa/ })).toBeHidden()
       await dialogo.getByRole('button', { name: 'Dólares' }).click()
+      await expect(dialogo.getByRole('heading', { name: /Vista previa/ })).toBeVisible()
       await dialogo.getByRole('button', { name: new RegExp(`^${tipo} · `) }).click()
       await dialogo.getByRole('button', { name: 'Aplicar', exact: true }).click()
       // El cambio de moneda con productos en USD exige confirmar: el mismo botón pasa a «Confirmar y aplicar».
