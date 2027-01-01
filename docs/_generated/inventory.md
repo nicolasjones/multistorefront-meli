@@ -5,7 +5,7 @@
 - Rutas del panel: **288**
 - Tablas en migraciones: **230**
 - Variables de entorno: **114**
-- Specs: **176**
+- Specs: **177**
 - Páginas de documentación: **364**
 
 ## Rutas del panel
@@ -826,4 +826,5 @@
 - `MSF-1122-mercaderia-en-moto` — Feature Specification: Mercadería en moto (MSF-1122)
 - `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
 - `MSF-1132-descuentos-por-cantidad` — Feature Specification: Descuentos por cantidad (F-PRE-26…29)
+- `MSF-1141-notificaciones-en-la-campana` — Spec · MSF-1141 · Notificaciones: todo aparece en la campana y lleva a su contenido
 - `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)
