@@ -3,7 +3,7 @@
 PR #1381, rama `epic/MSF-1087-margen-minimo`. Sin Docker ni dependencias en el nodo de trabajo: los pgTAP, los Vitest y el E2E no se corrieron localmente; los valida el CI.
 
 - [x] T011 pgTAP `supabase/tests/database/margen_minimo.test.sql` (columnas y grants, núcleo, RPC de aviso, eventos por cada camino de escritura, casos de borde, SR-006, lectura de Actividad, exportación, catálogo SC-015, rendimiento con 50.000 productos) y firmas nuevas en `registro_inalterable.test.sql`. Desvío: `aplicar_actualizacion_precios` completo no se mide con 50.000 productos (la vista previa de esa escala excede el tope por sí sola); se mide `guardar_regla_precio_empresa` completo y el evento de lote de la edición masiva; ver plan.
-- [x] T012 Migraciones `20270704000000_margen_minimo.sql` (columnas, grants, `tocar_precios_empresa`, exportación total, tipos de evento), `…000100_margen_minimo_calculo.sql` (`margen_calculo`, `evaluar_margen`, `margen_de_sesion`, triggers diferidos) y `…000200_margen_minimo_actividad.sql` (D31).
+- [x] T012 Migraciones `20270706000000_margen_minimo.sql` (columnas, grants, `tocar_precios_empresa`, exportación total, tipos de evento), `…000100_margen_minimo_calculo.sql` (`margen_calculo`, `evaluar_margen`, `margen_de_sesion`, triggers diferidos) y `…000200_margen_minimo_actividad.sql` (D31).
 - [x] T013 `…000300_margen_minimo_rpc.sql`: las cinco RPC de D28 y los dos triggers de `productos`.
 - [x] T014 `…000400_margen_minimo_previa.sql`: `previsualizar_margen_minimo`, `_regla` y `_precio_propio` (D32) y `bajo_minimo` en la vista previa masiva.
 - [x] T015 Firmas literales actualizadas en los pgTAP existentes, `exportacion_total.test.sql` y `docs/exportacion-total.md`; `registro_inalterable.test.sql`.
