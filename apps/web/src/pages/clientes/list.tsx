@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Fragment, lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { Link as RouterLink, useNavigate } from 'react-router'
 import { Alert, Box, Button, Checkbox, Chip, LinearProgress, Snackbar, Stack, Tab, Tabs, TextField, ToggleButton, ToggleButtonGroup, Typography } from '@mui/material'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
@@ -47,6 +47,10 @@ const ALTO_BARRA_CARGA = 2
 
 const etiquetaTipo: Record<TipoCliente, string> = { minorista: 'Minorista', mayorista: 'Mayorista' }
 
+// Un correo largo baja de renglón después de la arroba y de cada punto (antes de partir una palabra): así no se pasa de ancho.
+const conCortesEnElCorreo = (correo: string) =>
+  correo.split(/(?<=[@.])/).map((parte, indice) => <Fragment key={indice}>{indice > 0 ? <wbr /> : null}{parte}</Fragment>)
+
 const columnas = (empresaId: string | null): ColumnaAdaptable<ClienteListado>[] => [
   {
     clave: 'cliente', encabezado: 'Cliente',
@@ -72,7 +76,7 @@ const columnas = (empresaId: string | null): ColumnaAdaptable<ClienteListado>[] 
     clave: 'contacto', encabezado: 'Contacto',
     render: (cliente) => (
       <Stack spacing={0}>
-        <Typography component="span" sx={{ overflowWrap: 'anywhere' }}>{cliente.correo ?? '—'}</Typography>
+        <Typography component="span" sx={{ overflowWrap: 'anywhere' }}>{cliente.correo ? conCortesEnElCorreo(cliente.correo) : '—'}</Typography>
         <Typography component="span" variant="xs">
           {[cliente.telefono, cliente.celular].filter(Boolean).join(' · ') || '—'}
         </Typography>
