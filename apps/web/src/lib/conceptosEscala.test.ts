@@ -52,7 +52,7 @@ describe('mensajeDeErrorConcepto', () => {
     expect(mensajeDeErrorConcepto({ code: '23505', message: 'detalle interno' })).toBe('No pudimos guardar el concepto. Probá de nuevo.')
     expect(mensajeDeErrorConcepto({ code: '23505', hint: 'unidades_repetidas', message: 'El cambio dejaría 2 producto(s) con dos escalas desde las mismas unidades: no se aplicó nada.' }))
       .toBe('El cambio dejaría 2 producto(s) con dos escalas desde las mismas unidades: no se aplicó nada.')
-    expect(mensajeDeErrorConcepto({ code: '40001', message: 'detalle interno' })).toContain('volvé a abrirlo')
+    expect(mensajeDeErrorConcepto({ code: '40001', message: 'detalle interno' })).toContain('tocá «Listo» otra vez')
     expect(mensajeDeErrorConcepto(null)).toBe('No pudimos guardar el concepto. Probá de nuevo.')
   })
 })
