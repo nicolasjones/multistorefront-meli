@@ -58,3 +58,5 @@ los dos triggers a su tupla anterior, `drop function private.descuento_con_tope`
 
 Margen mínimo (F-PRE-31, MSF-1089) y reportes (F-PRE-32, MSF-1090): sin requisitos hasta que el dueño los defina. Topes por
 proveedor, generales o por tienda.
+
+> El campo «Descuento máximo» muestra la etiqueta siempre arriba, para que «Sin máximo» se vea con el campo vacío; la tarjeta va entre «Precio y costo» y «Variantes».

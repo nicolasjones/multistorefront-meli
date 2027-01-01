@@ -131,3 +131,5 @@ Contrato vigente en `dokploy` (migraciones `20270216400000` y `20270218500100` a
 - Limitaciones: `productos_precio_costo` y la valorización de inventario usan el dólar efectivo del producto (el del proveedor o, si no tiene, el General; desde MSF-1070); exportar/importar productos no llevan precios propios (decisión de producto pendiente).
 - Exportación total de la organización: `dominio.precios_propios_historial` es un dato de negocio de la organización (la historia de los precios que cargó el cliente) y se EXPORTA (`20270218500700`, que agrega la tabla a `private.conjuntos_exportacion_total()`); incluye `actor_nombre`, igual que la actividad exportada.
 - `confirmar_cotizacion(p_empresa, p_variacion_vista)`: la tolerancia entre la variación vista y la real es de 0,05 puntos; mandá el valor exacto de la vista previa. Hints de `22023`: `variacion_inusual` (falta la variación vista) y `variacion_cambio` (el dólar cambió mientras se revisaba).
+
+> `TarjetaConfiguracion` es una `Card`; en la vista General, con pantalla ancha, va debajo de «Vigente» en una columna de 400 px, con el historial a la derecha.
