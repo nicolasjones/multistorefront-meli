@@ -459,6 +459,14 @@ select cmp_ok(
   (select count(*)::int from public.registro_actividad where tipo = 'precios.bajo_minimo_lote' and detalle not like 'Control:%'
      and empresa_id = 'e1000000-0000-0000-0000-000000000001'),
   '>=', 1, 'el cambio de la regla deja el evento de lote aunque la persona no edite productos');
+select is(
+  (select detalle from public.registro_actividad where tipo = 'empresa.regla_precio_actualizada' and empresa_id = 'e1000000-0000-0000-0000-000000000001'
+     and detalle like 'Cambió el margen mínimo%' order by creado_en desc limit 1),
+  'Cambió el margen mínimo de Tienda Uno', 'el evento del mínimo de la empresa no lleva valores: «Cambió el margen mínimo de <empresa>»');
+select is(
+  (select count(*)::int from public.registro_actividad where tipo = 'empresa.regla_precio_actualizada' and detalle like 'Cambió el margen mínimo%'
+     and (detalle like '%\%%' or detalle ~ '[0-9]')),
+  0, 'y ningún evento del mínimo de la empresa contiene % ni cifras');
 
 -- ============================================================================
 -- Eventos por cada camino de escritura (disparadores diferidos): precio propio, alta, solo costo, precio y costo juntos, lote
@@ -601,20 +609,42 @@ select lives_ok(
 select is((select margen_minimo from dominio.precios_empresa where empresa_id = 'e1000000-0000-0000-0000-000000000002'), 25.00::numeric,
   'el mínimo enviado se ignora en la regla');
 
+create function pg_temp.actualizar_directo_producto() returns bigint language plpgsql as $$
+declare n bigint;
+begin
+  update dominio.productos set margen_minimo = 5 where id = 'a1000000-0000-0000-0000-000000000015';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+create function pg_temp.actualizar_directo_regla() returns bigint language plpgsql as $$
+declare n bigint;
+begin
+  update dominio.precios_empresa set margen_minimo = 5 where empresa_id = 'e1000000-0000-0000-0000-000000000002';
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
 -- Un update directo de quien no edita deja 0 filas (RLS), en el producto y en la regla.
 reset role;
 update public.permisos_rol set nivel = 'lectura'
  where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'consulta' and seccion = 'empresas';
 select pg_temp.como('d1000000-0000-0000-0000-000000000003');
-select is(
-  (with u as (update dominio.productos set margen_minimo = 5 where id = 'a1000000-0000-0000-0000-000000000015' returning 1) select count(*)::int from u),
-  0, 'un update directo del mínimo del producto sin permiso deja 0 filas');
-select is(
-  (with u as (update dominio.precios_empresa set margen_minimo = 5 where empresa_id = 'e1000000-0000-0000-0000-000000000002' returning 1) select count(*)::int from u),
-  0, 'un update directo del mínimo de la regla sin permiso deja 0 filas');
+select is(pg_temp.actualizar_directo_producto(), 0::bigint, 'un update directo del mínimo del producto sin permiso deja 0 filas');
+select is(pg_temp.actualizar_directo_regla(), 0::bigint, 'un update directo del mínimo de la regla sin permiso deja 0 filas');
 reset role;
 select is((select margen_minimo from dominio.productos where id = 'a1000000-0000-0000-0000-000000000015'), null,
   'el mínimo del producto quedó como estaba');
+-- Control positivo: con `empresas` = edición (la regla) y con edición en productos (el producto) el mismo update sí afecta 1 fila.
+reset role;
+update public.permisos_rol set nivel = 'edicion'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'consulta' and seccion = 'empresas';
+select pg_temp.como('d1000000-0000-0000-0000-000000000003');
+select is(pg_temp.actualizar_directo_regla(), 1::bigint, 'con empresas = edición el update directo de la regla afecta 1 fila');
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select is(pg_temp.actualizar_directo_producto(), 1::bigint, 'con edición en productos el update directo del producto afecta 1 fila');
+reset role;
+update dominio.productos set margen_minimo = null where id = 'a1000000-0000-0000-0000-000000000015';
+update dominio.precios_empresa set margen_minimo = 25 where empresa_id = 'e1000000-0000-0000-0000-000000000002';
 
 -- Dólar de alcance «por empresa» y precio propio en USD dentro del cálculo.
 select set_config('margen.registrar', 'off', true);
@@ -678,14 +708,32 @@ select cmp_ok(public.previsualizar_margen_minimo_regla('e1000000-0000-0000-0000-
   'con 50.000 productos la previsualización de la regla los cuenta');
 select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '2 seconds',
   'la previsualización de la regla de empresa con 50.000 productos tarda menos de 2 s');
--- Edición masiva: el cálculo por conjuntos de toda la empresa (lo que corre al registrar el evento de lote).
-reset role;
+-- Guardar la regla de la empresa (lo que dispara el trigger diferido de `precios_empresa`: cuenta por conjuntos los 50.000 productos).
+select set_config('t.lote_pre', pg_temp.n('precios.bajo_minimo_lote', 'bajo el margen mínimo de Tienda Uno')::text, true);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select set_config('t.t0', clock_timestamp()::text, true);
-select cmp_ok((select count(*)::int from private.margen_calculo('11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001',
-  (select array_agg(id) from dominio.productos where sku like 'CARGA-%'), null, '{"margen_minimo":200}'::jsonb) m where m.bajo_minimo), '>=', 50000,
-  'el cálculo por conjuntos de la edición masiva evalúa los 50.000 productos');
+select lives_ok(
+  $$select public.guardar_regla_precio_empresa('e1000000-0000-0000-0000-000000000001', 'central', 0,
+      (select updated_at from dominio.precios_empresa where empresa_id = 'e1000000-0000-0000-0000-000000000001'), null, 200, true)$$,
+  'guardar la regla de la empresa con 50.000 productos');
+reset role;
+set constraints all immediate;
 select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '2 seconds',
-  'el cálculo por conjuntos con 50.000 productos tarda menos de 2 s');
+  'guardar_regla_precio_empresa con 50.000 productos, con su evento de lote ya escrito, tarda menos de 2 s');
+select is(pg_temp.n('precios.bajo_minimo_lote', 'bajo el margen mínimo de Tienda Uno') - current_setting('t.lote_pre')::int, 1,
+  'y deja un solo evento de lote');
+
+-- Edición masiva: el tramo propio del margen es el evento de lote sobre los productos cambiados (aquí, los 50.000).
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+reset role;
+select set_config('margen.registrar', 'on', true);
+select set_config('margen.vez', gen_random_uuid()::text, true);
+select set_config('t.t0', clock_timestamp()::text, true);
+select lives_ok(
+  $$select private.registrar_bajo_minimo_lote('11111111-1111-1111-1111-111111111111', null, (select array_agg(id) from dominio.productos where sku like 'CARGA-%'))$$,
+  'el registro del evento de lote de una edición masiva sobre 50.000 productos');
+select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '2 seconds',
+  'el evento de lote de la edición masiva con 50.000 productos tarda menos de 2 s');
 
 -- ============================================================================
 -- Catálogo de seguridad (SC-015): nada de public/publico expone el mínimo
