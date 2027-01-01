@@ -321,8 +321,10 @@ export function textoFechaControl(dia: string, hoy: string = hoyEnOrganizacion()
 
 export const CODIGO_WEB_MAXIMO = 60
 
-export async function leerCodigoWeb(productoId: string): Promise<string> {
+// null = la fila no se ve (sin permiso de Productos, la base no la devuelve); '' = el producto no tiene código.
+export async function leerCodigoWeb(productoId: string): Promise<string | null> {
   const { data, error } = await supabaseClient.schema('dominio').from('productos').select('codigo_web').eq('id', productoId).maybeSingle()
   if (error) throw error
-  return (data as { codigo_web: string | null } | null)?.codigo_web ?? ''
+  if (data === null) return null
+  return (data as { codigo_web: string | null }).codigo_web ?? ''
 }

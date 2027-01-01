@@ -89,6 +89,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   if (empresaPrevia !== empresaId) {
     setEmpresaPrevia(empresaId)
     setPersona(null)
+    setAvisoCodigo(null)
     setFiltros((f) => ({ ...f, cuentaId: null }))
   }
 
@@ -98,6 +99,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
   if (activaPrevia !== empresaActivaId) {
     setActivaPrevia(empresaActivaId)
     setAbierto(null)
+    setAvisoCodigo(null)
     setImportacion(null)
     setCerradoPorCambio(abierto !== null || importacion !== null)
   }
@@ -124,9 +126,17 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
     setExportando(true)
     setErrorExportacion(null)
     try {
-      const archivo = await exportarPublicacionesControl(pestana === 'registro' ? consulta : { ...consultaHistorial, estado: null, texto: '' }, { signal: controlador.signal })
+      let filasExportadas = 0
+      const archivo = await exportarPublicacionesControl(
+        pestana === 'registro' ? consulta : { ...consultaHistorial, estado: null, texto: '' },
+        { signal: controlador.signal, alProgresar: (n) => { filasExportadas = n } },
+      )
       // Si cambió la empresa activa mientras se bajaba, el archivo es de la anterior: no se descarga (Principio VIII).
       if (controlador.signal.aborted) return
+      if (filasExportadas === 0) {
+        setErrorExportacion('No se descargó nada: el Registro no tiene publicaciones con esos filtros.')
+        return
+      }
       descargarArchivo(archivo, nombreArchivoControl())
       setAviso('Exportación lista: se descargó el archivo.')
     } catch (e) {
@@ -349,7 +359,7 @@ function Registro({ puedeEditar }: { puedeEditar: boolean }) {
             onGuardado={(alta, huboCambios, fallaCodigo) => {
               setAbierto(null)
               setAvisoCodigo(fallaCodigo ?? null)
-              setAviso(alta ? 'Publicación registrada.' : huboCambios ? 'Publicación actualizada.' : 'No había cambios que guardar.')
+              setAviso(alta ? 'Publicación registrada.' : huboCambios ? 'Publicación actualizada.' : fallaCodigo ? null : 'No había cambios que guardar.')
               setRecargaOpciones((n) => n + 1)
               recargarActiva()
             }}

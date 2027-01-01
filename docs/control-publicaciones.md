@@ -9,6 +9,7 @@ sources:
   - supabase/migrations/20270613000355_control_publicaciones_productividad.sql
   - supabase/migrations/20270613000400_control_publicaciones_importacion.sql
   - supabase/migrations/20270702000000_control_publicaciones_codigo_web.sql
+  - supabase/migrations/20270702000100_codigo_web_valor_esperado_y_rastro.sql
   - apps/web/src/lib/exportarPublicacionesControl.ts
   - apps/web/src/lib/importarPublicacionesControl.ts
   - apps/web/src/pages/mercado-libre/control-publicaciones
@@ -43,6 +44,8 @@ Todas se acotan a las empresas accesibles de la organización; una empresa, prod
 ## «Código web» (fidelidad con el prototipo)
 
 El dato es el del producto (`dominio.productos.codigo_web`, MSF-1106). `20270702000000_control_publicaciones_codigo_web.sql` suma `producto_codigo_web` al final de `listar_publicaciones_control` y `exportar_publicaciones_control` (con `drop` y `create`, mismos argumentos) y lo agrega a la búsqueda de las tres consultas. El diálogo lo lee de `dominio.productos` y, solo si cambió y hay edición en Productos, lo guarda con `guardar_codigo_web` después de guardar la publicación; si esa segunda escritura falla, la publicación queda guardada y se avisa. El panel puede publicarse antes que la migración: la columna queda vacía y la búsqueda por código web no encuentra hasta que se aplica.
+
+Reglas de escritura (`20270702000100_codigo_web_valor_esperado_y_rastro.sql`): sin ver la fila del producto (sin permiso de Productos) se muestra el código que trae la publicación, de solo lectura, y nunca se escribe. Antes de escribir se relee y además se envía `p_esperado` a `guardar_codigo_web` (PT412 si otra persona lo cambió; si la función todavía no lo acepta, se reintenta sin él). El cambio avanza `updated_at` del producto y deja `producto.editado`. El aviso de un código no guardado dice el producto y lo escrito. «Exportar» sin filas no descarga y lo avisa.
 
 ## Pantalla
 

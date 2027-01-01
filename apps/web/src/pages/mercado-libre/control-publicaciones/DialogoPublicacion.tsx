@@ -20,10 +20,16 @@ import {
 
 type EmpresaOpcion = { id: string; nombre: string }
 type ProductoOpcion = { id: string; nombre: string; sku: string | null; codigo_web?: string | null }
-// Código web del producto elegido: `original` es el guardado (null = no se pudo leer) y `texto` lo que se ve en el campo.
+// Código web del producto elegido: `original` es el guardado (null = no se pudo leer: nunca se escribe) y `texto` lo que se ve.
 type CodigoWeb = { productoId: string; original: string | null; texto: string }
 
-const AVISO_CODIGO_SIN_GUARDAR = 'La publicación se guardó, pero el código web del producto no. Cargalo desde Productos.'
+// Aviso de que el código web no se guardó: dice de qué producto es y conserva lo escrito.
+function avisoCodigoSinGuardar(escrito: string, producto: string, publicacionGuardada: boolean, conflicto: boolean): string {
+  const inicio = publicacionGuardada ? 'La publicación se guardó, pero no' : 'No'
+  const codigo = escrito === '' ? 'la baja del código web' : `el código web «${escrito}»`
+  const causa = conflicto ? 'Otra persona lo cambió mientras tanto y no se pisó: revisalo en Productos.' : 'Cargalo desde Productos.'
+  return `${inicio} se guardó ${codigo} de «${producto}». ${causa}`
+}
 
 type Props = {
   // null = alta; con publicación = edición (fecha y responsable no se editan).
@@ -85,16 +91,23 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
   }, [empresaId])
 
   // El código web se lee del producto elegido (no de la lista): así se ve el vigente.
+  // Sin permiso de Productos la fila no se ve: como respaldo, el código que ya trae la publicación (solo lectura).
   const productoId = producto?.id ?? null
+  const respaldo = publicacion && publicacion.productoId === productoId ? publicacion.productoCodigoWeb ?? '' : null
   useEffect(() => {
     if (!productoId) return undefined
     let vigente = true
+    const sinLectura = () => { if (vigente) setCodigo({ productoId, original: null, texto: respaldo ?? '' }) }
     leerCodigoWeb(productoId)
-      .then((c) => { if (vigente) setCodigo({ productoId, original: c, texto: c }) })
-      .catch(() => { if (vigente) setCodigo({ productoId, original: null, texto: '' }) })
+      .then((c) => {
+        if (c === null) sinLectura()
+        else if (vigente) setCodigo({ productoId, original: c, texto: c })
+      })
+      .catch(sinLectura)
     return () => { vigente = false }
-  }, [productoId])
+  }, [productoId, respaldo])
   const codigoVigente = codigo && codigo.productoId === productoId ? codigo : null
+  const codigoIlegible = codigoVigente !== null && codigoVigente.original === null
 
   // Las cuentas de la tienda elegida, como píldoras. Con una sola, el alta la marca; escribir una nueva queda en «Otra cuenta».
   const cuentasTienda = sugerencias && sugerencias.empresaId === empresaId ? sugerencias.cuentas.map((c) => c.nombre) : null
@@ -119,18 +132,29 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
         id: publicacion?.id ?? null, empresaId, productoId: producto.id, cuentaNombre: cuenta, accion, cantidad, sumaStock, estado,
         referencia, actualizadoEn: publicacion?.actualizadoEn ?? null,
       })
-      // El código web es del producto: se guarda aparte, solo si se cambió y con permiso de Productos.
+      // El código web es del producto: se guarda aparte, solo si se cambió, con permiso de Productos y si se pudo leer.
+      // Antes de escribir se relee: si otra persona lo cambió, no se pisa.
+      const publicacionGuardada = publicacion === null || resultado.huboCambios
+      const original = codigoVigente?.original ?? null
       const nuevoCodigo = codigoVigente?.texto.trim() ?? ''
-      const cambiaCodigo = puedeEditarProducto && codigoVigente !== null && codigoVigente.original !== null && nuevoCodigo !== codigoVigente.original
+      let codigoGuardado = false
       let fallaCodigo: string | undefined
-      if (cambiaCodigo) {
+      if (puedeEditarProducto && original !== null && nuevoCodigo !== original) {
         try {
-          await guardarCodigoWeb(supabaseClient, producto.id, nuevoCodigo)
-        } catch {
-          fallaCodigo = AVISO_CODIGO_SIN_GUARDAR
+          const actual = await leerCodigoWeb(producto.id)
+          if (actual === null) throw new Error('No se pudo releer el código web')
+          if (actual !== original && actual !== nuevoCodigo) {
+            fallaCodigo = avisoCodigoSinGuardar(nuevoCodigo, producto.nombre, publicacionGuardada, true)
+          } else {
+            await guardarCodigoWeb(supabaseClient, producto.id, nuevoCodigo, original)
+            codigoGuardado = true
+          }
+        } catch (errorCodigo) {
+          const conflicto = (errorCodigo as { code?: string }).code === 'PT412'
+          fallaCodigo = avisoCodigoSinGuardar(nuevoCodigo, producto.nombre, publicacionGuardada, conflicto)
         }
       }
-      onGuardado(publicacion === null, resultado.huboCambios || (cambiaCodigo && !fallaCodigo), fallaCodigo)
+      onGuardado(publicacion === null, resultado.huboCambios || codigoGuardado, fallaCodigo)
     } catch (fallo) {
       const f = fallo as { code?: string; message?: string }
       setError(mensajeDeErrorControl(f))
@@ -177,12 +201,12 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
               renderOption={renderOpcionProducto<ProductoOpcion>(imagenes, etiquetaProducto)}
               loading={buscador.cargando}
               loadingText="Buscando…"
-              noOptionsText={buscador.error ? 'No pudimos buscar productos.' : 'No hay productos con ese nombre o SKU.'}
+              noOptionsText={buscador.error ? 'No pudimos buscar productos.' : 'No hay productos con ese nombre, SKU o código web.'}
               renderInput={(params) => (
                 <TextField
                   {...params}
                   label="Producto"
-                  placeholder="Nombre o SKU"
+                  placeholder="Nombre, SKU o código web"
                   required
                   autoFocus
                   error={intento && Boolean(errores.producto)}
@@ -194,13 +218,13 @@ export function DialogoPublicacion({ publicacion, empresas, empresaInicialId, on
                 label="Código web"
                 value={codigoVigente?.texto ?? ''}
                 onChange={(evento) => { if (codigoVigente) setCodigo({ ...codigoVigente, texto: evento.target.value }) }}
-                disabled={codigoVigente === null || codigoVigente.original === null}
+                disabled={codigoVigente === null || (codigoIlegible && respaldo === null)}
                 helperText={
                   !producto ? 'Elegí primero el producto.'
-                    : codigoVigente?.original === null ? 'No pudimos leer el código web del producto.'
-                      : puedeEditarProducto ? 'Es del producto: vale para todas sus publicaciones.' : 'Se cambia con permiso de Productos.'
+                    : !puedeEditarProducto ? (codigoIlegible && respaldo === null ? 'Tu rol no puede ver el código web de este producto.' : 'Se cambia con permiso de Productos.')
+                      : codigoIlegible ? 'No pudimos leer el código web del producto.' : 'Es del producto: vale para todas sus publicaciones.'
                 }
-                slotProps={{ htmlInput: { maxLength: CODIGO_WEB_MAXIMO, autoComplete: 'off', readOnly: !puedeEditarProducto } }}
+                slotProps={{ htmlInput: { maxLength: CODIGO_WEB_MAXIMO, autoComplete: 'off', readOnly: !puedeEditarProducto || codigoIlegible } }}
               />
               <TextField
                 label="Cantidad"

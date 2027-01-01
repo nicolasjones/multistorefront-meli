@@ -1,7 +1,7 @@
 -- MSF-1106 (F-CAT-19): «Código web» del producto y helper de rama de categorías.
 begin;
 
-select plan(14);
+select plan(21);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -89,8 +89,44 @@ select throws_ok(
 );
 
 reset role;
+
+-- Valor esperado (MSF-1127): no pisa el cambio de otra persona y deja rastro.
+create temp table antes_codigo as
+  select updated_at, (select count(*)::int from registro_actividad where tipo = 'producto.editado') as eventos
+    from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001';
+grant select on antes_codigo to authenticated;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select is(
-  has_function_privilege('anon', 'public.guardar_codigo_web(uuid, text)', 'execute'),
+  public.guardar_codigo_web('a1000000-0000-0000-0000-000000000001', 'WEB-002', ''),
+  'WEB-002', 'con el esperado «sin código» correcto, guarda'
+);
+select throws_ok(
+  $$select public.guardar_codigo_web('a1000000-0000-0000-0000-000000000001', 'WEB-003', 'OTRO')$$,
+  'PT412', null, 'si el código cambió mientras tanto, no se pisa'
+);
+select is(
+  (select codigo_web from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001'),
+  'WEB-002', 'se conserva el código vigente'
+);
+select is(
+  public.guardar_codigo_web('a1000000-0000-0000-0000-000000000001', 'WEB-002', 'OTRO'),
+  'WEB-002', 'pedir el valor que ya está no es conflicto'
+);
+reset role;
+select ok(
+  (select updated_at from dominio.productos where id = 'a1000000-0000-0000-0000-000000000001') > (select updated_at from antes_codigo),
+  'el cambio de código web avanza updated_at'
+);
+select is(
+  (select count(*)::int from registro_actividad where tipo = 'producto.editado'),
+  (select eventos + 1 from antes_codigo), 'y deja un solo evento producto.editado'
+);
+select is(
+  (select count(*)::int from pg_proc where proname = 'guardar_codigo_web' and pronamespace = 'public'::regnamespace),
+  1, 'sin sobrecargas'
+);
+select is(
+  has_function_privilege('anon', 'public.guardar_codigo_web(uuid, text, text)', 'execute'),
   false, 'anon no ejecuta guardar_codigo_web'
 );
 select throws_ok(

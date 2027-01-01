@@ -281,7 +281,7 @@ describe('control de publicaciones: pantalla', () => {
     for (const grupo of ['Acción', 'Cuenta', '¿Suma stock?', 'Estado']) expect(await within(dialogo).findByRole('group', { name: grupo })).toBeInTheDocument()
     fireEvent.change(campo, { target: { value: ' 2000 ' } })
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(llamadasA('guardar_codigo_web')).toEqual([{ p_producto_id: 'p-a', p_codigo_web: '2000' }]))
+    await waitFor(() => expect(llamadasA('guardar_codigo_web')).toEqual([{ p_producto_id: 'p-a', p_codigo_web: '2000', p_esperado: '1042' }]))
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
   })
 
@@ -311,6 +311,76 @@ describe('control de publicaciones: pantalla', () => {
     await waitFor(() => expect(campo).toHaveValue('1042'))
     fireEvent.change(campo, { target: { value: '2000' } })
     fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
-    expect(await screen.findByText(/La publicación se guardó, pero el código web del producto no/)).toBeInTheDocument()
+    expect(await screen.findByText(/no se guardó el código web «2000» de «Zapato rojo»/i)).toBeInTheDocument()
+  })
+
+  it('sin ver la fila del producto muestra el código de la publicación, de solo lectura, y no escribe al guardar', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'productos' ? 'sin_acceso' : 'edicion', isLoading: false }))
+    mocks.codigoWeb.mockResolvedValue({ data: null, error: null })
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) =>
+      n === 'listar_publicaciones_control' ? { data: [{ ...fila('a', 'e1', 'Tienda Uno', 'Zapato rojo'), producto_codigo_web: '777' }], error: null } : base(n, a))
+    const dialogo = await abrirEdicion()
+    const campo = within(dialogo).getByLabelText('Código web')
+    await waitFor(() => expect(campo).toHaveValue('777'))
+    expect(campo).toHaveAttribute('readonly')
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(llamadasA('guardar_codigo_web')).toHaveLength(0)
+  })
+
+  it('si la lectura del código web falla, guardar no escribe el producto', async () => {
+    mocks.codigoWeb.mockResolvedValue({ data: null, error: { code: 'XX000' } })
+    const dialogo = await abrirEdicion()
+    expect(await within(dialogo).findByText('No pudimos leer el código web del producto.')).toBeInTheDocument()
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(llamadasA('guardar_codigo_web')).toHaveLength(0)
+  })
+
+  it('si otra persona cambió el código web, no lo pisa, conserva lo escrito y no dice que no había cambios', async () => {
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) =>
+      n === 'guardar_publicacion_control' ? { data: { id: 'a', updated_at: 't', hubo_cambios: false }, error: null } : base(n, a))
+    const dialogo = await abrirEdicion()
+    const campo = within(dialogo).getByLabelText('Código web')
+    await waitFor(() => expect(campo).toHaveValue('1042'))
+    fireEvent.change(campo, { target: { value: '2000' } })
+    mocks.codigoWeb.mockResolvedValue({ data: { codigo_web: '3000' }, error: null })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText(/No se guardó el código web «2000» de «Zapato rojo»\. Otra persona lo cambió/)).toBeInTheDocument()
+    expect(llamadasA('guardar_codigo_web')).toHaveLength(0)
+    expect(screen.queryByText('No había cambios que guardar.')).not.toBeInTheDocument()
+  })
+
+  it('antes de que llegue la migración guarda el código web sin el valor esperado', async () => {
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) =>
+      n === 'guardar_codigo_web' && 'p_esperado' in a ? { data: null, error: { code: 'PGRST202' } } : base(n, a))
+    const dialogo = await abrirEdicion()
+    const campo = within(dialogo).getByLabelText('Código web')
+    await waitFor(() => expect(campo).toHaveValue('1042'))
+    fireEvent.change(campo, { target: { value: '2000' } })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    await waitFor(() => expect(llamadasA('guardar_codigo_web').at(-1)).toEqual({ p_producto_id: 'p-a', p_codigo_web: '2000' }))
+    expect(screen.queryByText(/se guardó el código web/)).not.toBeInTheDocument()
+  })
+
+  it('el aviso del código web se limpia al cambiar de empresa', async () => {
+    const base = mocks.rpc.getMockImplementation()!
+    mocks.rpc.mockImplementation(async (n: string, a: Record<string, unknown>) =>
+      n === 'guardar_codigo_web' ? { data: null, error: { code: '42501' } } : base(n, a))
+    activar('e1')
+    const { rerender } = render(vista())
+    fireEvent.click(await screen.findByRole('button', { name: 'Editar la publicación de Zapato rojo' }))
+    const dialogo = await screen.findByRole('dialog')
+    const campo = within(dialogo).getByLabelText('Código web')
+    await waitFor(() => expect(campo).toHaveValue('1042'))
+    fireEvent.change(campo, { target: { value: '2000' } })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar' }))
+    expect(await screen.findByText(/se guardó el código web «2000»/)).toBeInTheDocument()
+    activar('e2')
+    rerender(vista())
+    await waitFor(() => expect(screen.queryByText(/se guardó el código web/)).not.toBeInTheDocument())
   })
 })

@@ -41,7 +41,7 @@ La tabla muestra **Fecha**, **Producto** (con SKU y número de la publicación),
 1. Pulsar **+ Registrar publicación** (disponible en las tres vistas).
 2. Si hay más de una tienda, elegir **a cuál** pertenece.
 3. Buscar el **producto** por nombre, SKU o código web. La **cantidad** arranca en 1.
-4. Revisar el **código web**: es el del producto. Quien tiene permiso de edición en Productos puede cambiarlo; el cambio vale para todas las publicaciones de ese producto.
+4. Revisar el **código web**: es el del producto. Quien tiene permiso de edición en Productos puede cambiarlo; el cambio vale para todas las publicaciones de ese producto y queda registrado en Actividad. Si otra persona lo cambió mientras el diálogo estaba abierto, no se pisa y se avisa. Sin permiso en Productos se ve y no se puede cambiar.
 5. Opcional: pegar el **número o enlace** de la publicación. Se guarda sin parámetros ni credenciales del enlace y no puede repetirse en la misma cuenta («Esa publicación ya está registrada»). Si el enlace trae una `@` después de un `?` o un `#`, se rechaza: hay que pegarlo sin esa parte.
 6. Marcar la **acción**, la **cuenta** (una existente u **Otra cuenta** para escribir una nueva), si **suma stock** y el **estado** (Revisar, Analizar, Publicar o Sumar). La fecha y quién carga se guardan solos.
 7. Pulsar **Guardar**: la publicación aparece arriba del listado.
@@ -66,7 +66,7 @@ La vista **Productividad** muestra, por cada persona que cargó publicaciones, c
 
 ## Exportar e importar el Excel
 
-**Exportar** descarga en Excel todas las publicaciones que cumplen los filtros a la vista (no solo las cargadas en pantalla), con las columnas Fecha, Producto, SKU, Código web, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó. Desde Historial o Productividad se descarga el mismo listado de publicaciones, sin Estado ni búsqueda. Queda registrado en Actividad con la cantidad de filas, sin nombres de productos. Al cambiar de tienda mientras se exporta o se importa, la operación se corta.
+**Exportar** (si no hay filas, no descarga nada y lo avisa) descarga en Excel todas las publicaciones que cumplen los filtros a la vista (no solo las cargadas en pantalla), con las columnas Fecha, Producto, SKU, Código web, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó. Desde Historial o Productividad se descarga el mismo listado de publicaciones, sin Estado ni búsqueda. Queda registrado en Actividad con la cantidad de filas, sin nombres de productos. Al cambiar de tienda mientras se exporta o se importa, la operación se corta.
 
 **Importar Excel** (con permiso de edición): elegir **una tienda**, subir el `.xlsx` (hasta 5 MB y 2000 filas) y revisar la **vista previa** antes de cargar: cuántas filas entran, cuántas ya existen y cuáles tienen error y por qué. Al confirmar se cargan solo las válidas, con la fecha de la planilla y a nombre de la persona de la columna «Cargó» (vacía: quien importa). La columna «Código web» de un archivo exportado se ignora al importar. Volver a subir el mismo archivo no duplica nada. Hay una plantilla de ejemplo y un límite de 2000 filas importadas cada 10 minutos por persona.
 

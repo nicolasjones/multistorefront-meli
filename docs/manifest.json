@@ -756,8 +756,8 @@
     },
     "docs/control-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre (MSF-1127)",
-      "pageHash": "99f6af9db738c227f26e4f989a21ef2770fc45f75b91262d649da54373f7f78e",
-      "sourceHash": "7ecf8ad191b92c7849a8f156adecfb05aee37c6ad1b46d79dc6a7a701b047c5f",
+      "pageHash": "4d9bbafcd18438576af96af68cf06bbc066fee896d2322395d31ecf8cee7bfa2",
+      "sourceHash": "bd2bce4ae99d5651e05c72d9328359b441ffdf961ddeaed69adc5a3347cfb7fa",
       "sourceAt": "93e29057f",
       "sources": [
         "supabase/migrations/20270613000000_control_publicaciones.sql",
@@ -768,6 +768,7 @@
         "supabase/migrations/20270613000355_control_publicaciones_productividad.sql",
         "supabase/migrations/20270613000400_control_publicaciones_importacion.sql",
         "supabase/migrations/20270702000000_control_publicaciones_codigo_web.sql",
+        "supabase/migrations/20270702000100_codigo_web_valor_esperado_y_rastro.sql",
         "apps/web/src/lib/exportarPublicacionesControl.ts",
         "apps/web/src/lib/importarPublicacionesControl.ts",
         "apps/web/src/pages/mercado-libre/control-publicaciones"
@@ -2330,8 +2331,8 @@
     },
     "docs/producto/mercado-libre-control-de-publicaciones.md": {
       "title": "Control de publicaciones de Mercado Libre",
-      "pageHash": "809bd391681c963e2118fca1d019e27ce44df94b4fc197ba1945d4c44390281b",
-      "sourceHash": "4db142741b36ceb5b1436254b3d6d5a79475e916918326c79b5cbec203286803",
+      "pageHash": "c1755d9ab00ce6b644346e49b53a28fdaa6e77a7e595f978198384c1913b6312",
+      "sourceHash": "5cda4452f8022054313726cdb22b5ebc8b6c4cb21e1a9e92c0ceaa8b2774e3a7",
       "sourceAt": "93e29057f",
       "sources": [
         "apps/web/src/pages/mercado-libre/control-publicaciones"
