@@ -10,6 +10,6 @@ PR #1381, rama `epic/MSF-1087-margen-minimo`. Sin Docker ni dependencias en el n
 - [x] T017 `productos.ts`, `duplicarProducto.ts`, llamadores de las cinco RPC, `MargenMinimoProducto` y `ReglaPrecioEmpresa`.
 - [x] T018 Diálogo «Queda bajo el margen mínimo», avisos de regla, masivo y precio propio, etiquetas de Actividad.
 - [x] T019 Vitest del diálogo, los campos y el cambio de empresa activa; pgTAP `margen_minimo.test.sql` (eventos por camino, casos de borde, SR-006 y rendimiento con 50.000 productos). Desvío: los pgTAP y el E2E no se corrieron localmente (sin Docker); los ejecuta el CI.
-- [x] T020 `docs/proteccion-margen.md`, `docs/actividad.md`, ayuda, notas de manual, inventario y DER. Desvío: las capturas del manual (`pnpm docs:capturas`) de la ficha de producto y de «Precios y moneda» no se rehicieron por falta de stack local con dataset demo; ver seguimiento.
+- [x] T020 `docs/proteccion-margen.md`, `docs/precios.md` (sección «Margen mínimo»), `docs/actividad.md`, ayuda, notas de manual, inventario y DER. Desvío: las capturas del manual (`pnpm docs:capturas`) de la ficha de producto y de «Precios y moneda» no se rehicieron por falta de stack local con dataset demo; ver seguimiento.
 
 Seguimiento: rehacer las capturas de `docs/producto/img/` de la ficha de producto y de «Precios y moneda» cuando haya stack local con dataset demo (misma deuda que F-PRE-30).
