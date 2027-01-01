@@ -1083,8 +1083,8 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "dd60a34b83a3df139d7e103b717e21cd64aa7610b5dda6b410afd5e65a276077",
-      "sourceHash": "0dafe131e174c97ee84b4c446bb55997b5c367e9b2dab188123f01483dca92b3",
+      "pageHash": "6af5b9a20ffcfefa4c7054b9d7e01cb1d887b91ab107e06773cfb6f843b22628",
+      "sourceHash": "4be2c077d2196d74943ed328499183c80bb3e54202cd65d2835de522a5c47743",
       "sourceAt": "e4eb4c13b",
       "sources": [
         "apps/web/playwright.config.ts",
