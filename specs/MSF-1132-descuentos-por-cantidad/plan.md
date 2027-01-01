@@ -22,11 +22,11 @@
 |---|---|---|
 | `20270615000000_conceptos_escala.sql` (renumerada) | 1 | **Las dos tablas** `conceptos_escala` y `producto_escalas` (FK compuestas, `on delete restrict` al concepto, `check`, único normalizado), disparador de unicidad efectiva sobre ambas, RLS, grants (incl. `service_role`), RPC `guardar_concepto_escala` (cambia unidades/% solo si el concepto no está en uso, D19), `eliminar_concepto_escala`, `listar_conceptos_escala` (con conteo de uso), Actividad |
 | `20270611000100_conceptos_escala_exportacion_total.sql` | 1 | **No existe** (desvío): la exportación total se declara por columna en `private.exportacion_total_columnas` dentro de `20270615000000_conceptos_escala.sql`, como `tipos_dolar`; `conjuntos_exportacion_total()` no se toca |
-| `20270611000200_producto_escalas_rpc.sql` | 2 | `guardar_escalas_producto` (versión, choques, tope de 50, Actividad) y `listar_escalas_producto`; columnas de snapshot en la línea (con `check`, `escala_concepto` ≤ 60) |
-| `20270611000300_escalas_motor_precio.sql` | 2 | Funciones del motor según el inventario de abajo (D22), con `drop function` y recreación donde cambia un `returns table`, siempre desde la última versión vigente |
-| `20270611000400_escalas_conversion.sql` | 2 | Conversión x5/x10/x50 → escalas propias verificada contra el motor por producto y empresa (lo que no coincide no se convierte y se informa; no aborta); resumen en Actividad; `guardar_precios_escala` pasa a convertir (RF-DQ-6) |
+| `20270619000300_producto_escalas_rpc.sql` | 2 | `guardar_escalas_producto` (versión, choques, tope de 50, Actividad) y `listar_escalas_producto`; columnas de snapshot en la línea (con `check`, `escala_concepto` ≤ 60) |
+| `20270619000400_escalas_motor_precio.sql` | 2 | Funciones del motor según el inventario de abajo (D22), con `drop function` y recreación donde cambia un `returns table`, siempre desde la última versión vigente |
+| `20270619000500_escalas_conversion.sql` | 2 | Conversión x5/x10/x50 → escalas propias verificada contra el motor por producto y empresa (lo que no coincide no se convierte y se informa; no aborta); resumen en Actividad; `guardar_precios_escala` pasa a convertir (RF-DQ-6) |
 | `20270620000100_concepto_cambio_general.sql` (renumerada) | 3 | `contar_impacto_concepto`, `listar_impacto_concepto`, `aplicar_cambio_concepto` (modos, choques, conflicto por `updated_at` del concepto, tope de 5000 productos por concepto). `guardar_concepto_escala` no se redefine (desvío): sigue permitiendo solo el nombre de un concepto en uso y el cambio de unidades o % pasa únicamente por `aplicar_cambio_concepto` |
-| `20270611000600_escalas_listado.sql` | 4 | `listar_escalas_productos`, `contar_escalas_productos` e índices de apoyo |
+| `20270705000000_escalas_listado.sql` | 4 | `listar_escalas_productos`, `contar_escalas_productos` e índices de apoyo |
 
 Una migración por fase: ninguna ya mergeada se amplía después. **Antes del merge de la fase 2**: consulta de verificación en cada entorno (cuántos precios x5/x10/x50 hay, cuántos no se convierten); si hay no convertibles se informa al dueño (S2).
 

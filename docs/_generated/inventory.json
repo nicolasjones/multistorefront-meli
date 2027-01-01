@@ -233,6 +233,7 @@
     "/tienda-publica/newsletter/FormularioSuscripcion",
     "/tienda-publica/opiniones/EstrellasPuntuacion",
     "/tienda-publica/opiniones/FormularioOpinion",
+    "/tienda-publica/opiniones/FotoFirmadaOpinion",
     "/tienda-publica/opiniones/MisOpiniones",
     "/tienda-publica/opiniones/OpinionesProducto",
     "/tienda-publica/rutas/catalogo",
@@ -376,6 +377,7 @@
     "dominio.newsletter_suscriptores",
     "dominio.newsletters",
     "dominio.nombres_compra",
+    "dominio.opiniones_fotos",
     "dominio.opiniones_producto",
     "dominio.ordenes_compra",
     "dominio.ordenes_compra_items",
@@ -1335,6 +1337,10 @@
     {
       "slug": "MSF-1132-descuentos-por-cantidad",
       "titulo": "Feature Specification: Descuentos por cantidad (F-PRE-26…29)"
+    },
+    {
+      "slug": "MSF-1141-notificaciones-en-la-campana",
+      "titulo": "Spec · MSF-1141 · Notificaciones: todo aparece en la campana y lleva a su contenido"
     },
     {
       "slug": "MSF-208-ventas-backlog",

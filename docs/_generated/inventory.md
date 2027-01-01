@@ -2,10 +2,10 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **287**
-- Tablas en migraciones: **229**
+- Rutas del panel: **288**
+- Tablas en migraciones: **230**
 - Variables de entorno: **114**
-- Specs: **176**
+- Specs: **177**
 - Páginas de documentación: **364**
 
 ## Rutas del panel
@@ -243,6 +243,7 @@
 - `/tienda-publica/newsletter/FormularioSuscripcion`
 - `/tienda-publica/opiniones/EstrellasPuntuacion`
 - `/tienda-publica/opiniones/FormularioOpinion`
+- `/tienda-publica/opiniones/FotoFirmadaOpinion`
 - `/tienda-publica/opiniones/MisOpiniones`
 - `/tienda-publica/opiniones/OpinionesProducto`
 - `/tienda-publica/rutas/catalogo`
@@ -387,6 +388,7 @@
 - `dominio.newsletter_suscriptores`
 - `dominio.newsletters`
 - `dominio.nombres_compra`
+- `dominio.opiniones_fotos`
 - `dominio.opiniones_producto`
 - `dominio.ordenes_compra`
 - `dominio.ordenes_compra_items`
@@ -824,4 +826,5 @@
 - `MSF-1122-mercaderia-en-moto` — Feature Specification: Mercadería en moto (MSF-1122)
 - `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
 - `MSF-1132-descuentos-por-cantidad` — Feature Specification: Descuentos por cantidad (F-PRE-26…29)
+- `MSF-1141-notificaciones-en-la-campana` — Spec · MSF-1141 · Notificaciones: todo aparece en la campana y lleva a su contenido
 - `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)

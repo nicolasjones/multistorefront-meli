@@ -2,6 +2,7 @@ import { supabaseClient } from './supabaseTienda'
 import { esEstadoOpinion, type EstadoOpinion } from './estadoOpinion'
 import { ErrorCuentaTienda } from './tiendaCuentaDatos'
 import { esIdValido } from './tiendaListado'
+import type { FotoOpinion } from './tiendaOpinionesFotos'
 
 // MSF-467 (contrato `specs/20270328-100000-opiniones-de-productos/contracts/opiniones.md`): opiniones de productos en la tienda.
 // Quién opina y en qué tienda lo decide el servidor (`private.cuenta_de_tienda(host)`): ninguna llamada manda cliente, cuenta ni
@@ -16,6 +17,8 @@ export type OpinionPublica = {
   // aaaa-mm-dd (día de Buenos Aires tal como lo da el servidor): no se pasa por `Date` para no correrlo de día.
   fecha: string
   esMia: boolean
+  // Fotos confirmadas (id y orden; nunca rutas). La URL se pide aparte, firmada por la Edge Function.
+  fotos: FotoOpinion[]
 }
 export type CursorOpiniones = { creada: string; id: string }
 export type ResumenOpiniones = { promedio: number | null; cantidad: number }
@@ -31,6 +34,7 @@ export type MiOpinion = {
   motivoRechazo: string | null
   creadaEn: string
   actualizadaEn: string
+  fotos: FotoOpinion[]
 }
 export type PaginaMisOpiniones = { total: number; filas: MiOpinion[]; siguiente: CursorOpiniones | null }
 
@@ -65,6 +69,16 @@ async function llamar(funcion: string, argumentos: Record<string, unknown>, conS
 function cursorDe(valor: unknown): CursorOpiniones | null {
   const cursor = comoObjeto(valor)
   return cursor && typeof cursor.creada === 'string' && esIdValido(cursor.id as string) ? { creada: cursor.creada, id: cursor.id as string } : null
+}
+
+// Descarta lo que no tenga la forma `{foto_id: uuid, orden: 1..3}`, ordena por `orden` y corta en 3.
+function fotosDe(valor: unknown): FotoOpinion[] {
+  const fotos = (Array.isArray(valor) ? valor : []).flatMap((cruda): FotoOpinion[] => {
+    const foto = comoObjeto(cruda)
+    const orden = foto?.orden
+    return foto && esIdValido(foto.foto_id as string) && typeof orden === 'number' && Number.isInteger(orden) && orden >= 1 && orden <= 3 ? [{ fotoId: foto.foto_id as string, orden }] : []
+  })
+  return fotos.sort((a, b) => a.orden - b.orden).slice(0, 3)
 }
 
 // --- Capacidades: ¿se dibuja el bloque? Una sola llamada por host y carga de página (como `tiendaCapacidades`). ---
@@ -114,6 +128,7 @@ export async function leerOpinionesProducto(host: string, productoId: string, cu
       comentario: comoTexto(fila.comentario),
       fecha: comoTexto(fila.fecha).slice(0, 10),
       esMia: fila.es_mia === true,
+      fotos: fotosDe(fila.fotos),
     }]
   })
   return { resumen: { promedio, cantidad }, filas, siguiente: cursorDe(respuesta.siguiente) }
@@ -174,6 +189,7 @@ export async function leerMisOpiniones(host: string, cursor: CursorOpiniones | n
       motivoRechazo: typeof fila.motivo_rechazo === 'string' && fila.motivo_rechazo.trim() !== '' ? fila.motivo_rechazo : null,
       creadaEn: comoTexto(fila.creada_en),
       actualizadaEn: comoTexto(fila.actualizada_en),
+      fotos: fotosDe(fila.fotos),
     }]
   })
   return { total: typeof respuesta.total === 'number' ? respuesta.total : filas.length, filas, siguiente: cursorDe(respuesta.siguiente) }
