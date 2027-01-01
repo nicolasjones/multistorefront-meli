@@ -119,7 +119,7 @@ begin
       from (select a as id from private.empresas_accesibles() a) e
       cross join lateral private.margen_calculo(
         v_organizacion, e.id,
-        (select array_agg(p.id) from dominio.productos p where p.organizacion_id = v_organizacion and not p.activo)) m
+        coalesce((select array_agg(p.id) from dominio.productos p where p.organizacion_id = v_organizacion and not p.activo), '{}'::uuid[])) m  -- lista vacía, no null: null evalúa todos los activos
      where m.bajo_minimo;
 end;
 $$;
