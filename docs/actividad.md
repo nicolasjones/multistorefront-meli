@@ -24,6 +24,8 @@ sources:
 
 # Actividad e historial (F-AUD-01)
 
+> **Precio calculado (MSF-1074):** la Actividad suma los tipos `precio.calculo_guardado` («Cálculo de precio guardado») y `categoria.margen_guardado` («Margen de categoría guardado»); no llevan importes.
+
 > **Guía de referencia de ingeniería.** Existe una versión reorganizada: [guía de uso](producto/actividad.md). Esta página conserva el detalle de contratos, RPC, migraciones y decisiones que las otras versiones pueden no repetir; ante una diferencia, verificá contra el código y la spec.
 
 Registro transversal de «qué pasó, quién lo hizo y cuándo» de una organización.

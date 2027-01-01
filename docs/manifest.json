@@ -55,8 +55,8 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "9d6c59b58b7f78026f51ec5984730e03ee6f62bb6bfa5dee2651d6d37b19457c",
-      "sourceHash": "315aea14c9eab1b54dacdef69ae28a3bf5702431e27410e4853e90c1faccb675",
+      "pageHash": "ed76349612c82b07f17187c32fe6009f21e3428cd22edafffcebdb24ee941e2d",
+      "sourceHash": "7ee9185202c6f046c5838598e30cb45ac1d9fb765d8b0733e38d064d85213067",
       "sourceAt": "584b37240",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
@@ -2028,8 +2028,8 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "3cdc74ce70a4933e09cc274869eeffa7f76c0665d6521e9781002b425ef89349",
-      "sourceHash": "8832182dbcd84d12a64bf9268660c572e06c96475d48f5037fe79b53d405a495",
+      "pageHash": "b003873e473e5fdd18bffe67eb4c918661e8441ae4df064f955d060fe46ff3e4",
+      "sourceHash": "0f7c389a19cdcada424a536a585cd16e1cf1ee57810d38900fd90f19403b3000",
       "sourceAt": "e033071a3",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
