@@ -394,6 +394,7 @@ que la base calcula cada 15 minutos; cada una enlaza a la pantalla donde se resu
 | `consultas_sin_atender` | consultas en estado `nueva` | por empresa | `consultas` | `/consultas` |
 | `dolar_sin_cargar` | no hay carga confirmada hoy (hora de Buenos Aires) | organización | `cotizacion_dolar` | `/cotizacion` |
 | `margen_negativo` | productos con margen negativo (`analitica.margen_producto_canal`, solo si la vista existe) | por empresa | `rentabilidad` | `/rentabilidad/productos` |
+| `margen_bajo_minimo` | productos bajo el margen mínimo de la empresa o del producto (MSF-1090; ver `proteccion-margen.md`) | por empresa | `rentabilidad` | `/productos?bajo_minimo=1` |
 | `cobros_pendientes` | facturas confirmadas con saldo neto mayor a cero (total menos cobros y notas de crédito, el mismo saldo de `private.saldo_comprobante`), de empresas activas (MSF-930) | por empresa | `ventas` | `/ventas/comprobantes` |
 | `faltantes` | líneas faltantes (factura confirmada «A pedido» con reserva activa) con aviso de reposición `pendiente` o `enviado` y todavía abiertas, de empresas activas (circuito de MSF-161; MSF-930) | por empresa | `stock` | `/stock/faltantes` |
 

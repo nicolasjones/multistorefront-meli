@@ -31,6 +31,10 @@ export type FilaProductoListado = {
   codigo_barras: string | null
   // «Compatible con» (F-CAT-09, FR-004): se muestra como etiquetas; null/vacío = nada.
   compatible_con: string[] | null
+  // Margen mínimo (MSF-1090, D22): solo llegan si la consulta pide `conMargen` (persona con `rentabilidad`). `empresas_bajo_minimo` son las
+  // empresas accesibles donde el producto queda bajo el mínimo; `ganancia_empresas`, la ganancia sobre el costo (%) por empresa evaluable. El filtro usa `filtro_bajo_minimo` (mismo dato, calculado por conjuntos).
+  empresas_bajo_minimo?: string[]
+  ganancia_empresas?: Record<string, number>
 }
 
 export type ConsultaProductos = {
@@ -50,6 +54,11 @@ export type ConsultaProductos = {
   compatibles: string[]
   // Filtro «Stock bajo» (MSF-611): solo productos cuyo disponible está en o bajo el mínimo (sin llegar a cero), en el servidor.
   stockBajo: boolean
+  // Filtro «Bajo el mínimo» (MSF-1090): productos bajo el margen mínimo en la empresa elegida o, sin empresa, en alguna accesible. Se resuelve
+  // en el servidor; sin `rentabilidad` el servidor no cambia el resultado (la pantalla tampoco lo ofrece).
+  bajoMinimo: boolean
+  // Pide las columnas de margen de la vista (solo con `rentabilidad` ≥ lectura: la pantalla lo decide, la autoridad es el servidor).
+  conMargen: boolean
 }
 
 export const CONSULTA_INICIAL: ConsultaProductos = {
@@ -63,9 +72,34 @@ export const CONSULTA_INICIAL: ConsultaProductos = {
   disponibilidad: null,
   compatibles: [],
   stockBajo: false,
+  bajoMinimo: false,
+  conMargen: false,
 }
 
 const COLUMNAS = 'id, nombre, sku, activo, imagen_ruta, empresa_ids, categoria_id, categoria_ruta, disponibilidad, codigo_barras, compatible_con'
+// Columnas de margen de la vista: se piden aparte para que quien no ve rentabilidad (o el listado sin margen) no pague su cálculo.
+const COLUMNAS_MARGEN = `${COLUMNAS}, empresas_bajo_minimo, ganancia_empresas`
+
+// Condición `or` del filtro «Bajo el mínimo» (MSF-1090, D19/D22): `minimo_visible.eq.false` deja pasar todo a quien no tiene `rentabilidad`
+// (el filtro no cambia el resultado ni el contador); con permiso exige estar bajo el mínimo en la empresa elegida o, sin empresa, en alguna.
+export function filtroBajoMinimo(empresaId: string | null): string {
+  return empresaId
+    ? `minimo_visible.eq.false,filtro_bajo_minimo.ov.{${empresaId}}`
+    : 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}'
+}
+
+// Ganancia sobre el costo que muestra la columna (MSF-1090, D22): la de la empresa elegida; con «Todas» la peor de las evaluables. null = sin dato.
+export function gananciaListado(fila: Pick<FilaProductoListado, 'ganancia_empresas'>, empresaId: string | null): number | null {
+  const ganancias = fila.ganancia_empresas ?? {}
+  const valores = (empresaId ? [ganancias[empresaId]] : Object.values(ganancias)).filter((v): v is number => typeof v === 'number' && Number.isFinite(v))
+  return valores.length === 0 ? null : Math.min(...valores)
+}
+
+// «Bajo el mínimo» de una fila: en la empresa elegida o, sin empresa, en alguna.
+export function estaBajoMinimo(fila: Pick<FilaProductoListado, 'empresas_bajo_minimo'>, empresaId: string | null): boolean {
+  const empresas = fila.empresas_bajo_minimo ?? []
+  return empresaId ? empresas.includes(empresaId) : empresas.length > 0
+}
 
 // Arma el filtro `or` de PostgREST para buscar por nombre o SKU (parcial, sin distinguir
 // mayúsculas ni tildes: el nombre se compara con la columna calculada `nombre_norm`). Se acota el largo, se quitan los caracteres que separan o agrupan condiciones
@@ -89,7 +123,7 @@ export function codigoBarrasBuscado(texto: string): string | null {
 }
 
 export function hayFiltrosActivos(consulta: ConsultaProductos): boolean {
-  return consulta.texto.trim() !== '' || consulta.estado !== 'todos' || consulta.empresaId !== null || consulta.categoriaId !== null || consulta.disponibilidad !== null || consulta.compatibles.length > 0 || consulta.stockBajo
+  return consulta.texto.trim() !== '' || consulta.estado !== 'todos' || consulta.empresaId !== null || consulta.categoriaId !== null || consulta.disponibilidad !== null || consulta.compatibles.length > 0 || consulta.stockBajo || consulta.bajoMinimo
 }
 
 // F-CAT-09 (FR-003): los valores de «Compatible con» se comparan sin distinguir mayúsculas. La base guarda
@@ -133,7 +167,7 @@ export async function consultarProductos(
   cliente: Pick<SupabaseClient, 'from'>,
   consulta: ConsultaProductos,
 ): Promise<ResultadoProductos> {
-  let peticion = cliente.from('v_productos_listado').select(COLUMNAS, { count: 'exact' })
+  let peticion = cliente.from('v_productos_listado').select(consulta.conMargen ? COLUMNAS_MARGEN : COLUMNAS, { count: 'exact' })
   if (consulta.estado === 'inactivos') peticion = peticion.eq('activo', false)
   // Coincidencia exacta por el índice único (organizacion_id, codigo_barras); si no, nombre/SKU parcial.
   const codigoBarras = codigoBarrasBuscado(consulta.texto)
@@ -149,6 +183,8 @@ export async function consultarProductos(
   if (consulta.disponibilidad) peticion = peticion.eq('disponibilidad', consulta.disponibilidad)
   // Misma regla que la pantalla Stock (`public.stock_estados`), calculada en la vista del listado.
   if (consulta.stockBajo) peticion = peticion.eq('estado_stock', 'stock_bajo')
+  // Se resuelve en el servidor con la compuerta `rentabilidad` dentro de la vista (MSF-1090).
+  if (consulta.bajoMinimo) peticion = peticion.or(filtroBajoMinimo(consulta.empresaId))
   // Alguno de los valores elegidos (OR), en el servidor.
   if (consulta.compatibles.length > 0) peticion = peticion.overlaps('compatible_con', literalArrayPostgres(consulta.compatibles))
   const desde = (consulta.pagina - 1) * TAMANO_PAGINA_PRODUCTOS

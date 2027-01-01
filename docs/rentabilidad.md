@@ -341,3 +341,5 @@ Revisada contra las migraciones `20270202201000`–`20270202201007` y sus prueba
 ## Cotización del margen actual (MSF-352)
 
 `analitica.margen_producto_canal` convierte el precio (propio en USD incluido) y el costo en USD con la **cotización aplicada de la empresa** (`analitica.cotizacion_para`), la misma que usa la tienda; antes usaba la cotización inicial y mostraba márgenes falsos (p. ej. inicial 1.000, aplicada 1.500, precio propio $ 14.000 y costo USD 10: margen real −7,14 %, no +28,6 %). La historia usa `cotizacion_cercana(org, fecha, empresa)` y no aplica el precio propio. `productos_precio_costo` y la valorización de inventario usan la cotización general (no tienen empresa). Pruebas: `analitica_margen_cotizacion_vigente.test.sql`.
+
+Rentabilidad de productos suma la ganancia sobre el costo, el mínimo de margen y la marca «Bajo el mínimo» (columna «Ganancia s/ costo» y filtro «Mínimo de margen» en el tablero «Por producto»; vista `analitica.margen_producto_canal`). Detalle en [Protección de margen](proteccion-margen.md).
