@@ -1781,9 +1781,9 @@
     },
     "docs/notificaciones-en-panel.md": {
       "title": "Centro de notificaciones en el panel (MSF-378 · F-NOT-02)",
-      "pageHash": "fc2e9697ef4ab3b56c1950f81aa3c0cb62634ececa0ca058f66c667f597e3b03",
+      "pageHash": "de1df1a69d63c24b5ae45202e86ba373e45bd4ab7c54c837a7d60d6b5966ab10",
       "sourceHash": "a2b81cefe0e25b487997c33fe4d55ce3359acc141d1f390f17963eddbe585779",
-      "sourceAt": "a9bb0e04d",
+      "sourceAt": "fa44ff1f7",
       "sources": [
         "apps/web/src/components/navegacion/CampanitaNotificaciones.tsx",
         "apps/web/src/components/navegacion/ListaNotificaciones.tsx",
@@ -1809,7 +1809,7 @@
         "apps/web/src/higieneAvisos.test.ts"
       ],
       "owner": "tecnico",
-      "commit": "a9bb0e04d"
+      "commit": "fa44ff1f7"
     },
     "docs/operar-sistema.md": {
       "title": "Operar el sistema",

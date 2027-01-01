@@ -107,9 +107,9 @@ select is(
   (select count(*)::int from public.v_productos_listado where empresas_bajo_minimo is distinct from filtro_bajo_minimo),
   0, 'la columna por fila y la de filtro coinciden en todos los productos');
 
-select unlike(pg_temp.plan('select id, nombre, empresas_bajo_minimo, ganancia_empresas, minimo_visible from public.v_productos_listado order by nombre limit 25'),
+select unalike(pg_temp.plan('select id, nombre, empresas_bajo_minimo, ganancia_empresas, minimo_visible from public.v_productos_listado order by nombre limit 25'),
   '%bajo_minimo_sesion%', 'el listado que no filtra no calcula el margen por conjuntos');
-select like(pg_temp.plan('select id from public.v_productos_listado where filtro_bajo_minimo && array[''e1000000-0000-0000-0000-000000000001'']::uuid[]'),
+select alike(pg_temp.plan('select id from public.v_productos_listado where filtro_bajo_minimo && array[''e1000000-0000-0000-0000-000000000001'']::uuid[]'),
   '%bajo_minimo_sesion%', 'el filtro sí lo usa');
 
 -- Aislamiento entre organizaciones: el listado de la otra no trae nada de esta.

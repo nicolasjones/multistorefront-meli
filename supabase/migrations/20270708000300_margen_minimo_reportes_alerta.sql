@@ -36,9 +36,10 @@ alter table dominio.alertas_inicio
   );
 
 
--- Toda alerta de Inicio llega a la campana (MSF-1141): el tipo de aviso lleva la sección y el destino de la alerta que lo origina.
+-- Toda alerta de Inicio llega a la campana (MSF-1141): el tipo de aviso lleva la sección y la pantalla de esa sección como destino base
+-- (`/rentabilidad/productos`, regla de `tipos_aviso_regla`); cada aviso concreto lleva el enlace de su alerta (`/productos?bajo_minimo=1`).
 insert into public.tipos_aviso (clave, nombre, seccion, canal, destino_base) values
-  ('alerta_margen_bajo_minimo', 'Productos bajo el mínimo de margen', 'rentabilidad', 'solo_campana', '/productos?bajo_minimo=1')
+  ('alerta_margen_bajo_minimo', 'Productos bajo el mínimo de margen', 'rentabilidad', 'solo_campana', '/rentabilidad/productos')
 on conflict (clave) do nothing;
 
 create or replace function public.recalcular_alertas_inicio(p_organizacion uuid)
