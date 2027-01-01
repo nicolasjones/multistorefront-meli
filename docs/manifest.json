@@ -2110,7 +2110,7 @@
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "f5f3d9245f56de883f65c751dee881764191ca7669b95c057fc2f2d6d1a2c5b7",
+      "pageHash": "28a006871192b8c0cb1c5f38840f0d04d2ca6ba1a0709a5ae02130e68a845a18",
       "sourceHash": "0b3ef192864065be741ca43aa71b18367faadd92cbc92f1dee039656d49b4490",
       "sourceAt": "82fbef80d",
       "sources": [
@@ -4339,8 +4339,8 @@
     },
     "docs/tecnico/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado, empresas y categorías (MSF-160)",
-      "pageHash": "75d7054cd617f062eb0aa51772e9b6370bc8cce2d6f8024bf9a8b35b752bafa4",
-      "sourceHash": "de51fa835acaa93a85ac1dbaa21dca2248ad956841c817da953d6cfba8f5e6e2",
+      "pageHash": "cf6a0a150a857b4a12d53342baed4c9a82c46564a805c64af5538722d6fd4e8e",
+      "sourceHash": "c47a2032fb35c0338f28d10281bf3da2c58c39fb072c263875a934bf9d592752",
       "sourceAt": "82fbef80d",
       "sources": [
         "supabase/migrations"

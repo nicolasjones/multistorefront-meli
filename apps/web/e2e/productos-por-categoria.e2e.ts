@@ -54,6 +54,8 @@ test.describe('Productos · vista por categoría', () => {
 
       await page.getByRole('button', { name: 'Por categoría' }).click()
       await expect(page.getByText('Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.')).toBeVisible()
+      // Solo hay chips de categorías con productos; ninguno de los sembrados queda sin categoría.
+      await expect(page.getByRole('button', { name: 'Sin categoría' })).toHaveCount(0)
       await page.getByRole('group', { name: 'Categoría' }).getByRole('button', { name: categoria }).click()
       const fila = page.getByRole('row', { name: new RegExp(`Control ${sufijo}`) })
       await expect(fila.getByRole('cell', { name: '22', exact: true })).toBeVisible()

@@ -36,7 +36,8 @@ export type FilaPorCategoria = {
   vendidos_30d: number
   activo: boolean
   estado_stock: 'sin_stock' | 'stock_bajo' | 'disponible'
-  categoria: string | null
+  // Ausente si la base todavía no tiene la migración que lo devuelve; `null` es un producto sin categoría.
+  categoria?: string | null
 }
 
 export type ContadoresPorCategoria = { total: number; inactivos: number; stock_bajo: number }
@@ -73,6 +74,13 @@ export async function listarPorCategoria(
   })
   if (error) throw error
   return ((data ?? []) as FilaPorCategoria[]).map((fila) => ({ ...fila, vendidos_30d: Number(fila.vendidos_30d) }))
+}
+
+// Categorías que se ofrecen como chip: visibles en la tienda (o en alguna accesible) y con productos. `null` = «Sin categoría».
+export async function categoriasConProductos(cliente: Pick<SupabaseClient, 'rpc'>, empresaId: string | null): Promise<Array<string | null>> {
+  const { data, error } = await cliente.rpc('categorias_con_productos', { p_empresa: empresaId })
+  if (error) throw error
+  return ((data ?? []) as Array<{ categoria_id: string | null }>).map((fila) => fila.categoria_id)
 }
 
 export async function contarPorCategoria(

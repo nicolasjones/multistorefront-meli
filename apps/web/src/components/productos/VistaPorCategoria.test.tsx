@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   listar: vi.fn(),
   contar: vi.fn(),
+  chips: vi.fn(),
   useFiltro: vi.fn(),
   elegirEmpresa: vi.fn(),
 }))
@@ -13,6 +14,7 @@ vi.mock('../../lib/productosPorCategoria', async (original) => ({
   ...(await original<typeof import('../../lib/productosPorCategoria')>()),
   listarPorCategoria: mocks.listar,
   contarPorCategoria: mocks.contar,
+  categoriasConProductos: mocks.chips,
 }))
 vi.mock('../../hooks/useFiltroPorEmpresaActiva', () => ({ useFiltroPorEmpresaActiva: mocks.useFiltro }))
 vi.mock('../../hooks/useCategorias', () => ({
@@ -42,6 +44,7 @@ describe('VistaPorCategoria (F-CAT-19 y F-CAT-20)', () => {
     vi.clearAllMocks()
     estadoEmpresa.valor = null
     mocks.listar.mockResolvedValue([fila(1)])
+    mocks.chips.mockResolvedValue(['cat-1', 'cat-2', null])
     mocks.contar.mockResolvedValue({ total: 1, inactivos: 3, stock_bajo: 2 })
     mocks.useFiltro.mockImplementation(() => ({
       empresas, valor: estadoEmpresa.valor, cambiar: mocks.elegirEmpresa, empresaActivaId: estadoEmpresa.valor, cargando: false, hayError: false,
@@ -93,7 +96,7 @@ describe('VistaPorCategoria (F-CAT-19 y F-CAT-20)', () => {
   it('los accesos se mantienen al cambiar de categoría', async () => {
     render(<VistaPorCategoria />)
     fireEvent.click(await screen.findByRole('button', { name: 'Stock bajo · 2' }))
-    fireEvent.click(screen.getByRole('button', { name: 'Joysticks > Cableados' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Joysticks > Cableados' }))
 
     await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith({}, expect.objectContaining({ filtro: 'stock_bajo', categoria: { tipo: 'categoria', id: 'cat-2' } }), 0))
   })
@@ -133,7 +136,7 @@ describe('VistaPorCategoria (F-CAT-19 y F-CAT-20)', () => {
     render(<VistaPorCategoria />)
     await screen.findByText('Producto 1')
 
-    fireEvent.click(screen.getByRole('button', { name: 'Joysticks' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Joysticks' }))
 
     await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith({}, expect.objectContaining({ categoria: { tipo: 'categoria', id: 'cat-1' } }), 0))
     await waitFor(() => expect(mocks.contar).toHaveBeenLastCalledWith({}, expect.objectContaining({ categoria: { tipo: 'categoria', id: 'cat-1' } })))
@@ -153,6 +156,39 @@ describe('VistaPorCategoria (F-CAT-19 y F-CAT-20)', () => {
     expect(screen.getByRole('button', { name: 'Inactivos' })).toBeInTheDocument()
   })
 
+  it('ofrece solo las categorías de la tienda y no deja las de la anterior al cambiar', async () => {
+    mocks.chips.mockImplementation(async (_: unknown, empresaId: string | null) => (empresaId === 'e-2' ? ['cat-1'] : ['cat-1', 'cat-2', null]))
+    const { rerender } = render(<VistaPorCategoria />)
+    await screen.findByRole('button', { name: 'Joysticks > Cableados' })
+    expect(screen.getByRole('button', { name: 'Sin categoría' })).toBeInTheDocument()
+
+    estadoEmpresa.valor = 'e-2'
+    rerender(<VistaPorCategoria />)
+
+    expect(screen.queryByRole('button', { name: 'Joysticks > Cableados' })).not.toBeInTheDocument()
+    expect(await screen.findByRole('button', { name: 'Joysticks' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Joysticks > Cableados' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Sin categoría' })).not.toBeInTheDocument()
+    expect(mocks.chips).toHaveBeenLastCalledWith({}, 'e-2')
+  })
+
+  it('la cantidad de productos es la de lo listado según los accesos marcados', async () => {
+    mocks.contar.mockResolvedValue({ total: 9, inactivos: 3, stock_bajo: 2 })
+    render(<VistaPorCategoria />)
+    expect(await screen.findByText('9 productos')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Stock bajo · 2' }))
+    expect(await screen.findByText('2 productos')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Inactivos · 3' }))
+    expect(await screen.findByText('0 productos')).toBeInTheDocument()
+  })
+
+  it('si la base no devuelve la categoría no la inventa', async () => {
+    mocks.listar.mockResolvedValue([fila(1, { categoria: undefined })])
+    render(<VistaPorCategoria />)
+    await screen.findByText('Producto 1')
+    expect(within(screen.getAllByRole('row')[1]).queryByText('Sin categoría')).not.toBeInTheDocument()
+  })
+
   it('sin resultados muestra el estado vacío compartido', async () => {
     mocks.listar.mockResolvedValue([])
     render(<VistaPorCategoria />)
@@ -170,19 +206,21 @@ describe('VistaPorCategoria (F-CAT-19 y F-CAT-20)', () => {
 
   it('carga más productos al pedirlo y los suma a los ya mostrados', async () => {
     mocks.listar.mockResolvedValueOnce(Array.from({ length: 50 }, (_, i) => fila(i + 1)))
-    mocks.listar.mockResolvedValueOnce([fila(51)])
+    // La tanda siguiente repite el último (el orden cambió entre pedidos): no se duplica.
+    mocks.listar.mockResolvedValueOnce([fila(50), fila(51)])
     render(<VistaPorCategoria />)
 
     fireEvent.click(await screen.findByRole('button', { name: /Cargar más/ }))
     expect(await screen.findByText('Producto 51')).toBeInTheDocument()
     expect(screen.getByText('Producto 1')).toBeInTheDocument()
+    expect(screen.getAllByText('Producto 50')).toHaveLength(1)
     expect(mocks.listar).toHaveBeenLastCalledWith({}, expect.anything(), 50)
   })
 
   it('cambia de tienda: recarga lista y contadores con la empresa, y descarta la categoría elegida', async () => {
     const { rerender } = render(<VistaPorCategoria />)
     await screen.findByText('Producto 1')
-    fireEvent.click(screen.getByRole('button', { name: 'Joysticks' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Joysticks' }))
     fireEvent.click(screen.getByRole('button', { name: /^Inactivos/ }))
     await waitFor(() => expect(mocks.listar).toHaveBeenLastCalledWith({}, expect.objectContaining({ categoria: { tipo: 'categoria', id: 'cat-1' } }), 0))
 

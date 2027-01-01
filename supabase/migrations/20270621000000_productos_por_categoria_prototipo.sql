@@ -3,9 +3,10 @@
 --   * p_filtro admite además «inactivos_stock_bajo» (los dos accesos marcados a la vez).
 --   * El orden «stock» es por disponible (stock menos tomado), no por stock real.
 --   * El listado devuelve el nombre de la categoría de cada producto.
+--   * `categorias_con_productos` dice qué categorías se ofrecen como chip en la tienda elegida (o «Todas»).
 -- El listado se quita y se vuelve a crear en la misma transacción porque suma una columna de salida; los parámetros no cambian,
 -- así que la web anterior sigue funcionando. Sin tablas ni columnas nuevas y sin costos.
--- Reversión (migración posterior): drop function public.listar_productos_por_categoria(uuid, uuid, boolean, text, text, text, text, integer, integer);
+-- Reversión (migración posterior): drop function public.categorias_con_productos(uuid); drop function public.listar_productos_por_categoria(uuid, uuid, boolean, text, text, text, text, integer, integer);
 --   y volver a crear el listado y los contadores como en `20270612000100_productos_por_categoria.sql`, con sus grants.
 
 drop function if exists public.listar_productos_por_categoria(uuid, uuid, boolean, text, text, text, text, integer, integer);
@@ -137,3 +138,62 @@ comment on function public.contar_productos_por_categoria(uuid, uuid, boolean, t
 
 revoke execute on function public.contar_productos_por_categoria(uuid, uuid, boolean, text) from public, anon;
 grant execute on function public.contar_productos_por_categoria(uuid, uuid, boolean, text) to authenticated;
+
+-- Chips de la vista: categorías visibles en la tienda (con «Todas», en alguna tienda accesible; misma fuente que el listado,
+-- `private.categorias_visibles_efectivas`) que tienen productos de esa tienda, propios o de sus subcategorías. Una fila con
+-- categoría nula significa que hay productos sin categoría.
+create function public.categorias_con_productos(p_empresa uuid default null)
+returns table (categoria_id uuid)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+#variable_conflict use_column
+declare
+  v_org uuid := (select private.organizacion_id());
+begin
+  if v_org is null or (select private.nivel_seccion('stock')) not in ('lectura', 'edicion') then
+    raise exception 'Sin permiso para ver el stock.' using errcode = '42501';
+  end if;
+  if p_empresa is not null and p_empresa not in (select private.empresas_accesibles()) then
+    raise exception 'La tienda elegida no está disponible.' using errcode = '42501';
+  end if;
+
+  return query
+  with recursive tiendas as (
+    select p_empresa as id where p_empresa is not null
+    union all
+    select ea.id from private.empresas_accesibles() ea(id) where p_empresa is null
+  ), propias as (
+    select distinct p.categoria_id as id
+      from dominio.productos p
+     where p.organizacion_id = v_org
+       and exists (
+         select 1 from dominio.producto_empresa pe
+          where pe.producto_id = p.id and pe.organizacion_id = v_org and pe.empresa_id in (select t.id from tiendas t)
+       )
+  ), con_productos as (
+    select pr.id from propias pr where pr.id is not null
+    union
+    select c.padre_id
+      from dominio.categorias c
+      join con_productos h on h.id = c.id
+     where c.organizacion_id = v_org and c.padre_id is not null
+  ), visibles as (
+    select distinct cv.categoria_id as id
+      from tiendas t
+      cross join lateral private.categorias_visibles_efectivas(t.id) cv
+     where cv.visible
+  )
+  select n.id from con_productos n join visibles v on v.id = n.id
+  union all
+  select null::uuid where exists (select 1 from propias pr where pr.id is null);
+end;
+$$;
+
+comment on function public.categorias_con_productos(uuid) is
+  'MSF-1109: categorías visibles y con productos en la tienda elegida (o en las accesibles); una fila nula = hay productos sin categoría. Exige stock en lectura/edicion.';
+
+revoke execute on function public.categorias_con_productos(uuid) from public, anon;
+grant execute on function public.categorias_con_productos(uuid) to authenticated;

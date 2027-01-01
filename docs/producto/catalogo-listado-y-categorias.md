@@ -49,7 +49,8 @@ siendo la vista con la que se abre. Para usar «Por categoría»:
 
 1. Elegir **Por categoría**.
 2. Elegir la categoría con los chips: «Todas las categorías», una categoría (incluye todas sus subcategorías) o «Sin
-   categoría».
+   categoría». Solo aparecen las categorías visibles en la tienda elegida (con «Todas», en alguna de ellas) que tienen
+   productos.
 3. Si hace falta, marcar **Inactivos · N** o **Stock bajo · N**, buscar por nombre, SKU o código web y elegir el orden en
    **Ordenar por**.
 

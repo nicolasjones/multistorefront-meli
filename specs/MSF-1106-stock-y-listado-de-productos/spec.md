@@ -110,7 +110,7 @@ Como administrador quiero elegir a nombre de quién es cada ingreso, incluidas M
 
 Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y cuánto queda.
 
-- **RF-CAT-19-1** Productos suma la vista «Por categoría» con un selector (control segmentado arriba del título), sin cambiar el listado actual ni que sea el que abre por defecto. Las categorías se eligen con chips («Todas las categorías», cada categoría con su ruta y «Sin categoría»).
+- **RF-CAT-19-1** Productos suma la vista «Por categoría» con un selector (control segmentado arriba del título), sin cambiar el listado actual ni que sea el que abre por defecto. Las categorías se eligen con chips («Todas las categorías», cada categoría con su ruta y «Sin categoría»), solo las visibles en la tienda elegida (con «Todas», en alguna accesible) que tienen productos en ella.
 - **RF-CAT-19-2** Por producto: SKU, código web, stock real, tomado, disponible y vendidos (30 días).
 - **RF-CAT-19-3** Advierte cuando hay unidades tomadas (reservadas).
 - **RF-CAT-19-5** (fidelidad al prototipo) Subtítulo «Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.» (el prototipo dice «pedidos armados»; manda el comportamiento de RF-STK-19-7). Cada producto muestra debajo el nombre de su categoría, sin miniatura; «Tomado» es un chip; «Disponible» va en número grande con el chip «Sin stock», «Bajo» o «Hay»; «Estado» es solo «Activo» o «Inactivo»; bajo la tabla, «Disponible = stock real menos lo tomado.».

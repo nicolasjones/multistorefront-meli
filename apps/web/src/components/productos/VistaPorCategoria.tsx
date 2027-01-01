@@ -7,6 +7,7 @@ import { supabaseClient } from '../../lib/supabase'
 import {
   OPCIONES_ORDEN,
   TAMANO_TANDA_POR_CATEGORIA,
+  categoriasConProductos,
   contarPorCategoria,
   filtroDe,
   listarPorCategoria,
@@ -52,7 +53,7 @@ const columnas: Array<ColumnaAdaptable<FilaPorCategoria>> = [
     render: (fila) => (
       <Stack>
         <Typography variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>{fila.nombre}</Typography>
-        <Typography variant="xs">{fila.categoria ?? 'Sin categoría'}</Typography>
+        {fila.categoria === undefined ? null : <Typography variant="xs">{fila.categoria ?? 'Sin categoría'}</Typography>}
       </Stack>
     ),
   },
@@ -87,7 +88,8 @@ const columnas: Array<ColumnaAdaptable<FilaPorCategoria>> = [
 type Seleccion = { base: string | null; categoria: CategoriaElegida; inactivos: boolean; stockBajo: boolean }
 const seleccionInicial = (base: string | null): Seleccion => ({ base, categoria: TODAS_LAS_CATEGORIAS, inactivos: false, stockBajo: false })
 
-type Tandas = { clave: string; filas: FilaPorCategoria[]; hayMas: boolean; cargando: boolean; error: 'primera' | 'mas' | null }
+// `desde` cuenta las filas pedidas al servidor: no baja al descartar repetidas.
+type Tandas = { clave: string; filas: FilaPorCategoria[]; desde: number; hayMas: boolean; cargando: boolean; error: 'primera' | 'mas' | null }
 
 // Vista «Por categoría» de Productos (F-CAT-19 y F-CAT-20): productos de una categoría (toda su rama) de una tienda o de
 // «Todas», con stock real, tomado, disponible y vendidos de 30 días. Carga infinita por tandas desde el servidor.
@@ -97,6 +99,21 @@ export function VistaPorCategoria() {
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoEmpresas, hayError: errorEmpresas } = useFiltroPorEmpresaActiva()
   const { categorias, isLoading: cargandoCategorias, isError: errorCategorias } = useCategorias()
   const opcionesCategoria = useMemo(() => opcionesCategoriaProducto(categorias), [categorias])
+  // Chips de la tienda elegida; guardan de qué tienda son para no mostrar los de la anterior.
+  const [chipsDe, setChips] = useState<{ empresaId: string | null; ids: ReadonlySet<string | null> | null } | null>(null)
+  const peticionChips = useRef(0)
+  useEffect(() => {
+    const mia = ++peticionChips.current
+    setChips(null)
+    categoriasConProductos(supabaseClient, empresaId)
+      .then((ids) => { if (mia === peticionChips.current) setChips({ empresaId, ids: new Set(ids) }) })
+      .catch((error) => {
+        console.error('No pudimos cargar las categorías de la tienda.', error)
+        if (mia === peticionChips.current) setChips({ empresaId, ids: null })
+      })
+  }, [empresaId])
+  const chips = chipsDe?.empresaId === empresaId ? chipsDe : null
+  const errorChips = errorCategorias || chips?.ids === null
   // La categoría y los accesos valen para la tienda con la que se eligieron: si la tienda cambia (barra superior o filtro de la
   // pantalla) se descartan, porque la categoría puede no ser visible en la nueva (ajuste durante el render, sin efecto).
   // Al cambiar de categoría los accesos se mantienen.
@@ -112,7 +129,7 @@ export function VistaPorCategoria() {
   const [direccion, setDireccion] = useState<DireccionOrden>('desc')
   // Los contadores guardan la consulta a la que responden: nunca se muestran los de otra tienda o categoría.
   const [contadoresDe, setContadores] = useState<{ clave: string; datos: ContadoresPorCategoria } | null>(null)
-  const [tandas, setTandas] = useState<Tandas>({ clave: '', filas: SIN_FILAS, hayMas: false, cargando: true, error: null })
+  const [tandas, setTandas] = useState<Tandas>({ clave: '', filas: SIN_FILAS, desde: 0, hayMas: false, cargando: true, error: null })
   const peticion = useRef(0)
   const peticionContadores = useRef(0)
 
@@ -129,14 +146,14 @@ export function VistaPorCategoria() {
 
   const cargarPrimera = useCallback(async () => {
     const mia = ++peticion.current
-    setTandas({ clave, filas: SIN_FILAS, hayMas: false, cargando: true, error: null })
+    setTandas({ clave, filas: SIN_FILAS, desde: 0, hayMas: false, cargando: true, error: null })
     try {
       const filas = await listarPorCategoria(supabaseClient, consulta, 0)
       if (mia !== peticion.current) return
-      setTandas({ clave, filas, hayMas: filas.length === TAMANO_TANDA_POR_CATEGORIA, cargando: false, error: null })
+      setTandas({ clave, filas, desde: filas.length, hayMas: filas.length === TAMANO_TANDA_POR_CATEGORIA, cargando: false, error: null })
     } catch (error) {
       console.error('No pudimos cargar los productos por categoría.', error)
-      if (mia === peticion.current) setTandas({ clave, filas: SIN_FILAS, hayMas: false, cargando: false, error: 'primera' })
+      if (mia === peticion.current) setTandas({ clave, filas: SIN_FILAS, desde: 0, hayMas: false, cargando: false, error: 'primera' })
     }
   }, [clave, consulta])
 
@@ -147,15 +164,18 @@ export function VistaPorCategoria() {
   const cargarMas = useCallback(async () => {
     if (tandas.clave !== clave || tandas.cargando || !tandas.hayMas) return
     const mia = ++peticion.current
-    const previas = tandas.filas
+    const { filas: previas, desde } = tandas
     setTandas((actual) => ({ ...actual, cargando: true, error: null }))
     try {
-      const nuevas = await listarPorCategoria(supabaseClient, consulta, previas.length)
+      const nuevas = await listarPorCategoria(supabaseClient, consulta, desde)
       if (mia !== peticion.current) return
-      setTandas({ clave, filas: [...previas, ...nuevas], hayMas: nuevas.length === TAMANO_TANDA_POR_CATEGORIA, cargando: false, error: null })
+      // Si el orden cambió entre tandas (ventas o altas mientras tanto), una fila puede volver a llegar: no se repite.
+      const vistas = new Set(previas.map((fila) => fila.producto_id))
+      const filas = [...previas, ...nuevas.filter((fila) => !vistas.has(fila.producto_id))]
+      setTandas({ clave, filas, desde: desde + nuevas.length, hayMas: nuevas.length === TAMANO_TANDA_POR_CATEGORIA, cargando: false, error: null })
     } catch (error) {
       console.error('No pudimos cargar más productos.', error)
-      if (mia === peticion.current) setTandas({ clave, filas: previas, hayMas: true, cargando: false, error: 'mas' })
+      if (mia === peticion.current) setTandas({ clave, filas: previas, desde, hayMas: true, cargando: false, error: 'mas' })
     }
   }, [clave, consulta, tandas])
 
@@ -174,13 +194,17 @@ export function VistaPorCategoria() {
 
   const contadores = contadoresDe?.clave === claveContadores ? contadoresDe.datos : null
   // Hasta que arranque el pedido de la consulta nueva no se dibujan las filas de la anterior.
-  const vigentes: Tandas = tandas.clave === clave ? tandas : { clave, filas: SIN_FILAS, hayMas: false, cargando: true, error: null }
+  const vigentes: Tandas = tandas.clave === clave ? tandas : { clave, filas: SIN_FILAS, desde: 0, hayMas: false, cargando: true, error: null }
   const hayTomado = vigentes.filas.some((fila) => fila.tomado > 0)
   const hayFiltros = busqueda.trim() !== '' || filtro !== 'todos' || categoria.tipo !== 'todas'
   const cambiarOrden = (valor: OrdenPorCategoria) => {
     setOrden(valor)
     setDireccion(OPCIONES_ORDEN.find((opcion) => opcion.valor === valor)?.direccion ?? 'asc')
   }
+  // La cantidad es la de lo que se está listando (el prototipo no la dibuja): con los accesos marcados, la de esos accesos.
+  const cantidad = contadores
+    ? { todos: contadores.total, inactivos: contadores.inactivos, stock_bajo: contadores.stock_bajo, inactivos_stock_bajo: 0 }[filtro]
+    : null
   const sufijo = (n: number | undefined) => (n === undefined ? '' : ` · ${n}`)
 
   return (
@@ -202,11 +226,11 @@ export function VistaPorCategoria() {
         sx={{ flexWrap: 'wrap', rowGap: 1, columnGap: 1 }}
       >
         <ToggleButton value={VALOR_TODAS}>Todas las categorías</ToggleButton>
-        {opcionesCategoria.map((opcion) => <ToggleButton key={opcion.id} value={opcion.id}>{opcion.ruta}</ToggleButton>)}
-        <ToggleButton value={VALOR_SIN_CATEGORIA}>Sin categoría</ToggleButton>
+        {opcionesCategoria.filter((opcion) => chips?.ids?.has(opcion.id)).map((opcion) => <ToggleButton key={opcion.id} value={opcion.id}>{opcion.ruta}</ToggleButton>)}
+        {chips?.ids?.has(null) ? <ToggleButton value={VALOR_SIN_CATEGORIA}>Sin categoría</ToggleButton> : null}
       </ToggleButtonGroup>
-      {cargandoCategorias ? <Typography variant="xs">Cargando categorías…</Typography> : null}
-      {errorCategorias ? <Typography variant="xs" color="error">No pudimos cargar las categorías.</Typography> : null}
+      {cargandoCategorias || chips === null ? <Typography variant="xs">Cargando categorías…</Typography> : null}
+      {errorChips ? <Typography variant="xs" color="error">No pudimos cargar las categorías.</Typography> : null}
       {hayTomado ? (
         <Alert severity="info">Hay unidades tomadas: son ventas «a pedido» que esperan mercadería y no están disponibles para vender.</Alert>
       ) : null}
@@ -232,7 +256,7 @@ export function VistaPorCategoria() {
               <ControlSegmentado etiqueta="Ordenar por" valor={orden} opciones={OPCIONES_ORDEN} onCambiar={cambiarOrden} />
             </Stack>
           </Stack>
-          {contadores ? <Typography variant="xs">{`${contadores.total} ${contadores.total === 1 ? 'producto' : 'productos'}`}</Typography> : null}
+          {cantidad !== null ? <Typography variant="xs">{`${cantidad} ${cantidad === 1 ? 'producto' : 'productos'}`}</Typography> : null}
           {vigentes.error === 'primera' ? (
             <EstadoError descripcion="No pudimos cargar los productos." reintentar={() => void cargarPrimera()} />
           ) : vigentes.cargando && vigentes.filas.length === 0 ? (

@@ -5,7 +5,7 @@
 -- valores inválidos, permiso de Stock y `anon` cerrado.
 begin;
 
-select plan(38);
+select plan(45);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -214,6 +214,33 @@ select is(
   (select count(*)::int from public.listar_productos_por_categoria(null, 'c1000000-0000-0000-0000-000000000004')),
   1, '«Todas»: la categoría visible en alguna tienda accesible aparece');
 
+-- Chips: visibles en la tienda y con productos (propios o de subcategorías). «Solo tienda dos» está oculta en la Tienda Uno.
+select is(
+  (select string_agg(coalesce(c.nombre, '(sin)'), ',' order by c.nombre nulls last)
+     from public.categorias_con_productos('e1000000-0000-0000-0000-000000000001') x left join dominio.categorias c on c.id = x.categoria_id),
+  'Hija,Nieta,Raíz,(sin)', 'Tienda Uno: la rama con productos y «Sin categoría»; no la oculta');
+select is(
+  (select string_agg(coalesce(c.nombre, '(sin)'), ',' order by c.nombre nulls last)
+     from public.categorias_con_productos('e1000000-0000-0000-0000-000000000002') x left join dominio.categorias c on c.id = x.categoria_id),
+  'Raíz,Solo tienda dos', 'Tienda Dos: solo las que tienen productos suyos (Alfombra y Monitor)');
+select is(
+  (select count(*)::int from public.categorias_con_productos()),
+  5, '«Todas»: la unión de las tiendas accesibles (Raíz, Hija, Nieta, Solo tienda dos y sin categoría)');
+reset role;
+insert into dominio.categorias_tienda (empresa_id, categoria_id, organizacion_id, visible) values
+  ('e1000000-0000-0000-0000-000000000001', 'c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', false);
+select pg_temp.como('a1000000-0000-0000-0000-000000000001');
+select is(
+  (select string_agg(coalesce(c.nombre, '(sin)'), ',' order by c.nombre nulls last)
+     from public.categorias_con_productos('e1000000-0000-0000-0000-000000000001') x left join dominio.categorias c on c.id = x.categoria_id),
+  'Raíz,(sin)', 'ocultar una categoría oculta también sus subcategorías');
+reset role;
+delete from dominio.categorias_tienda where categoria_id = 'c1000000-0000-0000-0000-000000000002';
+select pg_temp.como('a1000000-0000-0000-0000-000000000001');
+select throws_ok(
+  $$select * from public.categorias_con_productos('e2000000-0000-0000-0000-000000000001')$$,
+  '42501', null, 'chips: una tienda de otra organización se rechaza');
+
 -- Seguridad y valores inválidos.
 select throws_ok(
   $$select * from public.listar_productos_por_categoria('e2000000-0000-0000-0000-000000000001')$$,
@@ -254,6 +281,13 @@ select is(
 select is(
   has_function_privilege('anon', 'public.contar_productos_por_categoria(uuid, uuid, boolean, text)', 'execute'),
   false, 'anon no ejecuta los contadores');
+
+select is(
+  has_function_privilege('anon', 'public.categorias_con_productos(uuid)', 'execute'),
+  false, 'anon no ejecuta los chips');
+select is(
+  has_function_privilege('authenticated', 'public.categorias_con_productos(uuid)', 'execute'),
+  true, 'authenticated ejecuta los chips');
 
 select * from finish();
 rollback;

@@ -246,7 +246,8 @@ productos quedaron sin categoría; M subcategorías subieron a raíz».
 - **Fidelidad al prototipo** (migración `20270621000000`, MSF-1109/1110): `stock_bajo` (filtro y contador) incluye los
   activos sin stock; `inactivos_stock_bajo` combina los dos accesos; el orden `stock` es por disponible; el listado suma la
   columna `categoria` (nombre de la categoría propia del producto). El listado se quita y se recrea en la misma
-  transacción con los mismos parámetros y grants.
+  transacción con los mismos parámetros y grants. `public.categorias_con_productos(p_empresa)` devuelve las categorías de los
+  chips (visibles según `private.categorias_visibles_efectivas` y con productos en la tienda; fila nula = «Sin categoría»).
 - **Web:** `lib/productosPorCategoria.ts` (contrato) y `components/productos/VistaPorCategoria.tsx`; `pages/productos/list.tsx`
   suma el selector. La vista usa `FiltroEmpresa` en su variante desplegable con buscador, `ControlSegmentado` (selector de vista y orden) y `CargaInfinita`; no muestra miniaturas, como el prototipo.
 - **Pruebas:** pgTAP `productos_por_categoria` y `productos_codigo_web`; Vitest `VistaPorCategoria.test.tsx` y `list.test.tsx`;
