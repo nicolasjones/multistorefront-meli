@@ -1285,6 +1285,10 @@
       "titulo": "Feature Specification: Precios y dólar · Precio calculado desde costo y margen"
     },
     {
+      "slug": "MSF-1078-descuento-por-total",
+      "titulo": "Feature Specification: Descuento por total de la compra (F-PRE-22…25)"
+    },
+    {
       "slug": "MSF-1087-proteccion-margen",
       "titulo": "Feature Specification: Precios y dólar · Protección de margen"
     },
