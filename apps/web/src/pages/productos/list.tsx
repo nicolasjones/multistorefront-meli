@@ -33,6 +33,7 @@ import { CambiarEstadoProducto } from '../../components/productos/CambiarEstadoP
 import { DialogoExportarProductos } from '../../components/productos/DialogoExportarProductos'
 import { FiltrosListado } from '../../components/productos/FiltrosListado'
 import { VistaPorCategoria } from '../../components/productos/VistaPorCategoria'
+import { VistaDescuentosPorCantidad } from '../../components/productos/VistaDescuentosPorCantidad'
 import { ControlSegmentado } from '../../components/base/ControlSegmentado'
 
 // El popup de alta/edición trae el formulario completo: se carga recién al abrirlo.
@@ -588,35 +589,46 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   )
 }
 
-type VistaProductos = 'listado' | 'categoria'
+type VistaProductos = 'listado' | 'categoria' | 'descuentos'
 
-const VISTAS: ReadonlyArray<{ valor: VistaProductos; etiqueta: string }> = [
+const VISTAS_TODAS: ReadonlyArray<{ valor: VistaProductos; etiqueta: string }> = [
   { valor: 'listado', etiqueta: 'Listado' },
   { valor: 'categoria', etiqueta: 'Por categoría' },
+  { valor: 'descuentos', etiqueta: 'Descuentos por cantidad' },
 ]
 
-// Productos (F-CAT-01) con selector de vista arriba del título (MSF-1106, F-CAT-19): «Listado» (la vista de siempre, la que
-// abre por defecto) y «Por categoría» (stock real, tomado y disponible por categoría). La segunda necesita ver Stock.
+// Productos (F-CAT-01) con selector de vista arriba del título (MSF-1106, F-CAT-19, F-PRE-29): «Listado» (la vista de siempre, la que
+// abre por defecto), «Por categoría» (stock real, tomado y disponible por categoría; necesita ver Stock) y «Descuentos por cantidad»
+// (una fila por producto y una columna por concepto; solo necesita ver Productos).
 export function ProductoList() {
   const [vista, setVista] = useState<VistaProductos>('listado')
-  const { nivel: nivelStock } = useNivelSeccion('stock')
+  const { nivel: nivelStock, isLoading: cargandoStock } = useNivelSeccion('stock')
+  const { nivel: nivelProductos } = useNivelSeccion('productos')
   const veStock = nivelStock === 'lectura' || nivelStock === 'edicion'
-  const selector = veStock ? (
+  const vistas = veStock ? VISTAS_TODAS : VISTAS_TODAS.filter((v) => v.valor !== 'categoria')
+  // Sin selector mientras se confirma el acceso a Stock: así «Por categoría» no aparece de golpe después de las otras opciones.
+  const selector = cargandoStock ? null : (
     <Stack sx={{ mb: 1.75 }}>
-      <ControlSegmentado etiqueta="Vista de productos" valor={vista} opciones={VISTAS} onCambiar={setVista} />
+      <ControlSegmentado etiqueta="Vista de productos" valor={vista} opciones={vistas} onCambiar={setVista} />
     </Stack>
-  ) : null
+  )
 
-  if (vista === 'categoria' && veStock) {
+  if (vista === 'descuentos' || (vista === 'categoria' && veStock)) {
     return (
       <Box>
         {selector}
         <EncabezadoPagina
           titulo="Productos"
-          descripcion="Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer."
+          descripcion={vista === 'categoria' ? 'Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.' : undefined}
           contexto={<ContextoOrganizacionActiva />}
         />
-        <VistaPorCategoria />
+        {vista === 'descuentos' ? (
+          <ContenedorSeccion>
+            <VistaDescuentosPorCantidad soloLectura={nivelProductos !== 'edicion'} />
+          </ContenedorSeccion>
+        ) : (
+          <VistaPorCategoria />
+        )}
       </Box>
     )
   }

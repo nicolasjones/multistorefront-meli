@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "1f08d043ac6d081f2c96d06282f8301cd7a4d4070b102e4d9b9cc2a9ea3803a4",
-      "sourceHash": "44133c70c203f78a8159479703777b31ed59e2aeced604cf7801179ecf2abbfe",
-      "sourceAt": "db252bdfa",
+      "pageHash": "c48a809128715b17140634f95d5cdfb7871b98785e7efb061edb0ff0d91a4afd",
+      "sourceHash": "048fa2aa0ab2ff9e53b573f84a1a8154c11cfacbfbce8342b7a263c410f5ed1b",
+      "sourceAt": "8a0b39ef5",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "db252bdfa"
+      "commit": "8a0b39ef5"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1952,9 +1952,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "5ac448fa89387f0b8190150cce7d0edf7af20ed0433f2bb4583de381327fcd3e",
+      "pageHash": "ef3481078b31025d45c12ef44cfb965069fd638676a0622a74d6252da3d510ee",
       "sourceHash": "ce02a7d97df4ebd0f29e9b1a73ded0165b9d6f66f6d59c129cd4097fc2aeb07c",
-      "sourceAt": "0319c45e4",
+      "sourceAt": "b0fd8b4e9",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1963,7 +1963,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "0319c45e4"
+      "commit": "b0fd8b4e9"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2143,16 +2143,16 @@
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "7759f7b3bf524a4f3a21f6fa150e965462509f244e5d035bc8c636f2cde22829",
-      "sourceHash": "1c6fce8cd1061d8860dc5acc5cf87988df84b974c72d6eae874bd118ba50495b",
-      "sourceAt": "cec558e02",
+      "pageHash": "69238e1982ed75d204193ce947f1c56aa1d9be72bae43f5b8714021dcf59fe24",
+      "sourceHash": "289177ac80e4bc8b9435dfc902689cd800d2bf20d0b5e7d5093a6dc1bf13d49d",
+      "sourceAt": "90567a581",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "cec558e02"
+      "commit": "90567a581"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -5243,9 +5243,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "f74c367a7fac39adb82ff44f9c2fc028b78296eb275355402d374b8adcc7511c",
-      "sourceHash": "3366cd7f0619ef24ad13ff51675f610abac10da50e007db586537a2b27f551d9",
-      "sourceAt": "0b4fe4cb1",
+      "pageHash": "4213227b0095286a06160f7ff5f199522fe98d876f98b697a9411973164287ca",
+      "sourceHash": "a2864714b156883a72a2eb46c45445553dc5e8f3cd72af676870f80c3c6c8a37",
+      "sourceAt": "8a0b39ef5",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5289,7 +5289,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "0b4fe4cb1"
+      "commit": "8a0b39ef5"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",
