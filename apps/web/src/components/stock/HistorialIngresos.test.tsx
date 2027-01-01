@@ -62,7 +62,7 @@ const OPCIONES = [
   { id: 'nombre-1', tipo: 'mercado_libre', nombre: 'Mercado Libre' },
 ]
 const opcionesCompra = (opciones: typeof OPCIONES, extra: Record<string, unknown> = {}) => ({
-  opciones, cargando: false, hayError: false, truncado: false, buscar: vi.fn(), crear: vi.fn(), recargar: vi.fn(), ...extra,
+  opciones, cargando: false, hayError: false, truncado: false, completa: true, buscar: vi.fn(), crear: vi.fn(), recargar: vi.fn(), ...extra,
 })
 
 const abrir = () => render(<HistorialIngresos revision={0} />)
@@ -92,7 +92,7 @@ describe('HistorialIngresos', () => {
   it('«Ver compras de» filtra por una empresa o un nombre y reinicia la lista', async () => {
     abrir()
     await screen.findByText('Producto Uno')
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Ver compras de' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ver compras de:/ }))
     fireEvent.click(await screen.findByRole('option', { name: 'Mercado Libre' }))
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'nombre-1', pagina: 1 }))
   })
@@ -100,7 +100,7 @@ describe('HistorialIngresos', () => {
   it('al cambiar la empresa activa, si la opción elegida ya no existe el filtro vuelve a «Todas»', async () => {
     const { rerender } = abrir()
     await screen.findByText('Producto Uno')
-    fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Ver compras de' }))
+    fireEvent.click(screen.getByRole('button', { name: /^Ver compras de:/ }))
     fireEvent.click(await screen.findByRole('option', { name: 'Tienda Uno' }))
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'empresa-1' }))
     mocks.useOpcionesCompra.mockReturnValue(opcionesCompra([OPCIONES[1]]))
@@ -127,6 +127,22 @@ describe('HistorialIngresos', () => {
     rerender(<HistorialIngresos revision={0} />)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(await screen.findByText('Cambiaste de tienda: cerramos la anulación que tenías abierta.')).toBeInTheDocument()
+  })
+
+  it('«Ver compras de» arranca en «Todas las compras», busca en el servidor y conserva lo elegido fuera de la lista visible', async () => {
+    const buscar = vi.fn()
+    mocks.useOpcionesCompra.mockReturnValue(opcionesCompra(OPCIONES, { buscar }))
+    const { rerender } = abrir()
+    await screen.findByText('Producto Uno')
+    const boton = screen.getByRole('button', { name: 'Ver compras de: Todas las compras' })
+    fireEvent.click(boton)
+    fireEvent.change(screen.getByPlaceholderText('Buscar'), { target: { value: 'merc' } })
+    expect(buscar).toHaveBeenCalledWith('merc')
+    fireEvent.click(screen.getByRole('option', { name: 'Mercado Libre' }))
+    mocks.useOpcionesCompra.mockReturnValue(opcionesCompra([OPCIONES[0]], { buscar, completa: false }))
+    rerender(<HistorialIngresos revision={0} />)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Ver compras de: Mercado Libre', hidden: true })).toBeInTheDocument())
+    expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'nombre-1' })
   })
 
   it('avisa cuando la lista de «Ver compras de» se cortó en el tope', async () => {

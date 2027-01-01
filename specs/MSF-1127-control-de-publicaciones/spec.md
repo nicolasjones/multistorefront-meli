@@ -29,7 +29,7 @@ Detalle y alternativas en `decisiones.md`. Los marcados **(confirmar)** los resu
 | S1 | **«Suma stock» es una marca sí/no y no modifica el stock** (ninguna RPC de esta épica toca el stock). | Supuesto del ticket · **(confirmar)** |
 | S2 | **Estados = los 4 del prototipo** (Revisar, Analizar, Publicar, Sumar); **no** se agrega «Publicada». «Pendientes de publicar» = estado Publicar. Agregar «Publicada» es cambiar un `check` y un chip. | **(confirmar)**: sin ese estado no se mide lo ya publicado |
 | S3 | **Cuentas**: no hay cuentas conectadas que leer. Un catálogo mínimo por empresa se alimenta al escribir un nombre nuevo; M1/M2 son de ejemplo. | **(confirmar)** los nombres reales |
-| S4 | **«Código web» queda fuera**: la guía dice que no se cree el campo sin respuesta. | Fuera de alcance |
+| S4 | **«Código web» es el del producto** (`dominio.productos.codigo_web`, MSF-1106): tabla, diálogo, búsqueda y exportación (D4). | Resuelto 2027-01-01 |
 | S5 | **Quién ve y carga**: sección `mercado_libre`; `lectura` ve (incluida la productividad de todas las personas de sus empresas) y exporta, `edicion` registra, edita e importa. | **(confirmar)**: que ver la productividad de todos sea parte de `lectura` |
 | S6 | **Formato del Excel a importar**: el de la exportación (ida y vuelta), con plantilla descargable; no se conoce el Excel real del cliente. | **(confirmar)** |
 | S7 | Fecha de alta y responsable los pone el servidor (día de Buenos Aires y usuario que carga). | Supuesto del ticket |
@@ -110,7 +110,7 @@ Coherencia entre filas: `(organizacion_id, empresa_id)` referencia a `dominio.em
 
 Una persona con `edicion` en Mercado Libre registra una publicación con «+ Registrar publicación» y la edita después.
 
-1. **Alta**: producto (buscador por nombre o SKU), cantidad (por omisión 1), N.º o enlace (opcional), acción (Subida/Vinculada), cuenta, «Suma stock» (por omisión No) y estado (por omisión Revisar). Al guardar aparece arriba del listado con la fecha de hoy y la persona que cargó.
+1. **Alta**: producto (buscador por nombre, SKU o código web), código web del producto, cantidad (por omisión 1), N.º o enlace (opcional), acción (Subida/Vinculada), cuenta, «Suma stock» (por omisión No) y estado (por omisión Revisar). Al guardar aparece arriba del listado con la fecha de hoy y la persona que cargó.
 2. **Edición** con «Editar»: mismos campos; fecha y responsable no cambian.
 3. **Validación**: sin producto, «Falta el producto.»; cantidad entera ≥ 1; cuenta obligatoria; referencia duplicada en la misma cuenta → «Esa publicación ya está registrada».
 4. **Conflicto**: si alguien más editó la fila mientras se editaba, se avisa y se recarga (no se pisa).
@@ -125,7 +125,7 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 
 ### US4 · Importar el Excel actual y exportar el registro (F-MLP-11, MSF-1131) — P1
 
-1. **Exportar**: descarga en `.xlsx` lo que se ve en Registro (filtros incluidos) con las columnas Fecha, Producto, SKU, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó.
+1. **Exportar**: descarga en `.xlsx` lo que se ve en Registro (filtros incluidos) con las columnas Fecha, Producto, SKU, Código web, Acción, Cuenta, Cantidad, Suma stock, Estado, N.º o enlace y Cargó.
 2. **Importar Excel**: se elige el `.xlsx`, se muestra una **vista previa** (filas válidas, filas con error y su motivo, duplicados) y recién al confirmar se carga lo válido. Las filas importadas conservan la fecha del Excel, se registran a nombre de la persona indicada en «Cargó» y dejan «Importó la publicación» en el historial. Al terminar cada importación se emite un evento `publicacion_control.importada` en Actividad con solo los conteos (cargadas, ya existían, con error). Se puede descargar la plantilla.
 
 ## Requirements *(mandatory)*
@@ -137,7 +137,7 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 - **RF-MLP-5** Una cuenta nueva escrita en el diálogo se crea en el mismo guardado (normalizada, única por empresa, tope de 200 por empresa); las existentes se sugieren con `public.sugerir_cuentas_control`. La importación también crea las cuentas nuevas del Excel: la vista previa informa «se crearán N cuentas» y las filas que superen el tope quedan como error «Cuenta no válida». No hay pantalla de cuentas.
 - **RF-MLP-6** «Suma stock» es solo una marca: ninguna RPC de esta épica lee ni escribe tablas de stock.
 - **RF-MLP-7** Cada alta, cada edición **con cambios** y cada fila importada inserta en el mismo guardado una fila de historial (tipo, persona, estado nuevo, `cambios` con antes/después de los campos modificados). La tabla de historial no tiene `UPDATE` ni `DELETE` para ningún rol y no se escribe fuera de las RPC.
-- **RF-MLP-8** `public.listar_publicaciones_control` (cursor `fecha desc, created_at desc, id desc`, entero o ninguno; filtros persona, cuenta, estado, período, desde–hasta, empresa, texto sobre producto, SKU y referencia) y `public.contar_publicaciones_control` (total) exigen `lectura`.
+- **RF-MLP-8** `public.listar_publicaciones_control` (cursor `fecha desc, created_at desc, id desc`, entero o ninguno; filtros persona, cuenta, estado, período, desde–hasta, empresa, texto sobre producto, SKU, código web y referencia; la tanda y la exportación devuelven `producto_codigo_web`) y `public.contar_publicaciones_control` (total) exigen `lectura`.
 - **RF-MLP-8a** La clave natural de la importación y la referencia única se comprueban dentro de la tanda con `pg_advisory_xact_lock` por (empresa, cuenta); la referencia además está protegida por el índice único parcial.
 - **RF-MLP-8b** Toda RPC de listado acota `p_limite` a 200 (a 1000 la exportación). `public.personas_control_publicaciones` devuelve, para las opciones del filtro «Persona», solo nombre visible y id de las personas con publicaciones en las empresas accesibles (sin correo, sin el resto de la organización). Ninguna RPC de esta épica devuelve correos; pgTAP lo verifica.
 - **RF-MLP-9** `public.listar_historial_control` (mismo cursor y filtros, sin estado) exige `lectura`.
@@ -198,21 +198,32 @@ La pestaña «Productividad» muestra por persona: **Cargadas, Subidas, Vinculad
 | RF-MLP-8b, 20 | pgTAP `publicaciones_control_seguridad.test.sql`: ninguna respuesta contiene el correo |
 | Recorrido completo | E2E `apps/web/e2e/control-publicaciones.e2e.ts`: registrar, editar, ver el historial y la productividad |
 
+## Fidelidad con el prototipo (2027-01-01)
+
+- **RF-MLP-21** El «Código web» del producto se ve en la tabla y el diálogo, se busca y se exporta. Se cambia desde el diálogo solo con edición en Productos; si esa escritura falla, la publicación queda guardada y se avisa.
+- **RF-MLP-22** «Importar Excel», «Exportar» y «+ Registrar publicación» están en las tres vistas (según permiso); el filtro Persona se mantiene entre ellas. «Exportar» baja el Registro con los filtros a la vista.
+- **Alcance de datos**: sin tablas nuevas ni alteradas; se usa la columna existente `dominio.productos.codigo_web`.
+
+| ID | Criterio | Historia |
+|---|---|---|
+| CA-MLP-25 | La tabla, la búsqueda y el `.xlsx` incluyen el código web; el diálogo lo muestra y solo lo escribe si cambió y hay permiso de Productos | US1, US4 |
+| CA-MLP-26 | Las tres acciones están en las tres vistas y el filtro Persona no se pierde al cambiar de vista | todas |
+
 ## Matriz pantalla↔criterios
 
 `pnpm prototipo:inventario` se corrió sobre `MLControlPublicaciones.dc.html`. El inventario no recoge lo que la maqueta genera por código; se suman a mano las pestañas y los filtros (guía).
 
 | Ítem del prototipo | Dueño | Nota |
 |---|---|---|
-| Título «Control de publicaciones» y breadcrumb Canales / Mercado Libre / Control de publicaciones; entrada desde el botón «Control de publicaciones» de `MLPublicaciones` | CA-MLP-7 | El texto «datos de ejemplo» de la maqueta no va. **Desvío:** la pantalla `MLPublicaciones` no existe todavía en el panel, así que la entrada es el menú Canales; el botón se agrega cuando se construya esa pantalla |
+| Título «Control de publicaciones» y breadcrumb Canales / Mercado Libre / Control de publicaciones; entrada desde el botón «Control de publicaciones» de `MLPublicaciones` | CA-MLP-7 | Subtítulo «Quién subió o vinculó cada publicación. Carga manual.»; el texto «datos de ejemplo» de la maqueta no va. **Desvío:** la pantalla `MLPublicaciones` no existe todavía en el panel, así que la entrada es el menú Canales; el botón se agrega cuando se construya esa pantalla |
 | Pestañas Registro, Historial, Productividad | CA-MLP-8…13 | Generadas por código |
 | Filtros Persona, Cuenta, Período (Hoy / Últimos 7 días / Todo), Desde–hasta | CA-MLP-9, 12 | Persona y Cuenta salen de los datos reales; Período y Desde–hasta como el prototipo |
 | Filtro Estado (solo en Registro) | CA-MLP-1 | |
-| Buscador «Buscar producto, código web o publicación» | RF-MLP-8 | **Diferencia**: sin «código web» (S4); el texto pasa a «Buscar producto, SKU o publicación» |
-| Tabla Registro: Fecha, Producto, Acción, Cuenta, Cant., Suma stock, Estado, Cargó, Editar | CA-MLP-1…2 | La referencia se ve bajo el producto, como el prototipo; **«Código web» fuera de alcance** (S4); **adición declarada**: miniatura chica con zoom (`MiniaturaProducto`, regla del repo) |
+| Buscador «Buscar producto, código web o publicación» | RF-MLP-8, CA-MLP-25 | También encuentra por SKU |
+| Tabla Registro: Fecha, Producto, Código web, Acción, Cuenta, Cant., Suma stock, Estado, Cargó, Editar | CA-MLP-1…2, 25 | La referencia se ve bajo el producto, como el prototipo; cuenta y estado como chips; **adiciones declaradas**: miniatura chica con zoom (`MiniaturaProducto`, regla del repo) y SKU |
 | Tabla Historial: Cuándo, Persona, Qué hizo, Publicación | CA-MLP-8 | |
 | Tabla Productividad: Persona, Cargadas, Subidas, Vinculadas, Pendientes de publicar, Unidades, Comparación | CA-MLP-11…13 | |
-| Botón «+ Registrar publicación» y diálogo (Producto, Cantidad, N.º o enlace; Acción, Cuenta, Suma stock, Estado; «Cancelar», «Guardar») | CA-MLP-1…5 | El campo «Código web» **no** va (S4); el diálogo se titula «Registrar publicación» / «Editar publicación» |
+| Botón «+ Registrar publicación» y diálogo (Producto, Código web, Cantidad, N.º o enlace; Acción, Cuenta, ¿Suma stock?, Estado; «La fecha y quién carga se guardan solos.»; «Cancelar», «Guardar») | CA-MLP-1…5, 25 | Título «Registrar publicación» / «Editar publicación»; «Otra cuenta» y el selector de tienda son adiciones declaradas |
 | Botón «Editar» por fila | CA-MLP-2, 5 | |
 | Botón «Exportar» | CA-MLP-14, 15 | |
 | Botón «Importar Excel» | CA-MLP-16…19, 23 | Con vista previa antes de cargar (texto del prototipo); la plantilla es **adición declarada** |
@@ -232,9 +243,9 @@ No se absorbe en otra pantalla: ninguna existente administra publicaciones de Me
 - **El Excel real no se conoce** (S6): el formato de importación es propio; un cambio de mapeo no toca el modelo.
 - **Sin «Publicada» no se mide lo publicado** (S2): se entrega lo del prototipo y se pregunta.
 - **Prototipo sin aprobación expresa**: si cambia, se ajusta la UI, no el modelo.
-- **Contradicción prototipo/requisitos**: ninguna; las diferencias (sin «código web», columna Empresa, miniatura, plantilla) están listadas arriba y se anotan en el PR de implementación.
+- **Contradicción prototipo/requisitos**: ninguna; las diferencias (columna Empresa, miniatura, SKU, plantilla) están listadas arriba y se anotan en el PR de implementación.
 - **Migraciones aditivas**; reversión: `drop` de las tres tablas y las RPC en una migración posterior, exportando antes los datos.
 
 ## Fuera de alcance
 
-Integración con Mercado Libre (sincronizar, leer cuentas, publicar), modificar el stock con «Suma stock», el campo «código web», anular o borrar registros, estado «Publicada», pantalla de cuentas, metas o ranking de productividad, notificaciones y reportes en Superset.
+Integración con Mercado Libre (sincronizar, leer cuentas, publicar), modificar el stock con «Suma stock», anular o borrar registros, estado «Publicada», pantalla de cuentas, metas o ranking de productividad, notificaciones y reportes en Superset.

@@ -200,3 +200,5 @@ los triggers de inmutabilidad (primero) y `private.rechazar_cambio_cotizacion`; 
 `dominio.cotizaciones` y `dominio.cotizacion_pendiente`. En el frontend, quitar la ruta, el ítem de menú,
 el recurso `cotizacion` y los componentes/hooks. A nivel de spec, el cierre es un merge commit:
 `git revert -m 1 <hash>` deshace la épica completa.
+
+> `TarjetaVigente` se dispone en vertical (estado, valor, subtítulo y productos en USD), dentro de la columna izquierda de la vista General.

@@ -127,7 +127,7 @@ El administrador crea tipos de dólar y fija, por proveedor, su moneda de costo 
 4. **Given** un tipo con proveedores, **When** pulsa «Desactivar» o «Eliminar», **Then** ve «No se puede desactivar/eliminar «X»: N proveedor(es) lo usan…» y no cambia nada (D9).
 5. **Given** un tipo sin proveedores, **When** pulsa «Desactivar», **Then** queda «Desactivado» con «Reactivar»; **When** pulsa «Eliminar» sin historial, **Then** desaparece; con historial, ve «tiene historial: se puede desactivar, no eliminar».
 6. **Given** un proveedor, **When** pulsa «Cambiar», **Then** se abre «Moneda y dólar de <proveedor>» con `Moneda de costo` (Dólares/Pesos), los dólares activos con su valor, «Propio» y `Valor propio (pesos por dólar)`.
-7. **Given** moneda «Pesos», **When** mira el diálogo, **Then** lee «En pesos no se usa ningún dólar…» y no elige dólar (columna `Usa` «No aplica», `Cotización` «—»).
+7. **Given** moneda «Pesos», **When** mira el diálogo, **Then** lee «En pesos no se usa ningún dólar…» y no elige dólar ni ve la vista previa (columna `Usa` «No aplica», `Cotización` «—»).
 8. **Given** el diálogo con moneda distinta de la actual, **When** lo mira, **Then** lee «Al cambiar la moneda, los costos ya cargados no se convierten solos: hay que cargar los nuevos.» y, al aplicar, la moneda de los productos existentes **no cambia** (D4).
 9. **Given** «Propio» sin valor positivo, **When** pulsa «Aplicar», **Then** ve «Cargá un valor propio mayor que cero.» y no se guarda.
 9b. **Given** una asignación de proveedor cuyo dólar efectivo antes o después no existe (por ejemplo, un cambio de moneda), **When** pulsa «Aplicar», **Then** el servidor compara contra el dólar General; y exige confirmar (`p_confirmar`, con la alerta en el diálogo) si cambia la moneda con productos en USD o si el dólar efectivo del proveedor se mueve más de 15 %. El diálogo se rotuló «Todavía no se aplica a los precios» en las fases 1 y 2, mientras el motor no usaba el dólar del proveedor; la fase 4 retira el rótulo.
@@ -207,6 +207,8 @@ El dólar efectivo (R1) rige en todas las superficies que hoy convierten USD a p
 | Productos · ficha: `Precio en pesos`, `Costo`, `Margen` del bloque «Precio y costo» (`ProductoAlta.dc.html`, `ProductoEditar.dc.html`) | US3·1, US3·4 | La vista previa usa el dólar del proveedor elegido (`dolar_de_proveedor`) o el General; el texto de ayuda lo aclara. Sin campos ni botones nuevos |
 | Productos · empresa activa | — | Empresa activa: no aplica a listado y ficha de producto: el precio central es de la organización (no filtra ni cambia con la empresa activa); lo que sí varía por empresa (simulador, impacto, precios por empresa) ya recarga con la empresa activa |
 | **Empresa activa** | US1·13, US3·2 | Tipos y asignaciones son de la organización: no se filtran por empresa. Con alcance «una por empresa» la columna `Cotización` de quien usa General muestra el de la empresa activa; en «Todas mis empresas», «Varía por empresa». Al cambiar de empresa se invalidan y recargan tipos, proveedores, historial y vista previa; un diálogo abierto se cierra con aviso y nunca guarda con datos de la anterior. Test que cambia de empresa. |
+
+Disposición (fidelidad a la maqueta): en la vista General, con pantalla ancha, «Vigente» y «Configuración» van en una columna de 400 px y el historial a la derecha. En «Por proveedor», las cotizaciones que no se editan (General incluido) se ven como campos de solo lectura, el pie de «Tipos de dólar» va a la derecha con separador y la columna de «Cambiar» no tiene título visible.
 
 ## Success Criteria
 

@@ -57,13 +57,28 @@ test.describe('Descuentos por cantidad · escala en un producto y venta que la a
       await rest('producto_empresa', { producto_id: producto.id, empresa_id: empresa.id, organizacion_id: org.id }, 'dominio')
       await rest('existencias?on_conflict=producto_id', [{ producto_id: producto.id, organizacion_id: org.id, cantidad: 50, reservado: 0 }], 'dominio', UPSERT_FUSIONAR)
       await rest('existencias_deposito', [{ producto_id: producto.id, deposito_id: deposito.id, organizacion_id: org.id, cantidad: 50, reservado: 0 }], 'dominio')
-      await rest('conceptos_escala', { organizacion_id: org.id, nombre: 'Caja', unidades: 10, descuento_pct: 10 }, 'dominio')
+      await rest('conceptos_escala', { organizacion_id: org.id, nombre: 'Caja', unidades: 10, descuento_pct: 5 }, 'dominio')
 
       // Ficha: la tarjeta empieza vacía, se agrega «Caja» (valores generales) y se ve el precio por unidad sobre la lista.
       await ingresar(page, correo)
       await page.goto(`/productos/${producto.id}/edit`)
       await expect(page.getByRole('heading', { name: 'Descuentos por cantidad' })).toBeVisible()
       await expect(page.getByText(/se vende al precio de lista/)).toBeVisible()
+
+      // «Conceptos…»: se edita en la fila; cerrar con la cruz pide confirmar y «Listo» guarda (el general pasa de 5 % a 10 %).
+      const conceptos = page.getByRole('dialog', { name: 'Conceptos de escala' })
+      const porcentaje = conceptos.getByLabel('Porcentaje general de Caja')
+      await page.getByRole('button', { name: 'Conceptos…' }).click()
+      await porcentaje.fill('15')
+      await conceptos.getByRole('button', { name: /Cerrar/ }).click()
+      await page.getByRole('dialog', { name: 'Descartar cambios' }).getByRole('button', { name: 'Descartar cambios' }).click()
+      await expect(conceptos).toBeHidden()
+      await page.getByRole('button', { name: 'Conceptos…' }).click()
+      await expect(porcentaje).toHaveValue('5')
+      await porcentaje.fill('10')
+      await conceptos.getByRole('button', { name: 'Listo' }).click()
+      await expect(conceptos).toBeHidden()
+
       await page.getByRole('button', { name: '+ Agregar escala' }).click()
       await page.getByRole('combobox', { name: 'Concepto' }).click()
       await page.getByRole('option', { name: 'Caja' }).click()

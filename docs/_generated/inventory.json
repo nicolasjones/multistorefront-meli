@@ -1285,6 +1285,14 @@
       "titulo": "Feature Specification: Precios y dólar · Precio calculado desde costo y margen"
     },
     {
+      "slug": "MSF-1078-descuento-por-total",
+      "titulo": "Feature Specification: Descuento por total de la compra (F-PRE-22…25)"
+    },
+    {
+      "slug": "MSF-1083-descuentos-en-la-tienda",
+      "titulo": "Feature Specification: Descuentos a la vista y pedido simple (F-TDA-29, F-TDA-30, F-TDA-31, F-CLI-22)"
+    },
+    {
       "slug": "MSF-1087-proteccion-margen",
       "titulo": "Feature Specification: Precios y dólar · Protección de margen"
     },
@@ -1297,12 +1305,28 @@
       "titulo": "Feature Specification: Tienda · Estadísticas"
     },
     {
+      "slug": "MSF-1101-compras-y-reposicion",
+      "titulo": "Spec · MSF-1101 · Compras y reposición"
+    },
+    {
       "slug": "MSF-1106-stock-y-listado-de-productos",
       "titulo": "Spec · MSF-1106 · Stock y listado de productos"
     },
     {
+      "slug": "MSF-1111-venta-de-mostrador",
+      "titulo": "Feature Specification: Venta de mostrador (F-VTA-40…42)"
+    },
+    {
+      "slug": "MSF-1115-presupuesto-cliente-e-iva",
+      "titulo": "Feature Specification: Presupuesto: cliente e IVA (F-VTA-43…45)"
+    },
+    {
       "slug": "MSF-1119-lineas-en-grilla",
       "titulo": "Feature Specification: Líneas en grilla (F-VTA-46, F-VTA-47, F-STK-21)"
+    },
+    {
+      "slug": "MSF-1122-mercaderia-en-moto",
+      "titulo": "Feature Specification: Mercadería en moto (MSF-1122)"
     },
     {
       "slug": "MSF-1127-control-de-publicaciones",

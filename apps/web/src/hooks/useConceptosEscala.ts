@@ -33,12 +33,14 @@ export function useConceptosEscala(habilitado = true) {
     try {
       const resultado = await listarConceptosEscalaRpc(supabaseClient)
       if (peticion === ultimaPeticion.current) setConceptos(resultado)
+      return resultado
     } catch (error) {
       console.error('No pudimos leer los conceptos de escala.', error)
       if (peticion === ultimaPeticion.current) {
         setConceptos([])
         setHayError(true)
       }
+      return null
     } finally {
       if (peticion === ultimaPeticion.current) setCargando(false)
     }
@@ -58,9 +60,9 @@ export function useConceptosEscala(habilitado = true) {
       return { ok: true }
     } catch (error) {
       console.error(falla, error)
-      const detalle = error as { code?: string; message?: string }
-      // Conflicto: otra persona cambió el concepto. Se relee el catálogo para que al reabrir el aviso se vea lo vigente y no se pise su cambio sin verlo.
-      if (detalle?.code === '40001') await cargar()
+      const detalle = error as { code?: string; message?: string; hint?: string }
+      // Otra persona cambió, borró o empezó a usar el concepto: se relee el catálogo para que el reintento parta de lo vigente.
+      if (detalle?.code === '40001' || detalle?.code === 'PT404' || detalle?.hint === 'concepto_en_uso') await cargar()
       return { ok: false, mensaje: mensajeDeErrorConcepto(detalle) }
     } finally {
       setEscribiendo(false)

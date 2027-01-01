@@ -369,6 +369,27 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           soloLectura={soloLectura}
           deshabilitado={guardando}
         />
+        <BloqueVariantes
+          filas={variantes}
+          onCambiar={(filas) => { setVariantes(filas); setErroresVariantes({}) }}
+          skuProducto={formulario.sku}
+          verStock={verStock}
+          editarStock={editarStock}
+          errores={erroresVariantes}
+          hayError={errorVariantes}
+          onReintentar={onRecargar}
+          soloLectura={soloLectura}
+          deshabilitado={guardando}
+        />
+        <BloqueRelacionados
+          productoId={productoId}
+          seleccion={relacionados}
+          onCambiar={setRelacionados}
+          hayError={errorRelacionados}
+          onReintentar={onRecargar}
+          soloLectura={soloLectura}
+          deshabilitado={guardando}
+        />
         <FormControl component="fieldset" disabled={soloLectura || guardando}>
           <FormLabel component="legend">{ETIQUETAS.disponibilidad_manual}</FormLabel>
           <RadioGroup
@@ -441,27 +462,6 @@ export function FormularioProducto({ inicial, imagenesExistentes = [], empresasI
           cargando={cargandoEmpresas}
           hayError={errorEmpresas}
           onReintentar={() => void recargarEmpresas()}
-          soloLectura={soloLectura}
-          deshabilitado={guardando}
-        />
-        <BloqueVariantes
-          filas={variantes}
-          onCambiar={(filas) => { setVariantes(filas); setErroresVariantes({}) }}
-          skuProducto={formulario.sku}
-          verStock={verStock}
-          editarStock={editarStock}
-          errores={erroresVariantes}
-          hayError={errorVariantes}
-          onReintentar={onRecargar}
-          soloLectura={soloLectura}
-          deshabilitado={guardando}
-        />
-        <BloqueRelacionados
-          productoId={productoId}
-          seleccion={relacionados}
-          onCambiar={setRelacionados}
-          hayError={errorRelacionados}
-          onReintentar={onRecargar}
           soloLectura={soloLectura}
           deshabilitado={guardando}
         />

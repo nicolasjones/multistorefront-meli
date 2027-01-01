@@ -112,14 +112,14 @@ describe('vista previa y carga por tandas', () => {
 
 describe('exportación del Registro', () => {
   const publicacion = (extra: Partial<PublicacionControl>): PublicacionControl => ({
-    id: 'p1', empresaId: 'e1', empresaNombre: 'Tienda', fecha: '2026-12-01', productoId: 'pr', productoNombre: 'Zapato', productoSku: null,
+    id: 'p1', empresaId: 'e1', empresaNombre: 'Tienda', fecha: '2026-12-01', productoId: 'pr', productoNombre: 'Zapato', productoSku: null, productoCodigoWeb: null,
     cuentaId: 'c', cuentaNombre: 'M1', accion: 'Subida', cantidad: 2, sumaStock: false, estado: 'Revisar', referencia: null,
     cargadoPor: 'u', cargadoPorNombre: 'Ana Admin', creadoEn: '2026-12-01T10:00:00Z', actualizadoEn: '2026-12-01T10:00:00Z', ...extra,
   })
 
   it('neutraliza toda celda de texto que empiece con = + - @ y deja la cantidad como número', () => {
     const [celdas] = filasPlanillaControl([publicacion({ productoNombre: '=SUMA(A1)', referencia: '@x', cuentaNombre: '+54', cargadoPorNombre: '-1', productoSku: 'SKU' })])
-    expect(celdas.map((c) => (c ? c.value : null))).toEqual(['2026-12-01', "'=SUMA(A1)", 'SKU', 'Subida', "'+54", 2, 'No', 'Revisar', "'@x", "'-1"])
+    expect(celdas.map((c) => (c ? c.value : null))).toEqual(['2026-12-01', "'=SUMA(A1)", 'SKU', null, 'Subida', "'+54", 2, 'No', 'Revisar', "'@x", "'-1"])
   })
 
   it('pide los lotes con el cursor del anterior hasta el último y manda los filtros', async () => {
@@ -140,9 +140,15 @@ describe('exportación del Registro', () => {
     expect(progreso).toHaveBeenLastCalledWith(1005)
   })
 
+  it('lleva «Código web» después del SKU', () => {
+    const exportada = filasPlanillaControl([publicacion({ productoSku: 'SKU', productoCodigoWeb: '1042' })])
+    expect(exportada[0][3]).toMatchObject({ value: '1042' })
+  })
+
   it('un archivo exportado se puede volver a importar: se quita el apóstrofo de neutralización', () => {
     const exportada = filasPlanillaControl([publicacion({ productoNombre: 'Zapato', productoSku: '-123', cuentaNombre: '+54 Norte', cargadoPorNombre: '@ana' })])
-    const hoja = [ENCABEZADO, exportada[0].map((c) => (c ? c.value : null))]
+    // La exportación suma «Código web» tras el SKU; la importación ignora esa columna.
+    const hoja = [[...ENCABEZADO.slice(0, 3), 'Código web', ...ENCABEZADO.slice(3)], exportada[0].map((c) => (c ? c.value : null))]
     const [f] = normalizarHojaControl(hoja)
     expect(f).toMatchObject({ sku: '-123', cuenta: '+54 Norte', cargo: '@ana', producto: 'Zapato', fecha: '2026-12-01', cantidad: '2' })
   })

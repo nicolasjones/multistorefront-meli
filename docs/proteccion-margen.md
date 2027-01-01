@@ -102,3 +102,5 @@ definiciones previas; restaurar la política `registro_actividad_select`; `drop`
 
 Reportes de margen (F-PRE-32, MSF-1090: columna, filtro «bajo el mínimo», alerta y Rentabilidad). Topes por proveedor, generales o por
 tienda. Avisar o registrar al importar por planilla.
+
+> El campo «Descuento máximo» muestra la etiqueta siempre arriba, para que «Sin máximo» se vea con el campo vacío; la tarjeta va entre «Precio y costo» y «Variantes».

@@ -32,6 +32,8 @@ export function DescuentoMaximoProducto({ valor, error, onCambiar, inputRef, sol
         placeholder="Sin máximo"
         slotProps={{
           htmlInput: { inputMode: 'decimal' },
+          // La etiqueta queda arriba para que «Sin máximo» se vea con el campo vacío, como en la maqueta.
+          inputLabel: { shrink: true },
           input: { endAdornment: <InputAdornment position="end">%</InputAdornment> },
         }}
         sx={{ width: { xs: '100%', sm: 320 } }}

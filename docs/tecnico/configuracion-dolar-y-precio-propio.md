@@ -133,3 +133,5 @@ Contrato vigente en `dokploy` (migraciones `20270216400000` y `20270218500100` a
 - `confirmar_cotizacion(p_empresa, p_variacion_vista)`: la tolerancia entre la variación vista y la real es de 0,05 puntos; mandá el valor exacto de la vista previa. Hints de `22023`: `variacion_inusual` (falta la variación vista) y `variacion_cambio` (el dólar cambió mientras se revisaba).
 
 > Nota (MSF-1089): `guardar_regla_precio_empresa` y `fijar_precio_propio` suman `p_confirmo_bajo_minimo` (y la regla, `p_margen_minimo` / `p_cambiar_margen_minimo`); el aviso previo sale de `previsualizar_margen_minimo_regla` y `previsualizar_margen_minimo_precio_propio`. Ver [Protección de margen](../proteccion-margen.md).
+
+> `TarjetaConfiguracion` es una `Card`; en la vista General, con pantalla ancha, va debajo de «Vigente» en una columna de 400 px, con el historial a la derecha.

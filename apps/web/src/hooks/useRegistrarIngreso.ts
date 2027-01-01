@@ -1,10 +1,12 @@
 import { useCallback, useState } from 'react'
 import { supabaseClient } from '../lib/supabase'
-import { type LineaIngreso, lineasParaRpc } from '../lib/ingresos'
+import { listarDepositosActivos } from '../lib/depositos'
+import { CODIGO_DEPOSITO_NO_DISPONIBLE, type LineaIngreso, lineasParaRpc } from '../lib/ingresos'
 
 export type ParametrosRegistrarIngreso = {
   empresaId: string | null
   nombreCompraId?: string | null
+  depositoId: string
   proveedorId: string
   fecha: string
   comprobante: string
@@ -28,7 +30,7 @@ export function useRegistrarIngreso() {
   const registrar = useCallback(async (parametros: ParametrosRegistrarIngreso) => {
     setEnviando(true)
     try {
-      const { data, error } = await supabaseClient.rpc('registrar_ingreso_mercaderia', {
+      const argumentos = {
         p_empresa: parametros.empresaId,
         p_nombre_compra: parametros.nombreCompraId ?? null,
         p_proveedor: parametros.proveedorId,
@@ -37,7 +39,18 @@ export function useRegistrarIngreso() {
         p_lineas: lineasParaRpc(parametros.lineas),
         p_actualizar_costo: parametros.actualizarCosto,
         p_clave_idempotencia: parametros.claveIdempotencia,
-      })
+      }
+      let respuesta = await supabaseClient.rpc('registrar_ingreso_mercaderia', { ...argumentos, p_deposito: parametros.depositoId })
+      // El panel se publica antes que la migración: la base anterior no conoce `p_deposito` (PGRST202, no movió nada).
+      // Solo se reintenta sin él si lo elegido sigue siendo el depósito por defecto, que es adonde entraría.
+      if (respuesta.error?.code === 'PGRST202') {
+        const activos = await listarDepositosActivos()
+        if (activos.find((deposito) => deposito.por_defecto)?.id !== parametros.depositoId) {
+          return { ok: false as const, error: { code: CODIGO_DEPOSITO_NO_DISPONIBLE } }
+        }
+        respuesta = await supabaseClient.rpc('registrar_ingreso_mercaderia', argumentos)
+      }
+      const { data, error } = respuesta
       if (error) return { ok: false as const, error }
       return { ok: true as const, data: data as unknown as IngresoRegistrado }
     } catch (error) {

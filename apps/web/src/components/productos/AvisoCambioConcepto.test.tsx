@@ -21,6 +21,7 @@ function montar(sobrescribir: Partial<Parameters<typeof AvisoCambioConcepto>[0]>
     onListar: vi.fn().mockResolvedValue([fila(1), fila(2), fila(3)]),
     onAplicar: vi.fn().mockResolvedValue({ ok: true }),
     onCancelar: vi.fn(),
+    onVolver: vi.fn(),
     ...sobrescribir,
   }
   render(<AvisoCambioConcepto {...props} />)
@@ -151,7 +152,7 @@ describe('AvisoCambioConcepto (F-PRE-28)', () => {
   })
 
   it('un error al aplicar se muestra y el aviso sigue abierto', async () => {
-    const props = montar({ onAplicar: vi.fn().mockResolvedValue({ ok: false, mensaje: 'El concepto cambió mientras mirabas el aviso: cerralo y volvé a abrirlo.' }) })
+    const props = montar({ onAplicar: vi.fn().mockResolvedValue({ ok: false, mensaje: 'El concepto cambió mientras mirabas el aviso: cerralo y tocá «Listo» otra vez.' }) })
     await esperarConteo()
     aplicar()
     expect(await screen.findByRole('alert')).toHaveTextContent('El concepto cambió')

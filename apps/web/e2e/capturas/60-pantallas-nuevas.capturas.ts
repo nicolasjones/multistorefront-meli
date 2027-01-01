@@ -77,7 +77,7 @@ test('ingreso de mercadería: Compra a nombre de', async ({ page }) => {
   await panel(page)
   await irA(page, '/stock/ingresos')
   await quieta(page)
-  const campo = page.getByRole('combobox', { name: /^Compra a nombre de/ }).first()
+  const campo = page.getByRole('button', { name: /^Compra a nombre de:/ })
   await expect(campo).toBeVisible()
   await campo.click()
   await page.waitForTimeout(500)

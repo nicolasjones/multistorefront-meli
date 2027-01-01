@@ -135,3 +135,7 @@ Implementada. Ampliada después por [costo y disponibilidad (MSF-179)](catalogo-
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).
 
 > Nota (MSF-1089): la tarjeta «Descuento por monto» suma el campo opcional «Margen mínimo» (% de ganancia sobre el costo; vacío = rige el de la empresa; 0 % = mínimo real de 0). Si al guardar un precio queda bajo el mínimo en alguna empresa, quien tiene permiso de rentabilidad ve «Queda bajo el margen mínimo» con las empresas afectadas y elige «Guardar igual» o «Volver»: nunca se bloquea el guardado. El mínimo general de cada empresa se carga en «Precios y moneda». Detalle en [Protección de margen](../proteccion-margen.md).
+
+> Nota (MSF-1127): el «Código web» del producto también se ve y se puede cambiar desde Control de publicaciones (con edición en Productos). El cambio queda en Actividad como «Editó el producto» y avanza la fecha de actualización del producto.
+
+> En el formulario, «Variantes» y «Productos relacionados» van a continuación de «Descuento por monto», que a su vez sigue a «Precio y costo» (como en la maqueta).

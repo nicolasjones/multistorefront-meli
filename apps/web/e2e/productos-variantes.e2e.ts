@@ -46,7 +46,7 @@ async function limpiar(datos: Sembrado) {
   await borrarUsuario(datos.idUsuario)
 }
 
-const bloqueVariantes = (page: Page) => page.getByRole('region', { name: 'Variantes' })
+const bloqueVariantes = (page: Page) => page.getByRole('region', { name: 'Variantes', exact: true })
 const bloqueRelacionados = (page: Page) => page.getByRole('region', { name: 'Productos relacionados' })
 
 test.describe('Variantes, relacionados y suma de stock en la ficha (MSF-765 · cierre MSF-229)', () => {
