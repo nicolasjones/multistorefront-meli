@@ -8,7 +8,7 @@ import type { CalculoFormulario, VistaPrevia } from '../../lib/precioCalculado'
 import { PrecioCostoBloque } from './PrecioCostoBloque'
 
 const CALCULADO: CalculoFormulario = { modo: 'calculado', descuento_compra_pct: '', gastos_adicionales: '', margen_pct: '45' }
-const VISTA: VistaPrevia = { calculable: true, motivo: null, precio: 19.3, precio_pesos: 29142.25, moneda: 'USD', costo: 13.31, dolar: 1510, descuento: 0, gastos: 0, margen: 45, margen_origen: 'producto' }
+const VISTA: VistaPrevia = { calculable: true, motivo: null, precio: 19.3, precio_pesos: 29143, moneda: 'USD', costo: 13.31, dolar: 1510, descuento: 0, gastos: 0, margen: 45, margen_origen: 'producto' }
 
 const montar = (valor: CalculoFormulario, vista: VistaPrevia | null = VISTA, extra: { error?: string | null } = {}) => {
   const onCambiar = vi.fn()
@@ -28,7 +28,7 @@ describe('PrecioCostoBloque con precio calculado', () => {
   it('calculado: muestra el precio de venta que devolvió el servidor, con su detalle, y los campos de descuento, gastos y margen', () => {
     mocks.nivel.mockReturnValue('lectura')
     montar(CALCULADO)
-    expect(screen.getByLabelText('Precio de venta (sin IVA)')).toHaveValue('$ 29.142,25')
+    expect(screen.getByLabelText('Precio de venta (sin IVA)')).toHaveValue('$ 29.143')
     expect(screen.getByText(/costo \$ 13,31 · dólar \$ 1\.510 · margen 45 %/)).toBeInTheDocument()
     expect(screen.getByLabelText('Descuento de compra (%)')).toBeInTheDocument()
     expect(screen.getByLabelText('Gastos adicionales ($)')).toBeInTheDocument()

@@ -3,10 +3,10 @@
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
 - Rutas del panel: **288**
-- Tablas en migraciones: **230**
+- Tablas en migraciones: **233**
 - Variables de entorno: **114**
 - Specs: **177**
-- Páginas de documentación: **365**
+- Páginas de documentación: **367**
 
 ## Rutas del panel
 
@@ -325,6 +325,7 @@
 - `dominio.campana_correo_destinatarios`
 - `dominio.campanas_correo`
 - `dominio.cargas_iniciales_stock`
+- `dominio.categoria_margenes`
 - `dominio.categorias`
 - `dominio.categorias_empresa`
 - `dominio.categorias_tienda`
@@ -392,6 +393,7 @@
 - `dominio.opiniones_producto`
 - `dominio.ordenes_compra`
 - `dominio.ordenes_compra_items`
+- `dominio.precio_costo_historial`
 - `dominio.precios_empresa`
 - `dominio.precios_propios_empresa`
 - `dominio.precios_propios_historial`
@@ -401,6 +403,7 @@
 - `dominio.producto_empresa`
 - `dominio.producto_escalas`
 - `dominio.producto_imagenes`
+- `dominio.producto_precio_calculo`
 - `dominio.producto_precios_escala`
 - `dominio.producto_relacionados`
 - `dominio.producto_variantes`

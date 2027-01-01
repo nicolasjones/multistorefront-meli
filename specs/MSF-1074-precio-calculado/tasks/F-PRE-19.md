@@ -14,4 +14,4 @@
 - [x] T008 Evidencia: `PrecioCostoBloque.tsx` + `FormularioProducto.tsx`; tests en `PrecioCostoBloque.calculado.test.tsx`, `edit.test.tsx` y `create.test.tsx`.
 - [x] T009 Evidencia: `VistaPreciosCalculados.tsx` y cuarta vista en `list.tsx`.
 - [x] T010 Evidencia: Tests de ficha, alta (separados), «marcar de nuevo conserva el último precio», márgenes y cambio de empresa activa.
-- [x] T011 Evidencia: (las capturas del manual se rehacen una sola vez al cerrar la épica, T023) Ayuda (`catalogo.ts`), `docs/precio-calculado.md`, `docs/producto/precio-calculado.md`, `docs/precios.md`.
+- [x] T011 Desvío: las capturas del manual de la ficha y del listado se rehacen una sola vez al cerrar la épica (T023), no en este PR; `manualPorDestino.ts` no cambia (no hay pantalla nueva). Evidencia: Ayuda (`catalogo.ts`), `docs/precio-calculado.md`, `docs/producto/precio-calculado.md`, `docs/precios.md`.

@@ -2,7 +2,7 @@
 -- invariante de precio_lista (R7), historial append-only, aislamiento entre organizaciones, permisos (con y sin `rentabilidad`) y `anon`.
 begin;
 
-select plan(68);
+select plan(84);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -73,13 +73,14 @@ select is((select count(*)::int from public.registro_actividad where tipo = 'cat
 
 -- Alta de productos con crear_producto ----------------------------------------------------------------------------------------------
 -- CA-PRE-19-1: costo US$ 13,31, dólar 1.510 (Blue), margen 45 % -> $ 29.142 (precio en USD = 29.142,25 / 1.510).
-select lives_ok($$select public.crear_producto('Calculado USD', null, 'CALC-1', '{}', 'USD', 1, 13.31, 'b1000000-0000-0000-0000-000000000001', null, null, null, null, null, false,
+select lives_ok($$select public.crear_producto('Calculado USD', null, 'CALC-1', '{}', 'USD', 19.30, 13.31, 'b1000000-0000-0000-0000-000000000001', null, null, null, null, null, false,
   '{"modo":"calculado","margen_pct":45}'::jsonb)$$, 'alta de un producto calculado');
 select is((select p.precio_lista from dominio.productos p where sku = 'CALC-1'), 19.30, 'precio_lista en USD = round(29142,25 / 1510, 2)');
 select is((select round(p.precio_lista * 1510)::int from dominio.productos p where sku = 'CALC-1'), 29143, 'CA-PRE-19-1: en pesos el precio es $ 29.142/29.143 (redondeo a 2 decimales en USD)');
 select is((select modo from dominio.producto_precio_calculo c join dominio.productos p on p.id = c.producto_id where p.sku = 'CALC-1'), 'calculado', 'queda en modo calculado');
 select is((select c.dolar_usado::int from dominio.producto_precio_calculo c join dominio.productos p on p.id = c.producto_id where p.sku = 'CALC-1'), 1510, 'el snapshot guarda el dólar usado');
 select is((select count(*)::int from dominio.precio_costo_historial h join dominio.productos p on p.id = h.producto_id where p.sku = 'CALC-1' and h.origen = 'ficha'), 2, 'el historial suma el costo y el precio con origen ficha');
+select is((select h.valor_anterior from dominio.precio_costo_historial h join dominio.productos p on p.id = h.producto_id where p.sku = 'CALC-1' and campo = 'precio'), null, 'el alta deja la fila de precio con anterior nulo aunque el precio enviado ya coincida con el calculado');
 select is((select h.usuario_id from dominio.precio_costo_historial h join dominio.productos p on p.id = h.producto_id where p.sku = 'CALC-1' and campo = 'precio'), 'd1000000-0000-0000-0000-000000000001'::uuid, 'el historial guarda el usuario');
 
 -- CA-PRE-19-3: en pesos no interviene el dólar.
@@ -138,6 +139,60 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_
   ('a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Existente ARS', 'EXI-2', 'ARS', 1000);
 select lives_ok($$update dominio.productos set precio_lista = 11 where sku = 'EXI-1'$$, 'un existente sin fila acepta el update de precio');
 select is((select count(*)::int from dominio.producto_precio_calculo where producto_id = 'a1000000-0000-0000-0000-000000000001'), 0, 'un existente sin fila es a mano');
+
+-- Regresiones de los demás escritores y de la auditoría ---------------------------------------------------------------------------
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select throws_ok(format($$select public.actualizar_producto(%L, %L, 'Calculado ARS', null, 'CALC-2', '{}', 'ARS', 1500, null, null, null, false, null, false, null, false, true, null, false, null, false, false,
+  '{"modo":"calculado","margen_pct":50}'::jsonb)$$,
+    (select id from dominio.productos where sku = 'CALC-2'), (select updated_at from dominio.productos where sku = 'CALC-2')),
+  '22023', null, 'no se puede borrar el costo de un producto que queda calculado');
+select lives_ok(format($$select public.actualizar_producto(%L, %L, 'Existente USD', null, 'EXI-1', '{}', 'USD', 11, 5)$$,
+    'a1000000-0000-0000-0000-000000000001', (select updated_at from dominio.productos where sku = 'EXI-1')),
+  'un producto a mano cambia su costo desde la ficha sin cálculo');
+select is((select count(*)::int from dominio.precio_costo_historial where producto_id = 'a1000000-0000-0000-0000-000000000001' and campo = 'costo' and origen = 'ficha' and valor_anterior is null and valor_nuevo = 5),
+  1, 'el cambio de costo de un producto a mano también deja historial');
+select throws_ok($$select public.guardar_precio_calculo('a1000000-0000-0000-0000-000000000001', '{"modo":"mano","proveedor_id":"99999999-9999-9999-9999-999999999999"}'::jsonb)$$,
+  'PT404', null, 'un proveedor que no es de la organización no se acepta');
+select throws_ok($$select public.guardar_precio_calculo('a1000000-0000-0000-0000-000000000001', '{"modo":"mano","proveedor_id":"no-es-uuid"}'::jsonb)$$,
+  '22023', null, 'un proveedor con formato inválido se rechaza con un mensaje');
+
+-- F-PRE-10: un producto calculado conserva su precio; la vista previa lo dice y el aplicar no lo toca.
+select is((select (f ->> 'lista_despues')::numeric from jsonb_array_elements(public.previsualizar_actualizacion_precios('porcentaje',
+    '{"cambia":"precio_lista","alcance":"todos","porcentaje":10}'::jsonb) -> 'filas') f where f ->> 'sku' = 'CALC-2'),
+  1500.00, 'la vista previa de precios masivos deja el precio de un calculado sin cambio');
+select isnt((select f ->> 'omitido' from jsonb_array_elements(public.previsualizar_actualizacion_precios('porcentaje',
+    '{"cambia":"precio_lista","alcance":"todos","porcentaje":10}'::jsonb) -> 'filas') f where f ->> 'sku' = 'CALC-2'),
+  null, 'y dice por qué');
+select lives_ok($$select public.aplicar_actualizacion_precios('porcentaje',
+    '{"cambia":"precio_lista","alcance":"todos","porcentaje":10}'::jsonb || jsonb_build_object('versiones',
+      (select jsonb_object_agg(f ->> 'producto_id', f ->> 'actualizado') from jsonb_array_elements(public.previsualizar_actualizacion_precios('porcentaje',
+         '{"cambia":"precio_lista","alcance":"todos","porcentaje":10}'::jsonb) -> 'filas') f where f ->> 'producto_id' is not null)),
+    gen_random_uuid(), false)$$, 'aplicar la actualización masiva no falla con un calculado en el lote');
+select is((select precio_lista from dominio.productos where sku = 'CALC-2'), 1500.00, 'el aplicar no tocó el precio del calculado');
+
+-- R4 / CA-PRE-19-2: ni el dólar ni el margen de una categoría mueven un precio ya guardado.
+select lives_ok($$select public.guardar_margen_categoria('ca000000-0000-0000-0000-000000000001', 99)$$, 'se carga un margen de categoría');
+reset role;
+update dominio.tipos_dolar set valor = 2500;
+select is((select precio_lista from dominio.productos where sku = 'EXI-1'), 12.10, 'un existente a mano no cambia con el dólar ni con los márgenes');
+select is((select precio_lista from dominio.productos where sku = 'CALC-2'), 1500.00, 'un calculado no cambia hasta que se guarda de nuevo');
+select pg_temp.como('d2000000-0000-0000-0000-000000000001');
+select is((select private.producto_es_calculado((select id from dominio.productos where sku = 'CALC-2' limit 1))), false,
+  'la marca de calculado no se filtra a otra organización (la otra ve un producto que no es suyo como no calculado)');
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+
+-- MSF-1089: guardar un calculado bajo el margen mínimo registra el evento.
+reset role;
+update dominio.productos set margen_minimo = 50 where sku = 'CALC-2';
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(format($$select public.actualizar_producto(%L, %L, 'Calculado ARS', null, 'CALC-2', '{}', 'ARS', 1500, 1000, 'b1000000-0000-0000-0000-000000000003', null, false, null, false, null, false, false, null, false, null, false, false,
+  '{"modo":"calculado","margen_pct":1}'::jsonb)$$,
+    (select id from dominio.productos where sku = 'CALC-2'), (select updated_at from dominio.productos where sku = 'CALC-2')),
+  'guardar un calculado bajo el margen mínimo no se bloquea');
+reset role;
+set constraints all immediate;
+select is((select count(*)::int from public.registro_actividad where tipo = 'producto.precio_bajo_minimo' and organizacion_id = '11111111-1111-1111-1111-111111111111'),
+  1, 'el aviso de margen mínimo se registra también al guardar con cálculo');
 
 -- Sin rentabilidad --------------------------------------------------------------------------------------------------------------
 select pg_temp.como('d1000000-0000-0000-0000-000000000003');

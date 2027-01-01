@@ -26,6 +26,8 @@ sources:
 | `private.calcular_precio_producto`, `private.margen_efectivo`, `private.dolar_efectivo_proveedor`, `private.param_numerico` | `private` | cálculo, sin datos; sin `execute` para `authenticated` |
 | RPC `previsualizar_precio_producto`, `guardar_precio_calculo`, `guardar_margen_categoria`, `listar_margenes_categoria` y `p_calculo` en `crear_producto` / `actualizar_producto` | `public` | superficie de ejecución |
 
+Historial: todo cambio de costo lo registra un trigger de `producto_costos` (origen `ficha` por defecto) y el precio lo registra `guardar_precio_calculo`; un cambio de precio de un producto a mano no se registra.
+
 Las tres tablas tienen RLS por organización y por `rentabilidad`≥`lectura`, sin política de escritura (solo escriben las RPC `security definer`), `anon` sin privilegios, `grant … to service_role` y alta en la exportación total. Sin fila de cálculo un producto está **a mano** (todos los existentes al desplegar: no cambia ningún precio).
 
 ## Cálculo (R1)
@@ -40,10 +42,10 @@ En un producto calculado `precio_lista` y `moneda` solo los escribe `public.guar
 |---|---|
 | `actualizar_producto` (un solo producto) | `22023`: «Precio calculado: cambiá el costo o el margen» (con `rentabilidad`) o «El precio de este producto no se puede editar desde acá» (sin ella); con `p_calculo` guarda el cálculo en la misma transacción |
 | `crear_producto` | Con `p_calculo` el precio del alta sale del cálculo del servidor |
-| `aplicar_actualizacion_precios` (F-PRE-10, modo precio) | La vista previa deja el precio de lista sin cambio con el motivo en `omitido`; el costo sí cambia; las demás filas siguen |
-| `private.aplicar_fila_importacion_productos` (importación masiva) | No pisa el precio de lista de un calculado |
+| `aplicar_actualizacion_precios` (F-PRE-10, modo precio) | La vista previa deja el precio de lista sin cambio con el motivo en `omitido`, que la pantalla muestra como «Sin cambio: …»; el costo sí cambia; las demás filas siguen |
+| `private.aplicar_fila_importacion_productos` (importación masiva) | No pisa el precio de lista de un calculado y la fila lo dice: «Producto actualizado (su precio es calculado: no se cambió)» |
 
-Decisión de implementación: `actualizar_producto` y `crear_producto` son `security invoker`, así que no se revocó el `UPDATE`/`INSERT` por columna de `authenticated` (el plan lo preveía con la migración `…050`); la barrera es el trigger más la ausencia de privilegios de `authenticated` sobre las tablas de cálculo. Ver `decisiones.md`.
+Decisión de implementación: `actualizar_producto` y `crear_producto` son `security invoker`, así que no se revocó el `UPDATE`/`INSERT` por columna de `authenticated` (el plan lo preveía con la migración `…050`); la barrera es el trigger (solo el dueño de las funciones `definer` puede escribir un calculado) más que `authenticated` no tiene privilegios de escritura sobre las tablas de cálculo. Ver `decisiones.md`.
 
 ## Permisos
 

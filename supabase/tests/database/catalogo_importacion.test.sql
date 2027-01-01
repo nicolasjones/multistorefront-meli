@@ -11,7 +11,7 @@
 -- verifica con has_function_privilege, igual que en historial_importacion.test.sql.
 begin;
 
-select plan(66);
+select plan(67);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -116,7 +116,7 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000011');
 create temp table pg_temp.filas_k1 (j jsonb);
 insert into pg_temp.filas_k1 values ($j$[
   {"fila":2,"sku":"NEW-1","nombre":"Vidrio templado","categoria":"Accesorios > Vidrios","costo":"1200","precio_x1":"2500","precio_x5":"2300","precio_x10":"2100","precio_x50":"1900","proveedor":"","codigo_barras":"","tiendas":"SJ|MJC","imagenes":"subida.jpg"},
-  {"fila":3,"sku":"exi-1","nombre":"Nombre actualizado","categoria":"Accesorios","costo":"","precio_x1":"","tiendas":"","imagenes":""},
+  {"fila":3,"sku":"exi-1","nombre":"Nombre actualizado","categoria":"Accesorios","costo":"","precio_x1":"77","tiendas":"","imagenes":""},
   {"fila":4,"sku":"NEW-1","nombre":"Repetido","categoria":"Accesorios","precio_x1":"10"},
   {"fila":5,"sku":"NEW-2","nombre":"Sin categoría","categoria":"No existe","precio_x1":"10"},
   {"fila":6,"sku":"NEW-3","nombre":"Precio malo","categoria":"Accesorios","precio_x1":"abc"},
@@ -417,6 +417,10 @@ select throws_ok(
   'P0001', null, 'una ruta ajena al producto se rechaza'
 );
 
+-- MSF-1074 (R7): el producto existente pasa a precio calculado; la importación no le pisa el precio y lo dice.
+insert into dominio.producto_precio_calculo (producto_id, organizacion_id, modo, margen_pct)
+values ('b1000000-0000-0000-0000-0000000000b1', '11111111-1111-1111-1111-111111111111', 'calculado', 30);
+
 select is(
   (select private.aplicar_fila_importacion_productos(current_setting('t.ejec1')::uuid, f.id) ->> 'resultado'
      from dominio.importaciones_productos_filas f where f.importacion_id = current_setting('t.imp1')::uuid and f.fila = 3),
@@ -427,7 +431,13 @@ select is(
 select is(
   (select nombre || '/' || precio_lista::text from dominio.productos where id = 'b1000000-0000-0000-0000-0000000000b1'),
   'Nombre actualizado/100.00',
-  'la celda de precio vacía no pisa el precio actual (Decisión 7)'
+  'el precio de un producto calculado no se pisa desde la importación (R7)'
+);
+
+select is(
+  (select resultado_mensaje from dominio.importaciones_productos_filas f where f.importacion_id = current_setting('t.imp1')::uuid and f.fila = 3),
+  'Producto actualizado (su precio es calculado: no se cambió)',
+  'la fila dice que el precio no se cambió porque es calculado'
 );
 
 select is(

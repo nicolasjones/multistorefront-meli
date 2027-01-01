@@ -35,9 +35,6 @@ export function aCalculoFormulario(fila: FilaCalculo | null): CalculoFormulario 
   }
 }
 
-export const calculoCambio = (a: CalculoFormulario, b: CalculoFormulario) =>
-  (Object.keys(a) as Array<keyof CalculoFormulario>).some((campo) => a[campo] !== b[campo])
-
 const PORCENTAJE = /^\d{1,4}([.,]\d{1,2})?$/
 const IMPORTE = /^\d{1,12}([.,]\d{1,2})?$/
 

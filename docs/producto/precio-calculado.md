@@ -25,7 +25,7 @@ Solo quien tiene acceso a **Rentabilidad** con permiso de edición (hoy, el Admi
 4. Escribí el **margen de rentabilidad** (%). Si lo dejás vacío rige el de la categoría del producto.
 5. Mirá «Precio de venta (sin IVA)»: lo calcula el sistema y debajo dice con qué datos. Pulsá «Guardar cambios».
 
-Ejemplo: costo US$ 13,31, dólar $ 1.510 y margen 45 % dan un precio de venta de $ 29.142.
+Ejemplo: costo US$ 13,31, dólar $ 1.510 y margen 45 % dan US$ 19,30 (el precio se guarda en dólares con 2 decimales), o sea $ 29.143 al dólar de hoy.
 
 Si el producto no tiene margen propio ni de categoría, el sistema avisa «Cargá un margen en el producto o en su categoría» y no lo guarda como calculado.
 

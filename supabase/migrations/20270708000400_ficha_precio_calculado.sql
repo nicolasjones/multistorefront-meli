@@ -66,6 +66,7 @@ declare
   v_costo_cambio boolean := false;
   v_precio numeric;
   v_moneda text;
+  v_alta boolean := coalesce(current_setting('precios.alta', true), '') = 'on';
 begin
   if v_actor is null or v_org is null
      or (select private.nivel_seccion('rentabilidad')) <> 'edicion'
@@ -77,6 +78,12 @@ begin
   end if;
   if octet_length(p_parametros::text) > 4096 then
     raise exception 'Los parámetros del cálculo son demasiado grandes' using errcode = '54000';
+  end if;
+
+  if coalesce(current_setting('margen.registrar', true), '') <> 'on' then
+    perform set_config('margen.registrar', 'on', true);
+    perform set_config('margen.confirmo', 'off', true);
+    perform set_config('margen.vez', gen_random_uuid()::text, true);
   end if;
 
   select * into v_prod from dominio.productos where id = p_producto and organizacion_id = v_org for update;
@@ -97,8 +104,14 @@ begin
     (select k.gastos_adicionales from dominio.producto_precio_calculo k where k.producto_id = p_producto)), 0);
   v_margen := private.param_numerico(p_parametros, 'margen_pct',
     (select k.margen_pct from dominio.producto_precio_calculo k where k.producto_id = p_producto));
+  if p_parametros ? 'proveedor_id' and coalesce(p_parametros ->> 'proveedor_id', '') !~* '^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})?$' then
+    raise exception 'El proveedor no es válido' using errcode = '22023';
+  end if;
   v_prov := case when p_parametros ? 'proveedor_id' then nullif(p_parametros ->> 'proveedor_id', '')::uuid else v_prod.proveedor_id end;
 
+  if v_prov is not null and not exists (select 1 from dominio.proveedores pv where pv.id = v_prov and pv.organizacion_id = v_org) then
+    raise exception 'El proveedor no existe' using errcode = 'PT404';
+  end if;
   if v_costo is not null and (v_costo < 0 or v_costo > 99999999999999.99 or v_costo <> round(v_costo, 2)) then
     raise exception 'El costo no puede ser negativo y admite hasta 2 decimales' using errcode = '22023';
   end if;
@@ -119,11 +132,11 @@ begin
 
   -- Costo (se escribe en cualquier modo; el historial lo registra con origen «ficha»).
   if v_costo is not null and v_costo is distinct from v_costo_prev then
+    perform set_config('precios.proveedor', coalesce(v_prov::text, ''), true);
     insert into dominio.producto_costos as c (producto_id, organizacion_id, costo)
     values (p_producto, v_org, v_costo)
     on conflict (producto_id) do update set costo = excluded.costo where c.costo is distinct from excluded.costo;
-    insert into dominio.precio_costo_historial (organizacion_id, producto_id, proveedor_id, campo, valor_anterior, valor_nuevo, origen, usuario_id)
-    values (v_org, p_producto, v_prov, 'costo', v_costo_prev, v_costo, 'ficha', v_actor);
+    perform set_config('precios.proveedor', '', true);
     v_costo_cambio := true;
     perform set_config('catalogo.costo_cambio', 'on', true);
   end if;
@@ -134,9 +147,9 @@ begin
     perform set_config('precios.calculando', 'on', true);
     update dominio.productos set moneda = v_moneda, precio_lista = v_precio where id = p_producto and organizacion_id = v_org;
     perform set_config('precios.calculando', 'off', true);
-    if v_precio is distinct from v_prod.precio_lista or v_moneda is distinct from v_prod.moneda then
+    if v_alta or v_precio is distinct from v_prod.precio_lista or v_moneda is distinct from v_prod.moneda then
       insert into dominio.precio_costo_historial (organizacion_id, producto_id, proveedor_id, campo, valor_anterior, valor_nuevo, origen, usuario_id)
-      values (v_org, p_producto, v_prov, 'precio', v_prod.precio_lista, v_precio, 'ficha', v_actor);
+      values (v_org, p_producto, v_prov, 'precio', case when v_alta then null else v_prod.precio_lista end, v_precio, 'ficha', v_actor);
     end if;
     insert into dominio.producto_precio_calculo as k
       (producto_id, organizacion_id, modo, descuento_compra_pct, gastos_adicionales, margen_pct,
@@ -202,6 +215,9 @@ begin
   if coalesce(p_borrar_costo, false) and p_costo is not null then
     raise exception 'No se puede cargar y borrar el costo a la vez' using errcode = '22023';
   end if;
+  if coalesce(p_borrar_costo, false) and coalesce(p_calculo ->> 'modo', '') = 'calculado' then
+    raise exception 'Un precio calculado necesita costo: no se puede borrar' using errcode = '22023';
+  end if;
 
   if btrim(coalesce(p_nombre, '')) = '' then
     raise exception 'El nombre del producto es obligatorio' using errcode = '22023';
@@ -244,6 +260,11 @@ begin
     raise exception 'El producto fue modificado por otra persona' using errcode = 'PT412';
   end if;
 
+  -- Marcas locales para los triggers diferidos de registro (D16c): solo una RPC las pone, la confirmación es un dato del evento.
+  perform set_config('margen.registrar', 'on', true);
+  perform set_config('margen.confirmo', case when coalesce(p_confirmo_bajo_minimo, false) then 'on' else 'off' end, true);
+  perform set_config('margen.vez', gen_random_uuid()::text, true);
+
   -- MSF-1074 (R7): un producto calculado no acepta otro precio ni otra moneda por este camino; con `p_calculo` se guarda el cálculo
   -- (atómico con el resto de la ficha) y el precio sale del cálculo del servidor.
   if p_calculo is not null then
@@ -268,18 +289,15 @@ begin
       using errcode = '22023';
   end if;
 
-  -- Marcas locales para los triggers diferidos de registro (D16c): solo una RPC las pone, la confirmación es un dato del evento.
-  perform set_config('margen.registrar', 'on', true);
-  perform set_config('margen.confirmo', case when coalesce(p_confirmo_bajo_minimo, false) then 'on' else 'off' end, true);
-  perform set_config('margen.vez', gen_random_uuid()::text, true);
-
   if p_costo is not null then
+    perform set_config('precios.proveedor', coalesce((case when coalesce(p_cambiar_proveedor, false) then p_proveedor_id else v_actual.proveedor_id end)::text, ''), true);
     insert into dominio.producto_costos as c (producto_id, organizacion_id, costo)
     values (p_id, v_actual.organizacion_id, p_costo)
     on conflict (producto_id) do update set costo = excluded.costo
       where c.costo is distinct from excluded.costo;
     get diagnostics v_filas = row_count;
     v_costo_cambio := v_costo_cambio or v_filas > 0;
+    perform set_config('precios.proveedor', '', true);
   elsif coalesce(p_borrar_costo, false) then
     -- «Vaciar» el costo lo borra (un costo nulo = «sin cambio» no lo distinguía de «no se envió»).
     v_costo_cambio := private.borrar_costo_producto(p_id, v_actual.organizacion_id);
@@ -376,7 +394,9 @@ begin
 
   -- MSF-1074: con `p_calculo` el precio del alta sale del cálculo del servidor (el costo ya quedó cargado arriba).
   if p_calculo is not null then
+    perform set_config('precios.alta', 'on', true);
     v_calc := public.guardar_precio_calculo(v_fila.id, p_calculo || jsonb_strip_nulls(jsonb_build_object('costo', p_costo, 'moneda', p_moneda)));
+    perform set_config('precios.alta', 'off', true);
     select * into v_fila from dominio.productos where id = v_fila.id;
   end if;
 
@@ -515,12 +535,18 @@ begin
     update dominio.importaciones_productos_filas
        set resultado = 'aplicada', producto_id = v_producto.id, aplicada_en = now(),
            imagenes_pendientes = jsonb_array_length(v_imagenes) > 0,
-           resultado_mensaje = case when v_nuevo then 'Producto creado' else 'Producto actualizado' end
+           resultado_mensaje = case when v_nuevo then 'Producto creado'
+             when btrim(coalesce(c.precio_x1, '')) <> '' and private.producto_es_calculado(v_producto.id)
+               then 'Producto actualizado (su precio es calculado: no se cambió)'
+             else 'Producto actualizado' end
      where id = v_f.id;
 
     return jsonb_build_object(
       'resultado', 'aplicada', 'producto_id', v_producto.id,
-      'mensaje', case when v_nuevo then 'Producto creado' else 'Producto actualizado' end,
+      'mensaje', case when v_nuevo then 'Producto creado'
+                      when btrim(coalesce(c.precio_x1, '')) <> '' and private.producto_es_calculado(v_producto.id)
+                        then 'Producto actualizado (su precio es calculado: no se cambió)'
+                      else 'Producto actualizado' end,
       'imagenes', v_imagenes
     );
   exception when others then
@@ -776,3 +802,13 @@ revoke execute on function public.actualizar_producto(uuid, timestamptz, text, t
 grant execute on function public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean, numeric, boolean, numeric, boolean, boolean, jsonb) to authenticated;
 revoke execute on function public.crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text, numeric, numeric, boolean, jsonb) from public, anon;
 grant execute on function public.crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text, numeric, numeric, boolean, jsonb) to authenticated;
+
+-- Comentarios de las RPC (los de las firmas anteriores se perdieron al recrearlas).
+comment on function public.crear_producto(text, text, text, text[], text, numeric, numeric, uuid, text, text, text, numeric, numeric, boolean, jsonb) is
+  'F-CAT-02: alta de producto (activo) en la organización de la sesión; costo opcional solo con edición en Rentabilidad. Sin stock inicial. F-PRV-03: proveedor y código del proveedor opcionales. MSF-529: código de barras (13 dígitos, único por organización) opcional. F-CAT-17: disponibilidad manual opcional (a_pedido | stock_entrante). MSF-1088: descuento máximo opcional (0 a 100, 2 decimales; nulo = sin máximo). MSF-1089: margen mínimo opcional (0 o más, 2 decimales; nulo = rige el de la empresa); p_confirmo_bajo_minimo solo es un dato del evento de Actividad, no decide nada. MSF-1074: p_calculo (opcional, solo con edición en Rentabilidad) deja el producto con precio calculado desde el costo; el precio lo fija el servidor. No devuelve ningún indicador de margen.';
+comment on function public.actualizar_producto(uuid, timestamptz, text, text, text, text[], text, numeric, numeric, uuid, text, boolean, text, boolean, text, boolean, boolean, numeric, boolean, numeric, boolean, boolean, jsonb) is
+  'F-CAT-04: edita un producto con bloqueo optimista por updated_at (PT412 ante conflicto); costo solo con edición en Rentabilidad, nulo = sin cambio, p_borrar_costo = true lo borra (MSF-723). F-PRV-03: proveedor y código solo cambian con p_cambiar_proveedor = true. MSF-529: el código de barras solo cambia con p_cambiar_codigo_barras = true. F-CAT-17: la disponibilidad manual solo cambia con p_cambiar_disponibilidad = true. MSF-1088: el descuento máximo (0 a 100; nulo = sin máximo) solo cambia con p_cambiar_descuento_maximo = true. MSF-1089: el margen mínimo (0 o más; nulo = rige el de la empresa) solo cambia con p_cambiar_margen_minimo = true; con false el valor enviado se ignora. p_confirmo_bajo_minimo solo es un dato del evento de Actividad. MSF-1074: p_calculo guarda el cálculo del precio (modo, descuento, gastos, margen) en la misma transacción; un producto calculado rechaza otro precio o moneda. No devuelve ningún indicador de margen.';
+comment on function public.previsualizar_precio_producto(uuid, jsonb) is
+  'MSF-1074: calcula en el servidor el precio de un producto con los parámetros dados, sin guardar nada. Exige Rentabilidad y lectura de Productos.';
+comment on function public.guardar_precio_calculo(uuid, jsonb) is
+  'MSF-1074: guarda el costo y el cálculo del precio de un producto (modo calculado o a mano) con su historial. Exige edición de Rentabilidad y de Productos.';

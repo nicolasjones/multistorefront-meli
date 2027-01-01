@@ -216,7 +216,7 @@ begin
   if v_precio <= 0 or v_precio > 99999999999999.99 then
     return v_base || jsonb_build_object('calculable', false, 'motivo', 'El precio resultante tiene que ser mayor que cero');
   end if;
-  return v_base || jsonb_build_object('calculable', true, 'motivo', null, 'precio', v_precio, 'precio_pesos', v_pesos);
+  return v_base || jsonb_build_object('calculable', true, 'motivo', null, 'precio', v_precio, 'precio_pesos', round(v_precio * v_dolar, 2));
 end;
 $$;
 
@@ -233,7 +233,8 @@ returns boolean
 language sql stable security definer
 set search_path = ''
 as $$
-  select exists (select 1 from dominio.producto_precio_calculo c where c.producto_id = p_producto and c.modo = 'calculado');
+  select exists (select 1 from dominio.producto_precio_calculo c where c.producto_id = p_producto and c.modo = 'calculado'
+    and (private.organizacion_id() is null or c.organizacion_id = private.organizacion_id()));
 $$;
 revoke execute on function private.producto_es_calculado(uuid) from public, anon;
 grant execute on function private.producto_es_calculado(uuid) to authenticated, service_role;

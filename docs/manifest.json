@@ -418,9 +418,9 @@
     },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
-      "pageHash": "02c6b955debe6306bfa724d6ad438ef157ba533cdb5f6a6bce3b1f6d6f1503b9",
-      "sourceHash": "0b5631873f72edbdee43482e26901a7ae52f4d684d6de62d47bc0c2aa1f054a6",
-      "sourceAt": "333f68570",
+      "pageHash": "d6c8fca9310183297b33ec59bcd01b1417cbcbb18e931bf4f6f85e1c359fcb32",
+      "sourceHash": "94c5b31de3e82c6f4e536c500da785b6528345da6070ae9151a12ccb8e55fa80",
+      "sourceAt": "e1aeb46d2",
       "sources": [
         "specs/20261024-120000-avisos-y-listas-configurables",
         "infra/kestra/flows/enviar-avisos.yml",
@@ -432,10 +432,13 @@
         "supabase/migrations/20261210120500_avisos_reclamar.sql",
         "supabase/migrations/20261210120600_avisos_resultado.sql",
         "supabase/migrations/20261210130300_consultas_aviso_emitir.sql",
-        "supabase/migrations/20270507130100_aviso_presupuesto_tienda.sql"
+        "supabase/migrations/20270507130100_aviso_presupuesto_tienda.sql",
+        "supabase/migrations/20270707000000_avisos_destino.sql",
+        "supabase/migrations/20270707000100_avisos_destino_funciones.sql",
+        "supabase/tests/database/tipos_aviso_regla.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "333f68570"
+      "commit": "e1aeb46d2"
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
@@ -1778,9 +1781,9 @@
     },
     "docs/notificaciones-en-panel.md": {
       "title": "Centro de notificaciones en el panel (MSF-378 · F-NOT-02)",
-      "pageHash": "85b7f24b8514628713a97e957721788fd0b7cb73638c47f12289b61773162475",
-      "sourceHash": "4ab33e34b8ee0e05113b79105597adcd7e103b62af0033d28ba4826273bdd5b1",
-      "sourceAt": "528b92a99",
+      "pageHash": "1e0501f6752d775be8d24d9a9184928c8812cb7f195bca8ef94a8891666e19f7",
+      "sourceHash": "a2b81cefe0e25b487997c33fe4d55ce3359acc141d1f390f17963eddbe585779",
+      "sourceAt": "a9bb0e04d",
       "sources": [
         "apps/web/src/components/navegacion/CampanitaNotificaciones.tsx",
         "apps/web/src/components/navegacion/ListaNotificaciones.tsx",
@@ -1790,10 +1793,23 @@
         "supabase/tests/database/notificaciones_panel.test.sql",
         "supabase/migrations/20270217300001_notificaciones_leido.sql",
         "supabase/migrations/20270217300002_notificaciones_funciones.sql",
-        "supabase/migrations/20270217300005_notificaciones_contar_por_tipo.sql"
+        "supabase/migrations/20270217300005_notificaciones_contar_por_tipo.sql",
+        "supabase/migrations/20270707000000_avisos_destino.sql",
+        "supabase/migrations/20270707000100_avisos_destino_funciones.sql",
+        "apps/web/src/components/navegacion/destinoNotificacion.ts",
+        "supabase/tests/database/notificaciones_destino.test.sql",
+        "supabase/migrations/20270707000200_avisos_canal_campana.sql",
+        "supabase/migrations/20270707000300_avisos_alertas_inicio.sql",
+        "supabase/migrations/20270707000400_avisos_resumenes_campana.sql",
+        "supabase/migrations/20270707000500_avisos_ventana_y_preferencias.sql",
+        "supabase/tests/database/notificaciones_canal.test.sql",
+        "supabase/tests/database/notificaciones_alertas.test.sql",
+        "supabase/tests/database/notificaciones_resumenes.test.sql",
+        "supabase/tests/database/notificaciones_supresion_titular.test.sql",
+        "apps/web/src/higieneAvisos.test.ts"
       ],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "a9bb0e04d"
     },
     "docs/operar-sistema.md": {
       "title": "Operar el sistema",
@@ -1928,6 +1944,25 @@
       "owner": "producto",
       "commit": "536747754"
     },
+    "docs/precio-calculado.md": {
+      "title": "Precio calculado desde costo y margen (MSF-1074)",
+      "pageHash": "88c384f8ba98efb4f49e83c16434d9452f0134abb766602196598396bf6652af",
+      "sourceHash": "d1207cc375adc8e849534423112099bfab3dff3836e6b17d8a66b3982d20295b",
+      "sourceAt": "4ec898188",
+      "sources": [
+        "specs/MSF-1074-precio-calculado",
+        "supabase/migrations/20270708000100_categoria_margenes.sql",
+        "supabase/migrations/20270708000200_producto_precio_calculo.sql",
+        "supabase/migrations/20270708000300_precio_costo_historial.sql",
+        "supabase/migrations/20270708000400_ficha_precio_calculado.sql",
+        "apps/web/src/lib/precioCalculado.ts",
+        "apps/web/src/hooks/useVistaPreviaPrecio.ts",
+        "apps/web/src/components/precios/PrecioCostoBloque.tsx",
+        "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
+      ],
+      "owner": "tecnico",
+      "commit": "4ec898188"
+    },
     "docs/precios-escalas.md": {
       "title": "Escalas de precio por cantidad y tipo de cliente (F-PRE-15 · MSF-220)",
       "pageHash": "5da8b9e40a6e1f8f38479a6dea8857fdf257cca99f2f8c390b2eae009af47a2e",
@@ -1953,9 +1988,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "bd75bb17e2728472b4c3e4f584385795fa49584d28bfcdfaca34a20ecd7d6c75",
-      "sourceHash": "8fa4dfe7325ec7f95742415b62a1f6d1cadede7da1cfc62080d8f7c129ba7142",
-      "sourceAt": "c13eeef25",
+      "pageHash": "c7dc3a55de19b51ba0370bb05864bdb282ca8daceaf4010b0bd1a35553623b81",
+      "sourceHash": "8278a53d2bf3e56059469a8843e6afe970d16ac91ff7b9dde3c0f3429bf2f569",
+      "sourceAt": "4ec898188",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1965,7 +2000,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "c13eeef25"
+      "commit": "4ec898188"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2370,17 +2405,18 @@
     },
     "docs/producto/notificaciones.md": {
       "title": "La campanita de notificaciones",
-      "pageHash": "a20d7a2f399edd3d604d8300779796e9f80886a733c57945fe04778739ca1712",
-      "sourceHash": "86ab3f7130169bda735e88c0bcf8908bc411a54b2dd99d486c98ac57d7d6dc7a",
-      "sourceAt": "898c5f339",
+      "pageHash": "80b43db752903158630e9b0f43fadad18084910ff8da16319fdb257f3a6bb856",
+      "sourceHash": "53d71e582591f47b3749e4554fceb0299bc0d9a02eea770a8604fb90a147b9bd",
+      "sourceAt": "c4858159e",
       "sources": [
         "apps/web/src/components/navegacion/CampanitaNotificaciones.tsx",
+        "apps/web/src/components/navegacion/destinoNotificacion.ts",
         "apps/web/src/components/navegacion/ListaNotificaciones.tsx",
         "apps/web/src/components/navegacion/notificaciones.ts",
         "apps/web/src/components/navegacion/useNotificaciones.ts"
       ],
       "owner": "producto",
-      "commit": "898c5f339"
+      "commit": "c4858159e"
     },
     "docs/producto/operacion-copias-y-documentacion.md": {
       "title": "Plataforma · Operación, copias y documentación (MSF-457)",
@@ -2434,6 +2470,18 @@
       ],
       "owner": "producto",
       "commit": "2cec5c74e"
+    },
+    "docs/producto/precio-calculado.md": {
+      "title": "Precio calculado desde el costo",
+      "pageHash": "72d5327225c800ea9212d5f2951d2fa75b3a33ff3181463ca1adc25f8a123b02",
+      "sourceHash": "23baf6f64c265f8361605f2be4e0f120c65047e464e3ac8ae304e6780a86af29",
+      "sourceAt": "4ec898188",
+      "sources": [
+        "apps/web/src/components/precios/PrecioCostoBloque.tsx",
+        "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
+      ],
+      "owner": "producto",
+      "commit": "4ec898188"
     },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
@@ -3224,9 +3272,9 @@
     },
     "docs/resumen-semanal-correo.md": {
       "title": "Resumen semanal por correo (F-REP-08)",
-      "pageHash": "cc29c77ad43effaa9e6024d114c256e6c02158ba247f4bae64759c25f8dc7bc0",
+      "pageHash": "23349c7b98b1bde201524ed27ba8c485b37805730dfc4d9ab18bbae55ed56148",
       "sourceHash": "90f422802dbcdf59fe0fec39c4127bc730378d86501952daa7c9585760bee81d",
-      "sourceAt": "0d7cae91d",
+      "sourceAt": "e1aeb46d2",
       "sources": [
         "specs/20261114-100000-analitica-avanzada-y-resumen-por-correo",
         "supabase/migrations/20270324100200_resumen_semanal.sql",
@@ -3237,7 +3285,7 @@
         "apps/web/src/pages/organizacion/ResumenSemanal.tsx"
       ],
       "owner": "tecnico",
-      "commit": "0d7cae91d"
+      "commit": "e1aeb46d2"
     },
     "docs/revision-seguridad-analitica-avanzada.md": {
       "title": "Revisión de seguridad integral: analítica avanzada y resumen por correo (MSF-265)",
@@ -3343,12 +3391,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "ec81588ba3e7ac894f6fedb8677f6e4e1015d62f02460d9b8cb058465986c806",
+      "pageHash": "3ba30c2723c7bb342d5015897734381ced924c221140bc6b5f92beeaa5938342",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "3d5cb1272"
+      "commit": "462e19993"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
@@ -3727,15 +3775,15 @@
     },
     "docs/stock-avisos-reposicion.md": {
       "title": "Stock · Avisos de reposición (F-STK-09)",
-      "pageHash": "c64e162c50db0981bcbed8d3360a6f152e3b5ea10fc8e21692089ebbf3f45ee7",
-      "sourceHash": "06e2d6ec2cc8f834e161181e1dc4b6ca15f9ca2a3ccbf084ca4dde7827f95123",
-      "sourceAt": "528b92a99",
+      "pageHash": "83d89988ed3d0ea84579c6c348b8329ac10006b61025ef780e054d3d7a90b591",
+      "sourceHash": "b4e31c1cc9cd5a454c084bf5b92f31f469be76ae730097cf217bac80d37ce4c0",
+      "sourceAt": "a9bb0e04d",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "infra/kestra"
       ],
       "owner": "tecnico",
-      "commit": "528b92a99"
+      "commit": "a9bb0e04d"
     },
     "docs/stock-carga-excel.md": {
       "title": "Stock · Carga inicial y masiva por planilla (F-STK-07, MSF-380)",
@@ -4169,14 +4217,14 @@
     },
     "docs/tecnico/api.md": {
       "title": "API y RPC",
-      "pageHash": "80648539f1b787c46c90b150bd25bdb852e45f43484d44ff8da3bbceee8c3362",
-      "sourceHash": "7e2c2d195dfd37bb2b6735ab026b0ac9d2ea62378fe101f16f9de3240c5a2708",
-      "sourceAt": "6c9ef4565",
+      "pageHash": "a75b34ce350799d4918c56333b7f06721ef0bcc9c1992364c0ad79a4d749aff3",
+      "sourceHash": "45c0e4c18b120cd545547bc3d26a20c6fd4e3f86fd1d8b2cb1685f486fa38140",
+      "sourceAt": "edcea2e1e",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "6c9ef4565"
+      "commit": "edcea2e1e"
     },
     "docs/tecnico/arquitectura.md": {
       "title": "Arquitectura",
@@ -4239,9 +4287,9 @@
     },
     "docs/tecnico/avisos-y-listas.md": {
       "title": "Avisos y listas: modelo, RPC y flujos (MSF-189)",
-      "pageHash": "95910750b3241d1297a3b2de2686b7f5de814a2ef71a8777fa92616508054eeb",
-      "sourceHash": "2ce2c4d1dace5e98ad06df9f451e43034d2c7a6a9b97774d39b55b82d0fb3e44",
-      "sourceAt": "056192c57",
+      "pageHash": "2baaa8531f06be3ec8e3149f31c34c8c1cf0c6829269a72ff1d20e2aab9743a6",
+      "sourceHash": "69b58ba9b1dd13091d40931a3dfe7baf75c88d0ff2ca202bd200e3bcf7265183",
+      "sourceAt": "e1aeb46d2",
       "sources": [
         "specs/20261024-120000-avisos-y-listas-configurables",
         "infra/kestra/flows/enviar-avisos.yml",
@@ -4261,10 +4309,12 @@
         "supabase/migrations/20261210130000_estados_consulta_lista.sql",
         "supabase/migrations/20261210130300_consultas_aviso_emitir.sql",
         "supabase/migrations/20270507000400_estados_consulta_de_sistema.sql",
-        "supabase/migrations/20270510000000_estados_consulta_conectados_a_consultas.sql"
+        "supabase/migrations/20270510000000_estados_consulta_conectados_a_consultas.sql",
+        "supabase/migrations/20270707000000_avisos_destino.sql",
+        "supabase/migrations/20270707000100_avisos_destino_funciones.sql"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "e1aeb46d2"
     },
     "docs/tecnico/biblioteca.md": {
       "title": "Biblioteca",
@@ -4487,9 +4537,9 @@
     },
     "docs/tecnico/consultas.md": {
       "title": "Consultas: modelo, RPC y aviso",
-      "pageHash": "2dc18b53e5a1334963f5c6420f5e8b188aa4fb4631f048e8cdd8343c7f28f7da",
-      "sourceHash": "5ebf911218f17e34717839f0c23ab9db24fea7c43c6753209e8c91d58b0ad951",
-      "sourceAt": "bb9f5674a",
+      "pageHash": "55f305bb4424dea1f8ccf1a9e66129c5e5655f28815da257c19d89626ec6ee8d",
+      "sourceHash": "e742b58b8cf982373e3735573657950f30edf23f528ef839c9e6275ae8291a4e",
+      "sourceAt": "edcea2e1e",
       "sources": [
         "specs/20261023-120000-consultas-bandeja-y-aviso",
         "specs/20261024-140000-consultas-seguimiento-y-whatsapp",
@@ -4512,7 +4562,7 @@
         "apps/web/src/lib/consultas.ts"
       ],
       "owner": "tecnico",
-      "commit": "bb9f5674a"
+      "commit": "edcea2e1e"
     },
     "docs/tecnico/contactos.md": {
       "title": "Contactos y respuestas rápidas: modelo, RPC y pantallas (MSF-144)",
@@ -5044,9 +5094,9 @@
     },
     "docs/tecnico/notificaciones-ayuda-y-exportacion-total.md": {
       "title": "Notificaciones, ayuda y exportación total (MSF-224)",
-      "pageHash": "55816d16270680716ff7f444368732bc7884d2705e56f9867720f510a484ce59",
-      "sourceHash": "1f0628c0f60b54138939ba1d8cc6e5c12933c36b7501b1556548cc3a8b47fa49",
-      "sourceAt": "7b86ffa33",
+      "pageHash": "3c343e4a5fffcfceae2d1319f152eb0abb7bcad36f1a4824b666da682206bbb8",
+      "sourceHash": "04a409313689577be4961b093ddb672de0e9d6b0fba9735aaadb64e19ea01a6e",
+      "sourceAt": "edcea2e1e",
       "sources": [
         "specs/20270215-100000-notificaciones-ayuda-y-exportacion-total",
         "apps/web/e2e/notificaciones.e2e.ts",
@@ -5081,7 +5131,7 @@
         "supabase/tests/database/notificaciones_panel.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "7b86ffa33"
+      "commit": "edcea2e1e"
     },
     "docs/tecnico/onboarding.md": {
       "title": "Onboarding técnico",
@@ -5184,9 +5234,9 @@
     },
     "docs/tecnico/permisos-por-empresa.md": {
       "title": "Permisos por empresa: construcción interna (MSF-121)",
-      "pageHash": "19fd2ce6024c08a0e4cdf1bac2e06a55b3251afa3a78cbb2afbed4b9ea47be31",
-      "sourceHash": "192473e743de4a0a79285f32af36da3705043550b44d2651a9f38088af457bfc",
-      "sourceAt": "46f833ec2",
+      "pageHash": "b611c7f5428bb98d9d4f377d7844bf640b14dc5df2b7d267895f0a9479466d38",
+      "sourceHash": "de26c7124d9abd062d1eda8c75cd5c42a9273c1c4e6f071b397a35f6d2e381b0",
+      "sourceAt": "edcea2e1e",
       "sources": [
         "specs/20261016-140000-permisos-por-empresa",
         "supabase/migrations/20261016140100_roles_por_empresa.sql",
@@ -5211,7 +5261,7 @@
         "apps/web/e2e/permisos-por-empresa.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "46f833ec2"
+      "commit": "edcea2e1e"
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",

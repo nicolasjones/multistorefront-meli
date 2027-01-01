@@ -989,8 +989,12 @@ describe('ProductoEdit', () => {
       configurarRpc()
       abrir()
       expect(await screen.findByLabelText('Margen de rentabilidad (%)')).toHaveValue('45')
+      fireEvent.change(screen.getByLabelText('Margen de rentabilidad (%)'), { target: { value: '50' } })
+      const lecturasCalculo = mocks.calculo.mock.calls.length
       act(() => avisarCambioEmpresaActiva())
-      expect(await screen.findByLabelText('Margen de rentabilidad (%)')).toHaveValue('45')
+      // Empresa activa: no aplica a la tarjeta (es del producto, de toda la organización): no recarga y conserva lo escrito.
+      expect(screen.getByLabelText('Margen de rentabilidad (%)')).toHaveValue('50')
+      expect(mocks.calculo.mock.calls.length).toBe(lecturasCalculo)
     })
   })
 })

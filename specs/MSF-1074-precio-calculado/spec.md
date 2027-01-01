@@ -75,23 +75,26 @@ erDiagram
     numeric costo_usado "nueva: snapshot del último cálculo"
     numeric dolar_usado "nueva: snapshot; nulo en pesos"
     numeric margen_usado "nueva: snapshot"
+    numeric precio_calculado "nueva: snapshot del precio guardado"
     timestamptz calculado_en "nueva"
+    timestamptz updated_at "nueva"
   }
   categoria_margenes {
     uuid categoria_id PK "nueva"
     uuid organizacion_id FK "nueva"
     numeric margen_pct "nueva: 0 a 1000"
+    timestamptz updated_at "nueva"
   }
   precio_costo_historial {
     uuid id PK "nueva"
     uuid organizacion_id FK "nueva"
     uuid producto_id FK "nueva"
-    uuid proveedor_id FK "nueva: proveedor al momento del cambio"
+    uuid proveedor_id "nueva: proveedor al momento del cambio (sin FK: el dato se conserva)"
     text campo "nueva: costo o precio"
     numeric valor_anterior "nueva"
     numeric valor_nuevo "nueva"
     text origen "nueva: ficha, simulacion, recalculo o excel"
-    uuid lote_id FK "nueva: lote de actualizaciones_precio si aplica"
+    uuid lote_id "nueva: lote de actualizaciones_precio si aplica (sin FK)"
     uuid usuario_id "nueva"
     timestamptz creado_en "nueva"
   }
@@ -134,7 +137,7 @@ El administrador carga cuánto cuesta el producto y cuánto quiere ganar, y el p
 
 **Acceptance Scenarios**:
 1. **Given** la ficha (y el alta) de un producto, **When** la abre con `rentabilidad`≥`lectura`, **Then** la tarjeta «Precio y costo» muestra `Costo original`, `Moneda` (Dólares/Pesos), `Descuento de compra` %, `Gastos adicionales` $, `Margen de rentabilidad` %, el bloque «Precio de venta (sin IVA)» con su detalle, la casilla «Prefiero poner el precio yo» y el enlace «Cotización →»; **no** se crea pantalla aparte (RF-PRE-19-5).
-2. **Given** costo US$ 13,31, dólar $ 1.510, margen 45 %, sin descuento ni gastos, **When** abre la ficha, **Then** el precio es $ 29.142 (`CA-PRE-19-1`) y el detalle muestra costo, dólar, descuento, gastos y margen usados.
+2. **Given** costo US$ 13,31, dólar $ 1.510, margen 45 %, sin descuento ni gastos, **When** abre la ficha, **Then** el precio es $ 29.143 (`CA-PRE-19-1`: el precio se guarda en USD con 2 decimales, 19,30, y 19,30 × 1.510 = 29.143) y el detalle muestra costo, dólar, descuento, gastos y margen usados.
 3. **Given** el campo margen vacío, **When** el producto tiene categoría con margen, **Then** el detalle dice «Margen de la categoría X: N %» (o «heredado de X» si viene de un antecesor); **When** escribe un margen, **Then** reemplaza al de la categoría; **When** no hay ninguno, **Then** ve «Cargá un margen en el producto o en su categoría» y no se calcula (R2).
 4. **Given** cambios en cualquier campo, **When** escribe, **Then** el precio de la tarjeta se actualiza con el cálculo del **servidor** (vista previa sin escribir) y no se guarda nada hasta «Guardar cambios».
 5. **Given** un cálculo válido, **When** pulsa «Guardar cambios», **Then** se guardan costo, parámetros, `precio_lista` y snapshot (costo, dólar y margen usados), y el historial suma las filas de costo y precio con origen «Ficha» y el usuario.

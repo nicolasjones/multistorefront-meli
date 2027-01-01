@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import path from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { CALCULO_INICIAL, aCalculoFormulario, aParametrosCalculo, calculoCambio, detalleCalculo, validarCalculo } from './precioCalculado'
+import { CALCULO_INICIAL, aCalculoFormulario, aParametrosCalculo, detalleCalculo, validarCalculo } from './precioCalculado'
 
 describe('parámetros del precio calculado', () => {
   it('sin fila de cálculo el producto está a mano', () => {
@@ -29,11 +29,6 @@ describe('parámetros del precio calculado', () => {
     })
   })
 
-  it('detecta cambios de parámetros', () => {
-    expect(calculoCambio(CALCULO_INICIAL, { ...CALCULO_INICIAL })).toBe(false)
-    expect(calculoCambio(CALCULO_INICIAL, { ...CALCULO_INICIAL, margen_pct: '10' })).toBe(true)
-  })
-
   it('el detalle muestra solo lo que devolvió el servidor, o el motivo', () => {
     const formato = (n: number) => `$${n}`
     expect(detalleCalculo({ calculable: false, motivo: 'Cargá un margen en el producto o en su categoría' }, formato)).toBe('Cargá un margen en el producto o en su categoría')
@@ -51,7 +46,22 @@ describe('guardián: el navegador no repite la fórmula del precio calculado', (
       if (statSync(ruta).isDirectory()) return archivos(ruta)
       return /\.(ts|tsx)$/.test(nombre) && !/\.test\./.test(nombre) ? [ruta] : []
     })
-  const FORMULA = /\(\s*1\s*\+\s*[\w.]*margen[\w.]*\s*\/\s*100\s*\)/i
+  // Las formas de aplicar un margen porcentual: (1 + m / 100), 1 + m/100, (100 + m) / 100 y m × costo o precio.
+  const FORMAS = [
+    /1\s*\+\s*[\w.]*margen[\w.]*\s*\/\s*100/i,
+    /100\s*\+\s*[\w.]*margen/i,
+    /margen[\w.]*\s*\*\s*[\w.]*(costo|precio)/i,
+    /(costo|precio)[\w.]*\s*\*\s*[\w.]*margen/i,
+  ]
+  const FORMULA = { test: (texto: string) => FORMAS.some((forma) => forma.test(texto)) }
+
+  it('el guardián detecta las variantes de la fórmula', () => {
+    for (const muestra of ['x * (1 + margen / 100)', 'x * (1 + margen/100)', 'x * (100 + margen) / 100', 'margen * costo', 'costo * margenPct']) {
+      expect(FORMULA.test(muestra), muestra).toBe(true)
+    }
+    expect(FORMULA.test('const margen = 5; const total = costo + 1')).toBe(false)
+  })
+
 
   it('no hay multiplicaciones por (1 + margen / 100) en el código de la web', () => {
     const infractores = archivos(raiz).filter((ruta) => FORMULA.test(readFileSync(ruta, 'utf8')))

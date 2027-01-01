@@ -755,7 +755,7 @@ describe('ProductoCreate', () => {
 })
 
 describe('ProductoCreate · precio calculado (F-PRE-19)', () => {
-  const VISTA = { calculable: true, motivo: null, precio: 19.3, precio_pesos: 29142.25, moneda: 'USD', costo: 13.31, dolar: 1510, descuento: 0, gastos: 0, margen: 45, margen_origen: 'producto' }
+  const VISTA = { calculable: true, motivo: null, precio: 19.3, precio_pesos: 29143, moneda: 'USD', costo: 13.31, dolar: 1510, descuento: 0, gastos: 0, margen: 45, margen_origen: 'producto' }
 
   beforeEach(() => {
     vi.clearAllMocks()
@@ -781,7 +781,7 @@ describe('ProductoCreate · precio calculado (F-PRE-19)', () => {
     fireEvent.click(screen.getByLabelText('Prefiero poner el precio yo'))
     fireEvent.change(await screen.findByLabelText('Costo original'), { target: { value: '13,31' } })
     fireEvent.change(screen.getByLabelText('Margen de rentabilidad (%)'), { target: { value: '45' } })
-    await waitFor(() => expect(screen.getByLabelText('Precio de venta (sin IVA)')).toHaveValue('$ 29.142,25'))
+    await waitFor(() => expect(screen.getByLabelText('Precio de venta (sin IVA)')).toHaveValue('$ 29.143'))
     expect(mocks.rpc).toHaveBeenCalledWith('previsualizar_precio_producto', { p_producto: null, p_parametros: expect.objectContaining({ modo: 'calculado', costo: 13.31, margen_pct: 45 }) })
     fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
     await waitFor(() =>
@@ -806,5 +806,16 @@ describe('ProductoCreate · precio calculado (F-PRE-19)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Crear producto' }))
     expect((await screen.findAllByText('Cargá un margen en el producto o en su categoría')).length).toBeGreaterThan(0)
     expect(mocks.rpc).not.toHaveBeenCalledWith('crear_producto', expect.anything())
+  })
+
+  it('al cambiar de empresa activa el alta conserva lo escrito en la tarjeta de cálculo (es de la organización)', async () => {
+    niveles('edicion', 'edicion')
+    abrirAlta()
+    fireEvent.click(screen.getByLabelText('Prefiero poner el precio yo'))
+    fireEvent.change(await screen.findByLabelText('Costo original'), { target: { value: '13,31' } })
+    fireEvent.change(screen.getByLabelText('Margen de rentabilidad (%)'), { target: { value: '45' } })
+    act(() => avisarCambioEmpresaActiva())
+    expect(screen.getByLabelText('Margen de rentabilidad (%)')).toHaveValue('45')
+    expect(screen.getByLabelText('Costo original')).toHaveValue('13,31')
   })
 })
