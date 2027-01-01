@@ -110,15 +110,16 @@ Como administrador quiero elegir a nombre de quién es cada ingreso, incluidas M
 
 Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y cuánto queda.
 
-- **RF-CAT-19-1** Productos suma la vista «Por categoría» con un selector, sin cambiar el listado actual ni que sea el que abre por defecto.
+- **RF-CAT-19-1** Productos suma la vista «Por categoría» con un selector (control segmentado arriba del título), sin cambiar el listado actual ni que sea el que abre por defecto. Las categorías se eligen con chips («Todas las categorías», cada categoría con su ruta y «Sin categoría»), solo las visibles en la tienda elegida (con «Todas», en alguna accesible) que tienen productos en ella.
 - **RF-CAT-19-2** Por producto: SKU, código web, stock real, tomado, disponible y vendidos (30 días).
 - **RF-CAT-19-3** Advierte cuando hay unidades tomadas (reservadas).
+- **RF-CAT-19-5** (fidelidad al prototipo) Subtítulo «Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.» (el prototipo dice «pedidos armados»; manda el comportamiento de RF-STK-19-7). Cada producto muestra debajo el nombre de su categoría, sin miniatura; «Tomado» es un chip; «Disponible» va en número grande con el chip «Sin stock», «Bajo» o «Hay»; «Estado» es solo «Activo» o «Inactivo»; bajo la tabla, «Disponible = stock real menos lo tomado.».
 - **RF-CAT-19-4** «Código web» es un campo propio del producto, distinto del SKU y opcional; sin dato se muestra «—». Se carga en el alta y la edición del producto.
 
 ### US4 · F-CAT-20 — Accesos y orden en la vista por categoría (P2, requiere US3)
 
-- **RF-CAT-20-1** Accesos a «Inactivos» y «Stock bajo» con su cantidad dentro de la categoría elegida.
-- **RF-CAT-20-2** Orden por producto, SKU, estado, stock y más vendidos.
+- **RF-CAT-20-1** Accesos a «Inactivos» y «Stock bajo» con su cantidad dentro de la categoría elegida. Son independientes, se combinan (juntos no dan resultados, porque el stock bajo solo cuenta activos) y se mantienen al cambiar de categoría. «Stock bajo» incluye los productos activos sin stock, en la lista y en la cantidad.
+- **RF-CAT-20-2** Orden por producto, SKU, estado, stock y más vendidos, en un control segmentado. Arranca en «Más vendidos»; «Stock» ordena por disponible de menor a mayor.
 
 ## Escenarios de aceptación
 
@@ -215,9 +216,11 @@ Como administrador quiero ver por categoría cuánto hay, cuánto está tomado y
 | Ingreso · resto del formulario (Proveedor, Fecha, Remito, Depósito, Agregar producto, costo) | Fuera de alcance | No cambia |
 | Productos · selector de vista «Listado» (actual, por defecto) | RF-CAT-19-1, CA-CAT-19-2 | El resto de la pantalla actual no cambia |
 | Por categoría · botones «Listado» / «Por categoría» | RF-CAT-19-1, CA-CAT-19-2 | «Precios calculados» y «Descuentos por cantidad»: otras épicas |
-| Por categoría · selector de categoría | RF-CAT-19-1 | |
+| Por categoría · chips de categoría | RF-CAT-19-1 | |
+| Por categoría · subtítulo, categoría bajo el producto, chips de Tomado, Disponible y Estado | RF-CAT-19-5 | |
 | Por categoría · columnas Producto, SKU, Código web, Stock real, Tomado, Disponible, Vendidos 30 días, Estado | RF-CAT-19-2, RF-CAT-19-4, CA-CAT-19-1, CA-CAT-19-3 | |
-| Por categoría · texto «Disponible = stock real menos lo tomado» y aviso de tomado | RF-CAT-19-3 | |
+| Por categoría · texto «Disponible = stock real menos lo tomado» y aviso de tomado | RF-CAT-19-3, RF-CAT-19-5 | |
+| Por categoría · búsqueda, desplegable «Tienda», chip «Sin categoría» y cantidad de productos (no están en el prototipo) | RF-CAT-19-1, RF-TRV-1, RF-TRV-3 | Se conservan |
 | Por categoría · «Inactivos · N», «Stock bajo · N» | RF-CAT-20-1, CA-CAT-20-1 | |
 | Por categoría · «Ordenar por» | RF-CAT-20-2, CA-CAT-20-2 | |
 | Por categoría · «No hay productos con esos filtros» | RF-TRV-1 | Estado vacío compartido |

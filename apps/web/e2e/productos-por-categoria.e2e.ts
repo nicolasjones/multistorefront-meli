@@ -3,7 +3,7 @@ import { expect, test, type Page } from '@playwright/test'
 import { CONTRASENA_E2E, altaUsuario, borrar, borrarUsuario, cabeceras, rest, serviceKey, url } from './soporte/fixtures'
 
 // Productos · vista «Por categoría» (F-CAT-19 y F-CAT-20). El Administrador abre Productos (se ve el listado de siempre), cambia a
-// «Por categoría», elige una categoría con 22 unidades y 5 tomadas y ve 22 / 5 / 17; con «Stock bajo» y «Más vendidos» acota y ordena.
+// «Por categoría», elige una categoría con 22 unidades y 5 tomadas y ve 22 / 5 / 17; ordena por «Stock» (disponible) y con «Stock bajo» (incluye sin stock) acota.
 // Requiere el stack local y la web servida; siembra con la API admin desde Node (la service-role key nunca llega al navegador).
 // Sin SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY se omite: ver docs/e2e-app.md.
 
@@ -40,6 +40,7 @@ test.describe('Productos · vista por categoría', () => {
       const productos = await rest<{ id: string; sku: string }>('productos', [
         { organizacion_id: org.id, nombre: `Control ${sufijo}`, sku: `PC-A-${sufijo}`, precio_lista: 10, categoria_id: cat.id },
         { organizacion_id: org.id, nombre: `Cable ${sufijo}`, sku: `PC-B-${sufijo}`, precio_lista: 10, categoria_id: cat.id },
+        { organizacion_id: org.id, nombre: `Sin existencias ${sufijo}`, sku: `PC-C-${sufijo}`, precio_lista: 10, categoria_id: cat.id },
       ], 'dominio')
       await rest('producto_empresa', productos.map((p) => ({ producto_id: p.id, empresa_id: empresa.id, organizacion_id: org.id })), 'dominio')
       // La existencia nace en 0 por el disparador de productos.
@@ -52,15 +53,31 @@ test.describe('Productos · vista por categoría', () => {
       await expect(page.getByText(`Control ${sufijo}`)).toBeVisible()
 
       await page.getByRole('button', { name: 'Por categoría' }).click()
-      await page.getByRole('combobox', { name: 'Categoría' }).click()
-      await page.getByRole('option', { name: categoria }).click()
+      await expect(page.getByText('Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.')).toBeVisible()
+      // Solo hay chips de categorías con productos; ninguno de los sembrados queda sin categoría.
+      await expect(page.getByRole('button', { name: 'Sin categoría' })).toHaveCount(0)
+      await page.getByRole('group', { name: 'Categoría' }).getByRole('button', { name: categoria }).click()
       const fila = page.getByRole('row', { name: new RegExp(`Control ${sufijo}`) })
       await expect(fila.getByRole('cell', { name: '22', exact: true })).toBeVisible()
       await expect(fila.getByRole('cell', { name: '5', exact: true })).toBeVisible()
-      await expect(fila.getByRole('cell', { name: '17', exact: true })).toBeVisible()
+      await expect(fila.getByRole('cell', { name: /^17\s*Hay$/ })).toBeVisible()
+      await expect(fila.getByText(categoria)).toBeVisible()
+      await expect(page.getByText('Disponible = stock real menos lo tomado.')).toBeVisible()
 
-      await page.getByRole('button', { name: 'Stock bajo · 1' }).click()
+      // «Stock»: disponible de menor a mayor (sin existencias 0, cable 2, control 17).
+      await page.getByRole('group', { name: 'Ordenar por' }).getByRole('button', { name: 'Stock', exact: true }).click()
+      await expect(page.getByRole('row').nth(1)).toContainText(`Sin existencias ${sufijo}`)
+      await expect(page.getByRole('row').nth(2)).toContainText(`Cable ${sufijo}`)
+      await expect(page.getByRole('row').nth(3)).toContainText(`Control ${sufijo}`)
+
+      await page.getByRole('button', { name: 'Stock bajo · 2' }).click()
       await expect(page.getByText(`Cable ${sufijo}`)).toBeVisible()
+      await expect(page.getByText(`Sin existencias ${sufijo}`)).toBeVisible()
+      await expect(page.getByText(`Control ${sufijo}`)).toHaveCount(0)
+
+      // El acceso se mantiene al cambiar de categoría.
+      await page.getByRole('button', { name: 'Todas las categorías' }).click()
+      await expect(page.getByRole('button', { name: 'Stock bajo · 2' })).toHaveAttribute('aria-pressed', 'true')
       await expect(page.getByText(`Control ${sufijo}`)).toHaveCount(0)
     } finally {
       if (orgId) {
