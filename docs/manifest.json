@@ -3062,22 +3062,22 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
-      "pageHash": "0dfc5f2715b51cec5204390c0cfbb3c6e7cee4b4f02ed438ca4c57189ac829f0",
-      "sourceHash": "ec27a4f8c4d2eb6c1873f713787d803493d0bfeb67cfbcfbe99936409f641d4a",
-      "sourceAt": "584b37240",
+      "pageHash": "2190a00ee8579ef224b3860ba39fa3b5aa19baa5792870647304173fe6895aff",
+      "sourceHash": "d446708c12551bef9690d4a4dfa690544a9144270a3a689816d8c25d5e2a09dc",
+      "sourceAt": "ad67b8123",
       "sources": [
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
         "supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql",
-        "supabase/migrations/20270630000000_margen_minimo.sql",
-        "supabase/migrations/20270630000100_margen_minimo_calculo.sql",
-        "supabase/migrations/20270630000200_margen_minimo_actividad.sql",
-        "supabase/migrations/20270630000300_margen_minimo_rpc.sql",
-        "supabase/migrations/20270630000400_margen_minimo_previa.sql",
+        "supabase/migrations/20270704000000_margen_minimo.sql",
+        "supabase/migrations/20270704000100_margen_minimo_calculo.sql",
+        "supabase/migrations/20270704000200_margen_minimo_actividad.sql",
+        "supabase/migrations/20270704000300_margen_minimo_rpc.sql",
+        "supabase/migrations/20270704000400_margen_minimo_previa.sql",
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "584b37240"
+      "commit": "ad67b8123"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",

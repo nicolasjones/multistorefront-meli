@@ -22,7 +22,7 @@
 -- `private.registrar_regla_precio_empresa()` a sus versiones de 20261022140200 (sin `margen_minimo`); `delete from
 -- private.exportacion_total_columnas where (tabla, columna) in (('productos','margen_minimo'), ('precios_empresa','margen_minimo'))`;
 -- `alter table dominio.productos drop column margen_minimo` y `alter table dominio.precios_empresa drop column margen_minimo` (tras restaurar
--- las RPC de 20270630000300 y los triggers de `productos` a su tupla de 20270617000100); los dos tipos de evento se retiran de
+-- las RPC de 20270704000300 y los triggers de `productos` a su tupla de 20270617000100); los dos tipos de evento se retiran de
 -- `public.tipos_evento_actividad` solo si no tienen filas (el registro de Actividad es inalterable).
 
 alter table dominio.productos
@@ -119,7 +119,7 @@ values
 on conflict do nothing;
 
 -- Eventos de Actividad (D20): no sensibles (no exigen valor anterior y nuevo) y sin importes de costo, precio ni ganancia.
--- La lectura de estos dos tipos exige `rentabilidad` (D31, migración 20270630000200): aun sin importes acotan el costo.
+-- La lectura de estos dos tipos exige `rentabilidad` (D31, migración 20270704000200): aun sin importes acotan el costo.
 insert into public.tipos_evento_actividad (tipo, sensible, descripcion) values
   ('producto.precio_bajo_minimo', false, 'Un producto quedó bajo el margen mínimo tras un guardado (sin importes)'),
   ('precios.bajo_minimo_lote', false, 'Una regla de empresa o una edición masiva dejó productos bajo el margen mínimo (solo cantidad)')

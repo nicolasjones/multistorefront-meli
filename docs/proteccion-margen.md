@@ -4,11 +4,11 @@ sources:
   - specs/MSF-1087-proteccion-margen
   - supabase/migrations/20270617000000_productos_descuento_maximo.sql
   - supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql
-  - supabase/migrations/20270630000000_margen_minimo.sql
-  - supabase/migrations/20270630000100_margen_minimo_calculo.sql
-  - supabase/migrations/20270630000200_margen_minimo_actividad.sql
-  - supabase/migrations/20270630000300_margen_minimo_rpc.sql
-  - supabase/migrations/20270630000400_margen_minimo_previa.sql
+  - supabase/migrations/20270704000000_margen_minimo.sql
+  - supabase/migrations/20270704000100_margen_minimo_calculo.sql
+  - supabase/migrations/20270704000200_margen_minimo_actividad.sql
+  - supabase/migrations/20270704000300_margen_minimo_rpc.sql
+  - supabase/migrations/20270704000400_margen_minimo_previa.sql
   - apps/web/src/components/productos/DescuentoMaximoProducto.tsx
 revisada: 2026-12-31
 ---
