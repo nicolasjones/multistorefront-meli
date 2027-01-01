@@ -1,7 +1,7 @@
 # Feature Specification: Descuentos a la vista y pedido simple (F-TDA-29, F-TDA-30, F-TDA-31, F-CLI-22)
 
 **Épica**: MSF-1083 (Cliente · Tienda · Descuentos a la vista y pedido simple) · **Spec**: `descuentos-en-la-tienda` · **Historias**: `F-TDA-29` Ficha con descuentos por cantidad y elección de unidades (P1, M) · `F-TDA-30` Barra de próximo descuento y descuentos en «Mi lista» (P1, M) · `F-TDA-31` Un solo botón «Enviar pedido» (P1, M) · `F-CLI-22` Crear la cuenta después de enviar el pedido (P2, M)
-**Alcance de entrega**: `refine`, `supabase` y una Edge Function de `supabase/functions` (sin `kestra`, `superset` ni `workers`).
+**Alcance de entrega**: `refine`, `supabase` y una Edge Function de `supabase/functions` (sin `kestra`, `superset` ni `workers`). La Edge Function nueva (`crear-cuenta-tienda`) toca además CI (`.github/workflows/validate.yml`), `scripts/tests-afectados.mjs`, `package.json` y `supabase/functions/.env.example`.
 **Estado**: spec redactada, **sin implementar**. No hay migraciones, RPC ni pantallas en este PR.
 **Fuente**: ticket MSF-1083, `design/GUIA-pedidos-cliente.md`, prototipos `TiendaProducto`, `TiendaProductoM`, `TiendaMiLista`, `TiendaMiListaM`, `StoreCatalogo` y `SJ_StoreCatalogo` (con sus inventarios), constitución (Principios VII y VIII), specs `MSF-1078-descuento-por-total`, `MSF-1132-descuentos-por-cantidad`, `MSF-1087-proteccion-margen` y `20270306-100000-tienda-compra-y-cuentas`, y el código de `dokploy`. Decisiones y alternativas: [`decisiones.md`](./decisiones.md).
 
@@ -18,8 +18,8 @@ Que la tienda muestre los descuentos a cualquier visitante, le avise **cuánto l
 | Presupuesto de la tienda: `private.motor_presupuesto_tienda` (`20270619000420`), `publico.cotizar_presupuesto_tienda` (`20270322100400`), `publico.crear_presupuesto_tienda` (`20270619000420`), diálogo «Tu presupuesto» y «Pedir presupuesto» | **Existen y se extienden** (F-TDA-30, F-TDA-31) |
 | Ficha (`rutas/producto.tsx`), `BotonAgregarALista` («Agregar a la lista», suma 1), tabla «Tus precios por cantidad» (`precios_cliente_por_dominio`, solo cuenta activa) | **Existen y se extienden** (F-TDA-29) |
 | Escalas por cantidad (`private.descuento_escala_aplicable`, `neto_escala`, `precio_final_publico_cantidad`; MSF-1132) y tope (`private.descuento_con_tope`, `20270617000000`; MSF-1087) | **Existen** |
-| Borrador y publicación de la tienda (`dominio.tienda_borrador`, área `catalogo`; pestaña «Catálogo visible» `pestanas/catalogo.tsx`) | **Existen y se extienden** con la tarjeta (F-TDA-29) |
-| Cuenta web (`public.cuentas_cliente`, Edge Functions `invitar-cliente` y `recuperar-clave-cliente`): «no hay registro libre», `enable_signup = false` | **Existen**; el alta desde un pedido es nueva (F-CLI-22) |
+| Borrador y publicación de la tienda (`dominio.tienda_borrador`, área `catalogo`; pestaña «Catálogo visible» `pestanas/catalogo.tsx`): `guardar_borrador_tienda`, `obtener_borrador_tienda`, `descartar_borrador_tienda`, `publicar_tienda`, `restaurar_version_tienda` y `vista_previa_tienda` están en su versión **`20270507480000`** (errcode `PT404`); `validar_catalogo_tienda`, `catalogo_vivo` e `instantanea_tienda` en `20270205110100`; `detalle_cambios_tienda` en `20270311100000` | **Existen y se extienden** con la tarjeta (F-TDA-29) |
+| Cuenta web (`public.cuentas_cliente`, Edge Functions `invitar-cliente` y `recuperar-clave-cliente`): «no hay registro libre», `enable_signup = false` (`docs/tecnico/acceso.md:348`); cupo por IP en la base (`private.consumir_cupo_ip`, `public.consumir_cupo_baja_correo`, `20270513000000`) y correo de negocio por SMTP (`_shared/correo.ts`) | **Existen**; el alta desde un pedido es nueva (F-CLI-22) |
 | Tramos por total y motor con `p_total_referencia` (MSF-1078), bandera `descuento_total` | **No existen todavía** (`grep` en `supabase/` y `apps/web/src` sin resultados): solo la spec. Ver CE-1 |
 | Tarjeta «Descuentos a la vista», cuadro «Comprá surtido y pagá menos», barra de progreso, resumen Subtotal/Descuentos/Total, diálogo «¿Enviamos tu pedido?», oferta «¿Querés crear tu cuenta?» | **No existen**: todo nuevo |
 
@@ -28,9 +28,9 @@ Las cuatro historias están **por hacer**.
 ## Condiciones de entrada
 
 - **CE-1 (F-TDA-30)** MSF-1078 implementada al menos en F-PRE-22 y F-PRE-23 **y mergeada en `dokploy`**: tablas de tramos, `private.tramo_descuento_total`, `private.descuento_total_aplicable`, `private.total_referencia_comprobante`, motor `precio_linea_venta_calculo(… p_total_referencia)` y la bandera `descuento_total` (apagada). Hasta entonces F-TDA-30 no arranca (F-TDA-29, F-TDA-31 y F-CLI-22 no dependen de ella). Al arrancar se verifica con `grep` que cada función citada existe con esa firma; si cambió, el plan se ajusta, no el alcance.
-- **CE-2 (F-TDA-30)** MSF-1078 **no** mezcla el descuento por total en la tienda (D16 de MSF-1078 queda superado por esta épica): su test genérico «ninguna RPC pública devuelve datos del descuento por total» se reemplaza por uno que permite **solo** las claves de D9 de esta épica.
+- **CE-2 (F-TDA-30)** MSF-1078 **no** mezcla el descuento por total en la tienda (D16 de MSF-1078 queda superado por esta épica): su test genérico «ninguna RPC pública devuelve datos del descuento por total» se reemplaza por un test de **igualdad de conjuntos**: las claves que esas RPC pueden devolver sobre el descuento por total son **exactamente** las de D9 de esta épica (falla si aparece una clave fuera de D9 **y** si falta una de D9); tiene tarea propia en F-TDA-30 (la de la igualdad de conjuntos en `tasks.md`) y la afirmación CA-DT-1 lo cubre.
 - **CE-3** MSF-1132 (escalas, F-PRE-26…28) y MSF-1087 (tope) mergeados: **cumplida** (`20270615…20270619`, `20270617`).
-- **CE-4 (F-CLI-22)** Antes de encender `tienda_cuenta_desde_pedido` en un entorno, el dueño confirma D14 y D16 y el texto de la política de privacidad que la tienda enlaza (`tiendaLegal`).
+- **CE-4 (F-CLI-22)** Antes de encender `tienda_cuenta_desde_pedido` en un entorno, el dueño confirma D14 y D16 y el texto de la política de privacidad que la tienda enlaza (`tiendaLegal`), y se verifica que el SMTP del entorno envía (`SMTP_*` de `supabase/functions/.env`, ver `docs/deployment.md`).
 
 ## Decisiones delegadas y supuestos a confirmar
 
@@ -43,32 +43,49 @@ Detalle en `decisiones.md`. Los marcados **(confirmar)** los resuelve el dueño;
 | S3 | Bandera `tienda_descuentos_a_la_vista` apagada al crearse; el equipo técnico la enciende por SQL (D6) | Decidido (regla del repo) |
 | S4 | Los tramos se miden con IVA; con precios sin IVA la barra lo aclara (D10) | **(confirmar)** |
 | S5 | Un botón: visitante = consulta, cuenta = presupuesto; «Enviar como consulta» solo en el tope de la cuenta (D12) | **(confirmar)** |
-| S6 | Registro propio mínimo: solo tras un pedido, solo correos nuevos, bandera apagada (D14, D16, D17) | **(confirmar)** |
-| S7 | La cuenta creada por pedido puede opinar, con moderación (D18) | **(confirmar)** |
+| S6 | Registro propio mínimo: solo tras un pedido, solo tras confirmar el buzón con un enlace, solo correos nuevos, bandera apagada (D14, D16, D24–D27) | **(confirmar)** |
+| S7 | La cuenta creada por pedido puede opinar, con moderación y como mucho 5 opiniones pendientes (D18) | **(confirmar)** |
 
 ## Modelo de datos (DER)
 
-Dos tablas nuevas en `dominio` (datos de negocio de la tienda; Principio VII verificado objeto por objeto: las banderas son filas de la tabla de plataforma existente, y `cuentas_cliente` ya vive en `public`, donde se le suman dos columnas nulables/con valor por defecto, aditivas). Las RPC públicas viven en `publico`, las de gestión en `public` y el cálculo en `private`.
+Tres tablas nuevas en `dominio` (datos de negocio de la tienda; Principio VII verificado objeto por objeto: las banderas son filas de la tabla de plataforma existente, `cuentas_cliente` ya vive en `public` y se le suman dos columnas aditivas, el cupo por IP es `private.cupo_publico_ip` ya existente). Las RPC públicas viven en `publico`, las de gestión y de servicio en `public` y el cálculo en `private`. La clave `descuentos` del borrador es un dato dentro del `jsonb` existente `tienda_borrador.catalogo`: **no cambia el esquema**.
 
 | Tabla | Estado | Cambio |
 |---|---|---|
 | `dominio.tienda_descuentos_vista` | nueva | Los dos interruptores de «Descuentos a la vista» de cada tienda |
-| `dominio.pedido_ofertas_cuenta` | nueva | Oferta de un solo uso para crear la cuenta tras un pedido |
+| `dominio.pedido_ofertas_cuenta` | nueva | Oferta de crear la cuenta tras un pedido, con el hash del token de confirmación (de un solo uso) |
+| `dominio.pedido_cuentas_cupo_correo` | nueva | Tope de un correo de creación por correo normalizado y tienda cada 24 h (solo HMAC) |
 | `public.cuentas_cliente` | alterada | Origen de la cuenta y fecha de aceptación de la política de privacidad |
-| `dominio.tienda_borrador` | existente | El valor jsonb de `catalogo` gana la clave `descuentos` (sin cambio de esquema) |
-| `dominio.consultas` | existente | La consulta del pedido se vincula al cliente recién creado |
-| `dominio.empresas` | existente | Tienda dueña de los interruptores y de las ofertas |
+| `dominio.tienda_borrador` | existente | Sin cambio de esquema: el valor de `catalogo` puede traer la clave `descuentos` (D32) |
+| `dominio.consultas` | existente | La consulta del pedido se vincula al cliente recién creado (`cliente_id` ya existe) |
+| `dominio.consulta_items` | existente | `precio_referencia` guarda el precio con descuento (sin cambio de esquema) |
+| `dominio.empresas` | existente | Tienda dueña de los interruptores, las ofertas y los topes |
 | `dominio.clientes` | existente | Fila nueva por cada cuenta creada desde un pedido (minorista) |
+| `public.clientes_empresas` | existente | Fila nueva: el cliente queda habilitado solo en esa tienda |
+| `dominio.producto_escalas` | existente | Fuente de las escalas del cuadro y del cálculo (lectura) |
+| `dominio.conceptos_escala` | existente | Nombre de cada escala (lectura) |
+| `public.limite_pedidos_publicos` | existente | Cupo por minuto de la ficha anónima (`registrar_pedido_publico`) |
+| `dominio.tienda_envios` | existente | Tope de envíos de pedidos por visitante (lo sigue usando `enviar_lista_pedido`) |
+| `private.cupo_publico_ip` | existente | Topes por hora de F-CLI-22 (`consumir_cupo_ip`), con ámbitos nuevos |
 
 ```mermaid
 erDiagram
   empresas ||--o| tienda_descuentos_vista : "configura"
   empresas ||--o{ pedido_ofertas_cuenta : "ofrece en"
   consultas ||--o| pedido_ofertas_cuenta : "origina"
+  empresas ||--o{ pedido_cuentas_cupo_correo : "limita en"
   empresas ||--o| tienda_borrador : "prepara"
   clientes ||--o{ cuentas_cliente : "tiene"
+  clientes ||--o{ clientes_empresas : "habilitado en"
+  empresas ||--o{ clientes_empresas : "habilita"
   empresas ||--o{ cuentas_cliente : "en la tienda"
   clientes ||--o{ consultas : "envía"
+  consultas ||--o{ consulta_items : "detalla"
+  empresas ||--o{ producto_escalas : "precio por cantidad"
+  conceptos_escala ||--o{ producto_escalas : "nombra"
+  empresas ||--o{ tienda_envios : "recibe"
+  empresas ||--o{ limite_pedidos_publicos : "cuenta"
+  empresas ||--o{ cupo_publico_ip : "cuenta"
 
   tienda_descuentos_vista {
     uuid empresa_id PK "nueva: FK compuesta (empresa_id, organizacion_id)"
@@ -80,36 +97,81 @@ erDiagram
   pedido_ofertas_cuenta {
     uuid id PK "nueva"
     uuid organizacion_id FK "nueva"
-    uuid empresa_id FK "nueva: FK compuesta (empresa_id, organizacion_id)"
-    uuid consulta_id FK "nueva: unique"
-    uuid clave_envio "nueva: unique con empresa_id"
+    uuid empresa_id FK "nueva"
+    uuid consulta_id FK "nueva: FK compuesta (consulta_id, organizacion_id, empresa_id) a consultas_id_org_empresa_uq; unique"
+    uuid clave_envio "nueva: unique con empresa_id; solo identifica la oferta"
     timestamptz vence_en "nueva: creada + 30 minutos"
-    timestamptz usada_en "nueva: nulo hasta usarse"
+    text token_hash "nueva: sha256 del token; nulo hasta solicitar; unique"
+    timestamptz token_vence_en "nueva: emitido + 30 minutos"
+    timestamptz token_usado_en "nueva: reclamo atomico; nulo hasta confirmar"
+    uuid auth_user_id "nueva: usuario de Auth que dejo esta oferta (reparacion)"
+    timestamptz cuenta_creada_en "nueva: nulo hasta crearse la cuenta"
     timestamptz creada_en "nueva"
+  }
+  pedido_cuentas_cupo_correo {
+    uuid empresa_id PK "nueva: FK compuesta (empresa_id, organizacion_id)"
+    text correo_hash PK "nueva: HMAC del correo normalizado"
+    uuid organizacion_id FK "nueva"
+    timestamptz creada_en "nueva: retencion 24 horas"
   }
   cuentas_cliente {
     uuid id PK
     uuid cliente_id FK
     uuid empresa_id FK
+    uuid auth_user_id FK
     text estado
     text origen "nueva: panel o pedido, default panel"
-    timestamptz privacidad_aceptada_en "nueva: nulo si la creó el panel"
+    timestamptz privacidad_aceptada_en "nueva: nulo si la creo el panel"
   }
   tienda_borrador {
     uuid empresa_id PK
-    jsonb catalogo "alterada: el valor gana la clave descuentos (barra, cantidad)"
+    jsonb catalogo
   }
   consultas {
     uuid id PK
+    uuid organizacion_id FK
     uuid empresa_id FK
     uuid cliente_id FK
     text contacto
   }
-  clientes { uuid id PK }
+  consulta_items {
+    uuid id PK
+    uuid consulta_id FK
+    numeric precio_referencia
+  }
+  clientes {
+    uuid id PK
+    text correo
+  }
+  clientes_empresas {
+    uuid cliente_id PK
+    uuid empresa_id PK
+  }
+  producto_escalas {
+    uuid producto_id FK
+    int unidades
+    numeric descuento_pct
+  }
+  conceptos_escala {
+    uuid id PK
+    text nombre
+  }
+  tienda_envios {
+    uuid id PK
+    uuid empresa_id FK
+  }
+  limite_pedidos_publicos {
+    text visitante PK
+  }
+  cupo_publico_ip {
+    text ambito PK
+    text clave PK
+    timestamptz ventana PK
+  }
   empresas { uuid id PK }
 ```
 
-Coherencia: las dos tablas nuevas apuntan a `empresas (id, organizacion_id)`; `pedido_ofertas_cuenta` es único por `(empresa_id, clave_envio)` y por `consulta_id`, tiene `check (vence_en > creada_en)`. `cuentas_cliente.origen` lleva `check (origen in ('panel','pedido'))` y `privacidad_aceptada_en` es obligatoria si `origen = 'pedido'` (`check`). Ambas tablas nuevas entran en la exportación total (`private.exportacion_total_columnas` y `conjuntos_exportacion_total()`), con `grant … to service_role` y RLS (D21 del plan). Las ofertas vencidas o usadas se podan al crear otra (patrón de `tienda_envios`).
+Coherencia: las tres tablas nuevas apuntan a `empresas (id, organizacion_id)`; `pedido_ofertas_cuenta.consulta_id` es una **clave foránea compuesta** `(consulta_id, organizacion_id, empresa_id)` sobre `dominio.consultas`, que la respalda con el índice único `consultas_id_org_empresa_uq` (`supabase/migrations/20270321100000_consulta_items.sql:53`), así una oferta no puede apuntar a una consulta de otra tienda u organización. `pedido_ofertas_cuenta` es único por `(empresa_id, clave_envio)`, por `consulta_id` y por `token_hash`, con `check (vence_en > creada_en)` y `check (token_hash is null or token_vence_en is not null)`. `pedido_cuentas_cupo_correo` tiene clave `(empresa_id, correo_hash)`. `cuentas_cliente.origen` lleva `check (origen in ('panel','pedido'))` y `privacidad_aceptada_en` es obligatoria si `origen = 'pedido'` (`check`). **Exportación total (D28):** no se redefine `private.conjuntos_exportacion_total()`; cada migración inserta filas en `private.exportacion_total_columnas` para **todas** las columnas nuevas de las tres tablas y de `cuentas_cliente`, con `exportar = true`, salvo `pedido_ofertas_cuenta.token_hash` y `pedido_cuentas_cupo_correo.correo_hash` (`exportar = false` con su motivo: son un secreto operativo y un dato personal derivado, no datos de negocio). Las tres tablas llevan `grant … to service_role` (trampa T1), RLS y, por tener `organizacion_id`, entran en la exportación (trampa T4). Las ofertas sin confirmar vencidas hace más de una hora se podan al registrar otra; los topes por correo se podan a las 24 horas, cada retención por separado.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -127,44 +189,46 @@ La persona toca «Enviar pedido»; si es visitante, antes completa su nombre y u
 
 ### US4 · Crear la cuenta después de enviar el pedido (F-CLI-22) — P2
 
-Tras «Recibimos tu pedido», a quien dejó un correo se le ofrece «¿Querés crear tu cuenta? Vas a ver tus precios y tus pedidos. Al crearla aceptás la política de privacidad.» Con «Crear mi cuenta» recibe un correo para elegir su contraseña; con «No, gracias» sigue como visitante.
+Tras «Recibimos tu pedido», a quien dejó un correo se le ofrece «¿Querés crear tu cuenta? Vas a ver tus precios y tus pedidos. Al crearla aceptás la política de privacidad.» Con «Crear mi cuenta» recibe un **correo para confirmar su dirección**; al abrir el enlace y tocar «Confirmar mi correo» se crea su cuenta y recibe el correo de siempre para elegir su contraseña. Con «No, gracias» sigue como visitante. **Hasta que confirma no existe cuenta, cliente ni usuario con ese correo.**
 
 ## Requirements *(mandatory)*
 
 **Ficha (F-TDA-29)**
 - **RF-TDA-29-1** DEBE mostrar a todo visitante, con la bandera y el interruptor «por cantidad» encendidos y al menos una escala, el cuadro «Comprá surtido y pagá menos» con una fila por escala (concepto, «desde N u.», −P %, precio c/u con el IVA que la tienda muestra), de menor a mayor cantidad y con la fila alcanzada resaltada. En el celular las filas dicen «· N u.» y no llevan la frase de abajo. Sin escalas o con algo apagado, la ficha es idéntica a la de hoy.
-- **RF-TDA-29-2** DEBE mostrar «Cuanto más suma tu pedido, menos pagás. Además, llevando varias unidades:» (escritorio) solo si la tienda tiene tramos por total activos (bandera `descuento_total` + interruptor de la tienda + al menos un tramo; sin revelar montos); si no, omite la frase.
-- **RF-TDA-29-3** DEBE permitir elegir de 1 a 9.999 unidades con «−» y «+» (mínimo 1), mostrar el precio por unidad de la fila alcanzada (o el normal) y el total en «Agregar al pedido · $ …», y sumar **esa cantidad** a la lista respetando los topes y avisos vigentes (`TEXTO_TOPE_UNIDADES`, `TEXTO_TOPE_LINEAS`) y el aviso «Agregamos … a tu lista». El total mostrado es informativo: la lista lo revalida en el servidor.
-- **RF-TDA-29-4** `publico.descuentos_ficha_por_dominio(host, producto)` DEBE ser `security definer` con `search_path = ''`, ejecutable por `anon` y `authenticated` (`revoke … from public, anon` y `grant … to anon, authenticated` explícitos: la ficha es pública, D22), sin parámetros de cuenta, cliente, empresa ni precio (la cuenta sale de `private.cuenta_de_tienda(host)`), y devolver solo `{estado, mostrar, hay_monto, escalas:[{concepto, unidades, descuento_pct, precio_unitario}]}` (hasta 12 escalas). Host desconocido, tienda pausada o desactivada, bandera apagada y producto no visible responden el mismo `{estado: 'error'}`. Cupo propio por visitante **antes** de leer nada (60 por minuto).
+- **RF-TDA-29-2** DEBE mostrar «Cuanto más suma tu pedido, menos pagás. Además, llevando varias unidades:» (escritorio) solo si la tienda tiene tramos por total activos (`hay_monto`: bandera `descuento_total` + interruptor de la tienda + al menos un tramo; sin revelar montos); si no, omite la frase. Mientras MSF-1078 no esté implementada, `hay_monto` es siempre `false` y la frase no aparece.
+- **RF-TDA-29-3** DEBE permitir elegir de 1 a 9.999 unidades con «−» y «+» (mínimo 1), mostrar el precio por unidad de la fila alcanzada (o el normal) y el total en «Agregar al pedido · $ …», y sumar **esa cantidad** a la lista respetando los topes y avisos vigentes (`TEXTO_TOPE_UNIDADES`, `TEXTO_TOPE_LINEAS`) y el aviso «Agregamos … a tu lista». `useListaPedido.agregar(productoId, cantidad)` **ya existe** (`apps/web/src/hooks/useListaPedido.ts:23,43`, `agregarALista` en `:118`): lo que cambia es el **selector de unidades de la ficha** y el texto del botón, no el hook. El total mostrado es informativo: la lista lo revalida en el servidor.
+- **RF-TDA-29-4** `publico.descuentos_ficha_por_dominio(host, producto)` DEBE ser `security definer` con `search_path = ''`, ejecutable por `anon` y `authenticated` (`revoke … from public, anon` y `grant … to anon, authenticated` explícitos: la ficha es pública, D22), sin parámetros de cuenta, cliente, empresa ni precio (la cuenta sale de `private.cuenta_de_tienda(host)`) y responder **solo** uno de tres estados (D30): `{estado:'ok', mostrar:true, hay_monto, escalas:[{concepto, unidades, descuento_pct, precio_unitario}]}` (hasta 12 escalas), `{estado:'limite', espera_segundos}` (cupo del visitante agotado) o `{estado:'error'}`. **Host desconocido, tienda pausada o desactivada, bandera apagada, producto no visible o ajeno, interruptor «por cantidad» apagado y producto sin escalas responden el mismo `{estado:'error'}`**; la clave `mostrar` solo existe dentro de `ok` y vale `true`. Cupo propio por visitante **antes** de leer nada (60 por minuto) con el patrón M-3 (D22) y sin salida temprana.
 - **RF-TDA-29-5** El precio de cada fila DEBE salir de `private.precio_tienda_linea` (D3) con la cantidad de la escala y el cliente de la cuenta activa si existe; no devuelve costos, cotización, listas ni máximo del producto.
-- **RF-TDA-29-6** DEBE reemplazar la tabla «Tus precios por cantidad» del mayorista por el cuadro cuando este se muestra (D7); «Tu precio» del minorista y todo lo demás quedan como hoy.
-- **RF-TDA-29-7** DEBE mostrar en «Catálogo visible» la tarjeta «Descuentos a la vista» con los dos interruptores del prototipo, guardar con «Guardar y publicar» y descartar con «Descartar», dentro del área `catalogo` del borrador (D5). Los ve y cambia quien hoy edita esa pestaña. Sin fila en `tienda_descuentos_vista` los dos están encendidos.
-- **RF-TDA-29-8** `dominio.tienda_descuentos_vista` DEBE tener RLS por organización y tienda accesible, escritura solo por el ciclo de publicación (sin políticas ni `grant` de escritura para `authenticated`), `grant … to service_role` y filas en la exportación total. Publicar registra el evento existente de la tienda sin datos personales.
+- **RF-TDA-29-6** DEBE reemplazar la tabla «Tus precios por cantidad» del mayorista por el cuadro cuando este se muestra (D7); «Tu precio» del minorista y todo lo demás quedan como hoy. La caché del navegador de la ficha (`lib/tiendaDescuentos.ts`) se clasifica por **sesión** y se vacía al iniciar o cerrar sesión (D31).
+- **RF-TDA-29-7** DEBE mostrar en «Catálogo visible» la tarjeta «Descuentos a la vista» con los dos interruptores del prototipo (la etiqueta del primero es «Barra «te falta tanto para el próximo descuento»»), guardar con «Guardar y publicar» y descartar con «Descartar», dentro del área `catalogo` del borrador (D5, D32). Los ve y cambia quien hoy edita esa pestaña. Sin fila en `tienda_descuentos_vista` los dos están encendidos. La clave `descuentos` **ausente** en un guardado del área `catalogo` significa «sin cambio»; restaurar una versión no la toca.
+- **RF-TDA-29-8** `dominio.tienda_descuentos_vista` DEBE tener RLS por organización y tienda accesible, escritura solo por el ciclo de publicación (sin políticas ni `grant` de escritura para `authenticated`), `grant … to service_role` y filas de `exportacion_total_columnas` (D28). Publicar registra el evento existente de la tienda **sin datos personales** (solo empresa, número de versión y el nombre del área).
 - **RF-TDA-29-9** DEBE crear la bandera `tienda_descuentos_a_la_vista` (apagada, `on conflict do nothing`); ninguna migración la enciende y `docs/deployment.md` documenta cómo encenderla y apagarla por SQL.
 
 **Mi lista (F-TDA-30)**
-- **RF-TDA-30-1** El precio de cada línea de la tienda (lista, consulta, cotización y alta del presupuesto) DEBE salir de `private.precio_tienda_linea(producto, empresa, tipo, cantidad, cliente, total)`: con `total` nulo o sin tramo es **idéntico** a `private.precio_referencia_pedido` (lista, consulta) o al motor de MSF-1078 (presupuesto); con tramo, rige el menor y la promoción solo gana si es estrictamente menor (D3). Un empate exacto entre promoción y tramo muestra la promoción (mismo precio; el rótulo difiere del panel, se anota).
-- **RF-TDA-30-2** `private.total_referencia_tienda(empresa, ítems)` DEBE sumar el precio de lista con IVA antes de descuentos de las líneas visibles y con precio, con **la misma primitiva por línea** que `private.total_referencia_comprobante` de MSF-1078, y ser la única fuente del total para la lista, la consulta, la cotización y el alta; el total nunca viene del navegador (D4).
-- **RF-TDA-30-3** `lista_pedido_por_dominio` DEBE devolver las claves de D9, **siempre presentes**: apagada la bandera (o el interruptor correspondiente) van en `null` y el precio no cambia. `tope_pct` solo si el tope frenó el descuento; `marcas` (hasta 20 tramos) solo con el interruptor de la barra encendido; nunca costos, cotización, organización ni datos de otros clientes.
-- **RF-TDA-30-4** La pantalla DEBE mostrar, solo con lo que devolvió el servidor: por línea el precio c/u, el bruto y el neto, la etiqueta («Caja −10 %», «Por monto −5 %») y las notas del tope; la barra con «Te faltan $ X para el N % de descuento» o «¡Alcanzaste el descuento máximo!», «Ya tenés N % por monto» o «Todavía sin descuento por monto», las marcas «$ desde · N %» (alcanzadas resaltadas) y el resumen «Subtotal», «Descuentos» y «Total». Los textos de cantidad se ocultan con el interruptor «por cantidad» apagado y la barra con el de la barra; la etiqueta de monto y el resumen no se ocultan (D5).
-- **RF-TDA-30-5** `enviar_lista_pedido` / `crear_consulta_pedido` DEBEN guardar en `consulta_items.precio_referencia` el precio con descuento con el mismo total (D3), sin cambiar la respuesta `{estado: 'ok'}` ni las firmas.
-- **RF-TDA-30-6** `private.motor_presupuesto_tienda` DEBE pasar el total al motor de MSF-1078 y `crear_presupuesto_tienda` guardar el snapshot de MSF-1078 de cada línea y del encabezado; `cotizar` y `crear` conservan sus claves de respuesta. Con la bandera `descuento_total` apagada el resultado es idéntico al de hoy.
-- **RF-TDA-30-7** Las funciones `private` nuevas o recreadas DEBEN llevar `revoke execute … from public, anon, authenticated, service_role` por firma; `p_total_referencia` vive solo en funciones `private` (test de catálogo).
+- **RF-TDA-30-1** El precio de cada línea de la tienda (lista, consulta, cotización y alta del presupuesto) DEBE salir de `private.precio_tienda_linea(producto, empresa, tipo, cantidad, cliente, total_base_tramos)`: con `total_base_tramos` nulo o sin tramo es **idéntico** a `private.precio_referencia_pedido` (lista, consulta) o al motor de MSF-1078 (presupuesto). Con tramo rige lo de MSF-1078 (D4, D6, D7 de su `decisiones.md`), sin excepciones propias: el borde de un tramo **entra** (`>=`), el IVA se redondea **por línea**, en un empate exacto rige el orden normal → escala → total y **la promoción solo gana si es estrictamente menor que el mejor de los tres**. Un empate entre promoción y tramo **no** existe como caso aparte: gana el tramo (o la escala o el normal), la promoción solo si es menor.
+- **RF-TDA-30-2** DEBE haber **dos totales con dos nombres** (D29): `private.total_base_tramos_tienda(empresa, ítems)` = la magnitud de MSF-1078 (D4: por línea `round(precio_lista_unitario × cantidad, 2)` + IVA redondeado por línea; sin lista del cliente, sin escala, sin promoción) que **elige el tramo** y mide «Te faltan $ X», con **la misma primitiva por línea** que `private.total_referencia_comprobante`; y `total_referencia` = lo que paga la persona (suma de los subtotales de `precio_tienda_linea`). **Subtotal** = suma de `precio_lista_unitario × cantidad` con el IVA visible, **Descuentos** = Subtotal − Total y **Total** = `total_referencia`. Ninguno viene del navegador (D4). Un total base fuera de `0 … 999.999.999.999,99` responde `invalido` (coincide con el límite de «Compra desde» de MSF-1078 D2).
+- **RF-TDA-30-3** `lista_pedido_por_dominio` DEBE devolver las claves de D9, **siempre presentes**: apagada la bandera (o el interruptor correspondiente) van en `null` y el precio no cambia. `tope_pct` solo si el tope frenó el descuento (se detecta comparando el % **nominal** de `private.escala_por_cantidad` —`20270619000400:34`, sin tope— con el % **aplicable** de `private.descuento_escala_aplicable` —`:53`, con tope—, y del tramo con `private.descuento_total_aplicable`); un máximo de 0 % sobre una escala que existe marca `sin_descuento_por_tope` y **no** es lo mismo que «producto sin escala» (no marca nada). `marcas` (hasta 20 tramos) solo con el interruptor de la barra encendido; nunca costos, cotización, organización ni datos de otros clientes.
+- **RF-TDA-30-4** La pantalla DEBE mostrar, solo con lo que devolvió el servidor: el encabezado «Mi lista de pedido» y «Resumen y envío»; por línea el precio c/u, el bruto y el neto, la etiqueta («Caja −10 %», «Por monto −5 %») y las notas del tope; la barra con «Te faltan $ X para el N % de descuento» o «¡Alcanzaste el descuento máximo!», «Ya tenés N % por monto» o «Todavía sin descuento por monto», las marcas «$ desde · N %» (alcanzadas resaltadas) y el resumen «Subtotal», «Descuentos» y «Total». Los textos de cantidad se ocultan con el interruptor «por cantidad» apagado y la barra con el de la barra; la etiqueta de monto y el resumen no se ocultan (D5).
+- **RF-TDA-30-5** `enviar_lista_pedido` / `crear_consulta_pedido` DEBEN guardar en `consulta_items.precio_referencia` el precio con descuento con el mismo total (D3). **Quién se recrea:** solo `private.crear_consulta_pedido` (`20270507110000`); `publico.enviar_lista_pedido` (`20270507300300`) **no** cambia en F-TDA-30 (ya llama a `crear_consulta_pedido`; en F-CLI-22 se recrea por otra razón). La respuesta `{estado: 'ok'}` y las firmas no cambian.
+- **RF-TDA-30-6** `private.motor_presupuesto_tienda` DEBE calcular el total y pasarlo al motor de MSF-1078, y `crear_presupuesto_tienda` guardar el snapshot de MSF-1078 de cada línea y del encabezado; `cotizar` y `crear` conservan sus claves de respuesta. Con la bandera `descuento_total` apagada el resultado es idéntico al de hoy. **El motor de línea `private.precio_linea_venta(_calculo)` lo recrea MSF-1078 (F-PRE-23), no esta épica** (CE-1): F-TDA-30 parte de la versión que esa épica deje y de `motor_presupuesto_tienda` tal como ella lo adaptó; no hay dos `drop`/recreación en paralelo.
+- **RF-TDA-30-7** Las funciones `private` nuevas o recreadas DEBEN llevar `revoke execute … from public, anon, authenticated, service_role` por firma; `p_total_referencia` (y `p_total_base_tramos`) vive solo en funciones `private` (test de catálogo).
 
 **Pedido simple (F-TDA-31)**
-- **RF-TDA-31-1** DEBE haber un solo botón «Enviar pedido» en el resumen; el visitante valida nombre y contacto (mensajes vigentes de `MENSAJES_PEDIDO`) y con cuenta no se piden datos. Desaparecen «Pedir presupuesto» y «Mandamos tu lista como consulta, con precios de referencia.».
+- **RF-TDA-31-1** DEBE haber un solo botón «Enviar pedido» en el resumen; el visitante valida nombre y contacto (mensajes vigentes de `MENSAJES_PEDIDO`) bajo el texto «Tu nombre y un correo o teléfono» y con cuenta no se piden datos. Desaparecen «Pedir presupuesto» y «Mandamos tu lista como consulta, con precios de referencia.».
 - **RF-TDA-31-2** DEBE abrir «¿Enviamos tu pedido?» con «N productos · total $ X. No se cobra nada.», «Volver a mi lista» (cierra sin enviar) y «Sí, enviar». Con cuenta muestra además el detalle de la cotización del servidor y el total con IVA del presupuesto; sin cuenta, el total es el de la lista.
-- **RF-TDA-31-3** DEBE mostrar bajo el botón «No se cobra nada. El equipo confirma precios y disponibilidad.» (visitante) o «Antes de confirmar ves tus precios con IVA. Queda como presupuesto en «Mi cuenta».» (cuenta).
+- **RF-TDA-31-3** DEBE mostrar bajo el botón **dos notas**, una por estado y nunca las dos: «No se cobra nada. El equipo confirma precios y disponibilidad.» (visitante) o «Antes de confirmar ves tus precios con IVA. Queda como presupuesto en «Mi cuenta».» (cuenta).
 - **RF-TDA-31-4** «Sí, enviar» del visitante DEBE enviar la consulta con la `clave_envio` vigente (idempotente, una sola petición en vuelo) y llevar a «Recibimos tu pedido»; con cuenta DEBE crear el presupuesto y llevar a «Pedimos tu presupuesto Nº …». Ante cualquier error la lista se conserva.
 - **RF-TDA-31-5** Con `limite_cuenta` el diálogo DEBE ofrecer «Enviar como consulta» (adición declarada, D12); no existe en ningún otro estado.
 
 **Cuenta tras el pedido (F-CLI-22)**
-- **RF-CLI-22-1** La confirmación «Recibimos tu pedido» DEBE ofrecer «¿Querés crear tu cuenta?» con «Crear mi cuenta» y «No, gracias» **solo** si la bandera `tienda_cuenta_desde_pedido` está encendida, el envío fue de visitante y el contacto es un correo; después de crearla muestra «Te mandamos un correo para elegir tu contraseña.» y «Cerrar».
-- **RF-CLI-22-2** `enviar_lista_pedido` DEBE registrar la oferta (`pedido_ofertas_cuenta`) solo en esas condiciones y **sin cambiar su respuesta**; la oferta vence a los 30 minutos y se usa una vez.
-- **RF-CLI-22-3** La Edge Function `crear-cuenta-tienda` DEBE recibir solo `{host, clave_envio, acepta_privacidad: true}`; el correo y el nombre salen de la consulta y nunca del navegador; responder siempre `{ok: true}` (400 ante entrada malformada); crear, en una transacción y con `service_role`, el cliente minorista habilitado solo en esa tienda, la cuenta `origen = 'pedido'` con `privacidad_aceptada_en`, el vínculo de la consulta, la marca de oferta usada y un evento de Actividad sin datos personales (D14–D17).
-- **RF-CLI-22-4** NO DEBE crear nada si el correo ya es de un cliente de la organización o de un usuario de Auth; si es de un cliente con cuenta activa en esa tienda envía el correo de recuperación; como mucho un correo de creación por correo y tienda cada 24 horas, contado en la base.
-- **RF-CLI-22-5** `publico.capacidades_pedido_por_dominio(host)` DEBE informar solo `{estado, cuenta_desde_pedido}` (patrón de `capacidades_reportar_error_por_dominio`), ejecutable por `anon` y `authenticated`.
-- **RF-CLI-22-6** La cuenta creada NO DEBE tener lista de precios, descuento personal ni acceso a otra tienda, y sus opiniones siguen moderándose (D18).
+- **RF-CLI-22-1** La confirmación «Recibimos tu pedido» DEBE ofrecer «¿Querés crear tu cuenta?» con «Crear mi cuenta» y «No, gracias» **solo** si la bandera `tienda_cuenta_desde_pedido` está encendida (lo informa `publico.capacidades_pedido_por_dominio`), el envío fue de visitante y el contacto es un correo; después de solicitarla muestra «Te mandamos un correo para confirmar tu dirección y elegir tu contraseña.» y «Cerrar» (diferencia anotada con el prototipo, D16).
+- **RF-CLI-22-2** `enviar_lista_pedido` DEBE registrar la oferta (`pedido_ofertas_cuenta`) solo en esas condiciones y **sin cambiar su respuesta**; la oferta vence a los 30 minutos y no guarda el correo (sale de la consulta).
+- **RF-CLI-22-3 (solicitar)** La Edge Function `crear-cuenta-tienda`, acción `solicitar`, DEBE recibir solo `{accion:'solicitar', host, clave_envio, acepta_privacidad: true}` (un campo de más se ignora; 400 ante entrada malformada o cuerpo de más de 2 KB), consumir los topes de la base de D27 **antes de leer nada** y responder siempre `{ok: true}`. NO DEBE crear **ningún** cliente, usuario de Auth, cuenta ni vínculo: solo reclama el tope de 24 h del correo normalizado (D26, D27), genera el token (D25), guarda su hash y envía por SMTP el correo de confirmación (D24) al correo **de la consulta**. Si el correo ya es de un cliente de la organización o de un usuario de Auth (D26) no envía la confirmación; si es de un cliente con cuenta activa **en esa tienda** envía el correo de recuperación de siempre, **con el mismo tope de 24 h**.
+- **RF-CLI-22-4 (confirmar)** La acción `confirmar`, `{accion:'confirmar', host, token}`, DEBE consumir el token con el reclamo atómico de D25 **antes de cualquier efecto**, crear el usuario de Auth (`email_confirm: true`), el cliente minorista habilitado solo en esa tienda, la cuenta `origen = 'pedido'` con `privacidad_aceptada_en`, el vínculo de la consulta y un evento de Actividad sin datos personales, en **una transacción de base** (`public.crear_cuenta_desde_oferta`, solo `service_role`), compensar por id y liberar el reclamo ante un fallo (D25) y enviar el correo de Auth para elegir la contraseña. Un token inexistente, vencido o usado responde `{ok: false}` sin distinguirlos. La página `/confirmar-cuenta` (adición declarada, D24) tiene un solo botón «Confirmar mi correo» y el token sale del fragmento de la URL; abrir el enlace **no** lo consume.
+- **RF-CLI-22-5** `publico.capacidades_pedido_por_dominio(host)` DEBE informar solo `{estado, cuenta_desde_pedido}` (patrón de `capacidades_reportar_error_por_dominio`, `20270618000100`), ejecutable por `anon` y `authenticated`, con la misma respuesta ante host desconocido que ante bandera apagada.
+- **RF-CLI-22-6** La cuenta creada NO DEBE tener lista de precios, descuento personal ni acceso a otra tienda. Sus opiniones siguen moderándose y tiene **como mucho 5 opiniones `pendiente` por tienda** (D18); `publico.guardar_opinion_por_dominio` (`20270419000000`) responde el error de cupo vigente a la sexta.
+- **RF-CLI-22-7 (topes y normalización)** Los topes de D27 y la normalización de D26 DEBEN estar en la base (`public.consumir_cupo_cuenta_tienda`, `private.normalizar_correo`, `dominio.pedido_cuentas_cupo_correo`), sobrevivir a un fallo posterior (cada uno se confirma por separado) y no guardar ni registrar la IP ni el correo en claro. Un correo repetido en 24 h (incluidos sus alias de `+` y, en Gmail, de puntos) no genera un segundo correo.
+- **RF-CLI-22-8 (CI y documentación de la función)** La Edge Function nueva DEBE quedar en `package.json` (`test:edge:crear-cuenta-tienda` y la cadena de `test:web`), en `.github/workflows/validate.yml:596` (lista escrita a mano de `test:edge:*`), en `scripts/tests-afectados.mjs:29` (grupo `edge`), en `supabase/functions/.env.example:106-109` (su comentario de `ALLOW_HTTP_REDIRECT` nombra las funciones que arman enlaces) y en `docs/acceso-ingreso.md`, `docs/tecnico/cuenta-web-cliente.md`, `docs/tecnico/api.md`, `docs/funciones-edge-endurecimiento.md`.
 
 ## Correspondencia con el ticket
 
@@ -173,45 +237,56 @@ Tras «Recibimos tu pedido», a quien dejó un correo se le ofrece «¿Querés c
 | La tienda muestra los descuentos (ficha, «Mi lista») | RF-TDA-29-1…3, RF-TDA-30-3, 30-4 |
 | Avisa cuánto falta para el próximo | RF-TDA-30-3, 30-4 |
 | Envía su pedido con un solo botón | RF-TDA-31-1…5 |
-| Puede crear su cuenta | RF-CLI-22-1…6 |
+| Puede crear su cuenta | RF-CLI-22-1…8 |
 | Los descuentos los ven todos; rige el mayor entre cantidad y monto, limitado por el tope | RF-TDA-29-4, RF-TDA-30-1 (D2, D3) |
 | A revisar: registro propio y opiniones (MSF-1091); registro y botón únicos son ideas de Nicolás | D14, D18; interruptores y banderas que apagan sin migrar |
 
 ## Criterios de aceptación
 
-**Estado de banderas**: salvo indicación, F-TDA-29 y F-TDA-30 se prueban con `tienda_pedidos` y `tienda_descuentos_a_la_vista` **encendidas**; los de monto, además con `descuento_total` encendida (y tramos cargados); F-CLI-22, con `tienda_cuenta_desde_pedido` encendida. Los CA «apagada» lo dicen. Cada pgTAP fija las banderas en ambos sentidos; el E2E las fija con `fijarBandera` (service-role solo en el setup, restaurada en el `finally`; precedente `apps/web/e2e/precios-masivos.e2e.ts:13-23`). Permisos: visitante = `anon`; «cuenta» = `authenticated` con cuenta activa en esa tienda; el panel, Administrador con `empresas` = edición.
+**Estado de banderas**: salvo indicación, F-TDA-29 y F-TDA-30 se prueban con `tienda_pedidos` y `tienda_descuentos_a_la_vista` **encendidas**; los de monto, además con `descuento_total` encendida (y tramos cargados); F-CLI-22, con `tienda_cuenta_desde_pedido` encendida. Los CA «apagada» lo dicen. Cada pgTAP fija las banderas en ambos sentidos; el E2E las fija con `fijarBandera` (service-role solo en el setup, restaurada en el `finally`; precedente `apps/web/e2e/precios-masivos.e2e.ts:13-23`). Permisos: visitante = `anon`; «cuenta» = `authenticated` con cuenta activa en esa tienda; el panel, Administrador con `empresas` = edición. **Números de referencia**: precios de la tienda con IVA visible; salvo que se diga otra cosa, un producto cuesta **neto $ 10.000 + IVA 21 % = $ 12.100**; tramos de MSF-1078 «desde $ 100.000,00 → 3 %» y «desde $ 250.000,00 → 5 %».
 
 | ID | Criterio | Historia |
 |---|---|---|
 | CA-TDA-29-1 | Producto con Pack 5 u./5 % y Caja 10 u./10 % sobre $ 5.000: el visitante ve las dos filas con $ 4.750 y $ 4.500 c/u; con 7 unidades resalta Pack y el botón dice «· $ 33.250» | US1 |
-| CA-TDA-29-2 | Con el interruptor «por cantidad» apagado, la bandera apagada, sin escalas o con producto no visible la ficha es idéntica a la actual (se prueba cada caso) y la RPC responde `error` sin distinguir host, producto ni bandera | US1 |
-| CA-TDA-29-3 | «−» no baja de 1, «+» no pasa de 9.999, escribir otra cosa no rompe; «Agregar al pedido» con 6 suma 6 a la lista y anuncia el resultado | US1 |
+| CA-TDA-29-2 | Con el interruptor «por cantidad» apagado, la bandera apagada, sin escalas o con producto no visible la ficha es idéntica a la actual (se prueba cada caso) y la RPC responde el **mismo** `{estado:'error'}` sin distinguir host, producto, interruptor ni bandera; el consumo del cupo es el mismo en todos los casos; no hay respuesta `ok` con `mostrar` falso | US1 |
+| CA-TDA-29-3 | «−» no baja de 1, «+» no pasa de 9.999, escribir otra cosa no rompe; «Agregar al pedido» con 6 suma 6 a la lista (la llamada a `agregar(productoId, 6)`) y anuncia el resultado | US1 |
 | CA-TDA-29-4 | Cuenta mayorista con lista −20 %: las filas muestran sus precios; el visitante ve los públicos; la tabla «Tus precios por cantidad» no aparece con el cuadro y sí con el interruptor apagado | US1 |
-| CA-TDA-29-5 | La respuesta trae solo las claves del contrato (sin costo, lista, máximo ni cotización); un `producto` de otra organización o de otra tienda responde igual que uno inexistente; 61 llamadas por minuto del mismo visitante dan `limite` | US1 |
-| CA-TDA-29-6 | Tarjeta: apagar un interruptor y «Guardar y publicar» oculta lo correspondiente en la tienda; «Descartar» lo vuelve; sin publicar, el público no ve el cambio; un usuario sin edición en Empresas no puede cambiarlos; el borrador de otra tienda no se toca | US1 |
-| CA-TDA-29-7 | `tienda_descuentos_vista` no admite `insert`/`update` directo como `authenticated`, no es visible para `anon`, está en la exportación total y aislada por organización | US1 |
+| CA-TDA-29-5 | La respuesta trae solo las claves del contrato (sin costo, lista, máximo ni cotización); un `producto` de otra organización o de otra tienda responde igual que uno inexistente; 61 llamadas por minuto del mismo visitante dan `limite` y un fallo forzado **después** del cupo no lo devuelve (el cupo sobrevive) | US1 |
+| CA-TDA-29-6 | Tarjeta: apagar un interruptor y «Guardar y publicar» oculta lo correspondiente en la tienda; «Descartar» lo vuelve; sin publicar, el público no ve el cambio; un usuario sin edición en Empresas no puede cambiarlos; el borrador de otra tienda no se toca; la etiqueta del primer interruptor es «Barra «te falta tanto para el próximo descuento»» y la del segundo la del prototipo; un guardado de categorías o productos **sin** la clave `descuentos` no cambia los interruptores; restaurar una versión no los cambia | US1 |
+| CA-TDA-29-7 | `tienda_descuentos_vista` no admite `insert`/`update` directo como `authenticated`, no es visible para `anon`, tiene todas sus columnas decididas en `exportacion_total_columnas` (`exportacion_total.test.sql:216,224` en verde) y está aislada por organización | US1 |
 | CA-TDA-29-8 | Cambiar la empresa activa en el panel con la pestaña abierta y cambios sin guardar avisa, recarga los interruptores de la nueva tienda y no guarda nada de la anterior | US1 |
-| CA-TDA-30-1 | Con tramos 100 000/3 % y 250 000/5 % y una lista de $ 260 000: cada línea rige el mayor entre cantidad y 5 %; con escala 10 % y total 5 % rige 10 %; con escala 10 % y tope 8 % rige 8 %; nunca se suman | US2 |
-| CA-TDA-30-2 | La barra dice «Te faltan $ 40.000 para el 5 % de descuento» con $ 210 000, «Ya tenés 3 % por monto» y, en el último tramo, «¡Alcanzaste el descuento máximo!»; sin tramo alcanzado, «Todavía sin descuento por monto» | US2 |
-| CA-TDA-30-3 | Una línea con máximo 3 % cuando rige 8 % muestra «Este producto admite hasta 3 % de descuento»; con máximo 0 % muestra «Producto en oferta: no suma descuento» y no suma al total; sin tope que frene, `tope_pct` es nulo | US2 |
-| CA-TDA-30-4 | Subtotal − Descuentos = Total y coincide con `total_referencia`; la consulta guarda en `consulta_items.precio_referencia` el mismo precio que ve la lista; la cotización y el presupuesto creado de quien tiene cuenta usan el mismo tramo y guardan el snapshot de MSF-1078 | US2 |
+| CA-TDA-29-9 | La frase «Cuanto más suma tu pedido, menos pagás. Además, llevando varias unidades:» aparece solo con `hay_monto` verdadero (bandera `descuento_total`, interruptor de la tienda y ≥ 1 tramo), no aparece en el celular y no revela montos | US1 |
+| CA-TDA-29-10 | Publicar con los interruptores cambiados registra el evento existente de publicación con empresa, número de versión y área, **sin** correo, nombre ni importes | US1 |
+| CA-TDA-29-11 | La caché de la ficha: una sesión con lista −20 % y luego cerrar sesión (o entrar otra cuenta) **no** sirve los precios de la primera; el cuadro se recarga al iniciar o cerrar sesión | US1 |
+| CA-TDA-30-1 | **Cantidad contra monto**: visitante con 30 u. de un producto de $ 12.100: total base $ 363.000,00 ≥ 250.000 → 5 % → c/u $ 11.495, Total $ 344.850,00, Descuentos $ 18.150,00. Con escala 10 %/10 u. y total base $ 121.000 (3 %) rige la escala (10 %); con escala 10 % y **máximo 8 %** rige 8 %; nunca se suman | US2 |
+| CA-TDA-30-2 | **Barra**: con total base $ 210.000,00 dice «Te faltan $ 40.000,00 para el 5 % de descuento» y «Ya tenés 3 % por monto»; en el último tramo, «¡Alcanzaste el descuento máximo!»; sin tramo alcanzado, «Todavía sin descuento por monto» | US2 |
+| CA-TDA-30-3 | **Tope**: cuando el descuento calculado (escala o tramo) es 8 % y el máximo del producto es 3 %, la línea muestra «Este producto admite hasta 3 % de descuento»; con máximo 0 % sobre una escala que existe, muestra «Producto en oferta: no suma descuento»; un producto **sin escala** con máximo 0 % **no** muestra nota; si el tope no frenó nada, `tope_pct` es nulo | US2 |
+| CA-TDA-30-4 | **Los dos totales**: cuenta mayorista con **lista −20 %**, producto A 5 u. (normal $ 9.680 c/u con IVA) y producto B 10 u. con escala −25 %/10 u. ($ 9.075 c/u): Subtotal $ 181.500,00 (5 × 12.100 + 10 × 12.100), Total $ 139.150,00 (5 × 9.680 + 10 × 9.075), Descuentos $ 42.350,00; **Subtotal − Descuentos = Total** y Total = `total_referencia`; el tramo se mide sobre el total base $ 181.500,00 (3 %), pero como el 3 % ($ 9.700 neto) no baja el menor de cada línea (lista $ 8.000, escala $ 7.500) rige lista y escala; la barra dice «Te faltan $ 68.500,00 para el 5 % de descuento». La consulta guarda en `consulta_items.precio_referencia` el mismo precio que ve la lista y la cotización y el presupuesto creado usan el mismo tramo y guardan el snapshot de MSF-1078 | US2 |
 | CA-TDA-30-5 | Bandera `tienda_descuentos_a_la_vista` apagada: las claves nuevas van en `null` y la pantalla es la de hoy; `descuento_total` apagada o tienda apagada o sin tramos: precios idénticos a los de antes (paridad pgTAP bit a bit) | US2 |
 | CA-TDA-30-6 | Interruptor de la barra apagado: no hay barra ni marcas, el precio y la etiqueta «Por monto» siguen; interruptor «por cantidad» apagado: no hay etiqueta de cantidad, el precio sigue | US2 |
-| CA-TDA-30-7 | Un total, % o tramo en el `jsonb` de ítems se ignora y ninguna firma pública lo recibe; ninguna función con `p_total_referencia` la ejecuta un rol de la API (test de catálogo); el visitante no ve costo, cotización ni la lista de precios de nadie | US2 |
-| CA-TDA-30-8 | Agregar, quitar o cambiar la cantidad hasta cruzar de tramo recalcula todas las líneas al revalidar; con 50 líneas y 9.999 unidades no hay desborde y el total fuera de rango responde `invalido` | US2 |
-| CA-TDA-31-1 | El resumen tiene un solo botón «Enviar pedido»; no existen «Pedir presupuesto» ni la línea de consulta; el visitante sin nombre o contacto ve el error vigente y el foco va al primer campo | US3 |
+| CA-TDA-30-7 | Un total, % o tramo en el `jsonb` de ítems se ignora y ninguna firma pública lo recibe; ninguna función con `p_total_referencia` o `p_total_base_tramos` la ejecuta un rol de la API (test de catálogo); el visitante no ve costo, cotización ni la lista de precios de nadie | US2 |
+| CA-TDA-30-8 | Agregar, quitar o cambiar la cantidad hasta cruzar de tramo recalcula todas las líneas al revalidar; con 50 líneas y 9.999 unidades no hay desborde y un total base **mayor que $ 999.999.999.999,99** responde `invalido` | US2 |
+| CA-TDA-30-9 | El encabezado dice «Mi lista de pedido» y el resumen «Resumen y envío»; el indicador «Mi lista (N)» del encabezado cuenta productos distintos (no unidades) y se actualiza al agregar o quitar | US2 |
+| CA-TDA-30-10 | **Bordes numéricos**: con IVA redondeado por línea, un neto de $ 206.611,57 da $ 250.000,00 (entra al 5 %) y $ 206.611,56 da $ 249.999,99 (no entra, sigue en 3 %); con escala de 5 u., 4 u. no tiene escala y 5 u. sí; en un **empate exacto** entre tramo y escala rige la escala (orden normal → escala → total) y entre tramo y promoción rige el tramo salvo que la promoción sea estrictamente menor | US2 |
+| CA-TDA-31-1 | El resumen tiene un solo botón «Enviar pedido»; no existen «Pedir presupuesto» ni la línea de consulta; el visitante ve «Tu nombre y un correo o teléfono», y sin nombre o contacto el error vigente con el foco en el primer campo | US3 |
 | CA-TDA-31-2 | Visitante: «Enviar pedido» abre «¿Enviamos tu pedido? 2 productos · total $ … No se cobra nada.»; «Volver a mi lista» cierra sin enviar; «Sí, enviar» crea **una** consulta (doble clic y reintento con la misma clave no duplican) y muestra «Recibimos tu pedido» | US3 |
 | CA-TDA-31-3 | Cuenta: «Enviar pedido» cotiza, muestra el detalle, «Sí, enviar» crea el presupuesto y muestra «Pedimos tu presupuesto Nº …» con «Ver en Mi cuenta»; con el tope de la cuenta aparece «Enviar como consulta» y envía la consulta | US3 |
-| CA-TDA-31-4 | Lista vacía: «Enviar pedido» no abre nada y avisa; un producto que deja de estar disponible se saca y avisa antes de confirmar | US3 |
+| CA-TDA-31-4 | Lista vacía: «Enviar pedido» no abre nada y avisa «Tu lista está vacía.»; un producto que deja de estar disponible se saca y avisa antes de confirmar | US3 |
 | CA-TDA-31-5 | Cambiar de empresa no aplica (la tienda es una por dominio); recargar la página conserva la lista y no reenvía | US3 |
+| CA-TDA-31-6 | Bajo el botón hay **una** nota según el estado: visitante «No se cobra nada. El equipo confirma precios y disponibilidad.»; cuenta «Antes de confirmar ves tus precios con IVA. Queda como presupuesto en «Mi cuenta».»; nunca las dos ni ninguna | US3 |
 | CA-CLI-22-1 | Visitante con correo y bandera encendida: tras el envío aparece la oferta; con teléfono, con cuenta, con la bandera apagada o sin envío, no aparece | US4 |
-| CA-CLI-22-2 | «Crear mi cuenta» con un correo nuevo crea un cliente minorista habilitado solo en esa tienda, su cuenta de origen `pedido` con la aceptación fechada, vincula la consulta y manda el correo para elegir la contraseña; el nombre y el correo son los del pedido | US4 |
-| CA-CLI-22-3 | Un correo que ya es de un cliente, de un usuario del panel o de otra organización: misma respuesta `{ok: true}`, no se crea nada y el tiempo no lo delata; con cuenta activa en esa tienda sale el correo de recuperación | US4 |
-| CA-CLI-22-4 | Una oferta sirve una vez y vence a los 30 minutos; una `clave_envio` ajena, inventada o de otra tienda da la misma respuesta sin crear nada; un segundo correo para el mismo correo y tienda dentro de 24 horas no se envía | US4 |
-| CA-CLI-22-5 | El navegador no puede elegir el correo ni el nombre (un campo extra se ignora) ni ejecutar las funciones de servicio (`service_role` solo); ningún registro del servidor ni la Actividad lleva correo o nombre | US4 |
-| CA-CLI-22-6 | «No, gracias» y «Cerrar» terminan la oferta sin efectos; con la bandera apagada la función responde lo mismo sin tocar datos; la cuenta creada no tiene lista ni descuento y sus opiniones quedan pendientes de moderación | US4 |
-| CA-DT-1 | Todas las tablas nuevas tienen RLS y `grant … to service_role`; `anon` no ejecuta nada nuevo salvo `descuentos_ficha_por_dominio` y `capacidades_pedido_por_dominio`; las funciones `private` nuevas y recreadas no son ejecutables por ningún rol de la API y las RPC nuevas llevan `search_path = ''` | todas |
-| CA-DT-2 | Aislamiento entre organizaciones y tiendas en todas las funciones; el DER (`pnpm der:check`) y la exportación total reflejan las tablas y columnas nuevas | todas |
+| CA-CLI-22-2 | **Solicitar**: «Crear mi cuenta» con un correo nuevo **no crea** cliente, usuario de Auth, cuenta ni vínculo (se comprueba en la base y en Auth); solo guarda el hash del token y manda el correo de confirmación al correo de la consulta; el nombre y el correo son los del pedido | US4 |
+| CA-CLI-22-3 | **Confirmar**: abrir el enlace no consume el token; «Confirmar mi correo» lo consume una vez y crea, de forma atómica, usuario (confirmado), cliente minorista habilitado solo en esa tienda, cuenta `pedido` con la aceptación fechada y vínculo de la consulta, y sale el correo de Auth para elegir la contraseña; dos confirmaciones simultáneas crean **una** sola cuenta; un token vencido, usado o inexistente responde lo mismo `{ok: false}` | US4 |
+| CA-CLI-22-4 | **Correo existente**: un correo que ya es de un cliente, de un usuario del panel o de otra organización, o una variante con `+alias` (y con puntos en Gmail): misma respuesta `{ok: true}`, no se crea nada y el tiempo no lo delata; con cuenta activa en esa tienda sale el correo de recuperación, **contado en el mismo tope de 24 h**; un tercero no puede dejar un usuario de Auth sin `invited_at` que bloquee `invitar-miembro` (probado: tras «solicitar» sin confirmar, `invitar-miembro` al mismo correo funciona) | US4 |
+| CA-CLI-22-5 | **Token**: 256 bits generados en la función (no la `clave_envio`), solo su hash en la base, vence a los 30 minutos, no aparece en ninguna respuesta, log ni evento (se busca en las salidas del test); una `clave_envio` ajena, inventada o de otra tienda da la misma respuesta sin crear nada | US4 |
+| CA-CLI-22-6 | **Fallos**: si falla la base tras crear el usuario, se borra **ese usuario por id** y se libera el reclamo (el mismo enlace sirve hasta vencer); si `createUser` dice «ya existe», solo se reutiliza el usuario que dejó esta oferta, cualquier otro se respeta; un error de Auth que no es «ya existe» se registra (solo código) y no se traga | US4 |
+| CA-CLI-22-7 | **Topes**: la 6.ª solicitud de un visitante en una hora, la 31.ª de una red y la 201.ª de una tienda no envían correo y responden igual; un segundo correo a la misma dirección normalizada y tienda en 24 h no sale; los topes **sobreviven** a un fallo posterior; a las 24 h se podan las filas del tope y a 1 h de vencida la oferta sin confirmar, cada poda por separado | US4 |
+| CA-CLI-22-8 | El navegador no puede elegir el correo ni el nombre (un campo extra se ignora) ni ejecutar las funciones de servicio (`service_role` solo); ningún registro del servidor ni la Actividad lleva correo, nombre, IP ni token | US4 |
+| CA-CLI-22-9 | «No, gracias» y «Cerrar» terminan la oferta sin efectos; con la bandera apagada la función responde lo mismo sin tocar datos; la cuenta creada no tiene lista ni descuento; una cuenta de origen `pedido` con 5 opiniones pendientes recibe el error de cupo en la sexta y sus opiniones quedan pendientes de moderación | US4 |
+| CA-CLI-22-10 | `publico.capacidades_pedido_por_dominio(host)` devuelve solo `{estado, cuenta_desde_pedido}`, idéntica ante host desconocido y bandera apagada, ejecutable por `anon` y `authenticated` y en las dos listas cerradas de `anon`; la oferta de la pantalla depende de ella | US4 |
+| CA-CLI-22-11 | La función nueva está en `package.json`, `validate.yml`, `tests-afectados.mjs` y `.env.example`, y su documentación en `docs/acceso-ingreso.md` y `docs/tecnico/cuenta-web-cliente.md` está actualizada (`pnpm docs:check` y los tests de `scripts/` en verde) | US4 |
+| CA-DT-1 | Todas las tablas nuevas tienen RLS y `grant … to service_role`; `anon` no ejecuta nada nuevo salvo `descuentos_ficha_por_dominio` y `capacidades_pedido_por_dominio`; las funciones `private` nuevas y recreadas no son ejecutables por ningún rol de la API y las RPC nuevas llevan `search_path = ''`. **Reemplazo del test de MSF-1078 (CE-2): test de igualdad de conjuntos** que falla si una RPC pública devuelve una clave de descuento por total fuera de D9 **o** si le falta una de D9 | todas |
+| CA-DT-2 | Aislamiento entre organizaciones y tiendas en todas las funciones; el DER (`pnpm der:check`) y la exportación total reflejan las tablas y columnas nuevas (D28), sin haber redefinido `conjuntos_exportacion_total()` | todas |
 
 ## Verificación por requisito
 
@@ -219,35 +294,41 @@ pgTAP para tablas, RPC, precio de línea, contrato de respuestas, paridad, catá
 
 ## Matriz pantalla↔criterios
 
-`pnpm prototipo:inventario` sobre las seis pantallas (inventarios versionados). El inventario **no recoge** lo que las maquetas arman por código (cuadro de escalas, barra, resumen, diálogos, tarjeta de interruptores, mensajes); se suma a mano.
+`pnpm prototipo:inventario` sobre las seis pantallas (inventarios versionados). El inventario **no recoge** lo que las maquetas arman por código (cuadro de escalas, barra, resumen, diálogos, tarjeta de interruptores, mensajes, encabezados y notas); se suma a mano.
 
 | Ítem del prototipo | Dueño | Nota |
 |---|---|---|
 | `TiendaProducto` · botón «Agregar al pedido · ·» (total) | CA-TDA-29-1, CA-TDA-29-3 | Reemplaza «Agregar a la lista» en la ficha |
 | `TiendaProducto` y `TiendaProductoM` · «−», cantidad y «+» (a mano) | CA-TDA-29-3 | Nuevo en la ficha |
-| `TiendaProducto` y `TiendaProductoM` · cuadro «Comprá surtido y pagá menos» con sus filas (a mano) | CA-TDA-29-1, CA-TDA-29-2, CA-TDA-29-4 | El celular sin la frase y con «· N u.» |
-| `TiendaProducto` · frase «Cuanto más suma tu pedido…» (a mano) | CA-TDA-29-1 | Solo con tramos activos (RF-TDA-29-2) |
-| `TiendaProducto` y `TiendaProductoM` · «Mi lista (·)» | CA-TDA-30-4 | Ya existe (`IndicadorLista`); sin cambios |
+| `TiendaProducto` y `TiendaProductoM` · cuadro «Comprá surtido y pagá menos» con sus filas (a mano) | CA-TDA-29-1, CA-TDA-29-2, CA-TDA-29-4, CA-TDA-29-11 | El celular sin la frase y con «· N u.» |
+| `TiendaProducto` · frase «Cuanto más suma tu pedido…» (a mano) | CA-TDA-29-9 | Solo con `hay_monto` (RF-TDA-29-2) |
+| `TiendaProducto` y `TiendaProductoM` · «Mi lista (·)» | CA-TDA-30-9 | Ya existe (`IndicadorLista`); se prueba que cuenta productos distintos |
 | `TiendaProducto`, `TiendaMiLista` · barra superior (`MundoJC`, buscador, «Ver todos los resultados →», «Inicio», «Contacto», categorías) | — | **Fuera de alcance**: sin cambios |
 | `TiendaProducto` · foto, «CÓD.», «En stock», «c/u», descripción | — | **Fuera de alcance**: sin cambios |
+| `TiendaMiLista` y `TiendaMiListaM` · encabezado «Mi lista de pedido» y «Resumen y envío» (a mano) | CA-TDA-30-9 | Textos de la maqueta |
 | `TiendaMiLista` y `TiendaMiListaM` · líneas: nombre, «$ c/u», «Quitar», «−», cantidad, «+», bruto, neto | CA-TDA-30-1, CA-TDA-30-4 | El bruto/neto y el precio sale del servidor; `MiniaturaProducto` con zoom en la línea (regla del repo) |
 | Etiqueta de la línea («Caja −10 %», «Por monto −5 %») y notas del tope | CA-TDA-30-1, CA-TDA-30-3, CA-TDA-30-6 | A mano |
-| Barra de progreso, mensaje, «Ya tenés…», marcas de tramos | CA-TDA-30-2, CA-TDA-30-6 | A mano; oculta con el interruptor de la barra |
-| Resumen «Subtotal», «Descuentos», «Total» | CA-TDA-30-4 | Reemplaza «Total de referencia»; se conservan la leyenda de precios de referencia y «Reportar un error» (existentes) |
+| Barra de progreso, mensaje, «Ya tenés…», marcas de tramos | CA-TDA-30-2, CA-TDA-30-6, CA-TDA-30-10 | A mano; oculta con el interruptor de la barra |
+| Resumen «Subtotal», «Descuentos», «Total» | CA-TDA-30-4 | Reemplaza «Total de referencia» de la tienda (`total-referencia`); el panel conserva el suyo (ver plan) |
 | «Tu lista está vacía.» | CA-TDA-31-4 | Existente |
-| Campos «Nombre» y «Correo o teléfono» | CA-TDA-31-1 | **Diferencia anotada**: se conservan los textos de error vigentes (`MENSAJES_PEDIDO`), que el servidor ya usa, en vez de los más cortos de la maqueta |
-| «Enviar pedido» (resumen) y su nota bajo el botón | CA-TDA-31-1, CA-TDA-31-2 | Un solo botón |
-| Diálogo «¿Enviamos tu pedido?», «Volver a mi lista», «Sí, enviar» | CA-TDA-31-2, CA-TDA-31-3 | Con cuenta suma el detalle de la cotización (adición declarada) y «Enviar como consulta» ante el tope |
+| Campos «Nombre» y «Correo o teléfono» y el texto «Tu nombre y un correo o teléfono» | CA-TDA-31-1 | **Diferencia anotada**: se conservan los textos de error vigentes (`MENSAJES_PEDIDO`), que el servidor ya usa, en vez de los más cortos de la maqueta |
+| «Enviar pedido» (resumen) | CA-TDA-31-1 | Un solo botón |
+| Nota «No se cobra nada. El equipo confirma precios y disponibilidad.» (visitante) | CA-TDA-31-6 | Bajo el botón |
+| Nota «Antes de confirmar ves tus precios con IVA. Queda como presupuesto en «Mi cuenta».» (cuenta) | CA-TDA-31-6 | Bajo el botón |
+| Diálogo «¿Enviamos tu pedido?», «Volver a mi lista», «Sí, enviar» (visitante) | CA-TDA-31-2 | |
+| Diálogo «¿Enviamos tu pedido?» con cuenta (detalle de la cotización) y «Enviar como consulta» ante el tope | CA-TDA-31-3 | Adiciones declaradas |
 | «Recibimos tu pedido», «Te vamos a contactar. No se cobró nada.» | CA-TDA-31-2 | Se conserva el texto vigente de `ConfirmacionPedido` |
-| «¿Querés crear tu cuenta?», política de privacidad, «Crear mi cuenta» | CA-CLI-22-1, CA-CLI-22-2 | Enlace a la política vigente de la tienda (`tiendaLegal`) |
-| «Te mandamos un correo para elegir tu contraseña.», «No, gracias» / «Cerrar» | CA-CLI-22-1, CA-CLI-22-6 | |
+| «¿Querés crear tu cuenta?», política de privacidad, «Crear mi cuenta», «No, gracias» | CA-CLI-22-1, CA-CLI-22-2 | Enlace a la política vigente de la tienda (`tiendaLegal`) |
+| «Te mandamos un correo para elegir tu contraseña.» y «Cerrar» | CA-CLI-22-2, CA-CLI-22-9 | **Diferencia anotada**: «…para confirmar tu dirección y elegir tu contraseña.» (D16) |
+| Página `/confirmar-cuenta` con «Confirmar mi correo» | CA-CLI-22-3 | **Adición declarada** (no está en el prototipo; D24); mínima, un botón y un aviso |
 | «Viendo: visitante sin cuenta / cliente con cuenta» | — | **Fuera de alcance**: control de la maqueta que la guía dice no implementar |
 | `StoreCatalogo` y `SJ_StoreCatalogo` · tarjeta «Descuentos a la vista» y sus dos interruptores (a mano) | CA-TDA-29-6 | Una maqueta por tienda: el contenido es el mismo |
-| `StoreCatalogo` / `SJ_StoreCatalogo` · «Descartar», «Guardar y publicar», diálogos «Publicar cambios» y «Descartar cambios» con «Cancelar» y «Publicar» | CA-TDA-29-6 | Ya existen; ahora incluyen los interruptores |
+| `StoreCatalogo` y `SJ_StoreCatalogo` · etiqueta «Barra «te falta tanto para el próximo descuento»» y la del otro interruptor | CA-TDA-29-6 | Textos exactos |
+| `StoreCatalogo` / `SJ_StoreCatalogo` · «Descartar», «Guardar y publicar», diálogos «Publicar cambios» y «Descartar cambios» con «Cancelar» y «Publicar» | CA-TDA-29-6, CA-TDA-29-10 | Ya existen; ahora incluyen los interruptores |
 | `StoreCatalogo` / `SJ_StoreCatalogo` · tabla Producto/Precio/Stock/Visible/Destacado, «Categorías visibles», pestañas, «Empresas», «Cambiar a … ↔», «Ver tienda» | — | **Fuera de alcance**: sin cambios |
-| **Empresa activa** | D19 | **Tienda pública**: no aplica, cada dominio es una tienda y no hay selector de empresa; el test cambia de dominio/tienda y comprueba que no se mezclan precios ni interruptores (CA-TDA-29-5). **Panel (tarjeta)**: opera sobre la empresa activa de la barra superior, sin «Todas mis empresas»; al cambiarla se avisa por cambios sin guardar, se recarga el borrador de la nueva tienda y se descartan selecciones sin guardar (CA-TDA-29-8) |
+| **Empresa activa** | D19 | **Tienda pública**: no aplica, cada dominio es una tienda y no hay selector de empresa; el test cambia de dominio/tienda y comprueba que no se mezclan precios ni interruptores (CA-TDA-29-5). **Panel (tarjeta)**: opera sobre la empresa activa de la barra superior, sin «Todas mis empresas»; al cambiar la empresa se avisa por cambios sin guardar, se recarga el borrador de la nueva tienda y se descartan selecciones sin guardar (CA-TDA-29-8) |
 
-No se absorbe en otra pantalla: la tarjeta vive en la pestaña «Catálogo visible» de cada tienda y el resto son pantallas de la tienda pública. **Carga infinita**: no aplica (la lista de pedido tiene hasta 50 líneas y el cuadro hasta 12 filas; sin listados nuevos). **Ayuda y manual**: entrada de ayuda de la tarjeta y del pedido de la tienda, mapeo en `manualPorDestino.ts` y capturas (`pnpm docs:capturas`).
+No se absorbe en otra pantalla: la tarjeta vive en la pestaña «Catálogo visible» de cada tienda y el resto son pantallas de la tienda pública. **Carga infinita**: no aplica (la lista de pedido tiene hasta 50 líneas y el cuadro hasta 12 filas; sin listados nuevos). **Ayuda y manual**: entrada de ayuda de la tarjeta y del pedido de la tienda (`apps/web/src/ayuda/contenidos/…`, que avisa que **el correo puede no llegar** y que el nombre de cada escala lo ve todo el mundo), mapeo en `apps/web/src/ayuda/manualPorDestino.ts` y capturas (`pnpm docs:capturas`).
 
 ## Flujos
 
@@ -255,23 +336,23 @@ No se absorbe en otra pantalla: la tarjeta vive en la pestaña «Catálogo visib
 2. **Mirar y elegir** (ficha): ver el cuadro → elegir unidades → «Agregar al pedido».
 3. **Armar el pedido** (Mi lista): ver etiquetas, barra y resumen; el servidor revalida cada cambio.
 4. **Enviar**: «Enviar pedido» → «¿Enviamos tu pedido?» → «Sí, enviar» → «Recibimos tu pedido» (o «Pedimos tu presupuesto Nº …»).
-5. **Crear la cuenta**: «Crear mi cuenta» → correo de Auth → elegir la contraseña en `/definir-contrasena`.
+5. **Crear la cuenta**: «Crear mi cuenta» → correo de confirmación → enlace `/confirmar-cuenta#t=…` → «Confirmar mi correo» (se crea la cuenta) → correo de Auth → elegir la contraseña en `/definir-contrasena`.
 
 ## Alcance y límites
 
 - **Vigencia del monto**: el tramo rige en la tienda solo cuando el equipo técnico enciende `descuento_total` (MSF-1078); hasta entonces la barra no aparece (sin tramos activos) y los precios no cambian.
-- **Precio de la lista de pedido**: sigue siendo de **referencia** y sin el descuento personal de la ficha del cliente (como hoy); el presupuesto de quien tiene cuenta usa el motor completo, por eso puede ser menor.
+- **Precio de la lista de pedido**: sigue siendo de **referencia** y sin el descuento personal de la ficha del cliente (como hoy); el presupuesto de quien tiene cuenta usa el motor completo, por eso puede ser menor. El **panel** (`BloquePedido.tsx:73-74`, `DetallePedido.test.tsx:67`) conserva su texto «Total de referencia» y su `data-testid="total-referencia-pedido"`: no cambia.
 - **Escalas**: el cuadro muestra las escalas del producto tal cual (nombre incluido) a todo el mundo; el Administrador debe saberlo al nombrar un concepto (lo dice la ayuda).
-- **Cuenta por pedido**: solo correos nuevos; un cliente existente se gestiona desde el panel («Crear cuenta web»). El correo puede no llegar (el dueño del buzón es quien decide); no se verifica el buzón antes de crear el cliente (D17 acota el abuso).
+- **Cuenta por pedido**: solo correos nuevos; un cliente existente se gestiona desde el panel («Crear cuenta web»). **El buzón se confirma antes de crear nada** (D14). El correo puede no llegar (el dueño del buzón es quien decide) y la ayuda lo avisa. **Residual aceptado**: quien conoce una `clave_envio` ajena y una oferta vigente puede provocar **un** correo de confirmación por correo y tienda cada 24 h hacia el correo del pedido (no hacia uno que elija); el tope de D27 lo acota.
 - **Vista previa** de la tienda: no muestra descuentos (precios en vivo).
 
 ## Riesgos y desvíos declarados
 
-- **Superficie pública nueva** (ficha, oferta, Edge Function): cupo, respuestas uniformes y datos mínimos (D15, D17, D22); revisión de seguridad obligatoria en cada PR.
-- **Dos calculadoras de precio** (lista de referencia y motor del panel) ya existían; esta épica las alinea con una sola función de línea y un total compartido, y lo prueba con paridad.
-- **Ramas en paralelo**: MSF-1078 redefine `precio_linea_venta_calculo` y MSF-1096 toca la lista; cada migración parte de la última versión vigente en `origin/dokploy` y se renumera al integrar.
+- **Superficie pública nueva** (ficha, oferta, Edge Function): cupo en la base, respuestas uniformes y datos mínimos (D15, D22, D27, D30); revisión de seguridad obligatoria en cada PR.
+- **Dos calculadoras de precio** (lista de referencia y motor del panel) ya existían; esta épica las alinea con una sola función de línea y dos totales con nombres distintos (D29), y lo prueba con paridad.
+- **Ramas en paralelo**: MSF-1078 redefine `precio_linea_venta_calculo` y adapta `motor_presupuesto_tienda`, y MSF-1096 toca la lista; cada migración parte de la última versión vigente en `origin/dokploy` y se renumera al integrar (CE-1 ordena 1078 antes de F-TDA-30).
 - **Migraciones aditivas**; reversión en `plan.md`.
 
 ## Fuera de alcance
 
-Pagos y reserva de stock · descuentos en tarjetas del catálogo y el buscador · editar los tramos (MSF-1078) o el tope (MSF-1087) · tramos por cliente · registro libre antes del pedido · reutilizar clientes existentes al crear una cuenta · notificaciones nuevas · cualquier pantalla no dibujada.
+Pagos y reserva de stock · descuentos en tarjetas del catálogo y el buscador · editar los tramos (MSF-1078) o el tope (MSF-1087) · tramos por cliente · registro libre antes del pedido · reutilizar clientes existentes al crear una cuenta · notificaciones nuevas · cualquier pantalla no dibujada · CAPTCHA.
