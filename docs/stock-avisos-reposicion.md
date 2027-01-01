@@ -53,9 +53,10 @@ Si el flow falla, avisa al equipo de soporte por correo mediante el subflow `pla
 
 La entrega y los destinatarios los debe definir el mecanismo de avisos del componente Plataforma
 (**MSF-189**), que **todavía no está en `main`**. Mientras tanto,
-`private.destinatarios_resumen_reposicion(organizacion)` es el **único punto** que resuelve a quién se envía:
-los correos de los miembros **activos** de la organización con **edición** en la sección Stock. Cuando MSF-189
-entregue su contrato, se reemplaza solo esa función (sin tocar la Edge Function ni el flow). Esta historia no
+`private.usuarios_resumen_reposicion(organizacion)` es el **único punto** que resuelve a quién se envía (el correo y la
+campana lo comparten): los miembros **activos** de la organización con **edición** en la sección Stock;
+`private.destinatarios_resumen_reposicion` le suma solo el correo. Cuando MSF-189
+entregue su contrato, se reemplaza solo esa función de personas (sin tocar la Edge Function ni el flow). Esta historia no
 agrega pantalla de destinatarios ni de configuración.
 
 Si no hay destinatarios, el resumen queda registrado como `sin_destinatario`, **no marca productos** y se
@@ -85,6 +86,10 @@ Los valores reales viven solo en los secretos de la función y en `infra/kestra/
 - pgTAP: `supabase/tests/database/stock_resumen_reposicion.test.sql` (`pnpm test:db`).
 - Handler: `pnpm test:edge:enviar-resumen-reposicion`.
 - Flow: `pnpm test:kestra:avisos-reposicion` y `pnpm infra:config`.
+
+## También en la campana (MSF-1143)
+
+Al cerrar el resumen como enviado (`cerrar_resumen_reposicion`) las mismas personas que lo reciben por correo (rol con edición de Stock), aunque no tengan correo registrado, ven además una notificación «Resumen de reposición de stock · Productos: N» que lleva a `/stock` (tipo `resumen_reposicion`, canal `solo_campana`). Idempotente por resumen; si notificar falla, el resumen se cierra igual. Ver [`notificaciones-en-panel.md`](notificaciones-en-panel.md).
 
 ## Reversión
 

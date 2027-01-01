@@ -41,6 +41,7 @@ revisa `.specify/memory/constitution.md` y los artefactos de la funcionalidad en
 - `docs/roadmap-template.md` es exploratorio y no se actualiza solo: al cerrar una spec (merge de su PR), actualizá ahí la fila o sección correspondiente (estado, link a la spec, mover de un horizonte a "Backlog entregado" si aplica) como parte del cierre. Es un paso manual con criterio, no una automatización — no armes un script o hook que lo reescriba solo.
 
 - Esquemas (constitución, Principio VII): cada tabla nueva o alterada se ubica por su naturaleza — genérico/plataforma en `public`, dominio del producto en `dominio` — y se re-verifica en spec, plan, tareas, implementación y revisión de PR; nunca se asume un esquema por defecto.
+- **Todo aviso nuevo llega a la campana con su destino (MSF-1141).** Un tipo nuevo de `tipos_aviso` declara `canal` (`cola_correo`, `correo_propio` o `solo_campana`), `seccion` y `destino_base` (ruta interna de la pantalla de su sección); se emite solo con `private.emitir_aviso` (correo) o `private.emitir_notificacion` (campana), nunca con un `insert` propio en `avisos_pendientes` (la única excepción es `private.avisar_alertas_inicio`, que mantiene los episodios de las alertas de Inicio). Lo hacen cumplir `tipos_aviso_regla.test.sql` y `apps/web/src/higieneAvisos.test.ts`. Ver `docs/notificaciones-en-panel.md`.
 - Una pantalla de gestión de personas por producto: antes de crear una pantalla nueva, revisá si una existente (p. ej. Miembros) puede absorberla.
 
 ## Documentación obligatoria

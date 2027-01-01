@@ -49,6 +49,40 @@ describe('CampanitaNotificaciones · el toque lleva al contenido (RF-NOT-03-4 a 
     await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Notificaciones' })).toBeNull())
   })
 
+  it('una alerta de Inicio se lista con su cantidad y el toque lleva a su pantalla en la empresa del aviso (RF-NOT-04-2)', async () => {
+    simularRpc({
+      sinLeer: 1,
+      items: [notificacion(1, {
+        tipo_nombre: 'Faltantes sin resolver',
+        datos: { Cantidad: 6, Empresa: 'Mundo JC' },
+        destino: '/stock/faltantes',
+        empresa_id: 'e-b',
+      })],
+    })
+    render(<CampanitaNotificaciones />)
+    await abrirCampana()
+    expect(await screen.findByText(/Cantidad: 6 · Empresa: Mundo JC/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Faltantes sin resolver/ }))
+    await waitFor(() => expect(cambiar).toHaveBeenCalledWith('e-b'))
+    await waitFor(() => expect(navegar).toHaveBeenCalledWith('/stock/faltantes'))
+    expect(rpc).toHaveBeenCalledWith('marcar_notificaciones_leidas', { p_ids: ['n-1'] })
+  })
+
+  it('un resumen de reposición lleva a Stock y una alerta de la organización no cambia la empresa activa', async () => {
+    simularRpc({
+      sinLeer: 2,
+      items: [
+        notificacion(1, { tipo_nombre: 'Productos sin stock', datos: { Cantidad: 3 }, destino: '/stock' }),
+        notificacion(2, { tipo_nombre: 'Resumen de reposición de stock', datos: { Productos: 4 }, destino: '/stock' }),
+      ],
+    })
+    render(<CampanitaNotificaciones />)
+    await abrirCampana()
+    fireEvent.click(await screen.findByRole('button', { name: /Resumen de reposición de stock/ }))
+    await waitFor(() => expect(navegar).toHaveBeenCalledWith('/stock'))
+    expect(cambiar).not.toHaveBeenCalled()
+  })
+
   it('un aviso ya leído igual navega, sin volver a marcar', async () => {
     simularRpc({ sinLeer: 0, items: [notificacion(1, { destino: '/ventas/comprobantes/p1', leido_en: new Date().toISOString() })] })
     render(<CampanitaNotificaciones />)

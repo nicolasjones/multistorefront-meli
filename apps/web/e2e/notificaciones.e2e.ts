@@ -140,4 +140,64 @@ test.describe('Centro de notificaciones en el panel (MSF-378)', () => {
       if (usuarioId) await borrarUsuario(usuarioId)
     }
   })
+
+  test('[MSF-1143:T022] una alerta de Inicio aparece en la campana, lleva a Stock y solo le llega a quien la ve', async ({ browser }, testInfo) => {
+    test.setTimeout(180_000)
+    const sufijo = randomUUID().slice(0, 8)
+    const correo = `notif-alerta-${sufijo}@example.com`
+    const correoSinStock = `notif-sin-stock-${sufijo}@example.com`
+    let orgId: string | undefined
+    const usuarios: string[] = []
+    const sesion = await abrirContextoGrabado(browser, testInfo)
+    try {
+      ;[{ id: orgId }] = await rest<{ id: string }>('organizaciones', [{ nombre: `E2E notificaciones alertas ${sufijo}` }])
+      const idAdmin = await altaUsuario(correo)
+      const idSinStock = await altaUsuario(correoSinStock)
+      usuarios.push(idAdmin, idSinStock)
+      await rest('usuarios_organizacion', { user_id: idAdmin, organizacion_id: orgId, rol_id: 'administrador' })
+      await rest('usuarios_organizacion', { user_id: idSinStock, organizacion_id: orgId, rol_id: 'consulta' })
+      await sql('insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel) values ($1, $2, $3, $4) on conflict (organizacion_id, rol_id, seccion) do update set nivel = excluded.nivel',
+        [orgId, 'consulta', 'stock', 'ninguno'])
+      // Se genera la alerta como lo hace el recálculo: la fila de Inicio y el aviso por episodio.
+      await sql(
+        "insert into dominio.alertas_inicio (organizacion_id, empresa_id, tipo, seccion, cantidad, enlace) values ($1, null, 'sin_stock', 'stock', 3, '/stock')",
+        [orgId],
+      )
+      await sql('select private.avisar_alertas_inicio($1)', [orgId])
+
+      const { page } = sesion
+      await prepararPaginaVisible(page)
+      await ingresar(page, correo)
+
+      await paso(page, 'La alerta aparece en la campana con su cantidad', async () => {
+        await clic(page, page.getByRole('button', { name: 'Notificaciones, 1 sin leer' }))
+        const lista = page.getByRole('dialog', { name: 'Notificaciones' })
+        await expect(lista.getByText('Productos sin stock', { exact: true })).toBeVisible()
+        await expect(lista.getByText('Cantidad: 3')).toBeVisible()
+      })
+
+      await paso(page, 'Tocarla lleva a Stock y la deja leída', async () => {
+        await clic(page, page.getByRole('dialog', { name: 'Notificaciones' }).getByText('Productos sin stock', { exact: true }))
+        await expect(page).toHaveURL(/\/stock$/)
+        await expect(page.getByRole('button', { name: 'Notificaciones', exact: true })).toBeVisible()
+        const leidos = await sql<{ n: string }>('select count(*)::text as n from public.avisos_pendientes where user_id = $1 and leido_en is not null', [idAdmin])
+        expect(leidos[0].n).toBe('1')
+      })
+
+      await paso(page, 'Quien no tiene acceso a Stock no recibió nada', async () => {
+        const filas = await sql<{ n: string }>('select count(*)::text as n from public.avisos_pendientes where user_id = $1', [idSinStock])
+        expect(filas[0].n).toBe('0')
+      })
+    } finally {
+      await cerrarContextoGrabado(sesion.contexto, sesion.page, testInfo)
+      if (orgId) {
+        await sql('delete from public.avisos_pendientes where organizacion_id = $1', [orgId]).catch((e) => console.warn(`limpieza E2E: avisos_pendientes → ${(e as Error).message}`))
+        await sql('delete from dominio.alertas_inicio where organizacion_id = $1', [orgId]).catch(() => {})
+        await sql('delete from public.permisos_rol where organizacion_id = $1', [orgId]).catch(() => {})
+        await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
+        await borrar(`organizaciones?id=eq.${orgId}`)
+      }
+      for (const id of usuarios) await borrarUsuario(id)
+    }
+  })
 })
