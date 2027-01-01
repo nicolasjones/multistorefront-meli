@@ -439,9 +439,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "15ed619ca4ba9721f76eff8d5d87c7f918f854915cef04dc950ab82ec7870c98",
-      "sourceHash": "6312f5adb1e6ab8ab8c49d57472db96cdb9e1aad75e378d8ad9f3e53fef12676",
-      "sourceAt": "68c3370b8",
+      "pageHash": "1f08d043ac6d081f2c96d06282f8301cd7a4d4070b102e4d9b9cc2a9ea3803a4",
+      "sourceHash": "44133c70c203f78a8159479703777b31ed59e2aeced604cf7801179ecf2abbfe",
+      "sourceAt": "db252bdfa",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -455,7 +455,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "68c3370b8"
+      "commit": "db252bdfa"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
