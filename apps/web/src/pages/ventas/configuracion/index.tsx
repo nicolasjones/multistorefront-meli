@@ -7,14 +7,16 @@ import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../../../components
 import { ContenedorSeccion } from '../../../components/pagina/ContenedorSeccion'
 import { ContextoOrganizacionActiva } from '../../../components/pagina/ContextoOrganizacionActiva'
 import { EncabezadoPagina } from '../../../components/pagina/EncabezadoPagina'
+import { DescuentosMontoTab } from './DescuentosMontoTab'
 import { FormasEnvioTab } from './FormasEnvioTab'
 import { FormasPagoTab } from './FormasPagoTab'
 import { type EmpresaOpcion, type PestanaCatalogo } from './tipos'
 
-// Un catálogo por pestaña. Cada historia de la épica registra la suya acá.
+// Una pestaña por catálogo (y la de «Descuentos por monto», que tiene su propia forma). Cada historia registra la suya acá.
 const PESTANAS_CATALOGO: PestanaCatalogo[] = [
   { id: 'formas-pago', etiqueta: 'Formas de pago', Componente: FormasPagoTab },
   { id: 'formas-envio', etiqueta: 'Formas de envío', Componente: FormasEnvioTab },
+  { id: 'descuentos-monto', etiqueta: 'Descuentos por monto', Componente: DescuentosMontoTab },
 ]
 
 // Pantalla «Configuración de ventas» (F-VTA-01, FR-003): catálogos que usa el comprobante, uno
@@ -26,6 +28,13 @@ export function ConfiguracionVentas() {
   const { puedeEscribir } = usePuedeEscribir()
   const { empresas, empresaActivaId, isLoading, isError, refetch } = useEmpresasAccesibles()
   const [elegidaId, setElegidaId] = useState<string | null>(null)
+  // Cuando cambia la empresa activa de la barra superior, el selector vuelve a ella (D28, Principio VIII): una
+  // elección hecha a mano antes del cambio no sigue editando otra tienda sin avisar.
+  const [activaVista, setActivaVista] = useState(empresaActivaId)
+  if (activaVista !== empresaActivaId) {
+    setActivaVista(empresaActivaId)
+    setElegidaId(null)
+  }
   const [pestana, setPestana] = useState(0)
 
   // Solo el Administrador escribe (RLS); `edicion` en la sección es necesaria pero no suficiente.

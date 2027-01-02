@@ -103,6 +103,7 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'concepto_escala.eliminado': 'Concepto de escala eliminado',
   'producto_escalas.guardado': 'Escalas de un producto guardadas',
   'producto_escalas.conversion_resumen': 'Precios por escala convertidos a descuentos por cantidad',
+  'descuento_total.guardado': 'Descuento por total de la compra guardado',
   'tipo_dolar.valor_actualizado': 'Valor de un tipo de dólar actualizado',
   'orden_compra.proveedor_definido': 'Proveedor de la orden de compra definido',
   'orden_compra.recibida': 'Orden de compra recibida',

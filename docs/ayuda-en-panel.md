@@ -148,3 +148,5 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 > Nota (MSF-1136): la ayuda de Productos suma el paso de la vista «Descuentos por cantidad» (tocar una casilla para cambiarla). Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).
 
 El paso de ayuda de Productos menciona el filtro «Bajo el mínimo» (solo con acceso a Rentabilidad).
+
+> Nota (MSF-1079): la ayuda de «Configuración de ventas» (`ventas-configuracion`) suma el paso de la pestaña «Descuentos por monto»: los tramos se guardan solos y solo los cambia el Administrador. Detalle en [Precios](precios.md).
