@@ -1,6 +1,7 @@
 ---
 owner: tecnico
 sources:
+  - supabase/migrations/20270717000000_descuento_total_motor.sql
   - specs/MSF-1087-proteccion-margen
   - supabase/migrations/20270617000000_productos_descuento_maximo.sql
   - supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql
@@ -58,6 +59,7 @@ tope. **No cambia ningún precio ni descuento que ya se calcula**: las escalas x
   llama desde RPC `security definer` de los consumidores, así no es un oráculo del máximo.
 - `p_organizacion` sale de `private.organizacion_id()` o de un pedido ya validado, **nunca de un valor del cliente**.
 - El tope se aplica **a cada descuento por separado** (escala y total); luego rige el precio menor para el cliente, sin sumar.
+- **Consumidor vigente (F-PRE-23)**: `private.descuento_total_aplicable` aplica `descuento_con_tope` al % del tramo por producto (un `descuento_maximo` de 0 lo anula); ver [Precios](precios.md). La guarda de confirmación avisa si el máximo bajó por debajo del % guardado.
 - **No frena** la lista mayorista, el descuento del cliente ni una promoción publicada; el tope nunca encarece una promo, que se
   compara **después** de topar.
 

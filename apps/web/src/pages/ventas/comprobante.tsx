@@ -1000,6 +1000,8 @@ export function ComprobanteVenta() {
                 iva: comprobante.iva,
                 total: comprobante.total_con_iva,
               }}
+              totalReferenciaConIva={comprobante.total_referencia_con_iva}
+              tramoPct={comprobante.total_tramo_pct}
               depositos={depositos}
               editable={puedeEditarLineas && !guardando}
               puedeEditarPrecio={comprobante.puede_editar_precio}

@@ -89,7 +89,7 @@ Abajo de las líneas se ven **Subtotal sin IVA**, **IVA** y **Total**.
 | **Stock** | **Disp.** es lo disponible en el depósito elegido (existencias menos lo reservado). **Res.** es lo reservado. |
 | **Depósito de mercadería** | Depósito de donde sale. |
 | **Cantidad** | Unidades de la línea. |
-| **Precio s/IVA** | Precio unitario sin IVA y, debajo, de dónde sale: el descuento por cantidad que se cobró (por ejemplo «Caja −10 %»), la lista del cliente o «precio manual». |
+| **Precio s/IVA** | Precio unitario sin IVA y, debajo, de dónde sale: el descuento por cantidad que se cobró (por ejemplo «Caja −10 %»), el descuento por monto de la compra («Por monto −5 %», con «(tope del producto)» si el descuento máximo del producto lo frenó), la lista del cliente o «precio manual». |
 | **Subtotal** | Cantidad por precio, sin IVA. |
 
 ### Cómo se calcula el precio
@@ -97,6 +97,7 @@ Abajo de las líneas se ven **Subtotal sin IVA**, **IVA** y **Total**.
 - El precio sale del producto según la **cantidad de esa línea**. El IVA se suma aparte según la categoría del producto.
 - Si el producto tiene **descuentos por cantidad** y la línea alcanza sus unidades, rige el de mayores unidades alcanzado, para **todos los clientes**.
 - Se cobra el **menor** entre ese precio y el que le corresponde al cliente (lista o descuento personal): nunca se suman.
+- **Descuento por monto de la compra** (solo si está activado para la tienda): cuando el total de la compra con IVA llega a un tramo de «Descuentos por monto», las líneas de catálogo cobran el descuento del tramo si resulta menor que su otro precio (con el tope del descuento máximo del producto). Sobre la tabla de líneas se lee «Total de la compra con IVA: $ X → tramo del N %.» o «La compra no llega al primer tramo.». Las líneas con precio manual o sin stock no cuentan para el total ni reciben el descuento. Si el tramo cambia antes de confirmar, el diálogo avisa y pide revisar el total.
 - Si cambiás el cliente del comprobante y guardás, los precios de las líneas se recalculan con el tipo del nuevo cliente.
 
 ### Descuento por cliente

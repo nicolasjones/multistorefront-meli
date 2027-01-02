@@ -346,9 +346,9 @@ alter table casos add column original jsonb, add column envoltorio jsonb, add co
 update casos c set
   original = (select to_jsonb(o) from pg_temp.precio_linea_venta_original(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) o),
-  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' - 'total_descuento_pct' - 'precio_lista_unitario' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) w),
-  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' - 'total_descuento_pct' - 'precio_lista_unitario' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) k)
  where c.bandera;
 
@@ -357,9 +357,9 @@ update public.banderas_plataforma set activa = false where clave = 'promociones_
 update casos c set
   original = (select to_jsonb(o) from pg_temp.precio_linea_venta_original(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) o),
-  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  envoltorio = (select to_jsonb(w) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' - 'total_descuento_pct' - 'precio_lista_unitario' from private.precio_linea_venta(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) w),
-  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+  calculo = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' - 'total_descuento_pct' - 'precio_lista_unitario' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) k)
  where not c.bandera;
 
@@ -405,7 +405,7 @@ select ok((select to_jsonb(o) from pg_temp.precio_para_original('b2000000-0000-0
 select is((select to_jsonb(w) from private.precio_para('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'x1') w),
   (select to_jsonb(o) from pg_temp.precio_para_original('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'x1') o),
   'sin precio: el envoltorio es idéntico a la original (neto, alícuota y final nulo)');
-select is((select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'mayorista', 10, 5) k),
+select is((select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' - 'total_descuento_pct' - 'precio_lista_unitario' from private.precio_linea_venta_calculo('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'mayorista', 10, 5) k),
   (select to_jsonb(o) from pg_temp.precio_linea_venta_original('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'mayorista', 10, 5) o),
   'sin precio: la línea sin precio es idéntica en el cálculo y en la original (neto_unitario nulo, sin promoción)');
 select is((select neto_unitario from private.precio_linea_venta_calculo('b2000000-0000-0000-0000-000000000002', 'e2000000-0000-0000-0000-000000000001', 'minorista', 1)),
@@ -435,7 +435,7 @@ select is((select private.organizacion_id()), null::uuid, 'cliente web: no tiene
 select is((select private.nivel_seccion('ventas')), 'ninguno', 'cliente web: sin permiso de ventas');
 select is((select private.nivel_seccion('empresas')), 'ninguno', 'cliente web: sin permiso de empresas');
 
-update casos c set web = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
+update casos c set web = (select to_jsonb(k) - 'lista_precio_id' - 'lista_ajuste_pct' - 'escala_concepto' - 'escala_unidades' - 'escala_descuento_pct' - 'total_descuento_pct' - 'precio_lista_unitario' from private.precio_linea_venta_calculo(('b1000000-0000-0000-0000-' || lpad(c.n::text, 12, '0'))::uuid,
                 c.empresa, c.tipo, c.cantidad, c.descuento, c.ahora, c.aplicar) k)
  where c.bandera;
 
@@ -642,9 +642,9 @@ select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a
 select is(has_function_privilege('anon', 'private.precio_para_calculo(uuid, uuid, text, uuid)', 'EXECUTE'), false, 'anon no ejecuta precio_para_calculo');
 select is(has_function_privilege('authenticated', 'private.precio_para_calculo(uuid, uuid, text, uuid)', 'EXECUTE'), false, 'authenticated no ejecuta precio_para_calculo');
 select is(has_function_privilege('service_role', 'private.precio_para_calculo(uuid, uuid, text, uuid)', 'EXECUTE'), false, 'service_role no ejecuta precio_para_calculo');
-select is(has_function_privilege('anon', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'EXECUTE'), false, 'anon no ejecuta precio_linea_venta_calculo');
-select is(has_function_privilege('authenticated', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'EXECUTE'), false, 'authenticated no ejecuta precio_linea_venta_calculo');
-select is(has_function_privilege('service_role', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'EXECUTE'), false, 'service_role no ejecuta precio_linea_venta_calculo');
+select is(has_function_privilege('anon', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'EXECUTE'), false, 'anon no ejecuta precio_linea_venta_calculo');
+select is(has_function_privilege('authenticated', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'EXECUTE'), false, 'authenticated no ejecuta precio_linea_venta_calculo');
+select is(has_function_privilege('service_role', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'EXECUTE'), false, 'service_role no ejecuta precio_linea_venta_calculo');
 select is(has_function_privilege('anon', 'private.precio_sesion_alcanza(uuid, uuid)', 'EXECUTE'), false, 'anon no ejecuta precio_sesion_alcanza');
 select is(has_function_privilege('authenticated', 'private.precio_sesion_alcanza(uuid, uuid)', 'EXECUTE'), false, 'authenticated no ejecuta precio_sesion_alcanza');
 select is(has_function_privilege('service_role', 'private.precio_sesion_alcanza(uuid, uuid)', 'EXECUTE'), false, 'service_role no ejecuta precio_sesion_alcanza');
@@ -652,15 +652,15 @@ select is(has_function_privilege('service_role', 'private.precio_sesion_alcanza(
 -- Los envoltorios conservan sus grants EXACTOS.
 select is(has_function_privilege('anon', 'private.precio_para(uuid, uuid, text)', 'EXECUTE'), false, 'anon no ejecuta precio_para (sin cambios)');
 select is(has_function_privilege('authenticated', 'private.precio_para(uuid, uuid, text)', 'EXECUTE'), true, 'authenticated ejecuta precio_para (grant vigente, sin cambios)');
-select is(has_function_privilege('anon', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'EXECUTE'), false, 'anon no ejecuta precio_linea_venta (sin cambios)');
-select is(has_function_privilege('authenticated', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'EXECUTE'), false, 'authenticated no ejecuta precio_linea_venta (sin cambios)');
-select is(has_function_privilege('service_role', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'EXECUTE'), false, 'service_role no ejecuta precio_linea_venta (sin cambios)');
+select is(has_function_privilege('anon', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'EXECUTE'), false, 'anon no ejecuta precio_linea_venta (sin cambios)');
+select is(has_function_privilege('authenticated', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'EXECUTE'), false, 'authenticated no ejecuta precio_linea_venta (sin cambios)');
+select is(has_function_privilege('service_role', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'EXECUTE'), false, 'service_role no ejecuta precio_linea_venta (sin cambios)');
 select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a
             where p.oid = 'private.precio_para(uuid, uuid, text)'::regprocedure
               and a.privilege_type = 'EXECUTE' and a.grantee not in (p.proowner, (select oid from pg_roles where rolname = 'authenticated'))), 0,
   'precio_para: ningún grantee fuera de su dueño y authenticated');
 select is((select count(*)::int from pg_proc p, aclexplode(p.proacl) a
-            where p.oid = 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure
+            where p.oid = 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure
               and a.privilege_type = 'EXECUTE' and a.grantee <> p.proowner), 0,
   'precio_linea_venta: solo la ejecuta su dueño');
 
@@ -686,10 +686,10 @@ select is((select count(*)::int from pg_proc p
               and p.proname in ('precio_para', 'precio_linea_venta', 'precio_para_calculo', 'precio_linea_venta_calculo', 'precio_sesion_alcanza')
               and array_to_string(p.proconfig, ',') = 'search_path=""'), 5, 'las cinco funciones tienen search_path vacío');
 select is((select p.prosecdef from pg_proc p where p.oid = 'private.precio_para_calculo(uuid, uuid, text, uuid)'::regprocedure), true, 'precio_para_calculo es security definer');
-select is((select p.prosecdef from pg_proc p where p.oid = 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure), true, 'precio_linea_venta_calculo es security definer');
+select is((select p.prosecdef from pg_proc p where p.oid = 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure), true, 'precio_linea_venta_calculo es security definer');
 select is((select p.prosecdef from pg_proc p where p.oid = 'private.precio_sesion_alcanza(uuid, uuid)'::regprocedure), true, 'precio_sesion_alcanza es security definer');
 select is((select p.prosecdef from pg_proc p where p.oid = 'private.precio_para(uuid, uuid, text)'::regprocedure), true, 'precio_para (envoltorio) es security definer');
-select is((select p.prosecdef from pg_proc p where p.oid = 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure), false,
+select is((select p.prosecdef from pg_proc p where p.oid = 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure), false,
   'precio_linea_venta (envoltorio) sigue security invoker');
 select is((select count(*)::int from pg_proc p
             where p.pronamespace = 'private'::regnamespace
@@ -705,11 +705,11 @@ select is((select count(*)::int from pg_proc p
 select is((select pg_get_function_result('private.precio_para_calculo(uuid, uuid, text, uuid)'::regprocedure)),
   (select replace(pg_get_function_result('private.precio_para(uuid, uuid, text)'::regprocedure), 'final numeric)', 'final numeric, lista_precio_id uuid, lista_ajuste_pct numeric)')),
   'precio_para_calculo devuelve las columnas de precio_para y, al final, las dos de la lista');
-select is((select pg_get_function_result('private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure)),
-  (select pg_get_function_result('private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure)),
+select is((select pg_get_function_result('private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure)),
+  (select pg_get_function_result('private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure)),
   'precio_linea_venta_calculo devuelve las mismas columnas que precio_linea_venta');
-select is((select pg_get_function_arguments('private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure)),
-  (select pg_get_function_arguments('private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure)),
+select is((select pg_get_function_arguments('private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure)),
+  (select pg_get_function_arguments('private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure)),
   'precio_linea_venta_calculo tiene la misma firma (y defaults) que precio_linea_venta');
 select is((select pg_get_function_arguments('private.precio_para_calculo(uuid, uuid, text, uuid)'::regprocedure)),
   (select pg_get_function_arguments('private.precio_para(uuid, uuid, text)'::regprocedure)) || ', p_cliente uuid DEFAULT NULL::uuid',

@@ -20,7 +20,9 @@ import {
   TEXTO_AYUDA_LINEAS,
   parsearCantidadLinea,
   parsearPrecioLinea,
+  fraseTotalCompra,
   marcaListaLinea,
+  marcaTotalLinea,
   rotuloEscalaLinea,
   type EntradaLinea,
   type LineaComprobante,
@@ -31,6 +33,9 @@ type Totales = { subtotal: number; iva: number; total: number }
 type Props = {
   lineas: readonly LineaComprobante[]
   totales: Totales
+  /** F-PRE-23: lo que guardó el servidor del descuento por total (nulos = sin frase ni marca de tramo). */
+  totalReferenciaConIva?: number | null
+  tramoPct?: number | null
   depositos: readonly DepositoOpcion[]
   /** El documento admite cambios y la persona puede editarlo (la base lo vuelve a verificar al guardar). */
   editable: boolean
@@ -58,13 +63,15 @@ type FilaProps = {
   editable: boolean
   puedeEditarPrecio: boolean
   ocupado: boolean
+  tramoPct?: number | null
   // Imagen principal del producto (URL firmada); sin ella se dibuja el marcador vacío.
   imagen?: string
   onCambiar: Props['onCambiar']
   onQuitar: Props['onQuitar']
 }
 
-function FilaLinea({ linea, indice, depositos, editable, puedeEditarPrecio, ocupado, imagen, onCambiar, onQuitar }: FilaProps) {
+function FilaLinea({ linea, indice, depositos, editable, puedeEditarPrecio, ocupado, tramoPct, imagen, onCambiar, onQuitar }: FilaProps) {
+  const marcaTotal = marcaTotalLinea(linea, tramoPct)
   const [cantidad, setCantidad] = useState(String(linea.cantidad))
   const [precio, setPrecio] = useState(String(linea.precio_unitario))
   const [errorCantidad, setErrorCantidad] = useState<string | null>(null)
@@ -307,6 +314,11 @@ function FilaLinea({ linea, indice, depositos, editable, puedeEditarPrecio, ocup
             {marcaListaLinea(linea)}
           </Typography>
         ) : null}
+        {marcaTotal ? (
+          <Typography variant="caption" color="text.secondary" component="p">
+            {marcaTotal}
+          </Typography>
+        ) : null}
       </Box>
       <Stack role="cell" direction="row" alignItems="center" justifyContent="flex-end" spacing={0.5}>
         <Typography variant="body2" sx={{ fontWeight: 700, whiteSpace: 'nowrap' }}>
@@ -331,6 +343,8 @@ function FilaLinea({ linea, indice, depositos, editable, puedeEditarPrecio, ocup
 export function LineasComprobante({
   lineas,
   totales,
+  totalReferenciaConIva,
+  tramoPct,
   depositos,
   editable,
   puedeEditarPrecio,
@@ -342,6 +356,7 @@ export function LineasComprobante({
 }: Props) {
   const imagenes = useImagenesProductos(lineas.map((linea) => linea.producto_id))
   const depositoPorDefecto = depositos.find((deposito) => deposito.por_defecto) ?? depositos[0] ?? null
+  const fraseTotal = fraseTotalCompra({ total_referencia_con_iva: totalReferenciaConIva, total_tramo_pct: tramoPct }, formatearPesosPrecio)
 
   return (
     <Card variant="outlined" component="section" aria-labelledby="lineas-titulo">
@@ -355,6 +370,11 @@ export function LineasComprobante({
         <Box sx={{ px: 2.5, pb: 1 }}>
           <Alert severity="error">{error}</Alert>
         </Box>
+      ) : null}
+      {fraseTotal ? (
+        <Typography variant="body2" component="p" sx={{ px: 2.5, pb: 1 }}>
+          {fraseTotal}
+        </Typography>
       ) : null}
       {editable && !puedeEditarPrecio && lineas.length > 0 ? (
         <Typography variant="caption" color="text.secondary" component="p" sx={{ px: 2.5, pb: 1 }}>
@@ -398,6 +418,7 @@ export function LineasComprobante({
               editable={editable}
               puedeEditarPrecio={puedeEditarPrecio}
               ocupado={ocupado}
+              tramoPct={tramoPct}
               imagen={linea.producto_id ? imagenes.get(linea.producto_id) : undefined}
               onCambiar={onCambiar}
               onQuitar={onQuitar}

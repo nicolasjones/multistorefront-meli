@@ -127,7 +127,7 @@ de destino, «Stock resultante» y «Últimos ingresos» (MSF-1108).
 
 La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar, su carga con vista previa y el dólar de cada proveedor); un paso de la ayuda no pasa de 140 caracteres. Detalle en `docs/cotizacion-por-proveedor.md`.
 
-> Nota (MSF-1134): la ayuda de «Comprobantes» (`ventas-comprobantes`) aclara que un precio manual o propio manda y que un descuento por cantidad rige si es menor que el precio de la lista del cliente.
+> Nota (MSF-1134): la ayuda de «Comprobantes» (`ventas-comprobantes`) aclara que un precio manual manda y que un descuento por cantidad (y desde MSF-1080, por monto) rige si es menor que el precio de la lista; el descuento por cantidad o por monto parte del precio de lista y no mira el precio propio de la tienda.
 
 > Nota (MSF-1113): el paso de la ayuda de «Venta de mostrador» sobre cantidad y quitar suma el aviso de stock (líneas «Sin stock» o «Hay N» frenan «Cobrar»).
 
@@ -149,4 +149,5 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 
 El paso de ayuda de Productos menciona el filtro «Bajo el mínimo» (solo con acceso a Rentabilidad).
 
+> Nota (MSF-1080): la ayuda de «Comprobantes» (`ventas-comprobantes`) suma un paso sobre «Por monto −N %» (tramo por el total de la compra: rige el menor y avisa si cambia al confirmar) y aclara que un precio manual manda y que un descuento por cantidad o por monto rige si es menor que la lista; para respetar el tope de 5 pasos se unieron en uno «abrir el detalle» y «Nuevo comprobante». Detalle en [Precios](precios.md).
 > Nota (MSF-1079): la ayuda de «Configuración de ventas» (`ventas-configuracion`) suma el paso de la pestaña «Descuentos por monto»: los tramos se guardan solos y solo los cambia el Administrador. Detalle en [Precios](precios.md).

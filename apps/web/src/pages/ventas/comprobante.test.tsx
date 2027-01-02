@@ -611,3 +611,78 @@ describe('Comprobante de venta · aviso que llega por la ruta', () => {
     expect(screen.getByText('2 líneas del pedido no se pasaron: revisalas.')).toBeInTheDocument()
   })
 })
+
+describe('Comprobante de venta · descuento por total de la compra (F-PRE-23)', () => {
+  const lineaTotal = (extra: Record<string, unknown> = {}) => ({
+    id: 'l-1', orden: 1, producto_id: 'p-1', descripcion: 'Joystick', codigo: 'JOY-1', cantidad: 2, precio_unitario: 47500,
+    escala: 'x1' as const, precio_manual: false, alicuota_porcentaje: 21, deposito_id: 'd-1', deposito: 'Principal', a_pedido: false,
+    stock: 10, reservado: 0, subtotal_sin_iva: 95000, iva: 19950, total_descuento_pct: 5, precio_lista_unitario: 50000, ...extra,
+  })
+  const conTramo = (lineas: ReturnType<typeof lineaTotal>[], extra: Partial<Comprobante> = {}): Comprobante => ({
+    ...COMPROBANTE, lineas, total_sin_iva: 95000, iva: 19950, total_con_iva: 114950,
+    total_referencia_con_iva: 260000, total_tramo_desde: 250000, total_tramo_pct: 5, ...extra,
+  })
+
+  it('muestra la frase del total y la marca «Por monto −5 %» que guardó el servidor, sin recalcular nada', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(conTramo([lineaTotal()]))
+    render(arbol('/ventas/comprobantes/k-1'))
+    const tabla = await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(within(tabla).getByText('Por monto −5 %')).toBeInTheDocument()
+    expect(screen.getByText(/Total de la compra con IVA: \$ 260\.000 → tramo del 5 %\./)).toBeInTheDocument()
+    expect(mocks.guardarLineasComprobante).not.toHaveBeenCalled()
+  })
+
+  it('avisa «(tope del producto)» en la línea que el máximo frenó', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(conTramo([lineaTotal({ total_descuento_pct: 3 })], { total_tramo_pct: 8 }))
+    render(arbol('/ventas/comprobantes/k-1'))
+    const tabla = await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(within(tabla).getByText('Por monto −3 % (tope del producto)')).toBeInTheDocument()
+  })
+
+  it('sin tramo alcanzado dice que la compra no llega al primer tramo y no marca ninguna línea', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(
+      conTramo([lineaTotal({ total_descuento_pct: null })], { total_referencia_con_iva: 1210, total_tramo_desde: null, total_tramo_pct: null }),
+    )
+    render(arbol('/ventas/comprobantes/k-1'))
+    const tabla = await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(screen.getByText('La compra no llega al primer tramo.')).toBeInTheDocument()
+    expect(within(tabla).queryByText(/Por monto/)).not.toBeInTheDocument()
+  })
+
+  it('un comprobante anterior (sin total guardado) no muestra la frase ni la marca', async () => {
+    mocks.obtenerComprobante.mockResolvedValue({ ...COMPROBANTE, lineas: [lineaTotal({ total_descuento_pct: null, precio_lista_unitario: null })] })
+    render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(screen.queryByText(/Total de la compra con IVA/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/primer tramo/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Por monto/)).not.toBeInTheDocument()
+  })
+
+  it('CA-PRE-23-7: cambiar la empresa activa con el comprobante abierto no reprecia ni lo recarga con otros precios', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(conTramo([lineaTotal()]))
+    const vista = render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByText(/Total de la compra con IVA/)
+    const lecturas = mocks.obtenerComprobante.mock.calls.length
+    mocks.useEmpresasAccesibles.mockReturnValue(accesibles('e-2'))
+    vista.rerender(arbol('/ventas/comprobantes/k-1'))
+    expect(await screen.findByText(/En \/ventas\/comprobantes: Cambiaste de tienda/)).toBeInTheDocument()
+    expect(screen.queryByText(/Total de la compra con IVA/)).not.toBeInTheDocument()
+    expect(mocks.guardarLineasComprobante).not.toHaveBeenCalled()
+    expect(mocks.obtenerComprobante.mock.calls.length).toBe(lecturas)
+  })
+
+  it('el rechazo por cambio del tramo al confirmar re-guarda las líneas y avisa del descuento por total', async () => {
+    mocks.obtenerComprobante
+      .mockResolvedValueOnce(conTramo([lineaTotal()]))
+      .mockResolvedValue(conTramo([lineaTotal({ total_descuento_pct: null, precio_unitario: 50000 })], { total_tramo_desde: null, total_tramo_pct: null }))
+    mocks.guardarLineasComprobante.mockResolvedValue(undefined)
+    mocks.confirmarComprobante.mockRejectedValue({ code: 'PT412', hint: 'precios_cambiaron', details: 'descuento_total', message: 'Los precios cambiaron' })
+    render(arbol('/ventas/comprobantes/k-1'))
+    fireEvent.click(await screen.findByRole('button', { name: 'Confirmar factura' }))
+    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Confirmar' }))
+    const aviso = await within(screen.getByRole('dialog')).findByRole('status')
+    expect(aviso).toHaveTextContent('El descuento por el total de la compra cambió: revisá el total y confirmá de nuevo')
+    expect(mocks.guardarLineasComprobante).toHaveBeenCalledTimes(1)
+    expect(mocks.confirmarComprobante).toHaveBeenCalledTimes(1)
+  })
+})

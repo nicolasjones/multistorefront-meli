@@ -665,6 +665,37 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     expect(screen.queryByText(/Los precios cambiaron/)).toBeNull()
   })
 
+  it('F-PRE-23: una línea con descuento por total muestra «Por monto −5 %» con el helper compartido (lo decide el servidor)', async () => {
+    mocks.buscar.mockResolvedValue(producto('p-1'))
+    mocks.agregar.mockResolvedValue({
+      ...ventaCon([{ ...lineaDe('l-1', 'p-1', 'Joystick', 950, null), total_descuento_pct: 5 } as ReturnType<typeof lineaDe>], 950),
+      total_referencia_con_iva: 260000, total_tramo_desde: 250000, total_tramo_pct: 5,
+    })
+    render(<VentaMostrador />)
+    await escanear(CODIGO)
+    const fila = (await screen.findByText('Joystick')).closest('tr') as HTMLElement
+    expect(fila.textContent).toContain('Por monto \u22125 %')
+    expect(fila.textContent).not.toContain('tope del producto')
+  })
+
+  it('F-PRE-23: al cambiar de empresa con una venta con descuento por total se descarta con aviso y no se guarda ni cobra nada de la tienda anterior', async () => {
+    mocks.buscar.mockResolvedValue(producto('p-1'))
+    mocks.agregar.mockResolvedValue({
+      ...ventaCon([{ ...lineaDe('l-1', 'p-1', 'Joystick', 950, null), total_descuento_pct: 5 } as ReturnType<typeof lineaDe>], 950),
+      empresa_id: 'e-1', total_referencia_con_iva: 260000, total_tramo_desde: 250000, total_tramo_pct: 5,
+    })
+    const { rerender } = render(<VentaMostrador />)
+    await escanear(CODIGO)
+    await screen.findByText('Joystick')
+    mocks.empresas.mockReturnValue(empresasDe('e-2'))
+    rerender(<VentaMostrador />)
+    expect(await screen.findByText(/se descartó la venta en curso/)).toBeTruthy()
+    expect(screen.queryByText('Joystick')).toBeNull()
+    expect(screen.queryByText(/Por monto/)).toBeNull()
+    expect(mocks.confirmar).not.toHaveBeenCalled()
+    expect(mocks.cobro).not.toHaveBeenCalled()
+  })
+
   it('si una promoción vence entre dos escaneos avisa que los precios cambiaron, sin bloquear el escaneo', async () => {
     mocks.buscar.mockResolvedValueOnce(producto('p-1')).mockResolvedValueOnce(producto('p-2')).mockResolvedValueOnce(producto('p-2'))
     mocks.agregar
