@@ -118,6 +118,8 @@
     "/migracion/importar",
     "/migracion/informes",
     "/no-encontrada/PaginaNoEncontrada",
+    "/opiniones/FotosOpinion",
+    "/opiniones/RecuadroCliente",
     "/opiniones/list",
     "/organizacion/ResumenSemanal",
     "/organizacion/edit",

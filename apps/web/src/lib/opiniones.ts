@@ -20,12 +20,35 @@ export function largoMotivo(texto: string): number {
   return [...normalizarMotivo(texto)].length
 }
 
+export type CanalCompra = 'mostrador' | 'tienda_online' | 'telefono_whatsapp'
+export const ETIQUETA_CANAL_COMPRA: Readonly<Record<CanalCompra, string>> = {
+  mostrador: 'Mostrador',
+  tienda_online: 'Tienda online',
+  telefono_whatsapp: 'WhatsApp',
+}
+
+// Foto confirmada de la opinión: el servidor devuelve solo su identificador opaco y el orden, nunca la ruta del archivo.
+export type FotoOpinionPanel = { foto_id: string; orden: number }
+
+export type CompraOpinion = {
+  fecha: string
+  cantidad: number
+  comprobante_id: string
+  comprobante_numero: string
+  canal: CanalCompra | null
+}
+
+// Compras del producto por el cliente (facturas no anuladas de cualquier tienda; las notas de crédito restan).
+export type ComprasOpinion = { unidades: number; compras: number; filas: CompraOpinion[] }
+
 export type OpinionPanel = {
   id: string
   empresa_id: string
   empresa_nombre: string
   cliente_id: string
   cliente_nombre: string
+  cliente_correo: string
+  cliente_numero: number | null
   producto_id: string
   producto_nombre: string
   puntuacion: number
@@ -33,8 +56,10 @@ export type OpinionPanel = {
   estado: EstadoOpinion
   motivo_rechazo: string | null
   creada_en: string
-  // Bloqueo optimista: se devuelve tal cual a `moderar_opinion`.
+  // Bloqueo optimista: se devuelve tal cual a `moderar_opinion` y a `eliminar_opinion`.
   actualizada_en: string
+  fotos: FotoOpinionPanel[]
+  compras: ComprasOpinion
 }
 
 export type ContadoresOpiniones = { pendientes: number; aceptadas: number; rechazadas: number }
@@ -51,6 +76,36 @@ export const CONTADORES_VACIOS: ContadoresOpiniones = { pendientes: 0, aceptadas
 const textoDe = (valor: unknown): string | null => (typeof valor === 'string' ? valor : null)
 const comoContador = (valor: unknown): number => (typeof valor === 'number' && Number.isFinite(valor) ? valor : 0)
 
+const esEntero = (valor: unknown): valor is number => typeof valor === 'number' && Number.isInteger(valor)
+const esCanal = (valor: unknown): valor is CanalCompra => typeof valor === 'string' && valor in ETIQUETA_CANAL_COMPRA
+
+function comoFoto(valor: unknown): FotoOpinionPanel | null {
+  const f = valor !== null && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Record<string, unknown>) : null
+  const fotoId = f ? textoDe(f.foto_id) : null
+  if (!f || !fotoId || !esEntero(f.orden) || f.orden < 1 || f.orden > 3) return null
+  return { foto_id: fotoId, orden: f.orden }
+}
+
+function comoCompra(valor: unknown): CompraOpinion | null {
+  const c = valor !== null && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Record<string, unknown>) : null
+  if (!c) return null
+  const fecha = textoDe(c.fecha)
+  const comprobanteId = textoDe(c.comprobante_id)
+  const numero = textoDe(c.comprobante_numero)
+  const canal = c.canal ?? null
+  if (!fecha || !comprobanteId || !numero || !esEntero(c.cantidad) || c.cantidad < 1) return null
+  if (canal !== null && !esCanal(canal)) return null
+  return { fecha, cantidad: c.cantidad, comprobante_id: comprobanteId, comprobante_numero: numero, canal }
+}
+
+function comoCompras(valor: unknown): ComprasOpinion | null {
+  const c = valor !== null && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Record<string, unknown>) : null
+  if (!c || !Array.isArray(c.filas) || !esEntero(c.unidades) || c.unidades < 0 || !esEntero(c.compras) || c.compras < 0) return null
+  const filas = c.filas.map(comoCompra)
+  if (filas.some((f) => f === null)) return null
+  return { unidades: c.unidades, compras: c.compras, filas: filas as CompraOpinion[] }
+}
+
 // T029 (H-2): la respuesta de la RPC es dato NO confiable para la interfaz (mismo criterio que el cliente de la tienda,
 // `tiendaOpiniones.ts`): una fila sin id, sin una puntuación entera de 1 a 5, con un estado desconocido, sin la fecha que
 // exige el bloqueo optimista o con algún campo que no tiene la forma del contrato se descarta (no se muestra ni se ofrece
@@ -66,6 +121,8 @@ function comoFilaOpinion(valor: unknown): OpinionPanel | null {
   const actualizadaEn = textoDe(fila.actualizada_en)
   const empresaNombre = textoDe(fila.empresa_nombre)
   const clienteNombre = textoDe(fila.cliente_nombre)
+  const clienteCorreo = fila.cliente_correo ?? ''
+  const clienteNumero = fila.cliente_numero ?? null
   const productoNombre = textoDe(fila.producto_nombre)
   const comentario = textoDe(fila.comentario)
   const motivoRechazo = fila.motivo_rechazo ?? null
@@ -77,12 +134,21 @@ function comoFilaOpinion(valor: unknown): OpinionPanel | null {
   if (empresaNombre === null || clienteNombre === null || productoNombre === null || comentario === null) return null
   if (motivoRechazo !== null && typeof motivoRechazo !== 'string') return null
   if (puntuacion === null || estado === null) return null
+  // Fotos y compras son parte del contrato: una fila cuyas fotos o compras no tienen la forma esperada se descarta entera.
+  if (typeof clienteCorreo !== 'string' || (clienteNumero !== null && !esEntero(clienteNumero))) return null
+  if (!Array.isArray(fila.fotos)) return null
+  const fotos = fila.fotos.map(comoFoto)
+  if (fotos.some((f) => f === null)) return null
+  const compras = comoCompras(fila.compras)
+  if (compras === null) return null
   return {
     id,
     empresa_id: empresaId,
     empresa_nombre: empresaNombre,
     cliente_id: clienteId,
     cliente_nombre: clienteNombre,
+    cliente_correo: clienteCorreo,
+    cliente_numero: clienteNumero,
     producto_id: productoId,
     producto_nombre: productoNombre,
     puntuacion,
@@ -91,6 +157,8 @@ function comoFilaOpinion(valor: unknown): OpinionPanel | null {
     motivo_rechazo: motivoRechazo,
     creada_en: creadaEn,
     actualizada_en: actualizadaEn,
+    fotos: fotos as FotoOpinionPanel[],
+    compras,
   }
 }
 
@@ -145,6 +213,75 @@ export async function moderarOpinion(params: {
   })
   if (error) throw error
   return { estado: (data as { estado?: string } | null)?.estado === 'no_encontrada' ? 'no_encontrada' : 'ok' }
+}
+
+export async function eliminarOpinion(params: { id: string; actualizadaEn: string }): Promise<ResultadoModeracion> {
+  const { data, error } = await supabaseClient.rpc('eliminar_opinion', {
+    p_id: params.id,
+    p_actualizada_en_esperada: params.actualizadaEn,
+  })
+  if (error) throw error
+  return { estado: (data as { estado?: string } | null)?.estado === 'no_encontrada' ? 'no_encontrada' : 'ok' }
+}
+
+// `eliminar_opinion` borra la fila y sus fotos pero no devuelve rutas: los archivos los borra el barrido de la Edge Function
+// `opinion-foto`, que el Administrador dispara acá (limitado a su organización y solo sobre archivos sin fila vigente). Nunca
+// rechaza: si falla, el archivo huérfano queda para el próximo barrido y la eliminación ya se hizo.
+export async function barrerFotosOpinion(): Promise<boolean> {
+  try {
+    const { data } = await supabaseClient.auth.getSession()
+    const jwt = data?.session?.access_token
+    if (!jwt) return false
+    const base = import.meta.env.VITE_SUPABASE_URL || 'http://localhost:54321'
+    const respuesta = await fetch(`${base}/functions/v1/opinion-foto?accion=barrer`, {
+      method: 'POST',
+      headers: { apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY || 'missing-anon-key', Authorization: `Bearer ${jwt}` },
+    })
+    return respuesta.ok
+  } catch {
+    return false
+  }
+}
+
+const BUCKET_FOTOS_OPINION = 'opiniones-fotos'
+
+// URLs firmadas (60 s) de las fotos de una opinión para el Administrador. El servidor no devuelve rutas: se listan los archivos de la
+// carpeta de la opinión (la política de `storage.objects` solo deja al Administrador de la organización) y se empareja cada `foto_id`
+// con el archivo que empieza con él. Nunca lanza: una foto que no se puede firmar simplemente no se muestra.
+export async function firmarFotosOpinion(params: {
+  organizacionId: string
+  empresaId: string
+  opinionId: string
+  fotoIds: string[]
+}): Promise<Record<string, string>> {
+  if (params.fotoIds.length === 0) return {}
+  try {
+    const carpeta = `${params.organizacionId}/${params.empresaId}/${params.opinionId}`
+    const almacen = supabaseClient.storage.from(BUCKET_FOTOS_OPINION)
+    const { data: archivos, error } = await almacen.list(carpeta)
+    if (error || !Array.isArray(archivos)) return {}
+    const rutaPorFoto = new Map<string, string>()
+    for (const fotoId of params.fotoIds) {
+      const archivo = archivos.find((a) => typeof a?.name === 'string' && a.name.startsWith(`${fotoId}.`))
+      if (archivo) rutaPorFoto.set(fotoId, `${carpeta}/${archivo.name}`)
+    }
+    if (rutaPorFoto.size === 0) return {}
+    const { data: firmadas, error: errorFirma } = await almacen.createSignedUrls([...rutaPorFoto.values()], 60)
+    if (errorFirma || !Array.isArray(firmadas)) return {}
+    const resultado: Record<string, string> = {}
+    for (const [fotoId, ruta] of rutaPorFoto) {
+      const firmada = firmadas.find((f) => f?.path === ruta)
+      if (firmada?.signedUrl) resultado[fotoId] = firmada.signedUrl
+    }
+    return resultado
+  } catch {
+    return {}
+  }
+}
+
+export function textoCompras(compras: ComprasOpinion): string {
+  const unidades = `${compras.unidades} ${compras.unidades === 1 ? 'unidad' : 'unidades'}`
+  return `${unidades} en ${compras.compras} ${compras.compras === 1 ? 'compra' : 'compras'}`
 }
 
 // Bandera `tienda_opiniones` (`public.banderas_plataforma`, lectura para usuarios autenticados). Falla cerrada: si no se

@@ -47,7 +47,7 @@ Guía de referencia de la spec `20270328-100000-opiniones-de-productos`: fases 1
 
 ## RPC del panel
 
-- `public.listar_opiniones(p_estado, p_empresa_id, p_desde_creada, p_desde_id, p_limite)`: filas por tandas (cursor `(creada_en, id)`, 1–50) y **contadores** Pendientes/Aceptadas/Rechazadas del ámbito de la tienda (no del filtro de estado). Muestra el nombre completo del cliente.
+- `public.listar_opiniones(p_estado, p_empresa_id, p_desde_creada, p_desde_id, p_limite)`: filas por tandas (cursor `(creada_en, id)`, 1–50) y **contadores** Pendientes/Aceptadas/Rechazadas del ámbito de la tienda (no del filtro de estado). Muestra el nombre completo, el correo y el N.º del cliente (MSF-1095) y suma a cada fila `fotos` (solo `foto_id` y `orden` de las fotos **confirmadas**, nunca la ruta) y `compras` (ver «Datos de compra y eliminar»).
 - `public.moderar_opinion(p_id, p_decision, p_motivo, p_actualizada_en_esperada)`: `aceptar` o `rechazar` (una decisión nula o desconocida responde `22023`); idempotente (repetir la decisión vigente responde `ok` sin duplicar el evento); bloqueo optimista (`PT412`, antes `40001`; mensaje `conflicto`); con la bandera apagada, `aceptar` responde `55000` y `rechazar` sigue permitido.
   - **Repetir «rechazar» con otro motivo** responde `ok` pero **no actualiza** `motivo_rechazo`: es idempotente a propósito (se conserva el primero).
   - **Con la bandera apagada, aceptar una opinión que ya está aceptada también da `55000`** (no un `ok` idempotente): se mantiene lo definido en la spec (D11); la comprobación de la bandera va antes de la de idempotencia.
@@ -55,7 +55,16 @@ Guía de referencia de la spec `20270328-100000-opiniones-de-productos`: fases 1
 
 `listar_opiniones` pide `límite + 1` filas ya ordenadas (sin ventana sobre toda la organización); el índice `opiniones_producto_orden_idx (organizacion_id, creada_en desc, id desc)` sirve el orden global.
 
-Ambas llevan `revoke … from public, anon` y `grant execute … to authenticated`.
+- `public.eliminar_opinion(p_id, p_actualizada_en_esperada)` (MSF-1095): solo Administrador (`42501`); sin fecha esperada `22023`; conflicto de edición `PT412`; una opinión que ya no existe (o de otra organización) responde `{estado:'no_encontrada'}` sin error ni evento (idempotente). Borra la fila y, por la cascada de la FK, sus fotos; **no devuelve rutas**.
+
+Las tres llevan `revoke … from public, anon` y `grant execute … to authenticated`.
+
+### Datos de compra y eliminar (MSF-1095)
+
+- **Compras** (`private.compras_de_opinion`, sin `execute` para la API; la llama `listar_opiniones`): líneas de comprobantes `factura` con `anulado_en is null` del **mismo cliente y producto** y de la **misma organización** (compras en cualquier tienda, a propósito). No cuentan los presupuestos; las **notas de crédito no se listan pero restan** su cantidad del total (nunca por debajo de cero). Devuelve `{ unidades, compras, filas: [{ fecha, cantidad, comprobante_id, comprobante_numero, canal }] }`, de la más reciente a la más vieja. El canal (`mostrador`, `tienda_online`, `telefono_whatsapp`) se rotula «Mostrador», «Tienda online», «WhatsApp» y, si el comprobante no lo registra, no se muestra. Estos datos, el nombre y el correo **solo llegan al panel**: nunca a la tienda, a Actividad ni a logs.
+- **Eliminar**: el diálogo «Eliminar opinión» pide confirmación y, al aceptar, llama a `eliminar_opinion`, avisa «Opinión y fotos eliminadas» y dispara el barrido de `opinion-foto` (con la sesión del Administrador, acotado a su organización) para borrar los archivos huérfanos; si el barrido falla, la eliminación ya se hizo y el próximo barrido recoge los archivos. Evento de Actividad `opinion.eliminada` (no sensible; producto y puntuación, nunca el texto).
+- **Fotos en el panel**: la pantalla muestra también las fotos **pendientes** y las firma (60 s) con la política `select` de `storage.objects`, que solo permite al Administrador de la organización listar y descargar; como ninguna RPC devuelve rutas, el cliente lista la carpeta de la opinión y empareja cada `foto_id` con su archivo (`firmarFotosOpinion`).
+- **Reversión**: restaurar `listar_opiniones` a la definición de `20270341000200` con `create or replace` y, si hace falta, `drop function public.eliminar_opinion(uuid, timestamptz)` y `private.compras_de_opinion(uuid, uuid, uuid)` en una migración posterior (la migración es `20270710000000_opiniones_eliminar_y_compras.sql`).
 
 - El cliente del panel (`apps/web/src/lib/opiniones.ts`) **valida cada fila antes de mostrarla** (T029, H-2): si no tiene la forma del contrato (id, tienda, cliente, producto y fechas presentes, puntuación entera de 1 a 5, estado conocido y el comentario y los tres nombres —empresa, cliente y producto— de verdad texto), la **descarta** en lugar de romper la pantalla o ofrecerla para moderar.
 
@@ -84,7 +93,7 @@ La persona con cuenta puede adjuntar hasta **3 fotos** (JPG, PNG o WebP, 5 MB ca
 - **Datos**: `dominio.opiniones_fotos` (`orden` 1–3, `extension`, `reservada_en`, `confirmada_en`; cascada con la opinión) y bucket privado `opiniones-fotos` con ruta `<organizacion>/<empresa>/<opinion>/<foto_id>.<ext>`.
 - **RPC de la cuenta** (`publico`, solo `authenticated`): reservar, confirmar y quitar; devuelven `foto_id` y `orden`, nunca rutas (quitar devuelve además `borrada`, true solo si borró una fila de la propia cuenta). La reserva no cambia el estado de la opinión; confirmar exige que el archivo exista en el bucket y vuelve la opinión a `pendiente`.
 - **Configuración** (`supabase/config.toml`): `opinion-foto` se declara con `verify_jwt = false` porque `firmar` lo pide un visitante sin sesión; la función valida sola: `subir` y `borrar` exigen la sesión de la cuenta, `firmar` la admite opcional y `barrer` exige la clave de servicio o un Administrador.
-- **Edge Function `opinion-foto`** (`supabase/functions/opinion-foto`): acciones `subir`, `borrar`, `firmar` y `barrer`; `service_role` solo dentro de la función. `borrar` elimina el archivo solo si la RPC informa `borrada: true`. El barrido se invoca a pedido (`service_role` o Administrador) y lo disparará «eliminar» en la Fase 4; su programación periódica es un pendiente trazado: los huérfanos no se borran solos. Pruebas: `node --test supabase/functions/opinion-foto/*.test.ts` (`pnpm test:edge:opinion-foto`).
+- **Edge Function `opinion-foto`** (`supabase/functions/opinion-foto`): acciones `subir`, `borrar`, `firmar` y `barrer`; `service_role` solo dentro de la función. `borrar` elimina el archivo solo si la RPC informa `borrada: true`. El barrido se invoca a pedido (`service_role` o Administrador) y lo dispara «Eliminar» del panel (MSF-1095); su programación periódica es un pendiente trazado: los huérfanos no se borran solos. Pruebas: `node --test supabase/functions/opinion-foto/*.test.ts` (`pnpm test:edge:opinion-foto`).
 - **Bandera**: todo cuelga de `tienda_opiniones`; apagada, no se sube ni se sirve ninguna foto.
 - **Empresa activa**: no aplica; la tienda sale del host.
 - **Pruebas**: pgTAP `opiniones_fotos.test.sql`, Vitest de `tiendaOpinionesFotos` y `opiniones/`, y el E2E de la base en `tienda-opiniones.e2e.ts` (sin Edge). Modelo de amenazas en [Seguridad de opiniones](seguridad-tienda-opiniones.md).
@@ -137,7 +146,7 @@ la base), no textos de la pantalla: un cambio de copy no puede romper el chequeo
 
 ## Pantalla del panel
 
-`/opiniones` (carga diferida), entrada **Canales → Opiniones** solo para el Administrador. Filtro de tienda con `FiltroEmpresa`, contadores, filtros de estado, carga infinita y diálogo de motivo. Al cambiar la empresa activa se recargan lista y contadores y el diálogo de rechazo abierto se cierra con aviso.
+`/opiniones` (carga diferida), entrada **Canales → Opiniones** solo para el Administrador. Filtro de tienda con `FiltroEmpresa`, contadores, filtros de estado, carga infinita y diálogo de motivo. Cada opinión muestra sus fotos (miniatura con zoom al pasar el mouse; el clic abre la vista grande), el recuadro del cliente (nombre, correo, N.º y compras del producto con enlace al comprobante, o «No registra compras de este producto») y los botones Aceptar, Rechazar y **Eliminar**. Al cambiar la empresa activa se recargan lista, contadores y compras, se reinicia la tanda y los diálogos de rechazo y de eliminación abiertos se cierran con aviso (nunca rechazan ni eliminan con los datos de la tienda anterior). Pruebas: pgTAP `opiniones_eliminar_y_compras.test.sql`, Vitest de `lib/opiniones.ts` y de la pantalla (con cambio de empresa) y el E2E `tienda-opiniones.e2e.ts`.
 
 ## Limitación del filtro de enlaces
 

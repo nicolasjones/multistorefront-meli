@@ -2,7 +2,7 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **288**
+- Rutas del panel: **290**
 - Tablas en migraciones: **233**
 - Variables de entorno: **114**
 - Specs: **177**
@@ -128,6 +128,8 @@
 - `/migracion/importar`
 - `/migracion/informes`
 - `/no-encontrada/PaginaNoEncontrada`
+- `/opiniones/FotosOpinion`
+- `/opiniones/RecuadroCliente`
 - `/opiniones/list`
 - `/organizacion/ResumenSemanal`
 - `/organizacion/edit`
