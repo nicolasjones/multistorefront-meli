@@ -323,7 +323,7 @@ test.describe('Tienda · opiniones de productos', () => {
       expect(fila!.cliente_correo).toBe(cliente.correo)
       expect(fila!.cliente_nombre).toContain('Valeria E2E')
       expect(fila!.fotos).toEqual([{ foto_id: fotoId, orden: 1 }])
-      expect(fila!.compras).toEqual({ unidades: 0, compras: 0, filas: [] })
+      expect(fila!.compras).toEqual({ unidades: 0, compras: 0, omitidas: 0, filas: [] })
       // Ninguna respuesta del panel lleva la ruta del archivo.
       expect(JSON.stringify(listada)).not.toContain(prefijo as string)
 
