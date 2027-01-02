@@ -1,6 +1,6 @@
 # Marcas de F-PRE-32 (reportes de margen, MSF-1090)
 
-Rama `epic/MSF-1087-fase-3-reportes-de-margen-v2`. Los pgTAP y el E2E no corren en este nodo (sin Docker); los valida el CI. Vitest y tipos se corrieron localmente.
+PR #1397, rama `epic/MSF-1087-fase-3-reportes-de-margen-v2`. Los pgTAP y el E2E no corren en este nodo (sin Docker); los valida el CI. Vitest y tipos se corrieron localmente.
 
 - [x] T021 Estado de MSF-1132 y MSF-1078 re-verificado al empezar: ninguna guarda todavía un precio final con descuento por cantidad o por total, así que se evalúa con el neto vigente de la empresa (D23); anotado en `docs/proteccion-margen.md`.
 - [x] T022 pgTAP `supabase/tests/database/margen_minimo_reportes.test.sql` (listado con y sin `rentabilidad`, filtro armado a mano, contador, empresa y todas, aislamiento, contrato de `analitica` contra el núcleo, alerta por empresa y sección, `check` ampliados, rendimiento con 50.000 productos). Desvío: no se corrió localmente (sin Docker); lo ejecuta el CI.
