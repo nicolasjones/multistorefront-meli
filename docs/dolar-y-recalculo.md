@@ -83,3 +83,5 @@ pgTAP: `cotizacion_carga`, `cotizacion_recalculo`, `cotizacion_historial`, `coti
 Las migraciones son aditivas; cada una documenta en su encabezado cómo deshacerse con una migración posterior (exportar antes los datos de `cotizaciones` y `cotizacion_aplicada`): borrar las RPC, los triggers de inmutabilidad (primero), las tablas y restaurar `private.a_pesos` al cuerpo de `20261022121001` (solo `cotizacion_inicial`). A nivel de código, el cierre de la spec es un merge commit: `git revert -m 1 <hash>` deshace la spec completa.
 
 > Dólar por proveedor (MSF-1070): lo descripto en este documento es el dólar General. Un producto en USD cuyo proveedor tiene un tipo de dólar o un valor propio se calcula con ese dólar; ver [Cotización por proveedor](cotizacion-por-proveedor.md).
+
+> Precio calculado (MSF-1074): el recálculo por cambio de costo o dólar respeta los precios cargados a mano; ver [Precio calculado](precio-calculado.md) y la spec `specs/MSF-1074-precio-calculado/`.
