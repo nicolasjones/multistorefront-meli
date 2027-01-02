@@ -3,6 +3,7 @@ owner: producto
 sources:
   - apps/web/src/components/precios/PrecioCostoBloque.tsx
   - apps/web/src/components/productos/VistaPreciosCalculados.tsx
+  - apps/web/src/components/productos/SimularCostos.tsx
 ---
 
 # Precio calculado desde el costo
@@ -32,6 +33,17 @@ Si el producto no tiene margen propio ni de categoría, el sistema avisa «Carg�
 ## Margen por categoría
 
 En Productos, vista **Precios calculados**, cargá el margen de cada categoría; lo heredan sus subcategorías y los productos que no tengan margen propio. Cargar un margen **no cambia ningún precio** por sí solo.
+
+## Simular un aumento o una baja de costos
+
+En Productos, vista **Precios calculados**, pestaña **Simular aumento**: elegís a quién (todos los productos, un proveedor o una categoría) y cuánto cambia el costo (%; negativo para bajar). Requiere que «Actualizar precios» esté activado y permiso de edición de productos en todas las tiendas.
+
+1. Elegí **A quién** y escribí el **Cambio del costo**. Pulsá **Simular**: no cambia nada todavía.
+2. En **Revisar antes de aplicar** ves, por producto, el costo y el precio de hoy y cómo quedarían, y el modo (**Calculado** o **A mano**).
+3. Los productos **a mano** cambian su costo pero **no su precio**. Si un producto calculado no se puede calcular (por ejemplo, sin margen), la fila dice «No se puede calcular: …» y no se aplica; las demás sí.
+4. Pulsá **Aplicar N precios** y confirmá. Se aplica todo junto o nada. Si alguien cambió un producto mientras revisabas, no se aplica y te pide simular de nuevo.
+
+Con un cambio de **0 %** la simulación lista solo los precios calculados **desactualizados** (por ejemplo, después de mover un dólar o un margen): es el recálculo. Se pueden revisar hasta 5.000 productos por vez; si hay más, acotá el alcance. Cada cambio queda en el historial con su origen (Simulación o Recálculo) y quién lo hizo.
 
 ## Qué pasa con los productos que ya tenías
 

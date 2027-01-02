@@ -3,7 +3,9 @@ import { Alert, Box, Button, Paper, Stack, Table, TableBody, TableCell, TableHea
 import { useVersionEmpresaActiva } from '../../hooks/useVersionEmpresaActiva'
 import { type MargenCategoria, guardarMargenCategoria, leerMargen, listarMargenesCategoria, mensajeErrorMargen } from '../../lib/precioCalculado'
 import { supabaseClient } from '../../lib/supabase'
+import { ControlSegmentado } from '../base/ControlSegmentado'
 import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../estados/EstadosPagina'
+import { SimularCostos } from './SimularCostos'
 
 // Profundidad de cada categoría (0 = raíz) para sangrar el árbol de hasta tres niveles.
 function conProfundidad(filas: MargenCategoria[]): Array<MargenCategoria & { nivel: number }> {
@@ -26,10 +28,25 @@ function conProfundidad(filas: MargenCategoria[]): Array<MargenCategoria & { niv
 
 const textoMargen = (valor: number | string | null) => (valor === null ? '' : String(Number(valor)))
 
-// Cuarta vista del listado de Productos: «Precios calculados» (MSF-1074). En F-PRE-19 trae «Margen por categoría»: el % que heredan los
-// productos calculados de la categoría y de sus subcategorías. Guardar un margen NO cambia ningún precio. Es de la organización: no se
+// Cuarta vista del listado de Productos: «Precios calculados» (MSF-1074). «Márgenes» (F-PRE-19): el % que heredan los productos calculados de la
+// categoría y de sus subcategorías; guardar un margen NO cambia ningún precio. «Simular aumento» (F-PRE-20): simula y aplica un cambio de costos. Es de la organización: no se
 // filtra por empresa; al cambiar de empresa se recarga.
 export function VistaPreciosCalculados({ puedeEditar }: { puedeEditar: boolean }) {
+  const [pestana, setPestana] = useState<'margenes' | 'simular'>('margenes')
+  return (
+    <Stack spacing={2}>
+      <ControlSegmentado
+        etiqueta="Precios calculados"
+        valor={pestana}
+        opciones={[{ valor: 'margenes', etiqueta: 'Márgenes' }, { valor: 'simular', etiqueta: 'Simular aumento' }]}
+        onCambiar={setPestana}
+      />
+      {pestana === 'margenes' ? <MargenesPorCategoria puedeEditar={puedeEditar} /> : <SimularCostos puedeEditar={puedeEditar} />}
+    </Stack>
+  )
+}
+
+function MargenesPorCategoria({ puedeEditar }: { puedeEditar: boolean }) {
   const version = useVersionEmpresaActiva()
   const [filas, setFilas] = useState<MargenCategoria[] | null>(null)
   const [hayError, setHayError] = useState(false)

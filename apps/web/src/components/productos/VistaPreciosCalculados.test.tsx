@@ -19,6 +19,12 @@ describe('VistaPreciosCalculados · Margen por categoría', () => {
     mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'listar_margenes_categoria' ? { data: FILAS, error: null } : { data: {}, error: null }))
   })
 
+  it('ofrece las vistas Márgenes y Simular aumento', async () => {
+    render(<VistaPreciosCalculados puedeEditar />)
+    expect(await screen.findByRole('button', { name: 'Márgenes' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByRole('button', { name: 'Simular aumento' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
   it('lista las categorías con su margen y aclara que ningún precio cambia', async () => {
     render(<VistaPreciosCalculados puedeEditar />)
     expect(await screen.findByLabelText('Margen de Joysticks')).toHaveValue('30')

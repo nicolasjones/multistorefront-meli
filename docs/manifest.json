@@ -1946,22 +1946,25 @@
     },
     "docs/precio-calculado.md": {
       "title": "Precio calculado desde costo y margen (MSF-1074)",
-      "pageHash": "87fd888277315dc183fbd064af987ed98198c4046b06543af724cbda0de14c73",
-      "sourceHash": "e27677511e3234f6611f7c12c317057e4d6e117415ae090cc69013b02d745394",
-      "sourceAt": "bf23eb13a",
+      "pageHash": "3ee47fda462e9984a8157f7f6d2df82218ab361edca21430d5b48a1ef616d314",
+      "sourceHash": "0cc2fe4b46d42e126d1ff988cc728ee28ff63e7f44dff9ab776d3fa8c10f2bef",
+      "sourceAt": "87da41db7",
       "sources": [
         "specs/MSF-1074-precio-calculado",
         "supabase/migrations/20270709000100_categoria_margenes.sql",
         "supabase/migrations/20270709000200_producto_precio_calculo.sql",
         "supabase/migrations/20270709000300_precio_costo_historial.sql",
         "supabase/migrations/20270709000400_ficha_precio_calculado.sql",
+        "supabase/migrations/20270710000100_recalculo_y_simulacion.sql",
+        "apps/web/src/lib/recalculoPrecios.ts",
+        "apps/web/src/components/productos/SimularCostos.tsx",
         "apps/web/src/lib/precioCalculado.ts",
         "apps/web/src/hooks/useVistaPreviaPrecio.ts",
         "apps/web/src/components/precios/PrecioCostoBloque.tsx",
         "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
       ],
       "owner": "tecnico",
-      "commit": "bf23eb13a"
+      "commit": "87da41db7"
     },
     "docs/precios-escalas.md": {
       "title": "Escalas de precio por cantidad y tipo de cliente (F-PRE-15 · MSF-220)",
@@ -1977,11 +1980,12 @@
     },
     "docs/precios-masivos.md": {
       "title": "Actualización masiva de costos y precios (F-PRE-10 · MSF-436)",
-      "pageHash": "7bb74e1167ce152a97b9513eed081b48c01e5c39279b144b2273139ad8f08608",
+      "pageHash": "cb8677675b86e988438db51881572280fa1f5dbe6140854e4723eadb039ee407",
       "sourceHash": "db22b1a39d2919ad2da2c04ba42ce9c050a475ddd31e920596f358c52804ce64",
       "sourceAt": "056192c57",
       "sources": [
-        "specs/20261104-103000-precios-masivos-y-promociones"
+        "specs/20261104-103000-precios-masivos-y-promociones",
+        "supabase/migrations/20270710000100_recalculo_y_simulacion.sql"
       ],
       "owner": "tecnico",
       "commit": "056192c57"
@@ -2473,12 +2477,13 @@
     },
     "docs/producto/precio-calculado.md": {
       "title": "Precio calculado desde el costo",
-      "pageHash": "72d5327225c800ea9212d5f2951d2fa75b3a33ff3181463ca1adc25f8a123b02",
-      "sourceHash": "23baf6f64c265f8361605f2be4e0f120c65047e464e3ac8ae304e6780a86af29",
+      "pageHash": "2d10c3b24b274b259e8aa6fe8272f17cab4b00a835932586d18c5cfeed266ec8",
+      "sourceHash": "0cdc5b704aaeaa8b8eb173a7846ba445d76754ffb58b8f90b98fa4f5e41e8525",
       "sourceAt": "bf23eb13a",
       "sources": [
         "apps/web/src/components/precios/PrecioCostoBloque.tsx",
-        "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
+        "apps/web/src/components/productos/VistaPreciosCalculados.tsx",
+        "apps/web/src/components/productos/SimularCostos.tsx"
       ],
       "owner": "producto",
       "commit": "bf23eb13a"

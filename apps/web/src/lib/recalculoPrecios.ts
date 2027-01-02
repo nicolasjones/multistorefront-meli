@@ -1,0 +1,74 @@
+// Simulación y recálculo de precios calculados (MSF-1074, F-PRE-20). Usa el modo `costo` de «Actualizar precios» (F-PRE-10): la autoridad es
+// la base (`previsualizar_actualizacion_precios` y `aplicar_actualizacion_precios`). Acá solo se arma el alcance, se valida el porcentaje en
+// forma y se muestra lo que devuelve el servidor; este módulo no repite la fórmula del precio.
+import type { SupabaseClient } from '@supabase/supabase-js'
+import { type FilaVistaPrevia, type VistaPrevia, mensajeErrorActualizacion } from './preciosMasivos'
+
+export type ModoFila = 'calculado' | 'mano'
+
+export type FilaSimulacion = FilaVistaPrevia & {
+  proveedor_id: string | null
+  proveedor_nombre: string | null
+  modo: ModoFila
+  // Huella de los insumos de hoy: el servidor la compara al aplicar (si algo cambió, conflicto).
+  huella: string
+  // Motivo por el que el precio no se puede calcular (la fila no se aplica y no bloquea al resto).
+  no_calculable: string | null
+}
+
+export type VistaSimulacion = Omit<VistaPrevia, 'filas'> & { no_calculables: number; filas: FilaSimulacion[] }
+
+// `todos`, `proveedor:<id>` o `categoria:<id>` (una sola cosa a la vez).
+export type AlcanceSimulacion = string
+
+export type ParametrosSimulacion = { porcentaje: number; proveedor?: string; categoria?: string }
+
+export function parametrosSimulacion(alcance: AlcanceSimulacion, porcentaje: number): ParametrosSimulacion {
+  if (alcance.startsWith('proveedor:')) return { porcentaje, proveedor: alcance.slice('proveedor:'.length) }
+  if (alcance.startsWith('categoria:')) return { porcentaje, categoria: alcance.slice('categoria:'.length) }
+  return { porcentaje }
+}
+
+/** Porcentaje del cambio de costo («10», «-5,5», «0»): número mayor a −100 con hasta 2 decimales, o `null` si no sirve. */
+export function leerPorcentajeCosto(texto: string): number | null {
+  const limpio = texto.trim().replace(',', '.')
+  if (!/^-?\d{1,6}(\.\d{1,2})?$/.test(limpio)) return null
+  const valor = Number(limpio)
+  return valor > -100 && valor <= 100000 ? valor : null
+}
+
+export async function simularCostos(cliente: Pick<SupabaseClient, 'rpc'>, parametros: ParametrosSimulacion): Promise<VistaSimulacion> {
+  const { data, error } = await cliente.rpc('previsualizar_actualizacion_precios', { p_modo: 'costo', p_parametros: parametros })
+  if (error) throw error
+  return data as VistaSimulacion
+}
+
+/** Versiones de la vista previa: `updated_at` (`u`) y huella de insumos (`h`) de cada producto que cambia. */
+export function versionesSimulacion(vista: VistaSimulacion): Record<string, { u: string | null; h: string }> {
+  const versiones: Record<string, { u: string | null; h: string }> = {}
+  for (const fila of vista.filas) {
+    if (fila.producto_id && fila.cambia) versiones[fila.producto_id] = { u: fila.actualizado, h: fila.huella }
+  }
+  return versiones
+}
+
+export async function aplicarSimulacion(
+  cliente: Pick<SupabaseClient, 'rpc'>,
+  parametros: ParametrosSimulacion,
+  vista: VistaSimulacion,
+  clave: string,
+  confirmoBajoMinimo = false,
+): Promise<{ lote_id: string; aplicados: number; repetido: boolean }> {
+  const { data, error } = await cliente.rpc('aplicar_actualizacion_precios', {
+    p_modo: 'costo',
+    p_parametros: { ...parametros, versiones: versionesSimulacion(vista) },
+    p_clave: clave,
+    p_confirmo_bajo_minimo: confirmoBajoMinimo,
+  })
+  if (error) throw error
+  return data as { lote_id: string; aplicados: number; repetido: boolean }
+}
+
+export const mensajeErrorSimulacion = (error: unknown) => mensajeErrorActualizacion(error as { code?: string; message?: string })
+
+export const etiquetaModo = (modo: ModoFila) => (modo === 'calculado' ? 'Calculado' : 'A mano')
