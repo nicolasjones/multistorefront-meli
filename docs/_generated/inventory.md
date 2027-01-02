@@ -3,7 +3,7 @@
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
 - Rutas del panel: **290**
-- Tablas en migraciones: **233**
+- Tablas en migraciones: **234**
 - Variables de entorno: **114**
 - Specs: **177**
 - Páginas de documentación: **367**
@@ -471,6 +471,7 @@
 - `private.exportacion_total_columnas`
 - `private.exportaciones_actividad`
 - `private.ia_cupo_uso`
+- `private.importaciones_costos_contenido`
 - `private.newsletter_imagenes`
 - `private.uso_indices_acumulado`
 - `programacion_ejecucion`

@@ -45,6 +45,21 @@ En Productos, vista **Precios calculados**, pestaña **Simular aumento**: elegí
 
 Con un cambio de **0 %** la simulación lista solo los precios calculados **desactualizados** (por ejemplo, después de mover un dólar o un margen): es el recálculo. Se pueden revisar hasta 1.500 productos por vez (se aplican en tandas de 200, con el avance a la vista; si una falla podés reintentar esa tanda); si hay más, acotá el alcance. Cada cambio queda registrado con su origen (Simulación o Recálculo) y quién lo hizo.
 
+## Importar la lista del proveedor
+
+En Productos, vista **Precios calculados**, pestaña **Importar lista**: cargás los costos nuevos desde el Excel (.xlsx) o el CSV que te manda el proveedor. Requiere que «Actualizar precios» esté activado y permiso de edición en Rentabilidad para aplicar.
+
+1. Pulsá **Descargar modelo** para ver las columnas: código del proveedor (o SKU), costo y moneda (opcional). Tu archivo puede traer más columnas; solo se leen esas. Hasta 1.500 filas y 2 MB; se leen los valores, nunca las fórmulas (si el archivo tiene fórmulas, pegalas como valores).
+2. Pulsá **Elegir Excel**. Ves **Fila**, **Código**, **Costo leído** y **Resultado**: las filas correctas y las que fallan, cada una con su motivo (producto no encontrado, costo inválido, moneda distinta de la del producto, código repetido, fila vacía). Con **Descargar las que fallan** bajás un CSV para corregirlas. Lo que falla no impide cargar las demás.
+3. Pulsá **Continuar con las correctas**: en **Revisar antes de aplicar** ves el costo y el precio de hoy y cómo quedarían. Los productos **a mano** cambian su costo pero no su precio.
+4. Pulsá **Aplicar N precios** y confirmá. Hasta 200 productos se aplican todo junto o nada; con más, en tandas de 200.
+
+Nada se guarda hasta que confirmás. El archivo no se guarda en ningún lado.
+
+## Historial de costos y precios
+
+En la pestaña **Historial** ves, del más reciente al más antiguo, cada cambio de costo y de precio: la fecha, el producto, el proveedor, qué cambió (valor anterior → nuevo), el origen (Ficha, Simulación, Recálculo o Excel) y quién lo hizo. Filtrás por **Proveedor** y buscás por producto; se cargan de a poco con **Cargar más**. El historial no se puede modificar ni borrar, y solo lo ve quien tiene acceso a Rentabilidad.
+
 ## Qué pasa con los productos que ya tenías
 
 Todos quedan «a mano»: ningún precio cambia al activar esta función. Un producto calculado no acepta otro precio desde otra pantalla: para cambiarlo, cambiá su costo o su margen.

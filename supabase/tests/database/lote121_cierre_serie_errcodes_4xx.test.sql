@@ -76,9 +76,9 @@ select is(
     'public.asignar_lista_precios_tipo_cliente', 'public.enviar_newsletter', 'public.facturar_presupuesto', 'public.guardar_catalogo_tienda',
     'public.guardar_escalas_producto', 'public.guardar_lista_precios', 'public.guardar_newsletter', 'public.guardar_newsletter_configuracion', 'public.guardar_promocion_precio',
     'public.guardar_tienda_identidad', 'public.iniciar_verificacion_restauracion', 'public.marcar_conexion_oauth_invalida',
-    'public.moderar_opinion', 'public.previsualizar_actualizacion_precios', 'public.solicitar_prueba_newsletter'
+    'public.moderar_opinion', 'public.previsualizar_actualizacion_precios', 'public.previsualizar_importacion_costos', 'public.solicitar_prueba_newsletter'
   ]::text[],
-  'el inventario de funciones con P0002, 55000 o 40001 es exactamente el declarado (28): una nueva rompe esta prueba');
+  'el inventario de funciones con P0002, 55000 o 40001 es exactamente el declarado (29): una nueva rompe esta prueba');
 
 -- Las dos causas de la bandera y de datos inconsistentes conservan el código a propósito (5xx del servidor, no del pedido).
 select ok((select prosrc from pg_proc where oid = 'public.facturar_presupuesto(uuid)'::regprocedure) ~ 'figura como facturado pero no encontramos su factura[^;]*errcode = ''55000''',
