@@ -1501,9 +1501,9 @@
     },
     "docs/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería por proveedor",
-      "pageHash": "f9a62535cdfd1ad4803549d02fee8c46517193c6a5b26148af9478fc8f31c0d4",
-      "sourceHash": "623299946d0ae1838287cd8f6a96bf5917a9826510f2d730a9904ff85e7cd002",
-      "sourceAt": "f808a21f8",
+      "pageHash": "b99c0ff68b550ca40f2386689d7210e3acfed51d7deba8a0e94dde0f229f6670",
+      "sourceHash": "830db867bc777234a85f4c43c54178a1773a8c1478285a5b9363a1c771ab2bc8",
+      "sourceAt": "7cbbdb6ad",
       "sources": [
         "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor",
         "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
@@ -1512,7 +1512,7 @@
         "apps/web/src/components/stock/IngresoMercaderiaForm.tsx"
       ],
       "owner": "producto",
-      "commit": "f808a21f8"
+      "commit": "7cbbdb6ad"
     },
     "docs/inicio-y-alertas.md": {
       "title": "Inicio y alertas",
@@ -4866,14 +4866,14 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "14db970e6b04eb11a09632bbe1de95bc0afcc8f626bebcfbe0768340a65a1fbf",
-      "sourceHash": "3fa73e66f1f5c9874b454cbd7df3d5626aee823b31b9f780a04d1b637a4f0438",
-      "sourceAt": "f808a21f8",
+      "pageHash": "e54a181e39925e5d5b2c92b3727e1dc76d4fa6b62c19ca53bc6132864c6ad435",
+      "sourceHash": "64c15a31c69240c521e3b8701a1312a5d5ad6214210bdcd8500797bc6f2fb3e8",
+      "sourceAt": "7cbbdb6ad",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "f808a21f8"
+      "commit": "7cbbdb6ad"
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
