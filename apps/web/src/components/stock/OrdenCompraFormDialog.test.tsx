@@ -238,7 +238,7 @@ describe('OrdenCompraFormDialog · orden rápida (F-PRV-10)', () => {
     abrir()
     await screen.findByRole('dialog')
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Proveedor (opcional)' }))
-    expect(await screen.findByRole('option', { name: 'Quien crea la orden' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'Sin definir' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Proveedor Inactivo' })).not.toBeInTheDocument()
   })
 
