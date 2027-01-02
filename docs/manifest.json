@@ -3057,9 +3057,9 @@
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
-      "pageHash": "f423067184a3630586636d32d319db430d09c4f17538468597fea057e4f86037",
-      "sourceHash": "f0e5f4250cfdd69912217427c942850dd811796c46c4c9a2946b751e9e81bca3",
-      "sourceAt": "97a5456d8",
+      "pageHash": "d2cb6b366f8de1014d08aefeff0ce1adbfcdd4e50a68434d0e0fd1f429897719",
+      "sourceHash": "da44a24b69fa52db3397dbc01cab5ed59f0496270c9fd67278b09bbb0e580db5",
+      "sourceAt": "b99908b62",
       "sources": [
         "apps/web/src/components/ventas/EnvioMotoDialog.tsx",
         "apps/web/src/components/ventas/MercaderiaEnvioMotoDialog.tsx",
@@ -3070,7 +3070,7 @@
         "apps/web/src/pages/ventas/transportes/TransportesMotos.tsx"
       ],
       "owner": "producto",
-      "commit": "97a5456d8"
+      "commit": "b99908b62"
     },
     "docs/producto/ventas-reportes.md": {
       "title": "Reportes de ventas",
