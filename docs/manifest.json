@@ -7082,9 +7082,9 @@
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",
-      "pageHash": "3efd28451d53b0acc11177e331306b6221debc889c393b608fcdb4ed796556a1",
-      "sourceHash": "568174efeef5b2e66084243888172a6e44586cb5b5e3e8e51e69502bf3eb4b2e",
-      "sourceAt": "f2e2c14e0",
+      "pageHash": "5fee0c04a56c8f43c3cc5cf67ed9506788e3ca099293ce5932fbd39bd5d9976d",
+      "sourceHash": "fad2eb7333df9dd74ac14f3e3eaf8330726ffa6916da59d5a70ec1478a0a0376",
+      "sourceAt": "ef3c99732",
       "sources": [
         "specs/20261024-130000-ventas-motos",
         "supabase/migrations/20270222200100_envios_moto.sql",
@@ -7100,7 +7100,7 @@
         "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql"
       ],
       "owner": "tecnico",
-      "commit": "f2e2c14e0"
+      "commit": "ef3c99732"
     },
     "docs/ventas-reportes.md": {
       "title": "Ventas · Reportes (épica MSF-338)",
