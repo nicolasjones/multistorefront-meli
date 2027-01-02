@@ -55,9 +55,10 @@ Quedó así. Nicolás confirmó el 2026-11-12 que la cobrada no es deuda, que el
 - **Qué entrega**: la orden de compra nace del listado de reposición (los productos en alerta del
   proveedor), se sigue hasta que la mercadería llega (`recibida`) o se cancela (`anulada`, con motivo), y
   el listado respeta la empresa activa de la barra superior.
-- **Fuera de alcance (declarado en la spec de la historia)**: número correlativo, condiciones de compra,
-  «Compra para», envío por correo al proveedor, costo de la orden y el vínculo con el ingreso de
-  mercadería (el stock sigue entrando por «Ingreso de mercadería», F-PRV-04).
+- **Fuera de alcance (declarado en la spec de la historia)**: condiciones de compra, «Compra para»,
+  envío por correo al proveedor y costo de la orden. El número correlativo, el proveedor opcional y «Pedido por»
+  llegaron con la orden rápida (F-PRV-10, MSF-1102, épica MSF-1101); el vínculo con el ingreso de mercadería
+  llega con MSF-1103 (hasta entonces el stock sigue entrando por «Ingreso de mercadería», F-PRV-04).
 
 ## Preguntas abiertas
 

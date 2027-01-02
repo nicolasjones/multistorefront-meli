@@ -5,25 +5,39 @@ sources:
   - supabase/migrations/20270334000000_ordenes_compra_tablas.sql
   - supabase/migrations/20270334000001_ordenes_compra_rpc.sql
   - supabase/migrations/20270334000002_exportacion_total_ordenes_compra.sql
+  - supabase/migrations/20270711000000_ordenes_compra_rapida.sql
+  - specs/MSF-1101-compras-y-reposicion
   - apps/web/src/lib/ordenesCompra.ts
 ---
 
-# Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)
+# Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)
 
-Spec: `specs/20261109-103000-ordenes-de-compra-a-proveedores/`. Épica MSF-450 (Clientes y proveedores ·
-Cuentas y compras a proveedores). La orden de compra es el **pedido de mercadería que la organización le
-hace a un proveedor**, y nace del listado de reposición de Stock: los productos que están en alerta.
+Specs: `specs/20261109-103000-ordenes-de-compra-a-proveedores/` (MSF-454, épica MSF-450) y
+`specs/MSF-1101-compras-y-reposicion/` (épica MSF-1101, historia F-PRV-10 · MSF-1102). La orden de compra es el
+**pedido de mercadería que la organización le hace a un proveedor**. Desde F-PRV-10 se arma en segundos:
+**el proveedor es opcional** («Sin definir» y se completa después), cualquier producto activo se puede pedir y
+cada orden lleva un **número correlativo** y quién la pidió («Pedido por»).
 
 ## Modelo (esquema `dominio`, Principio VII)
 
 | Tabla | Qué guarda |
 |-------|-----------|
-| `dominio.ordenes_compra` | Cabecera: empresa, proveedor, fecha, estado (`emitida` / `recibida` / `anulada`), observaciones, fecha de recepción y motivo de anulación |
+| `dominio.ordenes_compra` | Cabecera: empresa, proveedor (opcional), número, «pedido por», fecha, estado (`emitida` / `recibida` / `anulada`), observaciones, fecha de recepción y motivo de anulación |
 | `dominio.ordenes_compra_items` | Línea: producto y cantidad pedida (una por producto) |
 
-Las dos son de negocio → esquema `dominio`. El proveedor es **el del producto**
-(`dominio.productos.proveedor_id`, F-PRV-03, que es el **proveedor principal**: un producto puede tener otros proveedores, pero la orden parte del principal): por eso una orden es de un solo proveedor y sus productos
-son los de ese proveedor. Un producto **sin** proveedor no entra en ninguna orden.
+Las dos son de negocio → esquema `dominio`. Desde F-PRV-10 (migración `20270711000000`):
+
+- `proveedor_id` es **opcional**: la orden se crea «Sin definir» y `definir_proveedor_orden_compra` lo completa mientras la
+  orden siga `emitida` y sin proveedor. **Cualquier producto activo de la organización** se puede pedir, con o sin
+  proveedor y esté o no en alerta de reposición (se quitó la regla «el producto es del proveedor y sigue en alerta»).
+- `numero` es el **correlativo de la organización** (1, 2, 3…; cada organización cuenta aparte). Lo asigna el disparador
+  `ordenes_compra_asignar_numero` (`private.asignar_numero_orden_compra`) bajo un candado de transacción por organización
+  (`pg_advisory_xact_lock`) y lo protege `unique (organizacion_id, numero)`. Las órdenes anteriores se numeraron por fecha de
+  creación al migrar. El disparador (y no la RPC) lo asigna para que también lo reciban las filas que inserta un seed o un test.
+- `pedido_por` es la persona a quien pertenece el pedido (la que recibirá el aviso de MSF-1104). Por omisión es quien crea; tiene
+  que ser un miembro activo de la organización con Stock en lectura o edición **y** con acceso a la empresa de la orden
+  (si no, `22023`). Si quien crea no es miembro (p. ej. el superadmin de la plataforma) la orden queda sin «Pedido por». Las
+  órdenes anteriores no lo tienen. La lista de personas muestra nombre y rol, **nunca el correo**.
 
 RLS por organización y por nivel de la sección `stock`: lectura con `lectura` o `edicion`. **No hay
 escritura directa** desde el rol: las escriben solo las RPC `security definer` de esta historia.
@@ -33,11 +47,14 @@ escritura directa** desde el rol: las escriben solo las RPC `security definer` d
 
 | RPC | Qué hace |
 |-----|----------|
-| `crear_orden_compra(p_empresa, p_proveedor, p_fecha, p_observaciones, p_items)` | Crea la orden `emitida` con sus líneas. Valida empresa activa accesible, proveedor activo de la organización, fecha no futura, permiso `edicion` en `stock`, que cada producto sea del proveedor y que siga **en alerta de reposición**, y cantidades mayores a cero. |
+| `crear_orden_compra(p_empresa, p_proveedor, p_fecha, p_observaciones, p_items, p_pedido_por)` | Crea la orden `emitida` con número correlativo y sus líneas (1 a 200). Valida empresa activa accesible, proveedor (si viene: activo de la organización), fecha no futura, permiso `edicion` en `stock`, producto activo de la organización (cualquiera), cantidades enteras mayores a cero, un producto una sola vez y «pedido por». |
+| `definir_proveedor_orden_compra(p_orden, p_proveedor)` | Define el proveedor de una orden `emitida` que no lo tenía (proveedor activo de la organización, empresa accesible, `edicion` en Stock). Idempotente con el mismo valor; una orden con otro proveedor, recibida o anulada responde `22023`. Registra el evento de Actividad `orden_compra.proveedor_definido` (solo el número de la orden). |
+| `listar_personas_orden_compra(p_empresa)` | Personas activas de la organización con Stock (y, si se indica, con acceso a la empresa): `user_id`, nombre, rol y si es quien consulta. Sin correo. Exige `edicion` en Stock. |
+| `buscar_productos_orden_compra(p_texto)` | Hasta 20 productos activos por SKU o nombre (texto de hasta 100 caracteres, `%`/`_`/`\` escapados), con lo disponible y sin costos. Exige `edicion` en Stock. |
 | `cambiar_estado_orden_compra(p_orden, p_estado, p_fecha_recepcion, p_motivo)` | `emitida` → `recibida` (con fecha) o → `anulada` (con motivo de 3 a 500 caracteres). Idempotente: repetir la transición deja la orden como está. Los estados terminales no cambian. Solo opera sobre órdenes de empresas accesibles para la persona (una persona acotada a la empresa A recibe «La orden no existe» ante una orden de B) y la fecha de recepción no puede ser futura ni anterior a la fecha de la orden. |
-| `productos_en_reposicion_de_proveedor(p_proveedor)` | Productos del proveedor **en alerta** (`disponible <= mínimo`) con la cantidad sugerida `max(1, mínimo − disponible)`. Expone solo datos de reposición (sin costos ni contacto). |
-| `listar_ordenes_compra(p_estado, p_empresa, p_proveedor, p_pagina, p_tamano)` | Listado paginado (fecha, proveedor, empresa, estado, unidades, total). `security invoker`: decide la RLS. |
-| `detalle_orden_compra(p_orden)` | Cabecera y líneas de la orden. `security definer` (con permiso solo de Stock el nombre del producto igual se ve, porque `dominio.productos` exige Productos): filtra por la organización de la sesión y por las empresas accesibles (`private.empresas_accesibles()`) y exige lectura de Stock; null si no existe, es de otra organización o de una empresa fuera del alcance de la persona. Las políticas `ordenes_compra_select` y `ordenes_compra_items_select` aplican el mismo alcance por empresa (migración `20270347000100`, seguridad retroactiva de #869); con eso también el listado queda acotado. |
+| `productos_en_reposicion_de_proveedor(p_proveedor)` | Productos **en alerta** (`disponible <= mínimo`) con la cantidad sugerida `max(1, mínimo − disponible)`: los del proveedor o, con `p_proveedor` nulo, todos los de la organización; hasta 200. Alimenta «Sumar los que están por faltar». Expone solo datos de reposición (sin costos ni contacto). |
+| `listar_ordenes_compra(p_estado, p_empresa, p_proveedor, p_desde, p_limite)` | Listado **por tandas** (`p_desde >= 0`, `p_limite` de 1 a 200) de la más nueva a la más vieja: número, fecha, proveedor (nulo = «Sin definir»), empresa, «pedido por», estado, unidades y el total de filas. `security invoker`: decide la RLS. |
+| `detalle_orden_compra(p_orden)` | Cabecera (con número, proveedor nulo si no está definido y «pedido por») y líneas de la orden. `security definer` (con permiso solo de Stock el nombre del producto igual se ve, porque `dominio.productos` exige Productos): filtra por la organización de la sesión y por las empresas accesibles (`private.empresas_accesibles()`) y exige lectura de Stock; null si no existe, es de otra organización o de una empresa fuera del alcance de la persona. Las políticas `ordenes_compra_select` y `ordenes_compra_items_select` aplican el mismo alcance por empresa (migración `20270347000100`, seguridad retroactiva de #869); con eso también el listado queda acotado. |
 
 ## Estados
 
@@ -59,16 +76,25 @@ aparte: cambiaría el contrato de `registrar_ingreso_mercaderia`.
 
 - Ruta canónica: `/stock/ordenes-compra` (pestaña «Órdenes de compra» dentro de Stock, entrada de menú
   en el grupo Stock, sección `stock`).
-- Listado: fecha, proveedor, tienda, estado y unidades; filtro por estado y por tienda (`FiltroEmpresa`,
-  que sigue a la empresa activa de la barra superior) y paginación en servidor.
-- «Nueva orden de compra»: empresa (la activa por omisión), proveedor, fecha, los productos en alerta del
-  proveedor con la cantidad sugerida (editable) y observaciones.
-- Detalle: cabecera y líneas; «Marcar como recibida» y «Anular» (con motivo) solo con `edicion` en
-  `stock`. El diálogo abierto se cierra con aviso si cambia la empresa activa.
+- Listado: N.º, fecha, proveedor («Sin definir» cuando no hay), pedido por, tienda, estado y unidades; filtro por estado y por
+  tienda (`FiltroEmpresa`, que sigue a la empresa activa de la barra superior). **Carga infinita** (`useListadoAcumulado` +
+  `CargaInfinita`, tandas de 25 con «Cargar más»; sin `TablePagination`): buscar o filtrar reinicia la lista y el total sigue
+  visible («Mostrando N de M órdenes»). Tras crear, recibir, anular o definir el proveedor se recarga desde la primera tanda.
+- «Nueva orden de compra» (maqueta `design/pantallas/StockOrdenCompra.dc.html`): Empresa de la compra (la activa por omisión; con
+  «Todas mis empresas» hay que elegirla), Proveedor (opcional, «Sin definir»), Fecha de la orden, Pedido por (arranca en quien
+  crea; nombre y rol), buscador «Escribí el SKU o el nombre, y Enter» (Enter agrega el primero; agregar uno ya cargado suma una
+  unidad; «No encontramos productos.»), líneas con cantidad y ✕, «Sumar los que están por faltar» (con proveedor elegido, los de
+  ese proveedor; sin proveedor, todos; sin duplicar y hasta 200), «N unidades a pedir», Observaciones (opcional), «Cancelar» y
+  «Crear orden». Al crear: «Orden creada · pedida por <nombre>».
+- Detalle: «Orden N», cabecera (proveedor o «Sin definir», pedido por) y líneas; «Marcar como recibida» y «Anular» (con motivo)
+  y, con la orden `emitida` sin proveedor, «Definir proveedor» + «Guardar proveedor»; todo solo con `edicion` en `stock`. El
+  diálogo abierto se cierra con aviso si cambia la empresa activa.
 
 ## Reversión
 
-Migraciones aditivas `20270334000000` (tablas) y `20270334000001` (RPC). Para deshacer, en una migración
+Migraciones aditivas `20270334000000` (tablas), `20270334000001` (RPC) y `20270711000000` (orden rápida; el camino de
+reversión —restaurar las firmas anteriores, quitar el disparador, las RPC nuevas, las filas de exportación y el tipo de
+actividad— está en su encabezado y en `specs/MSF-1101-compras-y-reposicion/plan.md`). Para deshacer la tabla, en una migración
 posterior: `drop function public.crear_orden_compra(...)`, `drop function
 public.cambiar_estado_orden_compra(...)`, `drop function public.productos_en_reposicion_de_proveedor(...)`,
 `drop function public.listar_ordenes_compra(...)`, `drop function public.detalle_orden_compra(...)` y
@@ -78,17 +104,22 @@ cargadas son dato nuevo: exportarlas antes). El camino exacto está en el encabe
 ## Pruebas
 
 - pgTAP: `supabase/tests/database/ordenes_compra.test.sql` (aislamiento entre organizaciones, permisos por
-  rol, los tres estados y sus transiciones, rechazo de datos inválidos, sin escritura directa, `anon`).
-- Vitest: `apps/web/src/lib/ordenesCompra.test.ts` y `apps/web/src/pages/stock/ordenes-compra.test.tsx`.
-- E2E: `apps/web/e2e/ordenes-compra.e2e.ts` (requiere el stack local, ver `docs/e2e-app.md`).
+  rol, los tres estados y sus transiciones, rechazo de datos inválidos, sin escritura directa, `anon`),
+  `ordenes_compra_alcance_empresa.test.sql` y `ordenes_compra_rapida.test.sql` (proveedor opcional, número correlativo por
+  organización, «pedido por» válido e inválido, producto libre, definir el proveedor, sugeridos sin proveedor, buscador, lista de
+  personas sin correo, listado por tandas con total, detalle, alcance por empresa y `anon`).
+- Vitest: `apps/web/src/lib/ordenesCompra.test.ts`, `apps/web/src/components/stock/OrdenCompraFormDialog.test.tsx`,
+  `apps/web/src/pages/stock/ordenes-compra.test.tsx` y `ordenes-compra.empresa.test.tsx` (cambiar de empresa, Principio VIII).
+- E2E: `apps/web/e2e/ordenes-compra.e2e.ts` y `ordenes-compra-rapida.e2e.ts` (requieren el stack local, ver `docs/e2e-app.md`).
 
 ## Fuera de alcance
 
-N.º correlativo de la orden, condiciones de compra, «Compra para», envío por correo al proveedor,
-costo de la orden, varias empresas por orden y el vínculo con el ingreso de mercadería (ver arriba).
+Condiciones de compra, «Compra para», envío por correo al proveedor (MSF-1019), costo de la orden y varias empresas por orden.
+El vínculo con el ingreso de mercadería («Traer de una orden…») y el aviso «llegó tu pedido» son las historias siguientes de la épica
+MSF-1101 (MSF-1103 y MSF-1104): hasta entonces recibir una orden sigue sin mover stock.
 
 ## Exportación total
 
 La exportación total vuelca **todas** las órdenes de la organización, sin el alcance por empresa de la lectura normal: es una copia de respaldo de la organización, no una pantalla. `private.conjuntos_exportacion_total()` solo es ejecutable por el rol de servicio `workers_orquestacion` (`revoke … from public, anon, authenticated`) y se invoca desde el worker de la exportación total tras `private.autorizar_llamante_ciclo`; ninguna persona de la app la llama directamente. Esta corrección no redefine esa función.
 
-Las dos tablas (`dominio.ordenes_compra` y `dominio.ordenes_compra_items`) se exportan con la exportación total de la organización: son dato de negocio, igual que el ingreso de mercadería. Las suma `20270334000002_exportacion_total_ordenes_compra.sql` a `private.conjuntos_exportacion_total()`; el pgTAP `exportacion_total` exige que toda tabla con `organizacion_id` esté permitida o excluida.
+Las dos tablas (`dominio.ordenes_compra` y `dominio.ordenes_compra_items`) se exportan con la exportación total de la organización: son dato de negocio, igual que el ingreso de mercadería. Las suma `20270334000002_exportacion_total_ordenes_compra.sql` a `private.conjuntos_exportacion_total()`; el pgTAP `exportacion_total` exige que toda tabla con `organizacion_id` esté permitida o excluida. Las columnas `numero` y `pedido_por` (F-PRV-10) se decidieron como exportables en `private.exportacion_total_columnas` (`20270711000000`).

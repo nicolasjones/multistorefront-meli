@@ -291,11 +291,13 @@ pidiendo «la página N». Contador, filtros, orden y exportaciones (que usan lo
 
 La lista de Stock lee `?filtro=sin_stock|stock_bajo` y `?deposito=<uuid>` al abrir (valores fuera de esa lista se ignoran y un depósito inexistente o inactivo vuelve a «todos»), para que los indicadores del tablero de Inicio lleven al listado ya filtrado. Detalle y diferencias de cálculo entre el indicador y la lista en [`inicio-y-alertas.md`](./inicio-y-alertas.md).
 
-## Órdenes de compra a proveedores (F-PRV-09, MSF-454)
+## Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)
 
 Pestaña «Órdenes de compra» (`/stock/ordenes-compra`): el pedido de mercadería que la organización le
-hace a un proveedor, armado desde el listado de reposición (los productos en alerta de ese proveedor).
-Estados `emitida` / `recibida` / `anulada`; recibir no mueve stock (la mercadería entra por «Ingreso de
+hace a un proveedor. Se arma en segundos: el proveedor es opcional («Sin definir», se completa después desde el detalle),
+cualquier producto activo se puede agregar (buscador por SKU o nombre) y «Sumar los que están por faltar» trae los productos en
+alerta con su cantidad sugerida. Cada orden lleva un número correlativo y quién la pidió («Pedido por»). El listado carga por
+tandas con «Cargar más». Estados `emitida` / `recibida` / `anulada`; recibir no mueve stock (la mercadería entra por «Ingreso de
 mercadería»). Guía: [`ordenes-compra.md`](./ordenes-compra.md).
 
 ## Textos de Movimientos y Faltantes
