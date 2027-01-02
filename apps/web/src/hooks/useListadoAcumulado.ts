@@ -11,6 +11,9 @@ type Opciones<T> = {
   cargando: boolean
   // Cambia cuando cambia la búsqueda, un filtro o el orden: vuelve a la tanda 1 y descarta lo acumulado.
   reinicio: unknown
+  // Clave única de cada fila. Con paginación por offset, una fila nueva o borrada entre tandas corre las demás y
+  // la misma fila puede llegar en dos tandas: con `clave` se descartan las repetidas (gana la primera).
+  clave?: (item: T) => string
 }
 
 export type ListadoAcumulado<T> = {
@@ -24,6 +27,16 @@ export type ListadoAcumulado<T> = {
 
 const aClave = (valor: unknown) => (typeof valor === 'string' ? valor : JSON.stringify(valor))
 
+function sinRepetidas<T>(filas: T[], clave: (item: T) => string): T[] {
+  const vistas = new Set<string>()
+  return filas.filter((fila) => {
+    const id = clave(fila)
+    if (vistas.has(id)) return false
+    vistas.add(id)
+    return true
+  })
+}
+
 // Carga infinita (Constitución, Principio VI) SOBRE un hook de datos paginado ya existente: la pantalla sigue
 // pidiendo «la página N» a su hook y este suma cada página a las anteriores. Así no se reescribe la capa de datos
 // de cada listado (RPC, vista, react-query…). Se usa junto con `CargaInfinita`.
@@ -32,7 +45,7 @@ const aClave = (valor: unknown) => (typeof valor === 'string' ? valor : JSON.str
 // efecto: no hay estado que se actualice en cada render, así que no entra en bucle aunque `items` sea un arreglo
 // nuevo en cada render. Los datos deben llegar de forma asíncrona (con `cargando`); si todas las filas ya están
 // en memoria se usa `useListadoLocal`.
-export function useListadoAcumulado<T>({ items, pagina, setPagina, total, cargando, reinicio }: Opciones<T>): ListadoAcumulado<T> {
+export function useListadoAcumulado<T>({ items, pagina, setPagina, total, cargando, reinicio, clave }: Opciones<T>): ListadoAcumulado<T> {
   const previas = useRef(new Map<number, readonly T[]>())
   // `items` de la página anterior en el instante de pedir la siguiente: mientras `items` siga siendo ese mismo
   // arreglo, la página nueva todavía no llegó (evita sumar dos veces la anterior).
@@ -60,7 +73,8 @@ export function useListadoAcumulado<T>({ items, pagina, setPagina, total, cargan
   const acumuladas: T[] = []
   for (let numero = 1; numero < pagina; numero += 1) acumuladas.push(...(previas.current.get(numero) ?? []))
   // La primera página muestra siempre lo que entrega el hook de datos (también mientras se actualiza).
-  const filas = pagina === 1 ? [...items] : paginaLista ? [...acumuladas, ...items] : acumuladas
+  const todas = pagina === 1 ? [...items] : paginaLista ? [...acumuladas, ...items] : acumuladas
+  const filas = clave ? sinRepetidas(todas, clave) : todas
   const sinMas = pagina > 1 && paginaLista && items.length === 0
 
   return { filas, hayMas: !sinMas && filas.length < total, cargandoMas: cargando && pagina > 1, cargarMas }

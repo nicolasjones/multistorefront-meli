@@ -1,18 +1,20 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useMemo, useState } from 'react'
 import {
-  Alert, Box, Button, MenuItem, Snackbar, Stack, TablePagination, TextField, Typography,
+  Alert, Box, Button, MenuItem, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
 import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 import { ContenidoAdaptable, type ColumnaAdaptable } from '../../components/pagina/ContenidoAdaptable'
 import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
+import { CargaInfinita } from '../../components/pagina/CargaInfinita'
 import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../../components/estados/EstadosPagina'
 import { EtiquetaEstado } from '../../components/base/EtiquetaEstado'
 import { OrdenCompraFormDialog } from '../../components/stock/OrdenCompraFormDialog'
 import { OrdenCompraDetalleDialog } from '../../components/stock/OrdenCompraDetalleDialog'
 import { AnularOrdenCompraDialog, type OrdenAAnular } from '../../components/stock/AnularOrdenCompraDialog'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
+import { useListadoAcumulado } from '../../hooks/useListadoAcumulado'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { TAMANO_PAGINA_ORDENES, useOrdenesCompra, type OrdenFila } from '../../hooks/useOrdenesCompra'
 import { ESTADOS_ORDEN, type EstadoOrdenCompra } from '../../lib/ordenesCompra'
@@ -20,11 +22,14 @@ import { PestanasStock } from './PestanasStock'
 
 const formatearFecha = (fecha: string | null) => (fecha ? fecha.split('-').reverse().join('/') : '—')
 
+// Mientras el listado no llegó se pasa siempre el mismo arreglo vacío (el acumulado compara por identidad).
+const SIN_FILAS: OrdenFila[] = []
+
 type Aviso = { texto: string; severidad: 'success' | 'info' | 'warning' | 'error' }
 
-// F-PRV-09: «Órdenes de compra» dentro de Stock. El listado sale de la base (RLS del
-// llamador) y el alta se hace sobre el listado de reposición: los productos en alerta del
-// proveedor. El detalle y las transiciones (recibir/anular) viven en diálogos.
+// F-PRV-09 / F-PRV-10: «Órdenes de compra» dentro de Stock. El listado sale de la base (RLS del llamador) por
+// tandas con carga infinita; el alta es rápida (proveedor opcional, buscador de productos y «Sumar los que están
+// por faltar»). El detalle y las transiciones (recibir/anular, definir el proveedor) viven en diálogos.
 export function OrdenesCompra() {
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
   const { nivel } = useNivelSeccion('stock')
@@ -43,6 +48,24 @@ export function OrdenesCompra() {
     tamano: TAMANO_PAGINA_ORDENES,
   })
 
+  // Cambiar el filtro (empresa o estado) reinicia la lista desde la primera tanda; las tandas siguientes se suman a lo ya mostrado.
+  const listado = useListadoAcumulado({
+    items: filas ?? SIN_FILAS,
+    pagina,
+    setPagina,
+    total,
+    cargando,
+    reinicio: { estado, empresaId },
+    clave: (fila) => fila.orden_id,
+  })
+  const falloTanda = hayError && pagina > 1
+
+  // Tras crear, recibir, anular o definir el proveedor cambian filas de tandas anteriores: se recarga desde la primera.
+  const recargarDesdeElPrincipio = () => {
+    if (pagina === 1) void recargar()
+    else setPagina(1)
+  }
+
   // Cambió la empresa (barra superior o filtro): la pantalla se reencuadra (FR-008). Se ajusta
   // en el MISMO render —no en un efecto— para que no se dibuje ni un cuadro con los datos de la
   // empresa anterior ni el diálogo abierto sobre la nueva, y para que la consulta de la nueva
@@ -55,21 +78,28 @@ export function OrdenesCompra() {
       setDialogoAlta(false)
       setAviso({ texto: 'Cambiaste de empresa: se cerró el alta de la orden.', severidad: 'info' })
     }
-    if (ordenAAnular) setOrdenAAnular(null)
+    if (ordenAAnular) {
+      setOrdenAAnular(null)
+      setAviso({ texto: 'Cambiaste de empresa: se cerró la anulación de la orden.', severidad: 'info' })
+    }
     if (ordenAbierta) {
       setOrdenAbierta(null)
-      setAviso({ texto: 'Cambiaste de empresa: se cerró el detalle de la orden.', severidad: 'info' })
+      // Con la anulación abierta (siempre sobre el detalle) el aviso ya es el de la anulación.
+      if (!ordenAAnular) setAviso({ texto: 'Cambiaste de empresa: se cerró el detalle de la orden.', severidad: 'info' })
     }
   }
 
-  // Página fuera de rango (p. ej. al cambiar un filtro): se vuelve a la primera.
-  useEffect(() => {
-    if (filas !== null && filas.length === 0 && pagina > 1) setPagina(1)
-  }, [filas, pagina])
-
   const columnas: ColumnaAdaptable<OrdenFila>[] = useMemo(() => [
+    { clave: 'numero', encabezado: 'N.º', render: (fila) => <Typography variant="b">{fila.numero}</Typography> },
     { clave: 'fecha', encabezado: 'Fecha', render: (fila) => <Typography variant="b">{formatearFecha(fila.fecha)}</Typography> },
-    { clave: 'proveedor', encabezado: 'Proveedor', render: (fila) => <Typography variant="b">{fila.proveedor}</Typography> },
+    {
+      clave: 'proveedor',
+      encabezado: 'Proveedor',
+      render: (fila) => (fila.proveedor
+        ? <Typography variant="b">{fila.proveedor}</Typography>
+        : <Typography variant="b" color="text.secondary">Sin definir</Typography>),
+    },
+    { clave: 'pedido_por', encabezado: 'Pedido por', render: (fila) => <Typography variant="b">{fila.pedido_por_nombre ?? '—'}</Typography> },
     { clave: 'empresa', encabezado: 'Tienda', render: (fila) => <Typography variant="b">{fila.empresa}</Typography> },
     {
       clave: 'estado',
@@ -123,34 +153,35 @@ export function OrdenesCompra() {
             ))}
           </TextField>
 
-          {hayError ? (
+          {hayError && !falloTanda ? (
             <EstadoError descripcion="No pudimos cargar las órdenes de compra." reintentar={() => void recargar()} />
           ) : filas === null ? (
             <EstadoCargaPagina />
-          ) : filas.length === 0 ? (
+          ) : listado.filas.length === 0 && total === 0 && !falloTanda ? (
             <EstadoVacio
               titulo={estado === '' ? 'Todavía no hay órdenes de compra.' : 'No hay órdenes con ese estado.'}
               descripcion={estado === '' ? 'Cuando le pidas mercadería a un proveedor, la vas a ver acá.' : 'Probá con otro estado.'}
             />
           ) : (
-            <Box aria-busy={cargando} sx={{ opacity: cargando ? 0.5 : 1, transition: 'opacity 150ms' }}>
+            <Box aria-busy={cargando} sx={{ opacity: cargando && pagina === 1 ? 0.5 : 1, transition: 'opacity 150ms' }}>
               <ContenidoAdaptable
-                items={filas}
+                items={listado.filas}
                 columnas={columnas}
                 obtenerClave={(fila) => fila.orden_id}
                 acciones={acciones}
                 etiquetaTabla="Órdenes de compra a proveedores"
               />
-              <TablePagination
-                component="div"
-                count={total}
-                page={pagina - 1}
-                rowsPerPage={TAMANO_PAGINA_ORDENES}
-                rowsPerPageOptions={[TAMANO_PAGINA_ORDENES]}
-                onPageChange={(_, nueva) => setPagina(nueva + 1)}
-                labelRowsPerPage="Órdenes por página"
-                labelDisplayedRows={({ from, to, count }) => `${from}–${to} de ${count}`}
+              <CargaInfinita
+                hayMas={listado.hayMas}
+                cargando={listado.cargandoMas}
+                hayError={falloTanda}
+                onCargarMas={falloTanda ? () => void recargar() : listado.cargarMas}
+                sustantivo="órdenes"
+                cargados={listado.filas.length}
               />
+              <Typography variant="xs" component="p">
+                {`Mostrando ${listado.filas.length} de ${total} ${total === 1 ? 'orden' : 'órdenes'}.`}
+              </Typography>
             </Box>
           )}
         </Stack>
@@ -162,11 +193,10 @@ export function OrdenesCompra() {
             setDialogoAlta(false)
             setAviso({ texto: 'Cambiaste de empresa: se cerró el alta de la orden.', severidad: 'info' })
           }}
-          onCreada={() => {
+          onCreada={(_ordenId, pedidoPor) => {
             setDialogoAlta(false)
-            setAviso({ texto: 'Orden de compra creada', severidad: 'success' })
-            setPagina(1)
-            void recargar()
+            setAviso({ texto: pedidoPor ? `Orden creada · pedida por ${pedidoPor}` : 'Orden creada', severidad: 'success' })
+            recargarDesdeElPrincipio()
           }}
         />
 
@@ -177,11 +207,15 @@ export function OrdenesCompra() {
           onCerrar={() => setOrdenAbierta(null)}
           onCambiada={() => {
             setAviso({ texto: 'Orden marcada como recibida', severidad: 'success' })
-            void recargar()
+            recargarDesdeElPrincipio()
+          }}
+          onProveedorDefinido={() => {
+            setAviso({ texto: 'Proveedor definido', severidad: 'success' })
+            recargarDesdeElPrincipio()
           }}
           onAnular={(ordenId) => {
-            const fila = filas?.find((otra) => otra.orden_id === ordenId)
-            setOrdenAAnular({ orden_id: ordenId, proveedor: fila?.proveedor ?? '', fecha: fila?.fecha ?? '' })
+            const fila = listado.filas.find((otra) => otra.orden_id === ordenId)
+            setOrdenAAnular({ orden_id: ordenId, proveedor: fila?.proveedor ?? 'Sin definir', fecha: fila?.fecha ?? '' })
           }}
         />
 
@@ -193,7 +227,7 @@ export function OrdenesCompra() {
             setOrdenAAnular(null)
             setOrdenAbierta(null)
             setAviso({ texto: 'Orden anulada', severidad: 'success' })
-            void recargar()
+            recargarDesdeElPrincipio()
           }}
         />
 

@@ -73,9 +73,9 @@ Como responsable de compras quiero crear una orden sin tener que elegir proveedo
 - **RF-PRV-10-3** Cualquier producto activo de la organización se puede agregar, con o sin proveedor y esté o no en alerta. Cantidad entera mayor a cero; un producto una sola vez.
 - **RF-PRV-10-4** «Sumar los que están por faltar» agrega los productos en alerta de reposición (con el proveedor elegido: los de ese proveedor; sin proveedor: todos) con su cantidad sugerida, sin duplicar los ya cargados, hasta 200 por orden.
 - **RF-PRV-10-5** «Pedido por» lista personas de la organización con acceso a Stock (nombre y rol; sin correo) y arranca en quien crea. Al crear, el aviso «Orden creada · pedida por <nombre>».
-- **RF-PRV-10-6a** El listado de órdenes carga por tandas con «Cargar más» (sin paginación), con total visible y los estados compartidos; buscar o filtrar reinicia la lista.
+- **RF-PRV-10-6a** El listado de órdenes carga por tandas con «Cargar más» (sin paginación), con total visible y los estados compartidos; filtrar por empresa o estado reinicia la lista (el listado no tiene buscador).
 - **RF-PRV-10-6** Cada orden lleva un número correlativo de la organización, visible en el listado, el detalle y el selector del ingreso.
-- **RF-PRV-10-7** El listado y el detalle muestran número, «Pedido por» y «Sin definir» cuando no hay proveedor; el filtro por proveedor sigue funcionando.
+- **RF-PRV-10-7** El listado y el detalle muestran número, «Pedido por» y «Sin definir» cuando no hay proveedor; el listado se filtra por empresa y estado (la RPC conserva `p_proveedor`, pero la pantalla no lo expone).
 - **RF-PRV-10-8** Se puede definir el proveedor de una orden `emitida` que no lo tenía.  *(supuesto a confirmar: la maqueta no lo dibuja; es lo mínimo para que «completar después» sea posible; si el dueño no lo quiere, se retira RF-PRV-10-8 y CA-PRV-10-4)*
 
 ### US2 · F-PRV-11 (MSF-1103) — Ingreso desde una orden (P2)

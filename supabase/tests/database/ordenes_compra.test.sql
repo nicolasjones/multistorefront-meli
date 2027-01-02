@@ -1,6 +1,7 @@
 -- F-PRV-09 (MSF-454, épica MSF-450): órdenes de compra a proveedor.
 -- Cubre esquema y privilegios, aislamiento entre organizaciones, permisos por rol
--- (lectura no escribe, edición sí), el alta sobre el listado de reposición, los tres
+-- (lectura no escribe, edición sí), el alta sobre el listado de reposición (desde F-PRV-10 cualquier producto activo; ver
+-- ordenes_compra_rapida.test.sql), los tres
 -- estados con sus transiciones, el listado y el detalle, y `anon` sin acceso.
 begin;
 
@@ -158,9 +159,9 @@ select throws_ok(
       'f1000000-0000-0000-0000-000000000001',
       current_date,
       null,
-      jsonb_build_array(jsonb_build_object('producto_id', 'a1000000-0000-0000-0000-000000000003', 'cantidad', 1))
+      jsonb_build_array(jsonb_build_object('producto_id', 'ffffffff-ffff-ffff-ffff-ffffffffffff', 'cantidad', 1))
     )$$,
-  '22023', null, 'un producto de otro proveedor se rechaza'
+  '22023', null, 'un producto inexistente se rechaza'
 );
 select throws_ok(
   $$select public.crear_orden_compra(
@@ -168,9 +169,9 @@ select throws_ok(
       'f1000000-0000-0000-0000-000000000001',
       current_date,
       null,
-      jsonb_build_array(jsonb_build_object('producto_id', 'a1000000-0000-0000-0000-000000000004', 'cantidad', 1))
+      jsonb_build_array(jsonb_build_object('producto_id', 'a2000000-0000-0000-0000-000000000001', 'cantidad', 1))
     )$$,
-  '22023', null, 'un producto que no está en alerta de reposición se rechaza'
+  '22023', null, 'un producto de otra organización se rechaza'
 );
 select throws_ok(
   $$select public.crear_orden_compra(

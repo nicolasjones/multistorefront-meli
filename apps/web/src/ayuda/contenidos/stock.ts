@@ -48,12 +48,13 @@ export const ayudaStock: AyudaPorDestino = {
   'stock-ordenes-compra': {
     titulo: 'Órdenes de compra',
     resumen:
-      'Son los pedidos de mercadería que le hacés a un proveedor. Se arman con los productos de ese proveedor que están en alerta de reposición y pasan por tres estados: emitida, recibida o anulada. Recibir una orden no mueve el stock: la mercadería entra por «Ingreso de mercadería». Con solo lectura ves las órdenes; con permiso de edición en Stock las creás, las marcás como recibidas o las anulás.',
+      'Son los pedidos de mercadería que le hacés a un proveedor. Se arman en segundos: el proveedor es opcional («Sin definir») y se puede completar después, y cualquier producto se puede agregar, esté o no en alerta de reposición. Cada orden tiene un número y la persona que la pidió («Pedido por»), y pasa por tres estados: emitida, recibida o anulada. Recibir una orden no mueve el stock: la mercadería entra por «Ingreso de mercadería». Con solo lectura ves las órdenes; con permiso de edición en Stock las creás, las marcás como recibidas o las anulás.',
     pasos: [
-      'Pulsá «Nueva orden de compra», elegí la empresa, el proveedor y la fecha.',
-      'Tildá los productos en alerta que querés pedir y ajustá la cantidad sugerida.',
-      'Desde «Ver» podés marcar la orden como recibida o anularla indicando el motivo.',
-      'Filtrá por estado o por empresa para encontrar una orden.',
+      'Pulsá «Nueva orden de compra» y elegí la empresa; el proveedor es opcional.',
+      'Buscá un producto por SKU o nombre y pulsá Enter, o sumá los que están por faltar.',
+      'Ajustá las cantidades y pulsá «Crear orden».',
+      'Con «Ver» definís el proveedor pendiente, recibís la orden o la anulás con motivo.',
+      'Filtrá por estado o empresa; «Cargar más» trae más órdenes.',
     ],
   },
 }

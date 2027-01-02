@@ -31,6 +31,20 @@ describe('useListadoAcumulado', () => {
     expect(result.current.cargandoMas).toBe(false)
   })
 
+  it('con `clave` descarta las filas que llegan repetidas entre tandas (paginación por offset)', () => {
+    const A = lote(1, 25)
+    const B = lote(25, 25) // la fila 25 se corrió a la tanda siguiente
+    const base: Props = { items: A, pagina: 1, cargando: false, reinicio: '' }
+    const { result, rerender } = renderHook(
+      (p: Props) => useListadoAcumulado({ ...p, total: 60, setPagina: vi.fn(), clave: (n: number) => String(n) }),
+      { initialProps: base },
+    )
+    act(() => result.current.cargarMas())
+    rerender({ ...base, pagina: 2, cargando: true })
+    rerender({ items: B, pagina: 2, cargando: false, reinicio: '' })
+    expect(result.current.filas).toEqual(lote(1, 49))
+  })
+
   it('no entra en bucle aunque `items` sea un arreglo nuevo en cada render', () => {
     const { result } = renderHook(() => useListadoAcumulado({ items: lote(1, 25), pagina: 1, setPagina: vi.fn(), total: 60, cargando: false, reinicio: '' }))
     expect(result.current.filas).toHaveLength(25)

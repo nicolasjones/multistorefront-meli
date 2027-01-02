@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "00bea270cf43e1729f19144fbf8fd70df9ad4c3c549f48fe1d297788b726c583",
-      "sourceHash": "ab6fae4a4b751c053beef91d77b1d0a8ac8738446d4d4716c779a7d611974979",
-      "sourceAt": "d74398a1f",
+      "pageHash": "44920da971e395d3590f8ac92f3c2af56a663f0c12dbdc0a4aedb985be4e0fa6",
+      "sourceHash": "939befa174b257951ed07bc6e75c6615c578ea7d1e223eeca13a1741ff9bbc87",
+      "sourceAt": "1fe2f1950",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "d74398a1f"
+      "commit": "1fe2f1950"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -442,8 +442,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "c7fb3ac21954fcbcd91257310937be9e1946e0990a724913812a2c68a1d0fa41",
-      "sourceHash": "5ee5f9dc060d47a7be315a1f6c4d1d8e4e2704b22b0d5e09523e896f9b7d9430",
+      "pageHash": "90a5234f8cdda53b06fdfc819a7aa1d0cd7d9ea87fc2c9bb63a97f28d8d8b30a",
+      "sourceHash": "6fbe9d7343f3713a5a893d645bd36e79bce9c72e57a96920e48f0ede40b6be7e",
       "sourceAt": "7e8f98703",
       "sources": [
         "infra/docs",
@@ -927,14 +927,14 @@
     },
     "docs/cuentas-y-compras-a-proveedores.md": {
       "title": "Clientes y proveedores · Cuentas y compras a proveedores (MSF-450)",
-      "pageHash": "7041dbb29eb0e04f6acf7b76baa9185cfe1deecb64e7f6946bfabb807423da69",
+      "pageHash": "66f3af0c5d7cd32df2fe72fd06e57256125a180ca30531fbf9d80a7c4bb99010",
       "sourceHash": "7adb9ec26f3622389712b8398224e61c52e0b89735916ef01d6cdb8dc93100c3",
-      "sourceAt": "775b35f04",
+      "sourceAt": "eb5885ca3",
       "sources": [
         "specs/20261029-100000-cuentas-y-compras-a-proveedores"
       ],
       "owner": "tecnico",
-      "commit": "775b35f04"
+      "commit": "eb5885ca3"
     },
     "docs/dataset-demo.md": {
       "title": "Dataset de demostración (San Javucho y Mundo JC)",
@@ -1083,9 +1083,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "6af5b9a20ffcfefa4c7054b9d7e01cb1d887b91ab107e06773cfb6f843b22628",
+      "pageHash": "03dd0eb7fea534f9d2ae8d0a5409f7c7bee9c465c7681a4e6ad6b00bdece1170",
       "sourceHash": "4be2c077d2196d74943ed328499183c80bb3e54202cd65d2835de522a5c47743",
-      "sourceAt": "e4eb4c13b",
+      "sourceAt": "eb5885ca3",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/ancho-pantallas.e2e.ts",
@@ -1102,7 +1102,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "e4eb4c13b"
+      "commit": "eb5885ca3"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1854,19 +1854,21 @@
       "commit": "f4d516a07"
     },
     "docs/ordenes-compra.md": {
-      "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454)",
-      "pageHash": "c5d0f27f76274cf8fc09cb259b25079336962420da2e0babd2e1222664c2dd53",
-      "sourceHash": "af75354b4205e1cd31b38aa1f348f4a7d5f0729cd77e8333c9891c6ac044d250",
-      "sourceAt": "f9747ff05",
+      "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
+      "pageHash": "00eaca875c0c9ba1e5a6192c24d12d50f1e62072e63d0d20296c26a4c436b06a",
+      "sourceHash": "572123f9a0718d36e923abd114d02e358556c4531b5d3130cc0cec86b1761d61",
+      "sourceAt": "1ae086dad",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
         "supabase/migrations/20270334000001_ordenes_compra_rpc.sql",
         "supabase/migrations/20270334000002_exportacion_total_ordenes_compra.sql",
+        "supabase/migrations/20270714000000_ordenes_compra_rapida.sql",
+        "specs/MSF-1101-compras-y-reposicion",
         "apps/web/src/lib/ordenesCompra.ts"
       ],
       "owner": "tecnico",
-      "commit": "f9747ff05"
+      "commit": "1ae086dad"
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
@@ -2036,15 +2038,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "53b624d623f638d9ee6329bfeb073cbea3e8d6cb4bbcb3d4059c7a83afeff2a1",
-      "sourceHash": "d37940196eb5023c6235a32ebbb1c0cd97819252062988970f3a79c134d1c7de",
-      "sourceAt": "d74398a1f",
+      "pageHash": "677ab58e34ede59c87d8afe800a99c1afd6015e47c7ca2520b15861604279990",
+      "sourceHash": "68a01953af6f4f4d2f20db5a3a3b86c26db341402cc9357b273545eb5724a391",
+      "sourceAt": "1fe2f1950",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "d74398a1f"
+      "commit": "1fe2f1950"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2349,9 +2351,9 @@
     },
     "docs/producto/listados.md": {
       "title": "Cómo se muestran las listas",
-      "pageHash": "4c9fee605f49b66ddd73b1e576711a70671c2d899fa4a5a3be552129037eec52",
-      "sourceHash": "250f5ae11d16f5d03d1e424bd989c655dbeab0cee2851539b0b869bce2767091",
-      "sourceAt": "898c5f339",
+      "pageHash": "10e3782883f55d347b48498363400978ab1c3b5e4439157637de62d6d0f55729",
+      "sourceHash": "1a8a0635c7a168e3264c96f5b88778c588f5e8788ac0922ed322961af870db91",
+      "sourceAt": "4e3416560",
       "sources": [
         "apps/web/src/components/pagina/CargaInfinita.tsx",
         "apps/web/src/components/base/MiniaturaProducto.tsx",
@@ -2359,7 +2361,7 @@
         "apps/web/src/hooks/useListadoPorCursor.ts"
       ],
       "owner": "producto",
-      "commit": "898c5f339"
+      "commit": "4e3416560"
     },
     "docs/producto/listas-de-precios.md": {
       "title": "Listas de precios por cliente",
@@ -2780,16 +2782,16 @@
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
-      "pageHash": "4bea25ba35942edaa6dd566bd141e4e9d09823ccf716801f7d5d610640e3431c",
-      "sourceHash": "e47aca4b3a581c2aea5e1f14754f6b319a1418a8adaec693a791e11df40b5397",
-      "sourceAt": "882abece9",
+      "pageHash": "6ed9720c5f7366da92379ea04aa6c59e8d56eac86a77e1d76d69521d7b9dff5f",
+      "sourceHash": "b08704049866342aa709497f22032a25b5ac2d93b9edf865e613e595b4290bb2",
+      "sourceAt": "eb5885ca3",
       "sources": [
         "apps/web/src/pages/stock/ordenes-compra.tsx",
         "apps/web/src/pages/reportes/Reposicion.tsx",
         "specs/20261018-180000-stock-unico-y-alertas"
       ],
       "owner": "producto",
-      "commit": "882abece9"
+      "commit": "eb5885ca3"
     },
     "docs/producto/tableros-analiticos.md": {
       "title": "Tableros analíticos y resumen semanal",
@@ -3962,9 +3964,9 @@
     },
     "docs/stock.md": {
       "title": "Stock · movimientos, alertas e historial (MSF-136 y MSF-231)",
-      "pageHash": "61c89d65cca5ece471a04ccfb689ec09d7f5d0ecb0a313843aac68934623c347",
+      "pageHash": "d02aa070efe6dd9d31de452d4ae21dd4d98abf58cd82ac5840983096403d5d2e",
       "sourceHash": "ac9320bd07875b6bdb17992a6efcdb39122f4dec543c7eb2a301fdee2950f101",
-      "sourceAt": "38730f022",
+      "sourceAt": "eb5885ca3",
       "sources": [
         "specs/20261017-120000-stock-movimientos",
         "specs/20261022-180000-stock-depositos-y-reservas",
@@ -3988,7 +3990,7 @@
         "supabase/tests/database/stock_historial.test.sql"
       ],
       "owner": "producto",
-      "commit": "38730f022"
+      "commit": "eb5885ca3"
     },
     "docs/system-design/README.md": {
       "title": "System design · San Javucho / Mundo JC",

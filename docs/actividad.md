@@ -380,6 +380,10 @@ encabezado baja el historial **con los filtros de la pantalla** (período, tiend
   `exportarActividad.test.tsx` (hook), `BotonExportarActividad.test.tsx` y E2E `e2e/actividad-exportar.e2e.ts`
   (CA-AUD-03-1/3/4).
 
+## Orden de compra (MSF-1102)
+
+`orden_compra.proveedor_definido` (no sensible) se registra cuando una orden `emitida` sin proveedor recibe el suyo; su etiqueta es «Proveedor de la orden de compra definido».
+
 ## Reversión
 
 En una migración posterior (no en el mismo PR): quitar el trigger `registrar_actividad_membresia` y su

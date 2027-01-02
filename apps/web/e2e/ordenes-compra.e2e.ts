@@ -71,20 +71,21 @@ test.describe('Órdenes de compra a proveedores (MSF-454)', () => {
       }
       await page.setViewportSize({ width: 1920, height: 1080 })
 
-      // Alta: el proveedor es el del producto en alerta y la cantidad sugerida es el mínimo.
+      // Alta: con el proveedor elegido, «Sumar los que están por faltar» trae el producto en alerta con su cantidad sugerida
+      // (el mínimo). Desde F-PRV-10 el proveedor es opcional y cualquier producto se puede pedir.
       await page.getByRole('button', { name: 'Nueva orden de compra' }).click()
       const alta = page.getByRole('dialog', { name: 'Nueva orden de compra' })
       // Con «Todas mis empresas» activa (el estado inicial del Administrador sin empresa elegida) el alta no trae empresa por
       // omisión: hay que elegir la de la compra, o el envío se frena con «Elegí la empresa de la compra».
       await alta.getByLabel('Empresa de la compra').click()
       await page.getByRole('option', { name: empresa }).click()
-      await alta.getByLabel('Proveedor').click()
+      await alta.getByLabel('Proveedor (opcional)').click()
       await page.getByRole('option', { name: proveedor }).click()
+      await alta.getByRole('button', { name: 'Sumar los que están por faltar' }).click()
       await expect(alta.getByText(producto)).toBeVisible()
-      await alta.getByRole('checkbox').check()
-      await expect(alta.getByText('Sugerido: 10')).toBeVisible()
-      await alta.getByRole('button', { name: 'Crear orden de compra' }).click()
-      await expect(page.getByText('Orden de compra creada')).toBeVisible()
+      await expect(alta.getByText('10 unidades a pedir')).toBeVisible()
+      await alta.getByRole('button', { name: 'Crear orden' }).click()
+      await expect(page.getByText(/Orden creada · pedida por/)).toBeVisible()
 
       // La orden aparece en el listado, con su estado y sus unidades.
       const tabla = page.getByRole('table', { name: 'Órdenes de compra a proveedores' })

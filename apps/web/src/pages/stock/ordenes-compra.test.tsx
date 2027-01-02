@@ -8,6 +8,9 @@ const mocks = vi.hoisted(() => ({
   useCrearOrdenCompra: vi.fn(),
   useCambiarEstadoOrdenCompra: vi.fn(),
   useProductosEnReposicion: vi.fn(),
+  useBuscarProductosOrden: vi.fn(),
+  usePersonasOrdenCompra: vi.fn(),
+  useDefinirProveedorOrden: vi.fn(),
   empresaActiva: vi.fn(),
   nivelSeccion: vi.fn(),
   useEmpresasAccesibles: vi.fn(),
@@ -21,6 +24,9 @@ vi.mock('../../hooks/useOrdenesCompra', async (importOriginal) => ({
   useCrearOrdenCompra: mocks.useCrearOrdenCompra,
   useCambiarEstadoOrdenCompra: mocks.useCambiarEstadoOrdenCompra,
   useProductosEnReposicion: mocks.useProductosEnReposicion,
+  useBuscarProductosOrden: mocks.useBuscarProductosOrden,
+  usePersonasOrdenCompra: mocks.usePersonasOrdenCompra,
+  useDefinirProveedorOrden: mocks.useDefinirProveedorOrden,
 }))
 vi.mock('../../hooks/useFiltroPorEmpresaActiva', () => ({ useFiltroPorEmpresaActiva: mocks.empresaActiva }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.nivelSeccion }))
@@ -37,16 +43,36 @@ const PRODUCTO = '33333333-3333-3333-3333-333333333333'
 const ORDENES = [
   {
     orden_id: 'orden-1',
+    numero: 14,
     fecha: '2026-11-05',
     estado: 'emitida' as const,
-    proveedor: 'Proveedor Uno',
+    proveedor: 'Proveedor Uno' as string | null,
     empresa: 'Tienda Uno',
+    pedido_por_nombre: 'Emilse Gómez' as string | null,
     unidades: 12,
     fecha_recepcion: null,
     motivo_anulacion: null,
     total: 1,
   },
 ]
+
+const PERSONAS = [{ user_id: '77777777-7777-7777-7777-777777777777', nombre: 'Emilse Gómez', rol: 'Operador', es_actual: true }]
+
+const DETALLE = {
+  id: 'orden-1',
+  numero: 14,
+  fecha: '2026-11-05',
+  estado: 'emitida' as const,
+  observaciones: null,
+  fecha_recepcion: null,
+  motivo_anulacion: null,
+  empresa: 'Tienda Uno',
+  proveedor_id: PROVEEDOR as string | null,
+  proveedor: 'Proveedor Uno' as string | null,
+  pedido_por: '77777777-7777-7777-7777-777777777777' as string | null,
+  pedido_por_nombre: 'Emilse Gómez' as string | null,
+  lineas: [{ producto_id: PRODUCTO, producto_nombre: 'Producto Uno', producto_sku: 'P-1', cantidad: 12 }],
+}
 
 const EMPRESAS = [{ id: EMPRESA, nombre: 'Tienda Uno', esActiva: true }]
 const PROVEEDORES = [
@@ -91,40 +117,53 @@ describe('Órdenes de compra (F-PRV-09)', () => {
       cargando: false,
       recargar: vi.fn(),
     })
-    mocks.useDetalleOrdenCompra.mockReturnValue({
-      detalle: {
-        id: 'orden-1',
-        fecha: '2026-11-05',
-        estado: 'emitida',
-        observaciones: null,
-        fecha_recepcion: null,
-        motivo_anulacion: null,
-        empresa: 'Tienda Uno',
-        proveedor: 'Proveedor Uno',
-        lineas: [{ producto_id: PRODUCTO, producto_nombre: 'Producto Uno', producto_sku: 'P-1', cantidad: 12 }],
-      },
-      hayError: false,
-      cargando: false,
-      recargar: vi.fn(),
+    mocks.useDetalleOrdenCompra.mockReturnValue({ detalle: DETALLE, hayError: false, cargando: false, recargar: vi.fn() })
+    mocks.useProductosEnReposicion.mockReturnValue({ obtener: vi.fn().mockResolvedValue({ ok: true, productos: [] }), cargando: false })
+    mocks.useBuscarProductosOrden.mockReturnValue({
+      buscar: vi.fn().mockResolvedValue({
+        ok: true,
+        productos: [{ producto_id: PRODUCTO, nombre: 'Producto Uno', sku: 'P-1', disponible: 0 }],
+      }),
     })
-    mocks.useProductosEnReposicion.mockReturnValue({
-      productos: [{ producto_id: PRODUCTO, nombre: 'Producto Uno', sku: 'P-1', disponible: 0, minimo: 10, estado: 'sin_stock', cantidad_sugerida: 10 }],
-      cargando: false,
-      hayError: false,
-      recargar: vi.fn(),
-    })
+    mocks.usePersonasOrdenCompra.mockReturnValue({ personas: PERSONAS, cargando: false, hayError: false })
+    mocks.useDefinirProveedorOrden.mockReturnValue({ definir: vi.fn().mockResolvedValue({ ok: true }), enviando: false })
     mocks.useCrearOrdenCompra.mockReturnValue({ crear: vi.fn().mockResolvedValue({ ok: true, id: 'orden-2' }), enviando: false })
     mocks.useCambiarEstadoOrdenCompra.mockReturnValue({ cambiar: vi.fn().mockResolvedValue({ ok: true }), enviando: false })
   })
 
-  it('lista las órdenes con fecha, proveedor, tienda, estado y unidades', async () => {
+  it('lista las órdenes con número, fecha, proveedor, pedido por, tienda, estado y unidades', async () => {
     abrir()
     const tabla = await screen.findByRole('table', { name: 'Órdenes de compra a proveedores' })
     const encabezados = within(tabla).getAllByRole('columnheader').map((celda) => celda.textContent)
-    expect(encabezados).toEqual(['Fecha', 'Proveedor', 'Tienda', 'Estado', 'Unidades', 'Acciones'])
+    expect(encabezados).toEqual(['N.º', 'Fecha', 'Proveedor', 'Pedido por', 'Tienda', 'Estado', 'Unidades', 'Acciones'])
+    expect(within(tabla).getByText('14')).toBeInTheDocument()
+    expect(within(tabla).getByText('Emilse Gómez')).toBeInTheDocument()
     expect(within(tabla).getByText('Proveedor Uno')).toBeInTheDocument()
     expect(within(tabla).getByText('Tienda Uno')).toBeInTheDocument()
     expect(within(tabla).getByText('Emitida')).toBeInTheDocument()
+  })
+
+  it('una orden sin proveedor se ve con «Sin definir»', async () => {
+    mocks.useOrdenesCompra.mockReturnValue({
+      filas: [{ ...ORDENES[0], proveedor: null, pedido_por_nombre: null }],
+      total: 1, hayError: false, cargando: false, recargar: vi.fn(),
+    })
+    abrir()
+    const tabla = await screen.findByRole('table', { name: 'Órdenes de compra a proveedores' })
+    expect(within(tabla).getByText('Sin definir')).toBeInTheDocument()
+  })
+
+  it('carga por tandas con «Cargar más» y sin paginación numerada', async () => {
+    const filas = Array.from({ length: 25 }, (_, i) => ({ ...ORDENES[0], orden_id: `orden-${i}`, numero: 40 - i }))
+    mocks.useOrdenesCompra.mockReturnValue({ filas, total: 30, hayError: false, cargando: false, recargar: vi.fn() })
+    abrir()
+    await screen.findByRole('table', { name: 'Órdenes de compra a proveedores' })
+    expect(screen.queryByText('Órdenes por página')).not.toBeInTheDocument()
+    expect(screen.getByText('Mostrando 25 de 30 órdenes.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cargar más' }))
+
+    await waitFor(() => expect(mocks.useOrdenesCompra).toHaveBeenCalledWith(expect.objectContaining({ pagina: 2 })))
   })
 
   it('filtra por la empresa activa de la barra superior', async () => {
@@ -156,33 +195,90 @@ describe('Órdenes de compra (F-PRV-09)', () => {
     expect(recargar).toHaveBeenCalled()
   })
 
-  it('el alta exige elegir un producto en alerta antes de enviar', async () => {
+  it('el alta exige agregar un producto antes de enviar', async () => {
     const crear = vi.fn()
     mocks.useCrearOrdenCompra.mockReturnValue({ crear, enviando: false })
     abrir()
     fireEvent.click(await screen.findByRole('button', { name: 'Nueva orden de compra' }))
     const dialogo = await screen.findByRole('dialog')
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Crear orden de compra' }))
-    expect(await within(dialogo).findByText('Elegí al menos un producto en alerta de reposición.')).toBeInTheDocument()
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Crear orden' }))
+    expect(await within(dialogo).findByText('Agregá al menos un producto a la orden.')).toBeInTheDocument()
     expect(crear).not.toHaveBeenCalled()
   })
 
-  it('crea la orden con el proveedor y los productos en alerta', async () => {
+  it('crea la orden sin proveedor y avisa quién la pidió', async () => {
     const crear = vi.fn().mockResolvedValue({ ok: true, id: 'orden-2' })
+    const recargar = vi.fn()
     mocks.useCrearOrdenCompra.mockReturnValue({ crear, enviando: false })
+    mocks.useOrdenesCompra.mockReturnValue({ filas: ORDENES, total: 1, hayError: false, cargando: false, recargar })
     abrir()
     fireEvent.click(await screen.findByRole('button', { name: 'Nueva orden de compra' }))
     const dialogo = await screen.findByRole('dialog')
-    fireEvent.mouseDown(within(dialogo).getByRole('combobox', { name: 'Proveedor' }))
-    fireEvent.click(await screen.findByRole('option', { name: 'Proveedor Uno' }))
-    fireEvent.click(await within(dialogo).findByRole('checkbox'))
-    fireEvent.click(within(dialogo).getByRole('button', { name: 'Crear orden de compra' }))
+    const buscador = within(dialogo).getByRole('textbox', { name: 'Agregar producto' })
+    fireEvent.change(buscador, { target: { value: 'P-1' } })
+    fireEvent.keyDown(buscador, { key: 'Enter' })
+    await within(dialogo).findByText('Producto Uno')
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Crear orden' }))
     await waitFor(() => expect(crear).toHaveBeenCalled())
     expect(crear.mock.calls[0][0]).toMatchObject({
       empresa_id: EMPRESA,
-      proveedor_id: PROVEEDOR,
-      items: [{ producto_id: PRODUCTO, cantidad: 10 }],
+      proveedor_id: '',
+      items: [{ producto_id: PRODUCTO, cantidad: 1 }],
     })
+    expect(await screen.findByText('Orden creada · pedida por Emilse Gómez')).toBeInTheDocument()
+    expect(recargar).toHaveBeenCalled()
+  })
+
+  it('el detalle muestra el número, «Pedido por» y el proveedor', async () => {
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByText('Orden 14')).toBeInTheDocument()
+    expect(within(dialogo).getByText('Emilse Gómez')).toBeInTheDocument()
+    expect(within(dialogo).getByText('Proveedor Uno')).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: 'Guardar proveedor' })).not.toBeInTheDocument()
+  })
+
+  it('una orden emitida sin proveedor permite definirlo desde el detalle', async () => {
+    const definir = vi.fn().mockResolvedValue({ ok: true })
+    mocks.useDefinirProveedorOrden.mockReturnValue({ definir, enviando: false })
+    mocks.useDetalleOrdenCompra.mockReturnValue({
+      detalle: { ...DETALLE, proveedor: null, proveedor_id: null }, hayError: false, cargando: false, recargar: vi.fn(),
+    })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByText('Sin definir')).toBeInTheDocument()
+
+    fireEvent.mouseDown(within(dialogo).getByRole('combobox', { name: 'Definir proveedor' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'Proveedor Uno' }))
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Guardar proveedor' }))
+
+    await waitFor(() => expect(definir).toHaveBeenCalledWith('orden-1', PROVEEDOR))
+    expect(await screen.findByText('Proveedor definido')).toBeInTheDocument()
+  })
+
+  it('con solo lectura el detalle sin proveedor no ofrece definirlo', async () => {
+    mocks.nivelSeccion.mockReturnValue({ nivel: 'lectura' })
+    mocks.useDetalleOrdenCompra.mockReturnValue({
+      detalle: { ...DETALLE, proveedor: null, proveedor_id: null }, hayError: false, cargando: false, recargar: vi.fn(),
+    })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByText('Sin definir')).toBeInTheDocument()
+    expect(within(dialogo).queryByRole('button', { name: 'Guardar proveedor' })).not.toBeInTheDocument()
+  })
+
+  it('una orden recibida sin proveedor no ofrece definirlo', async () => {
+    mocks.useDetalleOrdenCompra.mockReturnValue({
+      detalle: { ...DETALLE, estado: 'recibida', fecha_recepcion: '2026-11-06', proveedor: null, proveedor_id: null },
+      hayError: false, cargando: false, recargar: vi.fn(),
+    })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).queryByRole('button', { name: 'Guardar proveedor' })).not.toBeInTheDocument()
   })
 
   it('el detalle ofrece recibir y anular solo con edición en Stock', async () => {
@@ -202,53 +298,6 @@ describe('Órdenes de compra (F-PRV-09)', () => {
     const dialogo = await screen.findByRole('dialog')
     expect(within(dialogo).queryByRole('button', { name: 'Marcar como recibida' })).not.toBeInTheDocument()
     expect(within(dialogo).queryByRole('button', { name: 'Anular' })).not.toBeInTheDocument()
-  })
-
-  const OTRA_EMPRESA = '99999999-9999-9999-9999-999999999999'
-  const cambiarEmpresaActiva = (id: string) => {
-    mocks.empresaActiva.mockReturnValue({
-      empresas: EMPRESAS, valor: id, cambiar: vi.fn(), cargando: false, hayError: false,
-    })
-  }
-
-  it('al cambiar la empresa activa se cierra la anulación en curso y se limpia la selección', async () => {
-    const vista = abrir()
-    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
-    const detalle = await screen.findByRole('dialog')
-    fireEvent.click(within(detalle).getByRole('button', { name: 'Anular' }))
-    expect(await screen.findByText('Anular orden de compra')).toBeInTheDocument()
-
-    cambiarEmpresaActiva(OTRA_EMPRESA)
-    vista.rerender(<MemoryRouter><OrdenesCompra /></MemoryRouter>)
-
-    await waitFor(() => expect(screen.queryByText('Anular orden de compra')).not.toBeInTheDocument())
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(await screen.findByText(/Cambiaste de empresa/)).toBeInTheDocument()
-  })
-
-  it('al cambiar la empresa activa se cierra el alta abierta con un aviso', async () => {
-    const vista = abrir()
-    fireEvent.click(await screen.findByRole('button', { name: 'Nueva orden de compra' }))
-    await screen.findByRole('dialog')
-
-    cambiarEmpresaActiva(OTRA_EMPRESA)
-    vista.rerender(<MemoryRouter><OrdenesCompra /></MemoryRouter>)
-
-    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
-    expect(await screen.findByText('Cambiaste de empresa: se cerró el alta de la orden.')).toBeInTheDocument()
-  })
-
-  it('si las empresas del alta cargan tarde no se interpreta como un cambio de empresa', async () => {
-    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: null, isLoading: true, isError: false })
-    const vista = abrir()
-    fireEvent.click(await screen.findByRole('button', { name: 'Nueva orden de compra' }))
-    await screen.findByRole('dialog')
-
-    mocks.useEmpresasAccesibles.mockReturnValue({ empresas: EMPRESAS, empresaActivaId: EMPRESA, isLoading: false, isError: false })
-    vista.rerender(<MemoryRouter><OrdenesCompra /></MemoryRouter>)
-
-    await waitFor(() => expect(screen.getByRole('dialog')).toBeInTheDocument())
-    expect(screen.queryByText(/Cambiaste de empresa/)).not.toBeInTheDocument()
   })
 
   it('el detalle no arrastra el error de una orden anterior al abrir otra', async () => {
