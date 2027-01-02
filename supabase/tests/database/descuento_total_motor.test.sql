@@ -78,7 +78,7 @@ insert into dominio.promociones_precio (organizacion_id, empresa_id, producto_id
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
 
 insert into dominio.clientes (id, organizacion_id, numero, nombre, tipo, descuento) values
-  ('c5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 1, 'Cliente', 'minorista', 0);
+  ('c5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 10, 'Cliente', 'minorista', 0);
 
 -- Depósito principal para las tiendas A y B (la RPC de líneas exige un depósito desde el que la tienda venda).
 create temp table datos as

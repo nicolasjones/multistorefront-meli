@@ -234,7 +234,7 @@ export async function repreciarVenta(venta: Comprobante): Promise<Comprobante> {
 }
 
 export { esPreciosCambiaron }
-export { esCambioDeLista, esCambioDeDescuentoTotal, mensajeDePreciosCambiaronCobro } from './ventasConfirmacion'
+export { mensajeDePreciosCambiaronCobro } from './ventasConfirmacion'
 
 export function mensajeDeEscaneo(error: unknown): string {
   const e = error as { code?: string; hint?: string; message?: string } | null

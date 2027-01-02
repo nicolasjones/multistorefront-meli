@@ -42,7 +42,7 @@ insert into dominio.promociones_precio (organizacion_id, empresa_id, producto_id
   ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000016', 49000, now() - interval '1 day', now() + interval '1 day');
 
 insert into dominio.clientes (id, organizacion_id, numero, nombre, tipo, descuento) values
-  ('c5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 1, 'Cliente', 'minorista', 0);
+  ('c5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 10, 'Cliente', 'minorista', 0);
 
 create temp table datos as
   select (select id from dominio.depositos where organizacion_id = '11111111-1111-1111-1111-111111111111' and por_defecto) as principal;

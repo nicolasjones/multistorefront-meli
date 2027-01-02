@@ -46,6 +46,7 @@
 --      private.descuento_total_aplicable(uuid, numeric), private.tramo_descuento_total(uuid, numeric), private.descuento_total_activo(uuid);
 --   4) delete from private.exportacion_total_columnas where esquema = 'dominio' and columna in ('total_referencia_con_iva', 'total_tramo_desde',
 --      'total_tramo_pct', 'total_descuento_pct', 'precio_lista_unitario');
+--      (el drop column de la cabecera también elimina su grant de columnas)
 --   5) alter table dominio.comprobantes_venta drop column total_referencia_con_iva, drop column total_tramo_desde, drop column total_tramo_pct;
 --      alter table dominio.comprobantes_venta_lineas drop column total_descuento_pct, drop column precio_lista_unitario;
 --   6) delete from public.banderas_plataforma where clave = 'descuento_total';
@@ -72,6 +73,9 @@ alter table dominio.comprobantes_venta
 
 alter table dominio.comprobantes_venta
   add constraint comprobantes_venta_total_tramo_par check ((total_tramo_desde is null) = (total_tramo_pct is null));
+
+-- La cabecera tiene grant de columnas para authenticated (envio_transporte.test.sql exige que toda columna no de envío sea legible); el RLS sigue filtrando por organización.
+grant select (total_referencia_con_iva, total_tramo_desde, total_tramo_pct) on dominio.comprobantes_venta to authenticated;
 
 comment on column dominio.comprobantes_venta.total_referencia_con_iva is
   'F-PRE-23: total de la compra con IVA y antes de descuentos con el que se eligió el tramo (snapshot al guardar las líneas). Nulo si la tienda estaba apagada o sin tramos, o el comprobante es anterior.';

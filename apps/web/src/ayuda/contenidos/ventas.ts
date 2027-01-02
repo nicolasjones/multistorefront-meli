@@ -22,8 +22,7 @@ export const ayudaVentas: AyudaPorDestino = {
       'Afiná con los filtros de operador, estado, pago y envío; usá Limpiar filtros para volver atrás.',
       'Tocá el número de un comprobante para abrir su detalle.',
       'Tocá Nuevo comprobante para cargar una venta.',
-      'Una línea «Lista: nombre ±n %» usa la lista del cliente; un precio manual o propio manda y un descuento por cantidad rige si es menor.',
-      '«Por monto −N %»: la compra llegó a un tramo de descuento por total; arriba de la tabla ves el total con IVA y el tramo. Si el tramo cambia antes de confirmar, te avisamos y revisás el total.',
+      '«Lista: nombre ±n %» usa la lista del cliente; «Por monto −N %», el tramo por total de la compra. Rige el menor; un precio manual manda.',
     ],
   },
   'ventas-presupuestos': {
