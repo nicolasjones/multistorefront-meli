@@ -7,14 +7,14 @@ import { useEmpresasAccesibles } from '../../hooks/useEmpresasAccesibles'
 import { useListarCuentasCobro } from '../../hooks/useListarCuentasCobro'
 import { formatearImporteHistorial } from '../../lib/formatoHistorial'
 import { mensajeDeErrorComprobante, type Comprobante } from '../../lib/ventas'
-import { MENSAJE_ERROR_ACTUALIZAR_PRECIOS, MENSAJE_PRECIOS_CAMBIARON, MENSAJE_LISTA_CAMBIO_COBRO, MENSAJE_PRECIOS_CAMBIARON_COBRO, marcaListaLinea, rotuloEscalaLinea } from '../../lib/ventasLineas'
+import { MENSAJE_ERROR_ACTUALIZAR_PRECIOS, MENSAJE_PRECIOS_CAMBIARON, marcaListaLinea, marcaTotalLinea, rotuloEscalaLinea } from '../../lib/ventasLineas'
 import { etiquetaCuentaCobro } from '../../lib/ventas/cuentasCobro'
 import { puedeRegistrarCobro, registrarCobro } from '../../lib/ventas/cobros'
 import { confirmarComprobante, esFaltanteDeStock } from '../../lib/ventasConfirmacion'
 import { listarFormasPago, type FormaPago } from '../../lib/ventas/formasPago'
 import {
   MENSAJE_PRODUCTO_NO_ENCONTRADO, MENSAJE_SIN_CONSUMIDOR_FINAL, agregarProductoAVenta, buscarProductoPorCodigoBarras,
-  esCambioDeLista, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
+  mensajeDePreciosCambiaronCobro, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
   mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, CANTIDAD_MAXIMA_MOSTRADOR, cambiarCantidadLinea, quitarLinea, releerVenta, precioConIva,
   MENSAJE_AVISO_SIN_STOCK, MENSAJE_ERROR_STOCK, MENSAJE_CANTIDAD_MOSTRADOR, MENSAJE_LIMITE_LINEAS, lineaSinStockSuficiente,
   type ClaveLinea, type SugerenciaProducto,
@@ -327,7 +327,7 @@ export function VentaMostrador() {
         // La base rechazó sin efectos: se re-guardan las mismas líneas, se muestra el total nuevo y NO se reintenta el cobro.
         try {
           setVenta(await repreciarVenta(ventaVigente))
-          setAvisoPrecios(esCambioDeLista(error) ? MENSAJE_LISTA_CAMBIO_COBRO : MENSAJE_PRECIOS_CAMBIARON_COBRO)
+          setAvisoPrecios(mensajeDePreciosCambiaronCobro(error))
         } catch (falla) {
           setErrorVenta(mensajeDeErrorComprobante(falla, MENSAJE_ERROR_ACTUALIZAR_PRECIOS))
         }
@@ -428,7 +428,7 @@ export function VentaMostrador() {
                       <TableCell>
                         <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
                         <Typography component="span" variant="caption" color="text.secondary" display="block">
-                          {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}
+                          {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}{marcaTotalLinea(linea, ventaVigente.total_tramo_pct) ? ` · ${marcaTotalLinea(linea, ventaVigente.total_tramo_pct)}` : ''}
                         </Typography>
                       </TableCell>
                       <TableCell>

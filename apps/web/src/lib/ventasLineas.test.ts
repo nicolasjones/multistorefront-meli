@@ -18,7 +18,9 @@ import {
   mensajeFaltante,
   parsearCantidadLinea,
   parsearPrecioLinea,
+  fraseTotalCompra,
   marcaListaLinea,
+  marcaTotalLinea,
   rotuloDescuentoPorCantidad,
   rotuloEscalaLinea,
   sinLinea,
@@ -301,5 +303,48 @@ describe('ventas · códigos de la base que PostgREST contesta como 4xx (2027050
       expect(mensajeDeErrorComprobante({ code }, 'x')).toMatch(/no existe/)
     }
     spy.mockRestore()
+  })
+})
+
+describe('ventasLineas · descuento por total de la compra (F-PRE-23)', () => {
+  it('la marca de la línea dice «Por monto −N %» con lo que devolvió el servidor', () => {
+    expect(marcaTotalLinea(linea({ total_descuento_pct: 5 }), 5)).toBe('Por monto −5 %')
+    expect(marcaTotalLinea(linea({ total_descuento_pct: 2.5 }), 2.5)).toBe('Por monto −2,5 %')
+  })
+
+  it('avisa «(tope del producto)» cuando el máximo frenó el % del tramo', () => {
+    expect(marcaTotalLinea(linea({ total_descuento_pct: 3 }), 8)).toBe('Por monto −3 % (tope del producto)')
+  })
+
+  it('no hay marca sin tramo, con precio manual, sin stock o cuando rige una promoción', () => {
+    expect(marcaTotalLinea(linea(), 5)).toBeNull()
+    expect(marcaTotalLinea(linea({ total_descuento_pct: null }), 5)).toBeNull()
+    expect(marcaTotalLinea(linea({ total_descuento_pct: 5, precio_manual: true }), 5)).toBeNull()
+    expect(marcaTotalLinea(linea({ total_descuento_pct: 5, sin_stock: true }), 5)).toBeNull()
+    expect(marcaTotalLinea(linea({ total_descuento_pct: 5, precio_referencia: 1000 }), 5)).toBeNull()
+  })
+
+  const pesos = (valor: number) => `$ ${valor}`
+
+  it('la frase dice el total y el tramo, o que la compra no llega al primer tramo', () => {
+    expect(fraseTotalCompra({ total_referencia_con_iva: 260000, total_tramo_pct: 5 }, pesos)).toBe('Total de la compra con IVA: $ 260000 → tramo del 5 %.')
+    expect(fraseTotalCompra({ total_referencia_con_iva: 1210, total_tramo_pct: null }, pesos)).toBe('La compra no llega al primer tramo.')
+    expect(fraseTotalCompra({ total_referencia_con_iva: 0, total_tramo_pct: null }, pesos)).toBe('La compra no llega al primer tramo.')
+  })
+
+  it('un comprobante anterior (sin total guardado) no muestra la frase', () => {
+    expect(fraseTotalCompra({ total_referencia_con_iva: null, total_tramo_pct: null }, pesos)).toBeNull()
+    expect(fraseTotalCompra({}, pesos)).toBeNull()
+  })
+
+  it('aLineas conserva los nulos de las líneas anteriores y convierte los números nuevos', () => {
+    const [anterior, nueva] = aLineas([
+      { id: 'a', cantidad: 1, precio_unitario: 10, alicuota_porcentaje: 21, stock: 0, reservado: 0, subtotal_sin_iva: 10, iva: 2 },
+      { id: 'b', cantidad: 1, precio_unitario: 10, alicuota_porcentaje: 21, stock: 0, reservado: 0, subtotal_sin_iva: 10, iva: 2, total_descuento_pct: '5.00', precio_lista_unitario: '12.00' },
+    ])
+    expect(anterior.total_descuento_pct).toBeNull()
+    expect(anterior.precio_lista_unitario).toBeNull()
+    expect(nueva.total_descuento_pct).toBe(5)
+    expect(nueva.precio_lista_unitario).toBe(12)
   })
 })

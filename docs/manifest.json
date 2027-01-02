@@ -1998,10 +1998,11 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "264fceea5cbf53880bef80e47bad6a99e55aba38d84d16804462449de60883d7",
+      "pageHash": "f91da2e5158af503e66bb09e8d95f0c0e781dd67eb9081dc9ef51e87aeaf6c2f",
       "sourceHash": "842cb6e3120ccc4df184bb4e87930f77fcc8dd2556ca3f23ba1f805e5a118514",
-      "sourceAt": "e493051d8",
+      "sourceAt": "6fe3f6d1c",
       "sources": [
+        "supabase/migrations/20270715000000_descuento_total_motor.sql",
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -2010,7 +2011,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "e493051d8"
+      "commit": "6fe3f6d1c"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -3124,10 +3125,11 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
-      "pageHash": "9c5722044de3d3bfdecafd9dba4053b4aaf83f71b3a239aceb23f0507bef2835",
-      "sourceHash": "8d11e89e1632e1ad162b885a85efc1482d44af3e5cf495bd9e8136e5ad1881a2",
-      "sourceAt": "9e89eced2",
+      "pageHash": "d0ace8775ec917c270ba60d5c8b59b555f0d29edb4befa0561272d5deed26e9f",
+      "sourceHash": "4ac282c14bd704249e65dc4d00e758b8eeed71409746230b2dd6615eea2767b9",
+      "sourceAt": "27fdd003c",
       "sources": [
+        "supabase/migrations/20270715000000_descuento_total_motor.sql",
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
         "supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql",
@@ -3146,7 +3148,7 @@
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "9e89eced2"
+      "commit": "27fdd003c"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
@@ -3410,7 +3412,7 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "668ce1400b88249c28025e088ae2ab14e30195533ee0bbeeac5bb44afc038b77",
+      "pageHash": "bb929e541746561cd013aff3aa2a7d7f940c8c0a513084b93e2e37c6e8e5bf8e",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],

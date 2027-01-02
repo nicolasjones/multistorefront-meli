@@ -1,6 +1,7 @@
 ---
 owner: tecnico
 sources:
+  - supabase/migrations/20270715000000_descuento_total_motor.sql
   - specs/20261022-120000-precios-e-iva
   - specs/20261104-103000-precios-masivos-y-promociones
   - specs/20270105-100000-configuracion-dolar-y-precio-propio
@@ -142,6 +143,19 @@ Primera historia del descuento por total: el Administrador carga, por tienda, lo
 - **Empresa activa**: la pestaña edita la tienda de su selector «Empresa»; al cambiar la empresa activa de la barra superior el selector de la pantalla vuelve a ella (vale para todas las pestañas), se recargan tramos e interruptor y se descartan las filas sin guardar, el aviso abierto y los guardados en vuelo de la tienda anterior.
 - **Actividad**: `descuento_total.guardado` (no sensible) con la tienda, el estado del interruptor y la cantidad de tramos; nunca importes ni porcentajes.
 - **Reversión**: migración posterior (exportar antes los datos) con `drop` de las dos RPC y de las dos tablas, y borrado de las filas de `exportacion_total_columnas` y del tipo de evento; ver el encabezado de `20270714200000_descuento_total_tramos.sql`.
+
+### Aplicación en la venta (F-PRE-23, MSF-1080)
+
+Con la bandera `descuento_total` encendida y la tienda del comprobante con el interruptor activo y al menos un tramo, el motor de precios aplica el tramo alcanzado por el **total de la compra con IVA** a cada línea. Migración `20270715000000_descuento_total_motor.sql`.
+
+- **Bandera**: `public.banderas_plataforma.descuento_total` nace **apagada** y ninguna migración la enciende. Para encenderla en un entorno: `update public.banderas_plataforma set activa = true where clave = 'descuento_total'`. **Para apagarla** (vuelta inmediata al comportamiento anterior, sin tocar datos): el mismo `update` con `activa = false`. Apagada, o con la tienda apagada o sin tramos, el resultado es idéntico al de antes y no se guarda ningún snapshot.
+- **Motor**: `private.precio_linea_venta(…, p_total_referencia numeric default null)` (9.º parámetro) devuelve además `total_descuento_pct` y `precio_lista_unitario`. Rige **el menor** entre precio normal, escala por cantidad, tramo y promoción; en un empate se queda el precio normal. El tramo se topa con el descuento máximo del producto (`private.descuento_con_tope`), el neto se redondea a 2 decimales y gana solo si es estrictamente menor y de al menos 0,01.
+- **Total de referencia** (`private.total_referencia_comprobante`): suma, sobre las líneas no manuales, con producto y con stock, del precio que cobraría cada línea **sin** el tramo (lista o descuento personal, escala o promoción) más su IVA, a escala x1 y en la moneda de la tienda. Las líneas de precio manual no suman ni reciben el tramo.
+- **Snapshot**: cabecera `total_referencia_con_iva`, `total_tramo_desde`, `total_tramo_pct`; línea `total_descuento_pct` y `precio_lista_unitario`. `obtener_comprobante` los devuelve y la pantalla solo los muestra (no recalcula): frase «Total de la compra con IVA: $ X → tramo del N %.» o «La compra no llega al primer tramo.», y la marca «Por monto −N %» (con «(tope del producto)» si el máximo lo frenó) bajo el precio de la línea. Un comprobante anterior no tiene frase.
+- **Guarda al confirmar** (`private.lineas_con_promocion_desactualizada`): si cambió el tramo vigente o el máximo del producto bajó por debajo del % guardado, la confirmación responde `PT412` con `hint = precios_cambiaron` y `detail = descuento_total` o `descuento_maximo`; la pantalla re-guarda las líneas y pide revisar el total. Subir el máximo no lo dispara. Un comprobante nacido de un presupuesto no se reprecia.
+- **Fuera de alcance** (F-PRE-24 y F-PRE-25): matriz exhaustiva de combinaciones y la lógica de copia, factura y nota de crédito; `copiar_presupuesto` conserva su lógica.
+- **Mostrador**: usa los mismos helpers; el prototipo `VentasMostrador.dc.html` no tiene tramo, por eso la marca se suma a la leyenda de la línea.
+- **Reversión**: apagar la bandera; para quitar el código, migración posterior que restaure las versiones de `20270619000400` (motor y `guardar_lineas_comprobante`), `20270619000700` (`obtener_comprobante`) y `20270604000000` (guarda) y elimine las columnas (exportar antes los datos); ver el encabezado de la migración.
 
 ## Reversión
 
