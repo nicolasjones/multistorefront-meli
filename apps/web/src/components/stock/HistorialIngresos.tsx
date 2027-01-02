@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Alert, Autocomplete, Box, Button, Card, CardContent, Chip, Snackbar, Stack, TextField, Typography,
+  Alert, Autocomplete, Box, Button, Card, CardContent, Chip, Link, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
+import { Link as RouterLink } from 'react-router'
 import { avisoCatalogoTruncado, useBuscadorCatalogo } from '../../hooks/useBuscadorCatalogo'
 import { supabaseClient } from '../../lib/supabase'
 import { TAMANO_PAGINA_INGRESOS, useIngresos, type IngresoFila } from '../../hooks/useIngresos'
@@ -170,7 +171,20 @@ export function HistorialIngresos({ revision, onAnulado }: Props) {
     { clave: 'cantidad', encabezado: 'Cantidad', align: 'right', render: (fila) => <Typography variant="b">{`+${fila.cantidad}`}</Typography> },
     { clave: 'destino', encabezado: 'Destino', render: (fila) => <Typography variant="b">{fila.destino}</Typography> },
     { clave: 'a_nombre', encabezado: 'A nombre de', render: (fila) => <Chip size="small" label={fila.a_nombre} /> },
-    { clave: 'proveedor', encabezado: 'Proveedor', render: (fila) => <Typography variant="b">{fila.proveedor}</Typography> },
+    {
+      clave: 'proveedor',
+      encabezado: 'Proveedor',
+      render: (fila) => (
+        <Stack spacing={0}>
+          <Typography variant="b">{fila.proveedor}</Typography>
+          {fila.orden_compra_id && fila.orden_numero !== null ? (
+            <Link component={RouterLink} to={`/stock/ordenes-compra?orden=${fila.orden_compra_id}`} variant="xs" underline="hover">
+              {`Orden ${fila.orden_numero}`}
+            </Link>
+          ) : null}
+        </Stack>
+      ),
+    },
     { clave: 'operador', encabezado: 'Operador', render: (fila) => <Typography variant="b">{fila.operador}</Typography> },
     {
       clave: 'estado',

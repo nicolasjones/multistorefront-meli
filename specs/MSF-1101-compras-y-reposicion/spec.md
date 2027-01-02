@@ -82,9 +82,9 @@ Como responsable de compras quiero crear una orden sin tener que elegir proveedo
 
 Como depósito quiero traer los productos de una orden al ingreso para no volver a tipearlos.
 
-- **RF-PRV-11-1** En «Nuevo ingreso», el selector «Traer de una orden…» lista las órdenes `emitida` («Orden 14 · pedida por Emilse») de las empresas accesibles.
+- **RF-PRV-11-1** En «Nuevo ingreso», el selector «Traer de una orden…» lista las órdenes `emitida` («Orden 14 · pedida por Emilse») de las empresas accesibles. Trae como máximo las **100 más recientes** y, si hay más, avisa «Mostramos las 100 más recientes de N órdenes» (no hay paginación: el tope es explícito, nunca silencioso).
 - **RF-PRV-11-2** Al elegir una, se cargan sus productos y cantidades y aparece el aviso «Cargamos los productos de la orden N. Revisá las cantidades que llegaron.»; las cantidades se pueden corregir, quitar y sumar productos.
-- **RF-PRV-11-3** Si la orden tiene proveedor, el proveedor del ingreso se precarga con él (se puede cambiar) y el resto del ingreso no cambia (depósito, fecha, comprobante, costo). Si la orden no tiene proveedor, se elige el del ingreso (obligatorio como hoy) y la orden lo toma al recibirse (CA-PRV-11-8).
+- **RF-PRV-11-3** Si la orden tiene proveedor **activo**, el proveedor del ingreso se precarga con él (se puede cambiar; uno inactivo no se precarga y se avisa «El proveedor de la orden está inactivo: elegí otro.») y el resto del ingreso no cambia (depósito, fecha, comprobante, costo). Si la orden no tiene proveedor, se elige el del ingreso (obligatorio como hoy) y la orden lo toma al recibirse (CA-PRV-11-8).
 - **RF-PRV-11-4** «Registrar ingreso» con una orden cargada registra el ingreso por el camino de siempre (el stock sube y MSF-270 marca «Para avisar») y, en la **misma transacción**, deja la orden `recibida` con fecha de recepción igual a la del ingreso y vincula `orden_compra_id`. Aviso «Orden N recibida · le avisamos a <nombre> que llegó su pedido» solo si el aviso se encoló; si no (pidió quien recibe, falló, sin acceso, tipo apagado o sin correo) el aviso es «Orden N recibida».
 - **RF-PRV-11-5a** La fecha del ingreso no puede ser anterior a la fecha de la orden: rechazo completo con «La fecha del ingreso no puede ser anterior a la de la orden N (dd/mm)».
 - **RF-PRV-11-5** Si la orden dejó de estar `emitida` (la recibieron o anularon mientras tanto) el registro se rechaza completo con un mensaje claro y no mueve stock.
@@ -128,7 +128,7 @@ Como depósito quiero cargar el ingreso desde una planilla.
 | CA-PRV-11-3 | Otra persona recibió la orden antes | Registro | Rechazo completo: ni ingreso ni stock |
 | CA-PRV-11-4 | `orden_compra_id` de otra organización o de una empresa fuera de mi alcance | Registro | Rechazo `42501`; nada se guarda |
 | CA-PRV-11-6 | Fecha del ingreso anterior a la de la orden | Registro | Rechazo completo con el mensaje de RF-PRV-11-5a; ni stock ni orden cambian |
-| CA-PRV-11-7 | Orden de la empresa A e ingreso «a nombre de» B | Registro | Se registra (decisión 14); si la empresa A no es accesible para mí, se rechaza |
+| CA-PRV-11-7 | Orden de la empresa A e ingreso «a nombre de» B | Registro | Se registra (decisión 14): el ingreso puede ir a nombre de otra empresa y con un proveedor distinto del de la orden (ambos de la misma organización y accesibles para quien registra; el ingreso solo cierra la orden y queda vinculado); si la empresa A no es accesible para mí, se rechaza |
 | CA-PRV-11-8 | Orden sin proveedor | Registro el ingreso con un proveedor | La orden queda `recibida` con ese proveedor y el aviso lo nombra |
 | CA-PRV-11-5 | Un faltante abierto del producto | Registro el ingreso desde orden | Se marca «Para avisar» (MSF-270) |
 | CA-PRV-12-1 | Emilse pidió, otra persona registra el ingreso | Registro | Emilse ve «Llegó tu pedido…» en la campanita |

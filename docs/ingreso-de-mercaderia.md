@@ -2,6 +2,8 @@
 owner: producto
 sources:
   - specs/20261021-183246-ingreso-de-mercaderia-por-proveedor
+  - supabase/migrations/20270715000000_ingreso_desde_orden.sql
+  - apps/web/src/components/stock/IngresoMercaderiaForm.tsx
 ---
 
 # Ingreso de mercadería por proveedor
@@ -90,6 +92,58 @@ Número de fila del archivo de ingresos: `previsualizar_lote_archivo_ingresos` y
 `aplicar_lote_archivo_ingresos` exigen un entero positivo (`^[1-9]\d{0,8}$`); la
 fila `0`, los ceros a la izquierda, los decimales y los valores fuera de rango
 se rechazan con `22023`.
+
+## Ingreso desde una orden de compra (F-PRV-11, MSF-1103)
+
+Spec: `specs/MSF-1101-compras-y-reposicion/` (historia US2). Migración `20270715000000_ingreso_desde_orden.sql`. Guía de uso en
+[Registrar un ingreso](producto/ingreso-de-mercaderia.md); las órdenes en [Órdenes de compra](ordenes-compra.md).
+
+**Qué hace.** «Nuevo ingreso» ofrece **Traer de una orden…** con las órdenes `emitida` de las empresas accesibles («Orden 14 ·
+pedida por Emilse»). Al elegir una se cargan sus productos y cantidades (se pueden corregir, quitar y sumar), con el aviso
+«Cargamos los productos de la orden N. Revisá las cantidades que llegaron.»; si la orden tiene proveedor, el del ingreso se precarga
+(se puede cambiar: el ingreso manda). **Registrar ingreso** con la orden cargada registra el ingreso por el camino de siempre y, en la
+**misma transacción**, deja la orden `recibida` con la fecha del ingreso y vincula `orden_compra_id`; la confirmación agrega
+«Orden N recibida». Quitar la orden (opción vacía) la desvincula y conserva las líneas; «Limpiar» vacía todo. El aviso «llegó tu pedido»
+a quien la pidió es F-PRV-12 (MSF-1104) y **todavía no existe**.
+
+**Datos.** `dominio.ingresos_mercaderia.orden_compra_id uuid` (nullable) con FK compuesta `(orden_compra_id, organizacion_id)` a
+`dominio.ordenes_compra` (`deferrable initially deferred`: la baja de una organización borra ambas en cascada) y un índice único
+`ingresos_mercaderia_orden_compra_uq`: **una orden se recibe una sola vez**. Sale en la exportación total.
+
+**RPC.**
+
+| RPC | Qué hace |
+|---|---|
+| `registrar_ingreso_mercaderia(..., p_deposito, p_orden_compra)` | Reemplaza la firma de 9 parámetros (que se borra; no quedan sobrecargas) sumando `p_orden_compra uuid default null`. Sin orden, el cuerpo es el de siempre. Con orden: bloquea la fila (`for update`), exige que sea de la organización de la sesión y de una empresa accesible (`42501` si no; no revela si existe), `emitida` (`22023` «La orden N ya no está pendiente de recibir…») y una fecha de ingreso no anterior a la de la orden («La fecha del ingreso no puede ser anterior a la de la orden N (dd/mm)»). El proveedor del ingreso se valida (activo y de la organización) antes de tocar la orden. Los disparadores de stock y de faltantes (MSF-270) no cambian: las líneas se insertan igual. «A nombre de» es independiente de la empresa de la orden. |
+| `private.recibir_orden_compra(p_orden, p_fecha, p_actor, p_proveedor)` | **Única transición a `recibida`** (sin grant a `authenticated`). Bloquea la orden, exige `emitida` y empresa accesible, valida fecha (no futura ni anterior a la de la orden) y proveedor (si viene, activo y de la organización), deja `estado = 'recibida'`, `fecha_recepcion` y `proveedor_id = coalesce(proveedor_id, p_proveedor)` (una orden sin proveedor toma el del ingreso; **uno ya definido no se pisa**) y registra `orden_compra.recibida`. Un error revierte también el ingreso. `cambiar_estado_orden_compra(..., 'recibida')` la reutiliza pasando `null` de proveedor. |
+| `listar_ordenes_para_ingreso(p_empresa)` | Las 100 órdenes emitidas más recientes de las accesibles (número, fecha, empresa, proveedor o nulo, pedido por, cantidad de líneas) y `total`, con cuántas hay en total: si hay más de 100 el formulario avisa «Mostramos las 100 más recientes de N órdenes». Solo lectura, sin costos; exige edición en Stock. |
+| `lineas_orden_para_ingreso(p_orden)` | `jsonb` con la orden y sus líneas de productos **activos** (producto, SKU, nombre, cantidad pedida) y, aparte, `omitidos` (inactivos, que no pasan al ingreso). El `proveedor_id` solo viene si el proveedor de la orden está activo; con uno inactivo llega `null` y `proveedor_inactivo = true`, y el formulario avisa «El proveedor de la orden está inactivo: elegí otro.». `42501` si la orden no es visible, `22023` si ya no está emitida. Sin costos. |
+| `detalle_orden_compra`, `listar_ingresos_mercaderia` | Enlazan orden e ingreso: `ingreso_id` e `ingreso_fecha` en el detalle de la orden (el listado de órdenes no los trae); `orden_compra_id` y `orden_numero` en el historial. |
+
+**Decisión: empresa y proveedor del ingreso no se fuerzan a los de la orden.** El ingreso puede ir «a nombre de» una empresa
+distinta de la de la orden y con un proveedor distinto del de la orden: ambos son de la misma organización y accesibles a quien
+registra, y el ingreso solo cierra la orden y queda vinculado a ella (la orden conserva su proveedor; si no tenía, toma el del
+ingreso). La pantalla precarga el proveedor de la orden, salvo que esté inactivo. La RPC no cruza esos datos a propósito.
+
+**Doble recepción.** Un ingreso y «Marcar como recibida» sobre la misma orden se serializan con el bloqueo de la fila: el segundo espera y
+después la ve `recibida` (mensaje claro, sin stock movido). Si algo saltea la función, el índice único es la red (`23505`; la función lo
+traduce a «La orden N ya tiene un ingreso registrado»). Anular el ingreso **no reabre** la orden (límite conocido, decisión 6 de la épica).
+
+**Empresa activa (Principio VIII).** El selector pide las órdenes de la **empresa activa** (con «Todas mis empresas», las de todas las
+accesibles). Al cambiar de empresa la lista se vuelve a pedir y una orden ya cargada se **descarta con aviso** junto con los productos y
+el proveedor que vinieron de ella; una orden que llega cuando la empresa ya cambió no se carga. Nunca se registra con la orden de la empresa
+anterior. Tests: `IngresoMercaderiaForm.empresa.test.tsx`.
+
+**Enlaces.** «Últimos ingresos» muestra «Orden N» bajo el proveedor, enlazado a `/stock/ordenes-compra?orden=<id>` (abre el detalle);
+el detalle de una orden recibida por un ingreso muestra «ingreso del dd/mm/aaaa» enlazado a `/stock/ingresos`.
+
+**Pruebas.** pgTAP `supabase/tests/database/ingreso_desde_orden.test.sql`; Vitest `IngresoMercaderiaForm.orden.test.tsx`,
+`IngresoMercaderiaForm.empresa.test.tsx`, `HistorialIngresos.test.tsx`, `ordenes-compra.test.tsx`; E2E `e2e/ingreso-desde-orden.e2e.ts`.
+
+**Reversión** (migración posterior): `drop function` de la firma de 10 parámetros y recrear la de 9 de `20270701000000`; restaurar
+`cambiar_estado_orden_compra`, `detalle_orden_compra` y `listar_ingresos_mercaderia`; quitar
+`listar_ordenes_para_ingreso`, `lineas_orden_para_ingreso`, `private.recibir_orden_compra` y la fila de exportación; la columna
+`orden_compra_id` puede quedar sin uso.
 
 ## Permisos
 

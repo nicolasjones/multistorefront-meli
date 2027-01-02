@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { MemoryRouter } from 'react-router'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -65,7 +66,7 @@ const opcionesCompra = (opciones: typeof OPCIONES, extra: Record<string, unknown
   opciones, cargando: false, hayError: false, truncado: false, completa: true, buscar: vi.fn(), crear: vi.fn(), recargar: vi.fn(), ...extra,
 })
 
-const abrir = () => render(<HistorialIngresos revision={0} />)
+const abrir = () => render(<MemoryRouter><HistorialIngresos revision={0} /></MemoryRouter>)
 
 describe('HistorialIngresos', () => {
   beforeEach(() => {
@@ -104,7 +105,7 @@ describe('HistorialIngresos', () => {
     fireEvent.click(await screen.findByRole('option', { name: 'Tienda Uno' }))
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'empresa-1' }))
     mocks.useOpcionesCompra.mockReturnValue(opcionesCompra([OPCIONES[1]]))
-    rerender(<HistorialIngresos revision={0} />)
+    rerender(<MemoryRouter><HistorialIngresos revision={0} /></MemoryRouter>)
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: null }))
   })
 
@@ -113,7 +114,7 @@ describe('HistorialIngresos', () => {
     const { rerender } = abrir()
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'empresa-1' }))
     mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: null, isLoading: false, isError: false })
-    rerender(<HistorialIngresos revision={0} />)
+    rerender(<MemoryRouter><HistorialIngresos revision={0} /></MemoryRouter>)
     await waitFor(() => expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: null }))
   })
 
@@ -124,7 +125,7 @@ describe('HistorialIngresos', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Anular' }))
     expect(await screen.findByRole('dialog')).toBeInTheDocument()
     mocks.useEmpresasAccesibles.mockReturnValue({ empresas: [], empresaActivaId: 'empresa-2', isLoading: false, isError: false })
-    rerender(<HistorialIngresos revision={0} />)
+    rerender(<MemoryRouter><HistorialIngresos revision={0} /></MemoryRouter>)
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     expect(await screen.findByText('Cambiaste de tienda: cerramos la anulación que tenías abierta.')).toBeInTheDocument()
   })
@@ -140,7 +141,7 @@ describe('HistorialIngresos', () => {
     expect(buscar).toHaveBeenCalledWith('merc')
     fireEvent.click(screen.getByRole('option', { name: 'Mercado Libre' }))
     mocks.useOpcionesCompra.mockReturnValue(opcionesCompra([OPCIONES[0]], { buscar, completa: false }))
-    rerender(<HistorialIngresos revision={0} />)
+    rerender(<MemoryRouter><HistorialIngresos revision={0} /></MemoryRouter>)
     await waitFor(() => expect(screen.getByRole('button', { name: 'Ver compras de: Mercado Libre', hidden: true })).toBeInTheDocument())
     expect(mocks.useIngresos.mock.calls.at(-1)?.[0]).toMatchObject({ aNombreId: 'nombre-1' })
   })
@@ -245,5 +246,15 @@ describe('HistorialIngresos', () => {
     abrir()
     fireEvent.mouseDown(await screen.findByLabelText('Producto'))
     expect(await screen.findByText(/Hay más de 500 productos/)).toBeInTheDocument()
+  })
+  it('el ingreso que recibió una orden muestra «Orden N» enlazado a esa orden, y el común no', async () => {
+    mocks.useIngresos.mockReturnValue({
+      filas: [{ ...FILAS[0], orden_compra_id: '44444444-4444-4444-4444-444444444414', orden_numero: 14 }, { ...FILAS[1], orden_compra_id: null, orden_numero: null }],
+      total: 2, hayError: false, cargando: false, recargar: vi.fn(),
+    })
+    abrir()
+    const enlace = await screen.findByRole('link', { name: 'Orden 14' })
+    expect(enlace).toHaveAttribute('href', '/stock/ordenes-compra?orden=44444444-4444-4444-4444-444444444414')
+    expect(screen.getAllByRole('link', { name: /^Orden \d+$/ })).toHaveLength(1)
   })
 })

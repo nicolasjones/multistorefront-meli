@@ -13,6 +13,8 @@ export type ParametrosRegistrarIngreso = {
   lineas: LineaIngreso[]
   actualizarCosto: boolean
   claveIdempotencia: string
+  // F-PRV-11: orden de compra que este ingreso recibe; se manda solo si hay una.
+  ordenCompraId?: string | null
 }
 
 export type IngresoRegistrado = {
@@ -39,6 +41,7 @@ export function useRegistrarIngreso() {
         p_lineas: lineasParaRpc(parametros.lineas),
         p_actualizar_costo: parametros.actualizarCosto,
         p_clave_idempotencia: parametros.claveIdempotencia,
+        ...(parametros.ordenCompraId ? { p_orden_compra: parametros.ordenCompraId } : {}),
       }
       let respuesta = await supabaseClient.rpc('registrar_ingreso_mercaderia', { ...argumentos, p_deposito: parametros.depositoId })
       // El panel se publica antes que la migración: la base anterior no conoce `p_deposito` (PGRST202, no movió nada).
