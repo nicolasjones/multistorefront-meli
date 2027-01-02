@@ -32,7 +32,8 @@ begin
   end if;
 
   return query
-  select min(private.normalizar_mensajero(e.mensajero)) as mensajero,
+  -- El nombre mostrado es el primero en orden de código (`collate "C"`: «Juan» antes que «juan»), igual en cualquier base.
+  select (min(private.normalizar_mensajero(e.mensajero) collate "C"))::text as mensajero,
          coalesce(sum(i.cantidad) filter (where i.resultado is null), 0)::integer as en_calle,
          coalesce(sum(i.cantidad) filter (where i.resultado = 'no_aparecio'), 0)::integer as no_aparecieron
     from dominio.envios_moto e

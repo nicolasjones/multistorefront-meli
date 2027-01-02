@@ -722,6 +722,28 @@ describe('Transportes · pestaña Motos', () => {
       expect(llamadas('resumen_mercaderia_motos').at(-1)?.[1]).toEqual({ p_empresa_id: 'e-2' })
     })
 
+    it('al cambiar de tienda no muestra las filas de la anterior mientras llegan las nuevas', async () => {
+      const base = rpcMotos({ ...ESTADO_BASE, mensajeros: MENSAJEROS })
+      let liberar: () => void = () => undefined
+      const espera = new Promise<void>((resolver) => { liberar = resolver })
+      mocks.rpc.mockImplementation(async (nombre: string, args?: Record<string, unknown>) => {
+        if (nombre === 'resumen_mercaderia_motos' && args?.p_empresa_id === 'e-2') {
+          await espera
+          return { data: [{ mensajero: 'Luis', en_calle: 5, no_aparecieron: 0 }], error: null }
+        }
+        return base(nombre, args)
+      })
+      const { rerender } = render(pantalla())
+      await screen.findByRole('table', { name: 'Mercadería por mensajero' })
+      mocks.useEmpresasAccesibles.mockReturnValue(empresas('e-2'))
+      rerender(pantalla())
+      await waitFor(() => expect(llamadas('resumen_mercaderia_motos').at(-1)?.[1]).toEqual({ p_empresa_id: 'e-2' }))
+      expect(screen.queryByText('Juan')).not.toBeInTheDocument()
+      expect(screen.queryByText(/unidades? en la calle/)).not.toBeInTheDocument()
+      liberar()
+      expect(await screen.findByText('Luis')).toBeInTheDocument()
+    })
+
     it('al cerrar un producto se recalcula el resumen', async () => {
       let cerrado = false
       mocks.rpc.mockImplementation(async (nombre: string, args?: Record<string, unknown>) => {

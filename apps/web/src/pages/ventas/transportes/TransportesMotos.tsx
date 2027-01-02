@@ -83,6 +83,8 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
   const [porMensajero, setPorMensajero] = useState<ResumenMensajeroMercaderia[]>([])
   const [cargandoMensajeros, setCargandoMensajeros] = useState(true)
   const [falloMensajeros, setFalloMensajeros] = useState(false)
+  // Contexto (organización y tienda) al que pertenecen las filas: con otro contexto no se muestran (Principio VIII).
+  const [clavePorMensajero, setClavePorMensajero] = useState<string | null>(null)
   const ultimaPeticionMensajeros = useRef(0)
   // Lo que responde el servidor sobre registrar en esta tienda: hasta que responde (o si falla) no se muestra el botón.
   const [permiteRegistrar, setPermiteRegistrar] = useState(false)
@@ -146,21 +148,23 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
       .then((filas) => {
         if (peticion !== ultimaPeticionMensajeros.current) return
         setPorMensajero(filas)
+        setClavePorMensajero(clave)
         setFalloMensajeros(false)
       })
       .catch((falla) => {
         if (peticion !== ultimaPeticionMensajeros.current) return
         console.error('No pudimos calcular la mercadería por mensajero.', codigoDeError(falla))
         setPorMensajero([])
+        setClavePorMensajero(null)
         setFalloMensajeros(true)
       })
       .finally(() => { if (peticion === ultimaPeticionMensajeros.current) setCargandoMensajeros(false) })
-  }, [empresaId, revision])
+  }, [empresaId, clave, revision])
 
   useEffect(() => {
     if (!listo) return
     cargarMensajeros()
-  }, [cargarMensajeros, clave, listo])
+  }, [cargarMensajeros, listo])
 
   useEffect(() => {
     if (!listo || !nivelEdicion) {
@@ -400,6 +404,8 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
     ? <Button variant="contained" onClick={() => { setAviso(null); setRegistrando(true) }}>Registrar envío</Button>
     : undefined
 
+  // Las filas de otra tienda no se muestran mientras llegan las de la actual.
+  const mensajerosVigentes = clavePorMensajero === clave
   const entregas = resumen?.entregas ?? 0
   const sinDatos = !cargandoResumen && !resumen
 
@@ -435,7 +441,7 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         <Typography component="span" variant="s">
           {isLoading || error ? '' : `${total} ${total === 1 ? 'envío' : 'envíos'} en moto`}
         </Typography>
-        {isLoading || error || cargandoMensajeros || falloMensajeros ? null : (
+        {isLoading || error || falloMensajeros || !mensajerosVigentes ? null : (
           <Typography component="span" variant="s" data-testid="unidades-en-la-calle">
             {textoUnidadesEnLaCalle(porMensajero)}
           </Typography>
@@ -486,7 +492,7 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         )}
       </Box>
 
-      <ResumenMercaderiaMotos filas={porMensajero} cargando={cargandoMensajeros} error={falloMensajeros} onReintentar={cargarMensajeros} />
+      <ResumenMercaderiaMotos filas={mensajerosVigentes ? porMensajero : []} cargando={cargandoMensajeros || !mensajerosVigentes} error={falloMensajeros} onReintentar={cargarMensajeros} />
 
       {puedeRegistrar && registrando ? (
         <EnvioMotoDialog

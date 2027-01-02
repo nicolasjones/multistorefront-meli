@@ -171,6 +171,30 @@ select is(pg_temp.resumen(), '', 'otra organización no ve nada de esta');
 reset role;
 
 -- ============================================================================
+-- Sin acceso a Ventas, sin membresía y anónimo: 42501
+-- ============================================================================
+
+-- Consulta sin la sección Ventas: la RPC lo rechaza aunque esté asignada a la tienda.
+reset role;
+update public.permisos_rol set nivel = 'ninguno'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'consulta' and seccion = 'ventas';
+select pg_temp.como('d1000000-0000-0000-0000-000000000005');
+select throws_ok($$select * from public.resumen_mercaderia_motos()$$, '42501', null, 'sin acceso a Ventas no ve el resumen');
+reset role;
+
+-- Una persona autenticada sin membresía en ninguna organización.
+insert into auth.users (id, email) values ('d3000000-0000-0000-0000-000000000001', 'sin-membresia@example.com');
+select pg_temp.como('d3000000-0000-0000-0000-000000000001');
+select throws_ok($$select * from public.resumen_mercaderia_motos()$$, '42501', null, 'sin membresía no ve el resumen');
+reset role;
+
+-- Anónimo: la RPC no está concedida.
+select set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
+set local role anon;
+select throws_ok($$select * from public.resumen_mercaderia_motos()$$, '42501', null, 'anon no ejecuta el resumen');
+reset role;
+
+-- ============================================================================
 -- Privilegios
 -- ============================================================================
 
