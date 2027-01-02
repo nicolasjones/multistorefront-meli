@@ -30,7 +30,7 @@ Ninguno es una decisión del dueño: son recomendaciones. Detalle en `decisiones
 | S5 | Depósito | El depósito por defecto de la organización (D7) |
 | S6 | Sin stock suficiente | No se registra el Cambio (D8) |
 | S7 | Rendición de Cambio y Devolución | Cuenta el efectivo; no asienta cobro en el libro porque no hay factura (D12) |
-| S8 | Quién puede sacar stock con un Cambio | Operador o Administrador con `ventas` en edición, sin exigir `stock`: es como una venta de mostrador, acotado por stock disponible, tope de renglones y evento con actor (D10) |
+| S8 | Quién puede sacar stock con un Cambio | Operador o Administrador con `ventas` en edición, sin exigir `stock` (el código no comprueba ese permiso; el rol Operador por defecto ya lo tiene en edición): es como una venta de mostrador, acotado por stock disponible, tope de renglones y evento con actor (D10) |
 
 ## Modelo de datos (DER)
 
@@ -209,7 +209,7 @@ CA-48: US1.1–7 (US1.1 se cumple en el PR de F-VTA-49; en el de F-VTA-48 se ver
 
 ## Riesgos y desvíos declarados
 
-- **Variantes y lotes**: fuera de alcance; el buscador no los ofrece y la RPC los rechaza (D6).
+- **Variantes y lotes**: fuera de alcance; el buscador no distingue los productos con variantes y la RPC los rechaza con un mensaje claro (D6).
 - **Contrato**: reemplazar `registrar_envio_moto` y `listar_envios_moto` es un cambio de contrato (D16): gate humano y revisión de seguridad reforzada.
 - **Concurrencia**: dos cierres del mismo renglón se serializan con `for update`; dos cambios sobre el mismo producto, con el bloqueo de `aplicar_movimiento_deposito`.
 - **«No apareció» es definitivo** hasta que el cliente diga cómo resolverlo (S2).

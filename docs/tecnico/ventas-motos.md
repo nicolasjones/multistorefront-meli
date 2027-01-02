@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - supabase/migrations/20270714100000_envios_moto_motivo.sql
+  - supabase/migrations/20270714200000_envios_moto_stock.sql
   - supabase/migrations/20270714100100_envios_moto_items.sql
   - supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql
   - specs/20261024-130000-ventas-motos
@@ -49,7 +50,7 @@ sources:
 
 | RPC | Qué hace |
 |---|---|
-| `registrar_envio_moto` | Alta del envío de un comprobante elegible (Venta) o por Devolución con cliente escrito; copia los renglones de producto de la factura a la mercadería. El Cambio se rechaza con `22023` hasta F-VTA-49. |
+| `registrar_envio_moto` | Alta del envío de un comprobante elegible (Venta) o por Devolución con cliente escrito; copia los renglones de producto de la factura a la mercadería. Un **Cambio** lleva de 1 a 20 productos (`p_items`) que se descuentan del stock en la misma transacción, todo o nada (`private.mover_stock_envio_moto`; `23514` si no alcanza; `22023` si el producto es ajeno, inactivo o tiene variantes). |
 | `listar_items_envio_moto` | Mercadería de un envío, acotada por la tienda del envío. |
 | `actualizar_envio_moto` | Edición con bloqueo optimista; un envío rendido o de una factura anulada es de solo lectura (error de negocio: ver [errores de negocio](../errores-negocio-postgrest.md)). |
 | `comprobantes_para_envio_moto` | Facturas emitidas elegibles sin envío (búsqueda por número o cliente, máx. 50). |
