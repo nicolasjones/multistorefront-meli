@@ -36,7 +36,7 @@
 | T019 | [F-PRE-31] Vitest del diálogo y de los campos, incluido el **cambio de empresa activa** (Principio VIII); E2E (SC-009, SC-011) | hecha (PR #1381) |
 | T020 | [F-PRE-31] Documentación (`docs/proteccion-margen.md`, `docs/actividad.md`, ayuda, manual, capturas), `pnpm prototipo:inventario`, matriz, DER y validaciones | hecha (PR #1381) |
 
-**Checkpoint F-PRE-31**: validaciones verdes y PR propio con las tres revisiones y merge por el script.
+**Checkpoint F-PRE-31**: entregada (PR #1381); marcas en `tasks/F-PRE-31.md`.
 
 ## Fase 3: F-PRE-32 · Reportes de margen (MSF-1090) — un PR, va última
 
@@ -50,7 +50,7 @@
 | T026 | [F-PRE-32] Superset: dataset `margen_producto_canal.yaml`, charts y dashboard `Rentabilidad_Por_producto_2.yaml` con la columna, la marca y el filtro, y `tableroPorProducto.contrato.test.ts` (FR-016) | hecha (PR #1397) |
 | T027 | [F-PRE-32] E2E del filtro «Bajo el mínimo» y documentación (manual, capturas, ayuda) y validaciones | hecha (PR #1397) |
 
-**Checkpoint F-PRE-32**: validaciones verdes y PR propio con las tres revisiones y merge por el script. Al mergear, cierre de la spec: consolidar `tasks.md` y pasar la fila del roadmap a «Implementado».
+**Checkpoint F-PRE-32**: entregada (PR #1397); marcas en `tasks/F-PRE-32.md`. Cierre de la spec: `tasks.md` consolidado y fila del roadmap en «Implementado».
 
 ## Fuera de alcance (sin tareas)
 
