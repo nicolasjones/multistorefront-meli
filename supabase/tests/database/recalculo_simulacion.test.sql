@@ -4,7 +4,7 @@
 -- `productos`), el modo precio que sigue como hoy, dos organizaciones, historial con origen y lote, y el rendimiento con 50.000 productos.
 begin;
 
-select plan(83);
+select plan(96);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -263,6 +263,41 @@ select is((select jsonb_agg(f->>'sku') from jsonb_array_elements(public.previsua
 select throws_like($$select public.previsualizar_actualizacion_precios('costo', '{"porcentaje":10,"proveedor":"b1000000-0000-0000-0000-000000000001"}'::jsonb)$$,
   'El proveedor elegido no existe', 'y no alcanza al proveedor de la otra');
 
+-- Margen mínimo (MSF-1089) también en el modo costo: la vista previa cuenta los productos que quedarían bajo el mínimo y aplicar deja un evento
+-- de lote por empresa, sin un evento por producto.
+reset role;
+update dominio.productos set margen_minimo = 70 where sku = 'MANO-1';
+create function pg_temp.eventos_lote() returns integer language sql as $$
+  select count(*)::int from public.registro_actividad where tipo = 'precios.bajo_minimo_lote'
+$$;
+set constraints all immediate;
+select set_config('t.lotes_antes', pg_temp.eventos_lote()::text, true);
+select set_config('t.por_producto_antes', (select count(*)::text from public.registro_actividad where tipo = 'producto.precio_bajo_minimo'), true);
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select cmp_ok((public.previsualizar_actualizacion_precios('costo', '{"porcentaje":30}'::jsonb)->>'bajo_minimo')::int, '>=', 1,
+  'la simulación cuenta los productos que quedarían bajo el margen mínimo');
+select is((public.previsualizar_actualizacion_precios('costo', '{"porcentaje":30,"proveedor":"b1000000-0000-0000-0000-000000000001"}'::jsonb)->>'bajo_minimo')::int, 0,
+  'y no cuenta los que quedan fuera del alcance');
+select lives_ok($$select pg_temp.aplicar_costo('{"porcentaje":30}'::jsonb, '30000000-0000-4000-8000-000000000012')$$, 'se aplica igual: el aviso no bloquea');
+reset role;
+set constraints all immediate;
+select cmp_ok(pg_temp.eventos_lote() - current_setting('t.lotes_antes')::int, '>=', 1, 'aplicar deja un evento de lote por empresa bajo el mínimo');
+select is((select count(*)::int from public.registro_actividad where tipo = 'producto.precio_bajo_minimo') - current_setting('t.por_producto_antes')::int, 0,
+  'y ninguno por producto (los disparadores por fila se omiten en el lote)');
+
+-- Versión mal formada: conflicto, no un error de conversión sin control.
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select throws_ok(
+  $$select public.aplicar_actualizacion_precios('costo', '{"porcentaje":3}'::jsonb || jsonb_build_object('versiones',
+      (select jsonb_object_agg(f->>'producto_id', jsonb_build_object('u', 'no-es-una-fecha', 'h', f->'huella'))
+         from jsonb_array_elements(public.previsualizar_actualizacion_precios('costo', '{"porcentaje":3}'::jsonb)->'filas') f where (f->>'cambia')::boolean)),
+    '30000000-0000-4000-8000-000000000013')$$,
+  'PT412', null, 'una versión que no es una fecha se trata como conflicto');
+select throws_ok($$select public.aplicar_actualizacion_precios('costo', '{"porcentaje":3,"versiones":{"a":"x"}}'::jsonb, '30000000-0000-4000-8000-000000000014')$$,
+  'PT412', null, 'y una versión que no es un objeto también');
+reset role;
+
+
 -- Bandera ---------------------------------------------------------------------------------------------------------------------------
 reset role;
 update public.banderas_plataforma set activa = false where clave = 'precios_masivos';
@@ -294,10 +329,56 @@ begin
   return v_estado;
 end $$;
 grant execute on function pg_temp.medir(text, jsonb) to authenticated;
-select is(pg_temp.medir('tope', '{"porcentaje":5}'::jsonb), '54000', 'más de 5.000 productos en el alcance: el tope rechaza con 54000');
+select is(pg_temp.medir('tope', '{"porcentaje":5}'::jsonb), '54000', 'más de 1.000 productos en el alcance: el tope rechaza con 54000');
 select is(pg_temp.medir('recalculo', '{"porcentaje":0}'::jsonb), 'ok', 'el recálculo con 0 % de un catálogo de 50.000 productos se resuelve');
 select cmp_ok((select segundos from tiempos where etapa = 'tope'), '<', 5::numeric, 'el tope responde sin calcular nada (menos de 5 s)');
 select cmp_ok((select segundos from tiempos where etapa = 'recalculo'), '<', 10::numeric, 'el recálculo de un catálogo grande solo recorre los calculados (menos de 10 s)');
+
+-- Tope de 1.000 productos por vez: con 1.200 de un proveedor la simulación se rechaza sin calcular; con 990 (880 calculados) entra holgada.
+-- Medido en local: vista previa ~0,4 s y aplicar ~5 s (el costo es de los disparadores de `productos`, el mismo de «Actualizar precios»);
+-- las cotas son holgadas para el runner del CI (2 a 3 veces más lento).
+reset role;
+set local session_replication_role = replica;
+with nuevos as (
+  insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista, proveedor_id)
+  select '11111111-1111-1111-1111-111111111111', 'Tope ' || n, 'TOPE-' || n, 'USD', 50, 'b1000000-0000-0000-0000-000000000001'
+    from generate_series(1, 1200) n
+  returning id
+)
+insert into dominio.producto_costos (producto_id, organizacion_id, costo)
+select id, '11111111-1111-1111-1111-111111111111', 20 from nuevos;
+with nuevos as (
+  insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista, proveedor_id)
+  select '11111111-1111-1111-1111-111111111111', 'Cerca ' || n, 'CERCA-' || n, 'ARS', 50, 'b1000000-0000-0000-0000-000000000003'
+    from generate_series(1, 990) n
+  returning id
+)
+insert into dominio.producto_costos (producto_id, organizacion_id, costo)
+select id, '11111111-1111-1111-1111-111111111111', 20 from nuevos;
+insert into dominio.producto_precio_calculo (producto_id, organizacion_id, modo, margen_pct, gastos_adicionales)
+select p.id, p.organizacion_id, 'calculado', 40, 100
+  from dominio.productos p where p.sku like 'CERCA-%' and substring(p.sku from 7)::int <= 880;
+set local session_replication_role = origin;
+create function pg_temp.medir_aplicar(p_params jsonb) returns text language plpgsql as $$
+declare v_t timestamptz := clock_timestamp(); v_estado text := 'ok';
+begin
+  begin
+    perform pg_temp.aplicar_costo(p_params, gen_random_uuid());
+  exception when others then v_estado := sqlstate || ' ' || sqlerrm;
+  end;
+  insert into tiempos values ('aplicar-tope', extract(epoch from clock_timestamp() - v_t));
+  return v_estado;
+end $$;
+grant execute on function pg_temp.medir_aplicar(jsonb) to authenticated;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select is(pg_temp.medir('tope-proveedor', '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000001"}'::jsonb), '54000', 'más de 1.000 productos de un proveedor: 54000');
+select is(pg_temp.medir('vista-tope', '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000003"}'::jsonb), 'ok', 'la simulación de 990 productos se resuelve');
+select is(pg_temp.medir_aplicar('{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000003"}'::jsonb), 'ok', 'aplicar 990 productos (vista previa incluida) se resuelve');
+select cmp_ok((select segundos from tiempos where etapa = 'vista-tope'), '<', 8::numeric, 'la vista previa al tope entra en el tiempo máximo de una consulta (menos de 8 s)');
+select cmp_ok((select segundos from tiempos where etapa = 'aplicar-tope'), '<', 30::numeric, 'vista previa y aplicar al tope juntos entran en 30 s (cota holgada para el CI)');
+reset role;
+select is((select count(*)::int from dominio.precio_costo_historial where origen = 'simulacion' and campo = 'costo' and producto_id in (select id from dominio.productos where sku like 'CERCA-%')), 990,
+  'el historial registró los cambios de costo de todos');
 
 select * from finish();
 rollback;

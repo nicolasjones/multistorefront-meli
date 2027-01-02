@@ -2,6 +2,7 @@
 // la base (`previsualizar_actualizacion_precios` y `aplicar_actualizacion_precios`). Acá solo se arma el alcance, se valida el porcentaje en
 // forma y se muestra lo que devuelve el servidor; este módulo no repite la fórmula del precio.
 import type { SupabaseClient } from '@supabase/supabase-js'
+import { esCodigoDeConflicto } from './mensajeErrorBase'
 import { type FilaVistaPrevia, type VistaPrevia, mensajeErrorActualizacion } from './preciosMasivos'
 
 export type ModoFila = 'calculado' | 'mano'
@@ -69,6 +70,18 @@ export async function aplicarSimulacion(
   return data as { lote_id: string; aplicados: number; repetido: boolean }
 }
 
-export const mensajeErrorSimulacion = (error: unknown) => mensajeErrorActualizacion(error as { code?: string; message?: string })
+type ErrorRpc = { code?: string; message?: string }
+
+// Un conflicto o un dato inválido (22023), el tope (54000) o un permiso que faltó (42501, 55000) hacen inútil la vista previa revisada.
+// Cualquier otro error (corte de red, 57014) puede haber ocurrido después de aplicar: se conserva la vista previa y su clave para reintentar.
+export const invalidaLaVista = (error: unknown) => {
+  const codigo = (error as ErrorRpc | null)?.code
+  return esCodigoDeConflicto(codigo) || ['22023', '54000', '42501', '55000'].includes(codigo ?? '')
+}
+
+export const mensajeErrorSimulacion = (error: unknown) => {
+  if ((error as ErrorRpc | null)?.code === '57014') return 'La operación tardó demasiado y se canceló: no se cambió nada. Acotá el alcance (un proveedor o una categoría) y probá de nuevo.'
+  return mensajeErrorActualizacion(error as ErrorRpc)
+}
 
 export const etiquetaModo = (modo: ModoFila) => (modo === 'calculado' ? 'Calculado' : 'A mano')

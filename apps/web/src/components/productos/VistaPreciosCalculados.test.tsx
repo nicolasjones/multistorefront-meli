@@ -4,6 +4,7 @@ import { avisarCambioEmpresaActiva } from '../../lib/cambioEmpresaActiva'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
 vi.mock('../../lib/supabase', () => ({ supabaseClient: { rpc: mocks.rpc } }))
+vi.mock('./SimularCostos', () => ({ SimularCostos: () => <label>Cambio del costo<input /></label> }))
 
 import { VistaPreciosCalculados } from './VistaPreciosCalculados'
 
@@ -23,6 +24,13 @@ describe('VistaPreciosCalculados · Margen por categoría', () => {
     render(<VistaPreciosCalculados puedeEditar />)
     expect(await screen.findByRole('button', { name: 'Márgenes' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Simular aumento' })).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('«Nada cambia sin revisar y aceptar» acompaña también a la vista Simular aumento', async () => {
+    render(<VistaPreciosCalculados puedeEditar />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Simular aumento' }))
+    expect(await screen.findByLabelText('Cambio del costo')).toBeInTheDocument()
+    expect(screen.getAllByText(/Nada cambia sin revisar y aceptar/)).toHaveLength(1)
   })
 
   it('lista las categorías con su margen y aclara que ningún precio cambia', async () => {

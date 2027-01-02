@@ -1,9 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+
+const FILAS_POR_TANDA = 25
 import {
   Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, ListSubheader, MenuItem, Paper, Stack, TextField, Typography,
 } from '@mui/material'
 import { EstadoCargaPagina, EstadoExito, EstadoVacio } from '../estados/EstadosPagina'
 import { EtiquetaEstado } from '../base/EtiquetaEstado'
+import { CargaInfinita } from '../pagina/CargaInfinita'
 import { ContenidoAdaptable, type ColumnaAdaptable } from '../pagina/ContenidoAdaptable'
 import { useCapacidadesPrecios } from '../../hooks/useCapacidadesPrecios'
 import { useCategorias } from '../../hooks/useCategorias'
@@ -14,7 +17,7 @@ import { opcionesCategoriaProducto } from '../../lib/categorias'
 import { formatearNumeroImporte } from '../../lib/formatoImporte'
 import {
   type FilaSimulacion, type ParametrosSimulacion, type VistaSimulacion, aplicarSimulacion, etiquetaModo, leerPorcentajeCosto,
-  mensajeErrorSimulacion, parametrosSimulacion, simularCostos,
+  invalidaLaVista, mensajeErrorSimulacion, parametrosSimulacion, simularCostos,
 } from '../../lib/recalculoPrecios'
 import { supabaseClient } from '../../lib/supabase'
 
@@ -40,6 +43,8 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [aplicando, setAplicando] = useState(false)
+  // Carga infinita del lado del cliente: la vista previa se confirma entera (tope de 1.000), pero se dibuja por tandas.
+  const [visibles, setVisibles] = useState(FILAS_POR_TANDA)
   const [aplicados, setAplicados] = useState<{ cantidad: number; recalculo: boolean } | null>(null)
   // Una clave por vista previa: un doble clic o un reintento tras un corte de red no aplica dos veces.
   const clave = useRef<string>(crypto.randomUUID())
@@ -49,10 +54,19 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const porcentaje = leerPorcentajeCosto(textoPorcentaje)
 
   const descartar = () => {
+    setVisibles(FILAS_POR_TANDA)
     setVista(null)
     setParametrosVista(null)
     setError(null)
     setConfirmando(false)
+  }
+
+  // Cambiar «A quién» o el porcentaje invalida la simulación en vuelo: su respuesta ya no es de lo que se ve en los campos.
+  const cambiarCampo = (aplicarCambio: () => void) => {
+    generacion.current += 1
+    setGenerando(false)
+    aplicarCambio()
+    descartar()
   }
 
   // Empresa activa: la simulación y el diálogo abiertos son de la pantalla anterior; se descartan con aviso y nada se aplica con esos datos.
@@ -73,9 +87,9 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const simular = async () => {
     if (porcentaje === null) return
     const parametros = parametrosSimulacion(alcance, porcentaje)
-    const actual = ++generacion.current
-    setGenerando(true)
     descartar()
+    const actual = generacion.current
+    setGenerando(true)
     setAviso(null)
     setAplicados(null)
     try {
@@ -106,9 +120,12 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
       if (actual !== generacion.current) return
       setError(mensajeErrorSimulacion(excepcion))
       setConfirmando(false)
-      // Un conflicto o un error de datos invalida lo que se revisó: hay que simular de nuevo.
-      setVista(null)
-      setParametrosVista(null)
+      // Un conflicto o un dato inválido invalida lo que se revisó: hay que simular de nuevo (otra clave). Ante un corte de red o un error
+      // desconocido se conserva la vista previa y la MISMA clave: reintentar no aplica dos veces si el servidor ya había aplicado.
+      if (invalidaLaVista(excepcion)) {
+        setVista(null)
+        setParametrosVista(null)
+      }
     } finally {
       if (actual === generacion.current) setAplicando(false)
     }
@@ -162,7 +179,7 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
             size="small"
             label="A quién"
             value={alcance}
-            onChange={(evento) => { setAlcance(evento.target.value); descartar() }}
+            onChange={(evento) => cambiarCampo(() => setAlcance(evento.target.value))}
             helperText="Solo productos activos con costo. Una categoría incluye sus subcategorías."
           >
             <MenuItem value="todos">Todos los productos</MenuItem>
@@ -175,7 +192,7 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
             size="small"
             label="Cambio del costo"
             value={textoPorcentaje}
-            onChange={(evento) => { setTextoPorcentaje(evento.target.value); descartar() }}
+            onChange={(evento) => cambiarCampo(() => setTextoPorcentaje(evento.target.value))}
             error={textoPorcentaje.trim() !== '' && porcentaje === null}
             helperText={textoPorcentaje.trim() !== '' && porcentaje === null
               ? 'Ingresá un número mayor a −100, con hasta 2 decimales.'
@@ -212,12 +229,20 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
                 titulo={parametrosVista?.porcentaje === 0 ? 'Todos los precios calculados están al día.' : 'No hay productos con costo para este alcance.'}
               />
             ) : (
-              <ContenidoAdaptable
-                items={vista.filas}
-                columnas={columnas}
-                obtenerClave={(fila, indice) => fila.producto_id ?? `fila-${indice}`}
-                etiquetaTabla="Revisar antes de aplicar"
-              />
+              <>
+                <ContenidoAdaptable
+                  items={vista.filas.slice(0, visibles)}
+                  columnas={columnas}
+                  obtenerClave={(fila, indice) => fila.producto_id ?? `fila-${indice}`}
+                  etiquetaTabla="Revisar antes de aplicar"
+                />
+                <Typography variant="body2" color="text.secondary" role="status">{`Mostrando ${Math.min(visibles, vista.filas.length)} de ${vista.filas.length}`}</Typography>
+                <CargaInfinita
+                  hayMas={visibles < vista.filas.length}
+                  cargando={false}
+                  onCargarMas={() => setVisibles((actual) => actual + FILAS_POR_TANDA)}
+                />
+              </>
             )}
           </Stack>
         </Paper>

@@ -50,18 +50,24 @@ language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
-  v_r jsonb;
-  v_lista numeric;
-  v_costo numeric;
+  v_p record;
+  v_margen numeric;
 begin
-  select p.precio_lista into v_lista from dominio.productos p where p.id = p_producto and p.organizacion_id = p_org;
-  if exists (select 1 from dominio.producto_precio_calculo c
-              where c.producto_id = p_producto and c.organizacion_id = p_org and c.modo = 'calculado') then
-    v_r := private.calcular_precio_producto(p_org, p_producto, '{}'::jsonb);
-    return md5(jsonb_build_array(v_r -> 'costo', v_r -> 'dolar', v_r -> 'margen', v_r -> 'descuento', v_r -> 'gastos', v_r -> 'moneda', v_lista)::text);
+  select p.precio_lista, p.moneda, p.proveedor_id, p.categoria_id, k.costo,
+         c.modo, c.descuento_compra_pct, c.gastos_adicionales, c.margen_pct
+    into v_p
+    from dominio.productos p
+    left join dominio.producto_costos k on k.producto_id = p.id and k.organizacion_id = p.organizacion_id
+    left join dominio.producto_precio_calculo c on c.producto_id = p.id and c.organizacion_id = p.organizacion_id
+   where p.id = p_producto and p.organizacion_id = p_org;
+  if v_p.modo is distinct from 'calculado' then
+    return md5(jsonb_build_array(v_p.costo, v_p.precio_lista)::text);
   end if;
-  select k.costo into v_costo from dominio.producto_costos k where k.producto_id = p_producto and k.organizacion_id = p_org;
-  return md5(jsonb_build_array(v_costo, v_lista)::text);
+  -- Los mismos insumos que usa el cálculo (sin repetirlo): costo, moneda, dólar efectivo, margen efectivo, descuento, gastos y precio.
+  select m.margen into v_margen from private.margen_efectivo(p_org, v_p.categoria_id, v_p.margen_pct) m;
+  return md5(jsonb_build_array(v_p.costo, v_p.moneda,
+    case when v_p.moneda = 'USD' then private.dolar_efectivo_proveedor(p_org, v_p.proveedor_id) end,
+    v_margen, v_p.descuento_compra_pct, v_p.gastos_adicionales, v_p.precio_lista)::text);
 end;
 $$;
 
@@ -73,7 +79,7 @@ language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
-  c_tope constant integer := 5000;
+  c_tope constant integer := 1000;
   c_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
   v_pct numeric;
   v_prov uuid;
@@ -125,7 +131,8 @@ begin
     end if;
   end if;
 
-  -- Tope (antes de calcular nada): con 0 % cuentan los calculados del alcance; con otro cambio, los productos con costo.
+  -- Tope de 1.000 productos por vez (antes de calcular nada; medido: aplicar cuesta ~5 ms por producto por los disparadores de `productos` y el
+-- rol `authenticated` corta a los 8 s): con 0 % cuentan los calculados del alcance; con otro cambio, los productos con costo.
   select count(*) into v_cantidad
     from dominio.productos p
     join dominio.producto_costos k on k.producto_id = p.id and k.organizacion_id = p.organizacion_id
@@ -135,7 +142,7 @@ begin
      and (v_prov is null or p.proveedor_id = v_prov)
      and (v_cat is null or p.categoria_id in (select private.categoria_rama(v_cat)));
   if v_cantidad > c_tope then
-    raise exception 'La actualización admite hasta 5.000 productos por vez; acotá el alcance' using errcode = '54000';
+    raise exception 'La simulación admite hasta 1.000 productos por vez; acotá el alcance (un proveedor o una categoría)' using errcode = '54000';
   end if;
 
   for v_prod in
@@ -304,6 +311,7 @@ declare
   v_r jsonb;
   v_calculado boolean;
   v_prov uuid;
+  v_toco boolean;
 begin
   if v_actor is null or v_org is null or (select private.nivel_seccion('productos')) <> 'edicion' then
     raise exception 'Tu rol no puede actualizar precios' using errcode = '42501';
@@ -408,7 +416,8 @@ begin
         from dominio.productos p where p.id = v_pid and p.organizacion_id = v_org;
       begin
         v_esperado := (v_ver->>'u')::timestamptz;
-      exception when others then
+      exception when data_exception then
+        -- Una versión que no es una fecha es un dato viejo o adulterado: se trata como conflicto (abajo), no como un error de conversión.
         v_esperado := null;
       end;
       if v_esperado is null or v_actual is distinct from v_esperado
@@ -417,6 +426,7 @@ begin
       end if;
       v_calculado := exists (select 1 from dominio.producto_precio_calculo c
                               where c.producto_id = v_pid and c.organizacion_id = v_org and c.modo = 'calculado');
+      v_toco := false;
 
       v_costo_cambia := (v_fila->>'costo_despues')::numeric is distinct from (v_fila->>'costo_antes')::numeric;
       if v_costo_cambia then
@@ -439,6 +449,7 @@ begin
           perform set_config('precios.calculando', 'on', true);
           update dominio.productos set precio_lista = (v_r ->> 'precio')::numeric where id = v_pid and organizacion_id = v_org;
           perform set_config('precios.calculando', 'off', true);
+          v_toco := true;
           insert into dominio.precio_costo_historial (organizacion_id, producto_id, proveedor_id, campo, valor_anterior, valor_nuevo, origen, lote_id, usuario_id)
           values (v_org, v_pid, v_prov, 'precio', (v_fila->>'lista_antes')::numeric, (v_r ->> 'precio')::numeric, v_origen, v_lote, v_actor);
         end if;
@@ -447,7 +458,7 @@ begin
                precio_calculado = (v_r ->> 'precio')::numeric, calculado_en = now(), updated_at = now()
          where producto_id = v_pid and organizacion_id = v_org;
       end if;
-      if v_costo_cambia then
+      if v_costo_cambia and not v_toco then
         -- Un cambio de costo también avanza updated_at del producto (bloqueo optimista de F-CAT-04), aunque el precio no cambie.
         update dominio.productos set precio_lista = precio_lista where id = v_pid and organizacion_id = v_org;
       end if;

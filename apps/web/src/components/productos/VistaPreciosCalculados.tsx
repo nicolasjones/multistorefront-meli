@@ -35,6 +35,7 @@ export function VistaPreciosCalculados({ puedeEditar }: { puedeEditar: boolean }
   const [pestana, setPestana] = useState<'margenes' | 'simular'>('margenes')
   return (
     <Stack spacing={2}>
+      <Typography variant="body2" color="text.secondary">Nada cambia sin revisar y aceptar: cargar un margen o simular un cambio de costos no modifica ningún precio hasta que lo aplicás.</Typography>
       <ControlSegmentado
         etiqueta="Precios calculados"
         valor={pestana}
@@ -105,7 +106,7 @@ function MargenesPorCategoria({ puedeEditar }: { puedeEditar: boolean }) {
 
   return (
     <Stack spacing={2}>
-      <Typography variant="body2" color="text.secondary">Nada cambia sin revisar y aceptar: cargar o cambiar un margen no modifica ningún precio.</Typography>
+
       {aviso ? <Alert severity="success" onClose={() => setAviso(null)}>{aviso}</Alert> : null}
       <Paper variant="outlined" component="section" aria-label="Margen por categoría">
         <Box sx={{ p: 2 }}>

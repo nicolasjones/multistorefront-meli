@@ -146,10 +146,10 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
     expect(screen.queryByRole('button', { name: /^Aplicar \d/ })).not.toBeInTheDocument()
   })
 
-  it('el tope de 5.000 productos se informa y no deja aplicar', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '54000', message: 'La actualización admite hasta 5.000 productos por vez; acotá el alcance' } })
+  it('el tope de 1.000 productos se informa y no deja aplicar', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '54000', message: 'La actualización admite hasta 1.000 productos por vez; acotá el alcance' } })
     await simular('5')
-    expect(await screen.findByText(/hasta 5.000 productos por vez/)).toBeInTheDocument()
+    expect(await screen.findByText(/hasta 1.000 productos por vez/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Aplicar \d/ })).not.toBeInTheDocument()
   })
 
@@ -190,5 +190,68 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
     act(() => avisarCambioEmpresaActiva())
     await act(async () => { resolver({ data: VISTA, error: null }) })
     expect(screen.queryByRole('heading', { name: 'Revisar antes de aplicar' })).not.toBeInTheDocument()
+  })
+
+  it('ante un corte de red conserva la vista previa y reintenta con la MISMA clave, sin duplicar el cambio', async () => {
+    let intentos = 0
+    mocks.rpc.mockImplementation(async (nombre: string) => {
+      if (nombre === 'previsualizar_actualizacion_precios') return { data: VISTA, error: null }
+      intentos += 1
+      return intentos === 1 ? { data: null, error: { message: 'Failed to fetch' } } : { data: { lote_id: 'l1', aplicados: 2, repetido: true }, error: null }
+    })
+    await simular('5')
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar 2 precios' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(llamadas('aplicar_actualizacion_precios')).toHaveLength(1))
+    expect(await screen.findByRole('heading', { name: 'Revisar antes de aplicar' })).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar 2 precios' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
+    expect(await screen.findByText('Listo: se aplicaron 2 precios.')).toBeInTheDocument()
+    const [primera, segunda] = llamadas('aplicar_actualizacion_precios')
+    expect(segunda[1].p_clave).toBe(primera[1].p_clave)
+    expect(llamadas('previsualizar_actualizacion_precios')).toHaveLength(1)
+  })
+
+  it('cambiar «A quién» o el porcentaje mientras simula descarta esa respuesta: no se muestra lo que no se pidió', async () => {
+    let resolver: (valor: unknown) => void = () => undefined
+    mocks.rpc.mockImplementationOnce(() => new Promise((r) => { resolver = r }))
+    await simular('5')
+    fireEvent.change(screen.getByLabelText('Cambio del costo'), { target: { value: '7' } })
+    await act(async () => { resolver({ data: VISTA, error: null }) })
+    expect(screen.queryByRole('heading', { name: 'Revisar antes de aplicar' })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Simular' })).toBeEnabled()
+  })
+
+  it('avisa cuántos quedan bajo el margen mínimo, lo repite al confirmar y lo declara al aplicar sin bloquear', async () => {
+    mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'previsualizar_actualizacion_precios'
+      ? { data: { ...VISTA, bajo_minimo: 2 }, error: null }
+      : { data: { lote_id: 'l1', aplicados: 2, repetido: false }, error: null }))
+    await simular('-20')
+    expect(await screen.findByText('2 quedan bajo el margen mínimo')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar 2 precios' }))
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByText(/Quedan 2 productos bajo el margen mínimo\. Se aplica igual/)).toBeInTheDocument()
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Aplicar' }))
+    expect(await screen.findByText('Listo: se aplicaron 2 precios.')).toBeInTheDocument()
+    expect(llamadas('aplicar_actualizacion_precios')[0][1].p_confirmo_bajo_minimo).toBe(true)
+  })
+
+  it('sin productos bajo el mínimo no manda la confirmación', async () => {
+    await simular('5')
+    fireEvent.click(await screen.findByRole('button', { name: 'Aplicar 2 precios' }))
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
+    await screen.findByText('Listo: se aplicaron 2 precios.')
+    expect(llamadas('aplicar_actualizacion_precios')[0][1].p_confirmo_bajo_minimo).toBe(false)
+  })
+
+  it('dibuja la revisión por tandas con contador y «Cargar más» accesible', async () => {
+    const filas = Array.from({ length: 60 }, (_, i) => fila({ producto_id: `p${i}`, sku: `S${i}`, nombre: `Producto ${i}`, huella: `h${i}` }))
+    mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'previsualizar_actualizacion_precios'
+      ? { data: { ...VISTA, afectados: 60, no_calculables: 0, filas }, error: null }
+      : { data: null, error: null }))
+    await simular('5')
+    expect(await screen.findByText('Mostrando 25 de 60')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: /Cargar más/ }))
+    expect(await screen.findByText('Mostrando 50 de 60')).toBeInTheDocument()
   })
 })

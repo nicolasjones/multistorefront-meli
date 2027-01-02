@@ -162,12 +162,12 @@ El administrador ve cómo quedan los precios antes de aplicarlos, incluso proban
 4. **Given** un producto a mano dentro del alcance, **When** se aplica, **Then** su costo cambia, su precio no, y la fila lo muestra con `Modo` «A mano» y precio nuevo igual al de hoy (`CA-PRE-20-2`, R3).
 5. **Given** un cambio de 0 %, **When** revisa, **Then** la vista previa lista solo los productos calculados «desactualizados» (R4): es el recálculo.
 6. **Given** la vista previa, **When** pulsa «Aplicar N precios», **Then** ve un diálogo de confirmación con la cantidad; recién al confirmar se aplica todo en una transacción (todo o nada, RF-PRE-20-4); «Cancelar» no escribe.
-7. **Given** que un producto cambió después de la vista previa, **When** confirma, **Then** se rechaza todo con aviso de conflicto y se pide revisar de nuevo; repetir la misma confirmación no duplica el cambio (clave idempotente). El bloqueo por `updated_at` de F-PRE-10 se conserva y, para los calculados, se suma la huella de los insumos (costo, dólar, margen): si algo cambió desde la vista previa, `40001` sin aplicar nada.
-8. **Given** más de 5.000 productos en el alcance, **When** revisa, **Then** ve el aviso del tope y no puede aplicar hasta acotar el alcance.
+7. **Given** que un producto cambió después de la vista previa, **When** confirma, **Then** se rechaza todo con aviso de conflicto y se pide revisar de nuevo; repetir la misma confirmación no duplica el cambio (clave idempotente). El bloqueo por `updated_at` de F-PRE-10 se conserva y, para los calculados, se suma la huella de los insumos (costo, dólar, margen): si algo cambió desde la vista previa, `PT412` (el código de conflicto de F-PRE-10; ver decisiones) sin aplicar nada.
+8. **Given** más de 1.000 productos en el alcance, **When** revisa, **Then** ve el aviso del tope y no puede aplicar hasta acotar el alcance.
 9. **Given** el resultado de aplicar, **When** termina, **Then** el historial suma, por producto con cambio real, una fila de costo y otra de precio con origen «Simulación» o «Recálculo» (0 %) y el lote.
 10. **Given** el cálculo de un producto que da un precio no positivo o sin margen disponible, **When** revisa, **Then** la fila aparece con «No se puede calcular: <motivo>» y no se aplica; no bloquea al resto.
 11. **Given** la bandera `precios_masivos` apagada o permisos insuficientes (`productos` en todas las tiendas, o sin `rentabilidad` para simular, recalcular o importar), **When** abre o aplica, **Then** ve el mismo bloqueo de «Actualizar precios» y el servidor responde `42501`/`55000`; quien tiene `productos`=`edicion` sin `rentabilidad` sigue usando «Actualizar precios» en modo precio sin ver costos.
-12. **Given** la empresa activa A con la pantalla y la vista previa abiertas, **When** cambia de empresa, **Then** se recargan márgenes, historial y vista previa, el diálogo de confirmación se cierra con aviso y nada se aplica con datos de A; es una pantalla de organización: el listado no se filtra por empresa.
+12. **Given** la empresa activa A con la pantalla y la vista previa abiertas, **When** cambia de empresa, **Then** se recargan los márgenes, la simulación se descarta con aviso y pide simular de nuevo (no se recarga sola con datos de B), el diálogo de confirmación se cierra con aviso y nada se aplica con datos de A; es una pantalla de organización: el listado no se filtra por empresa.
 
 ### User Story 3 · Importar la lista del proveedor e historial de costos y precios (F-PRE-21, P1, talla M)
 
@@ -221,7 +221,7 @@ El administrador sube el Excel del proveedor y consulta qué cambió.
 | `PreciosCalculados`: tabla `Producto`, `Proveedor`, `Costo hoy`, `Costo nuevo`, `Precio hoy`, `Precio nuevo`, `Modo` y `Aplicar · precios` | US2·2–10, US3·4 | Se suma el diálogo de confirmación que exige RF-PRE-20-4 |
 | `PreciosCalculados`: `Elegir Excel`, `Descargar modelo`, tabla `Fila`, `Código`, `Costo leído`, `Resultado` | US3·1–3, 8–9 | Se suma «Descargar las que fallan» (texto de la maqueta) |
 | `PreciosCalculados`: «Historial»: filtro `Proveedor`, `(buscar: Buscar producto)`, tabla `Fecha`, `Producto`, `Proveedor`, `Qué cambió`, `Origen`, `Quién` | US3·6–7 | |
-| **Empresa activa** | US1·14, US2·12, US3·11 | Es de la organización: ninguna pantalla filtra por empresa ni muestra su selector; al cambiarla se recargan márgenes, vista previa e historial, se cierra el diálogo con aviso y se descarta una importación en curso. Test que cambia de empresa en cada pantalla |
+| **Empresa activa** | US1·14, US2·12, US3·11 | Es de la organización: ninguna pantalla filtra por empresa ni muestra su selector; al cambiarla se recargan márgenes e historial, la simulación se descarta con aviso (hay que simular de nuevo), se cierra el diálogo con aviso y se descarta una importación en curso. Test que cambia de empresa en cada pantalla |
 
 ## Success Criteria
 
@@ -236,7 +236,7 @@ Margen sobre el costo (D1; ticket) · el precio calculado se guarda y los cambio
 
 ## Excepción a la carga infinita
 
-La vista previa de «Revisar antes de aplicar» no carga por tandas: es el conjunto exacto que se confirma (tope de 5.000) y la confirmación debe cubrir todo lo que se ve; una tanda parcial permitiría aplicar lo no revisado. El historial sí carga por tandas.
+La vista previa de «Revisar antes de aplicar» no carga por tandas: es el conjunto exacto que se confirma (tope de 1.000 productos por vez en la simulación; se dibuja por tandas en pantalla con «Cargar más») y la confirmación debe cubrir todo lo que se ve; una tanda parcial permitiría aplicar lo no revisado. El historial sí carga por tandas.
 
 ## Fuera de alcance
 
