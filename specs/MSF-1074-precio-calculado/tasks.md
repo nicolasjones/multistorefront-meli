@@ -48,8 +48,6 @@
 
 ## Fase 4: Cierre
 
-| Tarea | Historia | Descripción |
-|---|---|---|
-| T024 | — | Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y `docs/dolar-y-recalculo.md` con un puntero a esta spec; alinear `tasks.md` con lo implementado; `pnpm tareas:consolidar` y `pnpm tareas:check` |
-| T025 | — | `pnpm prepush` y PR de implementación contra `dokploy` por historia; anotar en la descripción las diferencias con el prototipo (regla de fuentes), p. ej. el diálogo de confirmación de «Aplicar» |
-| T026 | — | Rehacer las capturas del manual de «Precios calculados» (márgenes, simular, importar, historial) con `pnpm docs:capturas`, una sola vez al cerrar la épica (desvío declarado en T016 y T023) |
+- [x] T024 [Cierre] Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y `docs/dolar-y-recalculo.md` con un puntero a esta spec; alinear `tasks.md` con lo implementado; `pnpm tareas:consolidar` y `pnpm tareas:check`. Evidencia: roadmap, punteros en `docs/precios.md` y `docs/dolar-y-recalculo.md`, fila de `20270712000200` en `plan.md`; `pnpm tareas:check` en verde.
+- [x] T025 [Cierre] `pnpm prepush` y PR de implementación contra `dokploy` por historia; anotar en la descripción las diferencias con el prototipo (regla de fuentes), p. ej. el diálogo de confirmación de «Aplicar». Evidencia: una PR por historia contra `dokploy` (#1399, #1401, #1405), tres revisiones y CI verde; diferencia con el prototipo: diálogos de confirmación de «Aplicar» (ver `decisiones.md`).
+- [x] T026 [Cierre] Rehacer las capturas del manual de «Precios calculados» (márgenes, simular, importar, historial) con `pnpm docs:capturas`, una sola vez al cerrar la épica (desvío declarado en T016 y T023). Desvío: las capturas necesitan el stack local (Docker) con el dataset demo y esta máquina no lo tiene; seguimiento trazado con `sdlc pendiente` en MSF-1077.
