@@ -368,3 +368,7 @@ venta. Es solo de interfaz: la base ya rechaza una vez con `precios_cambiaron` a
   sembrar un producto con EAN-13 y una forma de pago y capturar (1) la pantalla vacía, (2) la pantalla
   con líneas y totales, (3) el mensaje «Producto no encontrado», (4) el aviso de descarte por cambio de
   tienda.
+
+## Descuento por total de la compra en el mostrador (F-PRE-23)
+
+El mostrador reutiliza los helpers de `lib/ventasLineas.ts`: la leyenda de cada línea suma «Por monto −N %» (`marcaTotalLinea`) cuando el servidor aplicó un tramo, y el rechazo de cobro `PT412` con detalle `descuento_total` o `descuento_maximo` muestra el aviso del descuento (`mensajeDePreciosCambiaronCobro`). El prototipo `VentasMostrador.dc.html` no tiene tramo, por eso no hay frase del total. Al cambiar de empresa la venta en curso se descarta con aviso. Detalle en [Precios](../precios.md).

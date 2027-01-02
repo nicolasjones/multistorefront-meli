@@ -6606,9 +6606,9 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "07bb8a1f11d8c209de61bebc0feb9d7425581a7b1966590aab09a3dffc7cd121",
-      "sourceHash": "69c3e2366ba20a657461ca2f1e8ec3150c4130e7bd593c285864d9821d29527d",
-      "sourceAt": "25abb847d",
+      "pageHash": "bdddd795da57460ca31eda2c806efd7144657b5c6b6230df35c50e33196d1292",
+      "sourceHash": "7c13e2a7c9b3abd0cd4eb6d954518f73f16451f80bd99ec8c2560e2c3baee4dc",
+      "sourceAt": "217460b21",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/mostrador.tsx",
@@ -6629,7 +6629,7 @@
         "supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "25abb847d"
+      "commit": "217460b21"
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
