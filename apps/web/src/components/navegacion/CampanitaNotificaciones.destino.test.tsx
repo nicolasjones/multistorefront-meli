@@ -39,6 +39,23 @@ describe('CampanitaNotificaciones · el toque lleva al contenido (RF-NOT-03-4 a 
     cambiar.mockResolvedValue(true)
   })
 
+  it('«Llegó tu pedido» muestra el detalle sin costos y lleva a la orden (CA-PRV-12-1)', async () => {
+    const destino = '/stock/ordenes-compra?orden=a1b2c3d4-0000-0000-0000-000000000001'
+    simularRpc({
+      sinLeer: 1,
+      items: [notificacion(1, {
+        tipo_nombre: 'Llegó tu pedido',
+        datos: { Orden: 14, Proveedor: 'Proveedor Uno', 'Recibida el': '15/12/2026' },
+        destino,
+      })],
+    })
+    render(<CampanitaNotificaciones />)
+    await abrirCampana()
+    expect(await screen.findByText('Orden: 14 · Proveedor: Proveedor Uno · Recibida el: 15/12/2026')).toBeInTheDocument()
+    fireEvent.click(await screen.findByRole('button', { name: /Llegó tu pedido/ }))
+    await waitFor(() => expect(navegar).toHaveBeenCalledWith(destino))
+  })
+
   it('marca leída, navega al destino y cierra el desplegable (CA-NOT-03-1)', async () => {
     simularRpc({ sinLeer: 1, items: [notificacion(1, { destino: '/consultas?consulta=c1' })] })
     render(<CampanitaNotificaciones />)
