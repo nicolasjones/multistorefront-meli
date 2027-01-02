@@ -195,11 +195,17 @@ test.describe('Descuento por total · tramos por tienda en Configuración de ven
     const correo = `admin-combina-${sufijo}@example.com`
     let orgId: string | undefined
     let idUsuario: string | undefined
-    let totalPrevia = false
-    let listasPrevia = false
+    let totalPrevia: boolean | undefined
+    let listasPrevia: boolean | undefined
     try {
-      totalPrevia = await fijarBandera('descuento_total', true)
-      listasPrevia = await fijarBandera('listas_precios', true)
+      // Se leen los dos valores previos ANTES de modificar cualquiera: si algo falla entre medio, el `finally` solo restaura lo que se llegó a fijar.
+      const leerBandera = async (clave: string) => (await leer<{ activa: boolean }>(`banderas_plataforma?clave=eq.${clave}&select=activa`))[0]?.activa ?? false
+      const totalOriginal = await leerBandera('descuento_total')
+      const listasOriginal = await leerBandera('listas_precios')
+      await fijarBandera('descuento_total', true)
+      totalPrevia = totalOriginal
+      await fijarBandera('listas_precios', true)
+      listasPrevia = listasOriginal
       const [org] = await rest<{ id: string }>('organizaciones', { nombre: `E2E combina ${sufijo}` })
       orgId = org.id
       const [deposito] = await leer<{ id: string }>(`depositos?organizacion_id=eq.${org.id}&por_defecto=eq.true&select=id`, 'dominio')
@@ -252,8 +258,8 @@ test.describe('Descuento por total · tramos por tienda en Configuración de ven
       expect(Number(b.lineas[0].precio_unitario)).toBe(57000)
       expect(Number(b.lineas[0].total_descuento_pct)).toBe(5)
     } finally {
-      await fijarBandera('listas_precios', listasPrevia).catch(() => undefined)
-      await fijarBandera('descuento_total', totalPrevia).catch(() => undefined)
+      if (listasPrevia !== undefined) await fijarBandera('listas_precios', listasPrevia).catch(() => undefined)
+      if (totalPrevia !== undefined) await fijarBandera('descuento_total', totalPrevia).catch(() => undefined)
       if (idUsuario) await borrarUsuario(idUsuario)
       if (orgId) await limpiarOrganizacion(orgId)
     }

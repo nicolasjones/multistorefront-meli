@@ -444,9 +444,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "a5415b9e2f525a9cdc45aa3032f559bc338009d07fb5afd943dda80383bd80c8",
-      "sourceHash": "720efd3092cef990256a9bf6279908cd7144f8777d4210c1a50c4c0f7b13c97e",
-      "sourceAt": "3c16ecba2",
+      "pageHash": "bf60e1bec81ec993497ede76bdc9e2eb7669d575665158b4b13b9364cc3e3308",
+      "sourceHash": "0d0eaa2b0edbe3cfbc0b60416b08dc80672cbfb6431f4fcb8dea6ee048bedf05",
+      "sourceAt": "5d1bc1b6c",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -460,7 +460,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "3c16ecba2"
+      "commit": "5d1bc1b6c"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -2006,9 +2006,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "a8e9f0bf1de187c207ec243a92a21acd373341c3bac8e636aa1c7770e7b02492",
+      "pageHash": "08ac92ce6f9a6577bc965c5b77b9cc49e5581e58d7ba5a431a0884036833a668",
       "sourceHash": "6e6a6bf0af540911be9781766d99635f701481600027961803cc9b32ed7321f1",
-      "sourceAt": "a67b77473",
+      "sourceAt": "5d1bc1b6c",
       "sources": [
         "supabase/migrations/20270717000000_descuento_total_motor.sql",
         "specs/20261022-120000-precios-e-iva",
@@ -2019,7 +2019,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "a67b77473"
+      "commit": "5d1bc1b6c"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -6669,8 +6669,8 @@
     },
     "docs/tecnico/ventas-precios-especiales.md": {
       "title": "Ventas · precios especiales por cliente (técnico, MSF-193)",
-      "pageHash": "4e0f8d81ab571bf729b49042fe9341beb1456ef228f35d8a5b5e7500e48ef0a8",
-      "sourceHash": "485432b4a7d8cc6dd225851d2ca3ebaf9fd5127a7cdeee81ff5811157519d64f",
+      "pageHash": "461d52eaa3631d1fbf097368df135156efd2ac12b0797c766d7e6091dc7c5b04",
+      "sourceHash": "d8b82c46a9f160c0fa7ec6a0b850c2c045d27fbfb5deae4725c84fbf4be6d87a",
       "sourceAt": "99e7ae9d9",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",

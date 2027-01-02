@@ -388,9 +388,16 @@ describe('ventasLineas · combinar con los otros descuentos: rige el menor (F-PR
     expect(ahorroSobrePrecioNormal([...combinadas, linea({ id: 'm', precio_manual: true, precio_unitario: 1, precio_lista_unitario: 1000 })], false)).toBe(730)
   })
 
-  it('nunca muestra un ahorro negativo: una lista con recargo no resta', () => {
-    const recargo = [linea({ cantidad: 1, precio_unitario: 1100, precio_lista_unitario: 1000 })]
-    expect(ahorroSobrePrecioNormal(recargo, false)).toBe(0)
+  it('una línea con recargo no ahorra nada (aislada)', () => {
+    expect(ahorroSobrePrecioNormal([linea({ cantidad: 1, precio_unitario: 1100, precio_lista_unitario: 1000 })], false)).toBe(0)
+  })
+
+  it('el ahorro es por línea: una línea con recargo no resta el ahorro de las otras', () => {
+    const mixto = [
+      linea({ id: 'a', cantidad: 1, precio_unitario: 9000, precio_lista_unitario: 10000 }),
+      linea({ id: 'b', cantidad: 1, precio_unitario: 1300, precio_lista_unitario: 1000 }),
+    ]
+    expect(ahorroSobrePrecioNormal(mixto, false)).toBe(1000)
   })
 
   it('la frase cierra con el ahorro y «No se suman…»; el consumidor final lo ve con IVA y sin sufijo, el resto sin IVA y con « + IVA»', () => {

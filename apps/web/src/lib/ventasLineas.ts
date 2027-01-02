@@ -67,6 +67,7 @@ export const MENSAJE_CANTIDAD_LINEA = `Ingresá una cantidad entera de 1 a ${CAN
 export const MENSAJE_PRECIO_LINEA = 'Ingresá un precio de cero o más, con hasta dos decimales.'
 export const MENSAJE_SIN_PERMISO_PRECIO = 'Tu rol no puede editar precios: el precio sale del precio de lista del producto o de su descuento por cantidad.'
 
+const TEXTO_NO_SE_SUMAN = 'No se suman: en cada línea rige el que más conviene.'
 export const ROTULO_PROMOCION = 'Promoción'
 export const TEXTO_PRECIO_PROMOCIONAL = 'Precio promocional'
 export const TEXTO_PRECIO_ANTERIOR = 'Precio anterior'
@@ -142,7 +143,7 @@ const redondearCentavos = (valor: number) => Math.round((valor + Number.EPSILON)
 // Ahorro sobre el precio normal (F-PRE-24, D32): suma de (precio de lista de la tienda − precio cobrado) × cantidad de las líneas de catálogo, que
 // junta lo que dieron la escala, el tramo, la lista del cliente y la promoción. Todo sale de lo que el servidor guardó en cada línea: no se recalcula
 // ningún precio. `conIva` multiplica cada línea por su alícuota (consumidor final). Null si ninguna línea guardó su precio de lista (tienda sin
-// descuento por total, bandera apagada o comprobante anterior): no hay frase. Nunca negativo (una lista con recargo no resta).
+// descuento por total, bandera apagada o comprobante anterior): no hay frase. El ahorro es por línea: cada una aporta max(0, …), así que una línea con recargo no resta el ahorro de las demás.
 export function ahorroSobrePrecioNormal(
   lineas: readonly Pick<LineaComprobante, 'cantidad' | 'precio_unitario' | 'precio_lista_unitario' | 'alicuota_porcentaje' | 'precio_manual' | 'sin_stock'>[],
   conIva: boolean,
@@ -153,9 +154,9 @@ export function ahorroSobrePrecioNormal(
     if (linea.precio_manual || linea.sin_stock || typeof linea.precio_lista_unitario !== 'number') continue
     hay = true
     const factor = conIva ? 1 + Number(linea.alicuota_porcentaje ?? 0) / 100 : 1
-    total += redondearCentavos((linea.precio_lista_unitario - linea.precio_unitario) * linea.cantidad * factor)
+    total += Math.max(0, redondearCentavos((linea.precio_lista_unitario - linea.precio_unitario) * linea.cantidad * factor))
   }
-  return hay ? Math.max(0, redondearCentavos(total)) : null
+  return hay ? redondearCentavos(total) : null
 }
 
 // Cierre de la frase sobre la tabla (prototipo `VentasComprobante`): el consumidor final ve el ahorro con IVA y sin sufijo; el resto, sin IVA y con « + IVA».
@@ -168,8 +169,6 @@ export function fraseAhorroCompra(
   if (ahorro === null) return null
   return `Ahorro sobre el precio normal: ${formatearPesos(ahorro)}${consumidorFinal ? '' : ' + IVA'}, contando escalas, total de la compra, lista del cliente y promociones. ${TEXTO_NO_SE_SUMAN}`
 }
-
-export const TEXTO_NO_SE_SUMAN = 'No se suman: en cada línea rige el que más conviene.'
 
 // Texto de ayuda bajo los datos del cliente (`cliHelp` del prototipo).
 export const textoAyudaCliente = (tipo?: 'minorista' | 'mayorista' | null): string =>
