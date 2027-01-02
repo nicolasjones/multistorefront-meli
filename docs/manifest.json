@@ -2001,11 +2001,11 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "f91da2e5158af503e66bb09e8d95f0c0e781dd67eb9081dc9ef51e87aeaf6c2f",
-      "sourceHash": "842cb6e3120ccc4df184bb4e87930f77fcc8dd2556ca3f23ba1f805e5a118514",
-      "sourceAt": "6fe3f6d1c",
+      "pageHash": "d8c0046bc1975a151ac335d73b6af4db559f1a6accb8f05c398365e7f45bb4d7",
+      "sourceHash": "2cfa66ef617321f21c5a0b9e11cb981a801fda66548deea07e75e643876ad3fc",
+      "sourceAt": "920b43ba7",
       "sources": [
-        "supabase/migrations/20270715000000_descuento_total_motor.sql",
+        "supabase/migrations/20270716000000_descuento_total_motor.sql",
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -2014,7 +2014,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "6fe3f6d1c"
+      "commit": "920b43ba7"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -3128,11 +3128,11 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
-      "pageHash": "d0ace8775ec917c270ba60d5c8b59b555f0d29edb4befa0561272d5deed26e9f",
-      "sourceHash": "4ac282c14bd704249e65dc4d00e758b8eeed71409746230b2dd6615eea2767b9",
-      "sourceAt": "27fdd003c",
+      "pageHash": "a508eea4eb9e982e02b125d17573393ce529af94b71f6a802b9de369c94896c5",
+      "sourceHash": "785c0dab426921563f32adfa44c8ce09131afd3b45d263b004faf1d4c0e218a6",
+      "sourceAt": "920b43ba7",
       "sources": [
-        "supabase/migrations/20270715000000_descuento_total_motor.sql",
+        "supabase/migrations/20270716000000_descuento_total_motor.sql",
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
         "supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql",
@@ -3151,7 +3151,7 @@
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "27fdd003c"
+      "commit": "920b43ba7"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
@@ -6662,8 +6662,8 @@
     },
     "docs/tecnico/ventas-precios-especiales.md": {
       "title": "Ventas · precios especiales por cliente (técnico, MSF-193)",
-      "pageHash": "1d325de9e0d73c3301abb773c004f601e78c837935e2fdc06cb4390e26db3ee2",
-      "sourceHash": "b77876c0891c068a2c7f6404d3ecd29c6e1235fd887ad599d057470d6f4db675",
+      "pageHash": "4792db0e52d3d5171fa2b2bb49a1998b67ab2daf330b29389135b0a1242cdf35",
+      "sourceHash": "19cc9da3aa30c512b86f706f4b9191c08def117f533cd4ef059d07595e199637",
       "sourceAt": "e033071a3",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",

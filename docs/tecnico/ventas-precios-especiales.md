@@ -259,3 +259,7 @@ calculados: al revertir, `guardar_lineas_comprobante` vuelve al precio de escala
   factura con el descuento aplicado.
 
 > Nota (MSF-1134): `LineaComprobante` (`apps/web/src/lib/ventasLineas.ts`) suma `escala_concepto`, `escala_unidades` y `escala_descuento_pct` (el snapshot de la escala por cantidad que fijó el precio) y `rotuloEscalaLinea` muestra «Caja −10 %» cuando existe; sin snapshot conserva los rótulos de siempre (precio manual, promoción, escala xN de las líneas anteriores). Ver `docs/precios.md`.
+
+## Descuento por total de la compra en las líneas (F-PRE-23)
+
+`lib/ventasLineas.ts` suma los campos `total_descuento_pct` y `precio_lista_unitario` a `LineaComprobante` y los helpers `marcaTotalLinea` («Por monto −N %», con «(tope del producto)» si el máximo frenó el tramo; sin marca en líneas manuales, sin stock o en promoción) y `fraseTotalCompra`. Son solo de presentación: el servidor decide el tramo (ver [Precios](../precios.md)). Los mensajes `MENSAJE_DESCUENTO_CAMBIO_*` cubren el rechazo `PT412` con detalle `descuento_total` o `descuento_maximo`.
