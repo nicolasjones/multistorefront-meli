@@ -446,3 +446,5 @@ La épica no cambia la base, así que el camino de reversión es el del código:
   definiciones de `20270112130300_faltantes_listar.sql` y `20270113120300_listar_rma_vinculo.sql`.
 
 Margen mínimo (F-PRE-32): `v_productos_listado` suma `empresas_bajo_minimo`, `ganancia_empresas` y `minimo_visible`; `consultarProductos` las pide solo con `conMargen` y el filtro «Bajo el mínimo» se arma con `filtroBajoMinimo`. Contrato y compuerta `rentabilidad` en [Protección de margen](../proteccion-margen.md).
+
+> Nota (MSF-1125): los eventos `envio_moto.item_cerrado` y `envio_moto.item_agregado` suman etiqueta en `lib/actividad.ts`, y la pestaña Motos de Transportes (`pages/ventas/transportes/list.tsx`) le pasa a `TransportesMotos` el permiso `stock` (`puedeStock`) para habilitar «En buen estado» en la mercadería que trajo el cliente. La carga del listado no cambia.

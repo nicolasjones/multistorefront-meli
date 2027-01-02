@@ -42,6 +42,8 @@ type Props = {
   // `ventas` en edición: condición mínima para «Registrar envío». Además se le pregunta al servidor (rol Operador o
   // Administrador en la tienda), porque Mostrador tiene `ventas` en edición y no puede registrar.
   puedeRegistrar: boolean
+  // `stock` en edición: habilita «En buen estado» en la mercadería que trajo el cliente.
+  puedeStock?: boolean
   // Tiendas accesibles: el alta de un Cambio o una Devolución necesita una (con «Todas las tiendas» y más de una, se elige una).
   empresas?: ReadonlyArray<{ id: string; nombre: string }>
 }
@@ -58,7 +60,7 @@ const fechaCorta = (iso: string) => formatearFecha(fechaDeMarca(iso)).slice(0, 5
 
 // Pestaña «Motos» de Transportes (F-VTA-24 y F-VTA-25, FR-006, FR-007 y FR-020…FR-025): tarjeta
 // «Motos sin rendir», tabla de envíos en moto, registro/edición, rendición por fila y en lote.
-export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, listo, puedeRegistrar: nivelEdicion, empresas = [] }: Props) {
+export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, listo, puedeRegistrar: nivelEdicion, puedeStock = false, empresas = [] }: Props) {
   const clave = `${organizacionId ?? ''}:${empresaActivaId ?? ''}:${empresaId ?? ''}`
   const [pagina, setPagina] = useState(1)
   const [datos, setDatos] = useState<{ envios: EnvioMoto[]; total: number }>({ envios: [], total: 0 })
@@ -145,6 +147,27 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
     setPagina(1)
     setRevision((r) => r + 1)
   }
+
+  // El permiso de cerrar mercadería se pregunta con la tienda del envío abierto (no con el filtro: con «Todas las tiendas» el
+  // filtro diría que sí si la persona puede registrar en alguna). La autoridad sigue siendo la RPC.
+  const [puedeCerrarMercaderia, setPuedeCerrarMercaderia] = useState(false)
+  const mercaderiaId = verMercaderia?.id ?? null
+  const mercaderiaEmpresaId = verMercaderia?.empresa_id ?? null
+  useEffect(() => {
+    if (!mercaderiaId || !mercaderiaEmpresaId || !nivelEdicion) {
+      setPuedeCerrarMercaderia(false)
+      return
+    }
+    let vigente = true
+    puedoRegistrarEnviosMoto(mercaderiaEmpresaId)
+      .then((puede) => { if (vigente) setPuedeCerrarMercaderia(puede) })
+      .catch((falla) => {
+        if (!vigente) return
+        console.error('No pudimos verificar si podés cerrar la mercadería.', codigoDeError(falla))
+        setPuedeCerrarMercaderia(false)
+      })
+    return () => { vigente = false }
+  }, [mercaderiaId, mercaderiaEmpresaId, nivelEdicion])
 
   // Empresa activa (Principio VIII, FR-007 y FR-025): al cambiarla se vuelve a la primera tanda, se
   // descarta la selección y se cierra con aviso cualquier diálogo abierto. La primera empresa
@@ -450,7 +473,14 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         />
       ) : null}
       {verMercaderia ? (
-        <MercaderiaEnvioMotoDialog open envio={verMercaderia} onCerrar={() => setVerMercaderia(null)} />
+        <MercaderiaEnvioMotoDialog
+          open
+          envio={verMercaderia}
+          puedeCerrar={puedeCerrarMercaderia}
+          puedeStock={puedeStock}
+          onCerrar={() => setVerMercaderia(null)}
+          onCambio={() => setRevision((r) => r + 1)}
+        />
       ) : null}
       {rindiendoLote ? (
         <RendicionMotosDialog
