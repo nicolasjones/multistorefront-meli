@@ -3,7 +3,7 @@
 -- Cubre: las columnas nuevas de `dominio.envios_moto` y su `check`; la tabla `dominio.envios_moto_items` (RLS, sin escritura
 -- directa, `anon` sin privilegios, `service_role`); `registrar_envio_moto` con cada motivo (Devolución válida, Venta que copia los
 -- renglones de la factura, Cambio sin productos rechazado, cada rechazo de FR-002, `42501` sin permiso y para `anon`);
--- `listar_envios_moto` (comprobante nulo, cliente escrito, etiqueta mínima «A retirar» / «Cerrado», aislamiento por empresa);
+-- `listar_envios_moto` (comprobante nulo, cliente escrito, etiqueta «A retirar» / «N en la calle», aislamiento por empresa);
 -- `listar_items_envio_moto`; `actualizar_envio_moto`, `rendir_envios_moto` y `resumen_motos_sin_rendir` con un envío sin
 -- comprobante; y que el cliente escrito a mano NO llega al registro de actividad.
 --
@@ -357,8 +357,8 @@ select is(
   true, 'la Devolución se lista sin comprobante, con el cliente escrito y la etiqueta «A retirar»'
 );
 select is(
-  (select comprobante_numero || '|' || cliente || '|' || mercaderia from public.listar_envios_moto() where motivo = 'venta'),
-  '0001-00000001|Cliente Uno|Cerrado', 'la Venta se lista con su factura, el cliente de la factura y la etiqueta «Cerrado»'
+  (select comprobante_numero || '|' || cliente || '|' || (mercaderia ~ '^[0-9]+ en la calle$')::text from public.listar_envios_moto() where motivo = 'venta'),
+  '0001-00000001|Cliente Uno|true', 'la Venta se lista con su factura, el cliente de la factura y su mercadería copiada aún «en la calle»'
 );
 select is(
   (select filas from public.listar_envios_moto() limit 1),
