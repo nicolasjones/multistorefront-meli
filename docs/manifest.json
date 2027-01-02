@@ -55,8 +55,8 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "da6065c0159db0911b840e46e5d8a1318d285ca9b2a45f58f99c08f33c9373c2",
-      "sourceHash": "93429a0c230d18f8daf74971fc0cb8f4e24e7b5c0e4a2a3fde16c01570dee2f2",
+      "pageHash": "0bbd750a01dd76576b5a4399efd7f46332302a4541da47d18e839b5c3560d107",
+      "sourceHash": "6e1c23957e004385ee317ecb9fcb0f273524c06692f9af699c5bdeebe0dd9e77",
       "sourceAt": "a0a00349e",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
@@ -2046,8 +2046,8 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "13c46c9052ff805f0ee04a1ad51660d9e81cd6d77e0c7f0688227a2351769dc1",
-      "sourceHash": "d7e350b47b3a2640db8969d074e228617aebb9408c7ae984fd7320d86e7b6f2d",
+      "pageHash": "fd19e0d426967bea12a136f1ddb3c45bf4db42f5251f4f983605aec2f363bfe0",
+      "sourceHash": "bb681e47ef4b58d6c37eca2f1ed54e444a35a30a73526993aa460b1d0cd7b063",
       "sourceAt": "a0a00349e",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
@@ -4939,8 +4939,8 @@
     },
     "docs/tecnico/listados.md": {
       "title": "Listados: carga infinita e imagen de producto (MSF-789)",
-      "pageHash": "ad5ac2322a065f3b2208c13896ed9368e5fa2b01da865c7b6440ff79ac02f5b4",
-      "sourceHash": "83396972ec31dfa5d6afc27b328711217c227502a654fa241d7067fcbffa9758",
+      "pageHash": "e69f2d28eead70b04866f2dd111bc17e2ffd546a32ac721c1f6d4444b2b8b0ff",
+      "sourceHash": "f8650769243d7b5da657f33a83aae1a3e9f9736131fbd8802086ea4f6e59cf9a",
       "sourceAt": "23eb71172",
       "sources": [
         "apps/web/src/components/base/MiniaturaProducto.tsx",
@@ -5090,7 +5090,7 @@
     },
     "docs/tecnico/newsletter.md": {
       "title": "Newsletter de la tienda (MSF-468)",
-      "pageHash": "c580dccc6c860411faba3b0add8cd42a777805205332f8d124247e7622636b40",
+      "pageHash": "954489068610ed86c7270c7fd9cf332ceb41e73143595eaf26eaeaa2faa1c452",
       "sourceHash": "074878062e04ebc4a3746cec39b02d63eb7e8c74ef61e9434e0a7d22af875577",
       "sourceAt": "056192c57",
       "sources": [
@@ -6384,8 +6384,8 @@
     },
     "docs/tecnico/ventas-catalogos.md": {
       "title": "Ventas · catálogos de cobro y envío (técnico, MSF-139)",
-      "pageHash": "67761490dfd9f29558e175a47b168d4c2602086056379a098e874d0b101d39b0",
-      "sourceHash": "2a22372544a6957eb338c67b9d2e6d3c4ed81e9499136282c6df5e1d2dae1b90",
+      "pageHash": "6514a16751c9fee6867fb1d8990f4dfa7a5dda57fe15c55cd7806f8be4c6e42f",
+      "sourceHash": "3aa580ec58b31eb13f8250872b887d4f90194464fd6a12508bdb7d3f8eb96a90",
       "sourceAt": "23eb71172",
       "sources": [
         "specs/20261020-100000-ventas-catalogos-de-cobro-y-envio",
@@ -6433,7 +6433,7 @@
     },
     "docs/tecnico/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · cobros y conciliación (técnico, MSF-195)",
-      "pageHash": "fa545f272e2fea7ed5d9fae62eda3037f163d8871899604008ec92c5180584c7",
+      "pageHash": "14c0aba65023d16f50b4b4e7fe8c3f0d2fbe9627a8e861549fb07e9c4258fa8b",
       "sourceHash": "eed378bd6d429c231148592dc7ac11f7a93628d6740285d9d1795837fffdee15",
       "sourceAt": "907ab3b04",
       "sources": [
@@ -6897,8 +6897,8 @@
     },
     "docs/ventas-catalogos.md": {
       "title": "Ventas · Catálogos de cobro y envío (épica MSF-139)",
-      "pageHash": "2c8000ba043e1c3fbd24d465b9412f66df83f4893d0f50c4d8d9df8ebcecb8f8",
-      "sourceHash": "41d0ea2b6b881476ce3b4fbd4687aaa571ea7579196b94b81cc3f5f4180944ad",
+      "pageHash": "f640bb93a4f508097eeb78077fadca9f738fcabf17e373025f58cf51b0c3bf28",
+      "sourceHash": "f22136b044bb590c3a9166aac1081abe3b3d86ad2efe6419de2aa40578932fd1",
       "sourceAt": "23eb71172",
       "sources": [
         "specs/20261020-100000-ventas-catalogos-de-cobro-y-envio",

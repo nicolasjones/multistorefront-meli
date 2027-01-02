@@ -91,3 +91,5 @@ Revisión `authz-security` del diff de la épica, con lectura de las diez migrac
 - **Service-role en el navegador:** sin referencias en `apps/web/src` (solo un comentario que lo prohíbe).
 
 Los pgTAP corren con `pnpm test` contra `pnpm dev:supabase`.
+
+> Nota (MSF-1125): la pestaña `Motos` de Transportes suma el cierre por producto de la mercadería (ver [Ventas › Motos](ventas-motos.md)); `pages/ventas/transportes/list.tsx` solo le pasa el permiso de Stock.

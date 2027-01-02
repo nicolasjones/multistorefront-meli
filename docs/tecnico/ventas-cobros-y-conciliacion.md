@@ -377,3 +377,5 @@ la **importación de extractos bancarios**; la **pantalla** para revertir un cob
 Controló, Entregó), que son de MSF-135.
 
 > Los rechazos de negocio de las funciones de este flujo llegan al cliente con códigos que PostgREST traduce a 404, 409 o 412; el cliente acepta también los históricos. Criterio, inventario y cierre de la serie: [errores de negocio y su respuesta HTTP](../errores-negocio-postgrest.md).
+
+> Nota (MSF-1125): `pages/ventas/transportes/list.tsx` suma el permiso de Stock que necesita la pestaña Motos para el cierre de mercadería; no cambia nada de cobros ni de conciliación. Ver [Ventas › Motos](ventas-motos.md).

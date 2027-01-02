@@ -615,3 +615,5 @@ TODO (dueño: Documentador): cuando la función se encienda en dev (T034), gener
 - Motor de envío: [Correo masivo a clientes](correo-masivo-a-clientes.md) · proveedor de correo y cola:
   [Avisos y listas](avisos-y-listas.md) · empresa activa: [Empresa activa](../empresa-activa.md) ·
   datos: [Datos y DER](datos.md).
+
+> Nota (MSF-1125): sin cambios de comportamiento en el correo masivo. Se revisó por compartir `lib/actividad.ts`, que solo suma las etiquetas de los eventos `envio_moto.item_cerrado` y `envio_moto.item_agregado`.
