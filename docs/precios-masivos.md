@@ -11,7 +11,7 @@ sources:
 
 Historia de la épica MSF-363 (spec `precios-masivos-y-promociones` (`specs/20261104-103000-precios-masivos-y-promociones/spec.md`)). El administrador sube o baja costos y precios de lista en bloque: ve primero cómo quedan (vista previa) y recién al confirmar se aplican. Los importes van **sin IVA**. Contexto del modelo de precios: [`precios.md`](./precios.md).
 
-> **Modo `costo` (MSF-1074, F-PRE-20):** `previsualizar_actualizacion_precios` y `aplicar_actualizacion_precios` suman el modo `costo` (simulación de un cambio de costos y recálculo de precios calculados, con 0 %), que se usa desde la vista «Precios calculados» y no desde esta pantalla; ver [`precio-calculado.md`](./precio-calculado.md). Los modos `porcentaje` y `planilla` no cambian.
+> **Modo `costo` (MSF-1074, F-PRE-20):** `previsualizar_actualizacion_precios` y `aplicar_actualizacion_precios` suman el modo `costo` (simulación de un cambio de costos y recálculo de precios calculados, con 0 %), que se usa desde la vista «Precios calculados» y no desde esta pantalla; ver [`precio-calculado.md`](./precio-calculado.md). Los modos `porcentaje` y `planilla` no cambian. **Modo `excel` (F-PRE-21):** importa los costos de la lista del proveedor con el mismo núcleo; ver [`precio-calculado.md`](./precio-calculado.md).
 
 ## Qué hace
 

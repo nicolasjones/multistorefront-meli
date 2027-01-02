@@ -47,7 +47,7 @@ sources:
 
 > **Precio calculado (MSF-1074):** la vista previa de `aplicar_actualizacion_precios` deja sin cambio el precio de lista de un producto calculado (clave `omitido` con el motivo) y sigue con el resto; ver [`precio-calculado.md`](../precio-calculado.md).
 
-> **Simulación y recálculo (MSF-1074, F-PRE-20):** las dos RPC suman el modo `costo` (cambio de costo por alcance, 0 % = recalcular precios desactualizados) con bloqueo por huella de insumos e historial con origen; se usa desde la vista «Simular aumento» de Precios calculados; ver [`precio-calculado.md`](../precio-calculado.md).
+> **Simulación y recálculo (MSF-1074, F-PRE-20):** las dos RPC suman el modo `costo` (cambio de costo por alcance, 0 % = recalcular precios desactualizados) con bloqueo por huella de insumos e historial con origen; se usa desde la vista «Simular aumento» de Precios calculados; ver [`precio-calculado.md`](../precio-calculado.md). **Importación (F-PRE-21):** suman el modo `excel` (lista del proveedor, con `previsualizar_importacion_costos` y clave idempotente con control de contenido) y `listar_historial_precios`.
 
 **Épica:** MSF-363 · **Spec:** `specs/20261104-103000-precios-masivos-y-promociones/` (`spec.md`, `plan.md`, `tasks.md`, `contracts/`) · **Rama:** `epic/MSF-363-precios-y-dolar-precios-masivos-y-promoc` (PR #822, merge `d4675f21`; la épica está integrada en `dokploy`; en `main` llega con la próxima promoción — las citas de este documento salen de `dokploy`) · **Alcance de entrega:** `refine` y `supabase` (sin `kestra`, `superset` ni `workers`).
 

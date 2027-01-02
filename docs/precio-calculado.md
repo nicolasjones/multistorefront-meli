@@ -7,6 +7,10 @@ sources:
   - supabase/migrations/20270709000300_precio_costo_historial.sql
   - supabase/migrations/20270709000400_ficha_precio_calculado.sql
   - supabase/migrations/20270710000100_recalculo_y_simulacion.sql
+  - supabase/migrations/20270711000100_importacion_costos_e_historial.sql
+  - apps/web/src/lib/importacionCostos.ts
+  - apps/web/src/components/productos/ImportarLista.tsx
+  - apps/web/src/components/productos/HistorialPrecios.tsx
   - apps/web/src/lib/recalculoPrecios.ts
   - apps/web/src/components/productos/SimularCostos.tsx
   - apps/web/src/lib/precioCalculado.ts
@@ -17,7 +21,7 @@ sources:
 
 # Precio calculado desde costo y margen (MSF-1074)
 
-Épica con tres historias: **F-PRE-19** (costo, margen y precio calculado en la ficha, entregada), **F-PRE-20** (recálculo y simulación, entregada) y F-PRE-21 (importar la lista del proveedor e historial). Spec, plan, tareas y decisiones: `specs/MSF-1074-precio-calculado/`. Manual de usuario: [`producto/precio-calculado.md`](./producto/precio-calculado.md).
+Épica con tres historias: **F-PRE-19** (costo, margen y precio calculado en la ficha, entregada), **F-PRE-20** (recálculo y simulación, entregada) y **F-PRE-21** (importar la lista del proveedor e historial, entregada). Spec, plan, tareas y decisiones: `specs/MSF-1074-precio-calculado/`. Manual de usuario: [`producto/precio-calculado.md`](./producto/precio-calculado.md).
 
 ## Modelo (Principio VII)
 
@@ -27,10 +31,11 @@ sources:
 | `categoria_margenes` (margen de una categoría; lo heredan sus subcategorías hasta tres niveles) | `dominio` | dato de negocio |
 | `precio_costo_historial` (costo y precio con origen y usuario, append-only) | `dominio` | dato de negocio |
 | `private.calcular_precio_producto`, `private.margen_efectivo`, `private.dolar_efectivo_proveedor`, `private.param_numerico` | `private` | cálculo, sin datos; sin `execute` para `authenticated` |
+| `private.calcular_importacion_costos` (F-PRE-21) | `private` | importación de la lista del proveedor, solo lectura, sin `execute` para `authenticated` |
 | `private.precio_desactualizado`, `private.huella_precio_insumos`, `private.calcular_actualizacion_costos` (F-PRE-20) | `private` | cálculo de solo lectura, sin `execute` para `authenticated` |
 | RPC `previsualizar_precio_producto`, `guardar_precio_calculo`, `guardar_margen_categoria`, `listar_margenes_categoria` y `p_calculo` en `crear_producto` / `actualizar_producto` | `public` | superficie de ejecución |
 
-Historial: lo escribe `guardar_precio_calculo` (costo y precio, con origen `ficha` y el usuario) y, desde F-PRE-20, `aplicar_actualizacion_precios` en el modo `costo` (origen `simulacion`, o `recalculo` con 0 %, y el lote); el alta deja siempre su fila de precio con anterior nulo. Los cambios de costo por otros caminos (ficha de un producto a mano sin cálculo, precios masivos, importación CSV) no entran en este historial (F-PRE-21 suma el origen `excel`); el costo ya tiene su propio historial (`producto_costos_historial`).
+Historial: lo escribe `guardar_precio_calculo` (costo y precio, con origen `ficha` y el usuario) y, desde F-PRE-20, `aplicar_actualizacion_precios` en el modo `costo` (origen `simulacion`, o `recalculo` con 0 %, y el lote); el alta deja siempre su fila de precio con anterior nulo. Los cambios de costo por otros caminos (ficha de un producto a mano sin cálculo, precios masivos, importación CSV) no entran en este historial (desde F-PRE-21 también `aplicar_actualizacion_precios` en el modo `excel`, origen `excel`); el costo ya tiene su propio historial (`producto_costos_historial`).
 
 Las tres tablas tienen RLS por organización y por `rentabilidad`≥`lectura`, sin política de escritura (solo escriben las RPC `security definer`), `anon` sin privilegios, `grant … to service_role` y alta en la exportación total. Sin fila de cálculo un producto está **a mano** (todos los existentes al desplegar: no cambia ningún precio).
 
@@ -69,6 +74,19 @@ Extiende «Actualizar precios» (F-PRE-10) con el modo **`costo`**; no hay otro 
 - **Aplicar** (`aplicar_actualizacion_precios('costo', …)`): exige `rentabilidad`=`edicion`. Recalcula en el servidor, bloquea `productos` y después `producto_precio_calculo` en orden de id (el mismo orden que guardar la ficha) y rechaza esa llamada con `PT412` (el `40001` de la spec; es el código de conflicto que ya usa F-PRE-10) si cambió el `updated_at` **o** la huella (costo, dólar efectivo, margen efectivo, descuento, gastos o precio) de cualquier producto desde la vista previa. Escribe el costo, el precio de los calculados con la marca `precios.calculando`, el snapshot del cálculo y el historial (`precio_costo_historial`: una fila de costo y una de precio por producto con cambio real, con origen `simulacion` o `recalculo`, el lote y el usuario). Los modos `porcentaje` y `planilla` siguen como estaban (bloqueo solo por `updated_at`). Cada llamada aplica hasta 200 productos (todo o nada) y es un lote con su evento de Actividad (y su evento de margen mínimo por empresa); con más productos la pantalla aplica en tandas y una falla deja aplicadas las anteriores (lo informa).
 - **Desactualizado** (R4): `private.precio_desactualizado` compara el precio guardado con el del cálculo de hoy (un calculado que ya no se puede calcular también cuenta). Como el precio se guarda en la moneda del producto, en dólares solo depende del dólar si hay gastos en pesos; en pesos depende de costo y margen.
 - **Lote**: `dominio.actualizaciones_precio.modo` admite `costo`; el resumen guarda el origen, el tipo de alcance y el porcentaje, sin importes de costo ni ids. La Actividad es `precios.actualizacion_masiva` con un detalle sin importes.
+
+## Importar la lista del proveedor e historial (F-PRE-21)
+
+**Importar.** El navegador lee el `.xlsx` o el CSV (`lib/importacionCostos.ts`) y manda las filas normalizadas `{fila, codigo, costo, moneda?}` a `previsualizar_importacion_costos(p_filas)`; no se guarda el archivo ni hay tabla de importación (D12). El `.xlsx` se lee sin dependencias nuevas: `fflate` (ya en `apps/web`) descomprime en streaming solo `workbook`, relaciones, `sharedStrings` y la primera hoja, y corta al pasar 8 MB por parte o 24 MB en total (no confía en los tamaños declarados del zip; un zip de 2 MB no acota lo descomprimido); el `DOMParser` del navegador lee el XML. Solo se leen **valores**: una celda con fórmula rechaza el archivo. Topes: 2 MB, 1.500 filas y 20.000 celdas.
+
+- **Servidor** (`private.calcular_importacion_costos`, solo lectura): valida que `p_filas` sea un arreglo de objetos (`22023`), ≤ 2 MB y ≤ 1.500 filas en la vista previa o 200 al aplicar (`54000`), texto de hasta 80 caracteres y costo finito de 0 a menos de 10^12 con hasta 2 decimales. Busca por código del proveedor **o** SKU dentro de la organización de la sesión, sin distinguir mayúsculas. Motivos por fila: «Fila vacía», «Falta el código del proveedor o el SKU», «Costo inválido…», «Código repetido en el archivo», «Producto no encontrado» (el mismo motivo para inexistente, de otra organización o inactivo: no se revela qué existe), «Código repetido en varios productos», «Moneda distinta de la del producto» (D13: no se convierte) y «El producto ya figura en otra fila del archivo». Una fila que falla no frena al resto. Cada fila correcta trae el mismo formato que la simulación (costo y precio de hoy y nuevos, modo, huella, `no_calculable`), más `fila`, `codigo` y `costo_leido`.
+- **Permisos**: la vista previa exige lo mismo que «Actualizar precios» (bandera `precios_masivos`, `productos` en edición en todas las tiendas) y `rentabilidad`≥`lectura`; aplicar, `rentabilidad`=`edicion`. Sin `rentabilidad`, `42501`.
+- **Aplicar** (`aplicar_actualizacion_precios('excel', {filas, versiones}, clave)`): el mismo núcleo del modo `costo` (bloqueo `for update` de `productos` y `producto_precio_calculo` en orden de id, `PT412` por `updated_at` y huella, el calculado se recalcula en el servidor y debe coincidir con lo revisado, a mano conserva su precio, R3). Una llamada admite hasta 200 filas; la pantalla aplica en tandas de 200, cada una todo o nada. Historial con origen `excel`, el lote y la persona. **Clave idempotente**: repetirla con el mismo contenido devuelve el resultado ya aplicado; con otro contenido (`md5` de las filas guardado en el lote) responde `PT412`, nunca el resultado de otra operación. El lote guarda el origen, la cantidad de filas y la huella del contenido, sin importes; la Actividad es `precios.actualizacion_masiva` sin importes.
+- **Archivo de errores**: «Descargar las que fallan» baja un CSV con la fila, el código, el costo leído, la moneda y el motivo; las celdas que empiezan con `=`, `+`, `-`, `@`, tab o retorno de carro llevan el prefijo `'` (la plantilla y el archivo de errores no pueden ejecutar fórmulas al abrirse en Excel).
+
+**Historial** (`listar_historial_precios(p_proveedor, p_busqueda, p_cursor)`, `rentabilidad`≥`lectura`): lee `dominio.precio_costo_historial` del más reciente al más antiguo, tandas de 50 con cursor tipado `{creado_en, id}` (un cursor mal formado es `22023`), filtro por proveedor de la organización y búsqueda por nombre o SKU con los comodines escapados (hasta 100 caracteres). Devuelve `total`, `hay_mas` y las filas con producto, proveedor, qué cambió (anterior → nuevo), origen y «Quién» (solo miembros de la misma organización con su nombre; quien ya no es miembro figura como «Usuario eliminado»). La tabla sigue siendo inalterable (sin `insert`/`update`/`delete` para `authenticated` y triggers de inmutabilidad).
+
+**Pantalla**: la vista «Precios calculados» suma «Importar lista» (tabla `Fila`, `Código`, `Costo leído`, `Resultado`; «Continuar con las correctas» lleva a «Revisar antes de aplicar») e «Historial» (filtro `Proveedor`, búsqueda y «Cargar más»). Empresa activa: son de la organización; al cambiar de empresa el historial se vuelve a cargar desde el principio y la importación en curso se descarta con aviso.
 
 ## Reversión
 
