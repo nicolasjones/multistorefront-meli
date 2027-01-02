@@ -103,6 +103,29 @@ describe('resolverSkusIngreso', () => {
     expect(mocks.rpc).toHaveBeenCalledWith('resolver_skus_ingreso', { p_filas: filas })
   })
 
+  it('no envía al servidor un SKU de más de 100 caracteres ni una cantidad de más de 20: los rechaza con el motivo', async () => {
+    mocks.rpc.mockResolvedValue({ data: { validas: [{ fila: 2, producto_id: 'p1', sku: 'A', nombre: 'Uno', cantidad: 3 }], rechazadas: [] }, error: null })
+    const resolucion = await resolverSkusIngreso([
+      { fila: 2, sku: 'A', cantidad: '3' },
+      { fila: 3, sku: 'x'.repeat(101), cantidad: '1' },
+      { fila: 4, sku: 'B', cantidad: '9'.repeat(21) },
+    ])
+    expect(mocks.rpc).toHaveBeenCalledWith('resolver_skus_ingreso', { p_filas: [{ fila: 2, sku: 'A', cantidad: '3' }] })
+    expect(resolucion.rechazadas).toEqual([
+      { fila: 3, sku: 'x'.repeat(100), motivo: 'SKU no existe' },
+      { fila: 4, sku: 'B', motivo: 'Cantidad inválida' },
+    ])
+    expect(resolucion.validas).toHaveLength(1)
+  })
+
+  it('si todas las filas se rechazan en el navegador no llama al servidor', async () => {
+    mocks.rpc.mockClear()
+    const resolucion = await resolverSkusIngreso([{ fila: 2, sku: 'x'.repeat(101), cantidad: '1' }])
+    expect(mocks.rpc).not.toHaveBeenCalled()
+    expect(resolucion.validas).toEqual([])
+    expect(resolucion.rechazadas).toHaveLength(1)
+  })
+
   it('propaga el error de la base y tolera una respuesta vacía', async () => {
     const error = { code: '42501', message: 'Tu rol no puede registrar ingresos de mercadería' }
     mocks.rpc.mockResolvedValueOnce({ data: null, error })

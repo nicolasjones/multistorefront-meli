@@ -68,11 +68,25 @@ export async function descargarPlantillaIngreso(): Promise<void> {
   descargarArchivo(await armarPlantillaIngreso(), NOMBRE_PLANTILLA_INGRESO)
 }
 
+// El servidor rechaza entera una lista con un SKU de más de 100 caracteres o una cantidad de más de 20 (22023): el navegador
+// las separa antes, sin enviarlas, y las informa como rechazadas («SKU no existe» con el SKU recortado, «Cantidad inválida»).
+export const MAXIMO_LARGO_SKU = 100
+export const MAXIMO_LARGO_CANTIDAD = 20
+
 export async function resolverSkusIngreso(filas: readonly FilaIngresoExcel[]): Promise<ResolucionIngresoExcel> {
-  const { data, error } = await supabaseClient.rpc('resolver_skus_ingreso', { p_filas: filas })
+  const demasiadoLargas: RechazadaIngresoExcel[] = []
+  const aEnviar: FilaIngresoExcel[] = []
+  for (const fila of filas) {
+    if (fila.sku.length > MAXIMO_LARGO_SKU) demasiadoLargas.push({ fila: fila.fila, sku: fila.sku.slice(0, MAXIMO_LARGO_SKU), motivo: 'SKU no existe' })
+    else if (fila.cantidad.length > MAXIMO_LARGO_CANTIDAD) demasiadoLargas.push({ fila: fila.fila, sku: fila.sku, motivo: 'Cantidad inválida' })
+    else aEnviar.push(fila)
+  }
+  if (aEnviar.length === 0 && demasiadoLargas.length > 0) return { validas: [], rechazadas: demasiadoLargas }
+  const { data, error } = await supabaseClient.rpc('resolver_skus_ingreso', { p_filas: aEnviar })
   if (error) throw error
   const resolucion = data as Partial<ResolucionIngresoExcel> | null
-  return { validas: resolucion?.validas ?? [], rechazadas: resolucion?.rechazadas ?? [] }
+  const rechazadas = [...(resolucion?.rechazadas ?? []), ...demasiadoLargas].sort((a, b) => a.fila - b.fila)
+  return { validas: resolucion?.validas ?? [], rechazadas }
 }
 
 export function mensajeDeErrorExcel(error: unknown): string {

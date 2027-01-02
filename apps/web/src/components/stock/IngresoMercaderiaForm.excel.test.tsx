@@ -128,9 +128,24 @@ describe('IngresoMercaderiaForm · Subir Excel (F-STK-22)', () => {
 
     await subir()
     expect(await screen.findByText('No cargamos ningún producto del Excel. 1 fila no se reconoció: SKU Z.')).toBeInTheDocument()
+    // El aviso de la orden cargada no se pisa.
+    expect(screen.getByText(/Cargamos los productos de la orden 14/)).toBeInTheDocument()
     // La orden y sus líneas siguen como estaban.
     expect(screen.getByLabelText('Producto 1')).toHaveValue('Producto de la orden · O-1')
     expect(screen.getByRole('combobox', { name: 'Traer de una orden de compra' })).toHaveTextContent('Orden 14')
+  })
+
+  it('«Registrar ingreso» queda deshabilitado mientras se resuelve el Excel', async () => {
+    let terminar: (valor: { validas: never[]; rechazadas: never[] }) => void = () => undefined
+    mocks.resolverSkus.mockReturnValue(new Promise((resolver) => { terminar = resolver }))
+    render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+    const registrar = await screen.findByRole('button', { name: 'Registrar ingreso' })
+    await waitFor(() => expect(registrar).toBeEnabled())
+    await subir()
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Leyendo…' })).toBeDisabled())
+    expect(screen.getByRole('button', { name: 'Registrar ingreso' })).toBeDisabled()
+    terminar({ validas: [], rechazadas: [] })
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Registrar ingreso' })).toBeEnabled())
   })
 
   it('un archivo rechazado muestra el motivo, no llama al servidor y deja el formulario intacto', async () => {

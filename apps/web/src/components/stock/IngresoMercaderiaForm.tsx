@@ -143,6 +143,8 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
   const [avisoOrden, setAvisoOrden] = useState<{ texto: string; severidad: 'info' | 'warning'; origen: 'orden' | 'excel'; detalle?: string[] } | null>(null)
   const [errorOrden, setErrorOrden] = useState<string | null>(null)
   const [trayendoOrden, setTrayendoOrden] = useState(false)
+  // «Sin filas válidas» del Excel: aviso propio, para no pisar el de una orden cargada que sigue en el formulario.
+  const [avisoSinFilas, setAvisoSinFilas] = useState<{ texto: string; detalle: string[] } | null>(null)
   const [leyendoExcel, setLeyendoExcel] = useState(false)
   const entradaExcel = useRef<HTMLInputElement>(null)
   // Con empresa activa se ofrecen las órdenes de esa empresa; con «Todas mis empresas», todas las accesibles.
@@ -157,6 +159,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
   if (empresaActivaId !== empresaVista) {
     setEmpresaVista(empresaActivaId)
     setErrorOrden(null)
+    setAvisoSinFilas(null)
     if (ordenCargada) {
       setIntento(false)
       setErrorEnvio(null)
@@ -222,6 +225,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
   const quitarOrden = () => {
     setOrdenCargada(null)
     setAvisoOrden(null)
+    setAvisoSinFilas(null)
     setErrorOrden(null)
   }
 
@@ -248,6 +252,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
       }))
       setOrdenCargada({ id: orden.orden_id, numero: orden.numero, fecha: orden.fecha, conProveedor: orden.proveedor_id !== null })
       const omitidos = orden.omitidos.length
+      setAvisoSinFilas(null)
       setAvisoOrden({
         texto: `Cargamos los productos de la orden ${orden.numero}. Revisá las cantidades que llegaron.`
           + (orden.proveedor_inactivo ? ' El proveedor de la orden está inactivo: elegí otro.' : '')
@@ -271,12 +276,13 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
   // reemplazan lo cargado (y sueltan la orden: son orígenes excluyentes). No se registra nada hasta «Registrar ingreso».
   const subirExcel = async (archivo: File) => {
     setErrorOrden(null)
+    setAvisoSinFilas(null)
     setLeyendoExcel(true)
     try {
       const { validas, rechazadas } = await resolverSkusIngreso(await leerPlanillaIngreso(archivo))
       if (validas.length === 0) {
         // Sin ninguna fila válida el formulario queda como estaba.
-        setAvisoOrden({ ...avisoDeExcel(0, rechazadas), severidad: 'warning', origen: 'excel' })
+        setAvisoSinFilas(avisoDeExcel(0, rechazadas))
         return
       }
       const cargadas = validas.slice(0, MAXIMO_LINEAS)
@@ -319,7 +325,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
 
   const registrarIngreso = async (evento: FormEvent) => {
     evento.preventDefault()
-    if (enviando || !puedeEditar) return
+    if (enviando || leyendoExcel || !puedeEditar) return
     setIntento(true)
     setErrorEnvio(null)
     const revision = validarIngreso(formulario, undefined, ordenCargada)
@@ -624,6 +630,16 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
               ) : null}
             </Alert>
           ) : null}
+          {avisoSinFilas ? (
+            <Alert severity="warning" role="status" sx={{ mx: 1.5, mb: 1 }}>
+              {avisoSinFilas.texto}
+              {avisoSinFilas.detalle.length > 0 ? (
+                <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+                  {avisoSinFilas.detalle.map((linea) => <li key={linea}>{linea}</li>)}
+                </Box>
+              ) : null}
+            </Alert>
+          ) : null}
           {errores.lineas ? <Typography variant="xs" color="error" sx={{ px: 1.5, pb: 1 }}>{errores.lineas}</Typography> : null}
         </Box>
 
@@ -635,7 +651,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
         ) : null}
         <Stack direction="row" spacing={1} justifyContent="flex-end">
           <Button onClick={limpiar} disabled={enviando || leyendoExcel}>Limpiar</Button>
-          <Button type="submit" variant="contained" disabled={enviando || !catalogosListos} sx={{ minWidth: 180 }}>
+          <Button type="submit" variant="contained" disabled={enviando || leyendoExcel || !catalogosListos} sx={{ minWidth: 180 }}>
             {enviando ? 'Registrando…' : 'Registrar ingreso'}
           </Button>
         </Stack>
