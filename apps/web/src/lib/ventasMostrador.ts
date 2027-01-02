@@ -65,11 +65,29 @@ export type MarcaStockVista = { texto: string; color: 'success' | 'warning' | 'e
 
 // Marca de stock de una sugerencia (D6). El texto lleva el estado: el color no es el único canal. «Hay N» (pedir más de lo
 // que hay) se suma con la columna Stock de la venta (F-VTA-41).
-export function marcaDeStock(estado: EstadoStock, disponible: number): MarcaStockVista {
+export function marcaDeStock(estado: EstadoStock, disponible: number, cantidad?: number): MarcaStockVista {
   if (estado === 'a_pedido') return { texto: 'A pedido', color: 'default' }
   if (disponible <= 0) return { texto: 'Sin stock', color: 'error' }
+  if (cantidad !== undefined && cantidad > disponible) return { texto: `Hay ${disponible}`, color: 'error' }
   if (estado === 'stock_bajo') return { texto: `Stock bajo · ${disponible}`, color: 'warning' }
   return { texto: `${disponible} disponibles`, color: 'success' }
+}
+
+// Una línea frena «Cobrar» cuando pide más de lo que hay (o no hay nada) y no es «a pedido» (D7, D7b).
+export const lineaSinStockSuficiente = (estado: EstadoStock, disponible: number, cantidad: number): boolean =>
+  estado !== 'a_pedido' && (disponible <= 0 || cantidad > disponible)
+
+export type FilaStockVenta = { linea_id: string; producto_id: string; deposito_id: string | null; disponible: number; estado_stock: EstadoStock }
+
+export const MENSAJE_AVISO_SIN_STOCK = 'Hay productos sin stock suficiente en esta tienda. Quitalos o bajá la cantidad para cobrar.'
+export const MENSAJE_ERROR_STOCK = 'No pudimos leer el stock de esta venta. Podés cobrar igual: el sistema vuelve a controlar el stock.'
+export const MENSAJE_LIMITE_LINEAS = 'Una venta admite hasta 200 líneas. Quitá alguna para agregar otro producto.'
+
+// Stock de cada línea de la venta (F-VTA-41): el depósito es el que la base guardó en la línea.
+export async function stockDeVentaMostrador(comprobanteId: string): Promise<FilaStockVenta[]> {
+  const { data, error } = await supabaseClient.rpc('stock_de_venta_mostrador', { p_comprobante_id: comprobanteId })
+  if (error) throw error
+  return (data ?? []) as FilaStockVenta[]
 }
 
 // Resuelve el producto activo de la organización por su EAN-13; `null` si no existe (FR-001).
@@ -221,6 +239,7 @@ export { esCambioDeLista } from './ventasConfirmacion'
 export function mensajeDeEscaneo(error: unknown): string {
   const e = error as { code?: string; hint?: string; message?: string } | null
   if (e?.code === '22023' && e.hint === 'codigo_barras') return MENSAJE_CODIGO_INVALIDO
+  if (e?.code === '22023' && e.hint === 'lineas') return MENSAJE_LIMITE_LINEAS
   if (e?.code === '42501') return 'No tenés permiso para vender en el mostrador de esta tienda. Puede que tu rol haya cambiado: recargá la página.'
   return mensajeDeErrorComprobante(error, MENSAJE_ERROR_ESCANEO)
 }

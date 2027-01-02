@@ -8,7 +8,7 @@ export const ayudaVentas: AyudaPorDestino = {
     pasos: [
       'Elegí una tienda en la barra superior si tenés activas todas.',
       'Escaneá el código de cada producto o buscalo por nombre, código web o SKU (Enter agrega el primero); si se repite, suma una unidad.',
-      'Cambiá la cantidad con − y + o escribiéndola, o quitá la línea; revisá el total.',
+      'Cambiá la cantidad o quitá la línea; si dice «Sin stock» o «Hay N», corregila: sin stock no se puede cobrar.',
       'Elegí la forma de pago (y la cuenta de cobro si te la pide) y tocá Cobrar.',
       '«Promoción»: se cobra el promocional. Si dice «Los precios cambiaron» (venció o el normal bajó), revisá el total y cobrá de nuevo.',
     ],

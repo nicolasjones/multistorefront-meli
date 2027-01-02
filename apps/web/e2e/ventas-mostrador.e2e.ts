@@ -66,6 +66,11 @@ test.describe('Ventas · venta de mostrador con lector (MSF-329, SC-001)', () =>
       const totales = page.getByRole('group', { name: 'Totales de la venta' })
       await expect(totales).toContainText('Total: $ 1.000')
 
+      // Sin stock se carga, pero no se cobra (F-VTA-41): el producto sembrado no tiene existencias.
+      await expect(tabla.getByText('Sin stock')).toBeVisible()
+      await expect(page.getByRole('alert').filter({ hasText: 'Hay productos sin stock suficiente en esta tienda' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Cobrar' })).toBeDisabled()
+
       // Escanearlo de nuevo incrementa la cantidad en vez de duplicar la línea.
       await campo.fill(codigo)
       await campo.press('Enter')
