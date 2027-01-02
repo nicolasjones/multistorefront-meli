@@ -844,7 +844,10 @@ begin
 
   -- F-PRE-23 (D12): con la bandera `descuento_total` encendida y la tienda con tramos, el tramo vigente tiene que ser el guardado. Va antes de las
   -- salidas por banderas apagadas y fuera del filtro de candidatas: se recalcula el total sobre TODAS las líneas elegibles del comprobante.
-  v_dt := private.descuento_total_activo(v_c.empresa_id);
+  -- También entra si la tienda se quedó sin tramos (o sin interruptor) pero el comprobante guardó uno: ese precio ya no rige.
+  v_dt := private.descuento_total_activo(v_c.empresa_id)
+    or (private.bandera_activa('descuento_total')
+        and exists (select 1 from dominio.comprobantes_venta cv2 where cv2.id = p_comprobante and cv2.total_tramo_pct is not null));
   if v_dt then
     v_total := private.total_referencia_comprobante(p_comprobante);
     select t.desde, t.descuento_pct into v_t_desde, v_t_pct from private.tramo_descuento_total(v_c.empresa_id, v_total) t;
