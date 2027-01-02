@@ -279,4 +279,69 @@ test.describe('Tienda · opiniones de productos', () => {
       await fetch(urlObjeto, { method: 'DELETE', headers: cabeceras() }).catch(() => undefined)
     }
   })
+
+  // Moderación con datos de compra y eliminar (CA-401…CA-406): el Administrador lista con su sesión y ve el recuadro del cliente y las
+  // fotos (solo `foto_id` y `orden`, jamás la ruta); «No registra compras» porque el cliente no compró; al eliminar caen la opinión y
+  // sus fotos por la cascada. Los archivos huérfanos los borra el barrido de `opinion-foto`, que necesita `edge-runtime` (el job lo
+  // levanta sin él): acá solo se comprueba la base y el objeto se borra a mano al terminar.
+  test('el administrador ve al cliente y las fotos, y eliminar borra la opinión y sus fotos', async () => {
+    test.setTimeout(120_000)
+    const anonima = claveAnonima()
+    const sesion = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: cabeceras(), body: JSON.stringify({ email: cliente.correo, password: CLAVE }) })
+    if (!sesion.ok) throw new Error(`sesión del cliente: ${sesion.status} ${await sesion.text()}`)
+    const jwt = ((await sesion.json()) as { access_token: string }).access_token
+    const comoCuenta = async (funcion: string, cuerpo: unknown) => {
+      const r = await fetch(`${url}/rest/v1/rpc/${funcion}`, {
+        method: 'POST',
+        headers: { apikey: anonima, authorization: `Bearer ${jwt}`, 'content-type': 'application/json', 'content-profile': 'publico', 'accept-profile': 'publico' },
+        body: JSON.stringify(cuerpo),
+      })
+      if (!r.ok) throw new Error(`${funcion}: ${r.status} ${await r.text()}`)
+      return (await r.json()) as { estado: string; foto_id?: string }
+    }
+    const comoServicio = async (funcion: string, cuerpo: unknown) => {
+      const r = await fetch(`${url}/rest/v1/rpc/${funcion}`, { method: 'POST', headers: cabeceras(), body: JSON.stringify(cuerpo) })
+      if (!r.ok) throw new Error(`${funcion}: ${r.status} ${await r.text()}`)
+      return (await r.json()) as string | null
+    }
+
+    expect((await comoCuenta('guardar_opinion_por_dominio', { host: MUNDO.host, producto_id: productoId, puntuacion: 4, comentario: 'Opinión para eliminar' })).estado).toBe('ok')
+    const [opinion] = await leerOpiniones()
+    const reserva = await comoCuenta('reservar_foto_opinion_por_dominio', { host: MUNDO.host, opinion_id: opinion.id })
+    const fotoId = reserva.foto_id as string
+    const prefijo = await comoServicio('ruta_foto_opinion', { p_foto_id: fotoId })
+    const urlObjeto = `${url}/storage/v1/object/opiniones-fotos/${prefijo as string}.jpg`
+    const crearObjeto = await fetch(urlObjeto, { method: 'POST', headers: cabeceras({ 'content-type': 'image/jpeg' }), body: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]) })
+    if (!crearObjeto.ok) throw new Error(`crear el objeto de la foto: ${crearObjeto.status} ${await crearObjeto.text()}`)
+    try {
+      expect(await comoCuenta('confirmar_foto_opinion_por_dominio', { host: MUNDO.host, foto_id: fotoId, extension: 'jpg' })).toMatchObject({ estado: 'ok' })
+
+      type FilaPanel = { id: string; cliente_nombre: string; cliente_correo: string; cliente_numero: number | null; fotos: { foto_id: string; orden: number }[]; compras: { unidades: number; compras: number; filas: unknown[] }; actualizada_en: string }
+      const listada = await comoPanel<{ filas: FilaPanel[] }>('POST', 'rpc/listar_opiniones', { p_estado: 'todas', p_empresa_id: MUNDO.empresa, p_limite: 50 })
+      const fila = listada.filas.find((f) => f.id === opinion.id)
+      expect(fila).toBeTruthy()
+      expect(fila!.cliente_correo).toBe(cliente.correo)
+      expect(fila!.cliente_nombre).toContain('Valeria E2E')
+      expect(fila!.fotos).toEqual([{ foto_id: fotoId, orden: 1 }])
+      expect(fila!.compras).toEqual({ unidades: 0, compras: 0, omitidas: 0, filas: [] })
+      // Ninguna respuesta del panel lleva la ruta del archivo.
+      expect(JSON.stringify(listada)).not.toContain(prefijo as string)
+
+      // Un conflicto de edición no borra; con la fecha vigente sí, y repetir es idempotente.
+      const conflicto = await fetch(`${url}/rest/v1/rpc/eliminar_opinion`, {
+        method: 'POST',
+        headers: cabeceras({ authorization: `Bearer ${panel.token}` }),
+        body: JSON.stringify({ p_id: opinion.id, p_actualizada_en_esperada: '2000-01-01T00:00:00Z' }),
+      })
+      expect(conflicto.status).toBe(412)
+      expect(await leerOpiniones()).toHaveLength(1)
+      const eliminada = await comoPanel<{ estado: string }>('POST', 'rpc/eliminar_opinion', { p_id: opinion.id, p_actualizada_en_esperada: fila!.actualizada_en })
+      expect(eliminada).toEqual({ estado: 'ok' })
+      expect(await leerOpiniones()).toHaveLength(0)
+      expect(await comoServicio('ruta_foto_opinion', { p_foto_id: fotoId })).toBeNull()
+      expect(await comoPanel<{ estado: string }>('POST', 'rpc/eliminar_opinion', { p_id: opinion.id, p_actualizada_en_esperada: fila!.actualizada_en })).toEqual({ estado: 'no_encontrada' })
+    } finally {
+      await fetch(urlObjeto, { method: 'DELETE', headers: cabeceras() }).catch(() => undefined)
+    }
+  })
 })

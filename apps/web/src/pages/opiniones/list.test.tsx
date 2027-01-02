@@ -9,6 +9,9 @@ const mocks = vi.hoisted(() => ({
   useFiltroPorEmpresaActiva: vi.fn(),
   listarOpiniones: vi.fn(),
   moderarOpinion: vi.fn(),
+  eliminarOpinion: vi.fn(),
+  barrerFotosOpinion: vi.fn(),
+  firmarFotosOpinion: vi.fn(),
   leerBanderaOpiniones: vi.fn(),
   elegirEmpresa: vi.fn(),
 }))
@@ -20,16 +23,29 @@ vi.mock('../../lib/opiniones', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/opiniones')>()),
   listarOpiniones: mocks.listarOpiniones,
   moderarOpinion: mocks.moderarOpinion,
+  eliminarOpinion: mocks.eliminarOpinion,
+  barrerFotosOpinion: mocks.barrerFotosOpinion,
+  firmarFotosOpinion: mocks.firmarFotosOpinion,
   leerBanderaOpiniones: mocks.leerBanderaOpiniones,
 }))
 
 import { OpinionesList } from './list'
 import { DESTINOS_PANEL } from '../../components/navegacion/destinosPanel'
 
+const SIN_COMPRAS = { unidades: 0, compras: 0, omitidas: 0, filas: [] }
+const CON_COMPRAS = {
+  unidades: 6, compras: 2, omitidas: 0,
+  filas: [
+    { fecha: '2027-02-01', cantidad: 3, comprobante_id: 'k-2', comprobante_numero: 'F-0002', canal: null },
+    { fecha: '2027-01-10', cantidad: 5, comprobante_id: 'k-1', comprobante_numero: 'F-0001', canal: 'mostrador' },
+  ],
+}
 const OP1 = {
   id: 'o-1', empresa_id: 'e-1', empresa_nombre: 'San Javucho', cliente_id: 'c-1', cliente_nombre: 'Valeria Sánchez',
+  cliente_correo: 'valeria@example.com', cliente_numero: 910,
   producto_id: 'p-1', producto_nombre: 'Vidrio templado', puntuacion: 5, comentario: 'Llegó rapidísimo y quedó perfecto.',
   estado: 'pendiente', motivo_rechazo: null, creada_en: '2027-03-10T10:00:00Z', actualizada_en: '2027-03-10T10:00:00Z',
+  fotos: [], compras: SIN_COMPRAS,
 }
 const OP2 = { ...OP1, id: 'o-2', empresa_id: 'e-2', empresa_nombre: 'Mundo JC', cliente_nombre: 'Bruno Díaz', puntuacion: 1, comentario: 'Mensaje con enlaces a otro sitio.', estado: 'aceptada' }
 const OP3 = { ...OP1, id: 'o-3', cliente_nombre: 'Pablo Fernández', estado: 'rechazada', motivo_rechazo: 'No coincidía' }
@@ -56,6 +72,9 @@ describe('pantalla Opiniones', () => {
     mocks.leerBanderaOpiniones.mockResolvedValue(true)
     mocks.listarOpiniones.mockResolvedValue(tanda([OP1]))
     mocks.moderarOpinion.mockResolvedValue({ estado: 'ok' })
+    mocks.eliminarOpinion.mockResolvedValue({ estado: 'ok' })
+    mocks.barrerFotosOpinion.mockResolvedValue(true)
+    mocks.firmarFotosOpinion.mockResolvedValue({})
   })
 
   it('muestra el aviso, los contadores y la lista pendiente por defecto', async () => {
@@ -278,6 +297,175 @@ describe('pantalla Opiniones', () => {
     mocks.useFiltroPorEmpresaActiva.mockReturnValue({ ...FILTROS, valor: 'e-2', empresaActivaId: 'e-2' })
     await act(async () => { vista.rerender(<MemoryRouter><OpinionesList /></MemoryRouter>) })
     await waitFor(() => expect(screen.queryByText('Opinión aceptada')).toBeNull())
+  })
+
+  it('muestra el recuadro del cliente con nombre, correo, N.º y las compras del producto con enlace al comprobante', async () => {
+    mocks.listarOpiniones.mockResolvedValue(tanda([{ ...OP1, compras: CON_COMPRAS }]))
+    abrir()
+    const recuadro = await screen.findByRole('group', { name: /Datos del cliente de la opinión de Valeria Sánchez/ })
+    expect(within(recuadro).getByText(/valeria@example.com/)).toBeTruthy()
+    expect(within(recuadro).getByText(/Cliente N\.º 910/)).toBeTruthy()
+    expect(within(recuadro).getByText('6 unidades en 2 compras')).toBeTruthy()
+    expect(within(recuadro).getByText(/visible solo en el panel/)).toBeTruthy()
+    const enlace = within(recuadro).getByRole('link', { name: 'F-0001' })
+    expect(enlace.getAttribute('href')).toBe('/ventas/comprobantes/k-1')
+    expect(within(recuadro).getByText('5 u.')).toBeTruthy()
+    expect(within(recuadro).getByText('10/01/2027')).toBeTruthy()
+    expect(within(recuadro).getByText('01/02/2027')).toBeTruthy()
+    expect(within(recuadro).getByText('Mostrador')).toBeTruthy()
+    // La compra sin canal no inventa uno.
+    expect(within(recuadro).queryByText('Tienda online')).toBeNull()
+    expect(within(recuadro).queryByText('No registra compras de este producto')).toBeNull()
+  })
+
+  it('sin compras avisa «No registra compras de este producto»', async () => {
+    abrir()
+    const recuadro = await screen.findByRole('group', { name: /Datos del cliente de la opinión de Valeria Sánchez/ })
+    expect(within(recuadro).getByText('No registra compras de este producto')).toBeTruthy()
+    expect(within(recuadro).queryByText(/Compró este producto/)).toBeNull()
+  })
+
+  it('el nombre y el correo del cliente se pintan como texto, nunca como HTML', async () => {
+    mocks.listarOpiniones.mockResolvedValue(tanda([{ ...OP1, cliente_correo: '<img src=x onerror=alert(1)>@example.com' }]))
+    const { container } = abrir()
+    await screen.findByRole('group', { name: /Datos del cliente/ })
+    expect(container.querySelector('img')).toBeNull()
+    expect(screen.getByText(/<img src=x onerror=alert\(1\)>@example.com/)).toBeTruthy()
+  })
+
+  it('muestra las fotos como miniaturas firmadas, también en pendientes, y el clic abre la vista grande', async () => {
+    mocks.firmarFotosOpinion.mockResolvedValue({ f1: 'https://archivos.example/f1.jpg', f2: 'https://archivos.example/f2.png' })
+    mocks.listarOpiniones.mockResolvedValue(tanda([{ ...OP1, fotos: [{ foto_id: 'f1', orden: 1 }, { foto_id: 'f2', orden: 2 }] }]))
+    abrir()
+    const grupo = await screen.findByRole('group', { name: 'Fotos de la opinión' })
+    await waitFor(() => expect(within(grupo).getAllByRole('button')).toHaveLength(2))
+    expect(mocks.firmarFotosOpinion).toHaveBeenCalledWith({ organizacionId: 'org-1', empresaId: 'e-1', opinionId: 'o-1', fotoIds: ['f1', 'f2'] })
+    fireEvent.click(within(grupo).getByRole('button', { name: /Ver en grande: Foto 1 de la opinión de Valeria Sánchez/ }))
+    const grande = await screen.findByRole('dialog', { name: /Foto 1 de la opinión de Valeria Sánchez/ })
+    expect(within(grande).getByRole('img').getAttribute('src')).toBe('https://archivos.example/f1.jpg')
+    fireEvent.click(within(grande).getByRole('button', { name: 'Cerrar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Foto 1 de la opinión/ })).toBeNull())
+  })
+
+  it('una foto que no se pudo firmar no se ofrece ni rompe la fila', async () => {
+    mocks.firmarFotosOpinion.mockResolvedValue({})
+    mocks.listarOpiniones.mockResolvedValue(tanda([{ ...OP1, fotos: [{ foto_id: 'f1', orden: 1 }] }]))
+    abrir()
+    const grupo = await screen.findByRole('group', { name: 'Fotos de la opinión' })
+    expect(within(grupo).queryByRole('button')).toBeNull()
+    expect(screen.getByText('Valeria Sánchez')).toBeTruthy()
+  })
+
+  it('una opinión sin fotos no pide firmas ni muestra el grupo de fotos', async () => {
+    abrir()
+    await screen.findByText('Valeria Sánchez')
+    expect(mocks.firmarFotosOpinion).not.toHaveBeenCalled()
+    expect(screen.queryByRole('group', { name: 'Fotos de la opinión' })).toBeNull()
+  })
+
+  it('eliminar pide confirmación y Cancelar no elimina nada', async () => {
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: /Eliminar la opinión de Valeria Sánchez sobre Vidrio templado/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Eliminar opinión' })
+    expect(within(dialogo).getByText('Se eliminan la opinión y sus fotos. No se puede deshacer.')).toBeTruthy()
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Eliminar opinión' })).toBeNull())
+    expect(mocks.eliminarOpinion).not.toHaveBeenCalled()
+  })
+
+  it('confirmar elimina con la fecha vista, avisa, barre los archivos y recarga', async () => {
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: /Eliminar la opinión de Valeria/ }))
+    const dialogo = await screen.findByRole('dialog', { name: 'Eliminar opinión' })
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Eliminar' }))
+    await waitFor(() => expect(mocks.eliminarOpinion).toHaveBeenCalledWith({ id: 'o-1', actualizadaEn: OP1.actualizada_en }))
+    expect(await screen.findByText('Opinión y fotos eliminadas')).toBeTruthy()
+    expect(mocks.barrerFotosOpinion).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(mocks.listarOpiniones).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Eliminar opinión' })).toBeNull())
+  })
+
+  it('«Eliminar» se ofrece en toda opinión, sea cual sea su estado, y con la bandera apagada', async () => {
+    mocks.leerBanderaOpiniones.mockResolvedValue(false)
+    mocks.listarOpiniones.mockResolvedValue(tanda([OP1, OP2, OP3]))
+    abrir()
+    await screen.findByText('Bruno Díaz')
+    for (const nombre of ['Valeria', 'Bruno', 'Pablo']) {
+      const boton = screen.getByRole('button', { name: new RegExp(`Eliminar la opinión de ${nombre}`) }) as HTMLButtonElement
+      expect(boton.disabled).toBe(false)
+    }
+  })
+
+  it('un conflicto al eliminar avisa, cierra el diálogo y recarga sin borrar', async () => {
+    mocks.eliminarOpinion.mockRejectedValue({ code: 'PT412' })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: /Eliminar la opinión de Valeria/ }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Eliminar opinión' })).getByRole('button', { name: 'Eliminar' }))
+    expect(await screen.findByText(/La opinión cambió mientras la mirabas/)).toBeTruthy()
+    await waitFor(() => expect(mocks.listarOpiniones).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Eliminar opinión' })).toBeNull())
+    expect(screen.queryByText('Opinión y fotos eliminadas')).toBeNull()
+    expect(mocks.barrerFotosOpinion).not.toHaveBeenCalled()
+  })
+
+  it('eliminar una opinión que ya no existe avisa y recarga sin barrer', async () => {
+    mocks.eliminarOpinion.mockResolvedValue({ estado: 'no_encontrada' })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: /Eliminar la opinión de Valeria/ }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Eliminar opinión' })).getByRole('button', { name: 'Eliminar' }))
+    expect(await screen.findByText('La opinión ya no existe. Recargamos la lista.')).toBeTruthy()
+    expect(screen.queryByText('Opinión y fotos eliminadas')).toBeNull()
+    expect(mocks.barrerFotosOpinion).not.toHaveBeenCalled()
+  })
+
+  it('un error al eliminar se informa y el diálogo sigue abierto para reintentar', async () => {
+    mocks.eliminarOpinion.mockRejectedValue({ code: 'XX000' })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: /Eliminar la opinión de Valeria/ }))
+    fireEvent.click(within(await screen.findByRole('dialog', { name: 'Eliminar opinión' })).getByRole('button', { name: 'Eliminar' }))
+    expect(await screen.findByText('No pudimos eliminar la opinión. Intentá de nuevo.')).toBeTruthy()
+    expect(screen.getByRole('dialog', { name: 'Eliminar opinión' })).toBeTruthy()
+  })
+
+  it('cambiar la empresa activa con el diálogo de eliminar abierto lo cierra con aviso y no elimina nada', async () => {
+    mocks.listarOpiniones.mockImplementation(async ({ empresaId }: { empresaId: string | null }) =>
+      empresaId === 'e-2' ? tanda([OP2]) : tanda([OP1]))
+    const vista = abrir()
+    fireEvent.click(await screen.findByRole('button', { name: /Eliminar la opinión de Valeria/ }))
+    await screen.findByRole('dialog', { name: 'Eliminar opinión' })
+    mocks.useFiltroPorEmpresaActiva.mockReturnValue({ ...FILTROS, valor: 'e-2', empresaActivaId: 'e-2' })
+    await act(async () => { vista.rerender(<MemoryRouter><OpinionesList /></MemoryRouter>) })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Eliminar opinión' })).toBeNull())
+    expect(await screen.findByText(/Cambiaste de tienda: cerramos el diálogo sin eliminar la opinión/)).toBeTruthy()
+    expect(await screen.findByText('Bruno Díaz')).toBeTruthy()
+    expect(mocks.eliminarOpinion).not.toHaveBeenCalled()
+    expect(mocks.listarOpiniones.mock.calls.at(-1)![0]).toMatchObject({ empresaId: 'e-2' })
+  })
+
+  it('cambiar la empresa activa vuelve a pedir las compras y las fotos de la tienda nueva, no las de la anterior', async () => {
+    mocks.firmarFotosOpinion.mockImplementation(async ({ empresaId }: { empresaId: string }) =>
+      empresaId === 'e-2' ? { g2: 'https://archivos.example/g2.jpg' } : { g1: 'https://archivos.example/g1.jpg' })
+    mocks.listarOpiniones.mockImplementation(async ({ empresaId }: { empresaId: string | null }) =>
+      empresaId === 'e-2'
+        ? tanda([{ ...OP2, compras: SIN_COMPRAS, fotos: [{ foto_id: 'g2', orden: 1 }] }])
+        : tanda([{ ...OP1, compras: CON_COMPRAS, fotos: [{ foto_id: 'g1', orden: 1 }] }]))
+    const vista = abrir()
+    await screen.findByText('6 unidades en 2 compras')
+    await waitFor(() => expect(mocks.firmarFotosOpinion).toHaveBeenCalledWith(expect.objectContaining({ empresaId: 'e-1', fotoIds: ['g1'] })))
+    mocks.useFiltroPorEmpresaActiva.mockReturnValue({ ...FILTROS, valor: 'e-2', empresaActivaId: 'e-2' })
+    await act(async () => { vista.rerender(<MemoryRouter><OpinionesList /></MemoryRouter>) })
+    expect(await screen.findByText('No registra compras de este producto')).toBeTruthy()
+    expect(screen.queryByText('6 unidades en 2 compras')).toBeNull()
+    await waitFor(() => expect(mocks.firmarFotosOpinion).toHaveBeenCalledWith(expect.objectContaining({ empresaId: 'e-2', fotoIds: ['g2'] })))
+    const grupo = await screen.findByRole('group', { name: 'Fotos de la opinión' })
+    await waitFor(() => expect(within(grupo).getAllByRole('button')).toHaveLength(1))
+    expect(screen.queryByAltText(/g1/)).toBeNull()
+  })
+
+  it('con más compras de las que se listan avisa cuántas quedaron fuera', async () => {
+    mocks.listarOpiniones.mockResolvedValue(tanda([{ ...OP1, compras: { ...CON_COMPRAS, compras: 25, omitidas: 5 } }]))
+    abrir()
+    expect(await screen.findByText(/y 5 compras más/)).toBeTruthy()
   })
 
   it('no tiene violaciones de accesibilidad', async () => {
