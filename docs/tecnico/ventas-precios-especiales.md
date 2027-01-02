@@ -263,3 +263,7 @@ calculados: al revertir, `guardar_lineas_comprobante` vuelve al precio de escala
 ## Descuento por total de la compra en las líneas (F-PRE-23)
 
 `lib/ventasLineas.ts` suma los campos `total_descuento_pct` y `precio_lista_unitario` a `LineaComprobante` y los helpers `marcaTotalLinea` («Por monto −N %», con «(tope del producto)» si el máximo frenó el tramo; sin marca en líneas manuales, sin stock o en promoción) y `fraseTotalCompra`. Son solo de presentación: el servidor decide el tramo (ver [Precios](../precios.md)). Los mensajes `MENSAJE_DESCUENTO_CAMBIO_*` cubren el rechazo `PT412` con detalle `descuento_total` o `descuento_maximo`.
+
+## Ahorro y ayuda del cliente en las líneas (F-PRE-24)
+
+`lib/ventasLineas.ts` suma `ahorroSobrePrecioNormal` (suma de (`precio_lista_unitario` − `precio_unitario`) × cantidad de las líneas de catálogo sin precio manual ni `sin_stock`, con IVA por línea para el consumidor final, por línea (cada línea aporta como mínimo 0, así un recargo no resta el ahorro de las otras) y nula si ninguna línea guardó su precio de lista), `fraseAhorroCompra` (cierre «Ahorro sobre el precio normal: $ …[ + IVA], … No se suman: en cada línea rige el que más conviene.») y `textoAyudaCliente` (`cliHelp` del prototipo). Todo sale de lo que devuelve `obtener_comprobante`; no hay RPC ni migración nuevas. La matriz de qué descuento rige está en [Precios](../precios.md).

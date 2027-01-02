@@ -89,7 +89,7 @@ Abajo de las líneas se ven **Subtotal sin IVA**, **IVA** y **Total**.
 | **Stock** | **Disp.** es lo disponible en el depósito elegido (existencias menos lo reservado). **Res.** es lo reservado. |
 | **Depósito de mercadería** | Depósito de donde sale. |
 | **Cantidad** | Unidades de la línea. |
-| **Precio s/IVA** | Precio unitario sin IVA y, debajo, de dónde sale: el descuento por cantidad que se cobró (por ejemplo «Caja −10 %»), el descuento por monto de la compra («Por monto −5 %», con «(tope del producto)» si el descuento máximo del producto lo frenó), la lista del cliente o «precio manual». |
+| **Precio s/IVA** | Precio unitario sin IVA y, debajo, de dónde sale: el descuento por cantidad que se cobró (por ejemplo «Caja −10 %»), el descuento por monto de la compra («Por monto −5 %», con «(tope del producto)» si el descuento máximo del producto lo frenó), la lista del cliente, «promoción» (con el precio anterior tachado) o «precio manual». En cada línea rige **un solo** descuento, el que más conviene: no se suman. |
 | **Subtotal** | Cantidad por precio, sin IVA. |
 
 ### Cómo se calcula el precio
@@ -98,6 +98,17 @@ Abajo de las líneas se ven **Subtotal sin IVA**, **IVA** y **Total**.
 - Si el producto tiene **descuentos por cantidad** y la línea alcanza sus unidades, rige el de mayores unidades alcanzado, para **todos los clientes**.
 - Se cobra el **menor** entre ese precio y el que le corresponde al cliente (lista o descuento personal): nunca se suman.
 - **Descuento por monto de la compra** (solo si está activado para la tienda): cuando el total de la compra con IVA llega a un tramo de «Descuentos por monto», las líneas de catálogo cobran el descuento del tramo si resulta menor que su otro precio (con el tope del descuento máximo del producto). Sobre la tabla de líneas se lee «Total de la compra con IVA: $ X → tramo del N %.» o «La compra no llega al primer tramo.». Las líneas con precio manual o sin stock no cuentan para el total ni reciben el descuento. Si el tramo cambia antes de confirmar, el diálogo avisa y pide revisar el total.
+- **Qué descuento rige** en cada línea (solo rige el menor; si dos dan el mismo precio, queda el primero de esta lista):
+
+  | Orden | Descuento | Cuándo gana |
+  |---|---|---|
+  | 1 | Lista del cliente o descuento personal | Es el precio de partida; gana los empates |
+  | 2 | Descuento por cantidad | Si su precio es menor que el anterior |
+  | 3 | Descuento por monto de la compra | Si su precio es menor que el mejor de los anteriores |
+  | 4 | Promoción | Si su precio es menor que el mejor de los anteriores |
+
+  El descuento máximo del producto frena el descuento por cantidad y el de monto, pero **no** la lista del cliente, el descuento personal ni una promoción publicada.
+- Sobre la tabla de líneas, cuando la tienda usa descuento por monto, se lee el cierre «Ahorro sobre el precio normal: $ …»: lo que ahorró el cliente contra el precio de lista de la tienda sumando escalas, monto, lista y promociones (para un consumidor final con IVA; para los demás, sin IVA y con « + IVA»). Debajo de los datos del cliente hay una ayuda que recuerda que en cada línea rige el descuento que más conviene.
 - Si cambiás el cliente del comprobante y guardás, los precios de las líneas se recalculan con el tipo del nuevo cliente.
 
 ### Descuento por cliente
