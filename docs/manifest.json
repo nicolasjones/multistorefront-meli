@@ -444,9 +444,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "fdb59d989a8a1a4c252661b4c083c1d7266d56884741e31a523d60321c06d4ed",
-      "sourceHash": "ebff6f67a3542056172ae75f722e5d2478ba61d368ee15ad6f5809ff485afee3",
-      "sourceAt": "8aba85585",
+      "pageHash": "a5415b9e2f525a9cdc45aa3032f559bc338009d07fb5afd943dda80383bd80c8",
+      "sourceHash": "720efd3092cef990256a9bf6279908cd7144f8777d4210c1a50c4c0f7b13c97e",
+      "sourceAt": "3c16ecba2",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -460,7 +460,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "8aba85585"
+      "commit": "3c16ecba2"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -2006,7 +2006,7 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "a9ddd8edd23c9404b87c9387414d1c2b35371c93bc43080c137f308908596737",
+      "pageHash": "a8e9f0bf1de187c207ec243a92a21acd373341c3bac8e636aa1c7770e7b02492",
       "sourceHash": "6e6a6bf0af540911be9781766d99635f701481600027961803cc9b32ed7321f1",
       "sourceAt": "a67b77473",
       "sources": [
@@ -2980,16 +2980,16 @@
     },
     "docs/producto/ventas-comprobantes.md": {
       "title": "Crear un presupuesto o una factura",
-      "pageHash": "b2339d0d0d1ef83ec712931dc87fd4215d1f24b674b907cc81525c1d52f05f83",
-      "sourceHash": "0744b89f4a1bc146c1dafb9d208aee0abd10f4226a2c0f94dc25687e50e4d088",
-      "sourceAt": "bd0c28b66",
+      "pageHash": "11c0da15b98d700d34e1cb2a61da45935427fb09e14f7d0afd109999ce2b4eb6",
+      "sourceHash": "59199864cf180526d1de6b3ad0560198bb394fc533415a010f18eb309db21d97",
+      "sourceAt": "8aba85585",
       "sources": [
         "apps/web/src/pages/ventas/comprobantes.tsx",
         "apps/web/src/pages/ventas/comprobante.tsx",
         "apps/web/src/pages/ventas/presupuestos.tsx"
       ],
       "owner": "producto",
-      "commit": "bd0c28b66"
+      "commit": "8aba85585"
     },
     "docs/producto/ventas-despacho-y-faltantes.md": {
       "title": "Armar, controlar y entregar pedidos, y registrar faltantes",
@@ -6940,9 +6940,9 @@
     },
     "docs/ventas-comprobantes.md": {
       "title": "Ventas · Comprobantes",
-      "pageHash": "42ba54332bd4c1fc2c7a0ce3978599b2ce86e99d334480e9f3e7f65b5af8417a",
-      "sourceHash": "f2e28c03510c0e03e11323eb6c252460efd1566b678d7796ba200d7a1f6b4a6a",
-      "sourceAt": "9daa0d8b6",
+      "pageHash": "6f500e012cc0dcb643245491734810d879d72cb5742c6b7f923f147c9b164182",
+      "sourceHash": "dbcd12ef6e342548c5694b74033ae1e40a29c41e54c9188d81104e2cf8511f8a",
+      "sourceAt": "8aba85585",
       "sources": [
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
@@ -6958,7 +6958,7 @@
         "supabase/migrations/20261203200200_accion_editar_precio.sql"
       ],
       "owner": "tecnico",
-      "commit": "9daa0d8b6"
+      "commit": "8aba85585"
     },
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",

@@ -20,6 +20,7 @@ import {
   TEXTO_AYUDA_LINEAS,
   parsearCantidadLinea,
   parsearPrecioLinea,
+  fraseAhorroCompra,
   fraseTotalCompra,
   marcaListaLinea,
   marcaTotalLinea,
@@ -36,6 +37,8 @@ type Props = {
   /** F-PRE-23: lo que guardó el servidor del descuento por total (nulos = sin frase ni marca de tramo). */
   totalReferenciaConIva?: number | null
   tramoPct?: number | null
+  /** F-PRE-24: el cliente del comprobante es consumidor final (el ahorro se muestra con IVA y sin sufijo). */
+  consumidorFinal?: boolean
   depositos: readonly DepositoOpcion[]
   /** El documento admite cambios y la persona puede editarlo (la base lo vuelve a verificar al guardar). */
   editable: boolean
@@ -345,6 +348,7 @@ export function LineasComprobante({
   totales,
   totalReferenciaConIva,
   tramoPct,
+  consumidorFinal = false,
   depositos,
   editable,
   puedeEditarPrecio,
@@ -357,6 +361,8 @@ export function LineasComprobante({
   const imagenes = useImagenesProductos(lineas.map((linea) => linea.producto_id))
   const depositoPorDefecto = depositos.find((deposito) => deposito.por_defecto) ?? depositos[0] ?? null
   const fraseTotal = fraseTotalCompra({ total_referencia_con_iva: totalReferenciaConIva, total_tramo_pct: tramoPct }, formatearPesosPrecio)
+  // F-PRE-24: cierre de la frase con el ahorro, a partir del precio de lista y del precio cobrado que guardó el servidor en cada línea.
+  const fraseAhorro = fraseAhorroCompra(lineas, consumidorFinal, formatearPesosPrecio)
 
   return (
     <Card variant="outlined" component="section" aria-labelledby="lineas-titulo">
@@ -371,9 +377,11 @@ export function LineasComprobante({
           <Alert severity="error">{error}</Alert>
         </Box>
       ) : null}
-      {fraseTotal ? (
+      {fraseTotal || fraseAhorro ? (
         <Typography variant="body2" component="p" sx={{ px: 2.5, pb: 1 }}>
-          {fraseTotal}
+          {fraseTotal ? <span>{fraseTotal}</span> : null}
+          {fraseTotal && fraseAhorro ? ' ' : null}
+          {fraseAhorro ? <span>{fraseAhorro}</span> : null}
         </Typography>
       ) : null}
       {editable && !puedeEditarPrecio && lineas.length > 0 ? (

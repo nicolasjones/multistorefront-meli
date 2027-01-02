@@ -18,12 +18,15 @@ import {
   mensajeFaltante,
   parsearCantidadLinea,
   parsearPrecioLinea,
+  ahorroSobrePrecioNormal,
+  fraseAhorroCompra,
   fraseTotalCompra,
   marcaListaLinea,
   marcaTotalLinea,
   rotuloDescuentoPorCantidad,
   rotuloEscalaLinea,
   sinLinea,
+  textoAyudaCliente,
   type EntradaLinea,
   type LineaComprobante,
 } from './ventasLineas'
@@ -346,5 +349,88 @@ describe('ventasLineas · descuento por total de la compra (F-PRE-23)', () => {
     expect(anterior.precio_lista_unitario).toBeNull()
     expect(nueva.total_descuento_pct).toBe(5)
     expect(nueva.precio_lista_unitario).toBe(12)
+  })
+})
+
+describe('ventasLineas · combinar con los otros descuentos: rige el menor (F-PRE-24)', () => {
+  const pesos = (valor: number) => `$ ${valor}`
+  // Tres líneas con IVA del 21 %: tramo (lista 1000, cobra 920), escala (cobra 900 × 5) y promoción (cobra 850).
+  const combinadas = [
+    linea({ id: 'a', cantidad: 1, precio_unitario: 920, precio_lista_unitario: 1000, total_descuento_pct: 8 }),
+    linea({ id: 'b', cantidad: 5, precio_unitario: 900, precio_lista_unitario: 1000, escala_concepto: 'Pack', escala_descuento_pct: 10 }),
+    linea({ id: 'c', cantidad: 1, precio_unitario: 850, precio_lista_unitario: 1000, precio_referencia: 920 }),
+  ]
+
+  it('el ahorro suma (precio de lista de la tienda − precio cobrado) × cantidad de escala, tramo y promoción (CA-PRE-24-6)', () => {
+    expect(ahorroSobrePrecioNormal(combinadas, false)).toBe(730)
+  })
+
+  it('la lista del cliente también suma al ahorro, medida contra el precio de lista de la tienda', () => {
+    const conLista = [linea({ cantidad: 1, precio_unitario: 80000, precio_lista_unitario: 100000, lista_ajuste_pct: -20, lista_nombre: 'Lista 20' })]
+    expect(ahorroSobrePrecioNormal(conLista, false)).toBe(20000)
+  })
+
+  it('con IVA multiplica cada línea por su alícuota (consumidor final) y redondea a centavos', () => {
+    expect(ahorroSobrePrecioNormal(combinadas, true)).toBe(883.3)
+    const mixta = [
+      linea({ cantidad: 3, precio_unitario: 33.33, precio_lista_unitario: 40, alicuota_porcentaje: 10.5 }),
+      linea({ cantidad: 1, precio_unitario: 90, precio_lista_unitario: 100, alicuota_porcentaje: 0 }),
+    ]
+    expect(ahorroSobrePrecioNormal(mixta, true)).toBe(32.11)
+  })
+
+  it('no cuenta precio manual, líneas sin stock ni líneas sin precio de lista (comprobante anterior o tienda sin tramos)', () => {
+    expect(ahorroSobrePrecioNormal([linea({ precio_manual: true, precio_unitario: 1, precio_lista_unitario: 1000 })], false)).toBeNull()
+    expect(ahorroSobrePrecioNormal([linea({ sin_stock: true, precio_unitario: 1, precio_lista_unitario: 1000 })], false)).toBeNull()
+    expect(ahorroSobrePrecioNormal([linea({ precio_lista_unitario: null })], false)).toBeNull()
+    expect(ahorroSobrePrecioNormal([linea()], false)).toBeNull()
+    expect(ahorroSobrePrecioNormal([], false)).toBeNull()
+    expect(ahorroSobrePrecioNormal([...combinadas, linea({ id: 'm', precio_manual: true, precio_unitario: 1, precio_lista_unitario: 1000 })], false)).toBe(730)
+  })
+
+  it('nunca muestra un ahorro negativo: una lista con recargo no resta', () => {
+    const recargo = [linea({ cantidad: 1, precio_unitario: 1100, precio_lista_unitario: 1000 })]
+    expect(ahorroSobrePrecioNormal(recargo, false)).toBe(0)
+  })
+
+  it('la frase cierra con el ahorro y «No se suman…»; el consumidor final lo ve con IVA y sin sufijo, el resto sin IVA y con « + IVA»', () => {
+    expect(fraseAhorroCompra(combinadas, false, pesos)).toBe(
+      'Ahorro sobre el precio normal: $ 730 + IVA, contando escalas, total de la compra, lista del cliente y promociones. No se suman: en cada línea rige el que más conviene.',
+    )
+    expect(fraseAhorroCompra(combinadas, true, pesos)).toBe(
+      'Ahorro sobre el precio normal: $ 883.3, contando escalas, total de la compra, lista del cliente y promociones. No se suman: en cada línea rige el que más conviene.',
+    )
+  })
+
+  it('sin precio de lista guardado no hay frase de ahorro', () => {
+    expect(fraseAhorroCompra([linea()], false, pesos)).toBeNull()
+  })
+
+  it('el texto de ayuda del cliente es el del prototipo según el tipo', () => {
+    expect(textoAyudaCliente('mayorista')).toBe('Cliente mayorista: rige el descuento que más conviene.')
+    expect(textoAyudaCliente('minorista')).toBe(
+      'Cada línea usa el precio que más conviene: por cantidad de unidades, por el total de la compra o en promoción.',
+    )
+    expect(textoAyudaCliente(undefined)).toBe(textoAyudaCliente('minorista'))
+  })
+
+  it('las marcas de lista, escala, tramo y promoción conviven sin pisarse: cada línea dice lo que rigió', () => {
+    const lista = { lista_ajuste_pct: -20, lista_nombre: 'Revendedores' }
+    // Rigió la lista: marca de lista, ninguna del tramo.
+    expect(marcaListaLinea(linea(lista))).toBe('Lista: Revendedores −20 %')
+    expect(marcaTotalLinea(linea(lista), 8)).toBeNull()
+    // Rigió el tramo: marca del tramo, ninguna de la lista (el servidor la limpia).
+    expect(marcaTotalLinea(linea({ total_descuento_pct: 8 }), 8)).toBe('Por monto −8 %')
+    expect(marcaListaLinea(linea({ total_descuento_pct: 8 }))).toBeNull()
+    // Rigió la promoción: el precio anterior y la lista aclarada; el tramo no se marca aunque el servidor lo hubiera tenido de referencia.
+    const promo = linea({ ...lista, precio_referencia: 920, precio_unitario: 850 })
+    expect(lineaEnPromocion(promo)).toBe(true)
+    expect(marcaListaLinea(promo)).toBe('Lista: Revendedores −20 % (rige la promoción)')
+    expect(marcaTotalLinea({ ...promo, total_descuento_pct: 8 }, 8)).toBeNull()
+    expect(rotuloEscalaLinea(promo)).toBe('promoción')
+    // Rigió la escala: su rótulo, sin marca de tramo.
+    const escala = linea({ escala_concepto: 'Pack', escala_descuento_pct: 10 })
+    expect(rotuloEscalaLinea(escala)).toBe('Pack −10 %')
+    expect(marcaTotalLinea(escala, 8)).toBeNull()
   })
 })

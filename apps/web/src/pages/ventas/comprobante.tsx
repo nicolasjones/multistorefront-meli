@@ -113,6 +113,7 @@ import {
   indiceEnEntradas,
   guardarLineasComprobante,
   sinLinea,
+  textoAyudaCliente,
   type EntradaLinea,
 } from '../../lib/ventasLineas'
 
@@ -950,6 +951,13 @@ export function ComprobanteVenta() {
                   />
                 </Stack>
 
+                {/* F-PRE-24: ayuda del prototipo (`cliHelp`); solo cuando la tienda tiene descuento por total y el servidor guardó el total. */}
+                {typeof comprobante?.total_referencia_con_iva === 'number' ? (
+                  <Typography variant="caption" color="text.secondary" component="p">
+                    {textoAyudaCliente(clienteVisible?.tipo)}
+                  </Typography>
+                ) : null}
+
                 <Stack direction={{ xs: 'column', md: 'row' }} spacing={2}>
                   <TextField
                     label="Fecha"
@@ -1002,6 +1010,7 @@ export function ComprobanteVenta() {
               }}
               totalReferenciaConIva={comprobante.total_referencia_con_iva}
               tramoPct={comprobante.total_tramo_pct}
+              consumidorFinal={comprobante.cliente.es_consumidor_final}
               depositos={depositos}
               editable={puedeEditarLineas && !guardando}
               puedeEditarPrecio={comprobante.puede_editar_precio}
