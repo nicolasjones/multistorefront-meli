@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "3c9669dfc154e6392c1890e3000d1567dd564e5eff439302efb27403407bdf8f",
-      "sourceHash": "5a1f9e59b3262f4caeb0fa942223a054d7a6bb60b217312f54f02fd191e100f1",
-      "sourceAt": "5af03ab12",
+      "pageHash": "19a9ab4ffa312c0d8cd821f8e0e535d9ddad135289cc479e257b1004cbe496e8",
+      "sourceHash": "abc72633c85059e183977c49cf1efc2bd1f30303e016c6348c105e62da71d3b1",
+      "sourceAt": "42b9fbc89",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "5af03ab12"
+      "commit": "42b9fbc89"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -3033,14 +3033,14 @@
     },
     "docs/producto/ventas-mostrador.md": {
       "title": "Venta de mostrador",
-      "pageHash": "7f6792acbde4eb0a328eb664a2b403b858ac2543c3d90d0216d0def98d8c22b8",
-      "sourceHash": "1bf13f4b57beff9c4e3b764d50be454432a3e552a28c0cd9fa47077f64ad11f1",
-      "sourceAt": "2f203817e",
+      "pageHash": "fd44bcd4cbf0031ed926056adc27d36279602bc73bec94dbee110bb57357fc16",
+      "sourceHash": "8b5eb32af1374a2db5671b0a9f6b65a3a72a7be4eff856c619a19f46ba79f704",
+      "sourceAt": "7e8f98703",
       "sources": [
         "apps/web/src/pages/ventas/mostrador.tsx"
       ],
       "owner": "producto",
-      "commit": "2f203817e"
+      "commit": "7e8f98703"
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
@@ -6598,15 +6598,17 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "a5ca4c2ff0361d6ba030439475ad09889127e096bd3c9ac3a515672cff3e00f3",
-      "sourceHash": "f04bb05d45e5790b2ca9e64c02b03ac7163700153f442a0f06af0f7a3825bbc9",
-      "sourceAt": "2f203817e",
+      "pageHash": "d729786f280caa604aadafb6c9e247d279ee0c603417e73f9708d8e586aff922",
+      "sourceHash": "e8ed6286dfb1f70a4b52f65f865fd47bec4b3a3c1d8d9960fae1f935add28327",
+      "sourceAt": "bafbeb9f0",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/mostrador.tsx",
         "apps/web/src/lib/ventasMostrador.ts",
         "apps/web/src/components/ventas/BuscadorMostrador.tsx",
         "apps/web/src/components/ventas/MarcaStock.tsx",
+        "apps/web/src/components/ventas/ControlCantidad.tsx",
+        "apps/web/src/components/ventas/ControlCantidad.test.tsx",
         "apps/web/src/components/ventas/AvisoBanderaPromociones.tsx",
         "apps/web/src/hooks/useBanderaPromociones.ts",
         "apps/web/src/lib/avisoBanderaPromociones.ts",
@@ -6617,7 +6619,7 @@
         "supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "2f203817e"
+      "commit": "bafbeb9f0"
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
@@ -7056,9 +7058,9 @@
     },
     "docs/ventas-mostrador.md": {
       "title": "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)",
-      "pageHash": "df6a95b6f8ae50a6ec9ed0aed76980e5058ee642f6b32769887346378646f0cd",
-      "sourceHash": "0cec5057a92ffba895dceb985d9d9ab9c0eb7197b2b3989f8e0b62ab74cbc8dc",
-      "sourceAt": "2f203817e",
+      "pageHash": "4769962abf8ab48653bc7f525eef748e74a86e9d52d9acf22260ebb0c1e22aae",
+      "sourceHash": "c94fcfff04dd1792ea5c6b35b794d5bbdec75560a8957ab86c61bfb434a9d81d",
+      "sourceAt": "7e8f98703",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -7068,7 +7070,7 @@
         "specs/MSF-1111-venta-de-mostrador"
       ],
       "owner": "tecnico",
-      "commit": "2f203817e"
+      "commit": "7e8f98703"
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",
