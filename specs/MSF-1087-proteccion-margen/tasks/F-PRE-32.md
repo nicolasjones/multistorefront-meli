@@ -8,6 +8,6 @@ PR #1397, rama `epic/MSF-1087-fase-3-reportes-de-margen-v2`. Los pgTAP y el E2E 
 - [x] T024 Vitest de `productosListado.ts`, de la página de productos (columna, marca, filtro, permiso, cambio de empresa, llegada desde la alerta) y de la alerta de Inicio.
 - [x] T025 `productosListado.ts`, `FiltrosListado.tsx`, `pages/productos/list.tsx`, `lib/inicio.ts` y `AlertasInicio.tsx`.
 - [x] T026 Superset: dataset `margen_producto_canal.yaml`, gráfico `Productos_por_canal_3.yaml`, dashboard `Rentabilidad_Por_producto_2.yaml` y `tableroPorProducto.contrato.test.ts`.
-- [x] T027 E2E `productos-margen-reportes.e2e.ts`, `docs/proteccion-margen.md`, `docs/inicio-y-alertas.md`, ayuda de Productos. Desvío: las capturas del manual (`pnpm docs:capturas`) no se rehicieron por falta de stack local con dataset demo; mismo seguimiento que F-PRE-30 y F-PRE-31 (rehacer las capturas de Productos, Inicio y Rentabilidad con `pnpm docs:capturas` sobre el dataset demo; anotado en el resumen de cierre de la épica).
+- [x] T027 E2E `productos-margen-reportes.e2e.ts`, `docs/proteccion-margen.md`, `docs/inicio-y-alertas.md`, ayuda de Productos. Capturas del manual de Productos, Inicio y Rentabilidad rehechas con `pnpm docs:capturas`; ver commit 38d6fd045.
 
 Medido en el CI: el filtro completo por conjuntos entra en el límite del pgTAP (30 s).
