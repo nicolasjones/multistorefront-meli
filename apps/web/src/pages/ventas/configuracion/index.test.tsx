@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
@@ -71,6 +71,7 @@ describe('ConfiguracionVentas (F-VTA-01, FR-003)', () => {
     expect(screen.getByText('Catálogos que usa el comprobante. Cada empresa tiene los suyos.')).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Formas de pago' })).toBeInTheDocument()
     expect(screen.getByRole('tab', { name: 'Formas de envío' })).toBeInTheDocument()
+    expect(screen.getByRole('tab', { name: 'Descuentos por monto' })).toBeInTheDocument()
     expect(screen.getByText(/Arranca en la empresa activa de la barra superior/)).toBeInTheDocument()
     // El selector empieza en la empresa activa.
     expect(screen.getByRole('button', { name: 'San Javucho' })).toHaveAttribute('aria-pressed', 'true')
@@ -89,6 +90,41 @@ describe('ConfiguracionVentas (F-VTA-01, FR-003)', () => {
     expect(await screen.findByText('Contrarreembolso')).toBeInTheDocument()
     expect(screen.queryByText('Efectivo')).not.toBeInTheDocument()
     expect(mocks.returns).toHaveBeenCalledTimes(2)
+  })
+
+  it('al cambiar la empresa activa de la barra superior el selector vuelve a ella y recarga los tramos de esa tienda, también en «Descuentos por monto»', async () => {
+    const TRES = { id: 'e-tres', nombre: 'Tercera Tienda', esActiva: false, rolId: 'administrador' }
+    mocks.rpc.mockResolvedValue({ data: { activo: false, actualizado_en: null, tramos: [] }, error: null })
+    mocks.useEmpresasAccesibles.mockReturnValue(empresas([SAN_JAVUCHO, MUNDO_JC, TRES], 'e-sj'))
+    const { rerender } = renderizarPantalla()
+
+    fireEvent.click(await screen.findByRole('tab', { name: 'Descuentos por monto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mundo JC' }))
+    expect(await screen.findByText('Todavía no hay tramos: no se aplica ningún descuento.')).toBeInTheDocument()
+    expect(mocks.rpc).toHaveBeenLastCalledWith('obtener_descuento_total', { p_empresa: 'e-mjc' })
+
+    // Otra persona (o la barra superior) cambia la empresa activa: la elección hecha a mano ya no rige.
+    mocks.useEmpresasAccesibles.mockReturnValue(empresas([SAN_JAVUCHO, MUNDO_JC, TRES], 'e-tres'))
+    rerender(<MemoryRouter><ConfiguracionVentas /></MemoryRouter>)
+
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Tercera Tienda' })).toHaveAttribute('aria-pressed', 'true'))
+    expect(screen.getByRole('button', { name: 'Mundo JC' })).toHaveAttribute('aria-pressed', 'false')
+    await waitFor(() => expect(mocks.rpc).toHaveBeenLastCalledWith('obtener_descuento_total', { p_empresa: 'e-tres' }))
+  })
+
+  it('al cambiar la empresa activa también vuelve a ella en las pestañas de catálogo', async () => {
+    mocks.useEmpresasAccesibles.mockReturnValue(empresas([SAN_JAVUCHO, MUNDO_JC], 'e-sj'))
+    const { rerender } = renderizarPantalla()
+    await screen.findByText('Efectivo')
+    fireEvent.click(screen.getByRole('button', { name: 'Mundo JC' }))
+    fireEvent.click(screen.getByRole('button', { name: 'San Javucho' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mundo JC' }))
+
+    mocks.useEmpresasAccesibles.mockReturnValue(empresas([SAN_JAVUCHO, MUNDO_JC], 'e-sj2'))
+    rerender(<MemoryRouter><ConfiguracionVentas /></MemoryRouter>)
+
+    // La activa ya no está entre las accesibles: cae en la primera, no en la elegida a mano.
+    await waitFor(() => expect(screen.getByRole('button', { name: 'San Javucho' })).toHaveAttribute('aria-pressed', 'true'))
   })
 
   it.each([
