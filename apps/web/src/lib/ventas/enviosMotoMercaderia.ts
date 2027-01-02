@@ -81,7 +81,7 @@ export function mensajeDeErrorCierre(falla: unknown, porDefecto: string, alta = 
   return porDefecto
 }
 
-// Resumen por mensajero (F-VTA-51): `public.resumen_mercaderia_motos`, de 20270717020000_resumen_mercaderia_motos.sql.
+// Resumen por mensajero (F-VTA-51): `public.resumen_mercaderia_motos`, de 20270718010000_resumen_mercaderia_motos.sql.
 export type ResumenMensajeroMercaderia = { mensajero: string; en_calle: number; no_aparecieron: number }
 
 export async function resumenMercaderiaMotos(empresaId: string | null): Promise<ResumenMensajeroMercaderia[]> {

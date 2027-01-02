@@ -5,7 +5,7 @@ sources:
   - supabase/migrations/20270222200100_envios_moto.sql
   - supabase/migrations/20270715010000_envios_moto_stock.sql
   - supabase/migrations/20270717010000_envios_moto_cierre.sql
-  - supabase/migrations/20270717020000_resumen_mercaderia_motos.sql
+  - supabase/migrations/20270718010000_resumen_mercaderia_motos.sql
   - supabase/migrations/20270222200200_envios_moto_rpc.sql
   - supabase/migrations/20270222300100_rendir_envios_moto.sql
   - supabase/migrations/20270222300200_exportacion_total_envios_moto.sql

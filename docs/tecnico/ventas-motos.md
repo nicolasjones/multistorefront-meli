@@ -4,7 +4,7 @@ sources:
   - supabase/migrations/20270714100000_envios_moto_motivo.sql
   - supabase/migrations/20270715010000_envios_moto_stock.sql
   - supabase/migrations/20270717010000_envios_moto_cierre.sql
-  - supabase/migrations/20270717020000_resumen_mercaderia_motos.sql
+  - supabase/migrations/20270718010000_resumen_mercaderia_motos.sql
   - supabase/migrations/20270714100100_envios_moto_items.sql
   - supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql
   - specs/20261024-130000-ventas-motos
@@ -61,7 +61,7 @@ sources:
 | `comprobantes_para_envio_moto` | Facturas emitidas elegibles sin envío (búsqueda por número o cliente, máx. 50). |
 | `listar_envios_moto` | Listado más reciente primero, con `puede_editar`, `puede_rendir` y `bloqueado_motivo` por fila (factura anulada, o borrador con abono). |
 | `rendir_envios_moto` | Lote todo o nada, idempotente, solo enviados y no rendidos, **un solo mensajero**, tope de 500 ids. **Registra el cobro en el libro** (ver Rendición) y rechaza las facturas anuladas. Devuelve cantidad, mensajero, total del abono, total del costo, neto, `total_cobrado` y `sin_cobro`. |
-| `resumen_mercaderia_motos` | Por mensajero (agrupado con `lower(private.normalizar_mensajero(...))`), unidades «lleva» abiertas (`en_calle`) y `no_aparecio` (`no_aparecieron`); solo los que tienen alguna. Mismo alcance que `listar_envios_moto` (ventas lectura o edición en la empresa del envío, tienda opcional). No devuelve el cliente. Migración `20270717020000_resumen_mercaderia_motos.sql`; sin tablas nuevas. |
+| `resumen_mercaderia_motos` | Por mensajero (agrupado con `lower(private.normalizar_mensajero(...))`), unidades «lleva» abiertas (`en_calle`) y `no_aparecio` (`no_aparecieron`); solo los que tienen alguna. Mismo alcance que `listar_envios_moto` (ventas lectura o edición en la empresa del envío, tienda opcional). No devuelve el cliente. Migración `20270718010000_resumen_mercaderia_motos.sql`; sin tablas nuevas. |
 | `resumen_motos_sin_rendir` | Monto (suma del abono) y cantidad de entregas sin rendir. |
 | `puedo_registrar_envios_moto` | Solo lectura: `true` si la persona puede registrar en la tienda (o en alguna accesible si es nulo): la misma regla que `registrar_envio_moto`. La pantalla la usa para mostrar «Registrar envío» (Mostrador tiene `ventas` en edición y no puede registrar). |
 
