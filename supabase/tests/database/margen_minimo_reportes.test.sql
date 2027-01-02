@@ -328,14 +328,13 @@ set local session_replication_role = origin;
 analyze dominio.productos;
 analyze dominio.producto_costos;
 
--- Cota de regresión, no un SLA. Medido en la misma máquina con 50.000 productos: 8,9-10,3 s sin las migraciones de precio calculado y 9,1-9,2 s con ellas (sin diferencia); en el CI dio 5,52 s con la cota anterior de 5 s. Con 30 s (~3 veces lo medido) sigue detectando una degradación real sin fallar por la velocidad del runner.
 -- Bloque de la alerta (margen_calculo por empresa sobre los 50.000 productos): es lo que suma esta historia al recálculo.
 select set_config('t.t0', clock_timestamp()::text, true);
 select count(*) from dominio.empresas em
   cross join lateral private.margen_calculo('11111111-1111-1111-1111-111111111111', em.id) m
  where em.organizacion_id = '11111111-1111-1111-1111-111111111111' and em.activa and m.bajo_minimo;
-select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '30 seconds',
-  'el cálculo de la alerta (por conjuntos, todas las empresas) con 50.000 productos no se degrada (cota de regresión de 30 s)');
+select cmp_ok(clock_timestamp() - current_setting('t.t0')::timestamptz, '<', interval '5 seconds',
+  'el cálculo de la alerta (por conjuntos, todas las empresas) con 50.000 productos tarda menos de 5 s');
 
 -- Recálculo completo de la organización: incluye las alertas que ya existían (stock, consultas, cobros…), que no son de esta historia.
 select set_config('t.t3', clock_timestamp()::text, true);
