@@ -5,6 +5,8 @@ sources:
   - supabase/migrations/20270114100000_cobros_comprobante.sql
   - supabase/migrations/20270114100300_registrar_cobro.sql
   - supabase/migrations/20270202200400_mostrador_buscar_producto.sql
+  - supabase/migrations/20270711000100_mostrador_busqueda.sql
+  - specs/MSF-1111-venta-de-mostrador
 ---
 
 # Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)
@@ -13,9 +15,16 @@ sources:
 
 Spec: `specs/20261027-100000-ventas-mejoras/` (FR-001…FR-005, SC-001). Épica MSF-193.
 
+## Buscar sin lector (F-VTA-40, MSF-1112)
+
+El campo de la pantalla también busca por nombre, código web, SKU o código de barras (`public.buscar_productos_mostrador`) y sugiere
+hasta 8 productos con su stock y su precio con IVA; Enter o «Agregar» agregan la primera. Un texto de exactamente 13 dígitos
+sigue por el escaneo exacto de más abajo. Contrato y reglas: [versión técnica](tecnico/ventas-mostrador.md) y
+`specs/MSF-1111-venta-de-mostrador/`.
+
 ## Qué hace
 
-Pantalla `/ventas/mostrador` (menú Ventas → «Venta de mostrador», sección `ventas`): un campo de escaneo
+Pantalla `/ventas/mostrador` (menú Ventas → «Venta de mostrador», sección `ventas`): un campo de búsqueda y escaneo
 (lector USB que «tipea» el código y envía Enter, o teclado) agrega líneas a una factura de mostrador y
 «Cobrar» la confirma y registra el cobro.
 

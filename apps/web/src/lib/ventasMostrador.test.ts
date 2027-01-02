@@ -15,7 +15,8 @@ vi.mock('./ventasLineas', async (original) => ({
 
 import type { Comprobante } from './ventas'
 import {
-  MENSAJE_CODIGO_INVALIDO, agregarProductoAVenta, buscarProductoPorCodigoBarras, esEan13, esPreciosCambiaron, huboCambioDePrecios,
+  MENSAJE_CODIGO_INVALIDO, agregarProductoAVenta, buscarProductoPorCodigoBarras, buscarProductosMostrador, esBusquedaPorLector, esEan13,
+  marcaDeStock, mensajeSinCoincidencias, esPreciosCambiaron, huboCambioDePrecios,
   mensajeDeEscaneo, repreciarVenta,
 } from './ventasMostrador'
 
@@ -34,6 +35,39 @@ describe('ventasMostrador (F-VTA-31)', () => {
     expect(esEan13(' 7790001000011 ')).toBe(true)
     expect(esEan13('12345')).toBe(false)
     expect(esEan13('77900010000AB')).toBe(false)
+  })
+
+  it('solo 13 dígitos exactos son el lector; cualquier otro texto es una búsqueda', () => {
+    expect(esBusquedaPorLector('7790001000011')).toBe(true)
+    expect(esBusquedaPorLector('779000100001')).toBe(false)
+    expect(esBusquedaPorLector('77900010000111')).toBe(false)
+    expect(esBusquedaPorLector('joy')).toBe(false)
+    expect(esBusquedaPorLector('MJC-0142')).toBe(false)
+  })
+
+  it('buscarProductosMostrador llama a la RPC con la tienda y el texto recortado y convierte el precio', async () => {
+    mocks.rpc.mockResolvedValueOnce({
+      data: [{ producto_id: 'p-1', nombre: 'Joystick', sku: 'J', codigo_web: 'MJC-0142', codigo_barras: '7790001000011', precio_con_iva: '1210.00', disponible: 12, estado_stock: 'disponible' }],
+      error: null,
+    })
+    const lista = await buscarProductosMostrador('e-1', '  joy  ')
+    expect(mocks.rpc).toHaveBeenCalledWith('buscar_productos_mostrador', { p_empresa_id: 'e-1', p_q: 'joy', p_limite: 8 })
+    expect(lista[0].precio_con_iva).toBe(1210)
+    mocks.rpc.mockResolvedValueOnce({ data: [{ producto_id: 'p-2', precio_con_iva: null }], error: null })
+    expect((await buscarProductosMostrador('e-1', 'xx'))[0].precio_con_iva).toBeNull()
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501', message: 'no' } })
+    await expect(buscarProductosMostrador('e-1', 'joy')).rejects.toEqual({ code: '42501', message: 'no' })
+  })
+
+  it('el mensaje de sin coincidencias cita lo escrito', () => {
+    expect(mensajeSinCoincidencias('xyz')).toBe('No encontramos productos para «xyz»')
+  })
+
+  it('marcaDeStock: «N disponibles», «Stock bajo · N», «Sin stock» y «A pedido» (CA-VTA-41-1)', () => {
+    expect(marcaDeStock('disponible', 12)).toEqual({ texto: '12 disponibles', color: 'success' })
+    expect(marcaDeStock('stock_bajo', 2)).toEqual({ texto: 'Stock bajo · 2', color: 'warning' })
+    expect(marcaDeStock('sin_stock', 0)).toEqual({ texto: 'Sin stock', color: 'error' })
+    expect(marcaDeStock('a_pedido', 0)).toEqual({ texto: 'A pedido', color: 'default' })
   })
 
   it('buscarProductoPorCodigoBarras devuelve la fila o null si no existe', async () => {

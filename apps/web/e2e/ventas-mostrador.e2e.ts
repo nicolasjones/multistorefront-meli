@@ -53,7 +53,7 @@ test.describe('Ventas · venta de mostrador con lector (MSF-329, SC-001)', () =>
       await expect(page.getByRole('heading', { name: 'Venta de mostrador' })).toBeVisible()
 
       // Código inexistente: aviso y la venta sigue vacía.
-      const campo = page.getByLabel('Escaneá o ingresá el código de barras')
+      const campo = page.getByLabel('Escaneá el código de barras o buscá por nombre o código web')
       await campo.fill('7790000000000')
       await campo.press('Enter')
       await expect(page.getByText('Producto no encontrado')).toBeVisible()
@@ -71,6 +71,12 @@ test.describe('Ventas · venta de mostrador con lector (MSF-329, SC-001)', () =>
       await campo.press('Enter')
       await expect(tabla.getByRole('row')).toHaveCount(2)
       await expect(tabla.getByRole('cell', { name: '2', exact: true })).toBeVisible()
+
+      // Sin lector: buscar por SKU sugiere el producto y Enter agrega la primera sugerencia (cantidad 3).
+      await campo.fill(`JOY-${sufijo}`)
+      await expect(page.getByRole('option', { name: new RegExp(nombreProducto) })).toBeVisible()
+      await campo.press('Enter')
+      await expect(tabla.getByRole('cell', { name: '3', exact: true })).toBeVisible()
     } finally {
       try {
         if (organizacionId) await fetch(`${url}/rest/v1/organizaciones?id=eq.${organizacionId}`, { method: 'DELETE', headers: cabeceras() })
