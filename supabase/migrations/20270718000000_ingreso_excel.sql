@@ -14,7 +14,7 @@
 -- Seguridad: `security definer` con `search_path = ''`; la organización sale de `private.organizacion_id()` (nunca de un
 -- argumento) y exige Stock en `edicion`, como el resto del ingreso. El servidor valida que `p_filas` sea un arreglo, el tope
 -- de 500 filas, el tipo de cada `sku` (texto) y `cantidad` (número o texto) y su largo (`sku` hasta 100 caracteres, `cantidad`
--- hasta 20), con `22023`, antes de cualquier procesamiento; el navegador ya separa las filas más largas. Un SKU de otra organización no
+-- hasta 20), con `22023`, antes de cualquier procesamiento; el navegador no envía un SKU largo y cambia una cantidad larga por un valor inválido. Un SKU de otra organización no
 -- resuelve. No devuelve costos ni precios. `anon` no ejecuta nada.
 --
 -- Migración aditiva. Reversión (migración posterior documentada):
