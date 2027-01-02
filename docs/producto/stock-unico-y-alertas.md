@@ -70,6 +70,18 @@ por empresa ni muestra una columna de empresa, así que cambiar la empresa activ
 cantidades. La suscripción en vivo sí se vuelve a abrir si cambia la **organización activa**, para no
 seguir escuchando la anterior.
 
+## Órdenes de compra: armar un pedido rápido (F-PRV-10)
+
+En **Stock → Órdenes de compra** se arman los pedidos de mercadería a proveedores. Solo quien tiene **edición en Stock** crea, recibe o anula órdenes; con solo lectura se ven.
+
+1. Pulsá **Nueva orden de compra**. Elegí la **Empresa de la compra** (arranca en la empresa activa de la barra superior; con «Todas mis empresas» hay que elegirla).
+2. El **Proveedor es opcional**: si todavía no lo sabés dejá «Sin definir». **Pedido por** arranca en vos y lista a las personas con acceso a Stock (nombre y rol): a esa persona se le va a avisar cuando llegue el pedido.
+3. Escribí el **SKU o el nombre** de un producto y pulsá **Enter** para agregarlo (cualquier producto activo sirve, esté o no en alerta). Si ya estaba, suma una unidad. Ajustá las cantidades o quitá una línea con la ✕.
+4. **Sumar los que están por faltar** agrega los productos en alerta de reposición con su cantidad sugerida: los de ese proveedor si elegiste uno, o todos si lo dejaste sin definir. No duplica los que ya cargaste y una orden admite hasta 200 productos.
+5. Pulsá **Crear orden**: queda `emitida` con su **número** y aparece «Orden creada · pedida por …».
+
+Si la orden quedó **Sin definir**, abrila con **Ver**, elegí el proveedor y pulsá **Guardar proveedor** (solo mientras la orden siga emitida). El listado carga de a tandas: pulsá **Cargar más** o seguí bajando. Con una empresa activa se ven sus órdenes; con «Todas mis empresas», las de todas a las que tenés acceso. Si cambiás la empresa con el alta o el detalle abiertos, se cierran con un aviso y no se guarda nada. Recibir una orden **no** mueve el stock: la mercadería entra por [Ingreso de mercadería](ingreso-de-mercaderia.md).
+
 ## Límites y fuera de alcance
 
 - **F-STK-04 no tiene pantalla propia:** se resuelve en la base de datos y en el contrato de eventos.
