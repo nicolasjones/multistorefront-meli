@@ -183,7 +183,7 @@ No se agrega pantalla nueva ni se absorbe en otra: se transforma la existente. *
 ## Riesgos y desvíos declarados
 - **El stock mostrado puede quedar viejo** entre la lectura y el cobro: la base rechaza (D7/D8) y la pantalla lo explica.
 - **Exposición del disponible** a roles de mostrador sin sección Stock (S4/D3), acotada a los productos que buscan y sin costos.
-- **Precio de la sugerencia** depende del motor de precios por línea; sale del núcleo `private.precio_linea_venta_calculo` y CA-VTA-40-6 manda que coincida con la línea.
+- **Precio de la sugerencia** depende del motor de precios por línea; sale del núcleo `private.precio_linea_venta` y CA-VTA-40-6 manda que coincida con la línea.
 - **Cambio de criterio de F-VTA-31** para el texto de menos de 13 dígitos (S6) y para la presentación con IVA (S5): se actualizan los tests y la documentación existentes.
 
 ## Fuera de alcance
