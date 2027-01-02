@@ -9,9 +9,15 @@ import { CargaInfinita } from '../../../components/pagina/CargaInfinita'
 import { ContenidoAdaptable, type ColumnaAdaptable } from '../../../components/pagina/ContenidoAdaptable'
 import { EnvioMotoDialog } from '../../../components/ventas/EnvioMotoDialog'
 import { MercaderiaEnvioMotoDialog } from '../../../components/ventas/MercaderiaEnvioMotoDialog'
+import { ResumenMercaderiaMotos } from '../../../components/ventas/ResumenMercaderiaMotos'
 import { RendicionMotosDialog } from '../../../components/ventas/RendicionMotosDialog'
 import { Tarjeta } from '../../../components/ventas/ContrarreembolsosTabla'
 import { formatearFecha, formatearImporteHistorial } from '../../../lib/formatoHistorial'
+import {
+  resumenMercaderiaMotos,
+  textoUnidadesEnLaCalle,
+  type ResumenMensajeroMercaderia,
+} from '../../../lib/ventas/enviosMotoMercaderia'
 import { codigoDeError, etiquetaDeMotivo, listarEnviosMoto, puedoRegistrarEnviosMoto, type EnvioMoto } from '../../../lib/ventas/enviosMoto'
 import {
   esRendible,
@@ -73,6 +79,11 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
   const [revision, setRevision] = useState(0)
   const ultimaPeticion = useRef(0)
   const ultimaPeticionResumen = useRef(0)
+  // Mercadería en la calle por mensajero (F-VTA-51): se recalcula con la tienda y tras cada cambio, igual que la tarjeta.
+  const [porMensajero, setPorMensajero] = useState<ResumenMensajeroMercaderia[]>([])
+  const [cargandoMensajeros, setCargandoMensajeros] = useState(true)
+  const [falloMensajeros, setFalloMensajeros] = useState(false)
+  const ultimaPeticionMensajeros = useRef(0)
   // Lo que responde el servidor sobre registrar en esta tienda: hasta que responde (o si falla) no se muestra el botón.
   const [permiteRegistrar, setPermiteRegistrar] = useState(false)
   const puedeRegistrar = nivelEdicion && permiteRegistrar
@@ -125,6 +136,31 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
       })
       .finally(() => { if (peticion === ultimaPeticionResumen.current) setCargandoResumen(false) })
   }, [empresaId, clave, revision, listo])
+
+  // La mercadería por mensajero se recalcula con la tienda y tras cada cierre; no depende de la tanda.
+  const cargarMensajeros = useCallback(() => {
+    void revision
+    const peticion = ++ultimaPeticionMensajeros.current
+    setCargandoMensajeros(true)
+    resumenMercaderiaMotos(empresaId)
+      .then((filas) => {
+        if (peticion !== ultimaPeticionMensajeros.current) return
+        setPorMensajero(filas)
+        setFalloMensajeros(false)
+      })
+      .catch((falla) => {
+        if (peticion !== ultimaPeticionMensajeros.current) return
+        console.error('No pudimos calcular la mercadería por mensajero.', codigoDeError(falla))
+        setPorMensajero([])
+        setFalloMensajeros(true)
+      })
+      .finally(() => { if (peticion === ultimaPeticionMensajeros.current) setCargandoMensajeros(false) })
+  }, [empresaId, revision])
+
+  useEffect(() => {
+    if (!listo) return
+    cargarMensajeros()
+  }, [cargarMensajeros, clave, listo])
 
   useEffect(() => {
     if (!listo || !nivelEdicion) {
@@ -399,6 +435,11 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         <Typography component="span" variant="s">
           {isLoading || error ? '' : `${total} ${total === 1 ? 'envío' : 'envíos'} en moto`}
         </Typography>
+        {isLoading || error || cargandoMensajeros || falloMensajeros ? null : (
+          <Typography component="span" variant="s" data-testid="unidades-en-la-calle">
+            {textoUnidadesEnLaCalle(porMensajero)}
+          </Typography>
+        )}
       </Stack>
 
       {cargando && !isLoading && pagina === 1 ? <LinearProgress aria-label="Actualizando envíos en moto" sx={{ height: ALTO_BARRA_CARGA }} /> : null}
@@ -444,6 +485,8 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
           </>
         )}
       </Box>
+
+      <ResumenMercaderiaMotos filas={porMensajero} cargando={cargandoMensajeros} error={falloMensajeros} onReintentar={cargarMensajeros} />
 
       {puedeRegistrar && registrando ? (
         <EnvioMotoDialog
