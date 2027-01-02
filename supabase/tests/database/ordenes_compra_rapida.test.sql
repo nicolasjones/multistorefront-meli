@@ -4,7 +4,7 @@
 -- correo), el listado por tandas con total, el detalle, el alcance por empresa, el aislamiento entre organizaciones y `anon`.
 begin;
 
-select plan(127);
+select plan(128);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -449,6 +449,10 @@ select is(
 select ok(
   not exists (select 1 from public.listar_personas_orden_compra() t where t::text ~ '@'),
   'la lista de personas no trae ningún correo'
+);
+select is(
+  (select count(*)::int from public.listar_personas_orden_compra('e1000000-0000-0000-0000-00000000000b')),
+  0, 'una empresa fuera de mi alcance no revela quiénes la ven'
 );
 select pg_temp.como('d1000000-0000-0000-0000-000000000003');
 select is((select count(*)::int from public.listar_personas_orden_compra()), 0, 'con Stock solo en lectura no se lista a las personas');

@@ -383,9 +383,12 @@ as $$
     and private.nivel_seccion_de_usuario(u.user_id, 'stock') in ('lectura', 'edicion')
     and (
       p_empresa is null
-      or exists (
+      or (
+        p_empresa in (select private.empresas_accesibles())
+        and exists (
         select 1 from private.empresas_accesibles_de_usuario(u.user_id) ea(id)
          where ea.id = p_empresa
+        )
       )
     )
   order by 2, u.user_id;
