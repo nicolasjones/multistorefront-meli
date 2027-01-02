@@ -2,7 +2,7 @@
 
 - [x] T017 Desvío: no se suma ninguna dependencia nueva. La lectura del `.xlsx` usa `fflate` (ya en `apps/web`, fijado en `0.8.3`, sin dependencias propias) en streaming y el `DOMParser` del navegador, según la decisión previa de esta historia (ver `decisiones.md`, «Ajustes de implementación F-PRE-21»): se descartaron `read-excel-file` y `exceljs`, y el paquete `xlsx` por regla. Topes propios verificados con los bytes realmente descomprimidos (no los declarados) en `lib/importacionCostos.ts`; probados con un zip de 2 MB que descomprime a más de 8 MB. Evidencia: `importacionCostos.test.ts`.
 - [x] T018 Evidencia: `supabase/tests/database/importacion_costos_historial.test.sql` (85 pruebas; corre en el job `database` del CI).
-- [x] T019 Evidencia: `20270711000100_importacion_costos_e_historial.sql` (`private.calcular_importacion_costos`, `previsualizar_importacion_costos`, modo `excel` de `aplicar_actualizacion_precios`, `listar_historial_precios`).
+- [x] T019 Evidencia: `20270712000100_importacion_costos_e_historial.sql` (`private.calcular_importacion_costos`, `previsualizar_importacion_costos`, modo `excel` de `aplicar_actualizacion_precios`, `listar_historial_precios`).
 - [x] T020 Evidencia: `apps/web/src/lib/importacionCostos.ts` y `importacionCostos.test.ts` (lectura de `.xlsx` y CSV, topes, prefijo `'`, modelo y archivo de errores).
 - [x] T021 Evidencia: `ImportarLista.tsx` y `HistorialPrecios.tsx`, vistas «Importar lista» e «Historial» de `VistaPreciosCalculados.tsx`.
 - [x] T022 Evidencia: `ImportarLista.test.tsx`, `HistorialPrecios.test.tsx` y `VistaPreciosCalculados.test.tsx` (incluyen el cambio de empresa activa); E2E `apps/web/e2e/precio-calculado-importacion.e2e.ts`.

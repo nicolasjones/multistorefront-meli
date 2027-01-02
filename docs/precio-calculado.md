@@ -7,7 +7,7 @@ sources:
   - supabase/migrations/20270709000300_precio_costo_historial.sql
   - supabase/migrations/20270709000400_ficha_precio_calculado.sql
   - supabase/migrations/20270710000100_recalculo_y_simulacion.sql
-  - supabase/migrations/20270711000100_importacion_costos_e_historial.sql
+  - supabase/migrations/20270712000100_importacion_costos_e_historial.sql
   - apps/web/src/lib/importacionCostos.ts
   - apps/web/src/components/productos/ImportarLista.tsx
   - apps/web/src/components/productos/HistorialPrecios.tsx
