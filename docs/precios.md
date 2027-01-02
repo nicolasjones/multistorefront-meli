@@ -2,7 +2,7 @@
 owner: tecnico
 sources:
   - supabase/migrations/20270717000000_descuento_total_motor.sql
-  - supabase/migrations/20270718010000_descuento_total_documentos.sql
+  - supabase/migrations/20270718020000_descuento_total_documentos.sql
   - specs/20261022-120000-precios-e-iva
   - specs/20261104-103000-precios-masivos-y-promociones
   - specs/20270105-100000-configuracion-dolar-y-precio-propio
@@ -161,7 +161,7 @@ Con la bandera `descuento_total` encendida y la tienda del comprobante con el in
 
 ### Conservar el descuento al copiar, facturar y en notas de crédito (F-PRE-25, MSF-1082)
 
-La migración `20270718010000_descuento_total_documentos.sql` redefine tres funciones desde su última versión vigente (`20270619000400`), sin tocar firmas, grants ni errcodes, y **no enciende la bandera** `descuento_total` (procedimiento para encenderla y apagarla por SQL, entorno por entorno, en [Despliegue](deployment.md)).
+La migración `20270718020000_descuento_total_documentos.sql` redefine tres funciones desde su última versión vigente (`20270619000400`), sin tocar firmas, grants ni errcodes, y **no enciende la bandera** `descuento_total` (procedimiento para encenderla y apagarla por SQL, entorno por entorno, en [Despliegue](deployment.md)).
 
 | Documento | Qué hace con el descuento por total | Lo que queda guardado |
 |---|---|---|

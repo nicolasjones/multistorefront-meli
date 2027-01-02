@@ -960,9 +960,9 @@
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "26228b32d3a7127330aeb9f02410f134d5c6353b426e79dab38f73366cc8d04d",
+      "pageHash": "a5d2c74966dfe34dc4b8d0e607dccb490789416423cfafc46fb29fd9f750718d",
       "sourceHash": "7249c1b60e25647696ebd2c4ead257bdebdf18f06fcfa4aac014e37b47fef42f",
-      "sourceAt": "7e18a6d24",
+      "sourceAt": "954e492d6",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -979,7 +979,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "7e18a6d24"
+      "commit": "954e492d6"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -2008,12 +2008,12 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "233af81acc1d2232e472d728af9d12bde939c4996496f2fca2017ddb69c87b07",
+      "pageHash": "1519cfc1450dd657e13989029e6f95024862926dfba6cc4f02f2fa800dbfacc2",
       "sourceHash": "6e6a6bf0af540911be9781766d99635f701481600027961803cc9b32ed7321f1",
-      "sourceAt": "7e18a6d24",
+      "sourceAt": "954e492d6",
       "sources": [
         "supabase/migrations/20270717000000_descuento_total_motor.sql",
-        "supabase/migrations/20270718010000_descuento_total_documentos.sql",
+        "supabase/migrations/20270718020000_descuento_total_documentos.sql",
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -2022,7 +2022,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "7e18a6d24"
+      "commit": "954e492d6"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -6947,11 +6947,11 @@
     },
     "docs/ventas-comprobantes.md": {
       "title": "Ventas · Comprobantes",
-      "pageHash": "bd5816b98b4ed0de6f0216fe5f2b1ef91c3810d851dc89a34037ebd6780c46b8",
+      "pageHash": "abd38298bbecf8d19eeb446c3c88bff03ac4ab003e2a2e3199d733f1481f2e01",
       "sourceHash": "dbcd12ef6e342548c5694b74033ae1e40a29c41e54c9188d81104e2cf8511f8a",
       "sourceAt": "7e18a6d24",
       "sources": [
-        "supabase/migrations/20270718010000_descuento_total_documentos.sql",
+        "supabase/migrations/20270718020000_descuento_total_documentos.sql",
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",

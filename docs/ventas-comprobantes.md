@@ -1,7 +1,7 @@
 ---
 owner: tecnico
 sources:
-  - supabase/migrations/20270718010000_descuento_total_documentos.sql
+  - supabase/migrations/20270718020000_descuento_total_documentos.sql
   - specs/20261113-120000-precio-promocional-en-pos-y-comprobantes
   - apps/web/src/lib/ventas.ts
   - apps/web/src/pages/ventas/comprobante.tsx
