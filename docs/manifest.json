@@ -5883,8 +5883,8 @@
     },
     "docs/tecnico/stock-carga-exportacion-y-avisos.md": {
       "title": "Stock · carga inicial, exportación y avisos (MSF-368)",
-      "pageHash": "95e8b9ad27e81eb2ce90251543e9e4c3bc6a7f3536afc3f5c9d4ac81ec51a8d5",
-      "sourceHash": "7f3f8f5fabe137254e327f5847ac27e36bd679c50fb38ee54f28fd5c8f063ff1",
+      "pageHash": "0759c29d8a43c2ea75161fd2887ae33a610f53f40454c1abfd96130fa436f53d",
+      "sourceHash": "8fa2a742dd7e6a8e2bb694721d6d132313f09f9c2c6949216fcb2a486c636c11",
       "sourceAt": "38730f022",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
