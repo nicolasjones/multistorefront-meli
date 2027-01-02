@@ -31,7 +31,7 @@ export const MENSAJES_DESCUENTO_TOTAL = {
   tramo_repetido: 'Ya hay un tramo que empieza en ese total.',
   descuento_decreciente: 'Un total más alto no puede tener menos descuento.',
   conflicto: 'Otra persona cambió los tramos. Recargamos la lista.',
-  desde_invalido: '«Compra desde» tiene que ser un número mayor que 0, con hasta 2 decimales.',
+  desde_invalido: '«Compra desde» tiene que ser un número mayor que 0 y menor que 1.000.000.000.000, con hasta 2 decimales.',
   demasiados_tramos: `Una tienda admite hasta ${MAX_TRAMOS} tramos.`,
   permiso: 'No tenés permiso para cambiar el descuento por total.',
   generico: 'No pudimos guardar los tramos. Probá de nuevo.',
@@ -44,7 +44,8 @@ export function leerNumero(texto: string): number | null {
   return Number(limpio.replace(',', '.'))
 }
 
-const tieneHastaDosDecimales = (valor: number) => Math.abs(valor * 100 - Math.round(valor * 100)) < 1e-6
+// Con `toFixed` (no con `valor * 100`, que acumula error de coma flotante en montos grandes con centavos).
+const tieneHastaDosDecimales = (valor: number) => Number(valor.toFixed(2)) === valor
 
 // Espejo de las reglas de la base (D2); null = sin error.
 export function validarTramos(tramos: Tramo[]): Exclude<CodigoValidacion, 'incompleto'> | null {

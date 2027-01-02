@@ -49,6 +49,17 @@ create function pg_temp.ver(p_empresa uuid) returns timestamptz language sql as 
   select (public.obtener_descuento_total(p_empresa) ->> 'actualizado_en')::timestamptz
 $$;
 
+-- Código y pista (hint) del error que lanza una sentencia: «sqlstate:hint».
+create function pg_temp.err(p_sql text) returns text language plpgsql as $$
+declare v_hint text;
+begin
+  execute p_sql;
+  return 'sin error';
+exception when others then
+  get stacked diagnostics v_hint = pg_exception_hint;
+  return sqlstate || ':' || coalesce(v_hint, '');
+end $$;
+
 -- ============================================================================
 -- Esquema (Principio VII) y grants
 -- ============================================================================
@@ -176,52 +187,52 @@ select lives_ok(
 -- Reglas de cada tramo y de la lista (CA-PRE-22-2, CA-PRE-22-3): 22023 y no se escribe nada
 -- ============================================================================
 
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 0, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, '«Compra desde» 0 se rechaza');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": -10, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, '«Compra desde» negativo se rechaza');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000000000000, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, '«Compra desde» de un billón o más se rechaza');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000.123, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, '«Compra desde» con 3 decimales se rechaza');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000, "descuento_pct": 0}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'un descuento de 0 se rechaza');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000, "descuento_pct": 100}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'un descuento de 100 se rechaza');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000, "descuento_pct": 5.123}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'un descuento con 3 decimales se rechaza');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000, "descuento_pct": 5}, {"desde": 1000.00, "descuento_pct": 6}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'dos tramos con el mismo «Compra desde» se rechazan');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 0, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:desde_invalido', '«Compra desde» 0 se rechaza');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": -10, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:desde_invalido', '«Compra desde» negativo se rechaza');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000000000000, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:desde_invalido', '«Compra desde» de un billón o más se rechaza');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000.123, "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:desde_invalido', '«Compra desde» con 3 decimales se rechaza');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000, "descuento_pct": 0}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:descuento_invalido', 'un descuento de 0 se rechaza');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000, "descuento_pct": 100}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:descuento_invalido', 'un descuento de 100 se rechaza');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000, "descuento_pct": 5.123}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:descuento_invalido', 'un descuento con 3 decimales se rechaza');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000, "descuento_pct": 5}, {"desde": 1000.00, "descuento_pct": 6}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:tramo_repetido', 'dos tramos con el mismo «Compra desde» se rechazan');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
       (select jsonb_agg(jsonb_build_object('desde', n * 1000, 'descuento_pct', 5)) from generate_series(1, 21) n),
-      pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, '21 tramos se rechazan (el máximo es 20)');
+      pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:demasiados_tramos', '21 tramos se rechazan (el máximo es 20)');
 select lives_ok(
   $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000b', false,
       (select jsonb_agg(jsonb_build_object('desde', n * 1000, 'descuento_pct', n)) from generate_series(1, 20) n),
       null)$$,
   '20 tramos se aceptan');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 100000, "descuento_pct": 5}, {"desde": 250000, "descuento_pct": 3}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'un total más alto con menos descuento se rechaza (100 000/5 % y 250 000/3 %)');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 100000, "descuento_pct": 5}, {"desde": 250000, "descuento_pct": 3}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:descuento_decreciente', 'un total más alto con menos descuento se rechaza (100 000/5 % y 250 000/3 %)');
 
 -- Lo rechazado no dejó rastro en la tienda San Javucho.
 reset role;
@@ -236,37 +247,37 @@ select pg_temp.como('f1000000-0000-0000-0000-000000000001');
 -- Carga malformada: 22023 con hint y sin escribir (D33)
 -- ============================================================================
 
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true, '{"desde": 1}'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'p_tramos que no es un arreglo');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true, '[5]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'un elemento que no es objeto');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": "abc", "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'un valor no numérico');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000, "descuento_pct": null}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'un valor nulo');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'una clave que falta');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 1000, "descuento_pct": 5, "extra": 1}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'una clave ajena');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', null, '[]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'p_activo nulo');
-select throws_ok(
-  $$select public.guardar_descuento_total(null, true, '[]'::jsonb, null)$$,
-  '22023', null, 'p_empresa nula');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true, null, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$,
-  '22023', null, 'p_tramos nulo');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true, '{"desde": 1}'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'p_tramos que no es un arreglo');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true, '[5]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'un elemento que no es objeto');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": "abc", "descuento_pct": 5}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'un valor no numérico');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000, "descuento_pct": null}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'un valor nulo');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'una clave que falta');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 1000, "descuento_pct": 5, "extra": 1}]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'una clave ajena');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', null, '[]'::jsonb, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'p_activo nulo');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total(null, true, '[]'::jsonb, null)$$),
+  '22023:carga_invalida', 'p_empresa nula');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true, null, pg_temp.ver('a1000000-0000-0000-0000-00000000000a'))$$),
+  '22023:carga_invalida', 'p_tramos nulo');
 
 reset role;
 select is(
@@ -341,14 +352,14 @@ select throws_ok(
 -- Versión y concurrencia (CA-PRE-22-6, D22)
 -- ============================================================================
 
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 100000, "descuento_pct": 4}]'::jsonb, '2020-01-01T00:00:00Z')$$,
-  '40001', null, 'una versión vieja se rechaza con 40001');
-select throws_ok(
-  $$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
-      '[{"desde": 100000, "descuento_pct": 4}]'::jsonb, null)$$,
-  '40001', null, 'una versión nula cuando la tienda ya tiene fila se rechaza con 40001 (segundo «primer guardado»)');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 100000, "descuento_pct": 4}]'::jsonb, '2020-01-01T00:00:00Z')$$),
+  '40001:conflicto', 'una versión vieja se rechaza con 40001');
+select is(
+  pg_temp.err($$select public.guardar_descuento_total('a1000000-0000-0000-0000-00000000000a', true,
+      '[{"desde": 100000, "descuento_pct": 4}]'::jsonb, null)$$),
+  '40001:conflicto', 'una versión nula cuando la tienda ya tiene fila se rechaza con 40001 (segundo «primer guardado»)');
 select throws_ok(
   $$select public.guardar_descuento_total('a2000000-0000-0000-0000-00000000000c', true, '[]'::jsonb, null)$$,
   '42501', null, 'la tienda ajena sigue sin poder guardarse');

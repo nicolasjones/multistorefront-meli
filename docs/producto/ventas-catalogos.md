@@ -70,7 +70,7 @@ tiene sus propios **tramos** («Compra desde» y «Descuento») y un interruptor
 - **+ Agregar tramo** suma una fila; al salir de ella, con los dos valores completos, se guarda sola (no hay
   botón «Guardar»). **Quitar** borra el tramo al instante; el interruptor también guarda al instante y apagar
   conserva los tramos.
-- Reglas: «Compra desde» mayor que 0, descuento mayor que 0 y menor que 100 (hasta 2 decimales), sin repetir
+- Reglas: «Compra desde» mayor que 0 y menor que 1.000.000.000.000, descuento mayor que 0 y menor que 100 (hasta 2 decimales), sin repetir
   «Compra desde», hasta 20 tramos, y **un total más alto no puede tener menos descuento**.
 - **Solo el Administrador con edición en Ventas** en esa tienda los cambia; el resto ve los valores sin controles.
 - Si otra persona cambió los tramos mientras editabas, la pantalla avisa «Otra persona cambió los tramos.
@@ -138,6 +138,9 @@ La épica respeta la empresa activa de la barra superior (Principio VIII), con m
 - **Transportes:** el filtro **Tienda** arranca en «Todas las tiendas» y se puede acotar a una; no
   depende de la empresa activa para listar. La pantalla se recarga al cambiar de organización.
 
+- **Descuentos por monto:** edita la tienda del selector **Empresa**; al cambiar la empresa activa de la barra superior el
+  selector vuelve a ella, se recargan tramos e interruptor y se descartan las filas sin guardar y el aviso abierto.
+
 Ninguna pantalla muestra ni guarda datos de una empresa que el usuario no tenga asignada.
 
 ## Actividad
@@ -145,7 +148,8 @@ Ninguna pantalla muestra ni guarda datos de una empresa que el usuario no tenga 
 Las cuentas de cobro dejan eventos en **Actividad** (`cuenta_cobro.creada`, `cuenta_cobro.editada`,
 `cuenta_cobro.desactivada` y `cuenta_cobro.reactivada`), con el nombre de la cuenta y el actor. El
 detalle **nunca** incluye el CBU ni el CUIT. Las formas de pago, las formas de envío y los transportes
-no registran eventos en esta épica.
+no registran eventos en esta épica. Los tramos de **Descuentos por monto** dejan `descuento_total.guardado`
+(tienda, interruptor y cantidad de tramos; nunca importes ni porcentajes).
 
 ## Cómo probarlo
 

@@ -29,6 +29,9 @@ describe('validación espejo de los tramos (D2)', () => {
     expect(validarTramos([t(0, 5)])).toBe('desde_invalido')
     expect(validarTramos([t(1_000_000_000_000, 5)])).toBe('desde_invalido')
     expect(validarTramos([t(999_999_999_999.99, 5)])).toBeNull()
+    expect(validarTramos([t(1073741824.01, 5)])).toBeNull()
+    expect(validarTramos([t(123456789012.34, 5)])).toBeNull()
+    expect(validarTramos([t(123456789012.345, 5)])).toBe('desde_invalido')
   })
   it('rechaza el descuento de 0, 100 o con más de 2 decimales', () => {
     expect(validarTramos([t(1000, 0)])).toBe('descuento_invalido')

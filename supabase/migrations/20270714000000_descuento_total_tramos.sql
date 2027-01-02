@@ -67,6 +67,10 @@ comment on table dominio.descuento_total_tramos is
 comment on column dominio.descuento_total_tramos.desde is
   'Total de la compra con IVA, antes de descuentos, desde el cual rige el tramo (el borde entra).';
 
+-- Respaldo de las FK y de la política de lectura por organización (el único por (empresa_id, desde) ya cubre la tienda).
+create index if not exists descuento_total_config_org_idx on dominio.descuento_total_config (organizacion_id);
+create index if not exists descuento_total_tramos_org_idx on dominio.descuento_total_tramos (organizacion_id);
+
 -- ============================================================================
 -- RLS y grants: solo lectura para authenticated (D24); la escritura es de la RPC
 -- ============================================================================

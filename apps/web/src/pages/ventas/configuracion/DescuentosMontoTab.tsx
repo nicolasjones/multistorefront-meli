@@ -92,26 +92,28 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
   // null si no hay nada que cambiar. Un conflicto real recarga la lista; otro error avisa y deja lo escrito.
   const guardar = useCallback((armar: () => { tramos: Tramo[]; activo: boolean } | null, clavesEnviadas: number[]) => cola.encolar(async () => {
     const envio = armar()
-    if (envio === null) return
-    if (envio.activo === confirmadoRef.current.activo && mismosTramos(envio.tramos, confirmadoRef.current.tramos)) return
+    if (envio === null) return true
+    if (envio.activo === confirmadoRef.current.activo && mismosTramos(envio.tramos, confirmadoRef.current.tramos)) return true
     try {
       const config = await guardarDescuentoTotal({
         empresaId: empresa.id, activo: envio.activo, tramos: envio.tramos, actualizadoEn: versionRef.current,
       })
-      if (!vivo.current) return
+      if (!vivo.current) return false
       versionRef.current = config.actualizadoEn
       confirmadoRef.current = { activo: config.activo, tramos: config.tramos }
       setFilas((actuales) => actuales.map((fila) => (clavesEnviadas.includes(fila.clave) ? { ...fila, guardada: true } : fila)))
+      return true
     } catch (error) {
-      if (!vivo.current) return
+      if (!vivo.current) return false
       if (esConflictoDescuentoTotal(error)) {
         setAviso({ texto: MENSAJES_DESCUENTO_TOTAL.conflicto, gravedad: 'warning' })
         await cargar()
-        return
+        return false
       }
       activoPedidoRef.current = confirmadoRef.current.activo
       setActivo(confirmadoRef.current.activo)
       setAviso({ texto: mensajeDeErrorDescuentoTotal(error), gravedad: 'error' })
+      return false
     }
   }), [cola, empresa.id, cargar])
 
@@ -124,7 +126,8 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
   }
 
   // Intenta guardar el borrador de la tabla; si no es válido, avisa y no manda nada.
-  const guardarBorrador = (borrador: Fila[]) => {
+  // Devuelve true solo si la base confirmó (o no había nada que cambiar).
+  const guardarBorrador = async (borrador: Fila[]): Promise<boolean> => {
     const resultado = borradorATramos(borrador)
     if ('error' in resultado) {
       setAviso({ texto: MENSAJES_DESCUENTO_TOTAL[resultado.error], gravedad: 'warning' })
@@ -132,8 +135,7 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
     }
     setAviso(null)
     const claves = borrador.filter((fila) => fila.desde.trim() !== '' || fila.pct.trim() !== '').map((fila) => fila.clave)
-    void guardar(() => ({ tramos: resultado.tramos, activo: activoPedidoRef.current }), claves)
-    return true
+    return (await guardar(() => ({ tramos: resultado.tramos, activo: activoPedidoRef.current }), claves)) === true
   }
 
   const cambiar = (clave: number, campo: 'desde' | 'pct', valor: string) => {
@@ -145,7 +147,7 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
     const destino = evento.relatedTarget
     const fila = evento.currentTarget.closest('tr')
     if (destino instanceof Node && fila?.contains(destino)) return
-    guardarBorrador(filas)
+    void guardarBorrador(filas)
   }
 
   const agregar = () => {
@@ -153,7 +155,7 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
     setFilas((actuales) => [...actuales, { clave: siguienteClave.current++, desde: '', pct: '', guardada: false }])
   }
 
-  const quitar = (fila: Fila) => {
+  const quitar = async (fila: Fila) => {
     const restantes = filas.filter((otra) => otra.clave !== fila.clave)
     if (!fila.guardada) {
       // Nunca llegó a la base: se descarta sin guardar nada.
@@ -161,8 +163,9 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
       setFilas(restantes)
       return
     }
-    if (!guardarBorrador(restantes)) return
-    setFilas(restantes)
+    // La fila sale de la vista solo cuando la base confirmó; si falla, sigue ahí y el aviso dice por qué.
+    if (!(await guardarBorrador(restantes))) return
+    setFilas((actuales) => actuales.filter((otra) => otra.clave !== fila.clave))
   }
 
   const campoNumero = (fila: Fila, indice: number, campo: 'desde' | 'pct') => {
@@ -250,7 +253,7 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
                         <TableCell sx={{ width: '45%' }}>{campoNumero(fila, indice, 'desde')}</TableCell>
                         <TableCell sx={{ width: '35%' }}>{campoNumero(fila, indice, 'pct')}</TableCell>
                         <TableCell align="right">
-                          <Button size="small" color="inherit" aria-label={`Quitar tramo ${indice + 1}`} onClick={() => quitar(fila)}>Quitar</Button>
+                          <Button size="small" color="inherit" aria-label={`Quitar tramo ${indice + 1}`} onClick={() => void quitar(fila)}>Quitar</Button>
                         </TableCell>
                       </>
                     ) : (

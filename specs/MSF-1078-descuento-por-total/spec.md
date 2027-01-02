@@ -2,7 +2,7 @@
 
 **Épica**: MSF-1078 (Cliente · Precios y dólar · Descuento por total de la compra) · **Spec**: `descuento-por-total` · **Historias**: MSF-1079 `F-PRE-22` Tramos de descuento por total, editables y activables (P1, S) · MSF-1080 `F-PRE-23` Aplicar el descuento por total en la venta (P1, M) · MSF-1081 `F-PRE-24` Combinar con los otros descuentos: rige el mayor (P1, M) · MSF-1082 `F-PRE-25` Conservar el descuento al copiar, facturar y en notas de crédito (P1, M)
 **Alcance de entrega**: `refine` y `supabase` (sin `kestra`, `superset` ni `workers`: el cálculo ocurre al guardar las líneas, dentro de la base).
-**Estado**: spec redactada, **sin implementar**. No hay migraciones, RPC ni pantallas en este PR.
+**Estado**: F-PRE-22 implementada (MSF-1079); F-PRE-23 a F-PRE-25 por hacer.
 **Fuente**: ticket MSF-1078 y sus cuatro historias (requisitos y escenarios, ver «Correspondencia con el ticket»), `design/GUIA-pedidos-cliente.md`, prototipos `VentasConfiguracion.dc.html` (pestaña «Descuentos por monto») y `VentasComprobante.dc.html` con sus inventarios, constitución (Principios VII y VIII), specs `MSF-1087-proteccion-margen` y `MSF-1132-descuentos-por-cantidad` y el código de `dokploy`. Decisiones y alternativas descartadas: [`decisiones.md`](./decisiones.md).
 
 ## Objetivo
@@ -19,10 +19,11 @@ Que el descuento dependa de cuánto compra el cliente en total: el Administrador
 | `guardar_lineas_comprobante`, `copiar_presupuesto`, `facturar_presupuesto`, `emitir_nota_credito` (última versión vigente: `20270619000400`), `obtener_comprobante` (`20270619000700`) y `private.lineas_con_promocion_desactualizada` (`20270604000000`) | **Existen y se extienden** |
 | Bandera de plataforma (`public.banderas_plataforma`, `private.bandera_activa`) | **Existe**: se suma la clave `descuento_total`, apagada (D21) |
 | Venta de mostrador (`lib/ventasMostrador.ts` → `guardar_lineas_comprobante`; `pages/ventas/mostrador.tsx` muestra la marca de escala y de lista) | **Existe y se extiende** con la misma marca del tramo (D31) |
-| Tramos, interruptor por tienda, RPC, total de referencia, snapshot, marcas «Por monto −N %» y frase del total | **No existen**: todo nuevo |
+| Tramos, interruptor por tienda y RPC (F-PRE-22) | **Implementados** (F-PRE-22) |
+| Total de referencia, snapshot, marcas «Por monto −N %» y frase del total | **No existen**: nuevos (F-PRE-23 en adelante) |
 | Tienda online, presupuesto de la tienda y barra de progreso | **Fuera**: MSF-1083 (D16) |
 
-Las cuatro historias están **por hacer**. «MSF-1081» (combinar descuentos) **es la historia F-PRE-24 de esta épica**, no una épica aparte.
+F-PRE-22 está **implementada**; F-PRE-23, F-PRE-24 y F-PRE-25 están **por hacer**. «MSF-1081» (combinar descuentos) **es la historia F-PRE-24 de esta épica**, no una épica aparte.
 
 ## Decisiones delegadas y supuestos a confirmar
 

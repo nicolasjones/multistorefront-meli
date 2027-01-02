@@ -172,6 +172,17 @@ describe('DescuentosMontoTab (F-PRE-22)', () => {
     expect(screen.getByLabelText('Compra desde, tramo 1')).toHaveValue('250000')
   })
 
+  it('«Quitar» con un guardado que falla deja la fila a la vista y avisa', async () => {
+    respuestas.obtener = () => ok(conTramos())
+    respuestas.guardar = () => fallo('42501')
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Quitar tramo 1' }))
+
+    expect(await screen.findByText('No tenés permiso para cambiar el descuento por total.')).toBeInTheDocument()
+    expect(screen.getByLabelText('Compra desde, tramo 1')).toHaveValue('100000')
+    expect(screen.getByLabelText('Compra desde, tramo 2')).toHaveValue('250000')
+  })
+
   it('«Quitar» una fila que nunca se guardó no llama a la base', async () => {
     abrir()
     fireEvent.click(await screen.findByRole('button', { name: '+ Agregar tramo' }))
