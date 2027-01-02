@@ -1,4 +1,5 @@
--- MSF-1111 (F-VTA-40/41, spec MSF-1111-venta-de-mostrador): piezas privadas de stock de la venta de mostrador.
+-- MSF-1111 (F-VTA-40/41, spec MSF-1111-venta-de-mostrador): stock de la venta de mostrador: piezas privadas y
+-- `public.stock_de_venta_mostrador`.
 -- Cubre `private.deposito_mostrador` (mismo depósito que asigna `guardar_lineas_comprobante`, CA-VTA-41-7),
 -- `private.stock_mostrador` (disponible nunca negativo, estados, «a pedido», sin fila de existencias, depósito ajeno,
 -- CA-VTA-41-1/-9, igualdad con `estado_stock` del listado) y que ninguna se ejecuta desde la API.
@@ -68,15 +69,16 @@ insert into dominio.depositos_empresas (deposito_id, empresa_id, organizacion_id
   ('d1000000-0000-0000-0000-000000000003', 'a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111')
 on conflict do nothing;
 
--- Existencias: cantidad y reservado totales = suma de los depósitos. P1 tiene 12 en el principal y 10 en Local.
+-- Existencias: cantidad y reservado totales = suma de los depósitos. P1 tiene 12 en el principal, 10 en Local y 7 en «Otro» (que la tienda E1 no usa).
 insert into dominio.existencias (producto_id, organizacion_id, cantidad, reservado, minimo) values
-  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 22, 0, 3),
+  ('b1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 29, 0, 3),
   ('b1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 2, 0, 3),
   ('b1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 0, 0, 3)
 on conflict (producto_id) do update set cantidad = excluded.cantidad, reservado = excluded.reservado, minimo = excluded.minimo;
 insert into dominio.existencias_deposito (producto_id, deposito_id, organizacion_id, cantidad, reservado) values
   ('b1000000-0000-0000-0000-000000000001', (select principal from datos), '11111111-1111-1111-1111-111111111111', 12, 0),
   ('b1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 10, 0),
+  ('b1000000-0000-0000-0000-000000000001', 'd1000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 7, 0),
   ('b1000000-0000-0000-0000-000000000002', (select principal from datos), '11111111-1111-1111-1111-111111111111', 2, 0)
 on conflict (producto_id, deposito_id) do update set cantidad = excluded.cantidad, reservado = excluded.reservado;
 
@@ -226,8 +228,17 @@ select is(
   (select bool_and(s.disponible >= 0) from public.stock_de_venta_mostrador((select id from comps where clave = 'dos')) s),
   true, 'el disponible nunca es negativo');
 
--- El «a pedido» de la línea guardada coincide con el estado.
+-- Las líneas `sin_stock` (de Service) no se incluyen: se marca una de las líneas guardadas como tal y sale del resultado.
 reset role;
+update dominio.comprobantes_venta_lineas set sin_stock = true, producto_id = null, deposito_id = null, escala = null
+ where comprobante_id = (select id from comps where clave = 'dos') and producto_id = 'b1000000-0000-0000-0000-000000000003';
+select pg_temp.como('f1000000-0000-0000-0000-000000000002');
+select is(
+  (select count(*) from public.stock_de_venta_mostrador((select id from comps where clave = 'dos')))::int,
+  4, 'una línea sin_stock (de Service) no aparece en el stock de la venta');
+reset role;
+
+-- El «a pedido» de la línea guardada coincide con el estado.
 select is(
   (select l.a_pedido from dominio.comprobantes_venta_lineas l
     where l.comprobante_id = (select id from comps where clave = 'dos') and l.producto_id = 'b1000000-0000-0000-0000-000000000006'),
@@ -240,6 +251,18 @@ select pg_temp.como('f1000000-0000-0000-0000-000000000002');
 select is(
   (select s.disponible || ':' || s.estado_stock from public.stock_de_venta_mostrador((select id from comps where clave = 'uno')) s),
   '0:sin_stock', 'una línea con un depósito que la tienda no usa no expone su stock');
+
+-- El nivel es por empresa, no el global: `mixto` edita ventas en E1 y solo lee en E2.
+select pg_temp.como('f1000000-0000-0000-0000-000000000001');
+insert into comps (clave, id)
+select 'e2', c.id from public.crear_comprobante('factura', 'a1000000-0000-0000-0000-000000000002',
+  (select id from dominio.clientes where organizacion_id = '11111111-1111-1111-1111-111111111111' and es_consumidor_final),
+  'mostrador', (now() at time zone 'America/Argentina/Buenos_Aires')::date) c;
+select pg_temp.como('f1000000-0000-0000-0000-000000000004');
+select lives_ok($$select * from public.stock_de_venta_mostrador((select id from comps where clave = 'uno'))$$,
+  'quien edita ventas en la tienda del comprobante (E1) lo consulta');
+select throws_ok($$select * from public.stock_de_venta_mostrador((select id from comps where clave = 'e2'))$$,
+  '42501', 'No se puede consultar el stock de esta venta', 'quien solo lee ventas en la tienda del comprobante (E2) responde 42501 aunque edite en otra');
 
 -- Guardas: un único 42501 con el mismo mensaje.
 select throws_ok($$select * from public.stock_de_venta_mostrador('99999999-9999-9999-9999-999999999999')$$,

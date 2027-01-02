@@ -944,6 +944,21 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
       expect((screen.getByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('2')
     })
 
+    it('tras un guardado las marcas anteriores siguen visibles mientras llega la lectura nueva (sin parpadeo) y Cobrar espera', async () => {
+      mocks.stock.mockResolvedValue([fila(12, 'disponible')])
+      await cargar()
+      await screen.findByText('12 disponibles')
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.stock.mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      mocks.cantidad.mockResolvedValue({ ...venta(), updated_at: 't2', lineas: [{ ...venta().lineas[0], cantidad: 3 }] })
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect(mocks.stock).toHaveBeenCalledTimes(2))
+      expect(screen.getByText('12 disponibles')).toBeTruthy()
+      expect(cobrar().disabled).toBe(true)
+      await act(async () => { liberar([fila(12, 'disponible')]) })
+      await waitFor(() => expect(cobrar().disabled).toBe(false))
+    })
+
     it('al cambiar de tienda el stock de la tienda anterior no se muestra ni se usa', async () => {
       mocks.stock.mockResolvedValue([fila(0, 'sin_stock')])
       const { rerender } = await cargar()

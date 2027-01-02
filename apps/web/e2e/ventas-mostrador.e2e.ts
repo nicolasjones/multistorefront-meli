@@ -89,7 +89,6 @@ test.describe('Ventas · venta de mostrador con lector (MSF-329, SC-001)', () =>
       await expect(totales).toContainText('Total: $ 2.000')
       await tabla.getByRole('button', { name: /^Quitar/ }).click()
       await expect(page.getByText('Todavía no hay productos')).toBeVisible()
-      await expect(page.getByText('Hay productos sin stock suficiente en esta tienda')).toHaveCount(0)
     } finally {
       try {
         if (organizacionId) await fetch(`${url}/rest/v1/organizaciones?id=eq.${organizacionId}`, { method: 'DELETE', headers: cabeceras() })

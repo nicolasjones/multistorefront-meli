@@ -1,4 +1,4 @@
--- MSF-1111 (F-VTA-41, spec MSF-1111-venta-de-mostrador, D2/D2b/D3/D4/D7b): `public.stock_de_venta_mostrador`, el stock de
+-- MSF-1113 (F-VTA-41, spec MSF-1111-venta-de-mostrador, D2/D2b/D3/D4/D7b): `public.stock_de_venta_mostrador`, el stock de
 -- las líneas de una venta de mostrador para mostrar las marcas y frenar «Cobrar» cuando falta stock.
 --
 -- · Lectura pura: no escribe, no registra actividad y no toca `guardar_lineas_comprobante` ni `confirmar_comprobante`.
