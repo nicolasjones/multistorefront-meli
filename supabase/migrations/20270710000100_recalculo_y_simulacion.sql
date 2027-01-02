@@ -15,7 +15,7 @@
 --
 -- Migración aditiva. Reversión: recrear las dos RPC con las definiciones de 20270706000400 y 20270706000300, restaurar el check de
 -- `dominio.actualizaciones_precio.modo` a ('porcentaje', 'planilla') (antes borrar o migrar los lotes con modo `costo`) y
--- `drop function private.calcular_actualizacion_costos(uuid, jsonb), private.huella_precio_insumos(uuid, uuid), private.precio_desactualizado(uuid, uuid)`.
+-- `drop function private.calcular_actualizacion_costos(uuid, jsonb, integer), private.huella_precio_insumos(uuid, uuid), private.precio_desactualizado(uuid, uuid)`.
 
 alter table dominio.actualizaciones_precio drop constraint if exists actualizaciones_precio_modo_check;
 alter table dominio.actualizaciones_precio
@@ -73,17 +73,18 @@ $$;
 
 -- Núcleo del modo `costo` (solo lectura): una fila por producto afectado. Con 0 % solo los calculados «desactualizados».
 -- Parámetros: `porcentaje` (número, > -100), y como máximo uno de `proveedor` o `categoria` (uuid; sin ninguno = todos los productos).
-create function private.calcular_actualizacion_costos(p_org uuid, p_parametros jsonb)
+create function private.calcular_actualizacion_costos(p_org uuid, p_parametros jsonb, p_tope integer)
 returns jsonb
 language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
-  c_tope constant integer := 1000;
+  c_max_ids constant integer := 500;
   c_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
   v_pct numeric;
   v_prov uuid;
   v_cat uuid;
+  v_ids uuid[];
   v_texto text;
   v_cantidad integer;
   v_filas jsonb[] := '{}';
@@ -131,18 +132,36 @@ begin
     end if;
   end if;
 
-  -- Tope de 1.000 productos por vez (antes de calcular nada; medido: aplicar cuesta ~5 ms por producto por los disparadores de `productos` y el
--- rol `authenticated` corta a los 8 s): con 0 % cuentan los calculados del alcance; con otro cambio, los productos con costo.
+  -- Tanda (aplicar de a 500): `ids` limita el alcance a esos productos; debe ser un arreglo de uuid de a lo sumo 500.
+  if p_parametros ? 'ids' and jsonb_typeof(p_parametros -> 'ids') <> 'null' then
+    if jsonb_typeof(p_parametros -> 'ids') <> 'array' then
+      raise exception 'La lista de productos no es válida' using errcode = '22023';
+    end if;
+    if jsonb_array_length(p_parametros -> 'ids') > c_max_ids then
+      raise exception 'Una tanda admite hasta 500 productos' using errcode = '54000';
+    end if;
+    if exists (select 1 from jsonb_array_elements(p_parametros -> 'ids') e
+                where jsonb_typeof(e) <> 'string' or lower(e #>> '{}') !~ c_uuid) then
+      raise exception 'La lista de productos no es válida' using errcode = '22023';
+    end if;
+    select coalesce(array_agg(lower(e #>> '{}')::uuid), '{}') into v_ids from jsonb_array_elements(p_parametros -> 'ids') e;
+  end if;
+
+  -- Tope por llamada (antes de calcular nada): la vista previa admite hasta 5.000 productos y aplicar, 500 por tanda (medido: aplicar cuesta
+  -- unos 5 ms por producto por los disparadores de `productos` y el rol `authenticated` corta a los 8 s). Con 0 % cuentan los calculados del
+  -- alcance; con otro cambio, los productos con costo.
   select count(*) into v_cantidad
     from dominio.productos p
     join dominio.producto_costos k on k.producto_id = p.id and k.organizacion_id = p.organizacion_id
     left join dominio.producto_precio_calculo c on c.producto_id = p.id and c.organizacion_id = p.organizacion_id
    where p.organizacion_id = p_org and p.activo
      and (v_pct <> 0 or c.modo = 'calculado')
+     and (v_ids is null or p.id = any(v_ids))
      and (v_prov is null or p.proveedor_id = v_prov)
      and (v_cat is null or p.categoria_id in (select private.categoria_rama(v_cat)));
-  if v_cantidad > c_tope then
-    raise exception 'La simulación admite hasta 1.000 productos por vez; acotá el alcance (un proveedor o una categoría)' using errcode = '54000';
+  if v_cantidad > p_tope then
+    raise exception 'Se admiten hasta % productos por vez; %', p_tope,
+      case when p_tope > 500 then 'acotá el alcance (un proveedor o una categoría)' else 'aplicá por tandas de hasta 500 productos' end using errcode = '54000';
   end if;
 
   for v_prod in
@@ -154,6 +173,7 @@ begin
       left join dominio.proveedores pv on pv.id = p.proveedor_id and pv.organizacion_id = p.organizacion_id
      where p.organizacion_id = p_org and p.activo
        and (v_pct <> 0 or c.modo = 'calculado')
+       and (v_ids is null or p.id = any(v_ids))
        and (v_prov is null or p.proveedor_id = v_prov)
        and (v_cat is null or p.categoria_id in (select private.categoria_rama(v_cat)))
        and (v_pct <> 0 or case when c.modo = 'calculado' then private.precio_desactualizado(p_org, p.id) else false end)
@@ -188,9 +208,9 @@ $$;
 
 revoke execute on function private.precio_desactualizado(uuid, uuid) from public, anon, authenticated;
 revoke execute on function private.huella_precio_insumos(uuid, uuid) from public, anon, authenticated;
-revoke execute on function private.calcular_actualizacion_costos(uuid, jsonb) from public, anon, authenticated;
+revoke execute on function private.calcular_actualizacion_costos(uuid, jsonb, integer) from public, anon, authenticated;
 
-comment on function private.calcular_actualizacion_costos(uuid, jsonb) is
+comment on function private.calcular_actualizacion_costos(uuid, jsonb, integer) is
   'MSF-1074 (F-PRE-20): filas de la simulación/recálculo (modo costo). Solo lectura. Sin execute para authenticated: la llaman las RPC de precios masivos ya autorizadas.';
 
 -- Vista previa: suma el modo `costo` (misma firma que 20270706000400).
@@ -226,7 +246,7 @@ begin
     if not v_con_costo then
       raise exception 'Tu rol no puede simular costos' using errcode = '42501';
     end if;
-    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros);
+    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros, 5000);
   else
     -- Mismo criterio que `aplicar_actualizacion_precios`: cambiar costos exige `rentabilidad` en EDICIÓN.
     v_toca_costo := case p_modo
@@ -363,7 +383,7 @@ begin
   end if;
 
   if p_modo = 'costo' then
-    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros);
+    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros, 500);
     v_pct := (p_parametros ->> 'porcentaje')::numeric;
     v_origen := case when v_pct = 0 then 'recalculo' else 'simulacion' end;
   else

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { etiquetaModo, invalidaLaVista, mensajeErrorSimulacion, leerPorcentajeCosto, parametrosSimulacion, versionesSimulacion, type VistaSimulacion } from './recalculoPrecios'
+import { etiquetaModo, invalidaLaVista, mensajeErrorSimulacion, leerPorcentajeCosto, parametrosSimulacion, versionesSimulacion, claveDeTanda, tandasDeAplicacion, TAMANO_TANDA, type VistaSimulacion } from './recalculoPrecios'
 
 describe('recalculoPrecios', () => {
   it('lee el porcentaje del cambio de costo (0 vale: es el recálculo)', () => {
@@ -43,5 +43,19 @@ describe('recalculoPrecios', () => {
 
   it('explica el corte por tiempo sin decir que se aplicó', () => {
     expect(mensajeErrorSimulacion({ code: '57014' })).toMatch(/no se cambió nada/)
+  })
+
+  it('divide lo que cambia en tandas de hasta 500 productos y deja afuera lo que no cambia', () => {
+    const filas = Array.from({ length: 1201 }, (_, i) => ({ producto_id: `p${i}`, cambia: i !== 0, huella: 'h', actualizado: 't' })) as unknown as VistaSimulacion['filas']
+    const tandas = tandasDeAplicacion({ filas })
+    expect(tandas.map((t) => t.length)).toEqual([TAMANO_TANDA, TAMANO_TANDA, 200])
+    expect(tandas[0][0].producto_id).toBe('p1')
+  })
+
+  it('la clave de cada tanda es estable, distinta de las otras y con forma de uuid', () => {
+    const base = crypto.randomUUID()
+    expect(claveDeTanda(base, 2)).toBe(claveDeTanda(base, 2))
+    expect(new Set([0, 1, 2, 10].map((i) => claveDeTanda(base, i))).size).toBe(4)
+    expect(claveDeTanda(base, 10)).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/)
   })
 })

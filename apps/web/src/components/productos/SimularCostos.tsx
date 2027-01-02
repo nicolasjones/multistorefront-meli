@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-
-const FILAS_POR_TANDA = 25
 import {
-  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, ListSubheader, MenuItem, Paper, Stack, TextField, Typography,
+  Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, MenuItem, Paper, Stack, TextField, ToggleButton, ToggleButtonGroup,
+  Typography,
 } from '@mui/material'
 import { EstadoCargaPagina, EstadoExito, EstadoVacio } from '../estados/EstadosPagina'
 import { EtiquetaEstado } from '../base/EtiquetaEstado'
@@ -16,10 +15,12 @@ import { MOTIVO_PRECIOS_MASIVOS_APAGADOS, MOTIVO_PRECIOS_MASIVOS_SIN_TIENDAS } f
 import { opcionesCategoriaProducto } from '../../lib/categorias'
 import { formatearNumeroImporte } from '../../lib/formatoImporte'
 import {
-  type FilaSimulacion, type ParametrosSimulacion, type VistaSimulacion, aplicarSimulacion, etiquetaModo, leerPorcentajeCosto,
-  invalidaLaVista, mensajeErrorSimulacion, parametrosSimulacion, simularCostos,
+  type FilaSimulacion, type ParametrosSimulacion, type VistaSimulacion, aplicarTanda, claveDeTanda, etiquetaModo, leerPorcentajeCosto,
+  invalidaLaVista, TAMANO_TANDA, tandasDeAplicacion, mensajeErrorSimulacion, parametrosSimulacion, simularCostos,
 } from '../../lib/recalculoPrecios'
 import { supabaseClient } from '../../lib/supabase'
+
+const FILAS_POR_TANDA = 25
 
 const dinero = (valor: number | null | undefined, moneda: string | null) =>
   valor === null || valor === undefined ? '—' : `${formatearNumeroImporte(valor, { centavos: 'siempre' })}${moneda ? ` ${moneda}` : ''}`
@@ -34,7 +35,10 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const { proveedores } = useProveedoresBasico()
   const opcionesCategoria = useMemo(() => opcionesCategoriaProducto(categorias), [categorias])
 
-  const [alcance, setAlcance] = useState('todos')
+  const [tipoAlcance, setTipoAlcance] = useState<'todos' | 'proveedor' | 'categoria'>('todos')
+  const [elegido, setElegido] = useState('')
+  const alcance = tipoAlcance === 'todos' || elegido === '' ? 'todos' : `${tipoAlcance}:${elegido}`
+  const alcanceCompleto = tipoAlcance === 'todos' || elegido !== ''
   const [textoPorcentaje, setTextoPorcentaje] = useState('')
   const [vista, setVista] = useState<VistaSimulacion | null>(null)
   const [parametrosVista, setParametrosVista] = useState<ParametrosSimulacion | null>(null)
@@ -43,8 +47,11 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [aplicando, setAplicando] = useState(false)
-  // Carga infinita del lado del cliente: la vista previa se confirma entera (tope de 1.000), pero se dibuja por tandas.
+  // Carga infinita del lado del cliente: la vista previa se confirma entera (tope de 5.000), pero se dibuja por tandas.
   const [visibles, setVisibles] = useState(FILAS_POR_TANDA)
+  // La aplicación va en tandas de hasta 500 productos; si una falla, se reintenta esa misma con su misma clave.
+  const progreso = useRef({ hechas: 0, aplicados: 0 })
+  const [tandaActual, setTandaActual] = useState<{ n: number; total: number } | null>(null)
   const [aplicados, setAplicados] = useState<{ cantidad: number; recalculo: boolean } | null>(null)
   // Una clave por vista previa: un doble clic o un reintento tras un corte de red no aplica dos veces.
   const clave = useRef<string>(crypto.randomUUID())
@@ -54,6 +61,7 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const porcentaje = leerPorcentajeCosto(textoPorcentaje)
 
   const descartar = () => {
+    progreso.current = { hechas: 0, aplicados: 0 }
     setVisibles(FILAS_POR_TANDA)
     setVista(null)
     setParametrosVista(null)
@@ -76,11 +84,15 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
     versionAnterior.current = version
     generacion.current += 1
     const habiaAlgo = vista !== null || confirmando
+    const estabaAplicando = aplicando
     descartar()
     setAplicados(null)
     setGenerando(false)
     setAplicando(false)
-    setAviso(habiaAlgo ? 'Cambiaste de empresa: descartamos la simulación. Volvé a simular para ver los datos actuales.' : null)
+    setTandaActual(null)
+    setAviso(estabaAplicando
+      ? 'Cambiaste de empresa mientras se aplicaba la simulación: la aplicación estaba en curso y pudo haberse aplicado en parte. Revisá el resultado en los costos y precios antes de volver a simular.'
+      : habiaAlgo ? 'Cambiaste de empresa: descartamos la simulación. Volvé a simular para ver los datos actuales.' : null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [version])
 
@@ -109,25 +121,38 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const confirmar = async () => {
     if (vista === null || parametrosVista === null) return
     const actual = generacion.current
+    const tandas = tandasDeAplicacion(vista)
     setAplicando(true)
     setError(null)
     try {
-      const resultado = await aplicarSimulacion(supabaseClient, parametrosVista, vista, clave.current, bajoMinimo > 0)
-      if (actual !== generacion.current) return
-      setAplicados({ cantidad: resultado.aplicados, recalculo: parametrosVista.porcentaje === 0 })
+      for (let indice = progreso.current.hechas; indice < tandas.length; indice += 1) {
+        setTandaActual({ n: indice + 1, total: tandas.length })
+        const resultado = await aplicarTanda(supabaseClient, parametrosVista, tandas[indice], claveDeTanda(clave.current, indice), bajoMinimo > 0)
+        if (actual !== generacion.current) return
+        progreso.current = { hechas: indice + 1, aplicados: progreso.current.aplicados + resultado.aplicados }
+      }
+      setAplicados({ cantidad: progreso.current.aplicados, recalculo: parametrosVista.porcentaje === 0 })
       descartar()
     } catch (excepcion) {
       if (actual !== generacion.current) return
-      setError(mensajeErrorSimulacion(excepcion))
+      const parcial = progreso.current.aplicados
+      const invalida = invalidaLaVista(excepcion)
+      const detalle = parcial > 0
+        ? ` Se aplicaron ${parcial} de ${vista.afectados} productos antes del error${invalida ? '; el resto no se aplicó' : ': podés reintentar la tanda que falló'}.`
+        : ''
+      setError(`${mensajeErrorSimulacion(excepcion)}${detalle}`)
       setConfirmando(false)
       // Un conflicto o un dato inválido invalida lo que se revisó: hay que simular de nuevo (otra clave). Ante un corte de red o un error
-      // desconocido se conserva la vista previa y la MISMA clave: reintentar no aplica dos veces si el servidor ya había aplicado.
-      if (invalidaLaVista(excepcion)) {
+      // desconocido se conserva la vista previa, el avance y la MISMA clave de la tanda: reintentar no aplica dos veces.
+      if (invalida) {
         setVista(null)
         setParametrosVista(null)
       }
     } finally {
-      if (actual === generacion.current) setAplicando(false)
+      if (actual === generacion.current) {
+        setAplicando(false)
+        setTandaActual(null)
+      }
     }
   }
 
@@ -174,20 +199,40 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
       <Paper variant="outlined" component="section" aria-label="Simular un aumento o una baja de costos" sx={{ p: 2 }}>
         <Typography variant="subtitle1" component="h2" sx={{ mb: 1.5 }}>Simular un aumento o una baja de costos</Typography>
         <Stack spacing={2} sx={{ maxWidth: 480 }}>
-          <TextField
-            select
-            size="small"
-            label="A quién"
-            value={alcance}
-            onChange={(evento) => cambiarCampo(() => setAlcance(evento.target.value))}
-            helperText="Solo productos activos con costo. Una categoría incluye sus subcategorías."
-          >
-            <MenuItem value="todos">Todos los productos</MenuItem>
-            <ListSubheader>Un proveedor</ListSubheader>
-            {proveedores.filter((p) => p.activo).map((p) => <MenuItem key={p.id} value={`proveedor:${p.id}`}>{p.razon_social}</MenuItem>)}
-            <ListSubheader>Una categoría</ListSubheader>
-            {opcionesCategoria.map((c) => <MenuItem key={c.id} value={`categoria:${c.id}`}>{c.ruta}</MenuItem>)}
-          </TextField>
+          <Box>
+            <Typography id="etiqueta-a-quien" variant="body2" sx={{ mb: 0.5 }}>A quién</Typography>
+            <ToggleButtonGroup
+              exclusive
+              size="small"
+              value={tipoAlcance}
+              aria-labelledby="etiqueta-a-quien"
+              onChange={(_evento, valor: 'todos' | 'proveedor' | 'categoria' | null) => {
+                if (valor === null) return
+                cambiarCampo(() => { setTipoAlcance(valor); setElegido('') })
+              }}
+            >
+              <ToggleButton value="todos">Todos los productos</ToggleButton>
+              <ToggleButton value="proveedor">Un proveedor</ToggleButton>
+              <ToggleButton value="categoria">Una categoría</ToggleButton>
+            </ToggleButtonGroup>
+          </Box>
+          {tipoAlcance === 'proveedor' ? (
+            <TextField select size="small" label="Proveedor" value={elegido} onChange={(evento) => cambiarCampo(() => setElegido(evento.target.value))}>
+              {proveedores.filter((p) => p.activo).map((p) => <MenuItem key={p.id} value={p.id}>{p.razon_social}</MenuItem>)}
+            </TextField>
+          ) : null}
+          {tipoAlcance === 'categoria' ? (
+            <TextField
+              select
+              size="small"
+              label="Categoría"
+              value={elegido}
+              onChange={(evento) => cambiarCampo(() => setElegido(evento.target.value))}
+              helperText="Incluye sus subcategorías."
+            >
+              {opcionesCategoria.map((c) => <MenuItem key={c.id} value={c.id}>{c.ruta}</MenuItem>)}
+            </TextField>
+          ) : null}
           <TextField
             size="small"
             label="Cambio del costo"
@@ -201,10 +246,10 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
             autoComplete="off"
           />
           <Box>
-            <Button variant="contained" disabled={porcentaje === null || generando} onClick={() => void simular()}>Simular</Button>
+            <Button variant="contained" disabled={porcentaje === null || !alcanceCompleto || generando} onClick={() => void simular()}>Simular</Button>
           </Box>
         </Stack>
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Abajo se ve cómo quedarían. Se guarda recién al aplicar.</Typography>
+        <Typography variant="body2" color="text.secondary" sx={{ mt: 1.5 }}>Solo productos activos con costo. Abajo se ve cómo quedarían: se guarda recién al aplicar.</Typography>
       </Paper>
 
       {error ? <Alert severity="error" role="alert">{error}</Alert> : null}
@@ -253,8 +298,13 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
         <DialogContent>
           <DialogContentText>
             Se van a actualizar {vista?.afectados ?? 0} {vista?.afectados === 1 ? 'producto' : 'productos'}. Los productos a mano cambian su costo pero no su precio.
-            Se aplica todo junto: si algo falla, no se cambia nada.
+            {(vista?.afectados ?? 0) > TAMANO_TANDA
+              ? `Se aplica en ${Math.ceil((vista?.afectados ?? 0) / TAMANO_TANDA)} tandas de hasta ${TAMANO_TANDA} productos: cada tanda es todo o nada y, si una falla, las anteriores quedan aplicadas y podés reintentar la que falló.`
+              : 'Se aplica todo junto: si algo falla, no se cambia nada.'}
           </DialogContentText>
+          {tandaActual !== null && tandaActual.total > 1 ? (
+            <DialogContentText sx={{ mt: 1 }} role="status">{`Aplicando tanda ${tandaActual.n} de ${tandaActual.total}…`}</DialogContentText>
+          ) : null}
           {bajoMinimo > 0 ? (
             <DialogContentText sx={{ mt: 1 }}>
               {bajoMinimo === 1 ? 'Queda 1 producto bajo el margen mínimo.' : `Quedan ${bajoMinimo} productos bajo el margen mínimo.`} Se aplica igual: no se bloquea nada.

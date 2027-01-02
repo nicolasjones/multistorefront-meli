@@ -90,15 +90,18 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
     expect(screen.getByRole('button', { name: 'Aplicar 2 precios' })).toBeEnabled()
   })
 
-  it('el alcance por proveedor y por categoría se manda como un solo dato', async () => {
+  it('el alcance por proveedor y por categoría se manda como un solo dato, elegido con píldoras', async () => {
     render(<SimularCostos puedeEditar />)
-    fireEvent.mouseDown(await screen.findByLabelText('A quién'))
+    fireEvent.change(await screen.findByLabelText('Cambio del costo'), { target: { value: '-3,5' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Un proveedor' }))
+    expect(screen.getByRole('button', { name: 'Simular' })).toBeDisabled()
+    fireEvent.mouseDown(screen.getByLabelText('Proveedor'))
     fireEvent.click(await screen.findByRole('option', { name: 'Proveedor Blue' }))
-    fireEvent.change(screen.getByLabelText('Cambio del costo'), { target: { value: '-3,5' } })
     fireEvent.click(screen.getByRole('button', { name: 'Simular' }))
     await waitFor(() => expect(llamadas('previsualizar_actualizacion_precios')).toHaveLength(1))
     expect(llamadas('previsualizar_actualizacion_precios')[0][1].p_parametros).toEqual({ porcentaje: -3.5, proveedor: 'prov1' })
-    fireEvent.mouseDown(screen.getByLabelText('A quién'))
+    fireEvent.click(screen.getByRole('button', { name: 'Una categoría' }))
+    fireEvent.mouseDown(screen.getByLabelText('Categoría'))
     fireEvent.click(await screen.findByRole('option', { name: 'Joysticks' }))
     fireEvent.click(screen.getByRole('button', { name: 'Simular' }))
     await waitFor(() => expect(llamadas('previsualizar_actualizacion_precios')).toHaveLength(2))
@@ -122,6 +125,7 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
     expect(await screen.findByText('Listo: se aplicaron 2 precios.')).toBeInTheDocument()
     const [, cuerpo] = llamadas('aplicar_actualizacion_precios')[0]
     expect(cuerpo.p_modo).toBe('costo')
+    expect(cuerpo.p_parametros.ids).toEqual(['p1', 'p2'])
     expect(cuerpo.p_parametros.versiones).toEqual({ p1: { u: '2027-01-01T00:00:00Z', h: 'h1' }, p2: { u: '2027-01-02T00:00:00Z', h: 'h2' } })
     expect(cuerpo.p_clave).toMatch(/^[0-9a-f-]{36}$/)
     expect(screen.queryByRole('heading', { name: 'Revisar antes de aplicar' })).not.toBeInTheDocument()
@@ -146,10 +150,10 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
     expect(screen.queryByRole('button', { name: /^Aplicar \d/ })).not.toBeInTheDocument()
   })
 
-  it('el tope de 1.000 productos se informa y no deja aplicar', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '54000', message: 'La actualización admite hasta 1.000 productos por vez; acotá el alcance' } })
+  it('el tope de productos se informa y no deja aplicar', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '54000', message: 'La actualización admite hasta 5.000 productos por vez; acotá el alcance' } })
     await simular('5')
-    expect(await screen.findByText(/hasta 1.000 productos por vez/)).toBeInTheDocument()
+    expect(await screen.findByText(/hasta 5.000 productos por vez/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Aplicar \d/ })).not.toBeInTheDocument()
   })
 
@@ -253,5 +257,78 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
     expect(await screen.findByText('Mostrando 25 de 60')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: /Cargar más/ }))
     expect(await screen.findByText('Mostrando 50 de 60')).toBeInTheDocument()
+  })
+
+  describe('aplicar en tandas de hasta 500', () => {
+    const muchas = (n: number) => Array.from({ length: n }, (_, i) => fila({ producto_id: `p${i}`, sku: `S${i}`, nombre: `Producto ${i}`, huella: `h${i}` }))
+    const vistaDe = (n: number) => ({ ...VISTA, afectados: n, no_calculables: 0, filas: muchas(n) })
+    const aplicarTodo = async () => {
+      fireEvent.click(await screen.findByRole('button', { name: /^Aplicar \d/ }))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
+    }
+
+    it('aplica 1.200 productos en 3 tandas con claves derivadas y suma el resultado', async () => {
+      mocks.rpc.mockImplementation(async (nombre: string, cuerpo: { p_parametros: { ids?: string[] } }) => (nombre === 'previsualizar_actualizacion_precios'
+        ? { data: vistaDe(1200), error: null }
+        : { data: { lote_id: 'l', aplicados: cuerpo.p_parametros.ids?.length ?? 0, repetido: false }, error: null }))
+      await simular('5')
+      fireEvent.click(await screen.findByRole('button', { name: 'Aplicar 1200 precios' }))
+      expect(within(await screen.findByRole('dialog')).getByText(/Se aplica en 3 tandas de hasta 500 productos/)).toBeInTheDocument()
+      fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
+      expect(await screen.findByText('Listo: se aplicaron 1200 precios.')).toBeInTheDocument()
+      const llamadasAplicar = llamadas('aplicar_actualizacion_precios')
+      expect(llamadasAplicar.map(([, c]) => c.p_parametros.ids.length)).toEqual([500, 500, 200])
+      expect(new Set(llamadasAplicar.map(([, c]) => c.p_clave)).size).toBe(3)
+      expect(Object.keys(llamadasAplicar[2][1].p_parametros.versiones)).toHaveLength(200)
+    })
+
+    it('si una tanda falla por la red, reintentar retoma desde esa tanda con su misma clave', async () => {
+      let tanda = 0
+      mocks.rpc.mockImplementation(async (nombre: string, cuerpo: { p_parametros: { ids?: string[] } }) => {
+        if (nombre === 'previsualizar_actualizacion_precios') return { data: vistaDe(700), error: null }
+        tanda += 1
+        if (tanda === 2) return { data: null, error: { message: 'Failed to fetch' } }
+        return { data: { lote_id: 'l', aplicados: cuerpo.p_parametros.ids?.length ?? 0, repetido: false }, error: null }
+      })
+      await simular('5')
+      await aplicarTodo()
+      expect(await screen.findByText(/Se aplicaron 500 de 700 productos antes del error: podés reintentar la tanda que falló/)).toBeInTheDocument()
+      await aplicarTodo()
+      expect(await screen.findByText('Listo: se aplicaron 700 precios.')).toBeInTheDocument()
+      const [primera, segunda, reintento] = llamadas('aplicar_actualizacion_precios')
+      expect(llamadas('aplicar_actualizacion_precios')).toHaveLength(3)
+      expect(reintento[1].p_clave).toBe(segunda[1].p_clave)
+      expect(segunda[1].p_clave).not.toBe(primera[1].p_clave)
+    })
+
+    it('un conflicto en una tanda frena las siguientes, dice cuántos se aplicaron y pide simular de nuevo', async () => {
+      let tanda = 0
+      mocks.rpc.mockImplementation(async (nombre: string, cuerpo: { p_parametros: { ids?: string[] } }) => {
+        if (nombre === 'previsualizar_actualizacion_precios') return { data: vistaDe(1100), error: null }
+        tanda += 1
+        if (tanda === 2) return { data: null, error: { code: 'PT412', message: 'x' } }
+        return { data: { lote_id: 'l', aplicados: cuerpo.p_parametros.ids?.length ?? 0, repetido: false }, error: null }
+      })
+      await simular('5')
+      await aplicarTodo()
+      expect(await screen.findByText(/Se aplicaron 500 de 1100 productos antes del error; el resto no se aplicó/)).toBeInTheDocument()
+      expect(llamadas('aplicar_actualizacion_precios')).toHaveLength(2)
+      expect(screen.queryByRole('button', { name: /^Aplicar \d/ })).not.toBeInTheDocument()
+    })
+
+    it('si cambia la empresa mientras se aplica avisa que la aplicación estaba en curso y no la da por descartada', async () => {
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.rpc.mockImplementation((nombre: string) => (nombre === 'previsualizar_actualizacion_precios'
+        ? Promise.resolve({ data: VISTA, error: null })
+        : new Promise((r) => { liberar = r })))
+      await simular('5')
+      await aplicarTodo()
+      await waitFor(() => expect(llamadas('aplicar_actualizacion_precios')).toHaveLength(1))
+      act(() => avisarCambioEmpresaActiva())
+      expect(await screen.findByText(/la aplicación estaba en curso y pudo haberse aplicado en parte/)).toBeInTheDocument()
+      expect(screen.queryByText(/descartamos la simulación/)).not.toBeInTheDocument()
+      await act(async () => { liberar({ data: { lote_id: 'l', aplicados: 2, repetido: false }, error: null }) })
+      expect(screen.queryByText(/Listo: se aplicaron/)).not.toBeInTheDocument()
+    })
   })
 })

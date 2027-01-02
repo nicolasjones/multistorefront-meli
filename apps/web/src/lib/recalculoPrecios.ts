@@ -45,7 +45,7 @@ export async function simularCostos(cliente: Pick<SupabaseClient, 'rpc'>, parame
 }
 
 /** Versiones de la vista previa: `updated_at` (`u`) y huella de insumos (`h`) de cada producto que cambia. */
-export function versionesSimulacion(vista: VistaSimulacion): Record<string, { u: string | null; h: string }> {
+export function versionesSimulacion(vista: Pick<VistaSimulacion, 'filas'>): Record<string, { u: string | null; h: string }> {
   const versiones: Record<string, { u: string | null; h: string }> = {}
   for (const fila of vista.filas) {
     if (fila.producto_id && fila.cambia) versiones[fila.producto_id] = { u: fila.actualizado, h: fila.huella }
@@ -53,16 +53,33 @@ export function versionesSimulacion(vista: VistaSimulacion): Record<string, { u:
   return versiones
 }
 
-export async function aplicarSimulacion(
+// El servidor aplica hasta 500 productos por llamada (los disparadores de `productos` cuestan y el rol `authenticated` corta a los 8 s):
+// la pantalla revisa hasta 5.000 y aplica en tandas secuenciales, cada una idempotente con su clave.
+export const TAMANO_TANDA = 500
+
+/** Las filas que cambian, en tandas de hasta `TAMANO_TANDA` productos. */
+export function tandasDeAplicacion(vista: Pick<VistaSimulacion, 'filas'>): FilaSimulacion[][] {
+  const filas = vista.filas.filter((fila) => fila.producto_id && fila.cambia)
+  const tandas: FilaSimulacion[][] = []
+  for (let desde = 0; desde < filas.length; desde += TAMANO_TANDA) tandas.push(filas.slice(desde, desde + TAMANO_TANDA))
+  return tandas
+}
+
+/** Clave de la tanda `indice` de una operación: estable (reintentar la tanda repite su clave) y distinta de las demás. */
+export function claveDeTanda(claveBase: string, indice: number): string {
+  return `${claveBase.slice(0, 24)}${indice.toString(16).padStart(12, '0')}`
+}
+
+export async function aplicarTanda(
   cliente: Pick<SupabaseClient, 'rpc'>,
   parametros: ParametrosSimulacion,
-  vista: VistaSimulacion,
+  filas: FilaSimulacion[],
   clave: string,
   confirmoBajoMinimo = false,
 ): Promise<{ lote_id: string; aplicados: number; repetido: boolean }> {
   const { data, error } = await cliente.rpc('aplicar_actualizacion_precios', {
     p_modo: 'costo',
-    p_parametros: { ...parametros, versiones: versionesSimulacion(vista) },
+    p_parametros: { ...parametros, ids: filas.map((fila) => fila.producto_id), versiones: versionesSimulacion({ filas }) },
     p_clave: clave,
     p_confirmo_bajo_minimo: confirmoBajoMinimo,
   })
