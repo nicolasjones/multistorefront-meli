@@ -423,12 +423,14 @@ export function VentaMostrador() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {ventaVigente.lineas.map((linea) => (
+                  {ventaVigente.lineas.map((linea) => {
+                    const marcaTotal = marcaTotalLinea(linea, ventaVigente.total_tramo_pct)
+                    return (
                     <TableRow key={`${linea.producto_id ?? linea.id}-${linea.deposito_id}`}>
                       <TableCell>
                         <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
                         <Typography component="span" variant="caption" color="text.secondary" display="block">
-                          {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}{marcaTotalLinea(linea, ventaVigente.total_tramo_pct) ? ` · ${marcaTotalLinea(linea, ventaVigente.total_tramo_pct)}` : ''}
+                          {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}{marcaTotal ? ` · ${marcaTotal}` : ''}
                         </Typography>
                       </TableCell>
                       <TableCell>
@@ -460,7 +462,8 @@ export function VentaMostrador() {
                         </Button>
                       </TableCell>
                     </TableRow>
-                  ))}
+                    )
+                  })}
                 </TableBody>
               </Table>
             </TableContainer>

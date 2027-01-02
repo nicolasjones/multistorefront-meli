@@ -71,6 +71,7 @@ type FilaProps = {
 }
 
 function FilaLinea({ linea, indice, depositos, editable, puedeEditarPrecio, ocupado, tramoPct, imagen, onCambiar, onQuitar }: FilaProps) {
+  const marcaTotal = marcaTotalLinea(linea, tramoPct)
   const [cantidad, setCantidad] = useState(String(linea.cantidad))
   const [precio, setPrecio] = useState(String(linea.precio_unitario))
   const [errorCantidad, setErrorCantidad] = useState<string | null>(null)
@@ -313,9 +314,9 @@ function FilaLinea({ linea, indice, depositos, editable, puedeEditarPrecio, ocup
             {marcaListaLinea(linea)}
           </Typography>
         ) : null}
-        {marcaTotalLinea(linea, tramoPct) ? (
+        {marcaTotal ? (
           <Typography variant="caption" color="text.secondary" component="p">
-            {marcaTotalLinea(linea, tramoPct)}
+            {marcaTotal}
           </Typography>
         ) : null}
       </Box>
@@ -355,6 +356,7 @@ export function LineasComprobante({
 }: Props) {
   const imagenes = useImagenesProductos(lineas.map((linea) => linea.producto_id))
   const depositoPorDefecto = depositos.find((deposito) => deposito.por_defecto) ?? depositos[0] ?? null
+  const fraseTotal = fraseTotalCompra({ total_referencia_con_iva: totalReferenciaConIva, total_tramo_pct: tramoPct }, formatearPesosPrecio)
 
   return (
     <Card variant="outlined" component="section" aria-labelledby="lineas-titulo">
@@ -369,9 +371,9 @@ export function LineasComprobante({
           <Alert severity="error">{error}</Alert>
         </Box>
       ) : null}
-      {fraseTotalCompra({ total_referencia_con_iva: totalReferenciaConIva, total_tramo_pct: tramoPct }, formatearPesosPrecio) ? (
+      {fraseTotal ? (
         <Typography variant="body2" component="p" sx={{ px: 2.5, pb: 1 }}>
-          {fraseTotalCompra({ total_referencia_con_iva: totalReferenciaConIva, total_tramo_pct: tramoPct }, formatearPesosPrecio)}
+          {fraseTotal}
         </Typography>
       ) : null}
       {editable && !puedeEditarPrecio && lineas.length > 0 ? (

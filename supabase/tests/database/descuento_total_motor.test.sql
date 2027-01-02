@@ -13,7 +13,7 @@
 -- El fixture corre como postgres (RLS no aplica); las verificaciones de las RPC, como el operador de la tienda.
 begin;
 
-select plan(74);
+select plan(87);
 
 insert into organizaciones (id, nombre) values ('11111111-1111-1111-1111-111111111111', 'Organización Uno');
 
@@ -52,11 +52,12 @@ insert into dominio.descuento_total_tramos (organizacion_id, empresa_id, desde, 
 --   1 lista 1000 (21 %) · 2 lista 1000 exento · 3 lista 1000 con máximo 3 % · 4 lista 1000 con máximo 0 % · 5 lista 1000 con escalas Mini (2 u., 5 %) y Pack (5 u., 10 %)
 --   6 lista 1000 con promoción de 900 en A · 7 lista 1000 con promoción de 960 en A · 8 USD 2 (21 %) · 10 lista 50000 (21 %) · 11 lista 100000 exento
 --   12 lista 99999,99 exento · 13 lista 33,33 (21 %) · 14 lista 1000 sin máximo (21 %)
+--   15 lista 17000 con escala Pack (5 u., 10 %) · 16 lista 60000 con promoción de 40000 en A · 17 lista 1000 con precio propio de 60000 en la tienda B
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista)
 select ('b1000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, '11111111-1111-1111-1111-111111111111', 'Producto ' || n, 'DT-' || n,
        case when n = 8 then 'USD' else 'ARS' end,
-       case n when 8 then 2 when 10 then 50000 when 11 then 100000 when 12 then 99999.99 when 13 then 33.33 else 1000 end
-  from generate_series(1, 14) n;
+       case n when 8 then 2 when 10 then 50000 when 11 then 100000 when 12 then 99999.99 when 13 then 33.33 when 15 then 17000 when 16 then 60000 else 1000 end
+  from generate_series(1, 17) n;
 update dominio.productos
    set alicuota_iva_id = (select a.id from dominio.alicuotas_iva a
                            where a.organizacion_id = '11111111-1111-1111-1111-111111111111'
@@ -70,15 +71,20 @@ insert into dominio.conceptos_escala (id, organizacion_id, nombre, unidades, des
   ('c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'Pack', 5, 10);
 insert into dominio.producto_escalas (producto_id, concepto_id, organizacion_id) values
   ('b1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111'),
-  ('b1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111');
+  ('b1000000-0000-0000-0000-000000000005', 'c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111'),
+  ('b1000000-0000-0000-0000-000000000015', 'c1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111');
+insert into dominio.precios_propios_empresa (producto_id, empresa_id, organizacion_id, moneda, importe) values
+  ('b1000000-0000-0000-0000-000000000017', 'a1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'ARS', 60000);
 
 insert into dominio.promociones_precio (organizacion_id, empresa_id, producto_id, precio_promocional, desde, hasta) values
   ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000006', 900, now() - interval '1 day', now() + interval '1 day'),
-  ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000007', 960, now() - interval '1 day', now() + interval '1 day');
+  ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000007', 960, now() - interval '1 day', now() + interval '1 day'),
+  ('11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-000000000001', 'b1000000-0000-0000-0000-000000000016', 40000, now() - interval '1 day', now() + interval '1 day');
 update public.banderas_plataforma set activa = true where clave = 'promociones_precio';
 
 insert into dominio.clientes (id, organizacion_id, numero, nombre, tipo, descuento) values
-  ('c5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 10, 'Cliente', 'minorista', 0);
+  ('c5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 10, 'Cliente', 'minorista', 0),
+  ('c5000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 11, 'Cliente 50 %', 'minorista', 50);
 
 -- Depósito principal para las tiendas A y B (la RPC de líneas exige un depósito desde el que la tienda venda).
 create temp table datos as
@@ -257,6 +263,13 @@ begin
   insert into comps (clave, id) values (p_clave, v_c.id);
 end $$;
 
+create function pg_temp.crear_cli(p_clave text, p_tipo text, p_empresa integer, p_cliente uuid) returns void language plpgsql as $$
+declare v_c dominio.comprobantes_venta;
+begin
+  v_c := public.crear_comprobante(p_tipo, ('a1000000-0000-0000-0000-' || lpad(p_empresa::text, 12, '0'))::uuid, p_cliente, 'mostrador', '2027-03-01');
+  insert into comps (clave, id) values (p_clave, v_c.id);
+end $$;
+
 create function pg_temp.id_de(p_clave text) returns uuid language sql as $$ select id from comps where clave = p_clave $$;
 create function pg_temp.upd(p_clave text) returns timestamptz language sql security definer as $$
   select updated_at from dominio.comprobantes_venta where id = (select id from comps where clave = p_clave) $$;
@@ -360,6 +373,68 @@ grant select, insert on copia to public;
 insert into copia select (public.copiar_presupuesto(pg_temp.id_de('p1'))).id;
 select is((select l.precio_unitario from dominio.comprobantes_venta_lineas l where l.comprobante_id = (select id from copia) and l.orden = 1),
   50000::numeric, 'copiar_presupuesto sigue funcionando y NO aplica el tramo antes de F-PRE-25 aunque la bandera esté encendida (D37)');
+
+-- ============================================================================
+-- Rol sin editar_precio, y total sin lista, descuento personal, escala, promoción ni sin_stock (CA-PRE-23-3, 5 y 11; T011)
+-- ============================================================================
+
+-- «mostrador» (sin editar_precio) no fija un precio manual nuevo: falla ANTES de contarse y no deja nada guardado (CA-PRE-23-3).
+select pg_temp.bandera(true);
+select pg_temp.como('f1000000-0000-0000-0000-000000000004');
+select pg_temp.crear('m1', 'factura', 1);
+select throws_ok(
+  format($$select public.guardar_lineas_comprobante(%L, %L::jsonb, %L)$$, pg_temp.id_de('m1'),
+    jsonb_build_array(pg_temp.l(10, 2), pg_temp.l(1, 1, 5))::text, pg_temp.upd('m1')),
+  '42501', 'Tu rol no puede editar precios', 'un rol sin editar_precio no fija un precio manual con el descuento por total encendido');
+select is(pg_temp.enc('m1'), '-|-|-|0.00', 'el rechazo no dejó total, tramo ni líneas guardados: el precio manual no autorizado falla antes de contarse');
+select pg_temp.guardar('m1', jsonb_build_array(pg_temp.l(10, 2)));
+select is(pg_temp.enc('m1'), '121000.00|100000.00|3.00|97000.00', 'el mismo rol sin editar_precio sí recibe el tramo en las líneas de catálogo');
+
+-- El total ignora el descuento personal del cliente: 2 × 50000 × 1,21 = 121000 llega al 3 % aunque el cliente pague 25000 por unidad (60500 no llegaría).
+select pg_temp.como('f1000000-0000-0000-0000-000000000002');
+select pg_temp.crear_cli('d1', 'presupuesto', 1, 'c5000000-0000-0000-0000-000000000002');
+select pg_temp.guardar('d1', jsonb_build_array(pg_temp.l(10, 2)));
+select is(pg_temp.enc('d1'), '121000.00|100000.00|3.00|50000.00',
+  'el total ignora el descuento personal del cliente (121000, tramo del 3 %) y rige el menor: 25000 por unidad, no se suman');
+
+-- El total ignora la escala: 5 × 17000 × 1,21 = 102850 llega al 3 % (con la escala del 10 % serían 92565 y no llegaría); la línea cobra la escala (15300).
+select pg_temp.crear('e1', 'presupuesto', 1);
+select pg_temp.guardar('e1', jsonb_build_array(pg_temp.l(15, 5)));
+select is(pg_temp.enc('e1'), '102850.00|100000.00|3.00|76500.00',
+  'el total ignora la escala por cantidad (102850, tramo del 3 %) y la línea cobra la escala, que es menor que el tramo');
+
+-- El total ignora la promoción: 2 × 60000 × 1,21 = 145200 llega al 3 % (con la promoción de 40000 serían 96800 y no llegaría); la línea cobra la promoción.
+select pg_temp.crear('r1', 'presupuesto', 1);
+select pg_temp.guardar('r1', jsonb_build_array(pg_temp.l(16, 2)));
+select is(pg_temp.enc('r1'), '145200.00|100000.00|3.00|80000.00',
+  'el total ignora la promoción (145200, tramo del 3 %) y la línea cobra la promoción, que es menor que el tramo');
+
+-- El total usa el precio propio de la tienda: 2 × 60000 × 1,21 = 145200 llega al 8 % de la tienda B (con la lista de 1000 serían 2420).
+select pg_temp.crear('q1', 'presupuesto', 2);
+select pg_temp.guardar('q1', jsonb_build_array(pg_temp.l(17, 2)));
+select is(pg_temp.enc('q1'), '145200.00|100000.00|8.00|110400.00',
+  'el total usa el precio propio de la tienda (145200) y el tramo del 8 % baja la línea a 55200');
+
+-- Una línea sin_stock no suma al total ni en el guardado ni en la guarda (CA-PRE-23-11).
+select pg_temp.crear('ss', 'presupuesto', 1);
+select pg_temp.guardar('ss', jsonb_build_array(pg_temp.l(10, 2)));
+reset role;
+select is(private.total_referencia_comprobante(pg_temp.id_de('ss')), 121000::numeric, 'antes de marcarla sin_stock la línea suma 121000 al total guardado');
+update dominio.comprobantes_venta_lineas set sin_stock = true where comprobante_id = pg_temp.id_de('ss');
+select is(private.total_referencia_comprobante(pg_temp.id_de('ss')), 0::numeric, 'una línea sin_stock no suma al total de las líneas guardadas');
+select throws_ok(format($$select private.lineas_con_promocion_desactualizada(%L)$$, pg_temp.id_de('ss')), 'PT412', null,
+  'la guarda no cuenta la línea sin_stock: el total bajó a 0 y el tramo guardado ya no rige');
+select pg_temp.como('f1000000-0000-0000-0000-000000000002');
+select pg_temp.guardar('ss', jsonb_build_array(pg_temp.l(1, 1)));
+select is((select c.total_referencia_con_iva from dominio.comprobantes_venta c where c.id = pg_temp.id_de('ss')), 1210::numeric,
+  'al re-guardar, la línea sin_stock conservada no suma al total (solo las líneas nuevas: 1210)');
+select is((select c.total_tramo_pct from dominio.comprobantes_venta c where c.id = pg_temp.id_de('ss')), null::numeric,
+  'y sin la línea sin_stock la compra no llega al primer tramo');
+
+-- La tienda pública y el presupuesto de la tienda llaman al motor con la firma de antes (sin total): el resultado no cambia con la bandera encendida.
+select pg_temp.bandera(true);
+select is((select neto from pg_temp.m_sin_total(10, 1, 2)), 50000::numeric,
+  'con la bandera encendida y tramos cargados, el motor sin total (tienda y presupuesto de la tienda) sigue devolviendo la lista');
 
 select * from finish();
 rollback;

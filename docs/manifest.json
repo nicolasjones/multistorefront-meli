@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "9105d4610520cc9133c5152ccff5620ea23f844d38d43872f596ed00cca4119d",
-      "sourceHash": "d4d96a0fdc4b4ee9d397af59e6808637b3ccbcd4db21489d6f686a74af0ca86a",
-      "sourceAt": "a0a00349e",
+      "pageHash": "faca4e4c182614ea70ac489d2e9c51fc4de5cf4d5ff975d8ac6844de25c4e062",
+      "sourceHash": "3ead15714093ef419dfcc8d9b4138890632183bd13af57a486106bb97ecd5f5b",
+      "sourceAt": "c960dce4b",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "a0a00349e"
+      "commit": "c960dce4b"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -2001,8 +2001,8 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "d8c0046bc1975a151ac335d73b6af4db559f1a6accb8f05c398365e7f45bb4d7",
-      "sourceHash": "2cfa66ef617321f21c5a0b9e11cb981a801fda66548deea07e75e643876ad3fc",
+      "pageHash": "63db5a847cf86d5530738d148fdf840e9509fe237d7fc5b94e9512753138b20d",
+      "sourceHash": "b93b8663434cf57d2012fba6c31acda44f4237be7b078d9eb5afeffcce6b3fa3",
       "sourceAt": "920b43ba7",
       "sources": [
         "supabase/migrations/20270716000000_descuento_total_motor.sql",
@@ -2975,8 +2975,8 @@
     },
     "docs/producto/ventas-comprobantes.md": {
       "title": "Crear un presupuesto o una factura",
-      "pageHash": "b6420251a2b57cfc460a7e639741e55a49c5847be35dcbcf441e57de5f30a142",
-      "sourceHash": "ecd5760477f9fa1e32815b8554007b6c8a958b01f50e54514cb9aa4163a18a11",
+      "pageHash": "b2339d0d0d1ef83ec712931dc87fd4215d1f24b674b907cc81525c1d52f05f83",
+      "sourceHash": "0744b89f4a1bc146c1dafb9d208aee0abd10f4226a2c0f94dc25687e50e4d088",
       "sourceAt": "bd0c28b66",
       "sources": [
         "apps/web/src/pages/ventas/comprobantes.tsx",
@@ -3039,14 +3039,14 @@
     },
     "docs/producto/ventas-mostrador.md": {
       "title": "Venta de mostrador",
-      "pageHash": "592e5805b7d1f887e40b3c40fda0a3dc6915f5ed18e9972c8dbdb75f18657668",
-      "sourceHash": "8cc53b7aa27f303166451ab7ada8eacbd8f0aabcdc8cac55a1e9e85de9ea6322",
-      "sourceAt": "25abb847d",
+      "pageHash": "6188e80bc63c555013f94e6f125af178ba8ee95cc69bfbf4b59a64beb2428f60",
+      "sourceHash": "2fda24a5b3e27a187ed775994b9a5eb3b0ade515f54b7448ce72d60f606cb385",
+      "sourceAt": "217460b21",
       "sources": [
         "apps/web/src/pages/ventas/mostrador.tsx"
       ],
       "owner": "producto",
-      "commit": "25abb847d"
+      "commit": "217460b21"
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
@@ -6935,9 +6935,9 @@
     },
     "docs/ventas-comprobantes.md": {
       "title": "Ventas · Comprobantes",
-      "pageHash": "232ad7657388daf1e196f7b2c291c33f8979fff553a11ba7597363e37e820a40",
+      "pageHash": "42ba54332bd4c1fc2c7a0ce3978599b2ce86e99d334480e9f3e7f65b5af8417a",
       "sourceHash": "f2e28c03510c0e03e11323eb6c252460efd1566b678d7796ba200d7a1f6b4a6a",
-      "sourceAt": "e033071a3",
+      "sourceAt": "9daa0d8b6",
       "sources": [
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
@@ -6953,7 +6953,7 @@
         "supabase/migrations/20261203200200_accion_editar_precio.sql"
       ],
       "owner": "tecnico",
-      "commit": "e033071a3"
+      "commit": "9daa0d8b6"
     },
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",

@@ -90,6 +90,8 @@ Si otra persona tocó la misma venta, se avisa y se vuelve a leer: no se pisa na
 
 Si el cliente tiene una **lista de precios** (o su tipo de cliente la tiene) y la línea no tiene precio manual, debajo del nombre se ve la marca «Lista: nombre ±N %».
 
+Si la tienda tiene activado el **descuento por monto** y la venta llega a un tramo, la línea suma la marca «Por monto −N %» (con «(tope del producto)» si el descuento máximo del producto lo frenó). El mostrador no muestra la frase del total; el detalle del comprobante sí. Si el tramo cambia al cobrar, el aviso dice «El descuento por el total de la compra cambió: revisá el total y cobrá de nuevo».
+
 ### Si los precios cambian con la venta abierta
 
 El mostrador queda abierto todo el día, así que los precios pueden cambiar mientras armás una venta:
