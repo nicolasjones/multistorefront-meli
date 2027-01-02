@@ -6,6 +6,7 @@ sources:
   - supabase/migrations/20270341000100_opiniones_validacion.sql
   - supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql
   - supabase/migrations/20270341000500_exportacion_total_opiniones.sql
+  - supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql
   - supabase/migrations/20270419000000_opiniones_cliente_rpc.sql
   - supabase/migrations/20270419000100_opiniones_lectura_publica.sql
   - supabase/migrations/20270419000200_opiniones_fusion_clientes.sql
@@ -30,12 +31,13 @@ Guía de referencia de la spec `20270328-100000-opiniones-de-productos`: fases 1
 |---|---|---|
 | `dominio.opiniones_producto` | `dominio` | Opinión de una cuenta web sobre un producto de su tienda: puntuación 1–5, comentario, estado `pendiente`/`aceptada`/`rechazada`, motivo (≤ 200), quién y cuándo moderó, `actualizada_en` para el bloqueo optimista |
 | `private.validar_texto_opinion`, `private.texto_opinion_no_permitido`, `private.nombre_publico_cliente` | `private` | Validación del texto (largo, control, marcas de dirección, enlaces) y nombre de pila; sin `execute` para la API |
-| `public.listar_opiniones`, `public.moderar_opinion` | `public` | RPC del panel, solo Administrador (`42501` para otro rol) |
+| `public.listar_opiniones`, `public.moderar_opinion`, `public.eliminar_opinion` | `public` | RPC del panel, solo Administrador (`42501` para otro rol) |
+| `private.compras_de_opinion` | `private` | Compras del producto por el cliente para el recuadro del panel; sin `execute` para la API |
 | `publico.guardar_opinion_por_dominio`, `borrar_opinion_por_dominio`, `mis_opiniones_por_dominio` | `publico` | RPC de la cuenta web (solo `authenticated`): crear o editar, borrar y listar las propias |
 | `publico.opiniones_producto_por_dominio`, `capacidades_opiniones_por_dominio` | `publico` | Lectura pública (`anon` y `authenticated`) de las opiniones aceptadas de un producto y de la capacidad para dibujar el bloque |
 | `private.limite_opiniones_escritura_por_minuto`, `private.limite_opiniones_lectura_por_minuto` | `private` | Topes por minuto y por visitante (10 y 30); sin `execute` para la API |
 | Bandera `tienda_opiniones` | `public.banderas_plataforma` | Apagada por defecto en todo entorno; ninguna migración la enciende |
-| Tipos `opinion.aceptada` / `opinion.rechazada` | `public.tipos_evento_actividad` | **No sensibles** (no llevan valor anterior/nuevo: son decisiones de moderación); el detalle lleva producto y puntuación, nunca el texto ni el motivo |
+| Tipos `opinion.aceptada` / `opinion.rechazada` / `opinion.eliminada` | `public.tipos_evento_actividad` | **No sensibles** (no llevan valor anterior/nuevo: son decisiones de moderación); el detalle lleva producto y puntuación, nunca el texto ni el motivo |
 
 ## Reglas de la tabla
 
@@ -61,7 +63,7 @@ Las tres llevan `revoke … from public, anon` y `grant execute … to authentic
 
 ### Datos de compra y eliminar (MSF-1095)
 
-- **Compras** (`private.compras_de_opinion`, sin `execute` para la API; la llama `listar_opiniones`): líneas de comprobantes `factura` con `anulado_en is null` del **mismo cliente y producto** y de la **misma organización** (compras en cualquier tienda, a propósito). No cuentan los presupuestos; las **notas de crédito no se listan pero restan** su cantidad del total (nunca por debajo de cero). Devuelve `{ unidades, compras, filas: [{ fecha, cantidad, comprobante_id, comprobante_numero, canal }] }`, de la más reciente a la más vieja. El canal (`mostrador`, `tienda_online`, `telefono_whatsapp`) se rotula «Mostrador», «Tienda online», «WhatsApp» y, si el comprobante no lo registra, no se muestra. Estos datos, el nombre y el correo **solo llegan al panel**: nunca a la tienda, a Actividad ni a logs.
+- **Compras** (`private.compras_de_opinion`, sin `execute` para la API; la llama `listar_opiniones`): líneas de comprobantes `factura` con `anulado_en is null` del **mismo cliente y producto** y de la **misma organización** (compras en cualquier tienda, a propósito). No cuentan los presupuestos; las **notas de crédito no se listan pero restan** su cantidad del total (nunca por debajo de cero); los comprobantes en **borrador** no son compras. Devuelve `{ unidades, compras, omitidas, filas: [{ fecha, cantidad, comprobante_id, comprobante_numero, canal }] }`, de la más reciente a la más vieja y hasta las **20 más recientes** (`omitidas` dice cuántas quedaron fuera y la pantalla muestra «y N compras más»; `unidades` y `compras` son siempre exactos). El canal (`mostrador`, `tienda_online`, `telefono_whatsapp`) se rotula «Mostrador», «Tienda online», «WhatsApp» y, si el comprobante no lo registra, no se muestra. Estos datos, el nombre y el correo **solo llegan al panel**: nunca a la tienda, a Actividad ni a logs.
 - **Eliminar**: el diálogo «Eliminar opinión» pide confirmación y, al aceptar, llama a `eliminar_opinion`, avisa «Opinión y fotos eliminadas» y dispara el barrido de `opinion-foto` (con la sesión del Administrador, acotado a su organización) para borrar los archivos huérfanos; si el barrido falla, la eliminación ya se hizo y el próximo barrido recoge los archivos. Evento de Actividad `opinion.eliminada` (no sensible; producto y puntuación, nunca el texto).
 - **Fotos en el panel**: la pantalla muestra también las fotos **pendientes** y las firma (60 s) con la política `select` de `storage.objects`, que solo permite al Administrador de la organización listar y descargar; como ninguna RPC devuelve rutas, el cliente lista la carpeta de la opinión y empareja cada `foto_id` con su archivo (`firmarFotosOpinion`).
 - **Reversión**: restaurar `listar_opiniones` a la definición de `20270341000200` con `create or replace` y, si hace falta, `drop function public.eliminar_opinion(uuid, timestamptz)` y `private.compras_de_opinion(uuid, uuid, uuid)` en una migración posterior (la migración es `20270710000000_opiniones_eliminar_y_compras.sql`).

@@ -5,6 +5,7 @@ sources:
   - supabase/migrations/20270341000000_opiniones_producto.sql
   - supabase/migrations/20270341000100_opiniones_validacion.sql
   - supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql
+  - supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql
   - supabase/migrations/20270419000000_opiniones_cliente_rpc.sql
   - supabase/migrations/20270419000100_opiniones_lectura_publica.sql
   - supabase/migrations/20270419000200_opiniones_fusion_clientes.sql
@@ -52,7 +53,7 @@ La tabla tiene FK compuestas `(cuenta_cliente_id, organizacion_id, empresa_id)` 
 | 13 | Fuga en la fusión de clientes | `public.fusionar_clientes` (Administrador) reasigna las opiniones a la cuenta que se mantiene **de la misma tienda** antes de dar de baja la otra, y conserva la más reciente cuando chocan; la respuesta de la función no cambia | pgTAP `opiniones_fusion.test.sql` |
 | 14 | Enumeración de productos y de tiendas | Producto inexistente, oculto, inactivo, de otra tienda u otra organización responden **todos** `no_encontrado`; el host desconocido, la empresa desactivada y la tienda pausada responden **todos** `error` | pgTAP `opiniones_lectura.test.sql` |
 | 15 | Filtrar datos por el motivo de rechazo | El motivo (≤ 200) se valida con las mismas reglas que el comentario (sin enlaces, sin saltos de línea) y solo lo ve el cliente autor y el administrador | pgTAP `opiniones_moderacion.test.sql`; Vitest `list.test.tsx` |
-| 16 | Auditoría sin datos sensibles | El evento de Actividad (`opinion.aceptada`, `opinion.rechazada`) lleva **producto y puntuación, nunca el texto ni el motivo**, y está declarado como no sensible | pgTAP `opiniones_privilegios.test.sql` |
+| 16 | Auditoría sin datos sensibles | El evento de Actividad (`opinion.aceptada`, `opinion.rechazada`, `opinion.eliminada`) lleva **producto y puntuación, nunca el texto ni el motivo**, y está declarado como no sensible | pgTAP `opiniones_privilegios.test.sql` |
 
 ## Hallazgos menores y su resolución
 

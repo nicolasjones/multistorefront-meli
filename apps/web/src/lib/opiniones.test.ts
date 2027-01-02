@@ -24,7 +24,7 @@ import {
 } from './opiniones'
 
 const COMPRAS = {
-  unidades: 6, compras: 2,
+  unidades: 6, compras: 2, omitidas: 0,
   filas: [{ fecha: '2027-02-01', cantidad: 3, comprobante_id: 'k2', comprobante_numero: 'F-0002', canal: null }, { fecha: '2027-01-10', cantidad: 5, comprobante_id: 'k1', comprobante_numero: 'F-0001', canal: 'mostrador' }],
 }
 
@@ -100,6 +100,8 @@ describe('cliente de datos de opiniones', () => {
           filaCon({ compras: undefined }, 'sin-compras'),
           filaCon({ compras: { ...COMPRAS, unidades: -1 } }, 'unidades-negativas'),
           filaCon({ compras: { ...COMPRAS, filas: [{ ...COMPRAS.filas[0], canal: 'ml' }] } }, 'canal-desconocido'),
+          filaCon({ compras: { ...COMPRAS, filas: [{ ...COMPRAS.filas[0], canal: 'constructor' }] } }, 'canal-prototipo'),
+          filaCon({ compras: { ...COMPRAS, omitidas: -1 } }, 'omitidas-negativas'),
           filaCon({ compras: { ...COMPRAS, filas: [{ ...COMPRAS.filas[0], cantidad: 0 }] } }, 'cantidad-cero'),
           filaCon({ compras: { ...COMPRAS, filas: [{ ...COMPRAS.filas[0], comprobante_id: '' }] } }, 'sin-comprobante'),
           filaCon({ cliente_correo: 7 }, 'correo-numero'),
@@ -120,7 +122,7 @@ describe('cliente de datos de opiniones', () => {
         filas: [{
           id: 'o1', empresa_id: 'e1', empresa_nombre: 'A', cliente_id: 'c1', cliente_nombre: 'V', cliente_correo: '', cliente_numero: null,
           producto_id: 'p1', producto_nombre: 'Alfa', puntuacion: 4, comentario: 'Bien', estado: 'pendiente', motivo_rechazo: null,
-          creada_en: '2027-03-10T10:00:00Z', actualizada_en: '2027-03-10T10:00:00Z', fotos: [], compras: { unidades: 0, compras: 0, filas: [] },
+          creada_en: '2027-03-10T10:00:00Z', actualizada_en: '2027-03-10T10:00:00Z', fotos: [], compras: { unidades: 0, compras: 0, omitidas: 0, filas: [] },
         }],
       },
       error: null,
@@ -175,8 +177,8 @@ describe('cliente de datos de opiniones', () => {
   })
 
   it('redacta el total de compras en singular y plural', () => {
-    expect(textoCompras({ unidades: 6, compras: 2, filas: [] })).toBe('6 unidades en 2 compras')
-    expect(textoCompras({ unidades: 1, compras: 1, filas: [] })).toBe('1 unidad en 1 compra')
+    expect(textoCompras({ unidades: 6, compras: 2, omitidas: 0, filas: [] })).toBe('6 unidades en 2 compras')
+    expect(textoCompras({ unidades: 1, compras: 1, omitidas: 0, filas: [] })).toBe('1 unidad en 1 compra')
   })
 
   it('T029 (H-2): una fila fuera del contrato se descarta (no rompe la pantalla ni se ofrece moderar)', async () => {
@@ -186,7 +188,7 @@ describe('cliente de datos de opiniones', () => {
       producto_id: 'p1', producto_nombre: 'Alfa',
       puntuacion: 4, comentario: 'Un comentario normal', estado: 'pendiente', motivo_rechazo: null,
       creada_en: '2027-03-10T10:00:00Z', actualizada_en: '2027-03-10T10:00:00Z',
-      fotos: [], compras: { unidades: 0, compras: 0, filas: [] },
+      fotos: [], compras: { unidades: 0, compras: 0, omitidas: 0, filas: [] },
     }
     mocks.rpc.mockResolvedValue({
       data: {

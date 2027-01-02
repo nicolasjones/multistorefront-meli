@@ -3442,14 +3442,15 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "d1aee193b95020543a872a376c10f2ee71c85b298a9760437c62fff46d5b7d35",
-      "sourceHash": "46535cdcdf807b58aadd63c1e96d5332620c84b2aeec4b97633078c33647fa40",
-      "sourceAt": "46224b4ae",
+      "pageHash": "ec3472a139e165a853cb5fbe91b621fbefa2c152cd3b8147f1b613a2fa71b795",
+      "sourceHash": "78406b43bf5b42bc5f6fbc9a60384a8ec96ce266213710beca3831cddb4d3c9b",
+      "sourceAt": "ba7786cac",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
         "supabase/migrations/20270341000100_opiniones_validacion.sql",
         "supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql",
+        "supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql",
         "supabase/migrations/20270419000000_opiniones_cliente_rpc.sql",
         "supabase/migrations/20270419000100_opiniones_lectura_publica.sql",
         "supabase/migrations/20270419000200_opiniones_fusion_clientes.sql",
@@ -3461,7 +3462,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "46224b4ae"
+      "commit": "ba7786cac"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
@@ -6791,15 +6792,16 @@
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "00af5818937d61f648be3f707876df33e7f677d880d565eb50f5e4ad7a813958",
-      "sourceHash": "31c7a1c9e438225ff6c00935a626826dfff6da96e4ad7e742db8e4b7a2403d3b",
-      "sourceAt": "e09af16e6",
+      "pageHash": "a4613f05a54cc8c81394bd6e60d65f18014f2e70af1fdef1a512148768585813",
+      "sourceHash": "25eb837de3af7ecaebd03a3c229e627eb6b97e3dd98ecb2748b6d7648b28e5b7",
+      "sourceAt": "ba7786cac",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
         "supabase/migrations/20270341000100_opiniones_validacion.sql",
         "supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql",
         "supabase/migrations/20270341000500_exportacion_total_opiniones.sql",
+        "supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql",
         "supabase/migrations/20270419000000_opiniones_cliente_rpc.sql",
         "supabase/migrations/20270419000100_opiniones_lectura_publica.sql",
         "supabase/migrations/20270419000200_opiniones_fusion_clientes.sql",
@@ -6814,7 +6816,7 @@
         "scripts/verificar-bundle-tienda-opiniones.mjs"
       ],
       "owner": "tecnico",
-      "commit": "e09af16e6"
+      "commit": "ba7786cac"
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",

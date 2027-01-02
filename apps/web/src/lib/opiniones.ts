@@ -1,5 +1,6 @@
-// Opiniones de productos, moderación en el panel (MSF-467, fase 2). El esquema, las reglas y las RPC viven en las
-// migraciones 20270341000000_opiniones_producto.sql y 20270341000200_opiniones_moderacion_rpc.sql; acá solo se espeja lo
+// Opiniones de productos, moderación en el panel (MSF-467, fase 2; fotos, datos de compra y eliminar, MSF-1095). El esquema, las
+// reglas y las RPC viven en las migraciones 20270341000000_opiniones_producto.sql, 20270341000200_opiniones_moderacion_rpc.sql y
+// 20270710000000_opiniones_eliminar_y_compras.sql; acá solo se espeja lo
 // necesario para la pantalla (la autoridad es la base: solo el Administrador lista y modera).
 import { supabaseClient } from './supabase'
 import { esEstadoOpinion, type EstadoOpinion } from './estadoOpinion'
@@ -39,7 +40,8 @@ export type CompraOpinion = {
 }
 
 // Compras del producto por el cliente (facturas no anuladas de cualquier tienda; las notas de crédito restan).
-export type ComprasOpinion = { unidades: number; compras: number; filas: CompraOpinion[] }
+// `filas` trae hasta las 20 compras más recientes; `omitidas` dice cuántas quedaron fuera (los totales son exactos).
+export type ComprasOpinion = { unidades: number; compras: number; omitidas: number; filas: CompraOpinion[] }
 
 export type OpinionPanel = {
   id: string
@@ -77,7 +79,7 @@ const textoDe = (valor: unknown): string | null => (typeof valor === 'string' ? 
 const comoContador = (valor: unknown): number => (typeof valor === 'number' && Number.isFinite(valor) ? valor : 0)
 
 const esEntero = (valor: unknown): valor is number => typeof valor === 'number' && Number.isInteger(valor)
-const esCanal = (valor: unknown): valor is CanalCompra => typeof valor === 'string' && valor in ETIQUETA_CANAL_COMPRA
+const esCanal = (valor: unknown): valor is CanalCompra => typeof valor === 'string' && Object.hasOwn(ETIQUETA_CANAL_COMPRA, valor)
 
 function comoFoto(valor: unknown): FotoOpinionPanel | null {
   const f = valor !== null && typeof valor === 'object' && !Array.isArray(valor) ? (valor as Record<string, unknown>) : null
@@ -103,7 +105,9 @@ function comoCompras(valor: unknown): ComprasOpinion | null {
   if (!c || !Array.isArray(c.filas) || !esEntero(c.unidades) || c.unidades < 0 || !esEntero(c.compras) || c.compras < 0) return null
   const filas = c.filas.map(comoCompra)
   if (filas.some((f) => f === null)) return null
-  return { unidades: c.unidades, compras: c.compras, filas: filas as CompraOpinion[] }
+  const omitidas = c.omitidas ?? 0
+  if (!esEntero(omitidas) || omitidas < 0) return null
+  return { unidades: c.unidades, compras: c.compras, omitidas, filas: filas as CompraOpinion[] }
 }
 
 // T029 (H-2): la respuesta de la RPC es dato NO confiable para la interfaz (mismo criterio que el cliente de la tienda,

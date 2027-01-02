@@ -5,7 +5,7 @@
 --     borra las fotos por cascada, no devuelve rutas y deja el evento `opinion.eliminada` sin texto.
 begin;
 
-select plan(42);
+select plan(45);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -56,15 +56,18 @@ insert into dominio.opiniones_fotos (id, opinion_id, organizacion_id, empresa_id
   ('f0000000-0000-0000-0000-000000000003', '01000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'e1000000-0000-0000-0000-000000000001', 3, null, now(), null);
 
 -- Comprobantes de Valeria: F-0001 (5 u. de Alfa + 9 u. de Beta, Tienda A, mostrador), F-0002 (3 u., Tienda B, sin canal),
--- F-ANU anulada (10 u.), P-0001 presupuesto (7 u.) y NC-0001 (nota de crédito de 2 u. sobre F-0001). Bruno: F-0003 (4 u.).
+-- F-ANU anulada (10 u.), F-BOR en borrador (20 u.), P-0001 presupuesto (7 u.) y NC-0001 (nota de crédito de 2 u. sobre F-0001).
+-- NC-0002 devuelve 12 u. de Beta sobre F-0001 (que tenía 9): el total no baja de cero. Bruno: F-0003 (4 u.).
 insert into dominio.comprobantes_venta (id, organizacion_id, cliente_id, tipo, numero, fecha, estado, total_sin_iva, total_con_iva, empresa_id, canal, confirmado_en, anulado_en) values
   ('e0000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'factura', 'F-0001', '2027-01-10', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', now(), null),
   ('e0000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'factura', 'F-0002', '2027-02-01', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000002', null, now(), null),
   ('e0000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'factura', 'F-ANU', '2027-02-05', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', now(), now()),
   ('e0000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'presupuesto', 'P-0001', '2027-02-06', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', now(), null),
-  ('e0000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000002', 'factura', 'F-0003', '2027-02-07', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000002', 'tienda_online', now(), null);
+  ('e0000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000002', 'factura', 'F-0003', '2027-02-07', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000002', 'tienda_online', now(), null),
+  ('e0000000-0000-0000-0000-000000000008', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'factura', 'F-BOR', '2027-02-09', 'borrador', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', null, null);
 insert into dominio.comprobantes_venta (id, organizacion_id, cliente_id, tipo, numero, fecha, estado, total_sin_iva, total_con_iva, empresa_id, canal, confirmado_en, comprobante_origen_id, nc_tipo) values
-  ('e0000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'nota_credito', 'NC-0001', '2027-02-08', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', now(), 'e0000000-0000-0000-0000-000000000001', 'devolucion_productos');
+  ('e0000000-0000-0000-0000-000000000005', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'nota_credito', 'NC-0001', '2027-02-08', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', now(), 'e0000000-0000-0000-0000-000000000001', 'devolucion_productos'),
+  ('e0000000-0000-0000-0000-000000000007', '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'nota_credito', 'NC-0002', '2027-02-10', 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', now(), 'e0000000-0000-0000-0000-000000000001', 'devolucion_productos');
 insert into dominio.comprobantes_venta_lineas
   (organizacion_id, comprobante_id, orden, producto_id, descripcion, codigo, cantidad, precio_unitario, escala, deposito_id, subtotal_sin_iva, iva, costo_unitario)
 values
@@ -74,7 +77,9 @@ values
   ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000003', 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 10, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 10000, 2100, 400),
   ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000004', 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 7, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 7000, 1470, 400),
   ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000005', 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 2, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 2000, 420, 400),
-  ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000006', 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 4, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 4000, 840, 400);
+  ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000006', 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 4, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 4000, 840, 400),
+  ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000008', 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 20, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 20000, 4200, 400),
+  ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000007', 1, 'a1000000-0000-0000-0000-000000000002', 'Beta', 'B', 12, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 12000, 2520, 400);
 
 update public.banderas_plataforma set activa = true where clave = 'tienda_opiniones';
 
@@ -125,6 +130,11 @@ select is((select v->'compras'->'filas'->1->>'cantidad' from res where k = 'o1')
 select is((select v->'compras'->'filas'->1->>'comprobante_id' from res where k = 'o1'), 'e0000000-0000-0000-0000-000000000001', 'trae el id del comprobante para el enlace');
 select is((select v->'compras'->'filas' @> '[{"comprobante_numero":"F-ANU"}]'::jsonb from res where k = 'o1'), false, 'la factura anulada no cuenta');
 select is((select v->'compras'->'filas' @> '[{"comprobante_numero":"P-0001"}]'::jsonb from res where k = 'o1'), false, 'el presupuesto no cuenta');
+select is((select v->'compras'->'filas' @> '[{"comprobante_numero":"F-BOR"}]'::jsonb from res where k = 'o1'), false, 'la factura en borrador no es una compra');
+select is((select v->'compras'->>'omitidas' from res where k = 'o1'), '0', 'con pocas compras no se omite ninguna');
+reset role;
+select is(private.compras_de_opinion('11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002')->>'unidades', '0', 'una nota de crédito mayor que lo comprado no deja el total por debajo de cero');
+select pg_temp.como('f6000000-0000-0000-0000-000000000003');
 select is((select v->'compras'->'filas' @> '[{"comprobante_numero":"NC-0001"}]'::jsonb from res where k = 'o1'), false, 'la nota de crédito no se lista (solo resta)');
 select is((select v->'compras'->>'unidades' from res where k = 'o2'), '4', 'otro cliente: solo sus propias compras');
 select is((select v->'compras'->'filas'->0->>'canal' from res where k = 'o2'), 'tienda_online', 'canal de la tienda online');

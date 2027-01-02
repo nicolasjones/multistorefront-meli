@@ -32,9 +32,9 @@ vi.mock('../../lib/opiniones', async (importOriginal) => ({
 import { OpinionesList } from './list'
 import { DESTINOS_PANEL } from '../../components/navegacion/destinosPanel'
 
-const SIN_COMPRAS = { unidades: 0, compras: 0, filas: [] }
+const SIN_COMPRAS = { unidades: 0, compras: 0, omitidas: 0, filas: [] }
 const CON_COMPRAS = {
-  unidades: 6, compras: 2,
+  unidades: 6, compras: 2, omitidas: 0,
   filas: [
     { fecha: '2027-02-01', cantidad: 3, comprobante_id: 'k-2', comprobante_numero: 'F-0002', canal: null },
     { fecha: '2027-01-10', cantidad: 5, comprobante_id: 'k-1', comprobante_numero: 'F-0001', canal: 'mostrador' },
@@ -443,16 +443,29 @@ describe('pantalla Opiniones', () => {
   })
 
   it('cambiar la empresa activa vuelve a pedir las compras y las fotos de la tienda nueva, no las de la anterior', async () => {
+    mocks.firmarFotosOpinion.mockImplementation(async ({ empresaId }: { empresaId: string }) =>
+      empresaId === 'e-2' ? { g2: 'https://archivos.example/g2.jpg' } : { g1: 'https://archivos.example/g1.jpg' })
     mocks.listarOpiniones.mockImplementation(async ({ empresaId }: { empresaId: string | null }) =>
       empresaId === 'e-2'
-        ? tanda([{ ...OP2, compras: SIN_COMPRAS }])
-        : tanda([{ ...OP1, compras: CON_COMPRAS }]))
+        ? tanda([{ ...OP2, compras: SIN_COMPRAS, fotos: [{ foto_id: 'g2', orden: 1 }] }])
+        : tanda([{ ...OP1, compras: CON_COMPRAS, fotos: [{ foto_id: 'g1', orden: 1 }] }]))
     const vista = abrir()
     await screen.findByText('6 unidades en 2 compras')
+    await waitFor(() => expect(mocks.firmarFotosOpinion).toHaveBeenCalledWith(expect.objectContaining({ empresaId: 'e-1', fotoIds: ['g1'] })))
     mocks.useFiltroPorEmpresaActiva.mockReturnValue({ ...FILTROS, valor: 'e-2', empresaActivaId: 'e-2' })
     await act(async () => { vista.rerender(<MemoryRouter><OpinionesList /></MemoryRouter>) })
     expect(await screen.findByText('No registra compras de este producto')).toBeTruthy()
     expect(screen.queryByText('6 unidades en 2 compras')).toBeNull()
+    await waitFor(() => expect(mocks.firmarFotosOpinion).toHaveBeenCalledWith(expect.objectContaining({ empresaId: 'e-2', fotoIds: ['g2'] })))
+    const grupo = await screen.findByRole('group', { name: 'Fotos de la opinión' })
+    await waitFor(() => expect(within(grupo).getAllByRole('button')).toHaveLength(1))
+    expect(screen.queryByAltText(/g1/)).toBeNull()
+  })
+
+  it('con más compras de las que se listan avisa cuántas quedaron fuera', async () => {
+    mocks.listarOpiniones.mockResolvedValue(tanda([{ ...OP1, compras: { ...CON_COMPRAS, compras: 25, omitidas: 5 } }]))
+    abrir()
+    expect(await screen.findByText(/y 5 compras más/)).toBeTruthy()
   })
 
   it('no tiene violaciones de accesibilidad', async () => {

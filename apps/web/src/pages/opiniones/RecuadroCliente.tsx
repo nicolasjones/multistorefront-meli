@@ -39,6 +39,11 @@ export function RecuadroCliente({ opinion }: { opinion: OpinionPanel }) {
               </Stack>
             ))}
           </Box>
+          {compras.omitidas > 0 ? (
+            <Typography variant="caption" color="text.secondary" component="p" sx={{ mt: 0.5 }}>
+              y {compras.omitidas} {compras.omitidas === 1 ? 'compra más' : 'compras más'} (se muestran las más recientes)
+            </Typography>
+          ) : null}
         </>
       ) : (
         <Box sx={{ mt: 0.75 }}><EtiquetaEstado texto="No registra compras de este producto" variante="aviso" /></Box>

@@ -13,7 +13,7 @@
 --   * Ninguna respuesta lleva rutas de archivos: `fotos` devuelve solo `foto_id` y `orden` de las fotos CONFIRMADAS; la reserva sin
 --     confirmar no aparece. El panel las lee con la política `select` de `storage.objects` (Administrador de la organización).
 --   * Compras (D11): líneas de comprobantes `factura` con `anulado_en is null` del MISMO cliente y producto y de la MISMA organización
---     (cualquier tienda). No cuentan presupuestos. Las notas de crédito no se listan pero restan su cantidad del total. Los datos de
+--     (cualquier tienda) y no en borrador. No cuentan presupuestos. Las notas de crédito no se listan pero restan su cantidad del total. Los datos de
 --     compra, el nombre y el correo nunca llegan a la tienda ni a Actividad.
 --   * `eliminar_opinion` borra la fila y, por la cascada de la FK, sus fotos; NO devuelve rutas: los archivos quedan huérfanos y los
 --     borra el barrido de la Edge Function `opinion-foto` (D15), que dispara la pantalla al confirmar.
@@ -33,7 +33,7 @@ on conflict (tipo) do nothing;
 -- private.compras_de_opinion
 -- ============================================================================
 -- Compras de un producto por un cliente dentro de una organización: el total neto de unidades, la cantidad de compras y una fila por
--- compra. Devuelve `{ unidades, compras, filas: [{ fecha, cantidad, comprobante_id, comprobante_numero, canal }] }`.
+-- compra. Devuelve `{ unidades, compras, omitidas, filas: [{ fecha, cantidad, comprobante_id, comprobante_numero, canal }] }`.
 create or replace function private.compras_de_opinion(p_organizacion_id uuid, p_cliente_id uuid, p_producto_id uuid)
 returns jsonb
 language sql
@@ -50,6 +50,7 @@ as $$
       and c.cliente_id = p_cliente_id
       and c.tipo = 'factura'
       and c.anulado_en is null
+      and c.estado <> 'borrador'
     group by c.id, c.fecha, c.numero, c.canal, c.creado_en
   ), devuelto as (
     select coalesce(sum(l.cantidad), 0)::integer as cantidad
@@ -60,21 +61,29 @@ as $$
       and c.cliente_id = p_cliente_id
       and c.tipo = 'nota_credito'
       and c.anulado_en is null
+      and c.estado <> 'borrador'
   )
   select jsonb_build_object(
     'unidades', greatest(coalesce((select sum(f.cantidad) from facturas f), 0) - (select d.cantidad from devuelto d), 0),
     'compras', (select count(*) from facturas),
+    -- Hasta las 20 compras más recientes (acota la respuesta de una tanda de 50 opiniones); `unidades` y `compras` son exactos y
+    -- `omitidas` dice cuántas compras quedaron fuera de la lista.
+    'omitidas', greatest((select count(*) from facturas) - 20, 0),
     'filas', coalesce((
-      select jsonb_agg(
-        jsonb_build_object(
-          'fecha', f.fecha,
-          'cantidad', f.cantidad,
-          'comprobante_id', f.id,
-          'comprobante_numero', f.numero,
-          'canal', f.canal
-        ) order by f.fecha desc, f.creado_en desc, f.id desc
-      )
-      from facturas f
+      select jsonb_agg(x.fila order by x.fecha desc, x.creado_en desc, x.id desc)
+      from (
+        select f.fecha, f.creado_en, f.id,
+          jsonb_build_object(
+            'fecha', f.fecha,
+            'cantidad', f.cantidad,
+            'comprobante_id', f.id,
+            'comprobante_numero', f.numero,
+            'canal', f.canal
+          ) as fila
+        from facturas f
+        order by f.fecha desc, f.creado_en desc, f.id desc
+        limit 20
+      ) x
     ), '[]'::jsonb)
   );
 $$;
