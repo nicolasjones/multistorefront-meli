@@ -70,6 +70,9 @@ comment on column dominio.descuento_total_tramos.desde is
 -- Respaldo de las FK y de la política de lectura por organización (el único por (empresa_id, desde) ya cubre la tienda).
 create index if not exists descuento_total_config_org_idx on dominio.descuento_total_config (organizacion_id);
 create index if not exists descuento_total_tramos_org_idx on dominio.descuento_total_tramos (organizacion_id);
+-- Cubren la FK compuesta a `empresas (id, organizacion_id)` (regla de MSF-918: toda clave foránea tiene índice que la cubra).
+create index if not exists descuento_total_config_empresa_org_idx on dominio.descuento_total_config (empresa_id, organizacion_id);
+create index if not exists descuento_total_tramos_empresa_org_idx on dominio.descuento_total_tramos (empresa_id, organizacion_id);
 
 -- ============================================================================
 -- RLS y grants: solo lectura para authenticated (D24); la escritura es de la RPC
