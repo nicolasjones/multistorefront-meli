@@ -27,6 +27,7 @@ Esta página explica ese comportamiento. Después, cada pantalla tiene su propia
 - **O pulsás «Cargar más».** Al pie de la lista hay un botón **«Cargar más»**. Es la misma acción, pero a mano: sirve
   si preferís quedarte quieto, y se puede usar con el teclado (tabulá hasta el botón y pulsá Enter).
 - **Cuando se acaba**, abajo aparece «No hay más resultados.» y el botón desaparece.
+- **Si alguien crea un elemento mientras mirás**, una fila que ya viste no se repite al cargar más (las órdenes de compra descartan las repetidas).
 - **El contador de arriba no se miente.** Arriba, junto al buscador, sigue diciendo cuántos hay en total (por ejemplo,
   «57 clientes»), aunque todavía hayas visto sólo una parte.
 
