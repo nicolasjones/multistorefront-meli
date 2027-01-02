@@ -18,9 +18,12 @@ import { useOpcionesCompra, type OpcionCompra } from '../../hooks/useOpcionesCom
 import { useOrdenesParaIngreso } from '../../hooks/useOrdenesParaIngreso'
 import { useRegistrarIngreso } from '../../hooks/useRegistrarIngreso'
 import {
-  MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, esIngresoEnOtroDeposito, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
+  MAXIMO_CANTIDAD, MAXIMO_LINEAS, MENSAJE_INGRESO_REGISTRADO, esIngresoEnOtroDeposito, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
   mensajeDeErrorIngreso, validarIngreso, type ErroresIngreso, type FormularioIngreso, type LineaIngreso,
 } from '../../lib/ingresos'
+import {
+  avisoDeExcel, descargarPlantillaIngreso, leerPlanillaIngreso, mensajeDeErrorExcel, resolverSkusIngreso,
+} from '../../lib/planillaIngreso'
 import { avisoOrdenesTruncadas, etiquetaOrdenParaIngreso, lineasOrdenParaIngreso, mensajeDeErrorTraerOrden, mensajeOrdenRecibida, personaAvisadaDeOrden, type OrdenCargada } from '../../lib/ordenesIngreso'
 
 type ProveedorOpcion = { id: string; razon_social: string }
@@ -136,9 +139,12 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
   const [aviso, setAviso] = useState<string | null>(null)
   // F-PRV-11 «Traer de una orden…»: la orden cargada, el aviso que se muestra con las líneas y el error al traerla.
   const [ordenCargada, setOrdenCargada] = useState<OrdenCargada | null>(null)
-  const [avisoOrden, setAvisoOrden] = useState<{ texto: string; severidad: 'info' | 'warning' } | null>(null)
+  // El aviso del origen de las líneas: la orden traída o el Excel subido (F-STK-22); `detalle` lista el motivo de cada fila rechazada.
+  const [avisoOrden, setAvisoOrden] = useState<{ texto: string; severidad: 'info' | 'warning'; origen: 'orden' | 'excel'; detalle?: string[] } | null>(null)
   const [errorOrden, setErrorOrden] = useState<string | null>(null)
   const [trayendoOrden, setTrayendoOrden] = useState(false)
+  const [leyendoExcel, setLeyendoExcel] = useState(false)
+  const entradaExcel = useRef<HTMLInputElement>(null)
   // Con empresa activa se ofrecen las órdenes de esa empresa; con «Todas mis empresas», todas las accesibles.
   const ordenes = useOrdenesParaIngreso(empresaActivaId, puedeEditar && !cargandoEmpresas)
   const empresaVigente = useRef(empresaActivaId)
@@ -157,10 +163,11 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
       setFormulario((previo) => ({ ...previo, proveedor_id: ordenCargada.conProveedor ? '' : previo.proveedor_id, lineas: [lineaVacia()] }))
       if (ordenCargada.conProveedor) setProveedorElegido(null)
       setOrdenCargada(null)
-      setAvisoOrden({ texto: `Cambiaste de empresa: descartamos la orden ${ordenCargada.numero} y sus productos. Volvé a traerla si corresponde.`, severidad: 'warning' })
+      setAvisoOrden({ texto: `Cambiaste de empresa: descartamos la orden ${ordenCargada.numero} y sus productos. Volvé a traerla si corresponde.`, severidad: 'warning', origen: 'orden' })
       setClaveIdempotencia(generarClaveIdempotencia())
     } else {
-      setAvisoOrden(null)
+      // Las líneas del Excel no son de una empresa: se conservan, y con ellas su aviso.
+      setAvisoOrden((previo) => (previo?.origen === 'excel' ? previo : null))
     }
   }
 
@@ -246,6 +253,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
           + (orden.proveedor_inactivo ? ' El proveedor de la orden está inactivo: elegí otro.' : '')
           + (omitidos > 0 ? ` No cargamos ${omitidos === 1 ? '1 producto inactivo' : `${omitidos} productos inactivos`}: ${orden.omitidos.map((linea) => linea.nombre).join(', ')}.` : ''),
         severidad: omitidos > 0 || orden.proveedor_inactivo ? 'warning' : 'info',
+        origen: 'orden',
       })
       setIntento(false)
       setClaveIdempotencia(generarClaveIdempotencia())
@@ -257,6 +265,46 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
     } finally {
       setTrayendoOrden(false)
     }
+  }
+
+  // F-STK-22 «Subir Excel»: el archivo se valida en el navegador, el servidor resuelve los SKU y las filas reconocidas
+  // reemplazan lo cargado (y sueltan la orden: son orígenes excluyentes). No se registra nada hasta «Registrar ingreso».
+  const subirExcel = async (archivo: File) => {
+    setErrorOrden(null)
+    setLeyendoExcel(true)
+    try {
+      const { validas, rechazadas } = await resolverSkusIngreso(await leerPlanillaIngreso(archivo))
+      if (validas.length === 0) {
+        // Sin ninguna fila válida el formulario queda como estaba.
+        setAvisoOrden({ ...avisoDeExcel(0, rechazadas), severidad: 'warning', origen: 'excel' })
+        return
+      }
+      const cargadas = validas.slice(0, MAXIMO_LINEAS)
+      setProductosElegidos((previo) => ({
+        ...previo,
+        ...Object.fromEntries(cargadas.map((linea) => [linea.producto_id, { id: linea.producto_id, nombre: linea.nombre, sku: linea.sku, proveedor_id: null }])),
+      }))
+      if (ordenCargada?.conProveedor) setProveedorElegido(null)
+      setFormulario((previo) => ({
+        ...previo,
+        proveedor_id: ordenCargada?.conProveedor ? '' : previo.proveedor_id,
+        lineas: cargadas.map((linea) => ({ producto_id: linea.producto_id, cantidad: String(linea.cantidad), costo_unitario_usd: '' })),
+      }))
+      setOrdenCargada(null)
+      const sinCargar = validas.length - cargadas.length
+      setAvisoOrden({ ...avisoDeExcel(cargadas.length, rechazadas, sinCargar), severidad: rechazadas.length > 0 || sinCargar > 0 ? 'warning' : 'info', origen: 'excel' })
+      setIntento(false)
+      setErrorEnvio(null)
+      setClaveIdempotencia(generarClaveIdempotencia())
+    } catch (error) {
+      setErrorOrden(mensajeDeErrorExcel(error))
+    } finally {
+      setLeyendoExcel(false)
+    }
+  }
+
+  const descargarPlantilla = () => {
+    void descargarPlantillaIngreso().catch((error) => setErrorOrden(mensajeDeErrorExcel(error)))
   }
 
   // Vacía las líneas y cambia la clave; conserva «Compra a nombre de» y el proveedor. También suelta la orden.
@@ -334,12 +382,13 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
         <Stack spacing={2}>
         <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" useFlexGap flexWrap="wrap">
           <Typography variant="t3" component="h2">Nuevo ingreso</Typography>
+          <Stack direction="row" spacing={1} alignItems="center" useFlexGap flexWrap="wrap">
           <Select
             size="small"
             displayEmpty
             value={ordenCargada?.id ?? ''}
             onChange={(evento) => void traerOrden(evento.target.value)}
-            disabled={enviando || trayendoOrden}
+            disabled={enviando || trayendoOrden || leyendoExcel}
             inputProps={{ 'aria-label': 'Traer de una orden de compra' }}
             renderValue={(valor) => (valor === '' ? 'Traer de una orden…' : `Orden ${ordenCargada?.numero ?? ''}`)}
             sx={{ minWidth: 260 }}
@@ -352,6 +401,23 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
               <MenuItem key={orden.orden_id} value={orden.orden_id}>{etiquetaOrdenParaIngreso(orden)}</MenuItem>
             ))}
           </Select>
+          <input
+            ref={entradaExcel}
+            type="file"
+            accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+            hidden
+            data-testid="entrada-excel-ingreso"
+            onChange={(evento) => {
+              const archivo = evento.target.files?.[0]
+              evento.target.value = ''
+              if (archivo) void subirExcel(archivo)
+            }}
+          />
+          <Button variant="outlined" size="small" onClick={() => entradaExcel.current?.click()} disabled={enviando || trayendoOrden || leyendoExcel}>
+            {leyendoExcel ? 'Leyendo…' : 'Subir Excel'}
+          </Button>
+          <Button size="small" onClick={descargarPlantilla}>Descargar plantilla</Button>
+          </Stack>
         </Stack>
         {ordenes.hayError ? (
           <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => void ordenes.recargar()}>Reintentar</Button>}>
@@ -548,7 +614,16 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
             <Button startIcon={<AddIcon />} onClick={agregarLinea} disabled={formulario.lineas.length >= 100}>Agregar producto</Button>
             <Typography variant="s">{unidades} {unidades === 1 ? 'unidad' : 'unidades'} en {formulario.lineas.length} {formulario.lineas.length === 1 ? 'producto' : 'productos'}</Typography>
           </Stack>
-          {avisoOrden ? <Alert severity={avisoOrden.severidad} role="status" sx={{ mx: 1.5, mb: 1 }}>{avisoOrden.texto}</Alert> : null}
+          {avisoOrden ? (
+            <Alert severity={avisoOrden.severidad} role="status" sx={{ mx: 1.5, mb: 1 }}>
+              {avisoOrden.texto}
+              {avisoOrden.detalle && avisoOrden.detalle.length > 0 ? (
+                <Box component="ul" sx={{ m: 0, mt: 0.5, pl: 2.5 }}>
+                  {avisoOrden.detalle.map((linea) => <li key={linea}>{linea}</li>)}
+                </Box>
+              ) : null}
+            </Alert>
+          ) : null}
           {errores.lineas ? <Typography variant="xs" color="error" sx={{ px: 1.5, pb: 1 }}>{errores.lineas}</Typography> : null}
         </Box>
 
@@ -559,7 +634,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
           />
         ) : null}
         <Stack direction="row" spacing={1} justifyContent="flex-end">
-          <Button onClick={limpiar} disabled={enviando}>Limpiar</Button>
+          <Button onClick={limpiar} disabled={enviando || leyendoExcel}>Limpiar</Button>
           <Button type="submit" variant="contained" disabled={enviando || !catalogosListos} sx={{ minWidth: 180 }}>
             {enviando ? 'Registrando…' : 'Registrar ingreso'}
           </Button>

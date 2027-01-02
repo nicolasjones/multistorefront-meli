@@ -26,10 +26,10 @@ export const ayudaStock: AyudaPorDestino = {
   'stock-ingresos': {
     titulo: 'Ingreso de mercadería',
     resumen:
-      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock del depósito elegido y queda el historial de cada ingreso. Con permiso de edición en Stock se pueden cargar ingresos y anularlos con un motivo; con solo lectura se ve el historial. Si la mercadería es la de una orden de compra, se puede traer la orden para cargar sus productos y dejarla recibida al registrar. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
+      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock del depósito elegido y queda el historial de cada ingreso. Con permiso de edición en Stock se pueden cargar ingresos y anularlos con un motivo; con solo lectura se ve el historial. Si la mercadería es la de una orden de compra, se puede traer la orden para cargar sus productos y dejarla recibida al registrar; si viene en una planilla, «Subir Excel» carga las líneas (sku y cantidad) para revisarlas antes de registrar. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
     pasos: [
       'Elegir «Compra a nombre de» (o agregar un nombre), el proveedor, la fecha, el remito y el depósito de destino.',
-      'Si corresponde, elegir «Traer de una orden…» para cargar los productos de una orden emitida y corregir las cantidades que llegaron.',
+      'Si corresponde, traer una orden («Traer de una orden…») o cargar un Excel («Subir Excel») y corregir las cantidades.',
       'Agregar cada producto con su cantidad y su costo unitario en USD, y revisar el panel «Stock resultante».',
       'Pulsar «Registrar ingreso» para actualizar el stock.',
       'Ante un error, anular el ingreso desde «Últimos ingresos» indicando el motivo.',

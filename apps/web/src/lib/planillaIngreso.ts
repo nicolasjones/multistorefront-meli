@@ -1,15 +1,15 @@
 import { unzipSync } from 'fflate'
 import { ErrorPlanilla, leerPlanilla } from './cargaStock'
 import { descargarArchivo } from './exportarClientes'
+import { MAXIMO_LINEAS } from './ingresos'
 import { supabaseClient } from './supabase'
 
 // Ingreso de mercadería por Excel (F-STK-22, MSF-1105). El `.xlsx` se lee en el navegador y la base resuelve los SKU
-// (`resolver_skus_ingreso`, migración 20270717000000_ingreso_excel.sql); las filas reconocidas solo cargan el formulario:
+// (`resolver_skus_ingreso`, migración 20270718000000_ingreso_excel.sql); las filas reconocidas solo cargan el formulario:
 // el stock sube al registrar el ingreso. Acá se valida el archivo ANTES de llamar al servidor y se arma el aviso.
 
 export const MAXIMO_FILAS_INGRESO = 500
-export const NOMBRE_PLANTILLA_INGRESO = 'ingreso.xlsx'
-export const MENSAJE_PLANTILLA_INGRESO_DESCARGADA = 'Plantilla ingreso.xlsx descargada'
+const NOMBRE_PLANTILLA_INGRESO = 'ingreso.xlsx'
 const COLUMNAS_INGRESO = ['sku', 'cantidad'] as const
 
 const MAXIMO_BYTES_INGRESO = 2 * 1024 * 1024
@@ -18,11 +18,11 @@ const MAXIMO_BYTES_INGRESO = 2 * 1024 * 1024
 const MAXIMO_BYTES_DESCOMPRIMIDOS = 20 * 1024 * 1024
 const MAXIMO_ENTRADAS_ZIP = 200
 
-export type FilaIngresoExcel = { fila: number; sku: string; cantidad: string }
+type FilaIngresoExcel = { fila: number; sku: string; cantidad: string }
 
-export type ValidaIngresoExcel = { fila: number; producto_id: string; sku: string; nombre: string; cantidad: number }
-export type RechazadaIngresoExcel = { fila: number; sku: string; motivo: string }
-export type ResolucionIngresoExcel = { validas: ValidaIngresoExcel[]; rechazadas: RechazadaIngresoExcel[] }
+type ValidaIngresoExcel = { fila: number; producto_id: string; sku: string; nombre: string; cantidad: number }
+type RechazadaIngresoExcel = { fila: number; sku: string; motivo: string }
+type ResolucionIngresoExcel = { validas: ValidaIngresoExcel[]; rechazadas: RechazadaIngresoExcel[] }
 
 const ILEGIBLE = 'No pudimos leer el archivo. Verificá que sea un .xlsx válido.'
 
@@ -104,7 +104,7 @@ export function avisoDeExcel(cargados: number, rechazadas: readonly RechazadaIng
     )
   }
   if (sinCargar > 0) {
-    partes.push(`El ingreso admite hasta 100 productos: ${sinCargar === 1 ? 'quedó 1 producto sin cargar' : `quedaron ${sinCargar} productos sin cargar`}. Registrá este ingreso y subí el resto en otro.`)
+    partes.push(`El ingreso admite hasta ${MAXIMO_LINEAS} productos: ${sinCargar === 1 ? 'quedó 1 producto sin cargar' : `quedaron ${sinCargar} productos sin cargar`}. Registrá este ingreso y subí el resto en otro.`)
   }
   const detalle = rechazadas.slice(0, MAXIMO_DETALLES).map((rechazada) => `Fila ${rechazada.fila}: ${nombreFila(rechazada)} · ${rechazada.motivo}`)
   if (rechazadas.length > MAXIMO_DETALLES) detalle.push(`y ${rechazadas.length - MAXIMO_DETALLES} filas más`)
