@@ -6668,9 +6668,9 @@
     },
     "docs/tecnico/ventas-precios-especiales.md": {
       "title": "Ventas · precios especiales por cliente (técnico, MSF-193)",
-      "pageHash": "4792db0e52d3d5171fa2b2bb49a1998b67ab2daf330b29389135b0a1242cdf35",
-      "sourceHash": "19cc9da3aa30c512b86f706f4b9191c08def117f533cd4ef059d07595e199637",
-      "sourceAt": "e033071a3",
+      "pageHash": "4e0f8d81ab571bf729b49042fe9341beb1456ef228f35d8a5b5e7500e48ef0a8",
+      "sourceHash": "485432b4a7d8cc6dd225851d2ca3ebaf9fd5127a7cdeee81ff5811157519d64f",
+      "sourceAt": "99e7ae9d9",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/lib/ventasLineas.ts",
@@ -6682,7 +6682,7 @@
         "supabase/migrations/20270348000200_ventas_usan_lista_precios.sql"
       ],
       "owner": "tecnico",
-      "commit": "e033071a3"
+      "commit": "99e7ae9d9"
     },
     "docs/tecnico/ventas-reportes.md": {
       "title": "Ventas · reportes (técnico, MSF-338, MSF-192)",
