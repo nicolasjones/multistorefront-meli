@@ -21,7 +21,7 @@ import {
   MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, esIngresoEnOtroDeposito, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
   mensajeDeErrorIngreso, validarIngreso, type ErroresIngreso, type FormularioIngreso, type LineaIngreso,
 } from '../../lib/ingresos'
-import { avisoOrdenesTruncadas, etiquetaOrdenParaIngreso, lineasOrdenParaIngreso, mensajeDeErrorTraerOrden, type OrdenCargada } from '../../lib/ordenesIngreso'
+import { avisoOrdenesTruncadas, etiquetaOrdenParaIngreso, lineasOrdenParaIngreso, mensajeDeErrorTraerOrden, mensajeOrdenRecibida, personaAvisadaDeOrden, type OrdenCargada } from '../../lib/ordenesIngreso'
 
 type ProveedorOpcion = { id: string; razon_social: string }
 type ProductoOpcion = { id: string; nombre: string; sku: string | null; proveedor_id: string | null }
@@ -307,7 +307,9 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
       return
     }
 
-    const recibida = ordenCargada ? ` · Orden ${ordenCargada.numero} recibida` : ''
+    // RF-PRV-12: «le avisamos a …» solo si el aviso «Llegó tu pedido» se encoló.
+    const personaAvisada = ordenCargada ? await personaAvisadaDeOrden(ordenCargada.id) : null
+    const recibida = ordenCargada ? ` · ${mensajeOrdenRecibida(ordenCargada.numero, personaAvisada)}` : ''
     setAviso(`${MENSAJE_INGRESO_REGISTRADO} · ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} en ${destino.nombre}${recibida}`)
     limpiar()
     onRegistrado()

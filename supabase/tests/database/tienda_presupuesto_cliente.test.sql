@@ -1008,8 +1008,8 @@ select is(has_function_privilege('authenticated', 'private.emitir_aviso_presupue
 -- MSF-940: un fallo del aviso NO deshace ni bloquea la creación del presupuesto
 -- ============================================================================
 delete from public.preferencias_aviso where tipo_aviso = 'presupuesto_tienda_nuevo';
-drop function private.emitir_aviso(text, uuid, jsonb, uuid, text);
-create function private.emitir_aviso(p_tipo text, p_organizacion uuid, p_datos jsonb, p_empresa uuid default null, p_destino text default null)
+drop function private.emitir_aviso(text, uuid, jsonb, uuid, text, uuid);
+create function private.emitir_aviso(p_tipo text, p_organizacion uuid, p_datos jsonb, p_empresa uuid default null, p_destino text default null, p_user_id uuid default null)
 returns integer language plpgsql security definer set search_path = '' as $$
 begin
   raise exception 'falla provocada del aviso';

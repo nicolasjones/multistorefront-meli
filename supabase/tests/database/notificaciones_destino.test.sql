@@ -81,8 +81,8 @@ select is(private.emitir_aviso('consulta_nueva', '22222222-2222-2222-2222-222222
 select is((select count(*)::int from public.avisos_pendientes where datos ->> 'n' = '4' and user_id = 'a2000000-0000-0000-0000-000000000001'), 1, 'y ninguna persona de la organización Uno recibe ese aviso');
 select is((select count(*)::int from public.avisos_pendientes where datos ->> 'n' = '4'), 1, 'el aviso de la organización Dos no se copia a la Uno');
 
-select is(has_function_privilege('anon', 'private.emitir_aviso(text, uuid, jsonb, uuid, text)', 'execute'), false, 'anon no ejecuta emitir_aviso');
-select is(has_function_privilege('authenticated', 'private.emitir_aviso(text, uuid, jsonb, uuid, text)', 'execute'), false, 'authenticated tampoco');
+select is(has_function_privilege('anon', 'private.emitir_aviso(text, uuid, jsonb, uuid, text, uuid)', 'execute'), false, 'anon no ejecuta emitir_aviso');
+select is(has_function_privilege('authenticated', 'private.emitir_aviso(text, uuid, jsonb, uuid, text, uuid)', 'execute'), false, 'authenticated tampoco');
 
 -- ============================================================================
 -- Emisores actuales: destino puntual (CA-NOT-03-1)

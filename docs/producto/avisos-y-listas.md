@@ -19,6 +19,7 @@ En **Avisos por correo** ves un interruptor por cada tipo de aviso que correspon
 | Aviso | Cuándo llega |
 |---|---|
 | **Consulta nueva** | Cuando una persona escribe desde una tienda online. Lo ven quienes tienen acceso a Consultas. Si entran varias seguidas, se juntan en un solo correo. |
+| **Llegó tu pedido** | Cuando una orden de compra que pediste pasa a «Recibida» (porque otra persona registró el ingreso de mercadería o la marcó como recibida). Lo ven quienes tienen acceso a Stock. Dice el número de la orden, el proveedor y la fecha, sin precios ni costos. No te avisa si la recibiste vos. Si varias llegan seguidas, se juntan en un solo correo. Si lo apagás acá, tampoco aparece en la campanita. |
 | **Resumen semanal de la organización** | Cada lunes a las 08:00, con las ventas, el margen, el stock en alerta y los faltantes de la semana anterior. Solo para administradores. |
 
 Mirá cómo se atienden en [Consultas](consultas.md).
