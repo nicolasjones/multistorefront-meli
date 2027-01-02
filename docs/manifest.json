@@ -5021,8 +5021,8 @@
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
-      "pageHash": "d737d4d82eea298d1f2a494959108faf48096e9548f8d083deffc4968598e41f",
-      "sourceHash": "83daa73bf370680099a3aee2aaabd6d64ee319d0348ba040cc453f2e17733abc",
+      "pageHash": "add6d558ebcb0c8c8f9ea87b140c5e2fd807368501e418ea7cf593feeceb8de4",
+      "sourceHash": "284ef52623e311fb3f6a93e494a5e2d348560fd98b112e5e0c5dfb36fa3fa66f",
       "sourceAt": "38730f022",
       "sources": [
         "specs/20261029-100000-mejoras-de-clientes-y-proveedores",

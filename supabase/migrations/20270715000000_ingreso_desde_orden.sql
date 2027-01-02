@@ -543,10 +543,6 @@ begin
 end;
 $$;
 
-comment on function public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid) is
-  'F-PRV-04/F-PRV-07/F-STK-20: registra un ingreso por proveedor a nombre de una empresa o de un nombre de compra (exactamente uno) y mueve el stock por cada línea, en el depósito de destino elegido (o el por defecto), con registrar_movimiento_stock. Exige edición en Stock; el costo exige edición en Rentabilidad y es opcional por línea.';
-
-
 comment on function public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid, uuid) is
   'F-PRV-04/F-PRV-07/F-STK-20/F-PRV-11: registra un ingreso por proveedor a nombre de una empresa o de un nombre de compra (exactamente uno) y mueve el stock por cada línea, en el depósito de destino elegido (o el por defecto). Con p_orden_compra recibe esa orden emitida (y de una empresa accesible) en la misma transacción y la vincula. Exige edición en Stock; el costo exige edición en Rentabilidad y es opcional por línea.';
 
