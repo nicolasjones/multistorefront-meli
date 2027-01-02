@@ -40,9 +40,15 @@ Cuando entregás con **mensajería propia (motos)**, cada envío se registra con
 2. Escribí el **Mensajero**, la guía (opcional), el **Costo de envío** y **Abona al recibir**.
 3. Marcá **Enviado** cuando salga y guardá. Mientras no se rinda, podés **Editar** el envío.
 
+### Envíos por cambio (el mensajero lleva mercadería)
+
+1. En **Registrar envío** elegí el motivo **Cambio** (necesitás estar en una tienda, como en la devolución).
+2. Escribí el **Cliente** y el **Mensajero**, y en **Productos que lleva** buscá cada producto y poné su cantidad (hasta 20 productos, de 1 a 999 unidades). Un producto con variantes todavía no se puede enviar por cambio.
+3. Al guardar, el aviso dice **Envío registrado · descontado del stock**: los productos salen del stock en ese momento. Si falta stock de alguno no se registra nada. Editar el envío después no toca el stock.
+
 ### Envíos por devolución (a retirar mercadería)
 
-1. En **Registrar envío** elegí el motivo **Devolución** (el motivo **Cambio** todavía no está disponible).
+1. En **Registrar envío** elegí el motivo **Devolución**.
 2. Escribí el **Cliente** (no lleva factura), el **Mensajero** y los importes. Necesitás estar en una tienda: si tenés **Todas las tiendas** en el filtro y más de una tienda, primero elegí una.
 3. En la tabla, la columna **Mercadería** muestra **A retirar**; al tocarla ves la mercadería del envío (solo lectura). Las ventas muestran **Cerrado**.
 
