@@ -404,6 +404,7 @@ export function TransporteList() {
                 organizacionId={organizacionId}
                 listo={!cargandoEmpresasActivas}
                 puedeRegistrar={nivelVentas === 'edicion'}
+                empresas={tiendas}
               />
             ) : (
               <Stack spacing={2}>

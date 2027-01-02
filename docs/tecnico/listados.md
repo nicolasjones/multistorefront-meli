@@ -223,6 +223,8 @@ No se agranda la miniatura para no romper el ancho de la fila.
 | Pagos | `/ventas/pagos` | `pages/ventas/pagos/list.tsx` | 9 | empresa, cuenta de cobro, «solo con saldo» | no |
 | Cuentas de cobro | `/ventas/cuentas-cobro` | `pages/ventas/cuentas-cobro/list.tsx` | 10 | empresa, estado | no |
 | Transportes (Terminales) | `/ventas/transportes` | `pages/ventas/transportes/list.tsx` | 25 | organización, empresa activa, empresa de la tabla | no |
+
+La pestaña Motos de esta pantalla también carga por tandas de 25 (`TransportesMotos.tsx`); desde MSF-1122 la pantalla le pasa las tiendas accesibles para el alta de un Cambio o una Devolución.
 | Contrarreembolsos | (en `/ventas/transportes`) | `components/ventas/ContrarreembolsosTabla.tsx` | 10 | organización, empresa activa, empresa de la tabla | no |
 | Clientes | `/clientes` | `pages/clientes/list.tsx` | 25 | texto, tipo, archivados, empresa, cuenta web | no |
 | Clientes inactivos | `/clientes` (solapa) | `components/clientes/ClientesInactivos.tsx` | 25 | días, tipo, consumidor final, empresa | no |

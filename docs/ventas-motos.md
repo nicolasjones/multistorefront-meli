@@ -9,6 +9,10 @@ sources:
   - supabase/migrations/20270223100000_envios_moto_lectura_por_empresa.sql
   - supabase/migrations/20270228110000_envios_moto_factura_anulada_y_borrador.sql
   - supabase/migrations/20270228110100_rendir_envios_moto_registra_cobro.sql
+  - specs/MSF-1122-mercaderia-en-moto
+  - supabase/migrations/20270714100000_envios_moto_motivo.sql
+  - supabase/migrations/20270714100100_envios_moto_items.sql
+  - supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql
 ---
 
 # Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)
@@ -26,6 +30,18 @@ sources:
 - Una factura que se **anula después** de registrar su envío (decisión del 2026-11-12): el envío no se borra ni se modifica pero queda **bloqueado**: editarlo falla con un error de negocio (ver [errores de negocio](./errores-negocio-postgrest.md); «La factura X fue anulada: el envío en moto ya no se puede editar»), rendirlo también (aborta todo el lote) y la pantalla lo muestra con la etiqueta «Factura anulada» y el motivo. No cuenta en la tarjeta «Motos sin rendir». Un envío ya rendido no cambia.
 - **Borrador no elegible** (decisión del 2026-11-12): el selector no ofrece borradores y registrar sobre uno falla con `22023` («confirmala antes de registrar»). Los envíos que ya estaban cargados sobre un borrador siguen ahí; rendirlos con abono mayor que 0 exige confirmar la factura (error de negocio).
 
+## Motivo y mercadería (MSF-1122, F-VTA-48)
+
+Spec `specs/MSF-1122-mercaderia-en-moto/`. Un envío en moto tiene un **motivo**: `venta` (como siempre), `cambio` o `devolucion`.
+
+- `dominio.envios_moto` suma `motivo` (por defecto `venta`), `cliente_nombre` (texto libre hasta 120, **dato personal: no viaja a `registro_actividad`**) y `empresa_id` (la tienda del envío; se completa desde el comprobante en los envíos existentes y un disparador la completa y la valida en cada alta). `comprobante_id` admite nulo: una Venta lleva comprobante y no cliente; un Cambio o una Devolución, cliente y ningún comprobante (`check`). La política de lectura usa `envios_moto.empresa_id`.
+- `dominio.envios_moto_items` (tabla nueva): la mercadería, una fila por producto y sentido (`lleva` o `trae`), con cantidad de 1 a 999 y `resultado` (nulo = abierto). Solo lectura por RLS (empresa del envío y `ventas`); escriben las RPC. Al registrar una **Venta** se copian los renglones de la factura (solo los de producto: una línea de Service no es mercadería y se omite) como mercadería «lleva» (una fila por producto, cantidades sumadas, tope 999).
+- `registrar_envio_moto` gana `p_motivo`, `p_cliente`, `p_empresa` y `p_items` **al final** de la firma (las llamadas posicionales de seis argumentos siguen válidas; la firma vieja se eliminó). **Devolución**: cliente y mensajero obligatorios, tienda accesible con rol Operador o Administrador, sin productos. **Cambio**: se rechaza con `22023` hasta que entre el descuento de stock (F-VTA-49): ningún Cambio se registra sin descontar.
+- `listar_envios_moto` suma `motivo`, el cliente (el de la factura o el escrito), `empresa_id` propia, comprobante nulo en Cambio y Devolución y la etiqueta de mercadería mínima («A retirar» para una Devolución, «Cerrado» para el resto; el cierre por producto llega con F-VTA-50). `listar_items_envio_moto(envio)` devuelve la mercadería (vacío si el envío es ajeno).
+- `actualizar_envio_moto`, `rendir_envios_moto` y `resumen_motos_sin_rendir` se reemplazan para usar `empresa_id` y un `left join` al comprobante: un Cambio o una Devolución se **edita**, se **rinde** (el efectivo cuenta, **sin asiento en el libro de cobros**: caen en `sin_cobro`) y cuenta en la tarjeta «Motos sin rendir». La nota de crédito no los toca (solo busca envíos por comprobante).
+- Pantalla (pestaña Motos): la tabla pasa a *Fecha (casilla y tienda) · Comprobante y cliente · Mensajero (y guía) · Mercadería · Costo · Abona · Enviado · Rendido (y «Editar»)*; la etiqueta de mercadería abre «Mercadería del envío», de solo lectura en esta entrega. En «Registrar envío», Cambio y Devolución usan la tienda del filtro; con «Todas las tiendas» y más de una accesible se deshabilitan («Elegí una tienda para registrar un cambio o una devolución»). Al cambiar la empresa activa se cierran con aviso el alta, la edición y la mercadería.
+- Reversión de las migraciones `20270714100000`–`20270714100200`: ver el encabezado de cada una (solo si no hay envíos con motivo distinto de `venta`).
+
 ## Permisos
 
 - Lectura: sección `ventas` en `lectura` o `edicion` **en la tienda del envío** (RLS por organización y por tienda, con `private.nivel_ventas_en_empresa`; la migración `20270223100000` corrigió una política que usaba el nivel global y dejaba leer por la API los envíos de una tienda sin `ventas`).
@@ -37,7 +53,8 @@ sources:
 
 | RPC | Qué hace |
 |---|---|
-| `registrar_envio_moto` | Alta del envío de un comprobante elegible. |
+| `registrar_envio_moto` | Alta del envío (Venta con comprobante, o Devolución con cliente escrito; el Cambio se rechaza hasta F-VTA-49). |
+| `listar_items_envio_moto` | Mercadería de un envío (lo que lleva y lo que trae), acotada por tienda. |
 | `actualizar_envio_moto` | Edición con bloqueo optimista; un envío rendido o de una factura anulada es de solo lectura (error de negocio: ver [errores de negocio](./errores-negocio-postgrest.md)). |
 | `comprobantes_para_envio_moto` | Facturas emitidas elegibles sin envío (búsqueda por número o cliente, máx. 50). |
 | `listar_envios_moto` | Listado más reciente primero, con `puede_editar`, `puede_rendir` y `bloqueado_motivo` por fila (factura anulada, o borrador con abono). |
@@ -80,7 +97,7 @@ El **total de la rendición es la suma del abono**; el costo se muestra aparte y
 
 ## Pruebas
 
-pgTAP: `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
+pgTAP: `ventas_motos_mercaderia.test.sql` (motivo, cliente, mercadería, permisos), Vitest `MercaderiaEnvioMotoDialog.test.tsx`, E2E `ventas-motos-mercaderia.e2e.ts`, `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
 
 ## Cómo probarlo
 

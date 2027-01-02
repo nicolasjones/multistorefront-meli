@@ -3049,11 +3049,12 @@
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
-      "pageHash": "a6e3051dfa28e8d3cf72750ffe4f77b39eef1c8b94b7def78bfd4b6d8abca57f",
-      "sourceHash": "2462de5e914512bece03fbb2b8a695adbb4716769e0f956fe6dbfbc15f7c6fce",
+      "pageHash": "b97030e5c0a2e4b25a5d4d0248648f01256855a913ed465ba34df2502752efd6",
+      "sourceHash": "d16dcc26034bbeecdfc561a47174b86bddba0265eb4067f67090a7626108851e",
       "sourceAt": "898c5f339",
       "sources": [
         "apps/web/src/components/ventas/EnvioMotoDialog.tsx",
+        "apps/web/src/components/ventas/MercaderiaEnvioMotoDialog.tsx",
         "apps/web/src/components/ventas/RendicionMotosDialog.tsx",
         "apps/web/src/lib/ventas/enviosMoto.ts",
         "apps/web/src/lib/ventas/enviosMotoRendicion.ts",
@@ -4933,9 +4934,9 @@
     },
     "docs/tecnico/listados.md": {
       "title": "Listados: carga infinita e imagen de producto (MSF-789)",
-      "pageHash": "b05c8303269ea47f0ffe03b6ee1f07670349428bfd28f77dd7e3847e0b0a3a85",
-      "sourceHash": "1501903da810afbb48d2ae799b76434f625cd1f5f34a52deeae5017286f717d1",
-      "sourceAt": "2a16fb50a",
+      "pageHash": "ad5ac2322a065f3b2208c13896ed9368e5fa2b01da865c7b6440ff79ac02f5b4",
+      "sourceHash": "83396972ec31dfa5d6afc27b328711217c227502a654fa241d7067fcbffa9758",
+      "sourceAt": "23eb71172",
       "sources": [
         "apps/web/src/components/base/MiniaturaProducto.tsx",
         "apps/web/src/components/clientes/ClientesInactivos.tsx",
@@ -5017,7 +5018,7 @@
         "apps/web/src/pages/ventas/transportes/list.tsx"
       ],
       "owner": "tecnico",
-      "commit": "2a16fb50a"
+      "commit": "23eb71172"
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
@@ -6378,9 +6379,9 @@
     },
     "docs/tecnico/ventas-catalogos.md": {
       "title": "Ventas · catálogos de cobro y envío (técnico, MSF-139)",
-      "pageHash": "edd54c9b0c3aa22f4f913a985490c97f398b88f4cd6fb907d077806c1ee5cfde",
-      "sourceHash": "8a3c22c7819b0104900fbefa491d2d37163bf53dab1a37b6c42278462323beef",
-      "sourceAt": "6bf5ad85c",
+      "pageHash": "67761490dfd9f29558e175a47b168d4c2602086056379a098e874d0b101d39b0",
+      "sourceHash": "2a22372544a6957eb338c67b9d2e6d3c4ed81e9499136282c6df5e1d2dae1b90",
+      "sourceAt": "23eb71172",
       "sources": [
         "specs/20261020-100000-ventas-catalogos-de-cobro-y-envio",
         "apps/web/src/lib/ventas/cbu.ts",
@@ -6407,7 +6408,7 @@
         "supabase/migrations/20261022120800_transportes_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "6bf5ad85c"
+      "commit": "23eb71172"
     },
     "docs/tecnico/ventas-cierre-caja.md": {
       "title": "Ventas · cierre de caja (técnico, MSF-193)",
@@ -6630,10 +6631,13 @@
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
-      "pageHash": "ce73974f314d18f583bb0245b716aca473378d98c06ee7d558452fb292c18b53",
-      "sourceHash": "91a797d2c29f6bdc6a93f4a5b7affae7d33e071f7a9b504046d6482b7ed96535",
+      "pageHash": "65e296a7420ef9ec1dfd388972e217abc5a5f74e34c8af7758c5e569549c9f37",
+      "sourceHash": "b3bcbda79a5e3566ae66e6dde1dd1de6b96e3f89c45cc9d391291234b06f3e5a",
       "sourceAt": "722df3204",
       "sources": [
+        "supabase/migrations/20270714100000_envios_moto_motivo.sql",
+        "supabase/migrations/20270714100100_envios_moto_items.sql",
+        "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql",
         "specs/20261024-130000-ventas-motos",
         "apps/web/src/components/ventas/EnvioMotoDialog.tsx",
         "apps/web/src/components/ventas/RendicionMotosDialog.tsx",
@@ -6886,9 +6890,9 @@
     },
     "docs/ventas-catalogos.md": {
       "title": "Ventas · Catálogos de cobro y envío (épica MSF-139)",
-      "pageHash": "41e6ba1a31dc72158b4d4ec58f17536aee5bbb4cb93f21471afb8980c98c1fe1",
-      "sourceHash": "3e71447245ac71948f28dc3b51df00b3394feeeb45c4d3ff4aa0da24aeaae8c8",
-      "sourceAt": "6bf5ad85c",
+      "pageHash": "2c8000ba043e1c3fbd24d465b9412f66df83f4893d0f50c4d8d9df8ebcecb8f8",
+      "sourceHash": "41d0ea2b6b881476ce3b4fbd4687aaa571ea7579196b94b81cc3f5f4180944ad",
+      "sourceAt": "23eb71172",
       "sources": [
         "specs/20261020-100000-ventas-catalogos-de-cobro-y-envio",
         "apps/web/src/lib/ventas/cbu.ts",
@@ -6905,7 +6909,7 @@
         "supabase/migrations/20261020130000_catalogo_producto_empresa.sql"
       ],
       "owner": "tecnico",
-      "commit": "6bf5ad85c"
+      "commit": "23eb71172"
     },
     "docs/ventas-cobros-y-conciliacion.md": {
       "title": "Ventas · Cobros y conciliación (épica MSF-195)",
@@ -7081,9 +7085,9 @@
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",
-      "pageHash": "a4d977d6ef1a5ffb5f67024419b25d2770e665761e82001d7dbad85d4fdffb45",
-      "sourceHash": "9887f27e147311551767bac4ed0c947b724344740c1399da57ab46224c1f0b83",
-      "sourceAt": "722df3204",
+      "pageHash": "5fee0c04a56c8f43c3cc5cf67ed9506788e3ca099293ce5932fbd39bd5d9976d",
+      "sourceHash": "fad2eb7333df9dd74ac14f3e3eaf8330726ffa6916da59d5a70ec1478a0a0376",
+      "sourceAt": "ef3c99732",
       "sources": [
         "specs/20261024-130000-ventas-motos",
         "supabase/migrations/20270222200100_envios_moto.sql",
@@ -7092,10 +7096,14 @@
         "supabase/migrations/20270222300200_exportacion_total_envios_moto.sql",
         "supabase/migrations/20270223100000_envios_moto_lectura_por_empresa.sql",
         "supabase/migrations/20270228110000_envios_moto_factura_anulada_y_borrador.sql",
-        "supabase/migrations/20270228110100_rendir_envios_moto_registra_cobro.sql"
+        "supabase/migrations/20270228110100_rendir_envios_moto_registra_cobro.sql",
+        "specs/MSF-1122-mercaderia-en-moto",
+        "supabase/migrations/20270714100000_envios_moto_motivo.sql",
+        "supabase/migrations/20270714100100_envios_moto_items.sql",
+        "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql"
       ],
       "owner": "tecnico",
-      "commit": "722df3204"
+      "commit": "ef3c99732"
     },
     "docs/ventas-reportes.md": {
       "title": "Ventas · Reportes (épica MSF-338)",
