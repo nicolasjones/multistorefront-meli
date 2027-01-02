@@ -3,7 +3,7 @@
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
 - Rutas del panel: **290**
-- Tablas en migraciones: **234**
+- Tablas en migraciones: **235**
 - Variables de entorno: **114**
 - Specs: **177**
 - Páginas de documentación: **367**
@@ -362,6 +362,7 @@
 - `dominio.depositos_empresas`
 - `dominio.empresas`
 - `dominio.envios_moto`
+- `dominio.envios_moto_items`
 - `dominio.estados_consulta`
 - `dominio.estados_reparacion`
 - `dominio.existencias`

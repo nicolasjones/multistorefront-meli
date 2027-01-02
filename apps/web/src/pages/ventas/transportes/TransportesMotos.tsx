@@ -8,10 +8,11 @@ import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../../../components
 import { CargaInfinita } from '../../../components/pagina/CargaInfinita'
 import { ContenidoAdaptable, type ColumnaAdaptable } from '../../../components/pagina/ContenidoAdaptable'
 import { EnvioMotoDialog } from '../../../components/ventas/EnvioMotoDialog'
+import { MercaderiaEnvioMotoDialog } from '../../../components/ventas/MercaderiaEnvioMotoDialog'
 import { RendicionMotosDialog } from '../../../components/ventas/RendicionMotosDialog'
 import { Tarjeta } from '../../../components/ventas/ContrarreembolsosTabla'
 import { formatearFecha, formatearImporteHistorial } from '../../../lib/formatoHistorial'
-import { codigoDeError, listarEnviosMoto, puedoRegistrarEnviosMoto, type EnvioMoto } from '../../../lib/ventas/enviosMoto'
+import { codigoDeError, etiquetaDeMotivo, listarEnviosMoto, puedoRegistrarEnviosMoto, type EnvioMoto } from '../../../lib/ventas/enviosMoto'
 import {
   esRendible,
   mensajeDeErrorRendicion,
@@ -41,14 +42,23 @@ type Props = {
   // `ventas` en edición: condición mínima para «Registrar envío». Además se le pregunta al servidor (rol Operador o
   // Administrador en la tienda), porque Mostrador tiene `ventas` en edición y no puede registrar.
   puedeRegistrar: boolean
+  // Tiendas accesibles: el alta de un Cambio o una Devolución necesita una (con «Todas las tiendas» y más de una, se elige una).
+  empresas?: ReadonlyArray<{ id: string; nombre: string }>
 }
+
+// Nombre corto de un envío para los nombres accesibles: el número de la factura o, sin comprobante, el motivo y el cliente.
+const nombreEnvio = (e: EnvioMoto) => e.comprobante_numero ?? `${etiquetaDeMotivo(e.motivo)} de ${e.cliente ?? 'cliente'}`
+
+// Tono de la etiqueta de mercadería (prototipo: «Cerrado» verde, «A retirar» neutra, lo pendiente en aviso).
+const varianteMercaderia = (etiqueta: string) =>
+  etiqueta === 'Cerrado' ? 'exito' : etiqueta === 'A retirar' ? 'neutral' : 'aviso'
 
 // Fecha dd/mm del prototipo (la base entrega AAAA-MM-DD).
 const fechaCorta = (iso: string) => formatearFecha(fechaDeMarca(iso)).slice(0, 5)
 
 // Pestaña «Motos» de Transportes (F-VTA-24 y F-VTA-25, FR-006, FR-007 y FR-020…FR-025): tarjeta
 // «Motos sin rendir», tabla de envíos en moto, registro/edición, rendición por fila y en lote.
-export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, listo, puedeRegistrar: nivelEdicion }: Props) {
+export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, listo, puedeRegistrar: nivelEdicion, empresas = [] }: Props) {
   const clave = `${organizacionId ?? ''}:${empresaActivaId ?? ''}:${empresaId ?? ''}`
   const [pagina, setPagina] = useState(1)
   const [datos, setDatos] = useState<{ envios: EnvioMoto[]; total: number }>({ envios: [], total: 0 })
@@ -68,6 +78,7 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
   const [aviso, setAviso] = useState<Aviso | null>(null)
   const [registrando, setRegistrando] = useState(false)
   const [editando, setEditando] = useState<EnvioMoto | null>(null)
+  const [verMercaderia, setVerMercaderia] = useState<EnvioMoto | null>(null)
   const [seleccion, setSeleccion] = useState<ReadonlySet<string>>(new Set())
   const [rindiendoLote, setRindiendoLote] = useState(false)
   const [rindiendoFila, setRindiendoFila] = useState<string | null>(null)
@@ -149,13 +160,14 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
     empresaActivaPrevia.current = empresaActivaId
     setPagina(1)
     setSeleccion(new Set())
-    if (registrando || editando || rindiendoLote) {
+    if (registrando || editando || rindiendoLote || verMercaderia) {
       setRegistrando(false)
       setEditando(null)
+      setVerMercaderia(null)
       setRindiendoLote(false)
       setAviso({ titulo: AVISO_CAMBIO_EMPRESA, severidad: 'info' })
     }
-  }, [listo, empresaActivaId, registrando, editando, rindiendoLote])
+  }, [listo, empresaActivaId, registrando, editando, rindiendoLote, verMercaderia])
 
   // Cambiar la tienda del filtro también reinicia la selección (no se rinde algo que ya no se ve).
   const [clavePrevia, setClavePrevia] = useState(clave)
@@ -216,29 +228,40 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
   }
 
   const columnas: ColumnaAdaptable<EnvioMoto>[] = [
-    ...(puedeRendirAlguno ? [{
-      clave: 'seleccion',
-      // Sin texto visible: el «seleccionar todo» va en el encabezado de la columna (ver `seleccionEnCabecera`).
-      encabezado: '',
-      render: (e: EnvioMoto) => (
-        <Checkbox
-          checked={seleccion.has(e.id)}
-          onChange={() => alternar(e.id)}
-          disabled={!esRendible(e)}
-          slotProps={{ input: { 'aria-label': `Seleccionar ${e.comprobante_numero} de ${e.mensajero.trim()}` } }}
-        />
+    {
+      clave: 'fecha',
+      encabezado: 'Fecha',
+      render: (e) => (
+        <Stack direction="row" spacing={0.5} alignItems="flex-start">
+          {puedeRendirAlguno ? (
+            <Checkbox
+              checked={seleccion.has(e.id)}
+              onChange={() => alternar(e.id)}
+              disabled={!esRendible(e)}
+              size="small"
+              slotProps={{ input: { 'aria-label': `Seleccionar ${nombreEnvio(e)} de ${e.mensajero.trim()}` } }}
+            />
+          ) : null}
+          <Stack spacing={0.5} alignItems="flex-start">
+            <span>{fechaCorta(e.fecha)}</span>
+            <EtiquetaEstado texto={e.empresa} variante="contorno" />
+          </Stack>
+        </Stack>
       ),
-    }] : []),
-    { clave: 'fecha', encabezado: 'Fecha', render: (e) => fechaCorta(e.fecha) },
-    { clave: 'empresa', encabezado: 'Tienda', render: (e) => <EtiquetaEstado texto={e.empresa} variante="contorno" /> },
+    },
     {
       clave: 'comprobante',
-      encabezado: 'Comprobante',
+      encabezado: 'Comprobante y cliente',
       render: (e) => (
         <Stack spacing={0.5} alignItems="flex-start">
-          <Link component={RouterLink} to={`/ventas/comprobantes/${e.comprobante_id}`} underline="hover" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
-            {e.comprobante_numero}
-          </Link>
+          {e.comprobante_id && e.comprobante_numero ? (
+            <Link component={RouterLink} to={`/ventas/comprobantes/${e.comprobante_id}`} underline="hover" sx={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+              {e.comprobante_numero}
+            </Link>
+          ) : (
+            <EtiquetaEstado texto={etiquetaDeMotivo(e.motivo)} variante="aviso" />
+          )}
+          <Typography component="span" sx={{ fontWeight: 600 }}>{e.cliente ?? '—'}</Typography>
           {e.bloqueado_motivo ? (
             // Factura anulada después de cargar el envío (bloqueado) o en borrador con abono (no se puede rendir todavía):
             // se dice por qué.
@@ -252,11 +275,33 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         </Stack>
       ),
     },
-    { clave: 'cliente', encabezado: 'Cliente', render: (e) => <Typography component="span" sx={{ fontWeight: 600 }}>{e.cliente ?? '—'}</Typography> },
-    { clave: 'mensajero', encabezado: 'Mensajero', render: (e) => e.mensajero },
-    { clave: 'guia', encabezado: 'Guía', render: (e) => e.guia ?? '—' },
-    { clave: 'costo', encabezado: 'Costo de envío', align: 'right', render: (e) => formatearImporteHistorial(e.costo_envio) },
-    { clave: 'abono', encabezado: 'Abona al recibir', align: 'right', render: (e) => (e.abono > 0 ? <b>{formatearImporteHistorial(e.abono)}</b> : '—') },
+    {
+      clave: 'mensajero',
+      encabezado: 'Mensajero',
+      render: (e) => (
+        <Stack spacing={0.25}>
+          <span>{e.mensajero}</span>
+          <Typography component="span" variant="xs" color="text.secondary">Guía {e.guia ?? '—'}</Typography>
+        </Stack>
+      ),
+    },
+    {
+      clave: 'mercaderia',
+      encabezado: 'Mercadería',
+      render: (e) => (
+        <Button
+          variant="text"
+          size="small"
+          sx={{ p: 0, minWidth: 0 }}
+          aria-label={`Ver la mercadería de ${nombreEnvio(e)}: ${e.mercaderia}`}
+          onClick={() => { setAviso(null); setVerMercaderia(e) }}
+        >
+          <EtiquetaEstado texto={e.mercaderia} variante={varianteMercaderia(e.mercaderia)} />
+        </Button>
+      ),
+    },
+    { clave: 'costo', encabezado: 'Costo', align: 'right', render: (e) => formatearImporteHistorial(e.costo_envio) },
+    { clave: 'abono', encabezado: 'Abona', align: 'right', render: (e) => (e.abono > 0 ? <b>{formatearImporteHistorial(e.abono)}</b> : '—') },
     {
       clave: 'enviado',
       encabezado: 'Enviado',
@@ -268,28 +313,29 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
       render: (e) => (
         // La llave se enciende una vez y no se apaga (la reversión queda fuera de alcance). Solo el
         // Administrador de la tienda la usa, y solo sobre lo enviado y sin rendir.
-        <Switch
-          checked={e.rendido}
-          disabled={!esRendible(e) || rindiendoFila !== null}
-          onChange={() => void rendirFila(e)}
-          slotProps={{ input: { role: 'switch', 'aria-label': `Rendido · ${e.comprobante_numero}` } }}
-        />
+        <Stack spacing={0.5} alignItems="flex-start">
+          <Switch
+            checked={e.rendido}
+            disabled={!esRendible(e) || rindiendoFila !== null}
+            onChange={() => void rendirFila(e)}
+            slotProps={{ input: { role: 'switch', 'aria-label': `Rendido · ${nombreEnvio(e)}` } }}
+          />
+          {e.puede_editar ? (
+            <Button
+              size="small"
+              variant="text"
+              disabled={e.rendido}
+              sx={{ p: 0, minWidth: 0 }}
+              aria-label={`Editar ${nombreEnvio(e)}`}
+              onClick={() => { setAviso(null); setEditando(e) }}
+            >
+              Editar
+            </Button>
+          ) : null}
+        </Stack>
       ),
     },
   ]
-
-  const acciones = (e: EnvioMoto) => (e.puede_editar ? (
-    <Button
-      size="small"
-      variant="outlined"
-      disabled={e.rendido}
-      aria-label={`Editar ${e.comprobante_numero}`}
-      onClick={() => { setAviso(null); setEditando(e) }}
-    >
-      Editar
-    </Button>
-  ) : null)
-  const hayAcciones = filas.some((e) => e.puede_editar)
 
   const botonRegistrar = puedeRegistrar
     ? <Button variant="contained" onClick={() => { setAviso(null); setRegistrando(true) }}>Registrar envío</Button>
@@ -356,7 +402,6 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
               columnas={columnas}
               obtenerClave={(e) => e.id}
               etiquetaTabla="Envíos en moto"
-              acciones={hayAcciones ? acciones : undefined}
               seleccionEnCabecera={puedeRendirAlguno ? (
                 <Checkbox
                   checked={todosElegidos}
@@ -381,6 +426,7 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         <EnvioMotoDialog
           open
           empresaId={empresaId}
+          empresas={empresas}
           onCerrar={() => setRegistrando(false)}
           onGuardado={() => {
             setRegistrando(false)
@@ -402,6 +448,9 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
           }}
           onRecargar={() => { setEditando(null); recargarDesdeInicio() }}
         />
+      ) : null}
+      {verMercaderia ? (
+        <MercaderiaEnvioMotoDialog open envio={verMercaderia} onCerrar={() => setVerMercaderia(null)} />
       ) : null}
       {rindiendoLote ? (
         <RendicionMotosDialog

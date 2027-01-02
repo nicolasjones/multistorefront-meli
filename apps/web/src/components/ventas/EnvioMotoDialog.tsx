@@ -1,10 +1,13 @@
 import { type FormEvent, type MutableRefObject, useEffect, useRef, useState } from 'react'
 import {
   Alert, Autocomplete, Box, Button, Dialog, DialogActions, DialogContent, FormControlLabel, Stack, Switch,
-  TextField,
+  TextField, Typography,
 } from '@mui/material'
 import {
+  CLIENTE_MAXIMO,
+  MOTIVOS_ENVIO_MOTO,
   type ComprobanteParaEnvio,
+  type MotivoEnvioMoto,
   type EnvioMoto,
   type ErroresEnvioMoto,
   type FormularioEnvioMoto,
@@ -28,6 +31,8 @@ type Props = {
   envio?: EnvioMoto | null
   // Tienda del filtro de la pantalla (`null` = todas): acota las facturas que se ofrecen.
   empresaId: string | null
+  // Tiendas accesibles: con «Todas las tiendas» y más de una, Cambio y Devolución no saben a qué tienda pertenecen.
+  empresas?: ReadonlyArray<{ id: string; nombre: string }>
   onCerrar: () => void
   onGuardado: (edicion: boolean) => void
   // Ante un conflicto de edición: recargar el listado con los datos de la otra persona.
@@ -35,6 +40,10 @@ type Props = {
 }
 
 const ESPERA_BUSQUEDA_MS = 300
+// El Cambio descuenta stock: se habilita con F-VTA-49 (el servidor también lo rechaza hasta entonces).
+const CAMBIO_HABILITADO = false
+const AVISO_ELEGIR_TIENDA = 'Elegí una tienda para registrar un cambio o una devolución'
+const AVISO_CAMBIO_PROXIMO = 'Los envíos por cambio todavía no están disponibles.'
 
 // Diálogo Registrar / Editar envío en moto (F-VTA-24, FR-004 y FR-005). No está dibujado en el
 // prototipo (decisión abierta de detalle 1): usa los componentes del kit. La base es la autoridad;
@@ -51,8 +60,13 @@ export function EnvioMotoDialog({ open, ...resto }: Props) {
   )
 }
 
-function Formulario({ envio = null, empresaId, onCerrar, onGuardado, onRecargar, enVuelo }: Omit<Props, 'open'> & { enVuelo: MutableRefObject<boolean> }) {
+function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuardado, onRecargar, enVuelo }: Omit<Props, 'open'> & { enVuelo: MutableRefObject<boolean> }) {
   const edicion = envio !== null
+  const [motivo, setMotivo] = useState<MotivoEnvioMoto>('venta')
+  // Cambio y Devolución usan la tienda del filtro; con «Todas las tiendas» y más de una, hay que elegir una.
+  const empresaDestino = empresaId ?? (empresas.length === 1 ? empresas[0].id : null)
+  const motivoHabilitado = (valor: MotivoEnvioMoto) =>
+    valor === 'venta' || (valor === 'cambio' ? CAMBIO_HABILITADO && empresaDestino !== null : empresaDestino !== null)
   const [formulario, setFormulario] = useState<FormularioEnvioMoto>(envio ? aFormulario(envio) : FORMULARIO_ENVIO_MOTO_VACIO)
   const [errores, setErrores] = useState<ErroresEnvioMoto>({})
   const [errorServidor, setErrorServidor] = useState<{ texto: string; conflicto: boolean } | null>(null)
@@ -93,7 +107,7 @@ function Formulario({ envio = null, empresaId, onCerrar, onGuardado, onRecargar,
     }
   }, [busqueda, empresaId, edicion, reintento])
 
-  const cambiar = (campo: 'mensajero' | 'guia' | 'costo_envio' | 'abono') => (valor: string) => {
+  const cambiar = (campo: 'cliente' | 'mensajero' | 'guia' | 'costo_envio' | 'abono') => (valor: string) => {
     setFormulario((actual) => ({ ...actual, [campo]: valor }))
     if (campo !== 'guia' && errores[campo]) setErrores((actual) => ({ ...actual, [campo]: undefined }))
   }
@@ -102,14 +116,19 @@ function Formulario({ envio = null, empresaId, onCerrar, onGuardado, onRecargar,
     event.preventDefault()
     if (enVuelo.current) return
     setErrorServidor(null)
-    const nuevos = validarEnvioMoto(formulario, { requerido: !edicion, elegido: comprobante !== null })
+    const nuevos = validarEnvioMoto(
+      formulario,
+      { requerido: !edicion && motivo === 'venta', elegido: comprobante !== null },
+      { requerido: !edicion && motivo !== 'venta' },
+    )
     setErrores(nuevos)
     if (Object.keys(nuevos).length > 0) return
     enVuelo.current = true
     setGuardando(true)
     try {
       if (envio) await actualizarEnvioMoto(envio, formulario)
-      else if (comprobante) await registrarEnvioMoto(comprobante.id, formulario)
+      else if (motivo === 'venta' && comprobante) await registrarEnvioMoto({ motivo, comprobanteId: comprobante.id }, formulario)
+      else if (motivo !== 'venta' && empresaDestino) await registrarEnvioMoto({ motivo, empresaId: empresaDestino }, formulario)
       onGuardado(edicion)
     } catch (error) {
       setErrorServidor({
@@ -139,11 +158,50 @@ function Formulario({ envio = null, empresaId, onCerrar, onGuardado, onRecargar,
               {errorServidor.texto}
             </Alert>
           ) : null}
-          {edicion && envio ? (
+          {!edicion ? (
+            <Stack spacing={0.5}>
+              <Stack direction="row" spacing={1} role="group" aria-label="Motivo del envío">
+                {MOTIVOS_ENVIO_MOTO.map((m) => (
+                  <Button
+                    key={m.valor}
+                    size="small"
+                    variant={motivo === m.valor ? 'contained' : 'outlined'}
+                    aria-pressed={motivo === m.valor}
+                    disabled={guardando || !motivoHabilitado(m.valor)}
+                    onClick={() => { setMotivo(m.valor); setErrores({}) }}
+                  >
+                    {m.etiqueta}
+                  </Button>
+                ))}
+              </Stack>
+              {!CAMBIO_HABILITADO ? (
+                <Typography variant="xs" color="text.secondary">{AVISO_CAMBIO_PROXIMO}</Typography>
+              ) : null}
+              {empresaDestino === null ? (
+                <Typography variant="xs" color="text.secondary">{AVISO_ELEGIR_TIENDA}</Typography>
+              ) : null}
+            </Stack>
+          ) : null}
+          {edicion && envio && envio.motivo !== 'venta' ? (
+            <TextField label="Cliente" value={envio.cliente ?? ''} disabled fullWidth />
+          ) : edicion && envio ? (
             <TextField
               label="Comprobante"
-              value={`${envio.comprobante_numero} · ${envio.cliente ?? 'Sin cliente'}`}
+              value={`${envio.comprobante_numero ?? ''} · ${envio.cliente ?? 'Sin cliente'}`}
               disabled
+              fullWidth
+            />
+          ) : motivo !== 'venta' ? (
+            <TextField
+              label="Cliente"
+              value={formulario.cliente}
+              onChange={(e) => cambiar('cliente')(e.target.value)}
+              error={Boolean(errores.cliente)}
+              helperText={errores.cliente}
+              required
+              autoComplete="off"
+              disabled={guardando}
+              slotProps={{ htmlInput: { maxLength: CLIENTE_MAXIMO + 20 } }}
               fullWidth
             />
           ) : (
@@ -157,7 +215,7 @@ function Formulario({ envio = null, empresaId, onCerrar, onGuardado, onRecargar,
                 setErrores((actual) => ({ ...actual, comprobante: undefined }))
               }}
               inputValue={busqueda}
-              onInputChange={(_, texto, motivo) => { if (motivo === 'input' || motivo === 'clear') setBusqueda(texto) }}
+              onInputChange={(_, texto, razon) => { if (razon === 'input' || razon === 'clear') setBusqueda(texto) }}
               filterOptions={(todas) => todas}
               getOptionLabel={(c) => `${c.numero} · ${c.cliente ?? 'Sin cliente'}`}
               getOptionKey={(c) => c.id}
@@ -176,7 +234,7 @@ function Formulario({ envio = null, empresaId, onCerrar, onGuardado, onRecargar,
               )}
             />
           )}
-          {errorOpciones && !edicion ? (
+          {errorOpciones && !edicion && motivo === 'venta' ? (
             <Button size="small" onClick={() => setReintento((n) => n + 1)} sx={{ alignSelf: 'flex-start' }}>Reintentar</Button>
           ) : null}
           <TextField

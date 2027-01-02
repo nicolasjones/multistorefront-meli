@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { violacionesAxe } from '../../test/axe'
 
@@ -13,7 +13,7 @@ import { EnvioMotoDialog } from './EnvioMotoDialog'
 const ELEGIBLE = { id: 'f-9', numero: '0003-00001300', empresa_id: 'e-1', empresa: 'San Javucho', fecha: '2026-10-08', cliente: 'Cliente Nuevo' }
 
 const envio: EnvioMoto = {
-  id: 'm-1', comprobante_id: 'f-1', comprobante_numero: '0003-00001247', empresa_id: 'e-1', empresa: 'San Javucho',
+  id: 'm-1', motivo: 'venta', mercaderia: 'Cerrado', comprobante_id: 'f-1', comprobante_numero: '0003-00001247', empresa_id: 'e-1', empresa: 'San Javucho',
   fecha: '2026-10-07', cliente: 'Kiosco La Esquina', mensajero: 'Moto 1', guia: 'M-2201', costo_envio: 3500.5, abono: 0,
   enviado: false, rendido: false, rendido_en: null, actualizado_en: '2026-10-07T10:00:00+00:00', puede_editar: true, puede_rendir: true, bloqueado_motivo: null,
 }
@@ -53,7 +53,7 @@ describe('lib de envíos en moto', () => {
   })
 
   it('valida mensajero obligatorio e importes', () => {
-    const base = { mensajero: '   ', guia: '', costo_envio: '-1', abono: '', enviado: false }
+    const base = { cliente: '', mensajero: '   ', guia: '', costo_envio: '-1', abono: '', enviado: false }
     expect(Object.keys(validarEnvioMoto(base, { requerido: true, elegido: false })).sort()).toEqual(['abono', 'comprobante', 'costo_envio', 'mensajero'])
     expect(validarEnvioMoto({ ...base, mensajero: 'Moto 1', costo_envio: '0', abono: '0' }, { requerido: false, elegido: false })).toEqual({})
   })
@@ -120,7 +120,7 @@ describe('EnvioMotoDialog · registrar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Registrar envío' }))
     await waitFor(() => expect(onGuardado).toHaveBeenCalledWith(false))
     expect(llamadas('registrar_envio_moto')[0][1]).toEqual({
-      p_comprobante_id: 'f-9', p_mensajero: 'Moto 3', p_guia: null, p_costo_envio: 0, p_abono: 0, p_enviado: true,
+      p_motivo: 'venta', p_comprobante_id: 'f-9', p_mensajero: 'Moto 3', p_guia: null, p_costo_envio: 0, p_abono: 0, p_enviado: true,
     })
   })
 
@@ -253,5 +253,69 @@ describe('EnvioMotoDialog · robustez', () => {
     expect(onCerrar).not.toHaveBeenCalled()
     resolver({ data: { id: 'm-1' }, error: null })
   })
-})
 
+  describe('motivo del envío', () => {
+    const DOS_TIENDAS = [{ id: 'e-1', nombre: 'San Javucho' }, { id: 'e-2', nombre: 'Mundo JC' }]
+
+    beforeEach(() => {
+      vi.clearAllMocks()
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      mocks.rpc.mockImplementation(rpcPorDefecto())
+    })
+
+    it('ofrece Venta, Cambio y Devolución; el Cambio queda deshabilitado hasta que se descuente el stock', () => {
+      abrirAlta({ empresaId: 'e-1', empresas: DOS_TIENDAS })
+      const grupo = screen.getByRole('group', { name: 'Motivo del envío' })
+      expect(within(grupo).getByRole('button', { name: 'Venta' })).toHaveAttribute('aria-pressed', 'true')
+      expect(within(grupo).getByRole('button', { name: 'Cambio' })).toBeDisabled()
+      expect(within(grupo).getByRole('button', { name: 'Devolución' })).toBeEnabled()
+      expect(screen.getByText('Los envíos por cambio todavía no están disponibles.')).toBeInTheDocument()
+    })
+
+    it('con «Todas las tiendas» y más de una, la Devolución se deshabilita y se pide elegir una tienda', () => {
+      abrirAlta({ empresaId: null, empresas: DOS_TIENDAS })
+      expect(screen.getByRole('button', { name: 'Devolución' })).toBeDisabled()
+      expect(screen.getByText('Elegí una tienda para registrar un cambio o una devolución')).toBeInTheDocument()
+    })
+
+    it('con una sola tienda accesible la Devolución se habilita aunque el filtro sea «Todas»', () => {
+      abrirAlta({ empresaId: null, empresas: [DOS_TIENDAS[0]] })
+      expect(screen.getByRole('button', { name: 'Devolución' })).toBeEnabled()
+    })
+
+    it('una Devolución pide el cliente en lugar del comprobante, valida y registra con tienda y cliente sin espacios de más', async () => {
+      const alt = abrirAlta({ empresaId: 'e-1', empresas: DOS_TIENDAS })
+      fireEvent.click(screen.getByRole('button', { name: 'Devolución' }))
+      expect(screen.queryByRole('combobox', { name: /Comprobante/ })).not.toBeInTheDocument()
+      fireEvent.change(screen.getByLabelText(/Mensajero/), { target: { value: 'Moto 3' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar envío' }))
+      expect(await screen.findByText('Escribí el nombre del cliente.')).toBeInTheDocument()
+      expect(llamadas('registrar_envio_moto')).toHaveLength(0)
+
+      fireEvent.change(screen.getByLabelText(/Cliente/), { target: { value: '  Marta   Gómez ' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar envío' }))
+      await waitFor(() => expect(alt.onGuardado).toHaveBeenCalledWith(false))
+      expect(llamadas('registrar_envio_moto')[0][1]).toEqual({
+        p_motivo: 'devolucion', p_cliente: 'Marta Gómez', p_empresa: 'e-1',
+        p_mensajero: 'Moto 3', p_guia: null, p_costo_envio: 0, p_abono: 0, p_enviado: false,
+      })
+    })
+
+    it('muestra el error del servidor de una Devolución rechazada', async () => {
+      mocks.rpc.mockImplementation(rpcPorDefecto({ registrar_envio_moto: { data: null, error: { code: '42501', message: 'x' } } }))
+      abrirAlta({ empresaId: 'e-1', empresas: DOS_TIENDAS })
+      fireEvent.click(screen.getByRole('button', { name: 'Devolución' }))
+      fireEvent.change(screen.getByLabelText(/Mensajero/), { target: { value: 'Moto 3' } })
+      fireEvent.change(screen.getByLabelText(/Cliente/), { target: { value: 'Marta Gómez' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar envío' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('Tu rol no puede registrar ni editar envíos en moto')
+    })
+
+    it('al editar una Devolución muestra su cliente (sin editarlo) y no ofrece el motivo', () => {
+      abrirAlta({ envio: { ...envio, motivo: 'devolucion', comprobante_id: null, comprobante_numero: null, cliente: 'Marta Gómez' } })
+      expect(screen.queryByRole('group', { name: 'Motivo del envío' })).not.toBeInTheDocument()
+      expect(screen.getByLabelText('Cliente')).toBeDisabled()
+      expect(screen.getByLabelText('Cliente')).toHaveValue('Marta Gómez')
+    })
+  })
+})
