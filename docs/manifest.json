@@ -3046,11 +3046,12 @@
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
-      "pageHash": "a6e3051dfa28e8d3cf72750ffe4f77b39eef1c8b94b7def78bfd4b6d8abca57f",
-      "sourceHash": "2462de5e914512bece03fbb2b8a695adbb4716769e0f956fe6dbfbc15f7c6fce",
+      "pageHash": "b97030e5c0a2e4b25a5d4d0248648f01256855a913ed465ba34df2502752efd6",
+      "sourceHash": "d16dcc26034bbeecdfc561a47174b86bddba0265eb4067f67090a7626108851e",
       "sourceAt": "898c5f339",
       "sources": [
         "apps/web/src/components/ventas/EnvioMotoDialog.tsx",
+        "apps/web/src/components/ventas/MercaderiaEnvioMotoDialog.tsx",
         "apps/web/src/components/ventas/RendicionMotosDialog.tsx",
         "apps/web/src/lib/ventas/enviosMoto.ts",
         "apps/web/src/lib/ventas/enviosMotoRendicion.ts",
@@ -7078,7 +7079,7 @@
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",
-      "pageHash": "a4d977d6ef1a5ffb5f67024419b25d2770e665761e82001d7dbad85d4fdffb45",
+      "pageHash": "eb4bd47e94de8d7094a99ce668493738452a4cd0ecf9be2a0f0470c366f516c4",
       "sourceHash": "9887f27e147311551767bac4ed0c947b724344740c1399da57ab46224c1f0b83",
       "sourceAt": "722df3204",
       "sources": [
@@ -7089,7 +7090,11 @@
         "supabase/migrations/20270222300200_exportacion_total_envios_moto.sql",
         "supabase/migrations/20270223100000_envios_moto_lectura_por_empresa.sql",
         "supabase/migrations/20270228110000_envios_moto_factura_anulada_y_borrador.sql",
-        "supabase/migrations/20270228110100_rendir_envios_moto_registra_cobro.sql"
+        "supabase/migrations/20270228110100_rendir_envios_moto_registra_cobro.sql",
+        "specs/MSF-1122-mercaderia-en-moto",
+        "supabase/migrations/20270714100000_envios_moto_motivo.sql",
+        "supabase/migrations/20270714100100_envios_moto_items.sql",
+        "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql"
       ],
       "owner": "tecnico",
       "commit": "722df3204"

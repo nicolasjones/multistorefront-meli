@@ -33,6 +33,7 @@ import { TransporteList } from './list'
 
 const envio = (extra: Partial<EnvioMoto> = {}): EnvioMoto => ({
   id: 'm-1',
+  motivo: 'venta',
   comprobante_id: 'f-1',
   comprobante_numero: '0003-00001247',
   empresa_id: 'e-1',
@@ -50,10 +51,12 @@ const envio = (extra: Partial<EnvioMoto> = {}): EnvioMoto => ({
   puede_editar: true,
   puede_rendir: true,
   bloqueado_motivo: null,
+  mercaderia: 'Cerrado',
   ...extra,
 })
 
-type Estado = { envios: EnvioMoto[]; total?: number; resumen: { monto: number; entregas: number }; puedeRegistrar?: boolean }
+type ItemDoble = { id: string; sentido: 'lleva' | 'trae'; producto_id: string; producto: string; sku: string | null; cantidad: number; resultado: string | null; cerrado_en: string | null }
+type Estado = { envios: EnvioMoto[]; total?: number; resumen: { monto: number; entregas: number }; puedeRegistrar?: boolean; items?: ItemDoble[] }
 
 // Doble de las RPC de la pantalla: cada prueba puede reescribir el `estado` que necesita.
 const rpcMotos = (estado: Estado) => vi.fn(async (nombre: string, args?: Record<string, unknown>) => {
@@ -74,6 +77,8 @@ const rpcMotos = (estado: Estado) => vi.fn(async (nombre: string, args?: Record<
     }
     case 'comprobantes_para_envio_moto':
       return { data: [{ id: 'f-9', numero: '0003-00001300', empresa_id: 'e-1', empresa: 'San Javucho', fecha: '2026-10-08', cliente: 'Cliente Nuevo' }], error: null }
+    case 'listar_items_envio_moto':
+      return { data: estado.items ?? [], error: null }
     case 'puedo_registrar_envios_moto':
       return { data: estado.puedeRegistrar ?? true, error: null }
     case 'registrar_envio_moto':
@@ -156,21 +161,22 @@ describe('Transportes · pestaña Motos', () => {
   it('lista las columnas y formatos del prototipo (dd/mm, importes, «—», etiquetas y enlace al comprobante)', async () => {
     render(pantalla())
     const tabla = await screen.findByRole('table', { name: 'Envíos en moto' })
-    for (const nombre of ['Fecha', 'Tienda', 'Comprobante', 'Cliente', 'Mensajero', 'Guía', 'Costo de envío', 'Abona al recibir', 'Enviado', 'Rendido']) {
-      expect(within(tabla).getByRole('columnheader', { name: nombre })).toBeInTheDocument()
+    for (const nombre of ['Fecha', 'Comprobante y cliente', 'Mensajero', 'Mercadería', 'Costo', 'Abona', 'Enviado', 'Rendido']) {
+      expect(within(tabla).getByRole('columnheader', { name: new RegExp(nombre) })).toBeInTheDocument()
     }
     const fila = within(tabla).getByText('Kiosco La Esquina').closest('tr') as HTMLElement
     expect(within(fila).getByText('07/10')).toBeInTheDocument()
     expect(within(fila).getByText('San Javucho')).toBeInTheDocument()
     expect(within(fila).getByRole('link', { name: '0003-00001247' })).toHaveAttribute('href', '/ventas/comprobantes/f-1')
     expect(within(fila).getByText('Moto 1')).toBeInTheDocument()
-    expect(within(fila).getByText('M-2201')).toBeInTheDocument()
+    expect(within(fila).getByText('Guía M-2201')).toBeInTheDocument()
     expect(within(fila).getByText('$ 3.500')).toBeInTheDocument()
     expect(within(fila).getByText('$ 92.800')).toBeInTheDocument()
     expect(within(fila).getByText('Enviado')).toBeInTheDocument()
     // Sin abono ni guía: «—»; sin enviar: «Por enviar»; sin cliente legible: «—».
     const porEnviar = within(tabla).getByText('Cellmax SRL').closest('tr') as HTMLElement
-    expect(within(porEnviar).getAllByText('—').length).toBe(2)
+    expect(within(porEnviar).getAllByText('—').length).toBe(1)
+    expect(within(porEnviar).getByText('Guía —')).toBeInTheDocument()
     expect(within(porEnviar).getByText('Por enviar')).toBeInTheDocument()
     const sinCliente = within(tabla).getByRole('link', { name: '0003-00001236' }).closest('tr') as HTMLElement
     expect(within(sinCliente).getAllByText('—').length).toBeGreaterThan(0)
@@ -327,7 +333,7 @@ describe('Transportes · pestaña Motos', () => {
       fireEvent.click(within(dialogo).getByRole('button', { name: 'Registrar envío' }))
       expect(await screen.findByText('Envío registrado')).toBeInTheDocument()
       expect(llamadas('registrar_envio_moto')[0][1]).toEqual({
-        p_comprobante_id: 'f-9', p_mensajero: 'Moto 3', p_guia: null, p_costo_envio: 3500, p_abono: 1200.5, p_enviado: false,
+        p_motivo: 'venta', p_comprobante_id: 'f-9', p_mensajero: 'Moto 3', p_guia: null, p_costo_envio: 3500, p_abono: 1200.5, p_enviado: false,
       })
       await waitFor(() => expect(llamadas('listar_envios_moto').length).toBeGreaterThan(antes))
       expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
@@ -522,6 +528,68 @@ describe('Transportes · pestaña Motos', () => {
       fireEvent.click(await screen.findByRole('button', { name: 'Confirmar rendición' }))
       expect(await screen.findByText('Un envío no está enviado.')).toBeInTheDocument()
       expect(screen.getByRole('dialog', { name: 'Rendir entregas' })).toBeInTheDocument()
+    })
+  })
+
+  describe('motivo y mercadería (MSF-1122)', () => {
+    const devolucion = envio({
+      id: 'm-7', motivo: 'devolucion', comprobante_id: null, comprobante_numero: null, cliente: 'Marta Gómez',
+      mensajero: 'Moto 4', guia: null, abono: 0, mercaderia: 'A retirar', enviado: false,
+    })
+    const conDevolucion: Estado = {
+      envios: [devolucion, envio({ mercaderia: 'Cerrado' })],
+      resumen: { monto: 0, entregas: 0 },
+      items: [
+        { id: 'i-1', sentido: 'lleva', producto_id: 'p-1', producto: 'Joystick', sku: 'JOY-1', cantidad: 2, resultado: null, cerrado_en: null },
+        { id: 'i-2', sentido: 'trae', producto_id: 'p-2', producto: 'Cable HDMI', sku: null, cantidad: 1, resultado: 'fallado', cerrado_en: '2026-10-08T10:00:00+00:00' },
+      ],
+    }
+
+    it('un envío sin comprobante muestra la etiqueta de su motivo, el cliente escrito y su mercadería, sin enlace', async () => {
+      mocks.rpc.mockImplementation(rpcMotos(conDevolucion))
+      render(pantalla())
+      const tabla = await screen.findByRole('table', { name: 'Envíos en moto' })
+      const fila = within(tabla).getByText('Marta Gómez').closest('tr') as HTMLElement
+      expect(within(fila).getByText('Devolución')).toBeInTheDocument()
+      expect(within(fila).queryByRole('link')).not.toBeInTheDocument()
+      expect(within(fila).getByText('Moto 4')).toBeInTheDocument()
+      expect(within(fila).getByText('A retirar')).toBeInTheDocument()
+      expect(within(fila).getByRole('button', { name: 'Editar Devolución de Marta Gómez' })).toBeInTheDocument()
+      // La Venta conserva su factura y la etiqueta «Cerrado».
+      const venta = within(tabla).getByText('Kiosco La Esquina').closest('tr') as HTMLElement
+      expect(within(venta).getByRole('link', { name: '0003-00001247' })).toBeInTheDocument()
+      expect(within(venta).getByText('Cerrado')).toBeInTheDocument()
+    })
+
+    it('la etiqueta de mercadería abre el diálogo de solo lectura con lo que lleva y lo que trajo', async () => {
+      mocks.rpc.mockImplementation(rpcMotos(conDevolucion))
+      render(pantalla())
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver la mercadería de Devolución de Marta Gómez: A retirar' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Mercadería del envío' })
+      expect(within(dialogo).getByText('Moto 4 · Marta Gómez · Devolución')).toBeInTheDocument()
+      expect(await within(dialogo).findByText(/Joystick/)).toBeInTheDocument()
+      expect(within(dialogo).getByText('× 2')).toBeInTheDocument()
+      expect(within(dialogo).getByText('Trajo del cliente: Cable HDMI')).toBeInTheDocument()
+      expect(within(dialogo).getByText('Apartado como fallado')).toBeInTheDocument()
+      // Solo lectura: ninguna acción de cierre, solo «Listo».
+      for (const boton of ['Entregado', 'Volvió', 'No apareció', 'En buen estado', 'Fallado']) {
+        expect(within(dialogo).queryByRole('button', { name: boton })).not.toBeInTheDocument()
+      }
+      expect(llamadas('listar_items_envio_moto')[0][1]).toEqual({ p_envio_id: 'm-7' })
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Listo' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    })
+
+    it('al cambiar la empresa activa cierra el diálogo de mercadería con aviso y no muestra renglones de la anterior', async () => {
+      mocks.rpc.mockImplementation(rpcMotos(conDevolucion))
+      const { rerender } = render(pantalla())
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver la mercadería de Devolución de Marta Gómez: A retirar' }))
+      expect(await screen.findByRole('dialog', { name: 'Mercadería del envío' })).toBeInTheDocument()
+      mocks.useEmpresasAccesibles.mockReturnValue(empresas('e-2'))
+      rerender(pantalla())
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(await screen.findByText(/Cambió la empresa activa/)).toBeInTheDocument()
+      expect(screen.queryByText(/Joystick/)).not.toBeInTheDocument()
     })
   })
 

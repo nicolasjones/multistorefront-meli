@@ -2,6 +2,7 @@
 owner: producto
 sources:
   - apps/web/src/components/ventas/EnvioMotoDialog.tsx
+  - apps/web/src/components/ventas/MercaderiaEnvioMotoDialog.tsx
   - apps/web/src/components/ventas/RendicionMotosDialog.tsx
   - apps/web/src/lib/ventas/enviosMoto.ts
   - apps/web/src/lib/ventas/enviosMotoRendicion.ts
@@ -38,6 +39,14 @@ Cuando entregás con **mensajería propia (motos)**, cada envío se registra con
 1. Hacé clic en **Registrar envío** y elegí la factura (se busca por número o por cliente).
 2. Escribí el **Mensajero**, la guía (opcional), el **Costo de envío** y **Abona al recibir**.
 3. Marcá **Enviado** cuando salga y guardá. Mientras no se rinda, podés **Editar** el envío.
+
+### Envíos por devolución (a retirar mercadería)
+
+1. En **Registrar envío** elegí el motivo **Devolución** (el motivo **Cambio** todavía no está disponible).
+2. Escribí el **Cliente** (no lleva factura), el **Mensajero** y los importes. Necesitás estar en una tienda: si tenés **Todas las tiendas** en el filtro y más de una tienda, primero elegí una.
+3. En la tabla, la columna **Mercadería** muestra **A retirar**; al tocarla ves la mercadería del envío (solo lectura). Las ventas muestran **Cerrado**.
+
+Un envío por devolución se edita, se rinde y cuenta en «Motos sin rendir» como cualquier otro; el efectivo que rinde no genera un cobro porque no hay factura.
 
 ## Rendir
 

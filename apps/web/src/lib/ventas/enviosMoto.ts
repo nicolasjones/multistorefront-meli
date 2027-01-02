@@ -10,18 +10,32 @@ export const MENSAJERO_MAXIMO = 100
 export const GUIA_MAXIMO = 100
 // numeric(14,2): hasta 12 dígitos enteros.
 export const IMPORTE_MAXIMO = 999_999_999_999.99
+export const CLIENTE_MAXIMO = 120
+
+// Por qué sale la moto (`dominio.envios_moto.motivo`): la Venta lleva comprobante; el Cambio y la Devolución, un cliente escrito.
+export type MotivoEnvioMoto = 'venta' | 'cambio' | 'devolucion'
+export const MOTIVOS_ENVIO_MOTO: ReadonlyArray<{ valor: MotivoEnvioMoto; etiqueta: string }> = [
+  { valor: 'venta', etiqueta: 'Venta' },
+  { valor: 'cambio', etiqueta: 'Cambio' },
+  { valor: 'devolucion', etiqueta: 'Devolución' },
+]
+export const etiquetaDeMotivo = (motivo: MotivoEnvioMoto): string =>
+  MOTIVOS_ENVIO_MOTO.find((m) => m.valor === motivo)?.etiqueta ?? motivo
 
 // Fila de `public.listar_envios_moto` (sin el total, que viaja en cada fila como `filas`).
 export type EnvioMoto = {
   id: string
-  comprobante_id: string
-  comprobante_numero: string
+  motivo: MotivoEnvioMoto
+  // Nulos en un Cambio o una Devolución: no tienen comprobante.
+  comprobante_id: string | null
+  comprobante_numero: string | null
   empresa_id: string
   empresa: string
   // `date` de la base (AAAA-MM-DD).
   fecha: string
   // `listar_envios_moto` es `security definer`: trae el nombre del cliente de la factura aunque la persona no tenga la
-  // sección Clientes (es un dato del comprobante que ya ve en Ventas). Puede venir vacío si el comprobante no tiene cliente.
+  // sección Clientes (es un dato del comprobante que ya ve en Ventas); en un Cambio o una Devolución, el cliente escrito a mano.
+  // Puede venir vacío si el comprobante no tiene cliente.
   cliente: string | null
   mensajero: string
   guia: string | null
@@ -37,6 +51,8 @@ export type EnvioMoto = {
   puede_rendir: boolean
   // Motivo en castellano si el envío quedó bloqueado (factura anulada después de cargarlo); nulo si no.
   bloqueado_motivo: string | null
+  // Etiqueta de mercadería calculada por el servidor («A retirar», «Cerrado», …).
+  mercaderia: string
 }
 
 export type PaginaEnviosMoto = {
@@ -56,6 +72,8 @@ export type ComprobanteParaEnvio = {
 }
 
 export type FormularioEnvioMoto = {
+  // Cliente escrito a mano (solo Cambio y Devolución).
+  cliente: string
   mensajero: string
   guia: string
   // Texto: admite coma decimal («3500,50»).
@@ -64,11 +82,11 @@ export type FormularioEnvioMoto = {
   enviado: boolean
 }
 
-export type CampoEnvioMoto = 'comprobante' | 'mensajero' | 'costo_envio' | 'abono'
+export type CampoEnvioMoto = 'comprobante' | 'cliente' | 'mensajero' | 'costo_envio' | 'abono'
 export type ErroresEnvioMoto = Partial<Record<CampoEnvioMoto, string>>
 
 export const FORMULARIO_ENVIO_MOTO_VACIO: FormularioEnvioMoto = {
-  mensajero: '', guia: '', costo_envio: '0', abono: '0', enviado: false,
+  cliente: '', mensajero: '', guia: '', costo_envio: '0', abono: '0', enviado: false,
 }
 
 type ErrorBase = { code?: string; message?: string } | null
@@ -133,9 +151,16 @@ function errorDeImporte(texto: string, nombre: string): string | undefined {
 export function validarEnvioMoto(
   formulario: FormularioEnvioMoto,
   comprobante: { requerido: boolean; elegido: boolean },
+  // Solo en el alta: una Devolución (y, cuando se habilite, un Cambio) pide el cliente escrito en lugar de la factura.
+  cliente?: { requerido: boolean },
 ): ErroresEnvioMoto {
   const errores: ErroresEnvioMoto = {}
   if (comprobante.requerido && !comprobante.elegido) errores.comprobante = 'Elegí la factura del envío.'
+  if (cliente?.requerido) {
+    const nombre = normalizarMensajero(formulario.cliente)
+    if (nombre === '') errores.cliente = 'Escribí el nombre del cliente.'
+    else if (nombre.length > CLIENTE_MAXIMO) errores.cliente = `El cliente no puede superar los ${CLIENTE_MAXIMO} caracteres.`
+  }
   const mensajero = normalizarMensajero(formulario.mensajero)
   if (mensajero === '') errores.mensajero = 'Escribí el nombre del mensajero.'
   else if (mensajero.length > MENSAJERO_MAXIMO) errores.mensajero = `El mensajero no puede superar los ${MENSAJERO_MAXIMO} caracteres.`
@@ -148,6 +173,7 @@ export function validarEnvioMoto(
 
 export function aFormulario(envio: EnvioMoto): FormularioEnvioMoto {
   return {
+    cliente: envio.motivo === 'venta' ? '' : envio.cliente ?? '',
     mensajero: envio.mensajero,
     guia: envio.guia ?? '',
     costo_envio: String(envio.costo_envio).replace('.', ','),
@@ -189,6 +215,9 @@ export async function listarEnviosMoto({ empresaId, pagina, tamano }: {
       puede_editar: envio.puede_editar === true,
       puede_rendir: envio.puede_rendir === true,
       bloqueado_motivo: envio.bloqueado_motivo ?? null,
+      comprobante_id: envio.comprobante_id ?? null,
+      comprobante_numero: envio.comprobante_numero ?? null,
+      mercaderia: envio.mercaderia ?? 'Cerrado',
     })),
     total: filas.length > 0 ? Number(filas[0].filas) : 0,
   }
@@ -230,12 +259,22 @@ function aDatos(formulario: FormularioEnvioMoto): DatosEnvio {
   }
 }
 
+// Lo que identifica al envío nuevo: una Venta, su comprobante; un Cambio o una Devolución, la tienda y el cliente escrito.
+export type DestinoEnvioMoto =
+  | { motivo: 'venta'; comprobanteId: string }
+  | { motivo: 'cambio' | 'devolucion'; empresaId: string }
+
 // `registrar_envio_moto` devuelve la fila de `dominio.envios_moto` (no el listado).
-export async function registrarEnvioMoto(comprobanteId: string, formulario: FormularioEnvioMoto): Promise<{ id: string }> {
-  if (comprobanteId.trim() === '') throw new Error('Falta elegir el comprobante del envío.')
+export async function registrarEnvioMoto(destino: DestinoEnvioMoto, formulario: FormularioEnvioMoto): Promise<{ id: string }> {
+  if (destino.motivo === 'venta' && destino.comprobanteId.trim() === '') throw new Error('Falta elegir el comprobante del envío.')
+  if (destino.motivo !== 'venta' && destino.empresaId.trim() === '') throw new Error('Falta elegir la tienda del envío.')
   const datos = aDatos(formulario)
   const { data, error } = await supabaseClient.rpc('registrar_envio_moto', {
-    p_comprobante_id: comprobanteId,
+    p_motivo: destino.motivo,
+    // Una Venta se identifica por su comprobante; un Cambio o una Devolución, por la tienda y el cliente escrito.
+    ...(destino.motivo === 'venta'
+      ? { p_comprobante_id: destino.comprobanteId }
+      : { p_cliente: normalizarMensajero(formulario.cliente), p_empresa: destino.empresaId }),
     p_mensajero: datos.mensajero,
     p_guia: datos.guia === '' ? null : datos.guia,
     p_costo_envio: datos.costo_envio,
