@@ -4,6 +4,7 @@ sources:
   - apps/web/src/components/ventas/EnvioMotoDialog.tsx
   - apps/web/src/components/ventas/MercaderiaEnvioMotoDialog.tsx
   - apps/web/src/components/ventas/RendicionMotosDialog.tsx
+  - apps/web/src/components/ventas/ResumenMercaderiaMotos.tsx
   - apps/web/src/lib/ventas/enviosMoto.ts
   - apps/web/src/lib/ventas/enviosMotoRendicion.ts
   - apps/web/src/pages/ventas/transportes/TransportesMotos.tsx
@@ -55,6 +56,10 @@ Al tocar la etiqueta de la columna **Mercadería** se abre **Mercadería del env
 - **No apareció**: el stock queda descontado y la unidad queda pendiente a nombre del mensajero.
 
 Con **+ Trajo un producto del cliente** anotás lo que la moto trae (una unidad por vez, hasta 20): lo cerrás como **En buen estado** (suma al stock; necesitás permiso de edición en Stock, si no el botón aparece deshabilitado) o **Fallado** (se aparta: no se vende). Un producto cerrado no se reabre. La etiqueta de la tabla cuenta «N en la calle», «N sin aparecer», «Trajo: revisar», «A retirar» o «Cerrado».
+
+### Resumen por mensajero
+
+Debajo de la tabla de envíos hay un resumen con las columnas **Mensajero**, **Unidades en la calle** y **No aparecieron**. Cuenta lo que cada mensajero lleva sin cerrar y lo que marcaste como «No apareció»; «Juan» y « juan » son la misma persona. Solo salen los mensajeros que tienen algo pendiente. Respeta el filtro **Tienda** y se actualiza solo cada vez que cerrás un producto. En la barra de arriba, junto al total de envíos, aparece «N unidades en la calle» con la suma de todos los mensajeros.
 
 ### Envíos por devolución (a retirar mercadería)
 
