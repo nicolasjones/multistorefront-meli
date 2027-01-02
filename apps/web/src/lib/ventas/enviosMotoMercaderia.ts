@@ -80,3 +80,22 @@ export function mensajeDeErrorCierre(falla: unknown, porDefecto: string, alta = 
   }
   return porDefecto
 }
+
+// Resumen por mensajero (F-VTA-51): `public.resumen_mercaderia_motos`, de 20270718010000_resumen_mercaderia_motos.sql.
+export type ResumenMensajeroMercaderia = { mensajero: string; en_calle: number; no_aparecieron: number }
+
+export async function resumenMercaderiaMotos(empresaId: string | null): Promise<ResumenMensajeroMercaderia[]> {
+  const { data, error } = await supabaseClient.rpc('resumen_mercaderia_motos', { p_empresa_id: empresaId })
+  if (error) throw error
+  return ((data ?? []) as ResumenMensajeroMercaderia[]).map((fila) => ({
+    mensajero: fila.mensajero,
+    en_calle: Number(fila.en_calle ?? 0),
+    no_aparecieron: Number(fila.no_aparecieron ?? 0),
+  }))
+}
+
+// «N unidades en la calle» de la barra: la suma de lo que está en la calle de todos los mensajeros.
+export function textoUnidadesEnLaCalle(filas: ReadonlyArray<Pick<ResumenMensajeroMercaderia, 'en_calle'>>): string {
+  const total = filas.reduce((suma, fila) => suma + fila.en_calle, 0)
+  return `${total} ${total === 1 ? 'unidad' : 'unidades'} en la calle`
+}

@@ -6,7 +6,7 @@ import { altaUsuario, borrar, borrarUsuario, leer, rest, serviceKey, UPSERT_FUSI
 
 // Envíos en moto por devolución (MSF-1122, F-VTA-48): el Administrador registra una Devolución desde Ventas → Transportes →
 // Motos, la ve en la tabla con su etiqueta de motivo, el cliente escrito y la mercadería «A retirar», y comprueba que el
-// motivo Cambio pide productos. Otro caso registra un Cambio, comprueba que el stock baja y cierra la mercadería («Volvió», «En buen estado», «Fallado»). Requiere el stack local (`pnpm dev:supabase`) y la web servida; siembra con la API
+// motivo Cambio pide productos. Otro caso registra un Cambio, comprueba que el stock baja y cierra la mercadería («Volvió», «En buen estado», «Fallado») y el resumen por mensajero. Requiere el stack local (`pnpm dev:supabase`) y la web servida; siembra con la API
 // admin desde Node (la service-role key nunca llega al navegador) y el envío se carga por la pantalla (RPC
 // `registrar_envio_moto`). Sin SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY el archivo se omite: ver docs/e2e-app.md.
 
@@ -130,11 +130,18 @@ test.describe('Envíos en moto · motivo y mercadería', () => {
       await rotulo(page, 'El stock bajó 2 unidades')
       await expect.poll(async () => (await leer<{ cantidad: number }>(`existencias?producto_id=eq.${producto.id}&select=cantidad`, 'dominio'))[0]?.cantidad).toBe(3)
 
+      await rotulo(page, 'El resumen por mensajero cuenta las 2 unidades en la calle')
+      const resumen = page.getByRole('table', { name: 'Mercadería por mensajero' })
+      await expect(resumen.getByRole('row', { name: new RegExp(`Moto ${sufijo}.*2.*0`) })).toBeVisible()
+      await expect(page.getByText('2 unidades en la calle')).toBeVisible()
+
       await rotulo(page, 'Cierra el producto como «Volvió»: el stock vuelve')
       await page.getByRole('button', { name: /^Ver la mercadería de .*: 2 en la calle$/ }).click()
       const mercaderia = page.getByRole('dialog', { name: 'Mercadería del envío' })
       await mercaderia.getByRole('button', { name: 'Volvió' }).click()
       await expect(mercaderia.getByText('Volvió: sumado al stock')).toBeVisible()
+      await rotulo(page, 'Al cerrar el producto el resumen se recalcula')
+      await expect(page.getByText('0 unidades en la calle')).toBeVisible()
       await expect.poll(async () => (await leer<{ cantidad: number }>(`existencias?producto_id=eq.${producto.id}&select=cantidad`, 'dominio'))[0]?.cantidad).toBe(5)
 
       await rotulo(page, 'Anota lo que trajo el cliente y lo suma al stock «En buen estado»')
