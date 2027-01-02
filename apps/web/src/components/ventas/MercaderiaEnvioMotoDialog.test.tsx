@@ -5,6 +5,11 @@ import { violacionesAxe } from '../../test/axe'
 vi.setConfig({ testTimeout: 20000 })
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
+vi.mock('./BuscadorMostrador', () => ({
+  BuscadorMostrador: ({ onAgregar }: { onAgregar: (p: { producto_id: string; nombre: string }) => void }) => (
+    <button type="button" onClick={() => onAgregar({ producto_id: 'p-9', nombre: 'Teclado' })}>Elegir Teclado</button>
+  ),
+}))
 vi.mock('../../lib/supabase', () => ({ supabaseClient: { rpc: mocks.rpc } }))
 
 import type { EnvioMoto } from '../../lib/ventas/enviosMoto'
@@ -78,5 +83,78 @@ describe('MercaderiaEnvioMotoDialog', () => {
     await screen.findByText(/Joystick/)
     for (const boton of ['Entregado', 'Volvió', 'No apareció']) expect(screen.queryByRole('button', { name: boton })).not.toBeInTheDocument()
     await waitFor(async () => expect(await violacionesAxe(container)).toEqual([]))
+  })
+
+  describe('cierre por producto', () => {
+    const rpcCierre = (lista: unknown[], cierre: unknown = { data: [{ item_id: 'i-1', resultado: 'volvio', movio_stock: true }], error: null }) =>
+      mocks.rpc.mockImplementation(async (nombre: string) => {
+        if (nombre === 'listar_items_envio_moto') return { data: lista, error: null }
+        return cierre
+      })
+
+    it.each([
+      ['Entregado', 'entregado', 'cambio', 'Entregado al cliente'],
+      ['Volvió', 'volvio', 'cambio', 'Volvió: sumado al stock'],
+      ['Volvió', 'volvio', 'venta', 'Volvió: hacé la nota de crédito para sumarlo al stock'],
+      ['No apareció', 'no_aparecio', 'cambio', 'Queda pendiente a nombre de Moto 1'],
+    ])('«%s» cierra con %s en un %s y avisa «%s»', async (boton, resultado, motivo, aviso) => {
+      rpcCierre([item({})])
+      const onCambio = vi.fn()
+      render(<MercaderiaEnvioMotoDialog open envio={{ ...envio, motivo } as EnvioMoto} onCerrar={vi.fn()} puedeCerrar onCambio={onCambio} />)
+      fireEvent.click(await screen.findByRole('button', { name: boton }))
+      expect(await screen.findByText(aviso)).toBeInTheDocument()
+      expect(mocks.rpc).toHaveBeenCalledWith('cerrar_item_envio_moto', { p_item_id: 'i-1', p_resultado: resultado })
+      expect(onCambio).toHaveBeenCalled()
+    })
+
+    it('un producto cerrado muestra su etiqueta y ya no ofrece botones', async () => {
+      rpcCierre([item({ resultado: 'entregado', cerrado_en: '2026-10-08T10:00:00+00:00' })])
+      render(<MercaderiaEnvioMotoDialog open envio={envio} onCerrar={vi.fn()} puedeCerrar />)
+      expect(await screen.findByText('Entregado')).toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Volvió' })).not.toBeInTheDocument()
+    })
+
+    it('lo que trajo el cliente se cierra como «En buen estado» (suma al stock) o «Fallado» (se aparta)', async () => {
+      rpcCierre([item({ id: 'i-4', sentido: 'trae', producto: 'Control' }), item({ id: 'i-5', sentido: 'trae', producto: 'Batería' })])
+      render(<MercaderiaEnvioMotoDialog open envio={envio} onCerrar={vi.fn()} puedeCerrar puedeStock />)
+      const [buenEstado] = await screen.findAllByRole('button', { name: 'En buen estado' })
+      fireEvent.click(buenEstado)
+      expect(await screen.findByText('Sumado al stock')).toBeInTheDocument()
+      expect(mocks.rpc).toHaveBeenCalledWith('cerrar_item_envio_moto', { p_item_id: 'i-4', p_resultado: 'buen_estado' })
+      fireEvent.click(screen.getAllByRole('button', { name: 'Fallado' })[0])
+      expect(await screen.findByText('Apartado: no se vende')).toBeInTheDocument()
+    })
+
+    it('sin permiso de Stock «En buen estado» queda deshabilitado con su explicación y «Fallado» sigue disponible', async () => {
+      rpcCierre([item({ sentido: 'trae', producto: 'Control' })])
+      render(<MercaderiaEnvioMotoDialog open envio={envio} onCerrar={vi.fn()} puedeCerrar puedeStock={false} />)
+      const boton = await screen.findByRole('button', { name: 'En buen estado' })
+      expect(boton).toBeDisabled()
+      expect(screen.getByText(/permiso de edición en Stock/)).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Fallado' })).toBeEnabled()
+    })
+
+    it('«+ Trajo un producto del cliente» suma un renglón con el buscador', async () => {
+      rpcCierre([item({})], { data: { id: 'i-9' }, error: null })
+      render(<MercaderiaEnvioMotoDialog open envio={envio} onCerrar={vi.fn()} puedeCerrar />)
+      fireEvent.click(await screen.findByRole('button', { name: '+ Trajo un producto del cliente' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Elegir Teclado' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('agregar_item_trae_envio_moto', { p_envio_id: 'm-1', p_producto_id: 'p-9' }))
+    })
+
+    it('un producto ya cerrado por otra persona (55000) avisa y recarga sin mostrar el error crudo', async () => {
+      rpcCierre([item({})], { data: null, error: { code: '55000', message: 'detalle interno' } })
+      render(<MercaderiaEnvioMotoDialog open envio={envio} onCerrar={vi.fn()} puedeCerrar />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Entregado' }))
+      expect(await screen.findByRole('alert')).toHaveTextContent('ya estaba cerrado con otro resultado')
+      expect(screen.queryByText(/detalle interno/)).not.toBeInTheDocument()
+    })
+
+    it('sin permiso de cierre no hay botones ni «+ Trajo un producto»', async () => {
+      rpcCierre([item({})])
+      render(<MercaderiaEnvioMotoDialog open envio={envio} onCerrar={vi.fn()} />)
+      await screen.findByText(/Joystick/)
+      expect(screen.queryByRole('button', { name: '+ Trajo un producto del cliente' })).not.toBeInTheDocument()
+    })
   })
 })

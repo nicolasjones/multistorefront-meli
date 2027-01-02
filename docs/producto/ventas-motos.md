@@ -46,11 +46,21 @@ Cuando entregás con **mensajería propia (motos)**, cada envío se registra con
 2. Escribí el **Cliente** y el **Mensajero**, y en **Productos que lleva** buscá cada producto y poné su cantidad (hasta 20 productos, de 1 a 999 unidades). Un producto con variantes todavía no se puede enviar por cambio.
 3. Al guardar, el aviso dice **Envío registrado · descontado del stock**: los productos salen del stock en ese momento. Si falta stock de alguno no se registra nada. Editar el envío después no toca el stock.
 
+### Cerrar la mercadería producto por producto
+
+Al tocar la etiqueta de la columna **Mercadería** se abre **Mercadería del envío**. Cada producto que lleva la moto se cierra como:
+
+- **Entregado**: el cliente lo recibió («Entregado al cliente»).
+- **Volvió**: en un Cambio se suma al stock («Volvió: sumado al stock»); en una Venta no mueve stock y el aviso dice que hagas la nota de crédito para sumarlo.
+- **No apareció**: el stock queda descontado y la unidad queda pendiente a nombre del mensajero.
+
+Con **+ Trajo un producto del cliente** anotás lo que la moto trae (una unidad por vez, hasta 20): lo cerrás como **En buen estado** (suma al stock; necesitás permiso de edición en Stock, si no el botón aparece deshabilitado) o **Fallado** (se aparta: no se vende). Un producto cerrado no se reabre. La etiqueta de la tabla cuenta «N en la calle», «N sin aparecer», «Trajo: revisar», «A retirar» o «Cerrado».
+
 ### Envíos por devolución (a retirar mercadería)
 
 1. En **Registrar envío** elegí el motivo **Devolución**.
 2. Escribí el **Cliente** (no lleva factura), el **Mensajero** y los importes. Necesitás estar en una tienda: si tenés **Todas las tiendas** en el filtro y más de una tienda, primero elegí una.
-3. En la tabla, la columna **Mercadería** muestra **A retirar**; al tocarla ves la mercadería del envío (solo lectura). Las ventas muestran **Cerrado**.
+3. En la tabla, la columna **Mercadería** muestra **A retirar**; al tocarla ves la mercadería del envío. Las ventas muestran **Cerrado** cuando todo está cerrado.
 
 Un envío por devolución se edita, se rinde y cuenta en «Motos sin rendir» como cualquier otro; el efectivo que rinde no genera un cobro porque no hay factura.
 
