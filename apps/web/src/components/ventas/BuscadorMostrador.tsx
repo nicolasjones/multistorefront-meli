@@ -155,6 +155,8 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
         onClose={() => setAbierto(false)}
         onInputChange={(_evento, valor, motivo) => {
           if (motivo === 'input') {
+            // Lo que se escribe invalida cualquier búsqueda en vuelo (también la de Enter): no se agrega un producto de un texto viejo.
+            vigente.current += 1
             setTexto(valor)
             setAbierto(true)
           } else if (motivo === 'clear') {

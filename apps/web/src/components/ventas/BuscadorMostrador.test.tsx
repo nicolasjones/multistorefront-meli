@@ -165,4 +165,17 @@ describe('BuscadorMostrador (F-VTA-40)', () => {
     escribir(campo, 'joys')
     await waitFor(() => expect(screen.queryByText('Joystick viejo')).toBeNull())
   })
+
+  it('si se sigue escribiendo mientras Enter espera la búsqueda, no se agrega el producto del texto viejo', async () => {
+    let responder: (lista: unknown[]) => void = () => undefined
+    mocks.sugerir.mockImplementationOnce(() => new Promise((resolver) => { responder = resolver })).mockResolvedValue([])
+    const { campo, onAgregar } = montar()
+    escribir(campo, 'joy')
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(mocks.sugerir).toHaveBeenCalledTimes(1))
+    escribir(campo, 'joys')
+    await act(async () => { responder([sugerencia('p-1', 'Joystick viejo')]) })
+    expect(onAgregar).not.toHaveBeenCalled()
+    expect(campo.value).toBe('joys')
+  })
 })
