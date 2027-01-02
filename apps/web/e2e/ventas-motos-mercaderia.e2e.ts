@@ -83,7 +83,7 @@ test.describe('Envíos en moto · motivo y mercadería', () => {
     }
   })
 
-  test('registrar un Cambio descuenta del stock lo que lleva el mensajero', async ({ page }) => {
+  test('registrar un Cambio descuenta del stock; «Volvió» y lo traído en buen estado lo devuelven', async ({ page }) => {
     test.setTimeout(150_000)
     const sufijo = randomUUID().slice(0, 8)
     const correo = `admin-cambio-${sufijo}@example.com`
@@ -129,6 +129,29 @@ test.describe('Envíos en moto · motivo y mercadería', () => {
 
       await rotulo(page, 'El stock bajó 2 unidades')
       await expect.poll(async () => (await leer<{ cantidad: number }>(`existencias?producto_id=eq.${producto.id}&select=cantidad`, 'dominio'))[0]?.cantidad).toBe(3)
+
+      await rotulo(page, 'Cierra el producto como «Volvió»: el stock vuelve')
+      await page.getByRole('button', { name: /^Ver la mercadería de .*: 2 en la calle$/ }).click()
+      const mercaderia = page.getByRole('dialog', { name: 'Mercadería del envío' })
+      await mercaderia.getByRole('button', { name: 'Volvió' }).click()
+      await expect(mercaderia.getByText('Volvió: sumado al stock')).toBeVisible()
+      await expect.poll(async () => (await leer<{ cantidad: number }>(`existencias?producto_id=eq.${producto.id}&select=cantidad`, 'dominio'))[0]?.cantidad).toBe(5)
+
+      await rotulo(page, 'Anota lo que trajo el cliente y lo suma al stock «En buen estado»')
+      await mercaderia.getByRole('button', { name: '+ Trajo un producto del cliente' }).click()
+      await mercaderia.getByRole('combobox').first().fill(nombreProducto)
+      await page.getByRole('option', { name: new RegExp(nombreProducto) }).click()
+      await mercaderia.getByRole('button', { name: 'En buen estado' }).click()
+      await expect(mercaderia.getByText('Sumado al stock')).toBeVisible()
+      await expect.poll(async () => (await leer<{ cantidad: number }>(`existencias?producto_id=eq.${producto.id}&select=cantidad`, 'dominio'))[0]?.cantidad).toBe(6)
+
+      await rotulo(page, 'Lo traído «Fallado» se aparta y no suma stock')
+      await mercaderia.getByRole('button', { name: '+ Trajo un producto del cliente' }).click()
+      await mercaderia.getByRole('combobox').first().fill(nombreProducto)
+      await page.getByRole('option', { name: new RegExp(nombreProducto) }).click()
+      await mercaderia.getByRole('button', { name: 'Fallado' }).click()
+      await expect(mercaderia.getByText('Apartado: no se vende')).toBeVisible()
+      await expect.poll(async () => (await leer<{ cantidad: number }>(`existencias?producto_id=eq.${producto.id}&select=cantidad`, 'dominio'))[0]?.cantidad).toBe(6)
     } finally {
       if (orgId) {
         // El libro de stock es inmutable: se limpia solo con el borrado en cascada de la organización.

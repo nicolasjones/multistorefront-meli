@@ -124,6 +124,8 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'empresa.regla_precio_actualizada': 'Regla de precio de la empresa actualizada',
   'envio_moto.abono_ajustado': 'Abono del envío por moto ajustado',
   'envio_moto.actualizado': 'Envío por moto actualizado',
+  'envio_moto.item_agregado': 'Producto traído por el cliente anotado en un envío por moto',
+  'envio_moto.item_cerrado': 'Producto de un envío por moto cerrado',
   'envio_moto.registrado': 'Envío por moto registrado',
   'envio_moto.rendido': 'Envío por moto rendido',
   'estado.creado': 'Estado de reparación creado',

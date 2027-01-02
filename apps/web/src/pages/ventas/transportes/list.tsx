@@ -118,6 +118,7 @@ export function TransporteList() {
   }, { replace: true })
   // «Registrar envío» (Motos): `ventas` en edición; la base exige además rol Operador o Administrador.
   const { nivel: nivelVentas } = useNivelSeccion('ventas')
+  const { nivel: nivelStock } = useNivelSeccion('stock')
   const [datos, setDatos] = useState<PaginaTransportes>(PAGINA_VACIA)
   const [cargando, setCargando] = useState(true)
   const [hayError, setHayError] = useState(false)
@@ -404,6 +405,7 @@ export function TransporteList() {
                 organizacionId={organizacionId}
                 listo={!cargandoEmpresasActivas}
                 puedeRegistrar={nivelVentas === 'edicion'}
+                puedeStock={nivelStock === 'edicion'}
                 empresas={tiendas}
               />
             ) : (
