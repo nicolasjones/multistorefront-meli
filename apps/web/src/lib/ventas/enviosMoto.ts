@@ -111,6 +111,7 @@ export function mensajeDeErrorEnvioMoto(error: unknown, porDefecto: string): str
   }
   // El mensaje de la base distingue «ya rendido» de «factura anulada»; sin mensaje, el de solo lectura.
   if (esCodigoDeEstado(e?.code)) return e?.message || 'El envío ya está rendido: es de solo lectura y no se puede modificar.'
+  if (e?.code === '23514' && /stock/i.test(e.message ?? '')) return 'No hay stock suficiente para alguno de los productos: revisá las cantidades. No se registró nada.'
   if (e?.code === '23505') return 'Ese comprobante ya tiene un envío en moto registrado.'
   if (e?.code === 'P0002' || e?.code === 'PT404') return 'Ese envío no existe o no pertenece a tu organización.'
   if (e?.code === '22023' && e.message) return e.message
@@ -151,7 +152,7 @@ function errorDeImporte(texto: string, nombre: string): string | undefined {
 export function validarEnvioMoto(
   formulario: FormularioEnvioMoto,
   comprobante: { requerido: boolean; elegido: boolean },
-  // Solo en el alta: una Devolución (y, cuando se habilite, un Cambio) pide el cliente escrito en lugar de la factura.
+  // Solo en el alta: una Devolución o un Cambio pide el cliente escrito en lugar de la factura.
   cliente?: { requerido: boolean },
 ): ErroresEnvioMoto {
   const errores: ErroresEnvioMoto = {}
@@ -262,19 +263,45 @@ function aDatos(formulario: FormularioEnvioMoto): DatosEnvio {
 // Lo que identifica al envío nuevo: una Venta, su comprobante; un Cambio o una Devolución, la tienda y el cliente escrito.
 export type DestinoEnvioMoto =
   | { motivo: 'venta'; comprobanteId: string }
-  | { motivo: 'cambio' | 'devolucion'; empresaId: string }
+  | { motivo: 'devolucion'; empresaId: string }
+  | { motivo: 'cambio'; empresaId: string; items: ReadonlyArray<ItemCambioEnvioMoto> }
+
+// Un producto que lleva el mensajero en un Cambio (FR-010): hasta 20 renglones, de 1 a 999 unidades cada uno.
+export type ItemCambioEnvioMoto = { producto_id: string; nombre: string; cantidad: number }
+export const ITEMS_CAMBIO_MAXIMO = 20
+export const CANTIDAD_ITEM_MAXIMA = 999
+
+// Mensaje del primer problema de los productos de un Cambio, o `null` si están bien.
+export function validarItemsCambio(items: ReadonlyArray<Pick<ItemCambioEnvioMoto, 'producto_id' | 'cantidad'>>): string | null {
+  if (items.length === 0) return 'Elegí al menos un producto que lleva'
+  if (items.length > ITEMS_CAMBIO_MAXIMO) return `Un cambio admite hasta ${ITEMS_CAMBIO_MAXIMO} productos`
+  if (items.some((i) => !Number.isInteger(i.cantidad) || i.cantidad < 1 || i.cantidad > CANTIDAD_ITEM_MAXIMA)) {
+    return `La cantidad de cada producto es un entero de 1 a ${CANTIDAD_ITEM_MAXIMA}`
+  }
+  return null
+}
 
 // `registrar_envio_moto` devuelve la fila de `dominio.envios_moto` (no el listado).
 export async function registrarEnvioMoto(destino: DestinoEnvioMoto, formulario: FormularioEnvioMoto): Promise<{ id: string }> {
   if (destino.motivo === 'venta' && destino.comprobanteId.trim() === '') throw new Error('Falta elegir el comprobante del envío.')
   if (destino.motivo !== 'venta' && destino.empresaId.trim() === '') throw new Error('Falta elegir la tienda del envío.')
+  if (destino.motivo === 'cambio') {
+    const problema = validarItemsCambio(destino.items)
+    if (problema) throw new Error(problema)
+  }
   const datos = aDatos(formulario)
   const { data, error } = await supabaseClient.rpc('registrar_envio_moto', {
     p_motivo: destino.motivo,
     // Una Venta se identifica por su comprobante; un Cambio o una Devolución, por la tienda y el cliente escrito.
     ...(destino.motivo === 'venta'
       ? { p_comprobante_id: destino.comprobanteId }
-      : { p_cliente: normalizarMensajero(formulario.cliente), p_empresa: destino.empresaId }),
+      : {
+          p_cliente: normalizarMensajero(formulario.cliente),
+          p_empresa: destino.empresaId,
+          ...(destino.motivo === 'cambio'
+            ? { p_items: destino.items.map((i) => ({ producto_id: i.producto_id, cantidad: i.cantidad })) }
+            : {}),
+        }),
     p_mensajero: datos.mensajero,
     p_guia: datos.guia === '' ? null : datos.guia,
     p_costo_envio: datos.costo_envio,

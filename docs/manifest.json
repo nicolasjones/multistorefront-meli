@@ -3046,9 +3046,9 @@
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
-      "pageHash": "b97030e5c0a2e4b25a5d4d0248648f01256855a913ed465ba34df2502752efd6",
-      "sourceHash": "d16dcc26034bbeecdfc561a47174b86bddba0265eb4067f67090a7626108851e",
-      "sourceAt": "898c5f339",
+      "pageHash": "a04ba569c34dc11e477033ff3fece375e7a2b6f50283ee5623ba512b86405f7d",
+      "sourceHash": "079482ebb4c9d4c2894cd039f0413adcb0b28a618c9dfc64e7f170b78dc6064f",
+      "sourceAt": "f2e2c14e0",
       "sources": [
         "apps/web/src/components/ventas/EnvioMotoDialog.tsx",
         "apps/web/src/components/ventas/MercaderiaEnvioMotoDialog.tsx",
@@ -3058,7 +3058,7 @@
         "apps/web/src/pages/ventas/transportes/TransportesMotos.tsx"
       ],
       "owner": "producto",
-      "commit": "898c5f339"
+      "commit": "f2e2c14e0"
     },
     "docs/producto/ventas-reportes.md": {
       "title": "Reportes de ventas",
@@ -5788,7 +5788,7 @@
     },
     "docs/tecnico/service-repuestos-y-stock.md": {
       "title": "Service técnico: repuestos y stock (MSF-217)",
-      "pageHash": "173dae6c04cfe72649f6539f5f3c42cd1b355fa4c1fbafb0e13fc6726a07a720",
+      "pageHash": "ca32d7df83f7e398e5f9d943691b0e23099698038f35390a8e784b8d6de10f3e",
       "sourceHash": "9c1b6fdba521db94c71a7404e617fbf69e1d9a87c3131dff18766555a61eac56",
       "sourceAt": "bb9f5674a",
       "sources": [
@@ -6628,11 +6628,12 @@
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
-      "pageHash": "65e296a7420ef9ec1dfd388972e217abc5a5f74e34c8af7758c5e569549c9f37",
-      "sourceHash": "b3bcbda79a5e3566ae66e6dde1dd1de6b96e3f89c45cc9d391291234b06f3e5a",
-      "sourceAt": "722df3204",
+      "pageHash": "cd8d3be1a49e94cb9be4f386997a2d4812e11b96ad0170242a50370464119e6e",
+      "sourceHash": "76c849bb7f33cf10d3892804ead104fec33cdcc1eb764da09f2217a15a7a30e6",
+      "sourceAt": "8711f11c3",
       "sources": [
         "supabase/migrations/20270714100000_envios_moto_motivo.sql",
+        "supabase/migrations/20270714230000_envios_moto_stock.sql",
         "supabase/migrations/20270714100100_envios_moto_items.sql",
         "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql",
         "specs/20261024-130000-ventas-motos",
@@ -6653,7 +6654,7 @@
         "supabase/migrations/20270507180100_revertir_cobro.sql"
       ],
       "owner": "tecnico",
-      "commit": "722df3204"
+      "commit": "8711f11c3"
     },
     "docs/tecnico/ventas-precios-especiales.md": {
       "title": "Ventas · precios especiales por cliente (técnico, MSF-193)",
@@ -7082,12 +7083,13 @@
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",
-      "pageHash": "5fee0c04a56c8f43c3cc5cf67ed9506788e3ca099293ce5932fbd39bd5d9976d",
-      "sourceHash": "fad2eb7333df9dd74ac14f3e3eaf8330726ffa6916da59d5a70ec1478a0a0376",
-      "sourceAt": "ef3c99732",
+      "pageHash": "37c10a393a41cfe4ac1df5a4af8bc6ba1e8c30efb45fec3efe4f4e3cb4db45a4",
+      "sourceHash": "7bb42b3cebb5a6da1be45eace9aa562543c3507aefdea3fa8d7eb7cc44a6597b",
+      "sourceAt": "8711f11c3",
       "sources": [
         "specs/20261024-130000-ventas-motos",
         "supabase/migrations/20270222200100_envios_moto.sql",
+        "supabase/migrations/20270714230000_envios_moto_stock.sql",
         "supabase/migrations/20270222200200_envios_moto_rpc.sql",
         "supabase/migrations/20270222300100_rendir_envios_moto.sql",
         "supabase/migrations/20270222300200_exportacion_total_envios_moto.sql",
@@ -7100,7 +7102,7 @@
         "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql"
       ],
       "owner": "tecnico",
-      "commit": "ef3c99732"
+      "commit": "8711f11c3"
     },
     "docs/ventas-reportes.md": {
       "title": "Ventas · Reportes (épica MSF-338)",
