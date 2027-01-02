@@ -95,7 +95,7 @@ Como depósito quiero traer los productos de una orden al ingreso para no volver
 
 Como persona que pidió la mercadería quiero enterarme de que llegó.
 
-- **RF-PRV-12-1** Al pasar una orden a `recibida` —por ingreso o por «Marcar como recibida»— se avisa a «Pedido por» por la cola de avisos existente (campanita y correo comparten cola). Texto: «Llegó tu pedido: la orden N (<proveedor o “sin proveedor”>) se recibió el <fecha>». Sin precios, costos ni texto libre (ni observaciones). Si dentro de la ventana de agrupación se reciben varias órdenes, el aviso las agrupa como cualquier otro tipo.
+- **RF-PRV-12-1** Al pasar una orden a `recibida` —por ingreso o por «Marcar como recibida»— se avisa a «Pedido por» por la cola de avisos existente (campanita y correo comparten cola). El aviso lleva el tipo «Llegó tu pedido» y, como datos legibles, «Orden N», «Proveedor» (o «sin proveedor») y «Recibida el <fecha>». Sin precios, costos ni texto libre (ni observaciones). Si dentro de la ventana de agrupación se reciben varias órdenes, el aviso las agrupa como cualquier otro tipo.
 - **RF-PRV-12-2** Una sola vez por orden. No se avisa si quien recibe es quien pidió, ni si «Pedido por» ya no tiene acceso a Stock o a la empresa de la orden. «Pedido por» se valida contra Stock **y** contra la empresa de la orden al crearla.
 - **RF-PRV-12-3** Un fallo al encolar el aviso no impide el ingreso ni la recepción.
 - **RF-PRV-12-4** El tipo aparece en «Avisos por correo» (`/cuenta/avisos`) con nombre claro, activo por omisión, y respeta la baja personal: apagar el tipo apaga campanita y correo, y quien no tiene correo registrado no recibe el aviso.

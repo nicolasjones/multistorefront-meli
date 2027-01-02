@@ -1,7 +1,7 @@
 -- F-PRV-12 (MSF-1104, épica MSF-1101): aviso «Llegó tu pedido» al pasar una orden de compra a `recibida`.
 -- Cubre un aviso por orden (por ingreso y por «Marcar como recibida»), quien recibe no se avisa a sí mismo, «Pedido por» sin
 -- acceso (Stock, empresa o cuenta suspendida) o sin correo, tipo apagado, órdenes anuladas, reintentos, agrupación, `datos` sin
--- costos ni observaciones, la falla del encolado que no rompe la recepción, el quinto destinatario único de `emitir_aviso`
+-- costos ni observaciones, la falla del encolado que no rompe la recepción, el sexto parámetro (destinatario único) de `emitir_aviso`
 -- (otra organización, inactiva o ajena = 0 filas), la regla de canal, el listado de «Avisos por correo» y la campanita, la
 -- persona avisada que ve el formulario de ingreso, los privilegios y `anon`.
 begin;
