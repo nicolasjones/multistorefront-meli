@@ -26,7 +26,7 @@ describe('ControlCantidad', () => {
     expect(onCambiar).toHaveBeenCalledWith({ cantidad: 5 })
   })
 
-  it('con cantidad 1 «−» está deshabilitado y en el máximo «+» también', () => {
+  it('con cantidad 1 «−» está deshabilitado', () => {
     montar(1)
     expect((screen.getByRole('button', { name: 'Restar uno a Joystick' }) as HTMLButtonElement).disabled).toBe(true)
   })

@@ -3029,14 +3029,14 @@
     },
     "docs/producto/ventas-mostrador.md": {
       "title": "Venta de mostrador",
-      "pageHash": "493f398076f83fc1e9e52400febeb9d3436be50dc8f7dc4adf211ac4d1569934",
-      "sourceHash": "24d105828afb792d6fb9511201287bd44d3a590f81a4b857bf5980b0e0d8ff53",
-      "sourceAt": "b28e43536",
+      "pageHash": "fd44bcd4cbf0031ed926056adc27d36279602bc73bec94dbee110bb57357fc16",
+      "sourceHash": "8b5eb32af1374a2db5671b0a9f6b65a3a72a7be4eff856c619a19f46ba79f704",
+      "sourceAt": "7e8f98703",
       "sources": [
         "apps/web/src/pages/ventas/mostrador.tsx"
       ],
       "owner": "producto",
-      "commit": "b28e43536"
+      "commit": "7e8f98703"
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
@@ -6594,9 +6594,9 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "73921ad4c1545428e2f66a26ec6443d7a563403e4285120dc66dbfcfa22cbe26",
-      "sourceHash": "8164b87c10d336878bee35d6bdcadca6fea65c1a5aec841555a930984862d387",
-      "sourceAt": "7e8f98703",
+      "pageHash": "d729786f280caa604aadafb6c9e247d279ee0c603417e73f9708d8e586aff922",
+      "sourceHash": "e8ed6286dfb1f70a4b52f65f865fd47bec4b3a3c1d8d9960fae1f935add28327",
+      "sourceAt": "bafbeb9f0",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/mostrador.tsx",
@@ -6615,7 +6615,7 @@
         "supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "7e8f98703"
+      "commit": "bafbeb9f0"
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",

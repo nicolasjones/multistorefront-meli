@@ -79,7 +79,7 @@ total es el que calcula el sistema; si la suma de los subtotales difiere en cent
 
 En cada línea podés:
 
-- **«−» y «+»**: restar o sumar una unidad (no baja de 1).
+- **«−» y «+»**: restar o sumar una unidad sobre la cantidad vigente de la venta (dos toques seguidos suman dos; no baja de 1). Mientras hay un cambio sin terminar, «Cobrar» queda deshabilitado.
 - **Escribir la cantidad** en el campo y salir de él (o apretar `Enter`): se guarda y se recalculan el subtotal y el total. Si
   escribís algo que no sirve (vacío, 0, negativo o con decimales) no se guarda: vuelve la cantidad anterior y se lee «Ingresá una
   cantidad entera de 1 a 9.999.999.».

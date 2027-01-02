@@ -162,7 +162,7 @@ public.buscar_productos_mostrador(p_empresa_id uuid, p_q text, p_limite integer 
   `cambiarCantidadLinea` y `quitarLinea` (`ventasMostrador.ts`), que vuelven a guardar las líneas con `guardar_lineas_comprobante`
   y la versión (`updated_at`) y releen la venta; la base reprecia. Una línea se identifica por producto y depósito (el guardado la
   recrea y su id cambia). La cantidad escrita se guarda al salir del campo o con Enter; vacía, 0, negativa, decimal o mayor a
-  9.999.999 no se guarda y vuelve a la última válida sin llamar a la base. Los cambios entran en la misma cola que los escaneos. Ante
+  9.999.999 no se guarda y vuelve a la última válida sin llamar a la base. «−» y «+» viajan como cambio relativo (`delta`) y se resuelven al procesar la cola sobre la cantidad vigente de la venta (acotada de 1 a 9.999.999), así dos toques seguidos suman dos. Los cambios entran en la misma cola que los escaneos y «Cobrar» se deshabilita mientras haya algo sin terminar (`enCola`). Ante
   `PT412`/`precios_cambiaron` se avisa y se relee la venta. Quitar la última línea deja la venta vacía sobre el mismo borrador. Cada
   cambio registra un `comprobante.editado` (volumen aceptado, D15).
 
