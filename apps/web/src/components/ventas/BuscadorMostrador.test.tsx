@@ -113,4 +113,56 @@ describe('BuscadorMostrador (F-VTA-40)', () => {
     expect(screen.getByText('12 disponibles')).toBeTruthy()
     expect(screen.getByText(/1\.210/)).toBeTruthy()
   })
+
+  it('anuncia a los lectores de pantalla cuántas sugerencias hay y cuando no hay coincidencias', async () => {
+    mocks.sugerir.mockResolvedValueOnce([sugerencia('p-1', 'Joystick uno'), sugerencia('p-2', 'Joystick dos')]).mockResolvedValueOnce([])
+    const { campo } = montar()
+    escribir(campo, 'joy')
+    await waitFor(() => expect(screen.getAllByRole('status').some((r) => r.textContent === '2 productos sugeridos')).toBe(true))
+    escribir(campo, 'xyz')
+    await waitFor(() => expect(screen.getAllByRole('status').some((r) => r.textContent === 'No encontramos productos para «xyz»')).toBe(true))
+  })
+
+  it('tocar la tercera sugerencia agrega la tercera', async () => {
+    mocks.sugerir.mockResolvedValue([sugerencia('p-1', 'Uno'), sugerencia('p-2', 'Dos'), sugerencia('p-3', 'Tres')])
+    const { campo, onAgregar } = montar()
+    escribir(campo, 'joy')
+    fireEvent.click(await screen.findByText('Tres'))
+    await waitFor(() => expect(onAgregar).toHaveBeenCalledWith(expect.objectContaining({ producto_id: 'p-3' })))
+  })
+
+  it('Enter sin opción resaltada no se consume: el envío del formulario agrega la primera', async () => {
+    mocks.sugerir.mockResolvedValue([sugerencia('p-1', 'Joystick uno')])
+    const { campo, onAgregar } = montar()
+    escribir(campo, 'joy')
+    await screen.findByText('Joystick uno')
+    // fireEvent devuelve false si alguien llamó a preventDefault: con false el navegador no enviaría el formulario.
+    expect(fireEvent.keyDown(campo, { key: 'Enter' })).toBe(true)
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(onAgregar).toHaveBeenCalledWith(expect.objectContaining({ producto_id: 'p-1' })))
+  })
+
+  it('con 13 dígitos el Enter tampoco se consume (el lector envía el formulario)', () => {
+    const { campo } = montar()
+    escribir(campo, '7790001000011')
+    expect(fireEvent.keyDown(campo, { key: 'Enter' })).toBe(true)
+  })
+
+  it('Enter apretado antes del retardo busca ahora y agrega la primera sin que el temporizador pendiente lo pise', async () => {
+    mocks.sugerir.mockImplementation(() => new Promise((resolver) => { setTimeout(() => resolver([sugerencia('p-1', 'Joystick uno')]), 400) }))
+    const { campo, onAgregar } = montar()
+    escribir(campo, 'joy')
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(onAgregar).toHaveBeenCalledWith(expect.objectContaining({ producto_id: 'p-1' })), { timeout: 2000 })
+    expect(mocks.sugerir).toHaveBeenCalledTimes(1)
+  })
+
+  it('al seguir escribiendo no quedan elegibles las sugerencias del texto anterior', async () => {
+    mocks.sugerir.mockResolvedValueOnce([sugerencia('p-1', 'Joystick viejo')]).mockImplementationOnce(() => new Promise(() => undefined))
+    const { campo } = montar()
+    escribir(campo, 'joy')
+    await screen.findByText('Joystick viejo')
+    escribir(campo, 'joys')
+    await waitFor(() => expect(screen.queryByText('Joystick viejo')).toBeNull())
+  })
 })

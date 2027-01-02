@@ -6594,8 +6594,8 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "dddbb5b8df913f2fc071dada05524993aa08ef9c3cd09e174df8609c37fd4f73",
-      "sourceHash": "e79ebf86149471af5afad1a654499b1b0f55ae2fc0c07815bac7672ce28d2e7d",
+      "pageHash": "a5ca4c2ff0361d6ba030439475ad09889127e096bd3c9ac3a515672cff3e00f3",
+      "sourceHash": "f04bb05d45e5790b2ca9e64c02b03ac7163700153f442a0f06af0f7a3825bbc9",
       "sourceAt": "2f203817e",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
@@ -7052,8 +7052,8 @@
     },
     "docs/ventas-mostrador.md": {
       "title": "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)",
-      "pageHash": "bf585c740c96b4804c02088aacb595b0467347677095ecd6c664596dba2cb6f8",
-      "sourceHash": "452c720bff1940e0a50eca0bc01fe3e731be92e490846ea8c5628adb2399d320",
+      "pageHash": "df6a95b6f8ae50a6ec9ed0aed76980e5058ee642f6b32769887346378646f0cd",
+      "sourceHash": "0cec5057a92ffba895dceb985d9d9ab9c0eb7197b2b3989f8e0b62ab74cbc8dc",
       "sourceAt": "2f203817e",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",

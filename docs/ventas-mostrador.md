@@ -24,7 +24,7 @@ sigue por el escaneo exacto de más abajo. Contrato y reglas: [versión técnica
 
 ## Qué hace
 
-Pantalla `/ventas/mostrador` (menú Ventas → «Venta de mostrador», sección `ventas`): un campo de escaneo
+Pantalla `/ventas/mostrador` (menú Ventas → «Venta de mostrador», sección `ventas`): un campo de búsqueda y escaneo
 (lector USB que «tipea» el código y envía Enter, o teclado) agrega líneas a una factura de mostrador y
 «Cobrar» la confirma y registra el cobro.
 

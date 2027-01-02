@@ -48,14 +48,14 @@ Las otras dos historias de la épica están en
 
 | Ruta | Pantalla | Archivos | Historia |
 |---|---|---|---|
-| `/ventas/mostrador` | **Venta de mostrador**: campo de escaneo, tabla de líneas, totales y **Cobrar**. | `apps/web/src/pages/ventas/mostrador.tsx`, `apps/web/src/components/ventas/LectorCodigoBarras.tsx`, `apps/web/src/lib/ventasMostrador.ts` | F-VTA-31 |
+| `/ventas/mostrador` | **Venta de mostrador**: campo de búsqueda y escaneo, tabla de líneas, totales y **Cobrar**. | `apps/web/src/pages/ventas/mostrador.tsx`, `apps/web/src/components/ventas/BuscadorMostrador.tsx`, `apps/web/src/lib/ventasMostrador.ts` | F-VTA-31 |
 
 - Menú **Ventas** (`apps/web/src/components/navegacion/destinosPanel.ts`): la épica agrega la entrada
   **«Venta de mostrador»** (`/ventas/mostrador`, icono `QrCodeScannerIcon`, `seccionPermiso: 'ventas'`),
   primera del grupo.
 - Guarda de ruta (`apps/web/src/App.tsx`): `RequiereAccesoSeccion seccion="ventas" nivelMinimo="edicion"`
   — con `ventas` en solo lectura la ruta muestra **«Acceso restringido»**.
-- Componente de campo: `LectorCodigoBarras` (`apps/web/src/components/ventas/LectorCodigoBarras.tsx`),
+- Componente de campo: `BuscadorMostrador` (`apps/web/src/components/ventas/BuscadorMostrador.tsx`),
   un `TextField` con foco automático que se limpia tras cada lectura y un botón **Agregar**; el
   `submit` al `Enter` resuelve igual que el teclado (un lector USB «tipea» el código y manda `Enter`).
 
@@ -121,7 +121,7 @@ public.buscar_productos_mostrador(p_empresa_id uuid, p_q text, p_limite integer 
   `private.stock_mostrador` calcula `cantidad - reservado` (mínimo 0) con la regla de `estado_stock` del listado. **El mínimo no
   sale** y no hay costos ni otros depósitos. Un rol de mostrador sin la sección Stock ve el disponible de los productos que busca
   (riesgo declarado en la spec, D3).
-- `precio_con_iva`: `private.precio_linea_venta` con 1 unidad y el cliente «Consumidor final» de la organización, con la regla
+- `precio_con_iva`: `private.precio_linea_venta` (con la compuerta de sesión del guardado: si no pasa, el precio es nulo y la pantalla muestra «—») con 1 unidad y el cliente «Consumidor final» de la organización, con la regla
   de IVA del guardado de líneas (exento = 0, redondeo de línea); coincide con la línea una vez agregada. Nulo si no hay
   Consumidor final o el producto no tiene precio.
 - `revoke … from public, anon` + `grant execute … to authenticated`. No registra actividad. Las dos funciones `private` de apoyo
@@ -227,7 +227,7 @@ MSF-195 (`comprobante.cobro_registrado`). No hay evento de «venta de mostrador�
 ### Pasos (a mano, en el panel)
 
 1. Entrá con tu usuario y elegí en la barra superior una **tienda concreta** (no «Todas mis empresas»).
-2. Andá a **Ventas → Venta de mostrador**. Se ve el campo «Escaneá o ingresá el código de barras» y el
+2. Andá a **Ventas → Venta de mostrador**. Se ve el campo «Escaneá el código de barras o buscá por nombre o código web» y el
    aviso «Todavía no hay productos».
 3. Escribí el EAN-13 del producto y apretá `Enter` (o el botón **Agregar**). **Se tiene que ver** una
    fila en la tabla con el nombre del producto, cantidad **1**, el precio sin IVA y el subtotal; abajo,
@@ -236,8 +236,8 @@ MSF-195 (`comprobante.cobro_registrado`). No hay evento de «venta de mostrador�
    cantidad **2** (no dos filas).
 5. Escribí un código de 13 dígitos que no exista (por ejemplo `0000000000000`) y apretá `Enter`. **Se
    tiene que ver** el mensaje «Producto no encontrado» en el campo de escaneo.
-6. Escribí un código con menos de 13 dígitos y apretá `Enter`. **Se tiene que ver** «El código de
-   barras debe tener 13 dígitos (EAN-13).».
+6. Escribí «joy» (o parte del nombre, código web o SKU de un producto cargado) y apretá `Enter`. **Se tiene que ver** la lista
+   de sugerencias y, al apretar `Enter`, el primer producto agregado a la venta.
 7. Elegí la **Forma de pago** (si la forma exige cuenta, elegí también la **Cuenta de cobro**) y hacé
    clic en **Cobrar**. **Se tiene que ver** el aviso «Venta cobrada · <número> · <importe>» y la tabla
    de líneas vacía de nuevo.
@@ -282,7 +282,7 @@ select * from public.buscar_producto_por_codigo_barras('7790001000011');
 ### Cómo automatizarlo
 
 - **Ya existe**: `apps/web/e2e/ventas-mostrador.e2e.ts` con el rótulo **`[MSF-329:T007] [F-VTA-31#1]`**
-  (escaneo agrega la línea; código inexistente muestra «Producto no encontrado»). Corre solo contra el
+  (escaneo agrega la línea; código inexistente muestra «Producto no encontrado»; buscar por SKU y apretar Enter agrega la primera sugerencia). Corre solo contra el
   stack local.
 - **Pendiente de automatizar**: la cobertura de la **cola de escaneos** y del **descarte al cambiar de
   tienda** está en Vitest (`apps/web/src/pages/ventas/mostrador.test.tsx`), no en E2E. Cuando se quiera

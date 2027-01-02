@@ -63,12 +63,11 @@ export async function buscarProductosMostrador(empresaId: string, texto: string,
 
 export type MarcaStockVista = { texto: string; color: 'success' | 'warning' | 'error' | 'default' }
 
-// Marca de stock de una sugerencia o una línea (D6). `cantidad` es lo que se pide (1 en una sugerencia): si supera el
-// disponible la marca es «Hay N». El texto lleva el estado: el color no es el único canal.
-export function marcaDeStock(estado: EstadoStock, disponible: number, cantidad = 1): MarcaStockVista {
+// Marca de stock de una sugerencia (D6). El texto lleva el estado: el color no es el único canal. «Hay N» (pedir más de lo
+// que hay) se suma con la columna Stock de la venta (F-VTA-41).
+export function marcaDeStock(estado: EstadoStock, disponible: number): MarcaStockVista {
   if (estado === 'a_pedido') return { texto: 'A pedido', color: 'default' }
   if (disponible <= 0) return { texto: 'Sin stock', color: 'error' }
-  if (cantidad > disponible) return { texto: `Hay ${disponible}`, color: 'error' }
   if (estado === 'stock_bajo') return { texto: `Stock bajo · ${disponible}`, color: 'warning' }
   return { texto: `${disponible} disponibles`, color: 'success' }
 }

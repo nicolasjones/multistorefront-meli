@@ -257,7 +257,7 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     mocks.sugerir.mockResolvedValue([])
     render(<VentaMostrador />)
     escribir('xyz')
-    expect(await screen.findByText('No encontramos productos para «xyz»')).toBeTruthy()
+    expect((await screen.findAllByText('No encontramos productos para «xyz»')).length).toBeGreaterThan(0)
     expect(mocks.agregar).not.toHaveBeenCalled()
   })
 

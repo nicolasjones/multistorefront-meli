@@ -1,4 +1,4 @@
-import { type FormEvent, useCallback, useEffect, useRef, useState } from 'react'
+import { type FormEvent, type KeyboardEvent, useCallback, useEffect, useRef, useState } from 'react'
 import { Autocomplete, Box, Button, Stack, TextField, Typography } from '@mui/material'
 import { formatearImporteHistorial } from '../../lib/formatoHistorial'
 import {
@@ -33,6 +33,7 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
   const entrada = useRef<HTMLInputElement>(null)
   // Cada búsqueda lleva un número: una respuesta vieja (otro texto u otra tienda) se ignora.
   const vigente = useRef(0)
+  const temporizador = useRef<number | undefined>(undefined)
 
   const limpiar = useCallback(() => {
     vigente.current += 1
@@ -82,8 +83,8 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
       setResuelto(null)
       return
     }
-    const temporizador = window.setTimeout(() => { void consultar(consulta) }, RETARDO_MS)
-    return () => window.clearTimeout(temporizador)
+    temporizador.current = window.setTimeout(() => { void consultar(consulta) }, RETARDO_MS)
+    return () => window.clearTimeout(temporizador.current)
   }, [texto, consultar])
 
   async function agregar(producto: SugerenciaProducto) {
@@ -109,6 +110,8 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
       return
     }
     if (consulta.length < MINIMO_CARACTERES_BUSQUEDA) return
+    // La búsqueda con retardo todavía pendiente se cancela: esta consulta la reemplaza y no debe invalidarla otra.
+    window.clearTimeout(temporizador.current)
     const lista = resuelto?.texto === consulta && resuelto.empresa === empresaId ? sugerencias : await consultar(consulta)
     if (lista && lista.length > 0) await agregar(lista[0])
     else setAbierto(true)
@@ -120,9 +123,18 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
   }
 
   const consulta = texto.trim()
-  const sinCoincidencias = resuelto !== null && resuelto.texto === consulta && sugerencias.length === 0
-  const mostrarLista = abierto && (sugerencias.length > 0 || sinCoincidencias)
+  // Solo se muestran sugerencias del texto actual: mientras se escribe, la lista vieja no queda elegible.
+  const actual = resuelto !== null && resuelto.texto === consulta
+  const opciones = actual ? sugerencias : []
+  const sinCoincidencias = actual && sugerencias.length === 0
+  const mostrarLista = abierto && (opciones.length > 0 || sinCoincidencias)
   const ayuda = errorBusqueda ?? error
+  // Anuncio para lectores de pantalla (RF-VTA-40-6): cuántas sugerencias hay o que no hay coincidencias.
+  const anuncio = resuelto === null || resuelto.texto !== consulta
+    ? ''
+    : sugerencias.length > 0
+      ? `${sugerencias.length} ${sugerencias.length === 1 ? 'producto sugerido' : 'productos sugeridos'}`
+      : mensajeSinCoincidencias(consulta)
 
   return (
     <Stack component="form" direction={{ xs: 'column', sm: 'row' }} spacing={1} onSubmit={alEnviar} noValidate>
@@ -131,7 +143,7 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
         clearOnBlur={false}
         clearOnEscape={false}
         disabled={deshabilitado}
-        options={sugerencias}
+        options={opciones}
         filterOptions={(opciones) => opciones}
         getOptionLabel={(opcion) => opcion.nombre}
         isOptionEqualToValue={(opcion, valor) => opcion.producto_id === valor.producto_id}
@@ -152,11 +164,9 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
           if (motivo === 'selectOption' && valor) void agregar(valor)
         }}
         noOptionsText={mensajeSinCoincidencias(consulta)}
-        onKeyDown={(evento) => {
+        onKeyDown={(evento: KeyboardEvent<HTMLDivElement> & { defaultMuiPrevented?: boolean }) => {
           // El lector USB termina con Enter: con 13 dígitos se escanea sin elegir de la lista (D11).
-          if (evento.key === 'Enter' && esBusquedaPorLector(texto)) {
-            ;(evento as unknown as { defaultMuiPrevented?: boolean }).defaultMuiPrevented = true
-          }
+          if (evento.key === 'Enter' && esBusquedaPorLector(texto)) evento.defaultMuiPrevented = true
         }}
         renderOption={(propiedades, opcion) => {
           const { key, ...resto } = propiedades as typeof propiedades & { key: string }
@@ -188,6 +198,9 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
           />
         )}
       />
+      <Box role="status" aria-live="polite" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>
+        {anuncio}
+      </Box>
       <Button type="submit" variant="contained" disabled={deshabilitado || texto.trim() === ''} sx={{ alignSelf: { sm: 'flex-start' }, minHeight: 56 }}>
         Agregar
       </Button>

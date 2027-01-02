@@ -80,6 +80,9 @@ insert into dominio.existencias_deposito (producto_id, deposito_id, organizacion
   ('b1000000-0000-0000-0000-000000000002', (select principal from datos), '11111111-1111-1111-1111-111111111111', 2, 0)
 on conflict (producto_id, deposito_id) do update set cantidad = excluded.cantidad, reservado = excluded.reservado;
 
+-- El disparador de productos crea la fila de existencias de cada producto: P7 se queda sin ella a propósito.
+delete from dominio.existencias where producto_id = 'b1000000-0000-0000-0000-000000000007';
+
 create function pg_temp.como(p_user uuid) returns void language plpgsql as $$
 begin
   reset role;

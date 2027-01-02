@@ -63,13 +63,11 @@ describe('ventasMostrador (F-VTA-31)', () => {
     expect(mensajeSinCoincidencias('xyz')).toBe('No encontramos productos para «xyz»')
   })
 
-  it('marcaDeStock: «N disponibles», «Stock bajo · N», «Sin stock», «Hay N» y «A pedido» (CA-VTA-41-1)', () => {
+  it('marcaDeStock: «N disponibles», «Stock bajo · N», «Sin stock» y «A pedido» (CA-VTA-41-1)', () => {
     expect(marcaDeStock('disponible', 12)).toEqual({ texto: '12 disponibles', color: 'success' })
     expect(marcaDeStock('stock_bajo', 2)).toEqual({ texto: 'Stock bajo · 2', color: 'warning' })
     expect(marcaDeStock('sin_stock', 0)).toEqual({ texto: 'Sin stock', color: 'error' })
-    expect(marcaDeStock('disponible', 4, 5)).toEqual({ texto: 'Hay 4', color: 'error' })
-    expect(marcaDeStock('stock_bajo', 2, 2)).toEqual({ texto: 'Stock bajo · 2', color: 'warning' })
-    expect(marcaDeStock('a_pedido', 0, 5)).toEqual({ texto: 'A pedido', color: 'default' })
+    expect(marcaDeStock('a_pedido', 0)).toEqual({ texto: 'A pedido', color: 'default' })
   })
 
   it('buscarProductoPorCodigoBarras devuelve la fila o null si no existe', async () => {
