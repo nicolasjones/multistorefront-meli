@@ -62,7 +62,8 @@ const envio = (extra: Partial<EnvioMoto> = {}): EnvioMoto => ({
 })
 
 type ItemDoble = { id: string; sentido: 'lleva' | 'trae'; producto_id: string; producto: string; sku: string | null; cantidad: number; resultado: string | null; cerrado_en: string | null }
-type Estado = { envios: EnvioMoto[]; total?: number; resumen: { monto: number; entregas: number }; puedeRegistrar?: boolean; items?: ItemDoble[] }
+type FilaMensajero = { mensajero: string; en_calle: number; no_aparecieron: number }
+type Estado = { envios: EnvioMoto[]; total?: number; resumen: { monto: number; entregas: number }; puedeRegistrar?: boolean; items?: ItemDoble[]; mensajeros?: FilaMensajero[] }
 
 // Doble de las RPC de la pantalla: cada prueba puede reescribir el `estado` que necesita.
 const rpcMotos = (estado: Estado) => vi.fn(async (nombre: string, args?: Record<string, unknown>) => {
@@ -85,6 +86,8 @@ const rpcMotos = (estado: Estado) => vi.fn(async (nombre: string, args?: Record<
       return { data: [{ id: 'f-9', numero: '0003-00001300', empresa_id: 'e-1', empresa: 'San Javucho', fecha: '2026-10-08', cliente: 'Cliente Nuevo' }], error: null }
     case 'listar_items_envio_moto':
       return { data: estado.items ?? [], error: null }
+    case 'resumen_mercaderia_motos':
+      return { data: estado.mensajeros ?? [], error: null }
     case 'puedo_registrar_envios_moto':
       return { data: estado.puedeRegistrar ?? true, error: null }
     case 'registrar_envio_moto':
@@ -667,6 +670,114 @@ describe('Transportes · pestaña Motos', () => {
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       expect(await screen.findByText(/Cambió la empresa activa/)).toBeInTheDocument()
       expect(screen.queryByText(/Joystick/)).not.toBeInTheDocument()
+    })
+  })
+
+  describe('resumen de mercadería por mensajero (F-VTA-51)', () => {
+    const MENSAJEROS: FilaMensajero[] = [
+      { mensajero: 'Ana', en_calle: 1, no_aparecieron: 2 },
+      { mensajero: 'Juan', en_calle: 3, no_aparecieron: 0 },
+    ]
+
+    it('muestra la tabla Mensajero · Unidades en la calle · No aparecieron y el total en la barra', async () => {
+      mocks.rpc.mockImplementation(rpcMotos({ ...ESTADO_BASE, mensajeros: MENSAJEROS }))
+      render(pantalla())
+      const tabla = await screen.findByRole('table', { name: 'Mercadería por mensajero' })
+      expect(within(tabla).getAllByRole('columnheader').map((c) => c.textContent)).toEqual(['Mensajero', 'Unidades en la calle', 'No aparecieron'])
+      const juan = within(tabla).getByText('Juan').closest('tr') as HTMLElement
+      expect(within(juan).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Juan', '3', '0'])
+      const ana = within(tabla).getByText('Ana').closest('tr') as HTMLElement
+      expect(within(ana).getAllByRole('cell').map((c) => c.textContent)).toEqual(['Ana', '1', '2'])
+      expect(await screen.findByText('4 unidades en la calle')).toBeInTheDocument()
+    })
+
+    it('con una sola unidad dice «1 unidad en la calle»; sin mercadería, lo dice y no arma la tabla', async () => {
+      mocks.rpc.mockImplementation(rpcMotos({ ...ESTADO_BASE, mensajeros: [{ mensajero: 'Ana', en_calle: 1, no_aparecieron: 0 }] }))
+      const { unmount } = render(pantalla())
+      expect(await screen.findByText('1 unidad en la calle')).toBeInTheDocument()
+      unmount()
+      mocks.rpc.mockImplementation(rpcMotos({ ...ESTADO_BASE, mensajeros: [] }))
+      render(pantalla())
+      expect(await screen.findByText('Ningún mensajero tiene mercadería en la calle ni sin aparecer.')).toBeInTheDocument()
+      expect(screen.queryByRole('table', { name: 'Mercadería por mensajero' })).not.toBeInTheDocument()
+      expect(await screen.findByText('0 unidades en la calle')).toBeInTheDocument()
+    })
+
+    it('pide el resumen de la tienda activa y lo vuelve a pedir al cambiar de empresa', async () => {
+      const base = rpcMotos({ ...ESTADO_BASE, mensajeros: MENSAJEROS })
+      mocks.rpc.mockImplementation(async (nombre: string, args?: Record<string, unknown>) => {
+        if (nombre === 'resumen_mercaderia_motos' && args?.p_empresa_id === 'e-2') {
+          return { data: [{ mensajero: 'Luis', en_calle: 5, no_aparecieron: 0 }], error: null }
+        }
+        return base(nombre, args)
+      })
+      const { rerender } = render(pantalla())
+      await screen.findByRole('table', { name: 'Mercadería por mensajero' })
+      expect(llamadas('resumen_mercaderia_motos').at(-1)?.[1]).toEqual({ p_empresa_id: 'e-1' })
+      mocks.useEmpresasAccesibles.mockReturnValue(empresas('e-2'))
+      rerender(pantalla())
+      expect(await screen.findByText('Luis')).toBeInTheDocument()
+      expect(screen.queryByText('Juan')).not.toBeInTheDocument()
+      expect(await screen.findByText('5 unidades en la calle')).toBeInTheDocument()
+      expect(llamadas('resumen_mercaderia_motos').at(-1)?.[1]).toEqual({ p_empresa_id: 'e-2' })
+    })
+
+    it('al cambiar de tienda no muestra las filas de la anterior mientras llegan las nuevas', async () => {
+      const base = rpcMotos({ ...ESTADO_BASE, mensajeros: MENSAJEROS })
+      let liberar: () => void = () => undefined
+      const espera = new Promise<void>((resolver) => { liberar = resolver })
+      mocks.rpc.mockImplementation(async (nombre: string, args?: Record<string, unknown>) => {
+        if (nombre === 'resumen_mercaderia_motos' && args?.p_empresa_id === 'e-2') {
+          await espera
+          return { data: [{ mensajero: 'Luis', en_calle: 5, no_aparecieron: 0 }], error: null }
+        }
+        return base(nombre, args)
+      })
+      const { rerender } = render(pantalla())
+      await screen.findByRole('table', { name: 'Mercadería por mensajero' })
+      mocks.useEmpresasAccesibles.mockReturnValue(empresas('e-2'))
+      rerender(pantalla())
+      await waitFor(() => expect(llamadas('resumen_mercaderia_motos').at(-1)?.[1]).toEqual({ p_empresa_id: 'e-2' }))
+      expect(screen.queryByText('Juan')).not.toBeInTheDocument()
+      expect(screen.queryByText(/unidades? en la calle/)).not.toBeInTheDocument()
+      liberar()
+      expect(await screen.findByText('Luis')).toBeInTheDocument()
+    })
+
+    it('al cerrar un producto se recalcula el resumen', async () => {
+      let cerrado = false
+      mocks.rpc.mockImplementation(async (nombre: string, args?: Record<string, unknown>) => {
+        if (nombre === 'cerrar_item_envio_moto') { cerrado = true; return { data: [{ item_id: args?.p_item_id, resultado: args?.p_resultado, movio_stock: true }], error: null } }
+        const devolucion = envio({
+          id: 'm-7', motivo: 'devolucion', comprobante_id: null, comprobante_numero: null, cliente: 'Marta Gómez',
+          mensajero: 'Moto 4', guia: null, abono: 0, mercaderia: 'A retirar', enviado: false,
+        })
+        return rpcMotos({
+          ...ESTADO_BASE,
+          envios: [devolucion],
+          mensajeros: [{ mensajero: 'Juan', en_calle: cerrado ? 0 : 2, no_aparecieron: 0 }],
+          items: [{ id: 'i-1', sentido: 'lleva', producto_id: 'p-1', producto: 'Joystick', sku: null, cantidad: 2, resultado: null, cerrado_en: null }],
+        })(nombre, args)
+      })
+      render(pantalla())
+      expect(await screen.findByText('2 unidades en la calle')).toBeInTheDocument()
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver la mercadería de Devolución de Marta Gómez: A retirar' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Mercadería del envío' })
+      fireEvent.click(await within(dialogo).findByRole('button', { name: 'Volvió' }))
+      expect(await screen.findByText('0 unidades en la calle')).toBeInTheDocument()
+    })
+
+    it('si falla el resumen ofrece reintentar y no inventa un total', async () => {
+      const base = rpcMotos({ ...ESTADO_BASE, mensajeros: MENSAJEROS })
+      let falla = true
+      mocks.rpc.mockImplementation(async (nombre: string, args?: Record<string, unknown>) =>
+        nombre === 'resumen_mercaderia_motos' && falla ? { data: null, error: { code: 'XX000', message: 'caída' } } : base(nombre, args))
+      render(pantalla())
+      expect(await screen.findByText('No pudimos calcular la mercadería por mensajero.')).toBeInTheDocument()
+      expect(screen.queryByText(/unidades? en la calle/)).not.toBeInTheDocument()
+      falla = false
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      expect(await screen.findByRole('table', { name: 'Mercadería por mensajero' })).toBeInTheDocument()
     })
   })
 

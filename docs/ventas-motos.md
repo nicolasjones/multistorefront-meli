@@ -5,6 +5,7 @@ sources:
   - supabase/migrations/20270222200100_envios_moto.sql
   - supabase/migrations/20270715010000_envios_moto_stock.sql
   - supabase/migrations/20270717010000_envios_moto_cierre.sql
+  - supabase/migrations/20270717020000_resumen_mercaderia_motos.sql
   - supabase/migrations/20270222200200_envios_moto_rpc.sql
   - supabase/migrations/20270222300100_rendir_envios_moto.sql
   - supabase/migrations/20270222300200_exportacion_total_envios_moto.sql
@@ -57,6 +58,7 @@ Spec `specs/MSF-1122-mercaderia-en-moto/`. Un envío en moto tiene un **motivo**
 | RPC | Qué hace |
 |---|---|
 | `registrar_envio_moto` | Alta del envío (Venta con comprobante, Devolución con cliente escrito, o Cambio con cliente y productos que descuentan stock). |
+| `resumen_mercaderia_motos` | Resumen por mensajero (agrupado sin mayúsculas ni espacios) de las unidades «lleva» en la calle y las que no aparecieron; respeta la tienda y los permisos de Ventas. |
 | `listar_items_envio_moto` | Mercadería de un envío (lo que lleva y lo que trae), acotada por tienda. |
 | `cerrar_item_envio_moto` | Cierra un producto: `entregado`, `volvio` (suma stock solo en un Cambio), `no_aparecio`, y para lo traído `buen_estado` (suma stock; exige `stock` en edición) o `fallado`. Definitivo: el mismo resultado es idempotente y otro responde `55000`; el renglón se bloquea `for update` y el movimiento es único por referencia. Eventos `envio_moto.item_cerrado` (sin el cliente). |
 | `agregar_item_trae_envio_moto` | Suma un producto traído por el cliente (una unidad, hasta 20 por envío, cualquier motivo y también con el envío rendido); no mueve stock. Evento `envio_moto.item_agregado`. |
@@ -88,7 +90,7 @@ El **total de la rendición es la suma del abono**; el costo se muestra aparte y
 
 ## Pantalla
 
-`/ventas/transportes`, pestaña **Motos** (`?pestana=motos`): tarjeta «Motos sin rendir», tabla con filtro Tienda, «Registrar envío», «Editar», llave Rendido por fila y «Rendir seleccionados» con confirmación. Contrarreembolsos se conserva como pestaña por defecto (decisión confirmada por Nicolás el 2026-11-12).
+`/ventas/transportes`, pestaña **Motos** (`?pestana=motos`): tarjeta «Motos sin rendir», tabla con filtro Tienda, resumen por mensajero debajo de la tabla y «N unidades en la calle» en la barra, «Registrar envío», «Editar», llave Rendido por fila y «Rendir seleccionados» con confirmación. Contrarreembolsos se conserva como pestaña por defecto (decisión confirmada por Nicolás el 2026-11-12).
 
 ## Límites conocidos
 
@@ -102,7 +104,7 @@ El **total de la rendición es la suma del abono**; el costo se muestra aparte y
 
 ## Pruebas
 
-pgTAP: `ventas_motos_mercaderia.test.sql` (motivo, cliente, mercadería, permisos), `ventas_motos_stock.test.sql` (descuento del Cambio), `ventas_motos_cierre.test.sql` (cierre por producto, etiqueta, permisos), Vitest `MercaderiaEnvioMotoDialog.test.tsx`, E2E `ventas-motos-mercaderia.e2e.ts`, `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
+pgTAP: `ventas_motos_mercaderia.test.sql` (motivo, cliente, mercadería, permisos), `ventas_motos_stock.test.sql` (descuento del Cambio), `ventas_motos_cierre.test.sql` (cierre por producto, etiqueta, permisos), `ventas_motos_resumen.test.sql` (resumen por mensajero), Vitest `MercaderiaEnvioMotoDialog.test.tsx`, E2E `ventas-motos-mercaderia.e2e.ts`, `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
 
 ## Cómo probarlo
 
