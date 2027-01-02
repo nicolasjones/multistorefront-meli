@@ -267,7 +267,7 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
       fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
     }
 
-    it('aplica 500 productos en 3 tandas con claves derivadas y suma el resultado', async () => {
+    it('aplica 500 productos en 3 tandas de 200 con claves derivadas y suma el resultado', async () => {
       mocks.rpc.mockImplementation(async (nombre: string, cuerpo: { p_parametros: { ids?: string[] } }) => (nombre === 'previsualizar_actualizacion_precios'
         ? { data: vistaDe(500), error: null }
         : { data: { lote_id: 'l', aplicados: cuerpo.p_parametros.ids?.length ?? 0, repetido: false }, error: null }))
