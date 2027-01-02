@@ -53,8 +53,12 @@ export function SimulacionPrecios({ puedeAplicar }: { puedeAplicar: boolean }) {
   useEffect(() => {
     let vigente = true
     void (async () => {
-      const { data, error } = await supabaseClient.schema('dominio').from('proveedores').select('id, razon_social').order('razon_social')
-      if (vigente && !error) setProveedores((data ?? []) as Proveedor[])
+      try {
+        const { data, error } = await supabaseClient.schema('dominio').from('proveedores').select('id, razon_social').order('razon_social')
+        if (vigente && !error) setProveedores((data ?? []) as Proveedor[])
+      } catch (error) {
+        console.error('No pudimos leer los proveedores.', error)
+      }
     })()
     return () => { vigente = false }
   }, [version])

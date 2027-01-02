@@ -130,6 +130,11 @@ begin
       v_lista_nueva := v_prod.precio_lista;
     end if;
 
+    -- 0 %: solo los desactualizados (cambian) o los que no se pueden calcular.
+    if v_pct = 0 and v_motivo is null and v_lista_nueva is not distinct from v_prod.precio_lista then
+      continue;
+    end if;
+
     v_filas := array_append(v_filas, jsonb_build_object(
       'fila', null, 'producto_id', v_prod.id, 'sku', v_prod.sku, 'nombre', v_prod.nombre, 'moneda', v_prod.moneda,
       'proveedor_id', v_prod.proveedor_id, 'proveedor_nombre', v_prod.proveedor_nombre, 'modo', v_modo,

@@ -18,9 +18,11 @@ insert into usuarios_organizacion (user_id, organizacion_id, rol_id) values
   ('d1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'operador'),
   ('d2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'administrador');
 insert into dominio.empresas (id, organizacion_id, nombre) values
-  ('e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Tienda Uno');
+  ('e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Tienda Uno'),
+  ('e2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'Tienda Dos');
 insert into usuarios_empresas (user_id, empresa_id, organizacion_id, rol_id) values
-  ('d1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'operador');
+  ('d1000000-0000-0000-0000-000000000002', 'e1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'operador'),
+  ('d2000000-0000-0000-0000-000000000001', 'e2000000-0000-0000-0000-000000000001', '22222222-2222-2222-2222-222222222222', 'administrador');
 update public.banderas_plataforma set activa = true where clave = 'precios_masivos';
 insert into dominio.cotizacion_inicial (organizacion_id, valor) values
   ('11111111-1111-1111-1111-111111111111', 1000),
@@ -94,7 +96,7 @@ select is((current_setting('t.vista')::jsonb ->> 'afectados')::int, 3, 'afecta a
 select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-1') ->> 'lista_despues', '16.50', 'P1 calculado: precio nuevo 16,50');
 select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-1') ->> 'costo_despues', '11.00', 'P1: costo nuevo 11');
 select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-3') ->> 'lista_despues', '1320.00', 'P3 en pesos: precio nuevo 1320');
-select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-2') ->> 'lista_despues', '99', 'P2 a mano: el precio nuevo es el de hoy (CA-PRE-20-2)');
+select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-2') ->> 'lista_despues', '99.00', 'P2 a mano: el precio nuevo es el de hoy (CA-PRE-20-2)');
 select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-2') ->> 'modo', 'mano', 'P2 figura como a mano');
 select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-1') ->> 'proveedor_nombre', 'Proveedor Blue', 'la fila trae el proveedor');
 select is(pg_temp.fila(current_setting('t.vista')::jsonb, 'SIM-4'), null::jsonb, 'un producto sin costo no entra en la simulación');
