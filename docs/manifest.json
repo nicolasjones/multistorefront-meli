@@ -3423,12 +3423,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "bb929e541746561cd013aff3aa2a7d7f940c8c0a513084b93e2e37c6e8e5bf8e",
+      "pageHash": "68c57e29e7591eac014920a84cb5f67f6b3344660fe6efc5be27413ebeb0c05e",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "e493051d8"
+      "commit": "e3a50cfef"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
