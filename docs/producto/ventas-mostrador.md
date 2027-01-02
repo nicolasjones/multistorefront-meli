@@ -97,6 +97,18 @@ El mostrador queda abierto todo el día, así que los precios pueden cambiar mie
 - Si al cobrar el sistema detecta que cambiaron los precios, recalcula la venta y te avisa para que revises el total y cobres de nuevo. Si lo que cambió fue el precio de la lista del cliente, el aviso dice «El precio de la lista cambió: revisá el total y cobrá de nuevo.»
 - Si las **promociones de precio** se activan o se desactivan con la venta abierta, aparece un aviso arriba: al activarse, revisá los precios y volvé a guardar las líneas (si al confirmar aparece «los precios cambiaron», es lo esperado); al desactivarse, las líneas conservan su precio promocional hasta que se vuelvan a guardar, así que revisá los precios antes de cobrar. Podés cerrar el aviso.
 
+## Stock a la vista
+
+La tabla tiene una columna **Stock** con una marca por línea (el texto dice el estado, no solo el color): «12 disponibles»,
+«Stock bajo · 2» (avisa, no frena el cobro), «Hay 4» (pediste más de lo que hay) o «Sin stock». Un producto **a pedido** se marca
+«A pedido» y no se frena por stock.
+
+Un producto sin stock **se puede agregar** a la venta, pero mientras alguna línea no tenga stock suficiente se lee «Hay productos
+sin stock suficiente en esta tienda. Quitalos o bajá la cantidad para cobrar.» y **Cobrar** queda deshabilitado. Al quitar la
+línea o bajar la cantidad hasta lo que hay, el aviso desaparece y podés cobrar. El stock se vuelve a leer tras cada cambio de la
+venta. Si no se puede leer, se avisa con «Reintentar» y **Cobrar** sigue habilitado: el sistema vuelve a controlar el stock al
+cobrar, y si justo faltó, muestra el motivo, actualiza las marcas y no cobra.
+
 ## Cobrar
 
 1. Elegí la **Forma de pago** (las que tiene la tienda). Si esa forma de pago pide una **cuenta de

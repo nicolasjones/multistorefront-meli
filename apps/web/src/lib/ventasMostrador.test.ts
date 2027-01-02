@@ -16,7 +16,7 @@ vi.mock('./ventasLineas', async (original) => ({
 import type { Comprobante } from './ventas'
 import {
   MENSAJE_CODIGO_INVALIDO, agregarProductoAVenta, buscarProductoPorCodigoBarras, buscarProductosMostrador, esBusquedaPorLector, esEan13,
-  cambiarCantidadLinea, marcaDeStock, mensajeSinCoincidencias, parsearCantidadMostrador, precioConIva, quitarLinea, esPreciosCambiaron, huboCambioDePrecios,
+  cambiarCantidadLinea, lineaSinStockSuficiente, marcaDeStock, stockDeVentaMostrador, MENSAJE_LIMITE_LINEAS, mensajeSinCoincidencias, parsearCantidadMostrador, precioConIva, quitarLinea, esPreciosCambiaron, huboCambioDePrecios,
   mensajeDeEscaneo, repreciarVenta,
 } from './ventasMostrador'
 
@@ -68,6 +68,30 @@ describe('ventasMostrador (F-VTA-31)', () => {
     expect(marcaDeStock('stock_bajo', 2)).toEqual({ texto: 'Stock bajo · 2', color: 'warning' })
     expect(marcaDeStock('sin_stock', 0)).toEqual({ texto: 'Sin stock', color: 'error' })
     expect(marcaDeStock('a_pedido', 0)).toEqual({ texto: 'A pedido', color: 'default' })
+    expect(marcaDeStock('disponible', 4, 5)).toEqual({ texto: 'Hay 4', color: 'error' })
+    expect(marcaDeStock('disponible', 4, 4)).toEqual({ texto: '4 disponibles', color: 'success' })
+    expect(marcaDeStock('stock_bajo', 2, 3)).toEqual({ texto: 'Hay 2', color: 'error' })
+    expect(marcaDeStock('a_pedido', 0, 9)).toEqual({ texto: 'A pedido', color: 'default' })
+  })
+
+  it('lineaSinStockSuficiente frena solo sin stock o cantidad mayor al disponible, nunca «a pedido»', () => {
+    expect(lineaSinStockSuficiente('sin_stock', 0, 1)).toBe(true)
+    expect(lineaSinStockSuficiente('disponible', 4, 5)).toBe(true)
+    expect(lineaSinStockSuficiente('disponible', 4, 4)).toBe(false)
+    expect(lineaSinStockSuficiente('stock_bajo', 2, 2)).toBe(false)
+    expect(lineaSinStockSuficiente('a_pedido', 0, 3)).toBe(false)
+  })
+
+  it('stockDeVentaMostrador pide el stock por comprobante y propaga el error', async () => {
+    mocks.rpc.mockResolvedValueOnce({ data: [{ linea_id: 'l', producto_id: 'p', deposito_id: 'd', disponible: 3, estado_stock: 'disponible' }], error: null })
+    expect(await stockDeVentaMostrador('c-1')).toHaveLength(1)
+    expect(mocks.rpc).toHaveBeenLastCalledWith('stock_de_venta_mostrador', { p_comprobante_id: 'c-1' })
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '42501' } })
+    await expect(stockDeVentaMostrador('c-1')).rejects.toEqual({ code: '42501' })
+  })
+
+  it('mensajeDeEscaneo traduce el límite de 200 líneas', () => {
+    expect(mensajeDeEscaneo({ code: '22023', hint: 'lineas', message: 'x' })).toBe(MENSAJE_LIMITE_LINEAS)
   })
 
   it('parsearCantidadMostrador acepta enteros de 1 a 9.999.999 y rechaza el resto', () => {

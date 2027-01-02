@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "d5147c2428007592cceb667cd70b9a0a52356ddc19faf989125d7eadb3642297",
-      "sourceHash": "d599e2871a9501ce79de8bd7ceb5e5ef0563f87377b239db817ace6d10e1f89f",
-      "sourceAt": "42b9fbc89",
+      "pageHash": "90a5234f8cdda53b06fdfc819a7aa1d0cd7d9ea87fc2c9bb63a97f28d8d8b30a",
+      "sourceHash": "6fbe9d7343f3713a5a893d645bd36e79bce9c72e57a96920e48f0ede40b6be7e",
+      "sourceAt": "7e8f98703",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "42b9fbc89"
+      "commit": "7e8f98703"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1856,8 +1856,8 @@
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
       "pageHash": "760fe07f678fcb550b2a8ce1d79eb2252a4058d0296cc5b332d84d9dcfdd8fc4",
-      "sourceHash": "b07f1434251e3d613a0ad7704067f9569179ded5a81da2e974d1b055ee855718",
-      "sourceAt": "6da8bba32",
+      "sourceHash": "655ff680bb6215a1b98da53c6934219aa483683df75cece1b2f27619c1377955",
+      "sourceAt": "1ae086dad",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
@@ -1868,7 +1868,7 @@
         "apps/web/src/lib/ordenesCompra.ts"
       ],
       "owner": "tecnico",
-      "commit": "6da8bba32"
+      "commit": "1ae086dad"
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
@@ -3035,14 +3035,14 @@
     },
     "docs/producto/ventas-mostrador.md": {
       "title": "Venta de mostrador",
-      "pageHash": "fd44bcd4cbf0031ed926056adc27d36279602bc73bec94dbee110bb57357fc16",
-      "sourceHash": "8b5eb32af1374a2db5671b0a9f6b65a3a72a7be4eff856c619a19f46ba79f704",
-      "sourceAt": "7e8f98703",
+      "pageHash": "592e5805b7d1f887e40b3c40fda0a3dc6915f5ed18e9972c8dbdb75f18657668",
+      "sourceHash": "8cc53b7aa27f303166451ab7ada8eacbd8f0aabcdc8cac55a1e9e85de9ea6322",
+      "sourceAt": "25abb847d",
       "sources": [
         "apps/web/src/pages/ventas/mostrador.tsx"
       ],
       "owner": "producto",
-      "commit": "7e8f98703"
+      "commit": "25abb847d"
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
@@ -6600,9 +6600,9 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "d729786f280caa604aadafb6c9e247d279ee0c603417e73f9708d8e586aff922",
-      "sourceHash": "e8ed6286dfb1f70a4b52f65f865fd47bec4b3a3c1d8d9960fae1f935add28327",
-      "sourceAt": "bafbeb9f0",
+      "pageHash": "07bb8a1f11d8c209de61bebc0feb9d7425581a7b1966590aab09a3dffc7cd121",
+      "sourceHash": "69c3e2366ba20a657461ca2f1e8ec3150c4130e7bd593c285864d9821d29527d",
+      "sourceAt": "25abb847d",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/mostrador.tsx",
@@ -6618,10 +6618,12 @@
         "supabase/migrations/20270202200400_mostrador_buscar_producto.sql",
         "supabase/migrations/20270711000000_mostrador_stock_base.sql",
         "supabase/migrations/20270711000100_mostrador_busqueda.sql",
+        "supabase/migrations/20270713000000_mostrador_stock_de_venta.sql",
+        "apps/web/src/hooks/useStockMostrador.ts",
         "supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "bafbeb9f0"
+      "commit": "25abb847d"
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
@@ -7060,9 +7062,9 @@
     },
     "docs/ventas-mostrador.md": {
       "title": "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)",
-      "pageHash": "4769962abf8ab48653bc7f525eef748e74a86e9d52d9acf22260ebb0c1e22aae",
+      "pageHash": "3cc40aee6037822f7dd68ec0a9d1d142009531513d88997993748a49e65679d4",
       "sourceHash": "c94fcfff04dd1792ea5c6b35b794d5bbdec75560a8957ab86c61bfb434a9d81d",
-      "sourceAt": "7e8f98703",
+      "sourceAt": "bafbeb9f0",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -7072,7 +7074,7 @@
         "specs/MSF-1111-venta-de-mostrador"
       ],
       "owner": "tecnico",
-      "commit": "7e8f98703"
+      "commit": "bafbeb9f0"
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",

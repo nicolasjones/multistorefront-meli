@@ -129,6 +129,8 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 
 > Nota (MSF-1134): la ayuda de «Comprobantes» (`ventas-comprobantes`) aclara que un precio manual o propio manda y que un descuento por cantidad rige si es menor que el precio de la lista del cliente.
 
+> Nota (MSF-1113): el paso de la ayuda de «Venta de mostrador» sobre cantidad y quitar suma el aviso de stock (líneas «Sin stock» o «Hay N» frenan «Cobrar»).
+
 > Nota (MSF-1114): el paso de la ayuda de «Venta de mostrador» sobre los totales pasó a cambiar la cantidad o quitar la línea (los precios se ven con IVA y hay un solo total).
 
 > Nota (MSF-1112): la ayuda de «Venta de mostrador» (`ventas-mostrador`) suma en sus pasos la búsqueda por nombre, código web o SKU además del escaneo (un paso de 131 caracteres, dentro del tope de 140).
