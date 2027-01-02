@@ -246,7 +246,8 @@ Frontend (`apps/web/src/components/clientes/DialogoFusionarClientes.tsx` y `apps
   `p_comprobante`, `p_lineas`, `p_actualizar_costo`, `p_clave_idempotencia`): la línea sin costo se guarda
   con `v_costo` nulo y, con `p_actualizar_costo`, el `insert into dominio.producto_costos` solo ocurre
   `if coalesce(p_actualizar_costo, false) and v_costo is not null`. No es un cambio incompatible para los
-  llamadores actuales.
+  llamadores actuales. (MSF-1108 agrega después `p_deposito` al final: ver
+  `docs/tecnico/ingreso-de-mercaderia.md`, «Depósito de destino y pantalla del prototipo».)
 - `public.historial_costos_producto(p_producto_id uuid, p_proveedor_id uuid default null)` devuelve una
   fila por línea de ingreso **registrado** (no anulado) **con costo**, con `proveedor_id`,
   `proveedor_razon_social`, `ingreso_id`, `fecha`, `comprobante` y `costo_unitario_usd`; ordena por
@@ -490,3 +491,7 @@ archivado) ni los costos ya cargados; deshacerlos exige un respaldo de los datos
 - [Permisos por rol](../permisos-por-rol.md) — RLS de `dominio.proveedores_contactos` y permisos de las RPC.
 
 > Nota (MSF-1106): el formulario de ingreso de mercadería (`IngresoMercaderiaForm`, `lib/ingresos.ts`) ahora elige «Compra a nombre de» entre las empresas y los nombres de `dominio.nombres_compra` (Todas las empresas, Mercado Libre y los agregados). Detalle en [Ingreso de mercadería (técnico)](ingreso-de-mercaderia.md).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.

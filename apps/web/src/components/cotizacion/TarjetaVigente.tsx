@@ -22,21 +22,19 @@ export function TarjetaVigente({ vigente, productosUsd, delDia = null }: Props) 
   return (
     <Card variant="outlined" component="section" aria-labelledby="titulo-cotizacion-vigente">
       <CardContent>
-        <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="space-between" spacing={2}>
-          <Stack spacing={0.5}>
-            <Stack direction="row" spacing={1} sx={{ alignItems: 'center' }}>
-              <Typography id="titulo-cotizacion-vigente" component="h2" variant="t3">Vigente</Typography>
-              {delDia ? <Chip size="small" color={delDia.cargadaHoy ? 'success' : 'warning'} label={delDia.cargadaHoy ? 'Al día' : 'Sin cargar hoy'} /> : null}
-            </Stack>
-            <Typography variant="kpi" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>
-              {formatearCotizacion(vigente.valor)}
-            </Typography>
-            <Typography variant="s">{subtitulo}</Typography>
+        <Stack spacing={0.5}>
+          <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
+            <Typography id="titulo-cotizacion-vigente" component="h2" variant="s">Vigente</Typography>
+            {delDia ? <Chip size="small" color={delDia.cargadaHoy ? 'success' : 'warning'} label={delDia.cargadaHoy ? 'Al día' : 'Sin cargar hoy'} /> : null}
           </Stack>
-          <Stack spacing={0.5} sx={{ alignItems: { xs: 'flex-start', sm: 'flex-end' } }}>
-            <Typography variant="s">Productos con precio en USD</Typography>
-            <Typography variant="kpi" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>{productosUsd}</Typography>
-          </Stack>
+          <Typography variant="kpi" component="p" sx={{ fontSize: '2.5rem', fontVariantNumeric: 'tabular-nums' }}>
+            {formatearCotizacion(vigente.valor)}
+          </Typography>
+          <Typography variant="s">{subtitulo}</Typography>
+        </Stack>
+        <Stack direction="row" spacing={2} sx={{ justifyContent: 'space-between', borderTop: 1, borderColor: 'divider', mt: 2, pt: 1.75 }}>
+          <Typography variant="b" color="text.secondary">Productos con precio en USD</Typography>
+          <Typography variant="b" sx={{ fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>{productosUsd}</Typography>
         </Stack>
       </CardContent>
     </Card>

@@ -396,7 +396,7 @@ Modelo, RPC, permisos, anonimización y pruebas: [Contactos y respuestas rápida
 - **Empresa activa:** la barra superior manda. Con una empresa concreta, los chips de tienda quedan
   seleccionados y bloqueados; con «Todas mis empresas» filtran entre las accesibles. Al cambiarla se
   invalidan y recargan lista, contador y responsables, se reencuadra la carga por tandas, se descarta la selección
-  y se cierra el detalle abierto. El diálogo de interés por WhatsApp hace lo propio: al cambiar la empresa con
+  y se cierra el detalle abierto (salvo el que la campana acaba de abrir al activar la empresa de un aviso: la marca de `lib/aperturaDeAviso` es de un solo uso, vale unos segundos y solo para esa empresa; un segundo cambio a mano lo cierra). El diálogo de interés por WhatsApp hace lo propio: al cambiar la empresa con
   el diálogo abierto, descarta lo cargado y se cierra con aviso. Test: `apps/web/src/pages/consultas/list.test.tsx`,
   `apps/web/src/hooks/useConsultas.test.tsx` y `apps/web/src/pages/consultas/InteresWhatsappDialog.test.tsx`.
 

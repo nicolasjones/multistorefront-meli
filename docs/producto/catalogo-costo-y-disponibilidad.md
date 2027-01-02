@@ -10,6 +10,8 @@ sources:
 
 # Catálogo: costo y disponibilidad (MSF-179)
 
+> **Precio calculado (MSF-1074):** el costo original, el descuento de compra, los gastos y el margen pueden fijar el precio de venta; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 **Épica:** MSF-179 · **Historias:** F-CAT-16 (costo, proveedor y escalas de precio), F-CAT-17 (disponibilidad) y
 F-CAT-14 (código de barras buscable).
 **Spec:** `specs/20261022-120000-catalogo-costo-y-disponibilidad/` (rama
@@ -193,3 +195,11 @@ mano con `pnpm dev:supabase` (ver [Suite E2E](../e2e-app.md)).
 Si dejás el campo **Costo** vacío en la ficha y tenés edición en Rentabilidad, el costo se **borra** (antes quedaba el anterior y el mensaje decía igual «Producto guardado»). Borrar el costo no toca la historia de costos ni lo ya vendido. Sin permiso de costo, el campo no se ve y el costo nunca se toca. Técnico: `actualizar_producto(..., p_borrar_costo)`.
 
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).
+
+> En el formulario, «Variantes» y «Productos relacionados» van a continuación de «Descuento por monto», que a su vez sigue a «Precio y costo» (como en la maqueta).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.
+
+Con acceso a Rentabilidad, el listado de productos suma la columna «Ganancia sobre el costo» (con la marca «Bajo el mínimo») y el filtro «Bajo el mínimo»; sin ese acceso no aparecen. Detalle en [Protección de margen](../proteccion-margen.md).

@@ -6,6 +6,8 @@ sources:
 
 # Actualizar precios en bloque
 
+> **Precio calculado (MSF-1074):** «Actualizar precios» no cambia el precio de un producto de precio calculado: la fila dice «Sin cambio» con el motivo y, si cambia el costo, «Se actualiza el costo; el precio no cambia». Ver [Precio calculado desde el costo](./precio-calculado.md).
+
 > Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../precios-masivos.md).
 
 ## Para qué sirve
@@ -119,3 +121,5 @@ Cada lote aplicado queda anotado en la [Actividad](actividad.md), con quién lo 
 <!-- TODO (dueño: documentación de producto): capturas de la pantalla «Actualizar precios» (los dos modos, la vista previa y el cuadro de confirmación) en docs/producto/img/precios-masivos/. No se pudieron generar porque la herramienta de capturas del manual (`pnpm docs:capturas` y `pnpm demo:dataset`) no existe en este repo y el código de la épica todavía no está en `main`; ver la página técnica. -->
 
 Ver también: [Precios, escalas e IVA](precios-e-iva.md), [Cotización del dólar](precios-dolar.md), [Promociones de precio](promociones.md) y [Rentabilidad](rentabilidad.md).
+
+> Nota (MSF-1089): la vista previa de «Actualizar precios» suma cuántos productos quedarían bajo el margen mínimo (solo con permiso de rentabilidad) y el diálogo de confirmación lo avisa; no bloquea. Ver [Protección de margen](../proteccion-margen.md).

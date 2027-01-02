@@ -89,11 +89,11 @@ select is(has_table_privilege('anon', 'dominio.precios_propios_empresa', 'INSERT
 select is(has_table_privilege('authenticated', 'dominio.precios_propios_empresa', 'INSERT'), false, 'authenticated no inserta directo');
 select is(has_table_privilege('authenticated', 'dominio.precios_propios_empresa', 'UPDATE'), false, 'authenticated no actualiza directo');
 select is(has_table_privilege('authenticated', 'dominio.precios_propios_empresa', 'DELETE'), false, 'authenticated no borra directo (sin DELETE)');
-select is(has_function_privilege('anon', 'public.fijar_precio_propio(uuid, uuid, text, numeric)', 'EXECUTE'), false, 'anon no ejecuta fijar_precio_propio');
+select is(has_function_privilege('anon', 'public.fijar_precio_propio(uuid, uuid, text, numeric, boolean)', 'EXECUTE'), false, 'anon no ejecuta fijar_precio_propio');
 select is(has_function_privilege('anon', 'public.quitar_precio_propio(uuid, uuid)', 'EXECUTE'), false, 'anon no ejecuta quitar_precio_propio');
 select is(has_function_privilege('anon', 'public.leer_precios_propios(uuid)', 'EXECUTE'), false, 'anon no ejecuta leer_precios_propios');
 select is(has_function_privilege('anon', 'private.precio_propio_empresa(uuid, uuid, numeric)', 'EXECUTE'), false, 'anon no ejecuta private.precio_propio_empresa');
-select is(has_function_privilege('authenticated', 'public.fijar_precio_propio(uuid, uuid, text, numeric)', 'EXECUTE'), true, 'authenticated ejecuta fijar_precio_propio');
+select is(has_function_privilege('authenticated', 'public.fijar_precio_propio(uuid, uuid, text, numeric, boolean)', 'EXECUTE'), true, 'authenticated ejecuta fijar_precio_propio');
 
 -- ============================================================================
 -- Sin precio propio, el resultado es el de hoy (FR-014)
@@ -373,8 +373,9 @@ select is(
 select is(
   (select count(*)::int from pg_trigger t join pg_class c on c.oid = t.tgrelid join pg_namespace n on n.oid = c.relnamespace
     where n.nspname = 'dominio' and c.relname = 'precios_propios_empresa' and not t.tgisinternal
-      and t.tgname <> 'precios_propios_empresa_baja_historial'),
-  0, 'la tabla no dispara colas ni triggers de salida (salvo el de baja del historial, MSF-352)'
+      and t.tgname <> 'precios_propios_empresa_baja_historial'
+      and t.tgname not in ('precios_propios_margen_alta', 'precios_propios_margen_cambio')),
+  0, 'la tabla no dispara colas ni triggers de salida (salvo el de baja del historial, MSF-352, y los dos diferidos de registro del margen mínimo)'
 );
 
 select * from finish();

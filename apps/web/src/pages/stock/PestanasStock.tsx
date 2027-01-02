@@ -9,10 +9,19 @@ import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 // «Más vendidos» (F-STK-18) va al final, después de «Actualizar por Excel» (orden de la spec) y, a
 // diferencia de esa, no se limita a `edicion`: es un reporte de lectura, así que se ofrece con
 // `lectura` o `edicion` en Stock (FR-401). La autorización real de la ruta es la sección `stock`.
+// Con diez pestañas a 1280 px la tira se desplazaba (+594 px): bajan de renglón en vez de esconderse (MSF-1144).
+// La marca de la pestaña activa pasa del indicador deslizante (que no sigue al salto de renglón) a un borde propio.
+const SX_PESTANAS_EN_VARIOS_RENGLONES = {
+  '& .MuiTabs-flexContainer': { flexWrap: 'wrap' },
+  '& .MuiTabs-indicator': { display: 'none' },
+  '& .MuiTab-root': { borderBottom: 2, borderColor: 'transparent' },
+  '& .MuiTab-root.Mui-selected': { borderColor: 'primary.main' },
+} as const
+
 export function PestanasStock({ activa }: { activa: 'stock' | 'movimientos' | 'ingresos' | 'ordenes-compra' | 'depositos' | 'lote' | 'toma' | 'faltantes' | 'excel' | 'mas-vendidos' }) {
   const { nivel } = useNivelSeccion('stock')
   return (
-    <Tabs value={activa} aria-label="Secciones de Stock" variant="scrollable" scrollButtons="auto" sx={{ mb: 2 }}>
+    <Tabs value={activa} aria-label="Secciones de Stock" sx={{ mb: 2, ...SX_PESTANAS_EN_VARIOS_RENGLONES }}>
       <Tab value="stock" label="Stock actual" component={RouterLink} to="/stock" />
       <Tab value="movimientos" label="Movimientos" component={RouterLink} to="/stock/movimientos" />
       <Tab value="ingresos" label="Ingreso de mercadería" component={RouterLink} to="/stock/ingresos" />

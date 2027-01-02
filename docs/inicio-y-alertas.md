@@ -394,6 +394,7 @@ que la base calcula cada 15 minutos; cada una enlaza a la pantalla donde se resu
 | `consultas_sin_atender` | consultas en estado `nueva` | por empresa | `consultas` | `/consultas` |
 | `dolar_sin_cargar` | no hay carga confirmada hoy (hora de Buenos Aires) | organización | `cotizacion_dolar` | `/cotizacion` |
 | `margen_negativo` | productos con margen negativo (`analitica.margen_producto_canal`, solo si la vista existe) | por empresa | `rentabilidad` | `/rentabilidad/productos` |
+| `margen_bajo_minimo` | productos bajo el margen mínimo de la empresa o del producto (MSF-1090; ver `proteccion-margen.md`) | por empresa | `rentabilidad` | `/productos?bajo_minimo=1` |
 | `cobros_pendientes` | facturas confirmadas con saldo neto mayor a cero (total menos cobros y notas de crédito, el mismo saldo de `private.saldo_comprobante`), de empresas activas (MSF-930) | por empresa | `ventas` | `/ventas/comprobantes` |
 | `faltantes` | líneas faltantes (factura confirmada «A pedido» con reserva activa) con aviso de reposición `pendiente` o `enviado` y todavía abiertas, de empresas activas (circuito de MSF-161; MSF-930) | por empresa | `stock` | `/stock/faltantes` |
 
@@ -486,3 +487,7 @@ web servida; se omite sin `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` (ver [`do
 ### «Resumen por tienda» y «Salidas por depósito» con error y reintento independientes (MSF-850)
 
 `resumen_inicio_bloques` recibe un parámetro `p_seccion` (`por_tienda`, `salidas_por_deposito` o nulo para ambas): la sección que no se pide no se calcula y vuelve nula, y un valor desconocido responde 22023. En la pantalla cada bloque hace su propia lectura, con carga, error y «Reintentar» propios: si uno falla el otro sigue visible y reintentar uno no vuelve a pedir el otro. La firma anterior de 4 parámetros se elimina. Migración `20270324120200`.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.

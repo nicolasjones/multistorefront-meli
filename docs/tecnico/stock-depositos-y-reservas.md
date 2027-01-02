@@ -184,6 +184,9 @@ Migración `20261023120400_stock_lecturas_deposito.sql` (sin tablas nuevas):
 
 Todas son `security_invoker` (rige la RLS de Stock) y `anon` no tiene acceso.
 
+El panel «Stock resultante» del ingreso de mercadería (MSF-1108) lee `public.stock_por_deposito` por tandas de
+productos (`listarStockEnTodosLosDepositos`, en `apps/web/src/lib/depositos.ts`).
+
 ## Eventos
 
 - `stock.actualizado` (migración `20261023120300_stock_evento_deposito.sql`): la carga gana, de forma **aditiva**,
@@ -302,3 +305,7 @@ En orden, en migraciones posteriores y exportando antes los datos (el libro y la
 Los comandos exactos están en el encabezado de cada migración.
 
 > Nota (lote 125, MSF-349): `apps/web/src/App.tsx` registra además la ruta `/ventas/cierre-caja` (carga diferida, `RequiereAccesoSeccion seccion="ventas"`); no afecta a lo descrito en esta página. Ver [Cierre de caja (técnico)](ventas-cierre-caja.md).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.

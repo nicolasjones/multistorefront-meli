@@ -109,6 +109,7 @@ test('argumentosDockerRun: red DEDICADA, el contenedor se destruye solo y no rec
   const texto = args.join(' ');
   assert.equal(args[0], 'run');
   assert.ok(args.includes('--rm'), 'se destruye al terminar: nada persiste de un job al siguiente');
+  assert.ok(args.includes('--init'), 'PID 1 es tini: recolecta los procesos huérfanos (chrome-headless de Playwright) y no quedan zombis');
   assert.equal(args.at(-1), 'multistorefront-meli-runner:local');
   assert.equal(args[args.indexOf('--runtime') + 1], 'sysbox-runc');
   // A-1: UNA sola red y es la dedicada (nunca docker0/bridge ni host).

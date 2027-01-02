@@ -45,6 +45,8 @@ sources:
 
 # Precios e IVA: modelo, RPC y cálculo
 
+> **Precio calculado (MSF-1074):** `precio_lista` puede calcularse en el servidor desde costo, dólar del proveedor, descuento, gastos y margen; ver [`precio-calculado.md`](../precio-calculado.md).
+
 **Épica:** MSF-114 · **Spec:** `specs/20261022-120000-precios-e-iva/` (spec, plan y tareas en la misma
 carpeta) · **Rama:** `epic/MSF-114-precios-y-dolar-precios-e-iva` (PR #281; merge `e04772c4`),
 **pendiente de merge a `main`**. Copia integrada en el lote a STG: `release/stg-lote`, commit `70184343`.
@@ -327,3 +329,7 @@ A nivel de épica, el cierre es un merge commit: `git revert -m 1 <hash>` deshac
 ## Descuentos por cantidad en cada producto (F-PRE-27, MSF-1134)
 
 Los precios fijos x5/x10/x50 de `producto_precios_escala` quedaron **congelados**: el motor de línea y la tienda ya no los leen. Rigen las escalas por cantidad de `producto_escalas` (concepto + unidades + %, general o propio). La ficha las edita con `EscalasCantidad` (`listar_escalas_producto` / `guardar_escalas_producto` con versión, `40001` si cambiaron) y `guardar_precios_escala` pasó a ser un **convertidor** que traduce un precio fijo en una escala propia (Pack 5, Caja 10, Bulto 50) o responde `22023` con el motivo. El motor y los consumidores están en `docs/precios.md`. Los consumidores de `precio_para` con escala x5/x10/x50 siguen ejecutando la cadena heredada sobre datos congelados.
+
+> Nota (MSF-1089): la regla de empresa suma `margenMinimo` (hook `usePreciosEmpresa` y `lib/precios.ts`) y el guardado reenvía `p_cambiar_margen_minimo`. El cálculo del mínimo no cambia ningún precio. Ver [Protección de margen](../proteccion-margen.md).
+
+> En `FormularioProducto`, los bloques de precio quedan juntos: `PrecioCostoBloque`, `EscalasCantidad` y `DescuentoMaximoProducto`, seguidos de variantes y relacionados.

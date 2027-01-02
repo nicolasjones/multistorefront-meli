@@ -12,6 +12,8 @@ sources:
 
 # Catálogo: cambios masivos y duplicar productos
 
+> **Precio calculado (MSF-1074):** los productos de precio calculado no cambian su precio por edición ni por importación; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 Esta página te explica cómo cambiar muchos productos de una vez y cómo crear un producto nuevo a partir de uno
 parecido. Las dos cosas se hacen desde la lista de **Productos** (`/productos`).
 
@@ -99,3 +101,9 @@ Ver también: [Catálogo: listado y categorías](catalogo-listado-y-categorias.m
 > Nota (MSF-1106): el alta y la edición de producto suman el campo opcional «Código web» (distinto del SKU) y Productos suma la vista «Por categoría»; el resto de lo descripto acá no cambia. Detalle en [Catálogo, listado y categorías](catalogo-listado-y-categorias.md).
 
 > Nota (MSF-1134): la ficha de un producto ya creado suma la tarjeta **Descuentos por cantidad** (concepto, desde unidades, descuento y precio por unidad, con «Guardar escalas») en lugar de los precios fijos por escala; el alta no la ofrece, se carga al editar. Los precios fijos x5/x10/x50 que ya había se convirtieron en descuentos propios del producto sin cambiar ningún precio. Ver [Precios](../precios.md).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.
+
+Con acceso a Rentabilidad, el listado de productos suma la columna «Ganancia sobre el costo» (con la marca «Bajo el mínimo») y el filtro «Bajo el mínimo»; sin ese acceso no aparecen. Detalle en [Protección de margen](../proteccion-margen.md).

@@ -27,13 +27,13 @@ export const ayudaCanales: AyudaPorDestino = {
   'control-publicaciones': {
     titulo: 'Control de publicaciones',
     resumen:
-      'Registro de las publicaciones de Mercado Libre que el equipo sube o vincula, para dejar de llevarlo en un Excel. Cada una guarda el producto, la cuenta, la acción, la cantidad y el estado, y queda con la fecha y la persona que la cargó. «Suma stock» es solo una marca: no modifica el stock. Para registrar y editar hace falta permiso de edición en Mercado Libre; con lectura solo se consulta.',
+      'Registro de las publicaciones de Mercado Libre que el equipo sube o vincula, para dejar de llevarlo en un Excel. Cada una guarda el producto, la cuenta, la acción, la cantidad y el estado, y queda con la fecha y la persona que la cargó. El «Código web» es el del producto. «Suma stock» es solo una marca: no modifica el stock. Para registrar y editar hace falta permiso de edición en Mercado Libre; con lectura solo se consulta.',
     pasos: [
-      'Elegí la tienda y acotá por persona, cuenta, estado o fechas; buscá por producto, SKU o número de la publicación.',
-      'Tocá «+ Registrar publicación», elegí el producto, la cuenta y el estado, y guardá.',
-      'Tocá «Editar» en una fila para corregir los datos; la fecha y quién la cargó no cambian.',
-      'En «Historial» ves quién cambió qué y cuándo; en «Productividad», cuánto cargó cada persona. Ambas son de solo lectura.',
-      '«Exportar» baja el Registro filtrado a Excel; «Importar Excel» muestra una vista previa antes de cargar.',
+      'Elegir la tienda y acotar por persona, cuenta, período, fechas o estado; buscar por producto, SKU, código web o número de la publicación.',
+      'Tocar «+ Registrar publicación», elegir el producto, la cuenta y el estado, y guardar.',
+      'Tocar «Editar» en una fila para corregir los datos; la fecha y quién la cargó no cambian.',
+      'Ver en «Historial» quién cambió qué y cuándo, y en «Productividad» cuánto cargó cada persona. Ambas son de solo lectura.',
+      'Usar «Exportar» para bajar el Registro filtrado a Excel; «Importar Excel» muestra una vista previa antes de cargar.',
     ],
   },
   empresas: {
@@ -50,11 +50,12 @@ export const ayudaCanales: AyudaPorDestino = {
   opiniones: {
     titulo: 'Opiniones',
     resumen:
-      'Pantalla solo para administradores. Muestra las opiniones que los clientes dejan sobre tus productos, con sus estrellas y su texto. Una opinión nueva queda pendiente: solo las que aceptás se muestran en la tienda. Podés rechazarlas, con un motivo opcional.',
+      'Pantalla solo para administradores. Muestra las opiniones que los clientes dejan sobre tus productos, con sus estrellas y su texto. Una opinión nueva queda pendiente: solo las que aceptás se muestran en la tienda. Podés rechazarlas, con un motivo opcional, o eliminarlas junto con sus fotos. Cada opinión muestra sus fotos y los datos de compra del cliente, que solo ves vos.',
     pasos: [
       'Elegí la tienda con el filtro de empresas, o mirá todas.',
       'Filtrá por Pendientes, Aceptadas, Rechazadas o Todas.',
-      'Leé cada opinión y pulsá Aceptar o Rechazar.',
+      'Leé cada opinión, sus fotos y el recuadro del cliente (con lo que compró de ese producto) y pulsá Aceptar o Rechazar.',
+      'Eliminar borra la opinión y sus fotos y no se puede deshacer; pide confirmación.',
       'Si el sistema te avisa que las opiniones están desactivadas, solo podés rechazar.',
     ],
   },

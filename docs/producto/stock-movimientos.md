@@ -32,13 +32,16 @@ En el menú **Stock → Stock** está la pantalla **Stock actual**. Arriba hay p
 
 ## Qué muestra cada columna
 
+En el orden de la pantalla:
+
 | Columna | Qué significa |
 |---|---|
-| **Producto** | Nombre y código (SKU) |
+| **Producto** | Nombre y, debajo, «SKU · categoría» |
 | **Stock** | Unidades que hay físicamente |
-| **Reservado** | Unidades comprometidas para ventas de productos «a pedido» que todavía no se entregaron |
-| **Disponible** | Lo que realmente se puede vender: Stock menos Reservado |
-| **Mínimo** | La cantidad que definiste como piso para ese producto |
+| **Reservado** | Unidades vendidas «a pedido» que esperan mercadería |
+| **Disponible** | Lo que se puede vender: Stock menos Reservado |
+| **Mercado Libre** | Unidades publicadas en las cuentas. Sin publicaciones se ve «—» y «sin publicar» |
+| **Mínimo** | La cantidad definida como piso para ese producto |
 | **Estado** | Disponible, Stock bajo o Sin stock (ver abajo) |
 | **Último movimiento** | Fecha del último movimiento del producto, o «Sin movimientos» |
 
@@ -62,34 +65,39 @@ El estado se calcula siempre sobre el disponible total del negocio, aunque esté
 
 ## Buscar y filtrar
 
-- **Buscar por nombre o SKU**: escribí parte del nombre o del código.
-- **Todos / Sin stock / Stock bajo / Disponible**: filtra por estado.
-- **Depósito de mercadería**: con «Todos los depósitos» ves los totales del negocio. Si elegís un depósito, las cifras de Stock, Reservado y Disponible pasan a ser las de ese depósito. Ver [Depósitos y reservas](stock-depositos-y-reservas.md).
-- **Aviso de alertas**: arriba aparece, por ejemplo, «11 productos sin stock y 9 con stock bajo». Con **Ver solo alertas** la lista se limita a esos productos; con **Ver todos** volvés a la lista completa.
-- **Exportar**: baja lo que estás viendo a un archivo. Ver [Carga, exportación y avisos](stock-carga-exportacion-y-avisos.md).
+La barra de filtros tiene, en este orden:
+
+- **Buscar por nombre o SKU**: escribir parte del nombre o del código.
+- **Depósito de mercadería**: con **Todos** se ven los totales del negocio. Al elegir un depósito, Stock, Reservado y Disponible pasan a ser los de ese depósito. Ver [Depósitos y reservas](stock-depositos-y-reservas.md).
+- **Todos / Sin stock / Stock bajo / Disponible**: filtrar por estado.
+- **Exportar**: bajar a un archivo lo que se está viendo. Ver [Carga, exportación y avisos](stock-carga-exportacion-y-avisos.md).
+- El contador de productos y el selector **Lista / Por categorías**.
+
+Debajo está **Tienda**, un desplegable con buscador que arranca en la tienda activa de la barra superior y filtra la lista y la vista por categorías. El stock es uno solo para todas las tiendas: la tienda solo cambia qué productos se ven.
+
+El **aviso «Necesitan reposición»** muestra, por ejemplo, «11 productos sin stock y 9 con stock bajo». Con **Ver solo alertas** la lista se limita a esos productos; con **Ver todos** vuelve a estar completa.
 
 La lista carga de a 25 productos: cuando llegás al final se siguen cargando solos, o apretá **Cargar más** al pie. En la columna **Producto** cada fila muestra la **foto chica** del producto; pasá el mouse por ella para verla ampliada.
 
-![Un producto de la lista con sus botones Nuevo movimiento y Editar mínimo resaltados](img/stock-movimientos/04-botones-por-producto.png)
+![Un producto de la lista con sus botones de fila resaltados](img/stock-movimientos/04-botones-por-producto.png)
 
-*Al final de cada fila, **Nuevo movimiento** (1) abre el diálogo con ese producto ya elegido y **Editar mínimo** (2) cambia su stock mínimo. **Trasladar** se explica en [Depósitos y reservas](stock-depositos-y-reservas.md).*
+*Al final de cada fila, **Movimiento** (1) abre el diálogo con ese producto ya elegido y **Editar mínimo** (2) cambia su stock mínimo. **Trasladar** se explica en [Depósitos y reservas](stock-depositos-y-reservas.md).*
 
 ## Registrar una entrada, una salida o un ajuste
 
-1. En **Stock actual** hacé clic en **Nuevo movimiento** (arriba a la derecha). Si querés hacerlo sobre un producto puntual, usá el botón **Nuevo movimiento** de su fila: el producto ya queda elegido.
+1. En **Stock actual**, hacer clic en **Nuevo movimiento** (arriba a la derecha). Para un producto puntual, usar el botón **Movimiento** de su fila: el producto ya queda elegido.
 
     ![Pantalla Stock actual con el botón Nuevo movimiento resaltado arriba a la derecha](img/stock-movimientos/05-boton-nuevo-movimiento.png)
 
     *Paso 1: el botón **Nuevo movimiento** está arriba a la derecha.*
 
-2. Se abre **Registrar movimiento de stock**. Elegí el tipo: **Entrada**, **Salida** o **Ajuste**.
-3. Elegí el **Producto**.
-4. Elegí el **Depósito de mercadería**. Viene marcado el depósito por defecto. Debajo ves cuánto hay en ese depósito: stock, reservado y disponible.
-5. Escribí la **Cantidad**. En un **Ajuste** el campo se llama **Stock contado**: escribís cuántas unidades hay realmente y el sistema calcula la diferencia.
-6. Controlá la **Fecha** (por defecto es hoy; no puede ser futura).
-7. Elegí el **Motivo**. La lista cambia según el tipo (por ejemplo, para una entrada ofrece «Compra a proveedor»).
-8. Si querés, agregá una **Nota (opcional)** de hasta 500 caracteres.
-9. Mirá el «Stock resultante» que aparece debajo de la cantidad y hacé clic en **Registrar**. Aparece «Movimiento registrado».
+2. En **Registrar movimiento de stock**, elegir el **Producto**.
+3. Elegir el **Tipo de movimiento**: **Entrada**, **Salida** o **Ajuste**. Debajo se explica qué hace cada uno.
+4. Elegir el **Depósito de mercadería**. Viene marcado el depósito por defecto.
+5. Escribir la **Cantidad** (en un **Ajuste** el campo se llama **Stock contado**) y controlar la **Fecha** (por defecto es hoy; no puede ser futura).
+6. Controlar el **Motivo**. Viene elegido «Compra a proveedor» en una entrada, «Venta en local» en una salida y «Conteo de inventario» en un ajuste.
+7. Si hace falta, agregar una **Nota (opcional)**, por ejemplo el número de remito.
+8. Mirar **Stock resultante** (depósito: cantidad actual → cantidad final) y hacer clic en **Registrar**. Aparece «Movimiento registrado».
 
 Quién lo hizo y cuándo queda guardado automáticamente: lo ves en el diálogo como «Responsable».
 
@@ -97,15 +105,15 @@ Así se ve el diálogo completado en cada caso. Para practicar, podés cerrarlo 
 
 ![Diálogo Registrar movimiento de stock con una entrada de 12 unidades y el motivo Compra a proveedor](img/stock-movimientos/06-entrada-completada.png)
 
-*Entrada: debajo de la cantidad ves el «Stock resultante» antes de confirmar.*
+*Entrada: el recuadro «Stock resultante» muestra el efecto antes de confirmar.*
 
 ![Diálogo Registrar movimiento de stock con una salida de 3 unidades por rotura o pérdida](img/stock-movimientos/07-salida-completada.png)
 
-*Salida: arriba del campo Cantidad ves cuánto hay, cuánto está reservado y cuánto disponible en el depósito elegido.*
+*Salida: «Stock resultante» muestra cuánto hay en el depósito elegido y cuánto va a quedar.*
 
 ![Diálogo Registrar movimiento de stock con un ajuste, donde el campo se llama Stock contado](img/stock-movimientos/08-ajuste-completado.png)
 
-*Ajuste: en vez de Cantidad escribís el **Stock contado** y el sistema calcula la diferencia.*
+*Ajuste: en vez de Cantidad se escribe el **Stock contado** y el sistema calcula la diferencia.*
 
 ### Cuándo usar cada tipo
 
@@ -149,7 +157,7 @@ En **Stock → Movimientos** (o la pestaña **Movimientos**) está el historial 
 *Movimientos: filtro por producto, botón Exportar y el resumen con lo que queda de cada producto.*
 
 - **Filtrar por producto**: elegí un producto para ver solo sus movimientos. Arriba a la derecha ves cuántos movimientos hay.
-- **Resumen por producto**: una tabla con **Queda**, **Reserv.** (reservado), **Disp.** (disponible) y **Estado** de cada producto.
+- **Resumen por producto**: una tabla con **Producto**, **Ventas (30 días)**, **Queda**, **Reserv.** (reservado), **Disp.** (disponible), **Mercado Libre** y **Estado** (En stock, Bajo stock o Sin stock), en **Lista** o **Por categorías** y filtrada por **Tienda**.
 - **Historial**: una fila por movimiento, de la más reciente a la más antigua, con estas columnas:
 
 | Columna | Qué significa |
@@ -171,23 +179,24 @@ Se muestran de a 25 movimientos: cuando llegás al final se siguen cargando solo
 
 ## Stock por categorías
 
-En **Stock actual**, **Movimientos** (resumen por producto), **Más vendidos** y **Toma de inventario** hay un selector **Lista / Por categorías**. La lista de siempre sigue siendo la que se abre primero.
+En **Stock actual**, **Movimientos** (resumen por producto), **Más vendidos** y **Toma de inventario** hay un selector **Lista / Por categorías**. La lista es la que se abre primero.
 
 ![Pantalla Stock actual con el selector Lista y Por categorías resaltado con el número 1](img/stock/02-selector-vista.png)
 
 ![Stock actual en la vista Por categorías con una fila por categoría: productos, stock, reservado, disponible y cuántos hay para reponer](img/stock/03-por-categorias.png)
 
-- En **Por categorías** cada categoría es una fila que se abre. Muestra cuántos productos tiene, el stock, lo reservado, lo disponible y cuántos hay **para reponer** (sin stock o con stock bajo), sumando **toda su rama** (la categoría y sus subcategorías). **Sin categoría** es una rama más.
-- Una categoría con subcategorías muestra sus subcategorías; **Ver los N productos de toda la rama** muestra todos juntos. Las categorías sin subcategorías muestran sus productos de a 25 (siguen cargando al llegar al final o con **Cargar más**).
-- Las categorías se ven **por tienda**. El desplegable de tienda tiene buscador y arranca en la tienda activa de la barra superior; **Todas las tiendas** suma todo. Si una tienda no usa una categoría, un aviso dice cuántos productos de la tienda quedan fuera de la vista. El **stock es uno solo y compartido**: la tienda no cambia las cantidades.
-- La vista se combina con el depósito, la búsqueda y el estado. En **Movimientos** y **Más vendidos** las filas suman también las **unidades vendidas del período** (en Movimientos, los últimos 30 días; netas de notas de crédito). En **Toma de inventario** el conteo es por el depósito elegido.
-- La columna **Mercado Libre** (Stock actual y resumen de Movimientos) dice **Sin publicar** hasta que se conecten las cuentas; después mostrará las unidades publicadas y, con más de una cuenta, «en N cuentas» con el detalle.
+- **Por categorías** es una sola tabla, con las mismas columnas y acciones que la lista. Cada categoría es una fila que se abre y se cierra, con cuántos productos tiene y sus totales por columna, sumando **toda su rama** (la categoría y sus subcategorías). **Sin categoría** es una rama más. Las categorías sin productos no se muestran.
+- Al entrar queda abierta la primera categoría hasta sus subcategorías. Debajo de una categoría abierta aparecen sus subcategorías y después sus productos directos, con miniatura y «SKU · categoría». Cada categoría trae sus productos por tandas, a medida que se llega al final (o con **Cargar más**).
+- En **Stock actual**, la columna **Estado** de la categoría dice cuántos productos hay **para reponer** (sin stock o con stock bajo).
+- Las categorías se ven **por tienda**. Si una categoría no es de la tienda elegida, una nota dice cuántos productos quedan fuera de la vista. El **stock es uno solo y compartido**.
+- La vista se combina con el depósito, la búsqueda y el estado. En **Movimientos** y **Más vendidos** las filas suman también las **unidades vendidas** del período (en Movimientos, los últimos 30 días; netas de notas de crédito). En **Toma de inventario** el conteo es por el depósito elegido.
+- La columna **Mercado Libre** muestra «sin publicar» hasta que se conecten las cuentas; después mostrará las unidades publicadas y, con más de una cuenta, «en N cuentas» con el detalle.
 
 ### ¿Qué es «Reservado»?
 
-Son las unidades **vendidas «a pedido»** que esperan mercadería. Los pedidos y presupuestos de la tienda web **no reservan** stock. La pantalla lo explica debajo de los filtros.
+Son las unidades **vendidas «a pedido»** que esperan mercadería. Los pedidos y presupuestos de la web **no reservan**. La pantalla lo explica junto a los filtros.
 
-Al cambiar la tienda activa se recarga todo, se descartan las categorías que esa tienda no usa y, si estabas cargando un movimiento, se cierra con un aviso.
+Al cambiar la tienda activa se recarga todo y, si había un movimiento a medio cargar, se cierra con un aviso.
 
 ## Motivos de movimiento
 
@@ -204,3 +213,7 @@ Cada movimiento lleva un motivo. El Administrador puede agregar, renombrar o des
 **¿El stock cambia por empresa?** No. Hay un solo stock para todo el negocio; cambiar la empresa de la barra superior no cambia las cantidades. Solo cambia qué categorías y productos muestra la vista **Por categorías**.
 
 **Me equivoqué en un movimiento, ¿cómo lo corrijo?** Registrá un movimiento nuevo que lo compense, o un ajuste con el stock contado.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.

@@ -8,6 +8,8 @@ sources:
 
 # Productos y categorías
 
+> **Precio calculado (MSF-1074):** un producto puede tener su precio calculado desde el costo y el margen; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 ## Para qué sirve
 
 Acá cargás y ordenás todo lo que vendés: cada producto con su nombre, su precio, su costo, sus fotos y las tiendas donde se vende. Las **categorías** agrupan los productos y arman el menú de las tiendas online. El catálogo es uno solo para todo el negocio: cada producto se publica en las tiendas que vos elijas.
@@ -115,18 +117,20 @@ Cuando elegís «A pedido» o «Stock entrante en breve» en un producto, esa el
 
 ![Bloque Precio y costo con moneda en dólares, precio de lista, precio en pesos calculado, costo y margen estimado](img/catalogo-productos/06-form-precio-costo.png)
 
-*Paso 3: el precio en pesos y el margen estimado se calculan solos a medida que escribís.*
+*Paso 3: el precio en pesos y el margen estimado se calculan solos a medida que escribís. Debajo está la tarjeta **Descuento por monto**; a continuación del formulario siguen **Variantes** y **Productos relacionados**, antes de **Disponibilidad**.*
 
 4. En **Descuentos por cantidad** (al editar el producto ya creado, no en el alta) elegís un concepto —Pack, Caja, Bulto…— y, si querés, cambiás sus unidades o su descuento para este producto; ves el precio por unidad de cada escala y guardás con **Guardar escalas** (ver [Precios e IVA](precios-e-iva.md)).
 5. En **Disponibilidad**, dejá la opción automática o elegí «A pedido» o «Stock entrante en breve». Para volver a lo automático, usá **Quitar la elección manual**.
 6. Elegí la **Categoría** (opcional; hasta dos niveles: categoría y subcategoría).
 7. En **IVA** dejá «Heredar de la categoría» o elegí una alícuota propia para este producto.
 
-![Descuentos por cantidad, opciones de Disponibilidad y selectores de Categoría e IVA del formulario de producto](img/catalogo-productos/07-form-escalas-disponibilidad.png)
+![Opciones de Disponibilidad y selectores de Categoría e IVA del formulario de producto](img/catalogo-productos/07-form-escalas-disponibilidad.png)
 
-*Pasos 4 a 7: descuentos por cantidad, disponibilidad, categoría e IVA. La captura de este bloque se rehace en el cierre de la épica (MSF-1132).*
+*Pasos 5 a 7: disponibilidad, categoría e IVA. Los descuentos por cantidad aparecen al editar un producto ya creado.*
 
-> **Conceptos de escala.** Debajo de los descuentos por cantidad hay un botón «Conceptos…» que abre el catálogo de conceptos de descuento por cantidad (Pack, Caja, Bulto): nombre, unidades y % general. Quien tiene permiso de edición puede agregar, cambiar el nombre y eliminar conceptos que ningún producto usa; con solo lectura se ven sin botones. Cada producto elige cuáles usa en su tarjeta «Descuentos por cantidad», y esas escalas sí cambian el precio de venta.
+> **Conceptos de escala.** Debajo de los descuentos por cantidad hay un botón «Conceptos…» que abre el catálogo de conceptos de descuento por cantidad (Pack, Caja, Bulto): nombre, unidades y % general. Quien tiene permiso de edición puede agregar conceptos, cambiarles el nombre, las unidades o el descuento general y eliminar los que ningún producto usa; con solo lectura se ven sin botones. Los valores se editan directamente en cada fila y se guardan juntos al pulsar **Listo**; si algún dato no es válido, o hay un concepto nuevo escrito sin **Agregar**, la ventana no se cierra y muestra el motivo. Cerrar de otra forma con cambios sin guardar pide confirmar el descarte. El botón de un concepto en uso dice **En uso** y no se puede pulsar. Al cambiar las unidades o el descuento de un concepto que ya usan productos, **Listo** abre primero un aviso por cada concepto: cuántos productos usan el valor general y cambian, cuántos tienen valores propios y qué hacer con esos: **dejarlos como están** (la opción marcada), **pasarlos todos al valor general** o **elegir uno por uno** (con buscador y la comparación «Hoy (propio)» / «Quedaría»). Pulsar **Cancelar** en un aviso deja ese concepto como estaba; cerrarlo con la cruz o Escape, o cancelarlo después de un error, vuelve a la ventana con lo escrito para corregirlo y pulsar **Listo** otra vez. Si otra persona cambió el mismo dato o eliminó el concepto, la ventana lo avisa antes de guardar. No se pueden intercambiar dos nombres de una sola vez, y si el cambio dejara a un producto con dos escalas desde las mismas unidades no se aplica ninguno. Cada producto elige cuáles usa en su tarjeta «Descuentos por cantidad», y esas escalas sí cambian el precio de venta.
+
+> **Vista «Descuentos por cantidad».** En Productos, el selector de vistas suma «Descuentos por cantidad»: una fila por producto y una columna por concepto, con el valor que rige en cada casilla («—» si el producto no usa el concepto; en azul el valor propio del producto; en gris el general). Buscá por nombre o código y, si querés, activá «Solo los que tienen valores propios». Tocá una casilla para cambiar las unidades o el descuento de ese producto, dejarlos vacíos para usar el general, o «Quitar escala». «Ver ficha» abre el producto. La lista carga a medida que bajás (o con «Cargar más»). Con solo lectura mirás pero no cambiás. Es de toda la organización: cambiar la empresa activa no la modifica.
 
 8. En **Imágenes** hacé clic en **Agregar imágenes**: hasta 4 fotos JPG, PNG o WebP de hasta 15 MB cada una; se optimizan solas (se achican y pasan a WebP, típicamente a un peso mucho menor) y no hace falta reducirlas antes. La primera es la principal. Las fotos se suben al guardar.
 9. En **Empresas que lo venden**, activá el interruptor de cada tienda donde querés vender el producto. Debajo se lee en qué tiendas va a estar visible («Visible en San Javucho y Mundo JC»). Si no activás ninguna, el producto no aparece en ninguna tienda online.
@@ -242,3 +246,9 @@ Para agregar una subcategoría directamente, usá el ícono «Agregar subcategor
 > Nota (MSF-1134): el alta de un producto no incluye descuentos por cantidad; se cargan al editarlo. Los avisos «Reintentar precios por escala» ya no existen.
 
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.
+
+Con acceso a Rentabilidad, el listado de productos suma la columna «Ganancia sobre el costo» (con la marca «Bajo el mínimo») y el filtro «Bajo el mínimo»; sin ese acceso no aparecen. Detalle en [Protección de margen](../proteccion-margen.md).

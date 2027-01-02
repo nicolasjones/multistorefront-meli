@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { avisarCambioEmpresaActiva } from '../../lib/cambioEmpresaActiva'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn(), netos: vi.fn(), useEmpresas: vi.fn() }))
@@ -74,7 +75,7 @@ describe('PrecioPropioEmpresas (F-PRE-08, FR-016, FR-018, FR-019)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar precio propio de Mundo JC' }))
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith('fijar_precio_propio', {
-        p_producto: 'p-1', p_empresa: 'emp-2', p_moneda: 'ARS', p_importe: 27000,
+        p_producto: 'p-1', p_empresa: 'emp-2', p_moneda: 'ARS', p_importe: 27000, p_confirmo_bajo_minimo: false,
       }),
     )
     expect(await screen.findByText('Precio propio', { selector: '.MuiChip-label' })).toBeInTheDocument()
@@ -92,7 +93,7 @@ describe('PrecioPropioEmpresas (F-PRE-08, FR-016, FR-018, FR-019)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Guardar precio propio de San Javucho' }))
     await waitFor(() =>
       expect(mocks.rpc).toHaveBeenCalledWith('fijar_precio_propio', {
-        p_producto: 'p-2', p_empresa: 'emp-1', p_moneda: 'ARS', p_importe: 27000.5,
+        p_producto: 'p-2', p_empresa: 'emp-1', p_moneda: 'ARS', p_importe: 27000.5, p_confirmo_bajo_minimo: false,
       }),
     )
     await waitFor(() => expect(screen.getByLabelText('Precio propio (San Javucho)')).toHaveValue('27000,5'))
@@ -184,5 +185,69 @@ describe('PrecioPropioEmpresas (F-PRE-08, FR-016, FR-018, FR-019)', () => {
     instalarRpc({ nombre: 'leer_precios_propios', code: 'XX000' })
     montar()
     expect(await screen.findByText(/No pudimos cargar los precios propios/)).toBeInTheDocument()
+  })
+
+  describe('aviso «Queda bajo el margen mínimo» (F-PRE-31)', () => {
+    const AVISO = [{ empresa_id: 'emp-2', empresa_nombre: 'Mundo JC', margen_minimo: 30, ganancia_pct: 4 }]
+    const conAviso = (filas: unknown[] | { error: { code: string } }) => {
+      const base = mocks.rpc.getMockImplementation()
+      mocks.rpc.mockImplementation(async (nombre: string, args: Record<string, unknown>) => {
+        if (nombre === 'previsualizar_margen_minimo_precio_propio') return Array.isArray(filas) ? { data: filas, error: null } : { data: null, error: filas.error }
+        return base ? base(nombre, args) : { data: null, error: null }
+      })
+    }
+    const llamadas = (nombre: string) => mocks.rpc.mock.calls.filter(([n]) => n === nombre)
+    const guardarMundo = async () => {
+      fireEvent.change(await screen.findByLabelText('Precio propio (Mundo JC)'), { target: { value: '100' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar precio propio de Mundo JC' }))
+    }
+
+    it('con rentabilidad consulta la empresa, la moneda y el importe antes de guardar y «Guardar igual» confirma', async () => {
+      conAviso(AVISO)
+      montar({ conAvisoBajoMinimo: true })
+      await guardarMundo()
+      expect(await screen.findByRole('dialog', { name: 'Queda bajo el margen mínimo' })).toBeInTheDocument()
+      expect(llamadas('previsualizar_margen_minimo_precio_propio')[0][1]).toEqual({ p_producto: 'p-1', p_empresa: 'emp-2', p_moneda: 'ARS', p_importe: 100 })
+      expect(llamadas('fijar_precio_propio')).toHaveLength(0)
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar igual' }))
+      await waitFor(() => expect(llamadas('fijar_precio_propio')).toHaveLength(1))
+      expect(llamadas('fijar_precio_propio')[0][1]).toMatchObject({ p_confirmo_bajo_minimo: true })
+    })
+
+    it('«Volver» no guarda y conserva el borrador escrito', async () => {
+      conAviso(AVISO)
+      montar({ conAvisoBajoMinimo: true })
+      await guardarMundo()
+      fireEvent.click(await screen.findByRole('button', { name: 'Volver' }))
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(llamadas('fijar_precio_propio')).toHaveLength(0)
+      expect(screen.getByLabelText('Precio propio (Mundo JC)')).toHaveValue('100')
+    })
+
+    it('sin rentabilidad no consulta y guarda directo', async () => {
+      conAviso(AVISO)
+      montar()
+      await guardarMundo()
+      await waitFor(() => expect(llamadas('fijar_precio_propio')).toHaveLength(1))
+      expect(llamadas('previsualizar_margen_minimo_precio_propio')).toHaveLength(0)
+    })
+
+    it('nunca bloquea: si la consulta da 42501, guarda igual', async () => {
+      conAviso({ error: { code: '42501' } })
+      montar({ conAvisoBajoMinimo: true })
+      await guardarMundo()
+      await waitFor(() => expect(llamadas('fijar_precio_propio')).toHaveLength(1))
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    })
+
+    it('cambiar la empresa activa con el aviso abierto lo cierra y no guarda el precio', async () => {
+      conAviso(AVISO)
+      montar({ conAvisoBajoMinimo: true })
+      await guardarMundo()
+      expect(await screen.findByRole('dialog')).toBeInTheDocument()
+      act(() => avisarCambioEmpresaActiva())
+      await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+      expect(llamadas('fijar_precio_propio')).toHaveLength(0)
+    })
   })
 })

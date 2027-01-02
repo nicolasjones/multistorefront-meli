@@ -5,11 +5,14 @@ import {
 } from '@mui/material'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
 import { useOpinionesPanel } from '../../hooks/useOpinionesPanel'
+import { useOrganizacionActiva } from '../../hooks/useOrganizacionActiva'
 import {
   ETIQUETA_ESTADO_OPINION,
   type FiltroEstadoOpinion,
   MAX_MOTIVO_RECHAZO,
   type OpinionPanel,
+  barrerFotosOpinion,
+  eliminarOpinion,
   esConflictoOpinion,
   largoMotivo,
   leerBanderaOpiniones,
@@ -26,6 +29,8 @@ import { CargaInfinita } from '../../components/pagina/CargaInfinita'
 import { BarraHerramientas } from '../../components/pagina/BarraHerramientas'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 import { FiltroEmpresa } from '../../components/pagina/FiltroEmpresa'
+import { FotosOpinion } from './FotosOpinion'
+import { RecuadroCliente } from './RecuadroCliente'
 
 // Barra de progreso indeterminada: alto fino propio del componente, no un valor del sistema.
 const ALTO_BARRA_CARGA = 2
@@ -41,6 +46,7 @@ const VARIANTE_ESTADO: Record<OpinionPanel['estado'], VarianteEtiqueta> = { pend
 
 const AVISO_BANDERA_APAGADA = 'Las opiniones están desactivadas en este entorno: por ahora solo podés rechazar. Pedile al equipo técnico que las active para poder aceptarlas.'
 const AVISO_CAMBIO_EMPRESA = 'Cambiaste de tienda: cerramos el diálogo sin rechazar la opinión. Volvé a elegirla si querés rechazarla.'
+const AVISO_CAMBIO_EMPRESA_ELIMINAR = 'Cambiaste de tienda: cerramos el diálogo sin eliminar la opinión. Volvé a elegirla si querés eliminarla.'
 
 const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { day: '2-digit', month: '2-digit' })
 
@@ -49,6 +55,8 @@ const fechaCorta = (iso: string) => new Date(iso).toLocaleDateString('es-AR', { 
 // empresa activa de la barra superior (o «Todas las tiendas»). Con la bandera `tienda_opiniones` apagada solo se permite
 // rechazar (lo que reduce exposición); la base lo impone igual.
 export function OpinionesList() {
+  const { organizacionActiva } = useOrganizacionActiva()
+  const organizacionId = organizacionActiva?.id ?? null
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, cargando: cargandoTiendas, hayError: errorTiendas } = useFiltroPorEmpresaActiva()
   const [estado, setEstado] = useState<FiltroEstadoOpinion>('pendiente')
   const [habilitada, setHabilitada] = useState<boolean | null>(null)
@@ -58,6 +66,8 @@ export function OpinionesList() {
   // Opinión que se está rechazando (diálogo del motivo); `null` = cerrado.
   const [rechazando, setRechazando] = useState<OpinionPanel | null>(null)
   const [motivo, setMotivo] = useState('')
+  // Opinión que se está eliminando (diálogo de confirmación); `null` = cerrado.
+  const [eliminando, setEliminando] = useState<OpinionPanel | null>(null)
 
   const listado = useOpinionesPanel({ estado, empresaId })
 
@@ -75,12 +85,15 @@ export function OpinionesList() {
     // Los avisos de la tienda anterior no se arrastran a la nueva.
     setAviso(null)
     setAvisoError(null)
+    // Un diálogo abierto se cierra con aviso: nunca rechaza ni elimina con los datos de la tienda anterior.
     if (rechazando !== null) {
       setRechazando(null)
       setMotivo('')
-      setAviso(AVISO_CAMBIO_EMPRESA)
     }
-  }, [empresaId, rechazando])
+    if (eliminando !== null) setEliminando(null)
+    if (rechazando !== null) setAviso(AVISO_CAMBIO_EMPRESA)
+    else if (eliminando !== null) setAviso(AVISO_CAMBIO_EMPRESA_ELIMINAR)
+  }, [empresaId, rechazando, eliminando])
 
   const puedeAceptar = habilitada === true
 
@@ -104,6 +117,33 @@ export function OpinionesList() {
       if (esConflictoOpinion(error)) {
         setRechazando(null)
         setMotivo('')
+        listado.recargar()
+      }
+    } finally {
+      setOcupada(null)
+    }
+  }
+
+  const eliminar = async (opinion: OpinionPanel) => {
+    if (ocupada) return
+    setAviso(null)
+    setAvisoError(null)
+    setOcupada(opinion.id)
+    try {
+      const resultado = await eliminarOpinion({ id: opinion.id, actualizadaEn: opinion.actualizada_en })
+      if (resultado.estado === 'no_encontrada') {
+        setAvisoError('La opinión ya no existe. Recargamos la lista.')
+      } else {
+        setAviso('Opinión y fotos eliminadas')
+        // Los archivos de las fotos quedan sin fila: el barrido los borra. Si falla, el próximo barrido los recoge.
+        void barrerFotosOpinion()
+      }
+      setEliminando(null)
+      listado.recargar()
+    } catch (error) {
+      setAvisoError(mensajeDeErrorOpiniones(error, 'No pudimos eliminar la opinión. Intentá de nuevo.'))
+      if (esConflictoOpinion(error)) {
+        setEliminando(null)
         listado.recargar()
       }
     } finally {
@@ -193,6 +233,8 @@ export function OpinionesList() {
                         {opinion.estado === 'rechazada' && opinion.motivo_rechazo ? (
                           <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>Motivo del rechazo: {opinion.motivo_rechazo}</Typography>
                         ) : null}
+                        <FotosOpinion opinion={opinion} organizacionId={organizacionId} />
+                        <RecuadroCliente opinion={opinion} />
                       </Box>
                       <Stack direction="row" spacing={1}>
                         {opinion.estado !== 'aceptada' ? (
@@ -218,6 +260,16 @@ export function OpinionesList() {
                             Rechazar
                           </Button>
                         ) : null}
+                        <Button
+                          size="small"
+                          variant="outlined"
+                          color="error"
+                          aria-label={`Eliminar la opinión de ${opinion.cliente_nombre} sobre ${opinion.producto_nombre}`}
+                          disabled={ocupada !== null}
+                          onClick={() => { setAviso(null); setAvisoError(null); setEliminando(opinion) }}
+                        >
+                          Eliminar
+                        </Button>
                       </Stack>
                     </Box>
                   ))}
@@ -260,6 +312,19 @@ export function OpinionesList() {
             onClick={() => { if (rechazando) void decidir(rechazando, 'rechazar', normalizarMotivo(motivo) === '' ? null : normalizarMotivo(motivo)) }}
           >
             Rechazar
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      <Dialog open={eliminando !== null} onClose={() => { if (!ocupada) setEliminando(null) }} fullWidth maxWidth="xs" aria-labelledby="titulo-eliminar-opinion">
+        <DialogTitle id="titulo-eliminar-opinion">Eliminar opinión</DialogTitle>
+        <DialogContent>
+          <DialogContentText>Se eliminan la opinión y sus fotos. No se puede deshacer.</DialogContentText>
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setEliminando(null)} disabled={ocupada !== null}>Cancelar</Button>
+          <Button variant="contained" color="error" disabled={ocupada !== null} onClick={() => { if (eliminando) void eliminar(eliminando) }}>
+            Eliminar
           </Button>
         </DialogActions>
       </Dialog>

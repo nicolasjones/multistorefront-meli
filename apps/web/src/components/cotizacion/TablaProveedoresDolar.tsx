@@ -56,6 +56,7 @@ export function TablaProveedoresDolar({ proveedores, cargando, hayError, sinAcce
         columnas={columnas}
         obtenerClave={(p) => p.proveedorId}
         etiquetaTabla="Proveedores y su dólar"
+        accionesSinTitulo
         varianteFila={(p) => (p.proveedorId === proveedorAbiertoId ? 'destacada' : undefined)}
         acciones={onCambiar ? (p) => <Button size="small" variant="outlined" onClick={() => onCambiar(p)} aria-label={`Cambiar moneda y dólar de ${p.nombre}`}>Cambiar</Button> : undefined}
       />

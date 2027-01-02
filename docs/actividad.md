@@ -24,6 +24,10 @@ sources:
 
 # Actividad e historial (F-AUD-01)
 
+> **Opiniones (MSF-1095):** la Actividad suma el tipo `opinion.eliminada` («Opinión eliminada», no sensible): registra la puntuación y el producto, nunca el texto de la opinión. Ver [moderación de opiniones](tienda-opiniones.md).
+
+> **Precio calculado (MSF-1074):** la Actividad suma los tipos `precio.calculo_guardado` («Cálculo de precio guardado») y `categoria.margen_guardado` («Margen de categoría guardado»); no llevan importes.
+
 > **Guía de referencia de ingeniería.** Existe una versión reorganizada: [guía de uso](producto/actividad.md). Esta página conserva el detalle de contratos, RPC, migraciones y decisiones que las otras versiones pueden no repetir; ante una diferencia, verificá contra el código y la spec.
 
 Registro transversal de «qué pasó, quién lo hizo y cuándo» de una organización.
@@ -115,7 +119,7 @@ Para mostrar un tipo nuevo con nombre propio, sumarlo a `ETIQUETA_TIPO_ACTIVIDAD
 sin eso se muestra igual, legible (`stock.ajuste_manual` → «Stock ajuste manual»).
 Los eventos `tipo_dolar.*` (incluido `tipo_dolar.valor_actualizado`, al guardar cotizaciones) y `proveedor.dolar_asignado` (cotización por proveedor, ver `docs/cotizacion-por-proveedor.md`) tienen etiqueta propia y no registran importes de costo.
 
-Los eventos `concepto_escala.creado`, `concepto_escala.editado` y `concepto_escala.eliminado` (catálogo de conceptos de descuento por cantidad, ver `docs/precios.md`) no son sensibles y su detalle lleva solo conteos —cuántos conceptos hay o cuántos productos usan el editado—, nunca nombres de conceptos ni importes.
+Los eventos `concepto_escala.creado`, `concepto_escala.editado` (también cuando el aviso de MSF-1135 aplica un cambio de unidades o %) y `concepto_escala.eliminado` (catálogo de conceptos de descuento por cantidad, ver `docs/precios.md`) no son sensibles y su detalle lleva solo conteos —cuántos conceptos hay o cuántos productos usan el editado—, nunca nombres de conceptos ni importes.
 
 ## Alta de empresas
 
@@ -147,6 +151,10 @@ Los eventos `concepto_escala.creado`, `concepto_escala.editado` y `concepto_esca
 - `producto.editado` (F-CAT-04): el trigger `registrar_actividad_producto_editado` lo registra en la misma
   transacción, solo con sesión y **solo ante cambios reales** (`updated_at` avanzó; un cambio de estado `activo`
   no cuenta; lo cubre el pgTAP `catalogo_actualizar_producto`); mismo detalle, sin costo ni precio.
+- `producto.precio_bajo_minimo` y `precios.bajo_minimo_lote` (F-PRE-31, MSF-1089): triggers de restricción diferidos los registran
+  al cerrar la transacción, solo con sesión, solo si la RPC lo marcó y **sin importes** (no sensibles). Solo los ve quien tiene
+  `rentabilidad`: la política de lectura y `exportar_actividad` usan `private.evento_actividad_visible`. Ver
+  [Protección de margen](proteccion-margen.md).
 - `producto.empresas_actualizadas` (F-CAT-07, MSF-160): los triggers por sentencia de `dominio.producto_empresa`
   lo registran en la misma transacción, solo con sesión y **solo ante cambios reales**; un evento por guardado con el
   detalle «Cambió las empresas del producto <nombre> (SKU …): agregó …; quitó …», sin precios ni costo. Lo cubre el

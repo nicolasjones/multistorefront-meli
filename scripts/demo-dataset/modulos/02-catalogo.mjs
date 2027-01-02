@@ -126,6 +126,7 @@ export async function sembrar(ctx) {
       p_nombre: p.nombre, p_descripcion: p.descripcion, p_sku: p.sku, p_compatible_con: p.compat, p_moneda: p.moneda ?? 'USD',
       p_precio_lista: p.lista, p_costo: p.costo, p_proveedor_id: prov.id, p_codigo_proveedor: `${p.prov.toUpperCase()}-${p.sku}`,
       p_codigo_barras: p.codigoBarras || ean13(1000 + n), p_disponibilidad_manual: p.ped ?? null,
+      p_margen_minimo: null, p_confirmo_bajo_minimo: false,
     })
     await adm.rpc('asignar_categoria_producto', { p_producto_id: fila.id, p_categoria_id: cat.id })
     await adm.rpc('definir_empresas_producto', { p_producto_id: fila.id, p_empresa_ids: idsEmpresas(cat.def.empresas) })
@@ -184,8 +185,8 @@ export async function sembrar(ctx) {
   }
 
   // — Reglas de precio por empresa: San Javucho (minorista) = precio central con IVA; Mundo JC = +8 % sin IVA —
-  await adm.rpc('guardar_regla_precio_empresa', { p_empresa: ctx.empresas.sanjavucho.id, p_base: 'central', p_ajuste_pct: 0, p_updated_at: null, p_mostrar_con_iva: true })
-  await adm.rpc('guardar_regla_precio_empresa', { p_empresa: ctx.empresas.mundojc.id, p_base: 'central_ajuste', p_ajuste_pct: 8, p_updated_at: null, p_mostrar_con_iva: false })
+  await adm.rpc('guardar_regla_precio_empresa', { p_empresa: ctx.empresas.sanjavucho.id, p_base: 'central', p_ajuste_pct: 0, p_updated_at: null, p_mostrar_con_iva: true, p_cambiar_margen_minimo: false })
+  await adm.rpc('guardar_regla_precio_empresa', { p_empresa: ctx.empresas.mundojc.id, p_base: 'central_ajuste', p_ajuste_pct: 8, p_updated_at: null, p_mostrar_con_iva: false, p_cambiar_margen_minimo: false })
   log('reglas de precio por empresa (San Javucho 0 % con IVA · Mundo JC +8 % sin IVA)')
 
   // — Evolución del dólar: cargas semanales. `cargar_cotizacion` deja la cotización pendiente (con vista previa) y

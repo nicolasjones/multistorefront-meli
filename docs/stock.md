@@ -100,6 +100,9 @@ recibe ningún privilegio.
 - `/stock`: producto, SKU y cantidad, con «Nuevo movimiento» (general y por fila) solo para quien edita. El diálogo
   muestra el stock resultante antes de confirmar, el responsable, deshabilita el doble envío y confirma «Movimiento
   registrado».
+- El diálogo sigue el orden del prototipo (MSF-1107): producto, tipo, depósito, cantidad y fecha, motivo y nota; tipo
+  y depósito son botones segmentados con texto de ayuda, y la caja «Stock resultante» muestra el depósito elegido como
+  «actual → resultante».
 - `/stock/motivos` (Administrador): alta, renombre, tipos a los que aplica y activar/desactivar. Operador y Consulta no
   ven el acceso ni la pantalla. Desde MSF-189 la misma lista se edita en **Administración → Listas
   configurables** (`/configuracion/listas`); los cambios se ven en ambos lugares.
@@ -304,3 +307,7 @@ La nota de un movimiento de una reserva «A pedido» muestra el número del comp
 - La pestaña muestra el **depósito** sobre el que opera (el principal, solo lectura): la RPC `confirmar_toma_inventario` ajusta siempre el depósito por defecto. Elegir otro depósito necesita un parámetro nuevo en la RPC (pendiente del lote de SQL).
 - El selector ofrece **«Sin categoría»**: los productos activos sin categoría (`categoria_id is null`).
 - El rol **Depósito** (edita Stock, sin la sección `categorias`) ve las categorías en el selector gracias a la política de lectura adicional en `dominio.categorias` que trae el PR #1136 (lote 32, dependencia de base); este lote no toca SQL.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.

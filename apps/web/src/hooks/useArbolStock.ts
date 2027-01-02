@@ -9,7 +9,7 @@ type Lectura = { clave: string; nodos: NodoCategoriaStock[] } | { clave: string;
 export function claveFiltrosArbol(filtros: FiltrosArbolStock): string {
   return JSON.stringify([
     filtros.empresaId, filtros.depositoId ?? null, filtros.busqueda ?? '', filtros.estado ?? 'todos',
-    filtros.periodo?.desde ?? null, filtros.periodo?.hasta ?? null,
+    filtros.periodo?.desde ?? null, filtros.periodo?.hasta ?? null, filtros.productoId ?? null,
   ])
 }
 
@@ -31,13 +31,15 @@ export function useArbolStock(filtros: FiltrosArbolStock, activo: boolean) {
       .then((nodos) => { if (peticion === ultima.current) setLectura({ clave, nodos }) })
       .catch((error) => {
         console.error('No pudimos cargar las categorías del stock.', error)
-        if (peticion === ultima.current) setLectura({ clave, error: true })
+        // Una recarga que falla conserva lo que ya se veía.
+        if (peticion === ultima.current) setLectura((previa) => (previa?.clave === clave && 'nodos' in previa ? previa : { clave, error: true }))
       })
   }, [clave, activo, reintento])
 
   const vigente = lectura !== null && lectura.clave === clave
-  const reintentar = useCallback(() => {
-    setLectura(null)
+  // Vuelve a leer sin desmontar: lo mostrado sigue hasta que llega lo nuevo. Si había un error, muestra la carga.
+  const recargar = useCallback(() => {
+    setLectura((previa) => (previa !== null && 'error' in previa ? null : previa))
     setReintento((valor) => valor + 1)
   }, [])
   return {
@@ -45,6 +47,8 @@ export function useArbolStock(filtros: FiltrosArbolStock, activo: boolean) {
     nodos: vigente && 'nodos' in lectura ? lectura.nodos : null,
     cargando: activo && !vigente,
     hayError: vigente && 'error' in lectura,
-    reintentar,
+    // Sube en cada recarga: las tandas de productos ya cargadas se vuelven a pedir.
+    version: reintento,
+    recargar,
   }
 }

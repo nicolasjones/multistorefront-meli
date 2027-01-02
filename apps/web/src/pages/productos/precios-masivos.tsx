@@ -167,7 +167,7 @@ function PantallaPreciosMasivos() {
     setAplicando(true)
     setErrorAplicar(null)
     try {
-      const resultado = await aplicarActualizacion(supabaseClient, modo, parametrosVista, vista, clave.current)
+      const resultado = await aplicarActualizacion(supabaseClient, modo, parametrosVista, vista, clave.current, bajoMinimo > 0)
       setAplicados(resultado.aplicados)
       setConfirmando(false)
       descartarVista()
@@ -198,10 +198,13 @@ function PantallaPreciosMasivos() {
       encabezado: 'Resultado',
       render: (f) => f.error
         ? <EtiquetaEstado texto={f.error} variante="error" />
-        : <EtiquetaEstado texto={f.cambia ? 'Se actualiza' : 'Sin cambio'} variante={f.cambia ? 'exito' : 'neutral'} />,
+        : <EtiquetaEstado texto={f.omitido ? (f.cambia ? `Se actualiza el costo; el precio no cambia: ${f.omitido}` : `Sin cambio: ${f.omitido}`) : f.cambia ? 'Se actualiza' : 'Sin cambio'} variante={f.cambia ? 'exito' : 'neutral'} />,
     },
   ]
 
+  // F-PRE-31: cantidad de productos que quedarían bajo el margen mínimo (nula sin `rentabilidad`). La confirmación que ya
+  // existe la cubre: no se agrega otro paso ni se bloquea nada.
+  const bajoMinimo = vista?.bajo_minimo ?? 0
   const puedeConfirmar = vista !== null && vista.con_error === 0 && vista.afectados > 0 && !aplicando
 
   return (
@@ -321,6 +324,7 @@ function PantallaPreciosMasivos() {
                 <EtiquetaEstado texto={`${vista.afectados} se actualizan`} variante="exito" />
                 <EtiquetaEstado texto={`${vista.sin_cambio} sin cambio`} variante="neutral" />
                 <EtiquetaEstado texto={`${vista.con_error} con error`} variante={vista.con_error > 0 ? 'error' : 'neutral'} />
+                {bajoMinimo > 0 ? <EtiquetaEstado texto={`${bajoMinimo} ${bajoMinimo === 1 ? 'queda' : 'quedan'} bajo el margen mínimo`} variante="aviso" /> : null}
               </Stack>
               {vista.filas.length === 0 ? (
                 <EstadoVacio titulo="No hay productos para actualizar con este alcance." />
@@ -362,6 +366,11 @@ function PantallaPreciosMasivos() {
             Se van a actualizar {vista?.afectados ?? 0} {vista?.afectados === 1 ? 'producto' : 'productos'}.
             Se aplica todo junto: si algo falla, no se cambia nada.
           </DialogContentText>
+          {bajoMinimo > 0 ? (
+            <DialogContentText sx={{ mt: 1 }}>
+              {bajoMinimo === 1 ? 'Queda 1 producto bajo el margen mínimo.' : `Quedan ${bajoMinimo} productos bajo el margen mínimo.`} Se aplica igual: no se bloquea nada.
+            </DialogContentText>
+          ) : null}
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setConfirmando(false)} disabled={aplicando}>Cancelar</Button>

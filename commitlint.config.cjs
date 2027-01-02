@@ -12,12 +12,24 @@ module.exports = {
   // MSF-804: el merge "Merge base de la épica en <rama>" lo produce la herramienta que sincroniza una rama de
   // historia con su épica; no lleva `type(scope):` y dejaba `quality` en rojo en cada historia que sincroniza.
   ignores: [
+    // MSF-1095: un commit de la épica quedó con el título en 107 caracteres y ya está publicado; reescribirlo exigiría
+    // forzar el push. Se exceptúa ESE título exacto.
+    (message) =>
+      /^fix\(opiniones\): arregla el CI de MSF-1095 \(depósito del pgTAP, etiqueta de Actividad, E2E y doc de ayuda\)(\r?\n|$)/.test(
+        message || "",
+      ),
     // MSF-1106: títulos de más de 100 caracteres ya publicados en la rama de la épica (reescribirlos exigiría forzar el push).
     (message) => /^(docs\(stock\): notas de correspondencia y excepción de commitlint para los merges de integración \(MSF-1106\)|test\(stock\): los pgTAP existentes reflejan el código web, el nombre de compra y los fixtures de notas de crédito \(MSF-1106\)|fix\(catalogo\): la vista del listado conserva las categorías de tres niveles y el código web se exporta \(MSF-1106\)|feat\(productos\): vista Por categoría con stock real, tomado y disponible, código web, accesos y orden \(MSF-1109, MSF-1110\)|feat\(stock\): vista por categorías en Movimientos, Más vendidos y Toma de inventario, con pruebas y documentación \(MSF-1107\))(\r?\n|$)/.test(message || ""),
     // MSF-1106: los tres merges que integran las historias de la épica en su rama (ya publicados; reescribirlos exigiría forzar el push).
     (message) => /^Integra (la historia de stock por categorías \(MSF-1107\)|la compra a nombre de \(MSF-1108\)|la vista por categoría de Productos \(MSF-1109 y MSF-1110\))(\r?\n|$)/.test(message || ""),
     (message) => /^(Merge (pull request|branch|remote-tracking|tag)|MSF-\d+: F-[A-Z]+-\d+ · )/.test(message || ""),
     (message) => /^Merge base de la épica en /.test(message || ""),
+    // MSF-1074: el merge de `dokploy` en la rama de la épica de precio calculado quedó publicado sin `type(scope):`; reescribirlo exigiría forzar el push.
+    (message) => /^Merge dokploy en epic\/MSF-1074-precio-calculado y renumera las migraciones a 20270709(\r?\n|$)/.test(message || ""),
+    // MSF-1074: un commit de docs quedó con el título en 111 caracteres y ya está publicado; se exceptúa ESE título exacto.
+    (message) => /^docs\(precios\): enlaza el precio calculado en las guías de catálogo y exceptúa el merge de dokploy en commitlint(\r?\n|$)/.test(message || ""),
+    // MSF-1087: el commit de capturas del cierre quedó con el título en 109 caracteres y ya está publicado; se exceptúa ESE título exacto.
+    (message) => /^docs\(manual\): rehace las capturas de ficha, precios, Productos, Inicio y Rentabilidad tras el margen mínimo(\r?\n|$)/.test(message || ""),
     // PR de capturas del manual: el merge de `dokploy` quedó publicado con un título sin `type(scope):`; reescribirlo exigiría forzar el push.
     // Se exceptúa ESE mensaje exacto.
     (message) => /^Merge dokploy en docs\/capturas-manual-pantallas-nuevas(\r?\n|$)/.test(message || ""),
@@ -31,6 +43,9 @@ module.exports = {
     // migraciones") no lleva `type(scope):`. Reescribirlo exigiría reescribir la historia compartida de la épica; se
     // exceptúa ESE mensaje exacto (no el patrón general `Merge origin/…`) para no abrir la regla a mensajes futuros.
     (message) => /^Merge origin\/dokploy en epic\/MSF-224 y renumerar migraciones(\r?\n|$)/.test(message || ""),
+    // MSF-1094: el merge de `dokploy` en la rama de la historia de fotos ("Merge dokploy en epic/MSF-1091-fotos-en-opiniones") no
+    // lleva `type(scope):` y ya está publicado; reescribirlo exigiría forzar el push. Se exceptúa ESE mensaje exacto.
+    (message) => /^Merge dokploy en epic\/MSF-1091-fotos-en-opiniones(\r?\n|$)/.test(message || ""),
     (message) =>
       /^(Especificación del correo masivo a clientes|Verificación nombrada por requisito en la spec del correo masivo|Verificación nombrada en cada requisito y tarea dueña del correo masivo) \(MSF-155\)$/.test(
         message || "",

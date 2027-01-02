@@ -128,6 +128,38 @@ describe('PreciosMasivos (F-PRE-10, FR-001, FR-010)', () => {
     expect(mocks.rpc).not.toHaveBeenCalledWith('aplicar_actualizacion_precios', expect.anything())
   })
 
+  it('un producto de precio calculado aparece sin cambio y con el motivo', async () => {
+    mocks.rpc.mockImplementation(async () => ({
+      data: {
+        afectados: 0, sin_cambio: 1, con_error: 0,
+        filas: [{ fila: null, producto_id: 'p-9', sku: 'CA-1', nombre: 'Calculado', moneda: 'ARS', lista_antes: 100, lista_despues: 100,
+          costo_antes: 60, costo_despues: 60, actualizado: VERSION, error: null, omitido: 'Precio calculado: cambiá el costo o el margen', cambia: false }],
+      },
+      error: null,
+    }))
+    abrir()
+    porcentaje('10')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+    const tabla = await screen.findByRole('table', { name: 'Vista previa de la actualización de precios' })
+    expect(within(tabla).getByText('Sin cambio: Precio calculado: cambiá el costo o el margen')).toBeInTheDocument()
+  })
+
+  it('un calculado con cambio de costo dice que se actualiza el costo y no el precio', async () => {
+    mocks.rpc.mockImplementation(async () => ({
+      data: {
+        afectados: 1, sin_cambio: 0, con_error: 0,
+        filas: [{ fila: null, producto_id: 'p-9', sku: 'CA-1', nombre: 'Calculado', moneda: 'ARS', lista_antes: 100, lista_despues: 100,
+          costo_antes: 60, costo_despues: 66, actualizado: VERSION, error: null, omitido: 'Precio calculado: cambiá el costo o el margen', cambia: true }],
+      },
+      error: null,
+    }))
+    abrir()
+    porcentaje('10')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+    const tabla = await screen.findByRole('table', { name: 'Vista previa de la actualización de precios' })
+    expect(within(tabla).getByText('Se actualiza el costo; el precio no cambia: Precio calculado: cambiá el costo o el margen')).toBeInTheDocument()
+  })
+
   it('la vista previa carga por tandas: 25 y «Cargar más» suma las siguientes, sin paginación', async () => {
     const filas = Array.from({ length: 60 }, (_, i) => ({
       fila: null, producto_id: `p-${i}`, sku: `SKU-${i}`, nombre: `Producto ${i}`, moneda: 'ARS', lista_antes: 100, lista_despues: 110,
@@ -225,6 +257,7 @@ describe('PreciosMasivos (F-PRE-10, FR-001, FR-010)', () => {
       p_modo: 'porcentaje',
       p_parametros: { cambia: 'precio_lista', alcance: 'todos', porcentaje: 10, versiones: { 'p-1': VERSION, 'p-2': VERSION, 'p-3': VERSION } },
       p_clave: expect.stringMatching(/^[0-9a-f-]{36}$/),
+      p_confirmo_bajo_minimo: false,
     }))
     expect(await screen.findByText('Listo: se actualizaron 2 productos.')).toBeInTheDocument()
   })
@@ -344,5 +377,46 @@ describe('PreciosMasivos (F-PRE-10, FR-001, FR-010)', () => {
     fireEvent.change(screen.getByLabelText('Archivo CSV de precios'), { target: { files: [archivoCsv('x', 'precios.xlsx')] } })
     expect(await screen.findByText(/no es un archivo \.csv/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Ver vista previa' })).toBeDisabled()
+  })
+
+  describe('productos bajo el margen mínimo (F-PRE-31)', () => {
+    const generar = async (vista: Record<string, unknown>) => {
+      mocks.rpc.mockImplementation(async (nombre: string) =>
+        nombre === 'previsualizar_actualizacion_precios' ? { data: vista, error: null } : { data: { lote_id: 'l-1', aplicados: 2, repetido: false }, error: null },
+      )
+      niveles('edicion', 'edicion')
+      abrir()
+      porcentaje('-30')
+      fireEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+      await screen.findByText('2 se actualizan')
+    }
+
+    it('la vista previa suma la cantidad y la confirmación existente la cubre, con la confirmación en la RPC', async () => {
+      await generar({ ...VISTA, bajo_minimo: 5 })
+      expect(screen.getByText('5 quedan bajo el margen mínimo')).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar actualización' }))
+      const dialogo = await screen.findByRole('dialog')
+      expect(within(dialogo).getByText(/Quedan 5 productos bajo el margen mínimo/)).toBeInTheDocument()
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Aplicar' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('aplicar_actualizacion_precios', expect.objectContaining({ p_confirmo_bajo_minimo: true })))
+    })
+
+    it('con un solo producto usa el singular', async () => {
+      await generar({ ...VISTA, bajo_minimo: 1 })
+      expect(screen.getByText('1 queda bajo el margen mínimo')).toBeInTheDocument()
+    })
+
+    it('sin productos bajo el mínimo, o sin la cantidad (sin Rentabilidad), no muestra nada y confirma sin la marca', async () => {
+      await generar({ ...VISTA, bajo_minimo: null })
+      expect(screen.queryByText(/margen mínimo/)).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: 'Confirmar actualización' }))
+      fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('aplicar_actualizacion_precios', expect.objectContaining({ p_confirmo_bajo_minimo: false })))
+    })
+
+    it('nunca bloquea: con productos bajo el mínimo se puede confirmar igual', async () => {
+      await generar({ ...VISTA, bajo_minimo: 5 })
+      expect(screen.getByRole('button', { name: 'Confirmar actualización' })).toBeEnabled()
+    })
   })
 })

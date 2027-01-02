@@ -31,10 +31,19 @@ export type FilaVistaPrevia = {
   costo_despues?: number | null
   actualizado: string | null
   error: string | null
+  // Precio calculado: el precio de lista no se toca por este camino y la fila dice por qué.
+  omitido?: string | null
   cambia: boolean
 }
 
-export type VistaPrevia = { afectados: number; sin_cambio: number; con_error: number; filas: FilaVistaPrevia[] }
+export type VistaPrevia = {
+  afectados: number
+  sin_cambio: number
+  con_error: number
+  // F-PRE-31: cuántos productos quedarían bajo el margen mínimo; llega nulo (o ausente) sin la sección Rentabilidad.
+  bajo_minimo?: number | null
+  filas: FilaVistaPrevia[]
+}
 
 export class ErrorPlanilla extends Error {
   constructor(mensaje: string) {
@@ -157,11 +166,14 @@ export async function aplicarActualizacion(
   parametros: ParametrosPorcentaje | ParametrosPlanilla,
   vista: VistaPrevia,
   clave: string,
+  // F-PRE-31: la vista previa avisó que quedan productos bajo el mínimo y la persona confirmó (solo un dato del evento).
+  confirmoBajoMinimo = false,
 ): Promise<{ lote_id: string; aplicados: number; repetido: boolean }> {
   const { data, error } = await cliente.rpc('aplicar_actualizacion_precios', {
     p_modo: modo,
     p_parametros: { ...parametros, versiones: versionesDe(vista) },
     p_clave: clave,
+    p_confirmo_bajo_minimo: confirmoBajoMinimo,
   })
   if (error) throw error
   return data as { lote_id: string; aplicados: number; repetido: boolean }

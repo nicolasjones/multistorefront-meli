@@ -7,6 +7,10 @@ sources:
 
 # Consultar la actividad: quién hizo qué y cuándo
 
+> **Opiniones (MSF-1095):** la Actividad registra «Opinión eliminada» cuando el Administrador borra una opinión de la tienda; figura la puntuación y el producto, no el texto.
+
+> **Precio calculado (MSF-1074):** la Actividad registra «Cálculo de precio guardado» y «Margen de categoría guardado», sin mostrar importes.
+
 > Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../actividad.md).
 
 ## Para qué sirve

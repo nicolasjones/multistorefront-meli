@@ -44,6 +44,7 @@ vi.mock('../../lib/supabase', () => {
 vi.mock('../../hooks/useEsAdministrador', () => ({ useEsAdministrador: () => ({ esAdministrador: mocks.esAdmin(), isLoading: false }) }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../hooks/useCategorias', () => ({ useCategorias: mocks.useCategorias }))
+vi.mock('../../hooks/useOrganizacionDeTrabajo', () => ({ useOrganizacionDeTrabajo: () => ({ organizacionId: 'org-1', isLoading: false }) }))
 vi.mock('../../hooks/useCapacidadesPrecios', () => ({ useCapacidadesPrecios: mocks.useCapacidadesPrecios }))
 vi.mock('../../hooks/useFiltroPorEmpresaActiva', () => ({ useFiltroPorEmpresaActiva: mocks.useFiltro }))
 vi.mock('../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => null }))
@@ -118,11 +119,39 @@ describe('ProductoList', () => {
     await screen.findByText('Joystick')
 
     fireEvent.click(screen.getByRole('button', { name: 'Por categoría' }))
-    expect(await screen.findByRole('combobox', { name: 'Categoría' })).toBeInTheDocument()
+    expect(await screen.findByRole('group', { name: 'Categoría' })).toBeInTheDocument()
     expect(mocks.rpc).toHaveBeenCalledWith('listar_productos_por_categoria', expect.objectContaining({ p_desde: 0 }))
 
     fireEvent.click(screen.getByRole('button', { name: 'Listado' }))
     expect(await screen.findByText('Joystick')).toBeInTheDocument()
+  })
+
+  it('«Descuentos por cantidad» se ofrece también sin acceso a Stock y abre la vista nueva', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'productos' ? 'lectura' : 'ninguno', isLoading: false }))
+    abrir()
+    await screen.findByText('Joystick')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Descuentos por cantidad' }))
+    expect(await screen.findByRole('textbox', { name: 'Buscar producto por nombre o código' })).toBeInTheDocument()
+    expect(mocks.rpc).toHaveBeenCalledWith('listar_escalas_productos', expect.objectContaining({ p_solo_propios: false }))
+    expect(screen.getByRole('button', { name: 'Descuentos por cantidad' })).toHaveAttribute('aria-pressed', 'true')
+  })
+
+  it('«Precios calculados» se ofrece solo con acceso a Rentabilidad y abre «Margen por categoría»', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'rentabilidad' ? 'lectura' : 'edicion', isLoading: false }))
+    mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'listar_margenes_categoria' ? { data: [], error: null } : { data: [], error: null }))
+    abrir()
+    await screen.findByText('Joystick')
+    fireEvent.click(screen.getByRole('button', { name: 'Precios calculados' }))
+    expect(await screen.findByRole('heading', { name: 'Margen por categoría' })).toBeInTheDocument()
+    expect(mocks.rpc).toHaveBeenCalledWith('listar_margenes_categoria')
+  })
+
+  it('sin acceso a Rentabilidad no ofrece la vista «Precios calculados»', async () => {
+    mocks.useNivelSeccion.mockImplementation((seccion: string) => ({ nivel: seccion === 'rentabilidad' ? 'ninguno' : 'edicion', isLoading: false }))
+    abrir()
+    await screen.findByText('Joystick')
+    expect(screen.queryByRole('button', { name: 'Precios calculados' })).not.toBeInTheDocument()
   })
 
   it('sin acceso a Stock no ofrece la vista «Por categoría»', async () => {
@@ -236,7 +265,7 @@ describe('ProductoList', () => {
     expect(within(filaJoystick).getByText('12,50')).toBeInTheDocument()
     // Cable no tiene costo cargado: «—», no 0.
     const filaCable = within(tabla).getByText('Cable').closest('tr') as HTMLElement
-    expect(within(filaCable).getAllByText('—')).toHaveLength(4)
+    expect(within(filaCable).getAllByText('—')).toHaveLength(5)
   })
 
   it('si falla la consulta de costos el listado se muestra igual con «—» (F-CAT-16)', async () => {
@@ -438,6 +467,97 @@ describe('ProductoList', () => {
     await screen.findByText('Joystick')
     expect(screen.queryByRole('button', { name: 'Stock bajo' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Inactivos' })).toBeInTheDocument()
+  })
+
+  describe('margen mínimo en el listado', () => {
+    const FILAS_MARGEN = [
+      { ...FILAS[0], empresas_bajo_minimo: ['emp-2'], ganancia_empresas: { 'emp-1': 40, 'emp-2': 12.5 } },
+      { ...FILAS[1], empresas_bajo_minimo: [], ganancia_empresas: {} },
+    ]
+    const otraEmpresa = (valor: string | null) =>
+      mocks.useFiltro.mockReturnValue({
+        empresas: [{ id: 'emp-1', nombre: 'San Javucho' }, { id: 'emp-2', nombre: 'Mundo JC' }],
+        valor, cambiar: mocks.elegirEmpresa, cargando: false, hayError: false,
+      })
+
+    it('con rentabilidad pide las columnas de margen y muestra la ganancia peor con la marca «Bajo el mínimo»', async () => {
+      niveles('edicion', 'lectura')
+      mocks.consulta.mockResolvedValue({ data: FILAS_MARGEN, error: null, count: 2 })
+      abrir()
+      await screen.findByText('Joystick')
+      expect(screen.getByRole('columnheader', { name: 'Ganancia sobre el costo' })).toBeInTheDocument()
+      expect(screen.getByText('12,50 %')).toBeInTheDocument()
+      expect(within(screen.getByRole('table', { name: 'Productos' })).getAllByText('Bajo el mínimo')).toHaveLength(1)
+      const seleccion = mocks.llamadas.find(([m, columnas]) => m === 'select' && typeof columnas === 'string' && columnas.includes('empresas_bajo_minimo'))
+      expect(seleccion).toBeDefined()
+    })
+
+    it('con una empresa elegida muestra la ganancia y la marca de esa empresa', async () => {
+      niveles('edicion', 'lectura')
+      otraEmpresa('emp-1')
+      mocks.consulta.mockResolvedValue({ data: FILAS_MARGEN, error: null, count: 2 })
+      abrir()
+      await screen.findByText('Joystick')
+      expect(screen.getByText('40,00 %')).toBeInTheDocument()
+      expect(within(screen.getByRole('table', { name: 'Productos' })).queryByText('Bajo el mínimo')).not.toBeInTheDocument()
+    })
+
+    it('sin rentabilidad no hay columna, ni marca, ni filtro, ni se piden las columnas de margen', async () => {
+      niveles('edicion', 'ninguno')
+      abrir()
+      await screen.findByText('Joystick')
+      expect(screen.queryByRole('columnheader', { name: 'Ganancia sobre el costo' })).not.toBeInTheDocument()
+      expect(screen.queryByRole('button', { name: 'Bajo el mínimo' })).not.toBeInTheDocument()
+      expect(mocks.llamadas.some(([m, columnas]) => m === 'select' && typeof columnas === 'string' && columnas.includes('empresas_bajo_minimo'))).toBe(false)
+    })
+
+    it('«Bajo el mínimo» filtra en el servidor sin empresa, vuelve al principio y «Limpiar filtros» lo quita', async () => {
+      niveles('edicion', 'lectura')
+      mocks.consulta.mockResolvedValue({ data: FILAS_MARGEN, error: null, count: 2 })
+      abrir()
+      await screen.findByText('Joystick')
+      const chip = screen.getByRole('button', { name: 'Bajo el mínimo' })
+      expect(chip).toHaveAttribute('aria-pressed', 'false')
+      mocks.llamadas.length = 0
+      fireEvent.click(chip)
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}']))
+      expect(mocks.llamadas).toContainEqual(['range', 0, 24])
+      expect(screen.getByRole('button', { name: 'Bajo el mínimo' })).toHaveAttribute('aria-pressed', 'true')
+      mocks.llamadas.length = 0
+      fireEvent.click(screen.getByRole('button', { name: 'Limpiar filtros' }))
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['range', 0, 24]))
+      expect(mocks.llamadas.some(([m, filtro]) => m === 'or' && typeof filtro === 'string' && filtro.includes('minimo_visible'))).toBe(false)
+    })
+
+    it('al cambiar la empresa activa el filtro se vuelve a resolver para la empresa nueva (Principio VIII)', async () => {
+      niveles('edicion', 'lectura')
+      mocks.consulta.mockResolvedValue({ data: FILAS_MARGEN, error: null, count: 2 })
+      const vista = abrir()
+      await screen.findByText('Joystick')
+      fireEvent.click(screen.getByRole('button', { name: 'Bajo el mínimo' }))
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}']))
+      mocks.llamadas.length = 0
+      otraEmpresa('emp-2')
+      vista.rerender(<MemoryRouter><ProductoList /></MemoryRouter>)
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.ov.{emp-2}']))
+      expect(mocks.llamadas).toContainEqual(['range', 0, 24])
+      expect(screen.getByRole('button', { name: 'Bajo el mínimo' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('llega filtrado desde la alerta de Inicio (?bajo_minimo=1) solo con rentabilidad', async () => {
+      niveles('edicion', 'lectura')
+      render(<MemoryRouter initialEntries={['/productos?bajo_minimo=1']}><ProductoList /></MemoryRouter>)
+      await screen.findByText('Joystick')
+      await waitFor(() => expect(mocks.llamadas).toContainEqual(['or', 'minimo_visible.eq.false,filtro_bajo_minimo.not.eq.{}']))
+      expect(screen.getByRole('button', { name: 'Bajo el mínimo' })).toHaveAttribute('aria-pressed', 'true')
+    })
+
+    it('con el parámetro pero sin rentabilidad no filtra', async () => {
+      niveles('edicion', 'ninguno')
+      render(<MemoryRouter initialEntries={['/productos?bajo_minimo=1']}><ProductoList /></MemoryRouter>)
+      await screen.findByText('Joystick')
+      expect(mocks.llamadas.some(([m, filtro]) => m === 'or' && typeof filtro === 'string' && filtro.includes('minimo_visible'))).toBe(false)
+    })
   })
 
   it('la columna Stock muestra la etiqueta de disponibilidad de cada producto (F-CAT-17, FR-009)', async () => {

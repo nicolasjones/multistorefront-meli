@@ -23,6 +23,8 @@ revisada: 2026-11-29
 
 # Catálogo de productos
 
+> **Precio calculado (MSF-1074):** el precio de lista de un producto puede calcularse desde el costo y el margen; ver [`precio-calculado.md`](./precio-calculado.md). Un producto calculado no acepta otro precio desde la ficha ni desde la importación.
+
 Spec: `specs/20261017-120000-catalogo-alta-y-edicion/` (épica MSF-456). Cubre alta (F-CAT-02), SKU único (F-CAT-03),
 edición (F-CAT-04), imágenes (F-CAT-05) y estado activo/inactivo (F-CAT-06); y la épica MSF-160
 (`specs/20261020-120000-catalogo-listado-y-categorias/`): listado (F-CAT-01), empresas que venden el producto (F-CAT-07) y
@@ -522,3 +524,11 @@ código de barras **o** por SKU. El buscador de «Agregar producto» avisa «Hay
 > Nota (MSF-1134): `pages/productos/create.tsx` y `edit.tsx` ya no guardan precios por escala ni ofrecen «Reintentar precios por escala»; las escalas por cantidad se editan en la tarjeta «Descuentos por cantidad» de la ficha (`EscalasCantidad`). Ver [Precios](precios.md).
 
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](proteccion-margen.md).
+
+> Nota (MSF-1127): el «Código web» del producto también se ve y se puede cambiar desde Control de publicaciones (con edición en Productos). El cambio queda en Actividad como «Editó el producto» y avanza la fecha de actualización del producto.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.
+
+Con acceso a Rentabilidad, el listado de productos suma la columna «Ganancia sobre el costo» (con la marca «Bajo el mínimo») y el filtro «Bajo el mínimo»; sin ese acceso no aparecen. Detalle en [Protección de margen](proteccion-margen.md).

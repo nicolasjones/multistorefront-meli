@@ -18,6 +18,10 @@ vi.mock('../../lib/supabase', () => ({
     }),
   },
 }))
+vi.mock('../../lib/depositos', () => ({
+  listarDepositosActivos: () => Promise.resolve([{ id: 'dep-1', nombre: 'Depósito principal', por_defecto: true }]),
+  listarStockEnTodosLosDepositos: () => Promise.resolve([]),
+}))
 vi.mock('../../hooks/useEmpresasAccesibles', () => ({ useEmpresasAccesibles: mocks.useEmpresasAccesibles }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../hooks/useRegistrarIngreso', () => ({ useRegistrarIngreso: mocks.useRegistrarIngreso }))
@@ -37,6 +41,12 @@ const OPCIONES = [
   { id: '66666666-6666-6666-6666-666666666666', tipo: 'mercado_libre', nombre: 'Mercado Libre' },
 ]
 
+const selector = () => screen.findByRole('button', { name: /^Compra a nombre de:/ })
+const elegir = async (nombre: string) => {
+  fireEvent.click(await selector())
+  fireEvent.click(await screen.findByRole('option', { name: nombre }))
+}
+
 const accesibles = (empresaActivaId: string | null) => ({
   empresas: EMPRESAS, empresaActivaId, isLoading: false, isError: false, refetch: vi.fn(),
 })
@@ -53,39 +63,35 @@ describe('IngresoMercaderiaForm · empresa activa', () => {
 
   it('sigue a la empresa activa mientras la persona no elija otra cosa, y queda vacío con «Todas mis empresas»', async () => {
     const { rerender } = render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
-    expect(await screen.findByLabelText('Compra a nombre de')).toHaveValue('Tienda Uno')
+    expect(await selector()).toHaveTextContent('Tienda Uno')
 
     mocks.useEmpresasAccesibles.mockReturnValue({ ...accesibles(DOS) })
     rerender(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
-    await waitFor(() => expect(screen.getByLabelText('Compra a nombre de')).toHaveValue('Tienda Dos'))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Compra a nombre de:/, hidden: true })).toHaveTextContent('Tienda Dos'))
 
     mocks.useEmpresasAccesibles.mockReturnValue({ ...accesibles(null) })
     rerender(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
-    await waitFor(() => expect(screen.getByLabelText('Compra a nombre de')).toHaveValue(''))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Compra a nombre de:/ })).toHaveTextContent('Elegí una opción'))
   })
 
   it('lo elegido a mano no se pisa al cambiar la empresa activa', async () => {
     const { rerender } = render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
-    const campo = await screen.findByLabelText('Compra a nombre de')
-    fireEvent.mouseDown(campo)
-    fireEvent.click(await screen.findByRole('option', { name: 'Mercado Libre' }))
-    expect(screen.getByLabelText('Compra a nombre de')).toHaveValue('Mercado Libre')
+    await elegir('Mercado Libre')
+    expect(screen.getByRole('button', { name: /^Compra a nombre de:/, hidden: true })).toHaveTextContent('Mercado Libre')
 
     mocks.useEmpresasAccesibles.mockReturnValue({ ...accesibles(DOS) })
     rerender(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
     await act(async () => { await new Promise((resolver) => setTimeout(resolver, 0)) })
-    expect(screen.getByLabelText('Compra a nombre de')).toHaveValue('Mercado Libre')
+    expect(screen.getByRole('button', { name: /^Compra a nombre de:/, hidden: true })).toHaveTextContent('Mercado Libre')
   })
 
   it('una empresa elegida a mano que deja de ser accesible vuelve a seguir a la empresa activa', async () => {
     const { rerender } = render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
-    const campo = await screen.findByLabelText('Compra a nombre de')
-    fireEvent.mouseDown(campo)
-    fireEvent.click(await screen.findByRole('option', { name: 'Tienda Dos' }))
-    expect(screen.getByLabelText('Compra a nombre de')).toHaveValue('Tienda Dos')
+    await elegir('Tienda Dos')
+    expect(screen.getByRole('button', { name: /^Compra a nombre de:/, hidden: true })).toHaveTextContent('Tienda Dos')
 
     mocks.useEmpresasAccesibles.mockReturnValue({ ...accesibles(UNO), empresas: [EMPRESAS[0]] })
     rerender(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
-    await waitFor(() => expect(screen.getByLabelText('Compra a nombre de')).toHaveValue('Tienda Uno'))
+    await waitFor(() => expect(screen.getByRole('button', { name: /^Compra a nombre de:/, hidden: true })).toHaveTextContent('Tienda Uno'))
   })
 })

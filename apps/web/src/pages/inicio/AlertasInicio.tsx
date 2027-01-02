@@ -26,6 +26,7 @@ const ACCION: Record<TipoAlerta, string> = {
   margen_negativo: 'Ver',
   cobros_pendientes: 'Ver',
   faltantes: 'Ver',
+  margen_bajo_minimo: 'Ver',
 }
 
 type Lectura = { alertas: AlertaInicio[]; ultimoCalculo: string | null }

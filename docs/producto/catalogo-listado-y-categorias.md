@@ -8,6 +8,8 @@ sources:
 
 # Catálogo: listado y categorías (MSF-160)
 
+> **Precios calculados (MSF-1074):** el listado de Productos suma la vista «Precios calculados» con el margen por categoría (visible con acceso a Rentabilidad); ver [Precio calculado desde el costo](./precio-calculado.md).
+
 **Épica:** MSF-160 · **Historias:** F-CAT-01 (listado con búsqueda y filtros), F-CAT-07 (empresas que venden el
 producto) y F-CAT-08 (categorías).
 **Spec:** `specs/20261020-120000-catalogo-listado-y-categorias/` (`spec.md`, `plan.md`, `tasks.md`).
@@ -44,16 +46,27 @@ Referencia general del módulo: [Catálogo de productos](../catalogo.md).
 
 ![Pantalla Productos con el selector Listado y Por categoría resaltado con el número 1](img/catalogo-productos/16-selector-vista.png)
 
-Productos tiene un selector **Listado / Por categoría** (visible con acceso a Stock). «Listado» sigue siendo la vista con
-la que se abre. «Por categoría» muestra, para la tienda elegida (o «Todas») y la categoría elegida con todas sus
-subcategorías (o «Sin categoría»):
+Productos tiene, arriba del título, un selector **Listado / Por categoría** (visible con acceso a Stock). «Listado» sigue
+siendo la vista con la que se abre. Para usar «Por categoría»:
 
-- por producto: SKU, **código web** («—» si no tiene), **stock real**, **tomado** (unidades reservadas por ventas «a pedido»
-  que esperan mercadería), **disponible** (= stock real − tomado), **vendidos en los últimos 30 días** (netos de notas de
-  crédito) y estado (Activo, Inactivo, Sin stock, Stock bajo);
+1. Elegir **Por categoría**.
+2. Elegir la categoría con los chips: «Todas las categorías», una categoría (incluye todas sus subcategorías) o «Sin
+   categoría». Solo aparecen las categorías visibles en la tienda elegida (con «Todas», en alguna de ellas) que tienen
+   productos.
+3. Si hace falta, marcar **Inactivos · N** o **Stock bajo · N**, buscar por nombre, SKU o código web y elegir el orden en
+   **Ordenar por**.
+
+La vista muestra, para la tienda elegida (o «Todas»):
+
+- por producto: nombre con su categoría debajo, SKU, **código web** («—» si no tiene), **stock real**, **tomado**
+  (unidades reservadas por ventas «a pedido» que esperan mercadería), **disponible** (= stock real − tomado, con «Sin
+  stock», «Bajo» o «Hay» según el mínimo del producto), **vendidos en los últimos 30 días** (netos de notas de crédito) y
+  estado (Activo o Inactivo);
 - un aviso cuando hay unidades tomadas;
-- los accesos **Inactivos · N** y **Stock bajo · N** (con la cantidad de la categoría; el stock bajo cuenta solo activos);
-- **Ordenar por** producto, SKU, estado, stock o más vendidos;
+- los accesos **Inactivos · N** y **Stock bajo · N**, con la cantidad de la categoría. Son independientes, se mantienen al
+  cambiar de categoría y «Stock bajo» incluye los productos activos sin stock (un inactivo nunca cuenta como stock bajo,
+  así que los dos marcados a la vez no dan resultados);
+- **Ordenar por** producto, SKU, estado, stock (disponible de menor a mayor) o más vendidos (el orden de arranque);
 - carga por tandas con «Cargar más» y estados de carga, error con «Reintentar» y vacío.
 
 ![Vista Por categoría de Productos con las columnas SKU, código web, stock real, tomado, disponible, vendidos y estado, y los accesos Inactivos y Stock bajo](img/catalogo-productos/17-por-categoria.png)
@@ -161,3 +174,9 @@ Todavía **no existe un E2E de navegador** para esta épica (pendiente de automa
 `lib/productosListado`, componentes de `categorias/`). Candidatos E2E, con el rótulo de la tarea que los cubre:
 `[MSF-160:T008]` búsqueda y filtros del listado, `[MSF-160:T016]` empresas que venden el producto y `[MSF-160:T028]`
 árbol de categorías (crear, mover, eliminar).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.
+
+Con acceso a Rentabilidad, el listado de productos suma la columna «Ganancia sobre el costo» (con la marca «Bajo el mínimo») y el filtro «Bajo el mínimo»; sin ese acceso no aparecen. Detalle en [Protección de margen](../proteccion-margen.md).

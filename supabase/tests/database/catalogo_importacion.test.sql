@@ -11,7 +11,7 @@
 -- verifica con has_function_privilege, igual que en historial_importacion.test.sql.
 begin;
 
-select plan(66);
+select plan(68);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -436,6 +436,26 @@ select is(
       and tipo in ('producto.creado', 'producto.editado') and detalle like '%importación CSV%'),
   2,
   'cada producto aplicado deja su evento de actividad a nombre de quien solicitó'
+);
+
+-- MSF-1074 (R7): el mismo producto pasa a precio calculado y se reimporta con un precio: no se pisa y la fila lo dice.
+insert into dominio.producto_precio_calculo (producto_id, organizacion_id, modo, margen_pct)
+values ('b1000000-0000-0000-0000-0000000000b1', '11111111-1111-1111-1111-111111111111', 'calculado', 30);
+update dominio.importaciones_productos_filas
+   set resultado = 'pendiente', carga = jsonb_set(carga, '{precio_x1}', '"77"')
+ where importacion_id = current_setting('t.imp1')::uuid and fila = 3;
+
+select is(
+  (select private.aplicar_fila_importacion_productos(current_setting('t.ejec1')::uuid, f.id) ->> 'mensaje'
+     from dominio.importaciones_productos_filas f where f.importacion_id = current_setting('t.imp1')::uuid and f.fila = 3),
+  'Producto actualizado (su precio es calculado: no se cambió)',
+  'una importación con precio sobre un producto calculado lo dice y no lo pisa'
+);
+
+select is(
+  (select precio_lista from dominio.productos where id = 'b1000000-0000-0000-0000-0000000000b1'),
+  100.00,
+  'el precio de un producto calculado no se pisa desde la importación (R7)'
 );
 
 select is(

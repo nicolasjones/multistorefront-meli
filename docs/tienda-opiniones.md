@@ -6,10 +6,12 @@ sources:
   - supabase/migrations/20270341000100_opiniones_validacion.sql
   - supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql
   - supabase/migrations/20270341000500_exportacion_total_opiniones.sql
+  - supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql
   - supabase/migrations/20270419000000_opiniones_cliente_rpc.sql
   - supabase/migrations/20270419000100_opiniones_lectura_publica.sql
   - supabase/migrations/20270419000200_opiniones_fusion_clientes.sql
   - supabase/migrations/20270507000001_opiniones_resumen_indice.sql
+  - supabase/config.toml
   - apps/web/src/pages/opiniones
   - apps/web/src/pages/tienda-publica/opiniones
   - apps/web/src/lib/tiendaOpiniones.ts
@@ -29,12 +31,13 @@ Guía de referencia de la spec `20270328-100000-opiniones-de-productos`: fases 1
 |---|---|---|
 | `dominio.opiniones_producto` | `dominio` | Opinión de una cuenta web sobre un producto de su tienda: puntuación 1–5, comentario, estado `pendiente`/`aceptada`/`rechazada`, motivo (≤ 200), quién y cuándo moderó, `actualizada_en` para el bloqueo optimista |
 | `private.validar_texto_opinion`, `private.texto_opinion_no_permitido`, `private.nombre_publico_cliente` | `private` | Validación del texto (largo, control, marcas de dirección, enlaces) y nombre de pila; sin `execute` para la API |
-| `public.listar_opiniones`, `public.moderar_opinion` | `public` | RPC del panel, solo Administrador (`42501` para otro rol) |
+| `public.listar_opiniones`, `public.moderar_opinion`, `public.eliminar_opinion` | `public` | RPC del panel, solo Administrador (`42501` para otro rol) |
+| `private.compras_de_opinion` | `private` | Compras del producto por el cliente para el recuadro del panel; sin `execute` para la API |
 | `publico.guardar_opinion_por_dominio`, `borrar_opinion_por_dominio`, `mis_opiniones_por_dominio` | `publico` | RPC de la cuenta web (solo `authenticated`): crear o editar, borrar y listar las propias |
 | `publico.opiniones_producto_por_dominio`, `capacidades_opiniones_por_dominio` | `publico` | Lectura pública (`anon` y `authenticated`) de las opiniones aceptadas de un producto y de la capacidad para dibujar el bloque |
 | `private.limite_opiniones_escritura_por_minuto`, `private.limite_opiniones_lectura_por_minuto` | `private` | Topes por minuto y por visitante (10 y 30); sin `execute` para la API |
 | Bandera `tienda_opiniones` | `public.banderas_plataforma` | Apagada por defecto en todo entorno; ninguna migración la enciende |
-| Tipos `opinion.aceptada` / `opinion.rechazada` | `public.tipos_evento_actividad` | **No sensibles** (no llevan valor anterior/nuevo: son decisiones de moderación); el detalle lleva producto y puntuación, nunca el texto ni el motivo |
+| Tipos `opinion.aceptada` / `opinion.rechazada` / `opinion.eliminada` | `public.tipos_evento_actividad` | **No sensibles** (no llevan valor anterior/nuevo: son decisiones de moderación); el detalle lleva producto y puntuación, nunca el texto ni el motivo |
 
 ## Reglas de la tabla
 
@@ -46,7 +49,7 @@ Guía de referencia de la spec `20270328-100000-opiniones-de-productos`: fases 1
 
 ## RPC del panel
 
-- `public.listar_opiniones(p_estado, p_empresa_id, p_desde_creada, p_desde_id, p_limite)`: filas por tandas (cursor `(creada_en, id)`, 1–50) y **contadores** Pendientes/Aceptadas/Rechazadas del ámbito de la tienda (no del filtro de estado). Muestra el nombre completo del cliente.
+- `public.listar_opiniones(p_estado, p_empresa_id, p_desde_creada, p_desde_id, p_limite)`: filas por tandas (cursor `(creada_en, id)`, 1–50) y **contadores** Pendientes/Aceptadas/Rechazadas del ámbito de la tienda (no del filtro de estado). Muestra el nombre completo, el correo y el N.º del cliente (MSF-1095) y suma a cada fila `fotos` (solo `foto_id` y `orden` de las fotos **confirmadas**, nunca la ruta) y `compras` (ver «Datos de compra y eliminar»).
 - `public.moderar_opinion(p_id, p_decision, p_motivo, p_actualizada_en_esperada)`: `aceptar` o `rechazar` (una decisión nula o desconocida responde `22023`); idempotente (repetir la decisión vigente responde `ok` sin duplicar el evento); bloqueo optimista (`PT412`, antes `40001`; mensaje `conflicto`); con la bandera apagada, `aceptar` responde `55000` y `rechazar` sigue permitido.
   - **Repetir «rechazar» con otro motivo** responde `ok` pero **no actualiza** `motivo_rechazo`: es idempotente a propósito (se conserva el primero).
   - **Con la bandera apagada, aceptar una opinión que ya está aceptada también da `55000`** (no un `ok` idempotente): se mantiene lo definido en la spec (D11); la comprobación de la bandera va antes de la de idempotencia.
@@ -54,7 +57,16 @@ Guía de referencia de la spec `20270328-100000-opiniones-de-productos`: fases 1
 
 `listar_opiniones` pide `límite + 1` filas ya ordenadas (sin ventana sobre toda la organización); el índice `opiniones_producto_orden_idx (organizacion_id, creada_en desc, id desc)` sirve el orden global.
 
-Ambas llevan `revoke … from public, anon` y `grant execute … to authenticated`.
+- `public.eliminar_opinion(p_id, p_actualizada_en_esperada)` (MSF-1095): solo Administrador (`42501`); sin fecha esperada `22023`; conflicto de edición `PT412`; una opinión que ya no existe (o de otra organización) responde `{estado:'no_encontrada'}` sin error ni evento (idempotente). Borra la fila y, por la cascada de la FK, sus fotos; **no devuelve rutas**.
+
+Las tres llevan `revoke … from public, anon` y `grant execute … to authenticated`.
+
+### Datos de compra y eliminar (MSF-1095)
+
+- **Compras** (`private.compras_de_opinion`, sin `execute` para la API; la llama `listar_opiniones`): líneas de comprobantes `factura` con `anulado_en is null` del **mismo cliente y producto** y de la **misma organización** (compras en cualquier tienda, a propósito). No cuentan los presupuestos; las **notas de crédito no se listan pero restan** su cantidad del total (nunca por debajo de cero); los comprobantes en **borrador** no son compras. Devuelve `{ unidades, compras, omitidas, filas: [{ fecha, cantidad, comprobante_id, comprobante_numero, canal }] }`, de la más reciente a la más vieja y hasta las **20 más recientes** (`omitidas` dice cuántas quedaron fuera y la pantalla muestra «y N compras más»; `unidades` y `compras` son siempre exactos). El canal (`mostrador`, `tienda_online`, `telefono_whatsapp`) se rotula «Mostrador», «Tienda online», «WhatsApp» y, si el comprobante no lo registra, no se muestra. Estos datos, el nombre y el correo **solo llegan al panel**: nunca a la tienda, a Actividad ni a logs.
+- **Eliminar**: el diálogo «Eliminar opinión» pide confirmación y, al aceptar, llama a `eliminar_opinion`, avisa «Opinión y fotos eliminadas» y dispara el barrido de `opinion-foto` (con la sesión del Administrador, acotado a su organización) para borrar los archivos huérfanos; si el barrido falla, la eliminación ya se hizo y el próximo barrido recoge los archivos. Evento de Actividad `opinion.eliminada` (no sensible; producto y puntuación, nunca el texto).
+- **Fotos en el panel**: la pantalla muestra también las fotos **pendientes** y las firma (60 s) con la política `select` de `storage.objects`, que solo permite al Administrador de la organización listar y descargar; como ninguna RPC devuelve rutas, el cliente lista la carpeta de la opinión y empareja cada `foto_id` con su archivo (`firmarFotosOpinion`).
+- **Reversión**: restaurar `listar_opiniones` a la definición de `20270341000200` con `create or replace` y, si hace falta, `drop function public.eliminar_opinion(uuid, timestamptz)` y `private.compras_de_opinion(uuid, uuid, uuid)` en una migración posterior (la migración es `20270710000000_opiniones_eliminar_y_compras.sql`).
 
 - El cliente del panel (`apps/web/src/lib/opiniones.ts`) **valida cada fila antes de mostrarla** (T029, H-2): si no tiene la forma del contrato (id, tienda, cliente, producto y fechas presentes, puntuación entera de 1 a 5, estado conocido y el comentario y los tres nombres —empresa, cliente y producto— de verdad texto), la **descarta** en lugar de romper la pantalla o ofrecerla para moderar.
 
@@ -75,6 +87,18 @@ Reglas comunes: `security definer`, `search_path` vacío, ninguna recibe cliente
 - **Ficha** (`/producto/:id`): el bloque «Opiniones» (`pages/tienda-publica/opiniones/OpinionesProducto.tsx`, carga diferida) solo se monta si `capacidades_opiniones_por_dominio` dice `true`. Muestra el promedio y la cantidad, las opiniones por tandas con «Cargar más», y, con sesión, el formulario «Tu opinión» (estrellas con teclado, contador de caracteres, errores por campo y el aviso «se publicará cuando la revisemos»); sin sesión, una invitación a ingresar. El texto de una opinión siempre se pinta como texto de React (nunca como HTML).
 - **Mi cuenta**: «Mi cuenta» existe solo con la bandera `tienda_pedidos` encendida; con `tienda_opiniones` también encendida aparece la pestaña «Mis opiniones» (`?seccion=opiniones`): estado de cada opinión («Pendiente de revisión», «Publicada», «Rechazada» con su motivo), editar (vuelve a pendiente) y borrar con confirmación.
 - La validación del cliente (`validacion.ts`) es un **espejo** de `private.validar_texto_opinion` para avisar antes de enviar; el servidor manda siempre.
+
+## Fotos en las opiniones (MSF-1094)
+
+La persona con cuenta puede adjuntar hasta **3 fotos** (JPG, PNG o WebP, 5 MB cada una) a su opinión, desde el formulario de la ficha y desde «Mis opiniones» (`pages/tienda-publica/opiniones/FormularioOpinion.tsx`, `lib/tiendaOpinionesFotos.ts`). El tipo se valida por contenido (firma de bytes), no por extensión. Cada foto tiene su estado (subiendo, lista, error con «Reintentar»); si una falla, la opinión queda guardada. Agregar o quitar una foto devuelve la opinión a `pendiente` y la tienda avisa «se publicará cuando la revisemos»; la persona ve sus propias fotos pendientes en «Mis opiniones». Las fotos de una opinión **aceptada** se muestran en la ficha como miniaturas chicas con zoom al pasar el mouse (`MiniaturaProducto`), servidas por URL firmada de 60 s; para visitantes y otras cuentas, las fotos de opiniones rechazadas o pendientes no se firman; sí se firman para la cuenta autora (`foto_opinion_para_firmar` con su uid), que las ve en «Mis opiniones». Las fotos de una opinión ya enviada se gestionan desde «Mis opiniones»; reenviar la opinión desde la ficha reemplaza el texto y conserva las fotos. Si se quitan fotos y se cancela la edición, la lista se recarga con el estado real.
+
+- **Datos**: `dominio.opiniones_fotos` (`orden` 1–3, `extension`, `reservada_en`, `confirmada_en`; cascada con la opinión) y bucket privado `opiniones-fotos` con ruta `<organizacion>/<empresa>/<opinion>/<foto_id>.<ext>`.
+- **RPC de la cuenta** (`publico`, solo `authenticated`): reservar, confirmar y quitar; devuelven `foto_id` y `orden`, nunca rutas (quitar devuelve además `borrada`, true solo si borró una fila de la propia cuenta). La reserva no cambia el estado de la opinión; confirmar exige que el archivo exista en el bucket y vuelve la opinión a `pendiente`.
+- **Configuración** (`supabase/config.toml`): `opinion-foto` se declara con `verify_jwt = false` porque `firmar` lo pide un visitante sin sesión; la función valida sola: `subir` y `borrar` exigen la sesión de la cuenta, `firmar` la admite opcional y `barrer` exige la clave de servicio o un Administrador.
+- **Edge Function `opinion-foto`** (`supabase/functions/opinion-foto`): acciones `subir`, `borrar`, `firmar` y `barrer`; `service_role` solo dentro de la función. `borrar` elimina el archivo solo si la RPC informa `borrada: true`. El barrido se invoca a pedido (`service_role` o Administrador) y lo dispara «Eliminar» del panel (MSF-1095); su programación periódica es un pendiente trazado: los huérfanos no se borran solos. Pruebas: `node --test supabase/functions/opinion-foto/*.test.ts` (`pnpm test:edge:opinion-foto`).
+- **Bandera**: todo cuelga de `tienda_opiniones`; apagada, no se sube ni se sirve ninguna foto.
+- **Empresa activa**: no aplica; la tienda sale del host.
+- **Pruebas**: pgTAP `opiniones_fotos.test.sql`, Vitest de `tiendaOpinionesFotos` y `opiniones/`, y el E2E de la base en `tienda-opiniones.e2e.ts` (sin Edge). Modelo de amenazas en [Seguridad de opiniones](seguridad-tienda-opiniones.md).
 
 ## Encender y apagar
 
@@ -124,7 +148,7 @@ la base), no textos de la pantalla: un cambio de copy no puede romper el chequeo
 
 ## Pantalla del panel
 
-`/opiniones` (carga diferida), entrada **Canales → Opiniones** solo para el Administrador. Filtro de tienda con `FiltroEmpresa`, contadores, filtros de estado, carga infinita y diálogo de motivo. Al cambiar la empresa activa se recargan lista y contadores y el diálogo de rechazo abierto se cierra con aviso.
+`/opiniones` (carga diferida), entrada **Canales → Opiniones** solo para el Administrador. Filtro de tienda con `FiltroEmpresa`, contadores, filtros de estado, carga infinita y diálogo de motivo. Cada opinión muestra sus fotos (miniatura con zoom al pasar el mouse; el clic abre la vista grande), el recuadro del cliente (nombre, correo, N.º y compras del producto con enlace al comprobante, o «No registra compras de este producto») y los botones Aceptar, Rechazar y **Eliminar**. Al cambiar la empresa activa se recargan lista, contadores y compras, se reinicia la tanda y los diálogos de rechazo y de eliminación abiertos se cierran con aviso (nunca rechazan ni eliminan con los datos de la tienda anterior). Pruebas: pgTAP `opiniones_eliminar_y_compras.test.sql`, Vitest de `lib/opiniones.ts` y de la pantalla (con cambio de empresa) y el E2E `tienda-opiniones.e2e.ts`.
 
 ## Limitación del filtro de enlaces
 

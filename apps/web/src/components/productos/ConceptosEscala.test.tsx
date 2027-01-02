@@ -1,9 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => ({
   listar: vi.fn(),
   guardar: vi.fn(),
+  contar: vi.fn(),
+  aplicar: vi.fn(),
   organizacion: { organizacionId: 'org-1', isLoading: false },
 }))
 vi.mock('../../lib/supabase', () => ({ supabaseClient: {} }))
@@ -12,6 +14,8 @@ vi.mock('../../lib/conceptosEscala', async (original) => ({
   ...(await original<typeof import('../../lib/conceptosEscala')>()),
   listarConceptosEscalaRpc: mocks.listar,
   guardarConceptoEscalaRpc: mocks.guardar,
+  contarImpactoConceptoRpc: mocks.contar,
+  aplicarCambioConceptoRpc: mocks.aplicar,
 }))
 
 import { ConceptosEscala } from './ConceptosEscala'
@@ -43,6 +47,51 @@ describe('ConceptosEscala (acceso «Conceptos…» de la ficha)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Agregar' }))
     await waitFor(() => expect(mocks.guardar).toHaveBeenCalledWith({}, null, { nombre: 'Pack', unidades: 5, descuentoPct: 3 }))
     await waitFor(() => expect(mocks.listar).toHaveBeenCalledTimes(2))
+  })
+
+  it.each([
+    ['ya no existe', { code: 'PT404', message: 'El concepto no existe' }],
+    ['pasó a estar en uso', { code: '22023', hint: 'concepto_en_uso', message: 'Este concepto lo usan 1 producto(s).' }],
+  ])('si al guardar el concepto %s, relee el catálogo', async (_caso, error) => {
+    mocks.guardar.mockRejectedValue(error)
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<ConceptosEscala soloLectura={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Conceptos…' }))
+    await screen.findByLabelText('Nombre de Caja')
+    fireEvent.change(screen.getByLabelText('Unidades de Caja'), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(error.message)
+    // Apertura, relectura previa al guardado y relectura por el rechazo.
+    expect(mocks.listar).toHaveBeenCalledTimes(3)
+  })
+
+  it('un conflicto al aplicar el aviso (40001) relee el catálogo y muestra el mensaje', async () => {
+    mocks.listar.mockResolvedValue([{ ...caja, enUso: 3 }])
+    mocks.contar.mockResolvedValue({ usan: 3, propios: 0, actualizadoEn: 't1' })
+    mocks.aplicar.mockRejectedValue({ code: '40001', message: 'detalle interno' })
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    render(<ConceptosEscala soloLectura={false} />)
+    fireEvent.click(screen.getByRole('button', { name: 'Conceptos…' }))
+    await screen.findByLabelText('Nombre de Caja')
+    fireEvent.change(screen.getByLabelText('Unidades de Caja'), { target: { value: '12' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
+    const aviso = await screen.findByRole('dialog', { name: /Caja cambia/ })
+    await waitFor(() => expect(within(aviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Aplicar' }))
+    expect(await within(aviso).findByRole('alert')).toHaveTextContent('tocá «Listo» otra vez')
+    await waitFor(() => expect(mocks.listar).toHaveBeenCalledTimes(3))
+
+    // Se cierra el aviso con lo escrito y el reintento sale con la versión releída.
+    mocks.contar.mockResolvedValue({ usan: 3, propios: 0, actualizadoEn: 't2' })
+    mocks.aplicar.mockResolvedValue(undefined)
+    fireEvent.click(within(aviso).getByRole('button', { name: 'Cancelar' }))
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: /Caja cambia/ })).not.toBeInTheDocument())
+    expect(screen.getByLabelText('Unidades de Caja')).toHaveValue('12')
+    fireEvent.click(screen.getByRole('button', { name: 'Listo' }))
+    const nuevoAviso = await screen.findByRole('dialog', { name: /Caja cambia/ })
+    await waitFor(() => expect(within(nuevoAviso).getByRole('button', { name: 'Aplicar' })).toBeEnabled())
+    fireEvent.click(within(nuevoAviso).getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(mocks.aplicar).toHaveBeenLastCalledWith({}, 'c-1', { nombre: 'Caja', unidades: 12, descuentoPct: 10 }, 't2', 'dejar', []))
   })
 
   it('muestra el mensaje del servidor si el guardado falla', async () => {

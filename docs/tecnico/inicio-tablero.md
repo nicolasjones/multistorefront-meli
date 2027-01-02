@@ -317,3 +317,7 @@ Inicio a la de la spec base: quitar `pages/inicio/tablero/`, `lib/inicioTablero.
 `components/cotizacion/DialogoCargarDolarConImpacto.tsx`, y dejar `TarjetaDolar` como estaba (con
 `DialogoCargarDolar`). El cierre de la épica es un merge commit: `git revert -m 1 <hash>` deshace la épica
 completa.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.

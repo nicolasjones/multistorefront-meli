@@ -12,9 +12,9 @@ describe('Stock por categorías · componente único', () => {
     expect(fuente(archivo)).toContain("from '../../components/stock/ArbolCategoriasStock'")
   })
 
-  it('«Reservado» se explica con los dos textos que pide la spec', () => {
-    const texto = readFileSync(path.join(aqui, '../../lib/stockCategorias.ts'), 'utf8')
-    expect(texto).toContain('unidades vendidas «a pedido» que esperan mercadería')
-    expect(texto).toContain('Los pedidos y presupuestos de la web no reservan stock')
+  it('«Reservado» y «Mercado Libre» se explican con el texto del prototipo', () => {
+    const texto = readFileSync(path.join(aqui, '../../components/stock/NotaReservado.tsx'), 'utf8')
+    expect(texto).toContain('unidades vendidas «a pedido» que esperan mercadería. Los pedidos y presupuestos de la web no reservan.')
+    expect(texto).toContain('unidades publicadas en tus cuentas.')
   })
 })

@@ -90,7 +90,7 @@ const armarColumnas = ({ imagenes, puedeEditar, pendienteId, onAvanzar, onResolv
         <Stack spacing={0.5} alignItems="flex-start">
           <EtiquetaEstado texto={forma.etiqueta} variante={forma.tono} />
           {r.nota_credito_id ? (
-            <Link component={RouterLink} to={`/ventas/comprobantes/${r.nota_credito_id}`} underline="hover" variant="body2" sx={{ whiteSpace: 'nowrap' }}>
+            <Link component={RouterLink} to={`/ventas/comprobantes/${r.nota_credito_id}`} underline="hover" variant="body2">
               Nota de crédito {r.nota_credito_numero}
             </Link>
           ) : null}
@@ -123,6 +123,7 @@ const armarColumnas = ({ imagenes, puedeEditar, pendienteId, onAvanzar, onResolv
             <Button
               size="small"
               variant="outlined"
+              sx={{ whiteSpace: 'normal', textAlign: 'left' }}
               disabled={siguiente === null || pendienteId === r.id}
               onClick={() => onAvanzar(r)}
               aria-label={siguiente === null
@@ -136,6 +137,7 @@ const armarColumnas = ({ imagenes, puedeEditar, pendienteId, onAvanzar, onResolv
             <Button
               size="small"
               variant="text"
+              sx={{ whiteSpace: 'normal', textAlign: 'left' }}
               disabled={pendienteId === r.id}
               onClick={() => onResolver(r, modoResolucion)}
               aria-label={`${modoResolucion === 'nota' ? 'Emitir nota de crédito' : 'Reingresar stock'}: devolución ${r.numero}`}
@@ -307,6 +309,7 @@ function ListadoDevoluciones({ dialogoAbierto, onDialogo, avisoCambio, onCerrarA
                   columnas={columnas}
                   obtenerClave={(r) => r.id}
                   etiquetaTabla="Devoluciones"
+                  compacta
                 />
                 <CargaInfinita hayMas={listado.hayMas} cargando={listado.cargandoMas} hayError={falloTanda} onCargarMas={falloTanda ? () => void recargar() : listado.cargarMas} />
               </>

@@ -118,6 +118,16 @@ remapeando `h1..h6`, para no cambiar el significado de las variantes estándar.
 - **Alertas**: los cuatro tonos en `tokens.color.alerta` vía `MuiAlert`.
 - **Filas de tabla**: `ContenidoAdaptable.varianteFila` pinta `.neg`/`.hi` y la
   última fila pierde el borde inferior.
+- **Ancho de las tablas** (MSF-1144, RF-UI-ANCHO-1 a 3): a 1280 px o más ninguna pantalla del panel se desplaza en
+  horizontal, y no se quita ninguna columna, dato, pestaña ni acción. Lo resuelven tres palancas, por este orden: el aire
+  de las celdas del tema (`MuiTableCell`: 10 px a los lados y encabezados que bajan de renglón, sin `nowrap`), juntar o
+  bajar de renglón lo que sigue ancho (las acciones de una fila van en un `Stack` con `flexWrap="wrap"` y `useFlexGap`;
+  un texto largo sin espacios, como un correo o una ruta de categoría, lleva `overflowWrap: 'anywhere'`; las pestañas de
+  Stock bajan de renglón en vez de esconderse) y, para las tablas de muchas columnas, `compacta` de `ContenidoAdaptable`
+  (6 px a los lados). La flecha de un encabezado que no ordena no ocupa lugar: se insinúa al pasar el mouse y en la
+  última columna va a la izquierda del texto. La prueba `apps/web/e2e/ancho-pantallas.e2e.ts` mide 22 pantallas a 1280 y
+  1440 px (contenedores con desplazamiento horizontal y la página); con `E2E_ANCHO_DEMO=1` lo hace con el dataset de
+  demostración, en solo lectura (ver `docs/e2e-app.md`).
 
 ### Guardián de valores sueltos (FR-015/FR-016)
 

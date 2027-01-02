@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - apps/web/playwright.config.ts
+  - apps/web/e2e/ancho-pantallas.e2e.ts
   - apps/web/e2e/verificar-dist.mjs
   - .github/workflows/validate.yml
   - .github/workflows/e2e-nocturno.yml
@@ -44,7 +45,7 @@ EXECUTE sobre los helpers que usan defaults y consultas (`dominio.nombre_norm`, 
 repite a propósito, por si una re-creación de la función pierde su ACL): no hace falta dar grants
 a mano para sembrar, con una excepción: las tablas de solo-agregar o inalterables y `consultas` **siguen sin grant de
 escritura** (solo SELECT, y `precios_propios_historial` ni eso), así que un E2E no las siembra con un INSERT directo
-sino con la RPC `security definer` que corresponda (p. ej. `publico.crear_consulta_publica` para una consulta). `anon` y
+sino con la RPC `security definer` que corresponda (p. ej. `publico.crear_consulta_publica` para una consulta; el historial de costos y precios, `precio_costo_historial`, lo escribe `guardar_precio_calculo`). `anon` y
 `authenticated` no cambian.
 
 Reglas para quien agrega objetos (las vigila el pgTAP `service_role_privilegios`): no hay privilegios por defecto,
@@ -284,6 +285,14 @@ queda como paso previo al merge (T024/T026), no como evidencia ya obtenida.
   1280 y 1440 px, y axe a 320 px en esos listados, comprobantes, proveedores, presupuestos y con el menú lateral abierto, y a 768 y 1440 px
   en productos y consultas (MSF-595/MSF-611).
   Con sesión de administrador sembrada con la API admin; no deja datos.
+- `e2e/ancho-pantallas.e2e.ts` (MSF-1144): 22 pantallas del panel (Inicio, Stock y sus pestañas, Clientes, Productos, Devoluciones,
+  Transportes, Estados de reparación, Pagos, Presupuestos, Control de publicaciones, Reparaciones, Comprobantes, Faltantes de
+  despacho, Roles y permisos, Cuentas de cobro, Despacho, Depósitos…) a 1280 y 1440 px: la página y cualquier contenedor con
+  desplazamiento horizontal (una tabla, la tira de pestañas) deben caber. Por defecto siembra una organización con productos de
+  nombre largo, movimientos y clientes (las tablas que necesitan más datos se miden con lo que haya). Con `E2E_ANCHO_DEMO=1` y
+  `E2E_BASE_URL` apuntando a una web contra un Supabase con el dataset de demostración (`docs/dataset-demo.md`) entra como
+  `admin@demo.msf.test` y mide con todas las tablas llenas; es de solo lectura (no siembra, no borra y no necesita `SUPABASE_URL`,
+  así que la guarda de stacks de desarrollo no aplica). Antes de cerrar un cambio de tablas corré esa variante.
 - Los specs de la tienda (`tienda-*`) cambian el estado de la empresa (p. ej. `tienda-seo` la desactiva un momento) y
   comparten las dos tiendas del seed: correrlos con `--workers=1`.
 - El build de la web lee `VITE_SUPABASE_URL` y `VITE_SUPABASE_PUBLISHABLE_KEY` (no `VITE_SUPABASE_ANON_KEY`); sin la

@@ -221,7 +221,7 @@ Fuente: `supabase/migrations/20261021180000`–`20261021180300` (rama `epic/MSF-
 
 | RPC | Devuelve / hace | Seguridad |
 |---|---|---|
-| `public.registrar_ingreso_mercaderia(p_empresa uuid, p_proveedor uuid, p_fecha date, p_comprobante text, p_lineas jsonb, p_actualizar_costo boolean, p_clave_idempotencia uuid)` | Cabecera del ingreso; por cada línea mueve stock con `registrar_movimiento_stock` (`entrada`, motivo «Compra a proveedor»); opcionalmente actualiza `producto_costos`; evento `ingreso.registrado` | `security definer`, `search_path = ''`; exige `stock` en `edicion`; el costo exige `rentabilidad` en `edicion`; idempotencia por organización; `42501`, `22023`, `23505`, `23514` (stock de la RPC de Stock) |
+| `public.registrar_ingreso_mercaderia(p_empresa uuid, p_proveedor uuid, p_fecha date, p_comprobante text, p_lineas jsonb, p_actualizar_costo boolean default false, p_clave_idempotencia uuid default null, p_nombre_compra uuid default null, p_deposito uuid default null)` | Cabecera del ingreso; por cada línea mueve stock con `registrar_movimiento_stock` (`entrada`, motivo «Compra a proveedor»); opcionalmente actualiza `producto_costos`; evento `ingreso.registrado` | `security definer`, `search_path = ''`; exige `stock` en `edicion`; el costo exige `rentabilidad` en `edicion`; idempotencia por organización; `42501`, `22023`, `23505`, `23514` (stock de la RPC de Stock). Nombre de compra y depósito de destino: [Ingreso de mercadería](ingreso-de-mercaderia.md) |
 | `public.anular_ingreso_mercaderia(p_ingreso uuid, p_motivo text)` | Marca la cabecera `anulado` y crea una `salida` por línea con el motivo «Anulación de ingreso de mercadería»; evento `ingreso.anulado` | `security definer`, `search_path = ''`; exige `stock` en `edicion`; motivo 3–500; `for update`; todo o nada; `42501`, `22023`, `23514` si falta stock |
 | `public.listar_ingresos_mercaderia(p_desde date, p_hasta date, p_proveedor uuid, p_empresa uuid, p_producto uuid, p_operador uuid, p_pagina integer, p_tamano integer)` | Una fila por producto con fecha, producto/SKU, cantidad, costo, destino, empresa, proveedor, operador, estado, motivo de anulación y `total`; orden por `creado_en desc`; 25 por defecto, tope 100 | `security invoker` (RLS de `stock` en `lectura`/`edicion`); `revoke` a `public, anon` |
 | `public.detalle_ingreso_mercaderia(p_ingreso uuid)` | `jsonb` con cabecera, líneas y movimientos vinculados, o `null` si no existe o es de otra organización | `security invoker` |
@@ -307,7 +307,8 @@ reversión y guía de prueba: [Mejoras de clientes y proveedores](mejoras-de-cli
 
 Además:
 
-- `public.registrar_ingreso_mercaderia(...)` **mantiene la firma**; cambio de comportamiento: el
+- `public.registrar_ingreso_mercaderia(...)` no cambió la firma en este cambio (la vigente, con nombre de compra y
+  depósito de destino, está en [Ingreso de mercadería](ingreso-de-mercaderia.md)); cambio de comportamiento: el
   `costo_unitario_usd` de cada línea pasa a ser opcional (`null` = sin costo, no cero) y una línea sin
   costo no actualiza `dominio.producto_costos` aunque venga `p_actualizar_costo = true`.
 - **F-CLI-17 (etiqueta impresa) no agrega RPC**: la hoja lee `dominio.clientes` por PostgREST con las
@@ -914,7 +915,7 @@ total](notificaciones-ayuda-y-exportacion-total.md).
 
 | RPC / función | Devuelve / hace | Seguridad |
 |---|---|---|
-| `public.listar_notificaciones(p_limite int default 20, p_antes_de timestamptz default null, p_antes_id uuid default null)` | `jsonb` `{ total, items[] }` con los avisos propios de la sesión, del más nuevo al más viejo; cursor compuesto `(creado_en, id)`; `p_limite` acotado a 1..50 | `security definer`, `search_path = ''`; persona y organización de la sesión; excluye `descartado` y los tipos sin acceso vigente; `revoke … from public, anon` + `grant execute … to authenticated` |
+| `public.listar_notificaciones(p_limite int default 20, p_antes_de timestamptz default null, p_antes_id uuid default null)` | `jsonb` `{ total, items[] }` con los avisos propios de la sesión (cada ítem: `id`, `tipo_nombre`, `datos`, `creado_en`, `leido_en`, `destino` —el propio o el base del tipo— y `empresa_id`), del más nuevo al más viejo; cursor compuesto `(creado_en, id)`; `p_limite` acotado a 1..50 | `security definer`, `search_path = ''`; persona y organización de la sesión; excluye `descartado`, los tipos sin acceso vigente y los avisos de una empresa a la que la persona ya no accede; `revoke … from public, anon` + `grant execute … to authenticated` |
 | `public.contar_notificaciones_sin_leer()` | `integer`: avisos propios sin leer, con los mismos filtros | ídem; el acceso se evalúa una vez por tipo de aviso |
 | `public.marcar_notificaciones_leidas(p_ids uuid[] default null, p_todas boolean default false)` | `integer`: cuántos marcó; «todas» solo con `p_todas = true` (sin ids y sin `p_todas`, o con ambos, `22023`); idempotente y conserva el primer `leido_en` | ídem |
 | `public.solicitar_exportacion_total()` | `(proceso_id, ejecucion_id, estado, reutilizado)`: registra el proceso masivo `exportacion_total` (sin empresa) de toda la organización; con una exportación `pendiente` o `en_curso` devuelve esa (`reutilizado = true`) | `security definer`, `search_path = ''`; **membresía propia** de administrador (`private.es_administrador_propio_de`); `42501` `NO_AUTORIZADO`, `P0001` `SIN_CONEXION_EXPORTACION`; `revoke … from public, anon` + `grant execute … to authenticated` |

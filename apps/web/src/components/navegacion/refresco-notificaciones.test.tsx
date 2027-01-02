@@ -10,6 +10,10 @@ vi.mock('../../lib/supabase', async (importOriginal) => {
   return { ...actual, supabaseClient: { ...actual.supabaseClient, rpc } }
 })
 
+// El toque navega y activa la empresa (F-NOT-03): el router y la empresa activa se simulan; su comportamiento se prueba en `CampanitaNotificaciones.destino.test.tsx`.
+vi.mock('react-router', async (importOriginal) => ({ ...(await importOriginal<typeof import('react-router')>()), useNavigate: () => vi.fn() }))
+vi.mock('../../hooks/useEmpresaActiva', () => ({ useEmpresaActiva: () => ({ empresas: [], esTodas: false, cambiar: vi.fn() }) }))
+
 import { CampanitaNotificaciones } from './CampanitaNotificaciones'
 import { INTERVALO_REFRESCO_MS } from './useNotificaciones'
 

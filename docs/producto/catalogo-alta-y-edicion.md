@@ -13,6 +13,8 @@ sources:
 
 # Catálogo: alta y edición (MSF-456)
 
+> **Precio calculado (MSF-1074):** con acceso de edición a Rentabilidad, el alta y la ficha ofrecen calcular el precio desde el costo; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 **Épica:** MSF-456 · **Historias:** F-CAT-02 (alta), F-CAT-03 (SKU único), F-CAT-04 (edición), F-CAT-05 (imágenes) y
 F-CAT-06 (activo / inactivo).
 **Spec:** `specs/20261017-120000-catalogo-alta-y-edicion/`.
@@ -133,3 +135,15 @@ Implementada. Ampliada después por [costo y disponibilidad (MSF-179)](catalogo-
 > Nota (MSF-1134): la ficha de un producto ya creado suma la tarjeta **Descuentos por cantidad** (concepto, desde unidades, descuento y precio por unidad, con «Guardar escalas») en lugar de los precios fijos por escala; el alta no la ofrece, se carga al editar. Los precios fijos x5/x10/x50 que ya había se convirtieron en descuentos propios del producto sin cambiar ningún precio. Ver [Precios](../precios.md).
 
 > Nota (MSF-1088): el alta y la edición de producto suman la tarjeta «Descuento por monto» con el campo opcional «Descuento máximo» (vacío = sin máximo; 0 % = no admite descuento). No cambia ningún precio actual; el resto de lo descripto acá no cambia. Detalle en [Protección de margen](../proteccion-margen.md).
+
+> Nota (MSF-1089): el formulario suma, a continuación de la tarjeta «Descuento por monto», el campo opcional «Margen mínimo» (% de ganancia sobre el costo; vacío = rige el de la empresa; 0 % = mínimo real de 0). Si al guardar un precio queda bajo el mínimo en alguna empresa, quien tiene permiso de rentabilidad ve «Queda bajo el margen mínimo» con las empresas afectadas y elige «Guardar igual» o «Volver»: nunca se bloquea el guardado. El mínimo general de cada empresa se carga en «Precios y moneda». Detalle en [Protección de margen](../proteccion-margen.md).
+
+> Nota (MSF-1127): el «Código web» del producto también se ve y se puede cambiar desde Control de publicaciones (con edición en Productos). El cambio queda en Actividad como «Editó el producto» y avanza la fecha de actualización del producto.
+
+> En el formulario, «Variantes» y «Productos relacionados» van a continuación de «Descuento por monto», que a su vez sigue a «Precio y costo» (como en la maqueta).
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.
+
+Con acceso a Rentabilidad, el listado de productos suma la columna «Ganancia sobre el costo» (con la marca «Bajo el mínimo») y el filtro «Bajo el mínimo»; sin ese acceso no aparecen. Detalle en [Protección de margen](../proteccion-margen.md).

@@ -1,25 +1,36 @@
 import { useRef, useState } from 'react'
+import { useNavigate } from 'react-router'
 import { Badge, Box, Button, Divider, IconButton, Popover, Stack, Typography } from '@mui/material'
 import NotificationsNoneIcon from '@mui/icons-material/NotificationsNone'
+import { useEmpresaActiva } from '../../hooks/useEmpresaActiva'
+import { anularAperturaDeAviso, registrarAperturaDeAviso } from '../../lib/aperturaDeAviso'
+import { listarEmpresasSelector } from '../../lib/empresaActiva'
 import { supabaseClient } from '../../lib/supabase'
 import { tokens } from '../../tema/tokens'
+import { validarDestino } from './destinoNotificacion'
 import { ListaNotificaciones } from './ListaNotificaciones'
 import type { Notificacion } from './notificaciones'
 import { useConteoSinLeer, useListaNotificaciones } from './useNotificaciones'
 
 // F-NOT-02 (MSF-378): campanita de la barra superior. Lee los avisos propios de la sesión
-// (`public.avisos_pendientes` por RPC `security definer`). Empresa activa: no aplica (avisos personales).
+// (`public.avisos_pendientes` por RPC `security definer`). Empresa activa: la lista es personal y no se filtra por ella; el toque
+// sí la usa (F-NOT-03): activa la empresa del contenido, salvo en «Todas mis empresas».
 export function CampanitaNotificaciones() {
   const [ancla, setAncla] = useState<HTMLButtonElement | null>(null)
   const abierta = ancla !== null
   const [falloMarcar, setFalloMarcar] = useState(false)
+  const [falloEmpresa, setFalloEmpresa] = useState(false)
+  const navegar = useNavigate()
+  const { empresas, esTodas, cambiar } = useEmpresaActiva()
   const { conteo, setConteo, refrescar } = useConteoSinLeer()
   const lista = useListaNotificaciones(abierta)
   const marcando = useRef(new Set<string>())
+  const abriendo = useRef(false)
 
   const abrir = (evento: React.MouseEvent<HTMLButtonElement>) => {
     setAncla(evento.currentTarget)
     setFalloMarcar(false)
+    setFalloEmpresa(false)
     void refrescar()
   }
 
@@ -36,12 +47,46 @@ export function CampanitaNotificaciones() {
     else void refrescar()
   }
 
-  const abrirAviso = (notificacion: Notificacion) => {
-    // Un doble clic no descuenta ni repite la llamada mientras ese aviso ya se está marcando.
-    if (notificacion.leido_en === null && !marcando.current.has(notificacion.id)) {
-      marcando.current.add(notificacion.id)
-      setConteo((actual) => Math.max(0, actual - 1))
-      void marcar([notificacion.id]).finally(() => marcando.current.delete(notificacion.id))
+  // Tocar un aviso: marca leído, activa la empresa del contenido (si la persona accede a ella y no está en «Todas mis empresas»),
+  // navega al destino y cierra el desplegable. Un destino inválido o ausente solo marca. Si marcar falla igual navega; si no se
+  // puede activar la empresa no se navega (el contenido no aparecería con otra empresa activa) y se avisa.
+  const abrirAviso = async (notificacion: Notificacion) => {
+    // Un doble clic no repite la marca, el cambio de empresa ni la navegación mientras el aviso se está abriendo.
+    if (abriendo.current) return
+    abriendo.current = true
+    try {
+      if (notificacion.leido_en === null && !marcando.current.has(notificacion.id)) {
+        marcando.current.add(notificacion.id)
+        setConteo((actual) => Math.max(0, actual - 1))
+        void marcar([notificacion.id]).finally(() => marcando.current.delete(notificacion.id))
+      }
+      const destino = validarDestino(notificacion.destino)
+      if (destino === null) return
+      setFalloEmpresa(false)
+      const empresaId = notificacion.empresa_id
+      if (empresaId) {
+        // Con las empresas todavía sin cargar (toque justo tras entrar) se leen en el momento. Si no se pueden leer no se sabe si hay
+        // que activar la empresa del aviso: no se navega (el contenido aparecería con otra empresa activa) y se avisa.
+        const leidas = empresas.length > 0 ? empresas : await listarEmpresasSelector().catch((): null => null)
+        if (leidas === null) {
+          setFalloEmpresa(true)
+          return
+        }
+        const todas = empresas.length > 0 ? esTodas : leidas.length > 0 && !leidas.some((empresa) => empresa.esActiva)
+        const activa = leidas.find((empresa) => empresa.esActiva)
+        if (!todas && activa?.id !== empresaId && leidas.some((empresa) => empresa.id === empresaId)) {
+          registrarAperturaDeAviso(empresaId)
+          if (!(await cambiar(empresaId))) {
+            anularAperturaDeAviso()
+            setFalloEmpresa(true)
+            return
+          }
+        }
+      }
+      setAncla(null)
+      navegar(destino)
+    } finally {
+      abriendo.current = false
     }
   }
 
@@ -71,6 +116,11 @@ export function CampanitaNotificaciones() {
           <Button size="small" disabled={conteo === 0} onClick={() => { void marcar(null) }}>Marcar todas como leídas</Button>
         </Stack>
         <Divider />
+        {falloEmpresa ? (
+          <Box role="alert" sx={{ px: 2, py: 1 }}>
+            <Typography variant="s" color="error">No pudimos abrir la empresa del aviso. Probá de nuevo.</Typography>
+          </Box>
+        ) : null}
         {falloMarcar ? (
           <Box role="alert" sx={{ px: 2, py: 1 }}>
             <Typography variant="s" color="error">No pudimos marcar las notificaciones. Probá de nuevo.</Typography>
@@ -86,7 +136,7 @@ export function CampanitaNotificaciones() {
           hayMas={lista.hayMas}
           onCargarMas={lista.cargarMas}
           onReintentar={lista.recargar}
-          onAbrir={abrirAviso}
+          onAbrir={(notificacion) => { void abrirAviso(notificacion) }}
         />
       </Popover>
     </>

@@ -95,6 +95,18 @@ select is((select count(*)::int from public.listar_publicaciones_control(p_texto
 select is((select count(*)::int from public.listar_publicaciones_control(p_texto => 'mla200')), 1, 'texto: referencia');
 select is((select public.contar_publicaciones_control(p_texto => 'zapato', p_periodo => '7dias')), 2::bigint, 'el conteo respeta los mismos filtros');
 
+-- «Código web» del producto: viaja en la tanda, se busca por él y el conteo lo respeta (sin código: nulo).
+reset role;
+update dominio.productos set codigo_web = 'WEB-1042' where id = 'b1000000-0000-0000-0000-000000000001';
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select is((select producto_codigo_web from public.listar_publicaciones_control() where id = 'a1000000-0000-0000-0000-000000000001'), 'WEB-1042', 'devuelve el código web del producto');
+select is((select producto_codigo_web from public.listar_publicaciones_control() where id = 'a1000000-0000-0000-0000-000000000002'), null, 'producto sin código web: nulo');
+select is((select count(*)::int from public.listar_publicaciones_control(p_texto => 'web-1042')), 3, 'texto: código web sin distinguir mayúsculas');
+select is((select public.contar_publicaciones_control(p_texto => 'web-1042')), 3::bigint, 'y el conteo coincide');
+select is((select count(*)::int from public.exportar_publicaciones_control(p_texto => 'web-1042') where producto_codigo_web = 'WEB-1042'), 3, 'la exportación lo trae y lo busca igual');
+select is((select count(*)::int from pg_proc where pronamespace = 'public'::regnamespace and proname in
+    ('listar_publicaciones_control', 'contar_publicaciones_control', 'exportar_publicaciones_control')), 3, 'sin sobrecargas');
+
 -- Cursor: tandas de 2 en 2 recorren todo sin repetir ni saltear.
 select is((select count(*)::int from public.listar_publicaciones_control(p_limite => 2)), 2, 'el límite corta la tanda');
 select is((select count(*)::int from public.listar_publicaciones_control(p_limite => 0)), 1, 'un límite menor que 1 se sube a 1');

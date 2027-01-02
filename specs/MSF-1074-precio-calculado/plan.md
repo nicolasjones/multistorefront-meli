@@ -6,7 +6,7 @@
 
 - **Aditivo y sin tocar lectores.** El precio calculado se escribe en `dominio.productos.precio_lista` (D2): los ~40 lectores de precio de MSF-1070 no cambian. Todo producto existente es «a mano» (sin fila) y no cambia nada al desplegar; la reversión funcional es no usar el modo calculado.
 - **Un solo cálculo.** `private.calcular_precio_producto(p_producto)` implementa R1 y usa `private.cotizacion_producto` (dólar efectivo) y `private.margen_efectivo` (R2). La ficha, el guardado, el recálculo y la importación lo llaman; el navegador solo muestra lo que devuelve (guardián de Vitest). Es `security definer`, `search_path = ''`; **toda** función nueva de `private` (`calcular_precio_producto`, `margen_efectivo`, `precio_desactualizado`, la huella y auxiliares) lleva `revoke … from public, anon, authenticated`, con un test de catálogo; solo lo invocan RPC públicas ya autorizadas, que verifican la organización de la sesión contra la del producto.
-- **Reutilizar F-PRE-10** (D10): `previsualizar_actualizacion_precios` (base `20270228300200`) y `aplicar_actualizacion_precios` (base vigente `20270507470000`, con el remapeo de errores 4xx) ganan alcance por proveedor, el modo `precio_costo` (cambio de costo) y la importación `excel`; conservan clave idempotente, tope 5.000, bandera `precios_masivos` y permiso por tienda. La vista previa devuelve costo y precio hoy/nuevo, modo y motivo de «no se puede calcular».
+- **Reutilizar F-PRE-10** (D10): `previsualizar_actualizacion_precios` (base vigente `20270706000400`) y `aplicar_actualizacion_precios` (base vigente `20270706000300`, con el remapeo de errores 4xx y el margen mínimo) ganan alcance por proveedor, el modo `costo` (cambio de costo; F-PRE-20) y la importación `excel` (F-PRE-21); conservan clave idempotente, tope (1.500 productos en la vista previa del modo `costo` y 200 por llamada al aplicar, con `ids`; la pantalla aplica en tandas), bandera `precios_masivos` y permiso por tienda. La vista previa devuelve costo y precio hoy/nuevo, modo y motivo de «no se puede calcular».
 - **Orden por riesgo:** 1) F-PRE-19 (tablas, cálculo, ficha: sin efecto sobre lo existente), 2) F-PRE-20 (aplicar en masa: único paso que cambia precios reales, con confirmación), 3) F-PRE-21 (importación e historial completo).
 
 ## Esquemas (Principio VII; re-verificado en spec, plan y tareas)
@@ -33,22 +33,21 @@ Las tres tablas nuevas → `dominio` (dato de negocio). RPC → `public`. Cálcu
 | `guardar_precio_calculo`, extensión de `crear_producto`/`actualizar_producto` | F-PRE-19 | `rentabilidad`=`edicion` para parámetros y costo; `productos`=`edicion` para el precio |
 | `guardar_margen_categoria(p_categoria, p_margen)`, `listar_margenes_categoria()` | F-PRE-19 | `rentabilidad`=`edicion` / ≥`lectura` |
 | `previsualizar_actualizacion_precios` y `aplicar_actualizacion_precios` extendidas | F-PRE-20, F-PRE-21 | Modo `precio`: como hoy (`productos`=`edicion`, costo y modo en `null`, calculados salteados). Modos con costo, simulación, recálculo e importación: `rentabilidad`≥`lectura` para ver y `rentabilidad`=`edicion` + `productos`=`edicion` en todas las tiendas para aplicar |
-| `previsualizar_importacion_costos(p_filas jsonb)` — sin escritura; valida arreglo de objetos, ≤ 5.000 filas, ≤ 2 MB y largo por texto | F-PRE-21 | `rentabilidad`≥`lectura` |
+| `previsualizar_importacion_costos(p_filas jsonb)` — sin escritura; valida arreglo de objetos, ≤ 1.500 filas, ≤ 2 MB y largo por texto | F-PRE-21 | `rentabilidad`≥`lectura` |
 | `listar_historial_precios(p_proveedor, p_busqueda, p_cursor)` — por tandas; comodines escapados, largo máximo, cursor tipado (timestamp, uuid) | F-PRE-21 | `rentabilidad`≥`lectura` |
 
-Errores de negocio: `42501`, `22023` (dato inválido), `40001` (conflicto), `54000` (tope), `55000` (bandera), `PT404`.
+Errores de negocio: `42501`, `22023` (dato inválido), `PT412` (conflicto; el código de F-PRE-10), `54000` (tope), `55000` (bandera), `PT404`.
 
-## Migraciones (numeración por encima de la máxima de `origin/dokploy`, hoy `20270617000200`; se re-verifica y renumera al implementar cada historia)
+## Migraciones (numeración por encima de la máxima de `origin/dokploy`, al implementar F-PRE-19 era `20270707000500`; se re-verifica y renumera al implementar cada historia)
 
 | Migración | Historia | Contenido (reversión en el encabezado) |
 |---|---|---|
-| `20270618000050_productos_sin_update_directo_de_precio.sql` | F-PRE-19 | `revoke update (precio_lista, moneda)` y `revoke insert (precio_lista, moneda) on dominio.productos from authenticated` (hoy existen los grants por columna de `20261017120100:176` y `:178`, que dejan escribir esas columnas por PostgREST con solo la RLS; el alta pasa por `crear_producto`). Los escritores legítimos son RPC `security definer` (`crear_producto`, `actualizar_producto`, F-PRE-10, importación); T000 verifica que el navegador no escribe esas columnas directo (la ficha usa la RPC). Reversión: `grant update (moneda, precio_lista)` y `grant insert (moneda, precio_lista) on dominio.productos to authenticated` |
-| `20270618000100_producto_precio_calculo.sql` | F-PRE-19 | Tabla, RLS, grants, exportación (copia la lista vigente de `conjuntos_exportacion_total()` y suma solo sus filas); `private.margen_efectivo`, `private.calcular_precio_producto`; invariante de `precio_lista` |
-| `20270618000200_categoria_margenes.sql` | F-PRE-19 | Tabla, RLS, grants, exportación; `guardar_margen_categoria`, `listar_margenes_categoria` y su evento |
-| `20270618000300_precio_costo_historial.sql` | F-PRE-19 | Tabla append-only, RLS, grants, exportación; escritura desde las RPC |
-| `20270618000400_ficha_precio_calculado.sql` | F-PRE-19 | `previsualizar_precio_producto`, `guardar_precio_calculo`, extensión de `crear/actualizar_producto` y evento |
-| `20270619000100_recalculo_y_simulacion.sql` | F-PRE-20 | Extensión de `previsualizar/aplicar_actualizacion_precios`: alcance por proveedor, respeto del modo, huella, historial con origen y lote |
-| `20270620000100_importacion_costos_e_historial.sql` | F-PRE-21 | `previsualizar_importacion_costos`, `listar_historial_precios` y el origen `excel` en aplicar |
+| `20270709000200_producto_precio_calculo.sql` | F-PRE-19 | Tabla, RLS, grants, exportación (alta sus columnas en `private.exportacion_total_columnas`); `private.margen_efectivo`, `private.calcular_precio_producto`; invariante de `precio_lista` |
+| `20270709000100_categoria_margenes.sql` | F-PRE-19 | Tabla, RLS, grants, exportación; `guardar_margen_categoria`, `listar_margenes_categoria` y su evento |
+| `20270709000300_precio_costo_historial.sql` | F-PRE-19 | Tabla append-only, RLS, grants, exportación; escritura desde las RPC (`guardar_precio_calculo` y, en F-PRE-20/21, recálculo y Excel) |
+| `20270709000400_ficha_precio_calculado.sql` | F-PRE-19 | `previsualizar_precio_producto`, `guardar_precio_calculo`, extensión de `crear/actualizar_producto` y evento |
+| `20270710000100_recalculo_y_simulacion.sql` | F-PRE-20 | Extensión de `previsualizar/aplicar_actualizacion_precios`: alcance por proveedor, respeto del modo, huella, historial con origen y lote |
+| `20270711000100_importacion_costos_e_historial.sql` | F-PRE-21 | `previsualizar_importacion_costos`, `listar_historial_precios` y el origen `excel` en aplicar |
 
 ## Reversión
 
@@ -67,5 +66,5 @@ Lectura de `.xlsx` en el navegador: una librería de solo lectura en `apps/web` 
 ## Excepciones y riesgos declarados
 
 - La vista previa de aplicar no usa carga infinita (ver spec); el historial sí.
-- El «desactualizado» recorre productos calculados: se acota al alcance elegido y al tope de 5.000; un índice parcial en `producto_precio_calculo(organizacion_id) where modo = 'calculado'`.
+- El «desactualizado» recorre productos calculados: se acota al alcance elegido y al tope de 1.500 productos por vez en la simulación; un índice parcial en `producto_precio_calculo(organizacion_id) where modo = 'calculado'`.
 - Documentación: `docs/precio-calculado.md` (nueva), `docs/precios.md`, `docs/precios-masivos.md` (ruta nueva), ayuda del manual, capturas y `docs/roadmap-template.md` al cierre.

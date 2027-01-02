@@ -2,11 +2,11 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **287**
-- Tablas en migraciones: **229**
+- Rutas del panel: **290**
+- Tablas en migraciones: **233**
 - Variables de entorno: **114**
-- Specs: **169**
-- Páginas de documentación: **364**
+- Specs: **177**
+- Páginas de documentación: **367**
 
 ## Rutas del panel
 
@@ -128,6 +128,8 @@
 - `/migracion/importar`
 - `/migracion/informes`
 - `/no-encontrada/PaginaNoEncontrada`
+- `/opiniones/FotosOpinion`
+- `/opiniones/RecuadroCliente`
 - `/opiniones/list`
 - `/organizacion/ResumenSemanal`
 - `/organizacion/edit`
@@ -243,6 +245,7 @@
 - `/tienda-publica/newsletter/FormularioSuscripcion`
 - `/tienda-publica/opiniones/EstrellasPuntuacion`
 - `/tienda-publica/opiniones/FormularioOpinion`
+- `/tienda-publica/opiniones/FotoFirmadaOpinion`
 - `/tienda-publica/opiniones/MisOpiniones`
 - `/tienda-publica/opiniones/OpinionesProducto`
 - `/tienda-publica/rutas/catalogo`
@@ -324,6 +327,7 @@
 - `dominio.campana_correo_destinatarios`
 - `dominio.campanas_correo`
 - `dominio.cargas_iniciales_stock`
+- `dominio.categoria_margenes`
 - `dominio.categorias`
 - `dominio.categorias_empresa`
 - `dominio.categorias_tienda`
@@ -387,9 +391,11 @@
 - `dominio.newsletter_suscriptores`
 - `dominio.newsletters`
 - `dominio.nombres_compra`
+- `dominio.opiniones_fotos`
 - `dominio.opiniones_producto`
 - `dominio.ordenes_compra`
 - `dominio.ordenes_compra_items`
+- `dominio.precio_costo_historial`
 - `dominio.precios_empresa`
 - `dominio.precios_propios_empresa`
 - `dominio.precios_propios_historial`
@@ -399,6 +405,7 @@
 - `dominio.producto_empresa`
 - `dominio.producto_escalas`
 - `dominio.producto_imagenes`
+- `dominio.producto_precio_calculo`
 - `dominio.producto_precios_escala`
 - `dominio.producto_relacionados`
 - `dominio.producto_variantes`
@@ -811,10 +818,18 @@
 - `20271118-110000-lote-39-facturar-presupuesto` — Feature Specification: Facturar presupuesto y retención de consultas
 - `MSF-1070-cotizacion-por-proveedor` — Feature Specification: Precios y dólar · Cotización por proveedor
 - `MSF-1074-precio-calculado` — Feature Specification: Precios y dólar · Precio calculado desde costo y margen
+- `MSF-1078-descuento-por-total` — Feature Specification: Descuento por total de la compra (F-PRE-22…25)
+- `MSF-1083-descuentos-en-la-tienda` — Feature Specification: Descuentos a la vista y pedido simple (F-TDA-29, F-TDA-30, F-TDA-31, F-CLI-22)
 - `MSF-1087-proteccion-margen` — Feature Specification: Precios y dólar · Protección de margen
 - `MSF-1091-calidad-de-la-tienda` — Feature Specification: Calidad de la tienda — reportar error y fotos en opiniones (MSF-1091)
 - `MSF-1096-estadisticas-de-la-tienda` — Feature Specification: Tienda · Estadísticas
+- `MSF-1101-compras-y-reposicion` — Spec · MSF-1101 · Compras y reposición
 - `MSF-1106-stock-y-listado-de-productos` — Spec · MSF-1106 · Stock y listado de productos
+- `MSF-1111-venta-de-mostrador` — Feature Specification: Venta de mostrador (F-VTA-40…42)
+- `MSF-1115-presupuesto-cliente-e-iva` — Feature Specification: Presupuesto: cliente e IVA (F-VTA-43…45)
+- `MSF-1119-lineas-en-grilla` — Feature Specification: Líneas en grilla (F-VTA-46, F-VTA-47, F-STK-21)
+- `MSF-1122-mercaderia-en-moto` — Feature Specification: Mercadería en moto (MSF-1122)
 - `MSF-1127-control-de-publicaciones` — Feature Specification: Control de publicaciones de Mercado Libre (F-MLP-08…11)
 - `MSF-1132-descuentos-por-cantidad` — Feature Specification: Descuentos por cantidad (F-PRE-26…29)
+- `MSF-1141-notificaciones-en-la-campana` — Spec · MSF-1141 · Notificaciones: todo aparece en la campana y lleva a su contenido
 - `MSF-208-ventas-backlog` — Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)

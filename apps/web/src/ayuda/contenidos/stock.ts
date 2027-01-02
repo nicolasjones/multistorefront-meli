@@ -4,34 +4,34 @@ export const ayudaStock: AyudaPorDestino = {
   stock: {
     titulo: 'Stock',
     resumen:
-      'Muestra cuánto hay de cada producto: cantidad disponible, reservada, mínimo, estado y último movimiento. Con permiso de edición podés registrar movimientos, definir el mínimo y trasladar mercadería entre depósitos. Los administradores también gestionan los motivos de movimiento.',
+      'Muestra cuánto hay de cada producto: stock, reservado, disponible, Mercado Libre, mínimo, estado y último movimiento. Con permiso de edición se pueden registrar movimientos, definir el mínimo y trasladar mercadería entre depósitos. Los administradores también gestionan los motivos de movimiento.',
     pasos: [
-      'Buscá por nombre o SKU, o filtrá por estado y por depósito.',
-      'Elegí «Por categorías» para sumar el stock por rama. «Reservado» = vendido «a pedido», a la espera de mercadería.',
-      'Pulsá «Nuevo movimiento» para registrar una entrada, una salida o un ajuste.',
-      'Usá «Editar mínimo» para definir desde qué cantidad el producto se considera con stock bajo.',
-      'Pulsá «Trasladar» para pasar unidades de un depósito a otro.',
+      'Buscar por nombre o SKU, o filtrar por depósito, estado y tienda.',
+      'Elegir «Por categorías» para agrupar y sumar. «Reservado» = vendido «a pedido», a la espera de mercadería.',
+      'Pulsar «Nuevo movimiento» (o «Movimiento» en la fila) para registrar una entrada, una salida o un ajuste.',
+      'Usar «Editar mínimo» para definir desde qué cantidad el producto se considera con stock bajo.',
+      'Pulsar «Trasladar» para pasar unidades de un depósito a otro.',
     ],
   },
   'stock-movimientos': {
     titulo: 'Movimientos',
     resumen:
-      'Es el historial de todo lo que entró, salió o se ajustó en el stock: fecha, producto, depósito, cantidad, motivo, nota y quién lo registró. Es solo de consulta: los movimientos registrados no se modifican. También ofrece un resumen por producto.',
+      'Es el historial de todo lo que entró, salió o se ajustó en el stock: fecha, producto, depósito, cantidad, motivo, nota y quién lo registró. Es solo de consulta: los movimientos registrados no se modifican. También ofrece un resumen por producto, en lista o por categorías.',
     pasos: [
-      'Elegí un producto en «Filtrar por producto» para ver solo sus movimientos.',
-      'Revisá el motivo, la nota y el responsable de cada movimiento.',
-      'Mirá el bloque «Resumen por producto», arriba del historial, para ver lo que queda, lo reservado y lo disponible.',
+      'Elegir un producto en «Filtrar por producto» para ver solo sus movimientos.',
+      'Revisar el motivo, la nota y el responsable de cada movimiento.',
+      'Mirar el resumen por producto, arriba del historial: ventas de 30 días, queda, reservado y disponible.',
     ],
   },
   'stock-ingresos': {
     titulo: 'Ingreso de mercadería',
     resumen:
-      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock y queda el historial de cada ingreso. Con permiso de edición en Stock podés cargar ingresos y anularlos con un motivo; con solo lectura ves el historial. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
+      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock del depósito elegido y queda el historial de cada ingreso. Con permiso de edición en Stock se pueden cargar ingresos y anularlos con un motivo; con solo lectura se ve el historial. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
     pasos: [
-      'Elegí «Compra a nombre de» (empresa, «Todas las empresas», «Mercado Libre» o un nombre nuevo), el proveedor, la fecha y el remito.',
-      'Agregá cada producto con su cantidad y su costo unitario en USD.',
-      'Pulsá «Registrar ingreso» para que el stock se actualice.',
-      'Si te equivocaste, anulá el ingreso desde el historial indicando el motivo.',
+      'Elegir «Compra a nombre de» (o agregar un nombre), el proveedor, la fecha, el remito y el depósito de destino.',
+      'Agregar cada producto con su cantidad y su costo unitario en USD, y revisar el panel «Stock resultante».',
+      'Pulsar «Registrar ingreso» para actualizar el stock.',
+      'Ante un error, anular el ingreso desde «Últimos ingresos» indicando el motivo.',
     ],
   },
   'stock-depositos': {

@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { Box, Typography } from '@mui/material'
+import { tokens } from '../../../tema/tokens'
 import { textoMomentoControl, type EventoHistorial } from '../../../lib/controlPublicaciones'
 import { CargaInfinita } from '../../../components/pagina/CargaInfinita'
 import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../../../components/estados/EstadosPagina'
@@ -24,7 +25,7 @@ export function TablaHistorial({ filas, hayMas, cargando, cargandoMas, hayError,
   const columnas = useMemo<ColumnaAdaptable<EventoHistorial>[]>(() => {
     const base: ColumnaAdaptable<EventoHistorial>[] = [
       { clave: 'cuando', encabezado: 'Cuándo', render: (e) => textoMomentoControl(e.creadoEn) },
-      { clave: 'persona', encabezado: 'Persona', render: (e) => e.personaNombre },
+      { clave: 'persona', encabezado: 'Persona', render: (e) => <Typography component="span" variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>{e.personaNombre}</Typography> },
       { clave: 'quehizo', encabezado: 'Qué hizo', render: (e) => e.queHizo },
       {
         clave: 'publicacion',

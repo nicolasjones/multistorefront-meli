@@ -5,6 +5,7 @@ sources:
   - supabase/migrations/20270341000000_opiniones_producto.sql
   - supabase/migrations/20270341000100_opiniones_validacion.sql
   - supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql
+  - supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql
   - supabase/migrations/20270419000000_opiniones_cliente_rpc.sql
   - supabase/migrations/20270419000100_opiniones_lectura_publica.sql
   - supabase/migrations/20270419000200_opiniones_fusion_clientes.sql
@@ -52,7 +53,7 @@ La tabla tiene FK compuestas `(cuenta_cliente_id, organizacion_id, empresa_id)` 
 | 13 | Fuga en la fusión de clientes | `public.fusionar_clientes` (Administrador) reasigna las opiniones a la cuenta que se mantiene **de la misma tienda** antes de dar de baja la otra, y conserva la más reciente cuando chocan; la respuesta de la función no cambia | pgTAP `opiniones_fusion.test.sql` |
 | 14 | Enumeración de productos y de tiendas | Producto inexistente, oculto, inactivo, de otra tienda u otra organización responden **todos** `no_encontrado`; el host desconocido, la empresa desactivada y la tienda pausada responden **todos** `error` | pgTAP `opiniones_lectura.test.sql` |
 | 15 | Filtrar datos por el motivo de rechazo | El motivo (≤ 200) se valida con las mismas reglas que el comentario (sin enlaces, sin saltos de línea) y solo lo ve el cliente autor y el administrador | pgTAP `opiniones_moderacion.test.sql`; Vitest `list.test.tsx` |
-| 16 | Auditoría sin datos sensibles | El evento de Actividad (`opinion.aceptada`, `opinion.rechazada`) lleva **producto y puntuación, nunca el texto ni el motivo**, y está declarado como no sensible | pgTAP `opiniones_privilegios.test.sql` |
+| 16 | Auditoría sin datos sensibles | El evento de Actividad (`opinion.aceptada`, `opinion.rechazada`, `opinion.eliminada`) lleva **producto y puntuación, nunca el texto ni el motivo**, y está declarado como no sensible | pgTAP `opiniones_privilegios.test.sql` |
 
 ## Hallazgos menores y su resolución
 
@@ -92,4 +93,40 @@ La tabla tiene FK compuestas `(cuenta_cliente_id, organizacion_id, empresa_id)` 
 | Exposición de rutas | No hay archivos en el reporte (sin foto) |
 
 
+## Modelo de amenazas · Fotos en las opiniones (MSF-1091 · MSF-1094)
+
+Las fotos viven en el bucket **privado** `opiniones-fotos` y en `dominio.opiniones_fotos` (RLS sin acceso para `anon`/`authenticated`, solo `service_role`). **Ninguna RPC devuelve rutas a un navegador**: las de la cuenta (`publico.reservar_/confirmar_/quitar_foto_opinion_por_dominio`, solo `authenticated`) devuelven a lo sumo `foto_id` y `orden`; la ruta la obtiene solo la Edge Function `opinion-foto` con `service_role` (`public.ruta_foto_opinion`, `public.foto_opinion_para_firmar`, `public.limite_foto_visitante`, `public.rutas_fotos_vigentes` y `public.organizacion_del_administrador`, todas cerradas a `anon` y `authenticated`).
+
+| Amenaza | Mitigación |
+|---|---|
+| Ver una foto de una opinión no aprobada | La URL firmada (60 s) solo se emite con la opinión `aceptada` en la tienda del host y la bandera encendida; la dueña ve las suyas con su JWT. Inexistente, de otra tienda, pendiente, rechazada, sin confirmar o bandera apagada responden el mismo 404 sin cuerpo |
+| Subir contenido peligroso (SVG, GIF, polyglot, script) | Tipo por **firma de bytes** (JPEG/PNG/WebP): se rechazan SVG, GIF y RIFF que no es WebP; en JPEG se descarta todo lo posterior al primer EOI; PNG y WebP rechazan los datos pegados al final. El servidor fija nombre y `Content-Type`. Los cuerpos de DQT/DHT/DAC/DRI/DNL/SOS/SOF y los datos de entropía se conservan sin inspección de contenido (con el largo fijo validado donde corresponde: DRI y DNL = 4, SOS = 6 + 2·Ns, SOF = 8 + 3·Nf) |
+| Filtrar ubicación del autor (EXIF) | La función saca los metadatos antes de guardar. En JPEG usa una lista de permitidos estricta: conserva los segmentos estructurales (SOFn, DHT, DAC, DQT, DRI, DNL, SOS), APP0 JFIF solo de 16 bytes y sin miniatura y APP14 Adobe de largo exacto; descarta todos los demás APPn (**incluido APP2/ICC**), los comentarios y los JPGn (F0-FD), también entre scans, y rechaza el archivo ante cualquier otro marcador reservado o desconocido. Solo reescribe un APP1 mínimo con el tag Orientation (sin GPS, fecha ni miniatura) para que la foto no se vea rotada. En JPEG todo lo posterior al primer EOI real se descarta siempre (segunda imagen MPF, trailers Samsung SEF, Motion Photo con video). En PNG quita `eXIf` y los textos, y en WebP `EXIF` y `XMP `. **Compromiso aceptado:** al descartar el perfil ICC (cuerpo opaco y sin tope), las fotos de gama amplia (p. ej. Display P3) pueden verse algo menos saturadas |
+| Agotar almacenamiento o memoria | Máximo 3 por opinión (atómico: bloqueo de la fila y `unique (opinion_id, orden)`), 5 MB con lectura que aborta el flujo, cupo de 20 reservas por minuto por cuenta; las reservas sin confirmar de más de 10 min no ocupan lugar |
+| Subir a una opinión ajena o desde otra tienda | `private.cuenta_de_tienda` con `auth.uid()`; cuenta ajena, suspendida, de otra tienda o sesión del panel reciben el mismo `sin_acceso` |
+| Escribir en el bucket sin pasar por la función | `storage.objects` no tiene políticas de `insert`/`update`/`delete` para `anon` ni `authenticated`; solo el Administrador de la organización puede listar (`select`) |
+| Confirmar una foto sin archivo | `publico.confirmar_foto_opinion_por_dominio` verifica que exista el objeto en `storage.objects` (bucket `opiniones-fotos`, ruta `<organización>/<empresa>/<opinión>/<foto>.<extensión>`) antes de marcarla confirmada; si no existe responde `invalido` y la reserva sigue. Como solo la función de borde puede crear ese objeto, una cuenta no puede confirmar fotos propias sin pasar por la validación de bytes |
+| Borrar archivos ajenos con la acción `borrar` | `publico.quitar_foto_opinion_por_dominio` responde `{estado:'ok', borrada:true}` solo si borró una fila de la propia cuenta; para una foto ajena o inexistente responde `ok` con `borrada:false` (sin distinguirlas) y la función de borde borra el objeto únicamente con `borrada === true` |
+| Enumerar fotos / abusar de la firma | 60 firmas por minuto por visitante (HMAC de la IP del proxy de confianza); sin IP, falla cerrada (429 sin firmar) |
+| Archivos huérfanos (opinión, cuenta o producto eliminados) | Barrido de la función: `service_role` global o Administrador limitado al prefijo de su organización, nunca `anon`; solo borra archivos sin fila vigente. Lista el bucket primero y lee las rutas vigentes después (por igualdad exacta contra un conjunto), así una subida concurrente confirmada entre ambas lecturas no se borra. **Estado en esta fase:** el barrido existe y está probado, pero se invoca a pedido (`service_role` o Administrador); lo dispara la acción «Eliminar» del panel (MSF-1095) y su programación periódica queda como pendiente trazado. Hasta entonces los huérfanos **no** se borran solos |
+| Fotos fuera de la exportación o de la supresión | Entran en la exportación total (una fila por columna en `private.exportacion_total_columnas`) y se borran por cascada con la opinión |
+
+**Riesgo aceptado**: `quitar` solo actúa sobre filas de la propia cuenta, de modo que no es un vector de abuso más allá de lo que la cuenta ya puede hacer con sus propias fotos; `confirmar` queda acotado por la verificación del objeto.
+
+**Límite aceptado**: una URL ya firmada sigue viva hasta 60 s después de rechazar la opinión o volverla a pendiente. **No verificado en un runtime real**: la función se probó con `node --test` y dobles; la subida contra Storage y la firma real se validan al servir la función en dev.
+
 > **Lote 106 (MSF-1002):** los módulos de la tienda que este documento describe usan ahora `lib/supabaseTienda.ts` en lugar de `lib/supabase.ts`: un visitante sin sesión resuelve las RPC anónimas y la firma de imágenes con `fetch` directo, y el cliente real de supabase-js se carga solo con sesión o enlace de Auth. El comportamiento y los contratos no cambian; ver [Tienda en celular](tienda-movil.md).
+
+## Modelo de amenazas · Moderación con datos de compra y eliminar (MSF-1091 · MSF-1095)
+
+| Amenaza | Mitigación |
+|---|---|
+| Que otro rol (o un cliente con cuenta web) liste opiniones, vea datos de compra o elimine | `listar_opiniones` y `eliminar_opinion` son `security definer` con `private.es_administrador_de(organizacion)` dentro de la función (`42501` para otro rol); `anon` y `public` sin `execute` (pgTAP `opiniones_eliminar_y_compras.test.sql`) |
+| Ver o eliminar opiniones, fotos o compras de otra organización | Todo filtra por `organizacion_id` de la sesión; el Administrador de otra organización obtiene `no_encontrada` y ninguna fila |
+| Mezclar compras de otro cliente u otra organización | `private.compras_de_opinion` filtra por `organizacion_id` + `cliente_id` + `producto_id` del comprobante; sin `execute` para la API (solo la llama `listar_opiniones`) |
+| Filtrar datos personales (nombre, correo, compras) fuera del panel | Solo salen por `listar_opiniones`; no entran en el evento de Actividad ni en logs y nunca llegan a la tienda (las RPC de `publico` no los leen) |
+| Obtener la ruta de una foto | `listar_opiniones` y `eliminar_opinion` devuelven a lo sumo `foto_id` y `orden` (pgTAP: la respuesta no contiene rutas). El panel lista la carpeta de la opinión en el bucket y firma con la política `select` de `storage.objects` (solo el Administrador de la organización del primer segmento de la ruta) |
+| Eliminar una opinión que otra persona acaba de editar | Bloqueo optimista con `actualizada_en` (`PT412`): no se pisa; el panel avisa y recarga |
+| Archivos huérfanos tras eliminar | La cascada borra las filas de fotos; los archivos los borra el barrido de `opinion-foto` (Administrador limitado a su organización, solo archivos sin fila vigente), que la pantalla dispara al confirmar. Si el barrido falla queda para el siguiente (riesgo aceptado: el archivo huérfano no es accesible, no tiene fila y nunca se firma) |
+| Eliminar o rechazar con los datos de la tienda anterior al cambiar la empresa activa | El diálogo abierto se cierra con aviso y la lista se reinicia (Vitest con cambio de empresa) |
+| Texto de la opinión, nombre o correo interpretados como HTML | La pantalla los pinta como texto (React); el cliente del panel descarta filas fuera del contrato (Vitest con `<img onerror>` y `<script>`) |

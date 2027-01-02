@@ -21,6 +21,8 @@ sources:
 
 # Catálogo: alta y edición (MSF-456), construcción interna
 
+> **Precio calculado (MSF-1074):** `crear_producto` y `actualizar_producto` aceptan `p_calculo` (jsonb, opcional, al final) y un producto calculado rechaza otro precio o moneda; ver [`precio-calculado.md`](../precio-calculado.md).
+
 **Épica:** MSF-456 · **Spec:** `specs/20261017-120000-catalogo-alta-y-edicion/` · **Producto:**
 [Catálogo: alta y edición](../producto/catalogo-alta-y-edicion.md). Detalle por historia, límites y reversiones:
 [Catálogo de productos](../catalogo.md).
@@ -141,3 +143,5 @@ automáticamente.
 > Nota (MSF-1070): la vista previa de «Precio y costo» del formulario usa el dólar del proveedor elegido (`useDolarProveedor`, RPC `public.dolar_de_proveedor`) y usa el General si el proveedor no tiene uno propio; mientras lee muestra «Leyendo la cotización…» y si la lectura falla avisa con «Reintentar» en vez de mostrar el General; el listado toma `margen` de `productos_precio_costo` en vez de calcularlo (ver `docs/cotizacion-por-proveedor.md`).
 
 > Nota (MSF-1134): `FormularioProducto` ya no maneja precios por escala (se quitó `escalasIniciales` y el parámetro `escalas` de `onGuardar`; `create.tsx` y `edit.tsx` dejaron de llamar a `guardar_precios_escala`). Con `productoId` (edición) monta `EscalasCantidad`, que lee con `listar_escalas_producto`, guarda todo el conjunto con `guardar_escalas_producto` y su versión (`40001` ante una edición concurrente) y calcula el precio c/u de vista previa sobre el precio de lista sin empresa. Se eliminaron `components/precios/EscalasPrecio.tsx`, `components/productos/EscalasPrecio.tsx`, `hooks/useEscalasPrecio.ts`, `lib/escalas.ts` y `lib/escalasPrecio.ts`. Detalle en [Precios e IVA](precios-e-iva.md) y en `docs/precios.md`.
+
+> Orden de bloques en `FormularioProducto`: `PrecioCostoBloque`, `EscalasCantidad` (solo edición), `DescuentoMaximoProducto`, `BloqueVariantes`, `BloqueRelacionados` y después el resto.

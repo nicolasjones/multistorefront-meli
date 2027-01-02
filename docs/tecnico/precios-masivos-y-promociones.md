@@ -45,6 +45,10 @@ sources:
 
 # Precios masivos y promociones
 
+> **Precio calculado (MSF-1074):** la vista previa de `aplicar_actualizacion_precios` deja sin cambio el precio de lista de un producto calculado (clave `omitido` con el motivo) y sigue con el resto; ver [`precio-calculado.md`](../precio-calculado.md).
+
+> **Simulación y recálculo (MSF-1074, F-PRE-20):** las dos RPC suman el modo `costo` (cambio de costo por alcance, 0 % = recalcular precios desactualizados) con bloqueo por huella de insumos e historial con origen; se usa desde la vista «Simular aumento» de Precios calculados; ver [`precio-calculado.md`](../precio-calculado.md).
+
 **Épica:** MSF-363 · **Spec:** `specs/20261104-103000-precios-masivos-y-promociones/` (`spec.md`, `plan.md`, `tasks.md`, `contracts/`) · **Rama:** `epic/MSF-363-precios-y-dolar-precios-masivos-y-promoc` (PR #822, merge `d4675f21`; la épica está integrada en `dokploy`; en `main` llega con la próxima promoción — las citas de este documento salen de `dokploy`) · **Alcance de entrega:** `refine` y `supabase` (sin `kestra`, `superset` ni `workers`).
 
 Historias: F-PRE-10 (MSF-436, actualización masiva de costos y precios) y F-PRE-11 (MSF-439, promociones de precio por empresa). **Después de la épica** entraron tres correcciones aprobadas el 2026-11-12 y ya integradas en `dokploy`: la lectura de promociones **por tienda** (`20270223200000`), el permiso de los precios masivos **en todas las tiendas** y las **banderas de plataforma** `promociones_precio` y `precios_masivos`, **apagadas por defecto** (ver «Banderas de plataforma y permiso por tienda»). Base: [Precios e IVA](precios-e-iva.md) (MSF-114) y [Configuración del dólar y precio propio](configuracion-dolar-y-precio-propio.md) (MSF-352). Resumen de producto: [Actualizar precios en bloque](../producto/precios-masivos.md) y [Promociones de precio por empresa](../producto/promociones.md).
@@ -279,3 +283,15 @@ Los precios ya aplicados **no se deshacen solos**: se corrigen con otra actualiz
 > Nota (MSF-1106): la ayuda de Catálogo (`ayuda/contenidos/catalogo.ts`) suma la vista «Por categoría» de Productos y el campo «Código web»; no cambia nada de precios masivos ni promociones. Detalle en [Catálogo, listado y categorías (técnico)](catalogo-listado-y-categorias.md).
 
 > Nota (MSF-1088): la ayuda de Productos (`ayuda/contenidos/catalogo.ts`) menciona ahora el campo «Descuento máximo» del alta y la edición de producto; no cambia precios ni promociones. Detalle en [Protección de margen](../proteccion-margen.md).
+
+> Nota (MSF-1089): `previsualizar_actualizacion_precios` devuelve además `bajo_minimo` (cuántos productos quedarían bajo el margen mínimo; nulo sin permiso de rentabilidad) y `aplicar_actualizacion_precios` acepta `p_confirmo_bajo_minimo`; `lib/preciosMasivos.ts` lo traduce. Ver [Protección de margen](../proteccion-margen.md).
+
+> Nota (MSF-1109): el cambio en `apps/web/src/ayuda/contenidos/catalogo.ts` es solo el paso de la vista «Por categoría» de Productos; la ayuda de precios masivos y promociones no cambia.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.
+
+> Nota (MSF-1136): el cambio en `apps/web/src/ayuda/contenidos/catalogo.ts` es solo el paso de la vista «Descuentos por cantidad» de Productos; la ayuda de precios masivos y promociones no cambia.
+
+Margen mínimo (F-PRE-32): `v_productos_listado` suma `empresas_bajo_minimo`, `ganancia_empresas` y `minimo_visible`; `consultarProductos` las pide solo con `conMargen` y el filtro «Bajo el mínimo» se arma con `filtroBajoMinimo`. Contrato y compuerta `rentabilidad` en [Protección de margen](../proteccion-margen.md).

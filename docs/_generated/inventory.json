@@ -118,6 +118,8 @@
     "/migracion/importar",
     "/migracion/informes",
     "/no-encontrada/PaginaNoEncontrada",
+    "/opiniones/FotosOpinion",
+    "/opiniones/RecuadroCliente",
     "/opiniones/list",
     "/organizacion/ResumenSemanal",
     "/organizacion/edit",
@@ -233,6 +235,7 @@
     "/tienda-publica/newsletter/FormularioSuscripcion",
     "/tienda-publica/opiniones/EstrellasPuntuacion",
     "/tienda-publica/opiniones/FormularioOpinion",
+    "/tienda-publica/opiniones/FotoFirmadaOpinion",
     "/tienda-publica/opiniones/MisOpiniones",
     "/tienda-publica/opiniones/OpinionesProducto",
     "/tienda-publica/rutas/catalogo",
@@ -313,6 +316,7 @@
     "dominio.campana_correo_destinatarios",
     "dominio.campanas_correo",
     "dominio.cargas_iniciales_stock",
+    "dominio.categoria_margenes",
     "dominio.categorias",
     "dominio.categorias_empresa",
     "dominio.categorias_tienda",
@@ -376,9 +380,11 @@
     "dominio.newsletter_suscriptores",
     "dominio.newsletters",
     "dominio.nombres_compra",
+    "dominio.opiniones_fotos",
     "dominio.opiniones_producto",
     "dominio.ordenes_compra",
     "dominio.ordenes_compra_items",
+    "dominio.precio_costo_historial",
     "dominio.precios_empresa",
     "dominio.precios_propios_empresa",
     "dominio.precios_propios_historial",
@@ -388,6 +394,7 @@
     "dominio.producto_empresa",
     "dominio.producto_escalas",
     "dominio.producto_imagenes",
+    "dominio.producto_precio_calculo",
     "dominio.producto_precios_escala",
     "dominio.producto_relacionados",
     "dominio.producto_variantes",
@@ -1285,6 +1292,14 @@
       "titulo": "Feature Specification: Precios y dólar · Precio calculado desde costo y margen"
     },
     {
+      "slug": "MSF-1078-descuento-por-total",
+      "titulo": "Feature Specification: Descuento por total de la compra (F-PRE-22…25)"
+    },
+    {
+      "slug": "MSF-1083-descuentos-en-la-tienda",
+      "titulo": "Feature Specification: Descuentos a la vista y pedido simple (F-TDA-29, F-TDA-30, F-TDA-31, F-CLI-22)"
+    },
+    {
       "slug": "MSF-1087-proteccion-margen",
       "titulo": "Feature Specification: Precios y dólar · Protección de margen"
     },
@@ -1297,8 +1312,28 @@
       "titulo": "Feature Specification: Tienda · Estadísticas"
     },
     {
+      "slug": "MSF-1101-compras-y-reposicion",
+      "titulo": "Spec · MSF-1101 · Compras y reposición"
+    },
+    {
       "slug": "MSF-1106-stock-y-listado-de-productos",
       "titulo": "Spec · MSF-1106 · Stock y listado de productos"
+    },
+    {
+      "slug": "MSF-1111-venta-de-mostrador",
+      "titulo": "Feature Specification: Venta de mostrador (F-VTA-40…42)"
+    },
+    {
+      "slug": "MSF-1115-presupuesto-cliente-e-iva",
+      "titulo": "Feature Specification: Presupuesto: cliente e IVA (F-VTA-43…45)"
+    },
+    {
+      "slug": "MSF-1119-lineas-en-grilla",
+      "titulo": "Feature Specification: Líneas en grilla (F-VTA-46, F-VTA-47, F-STK-21)"
+    },
+    {
+      "slug": "MSF-1122-mercaderia-en-moto",
+      "titulo": "Feature Specification: Mercadería en moto (MSF-1122)"
     },
     {
       "slug": "MSF-1127-control-de-publicaciones",
@@ -1309,9 +1344,13 @@
       "titulo": "Feature Specification: Descuentos por cantidad (F-PRE-26…29)"
     },
     {
+      "slug": "MSF-1141-notificaciones-en-la-campana",
+      "titulo": "Spec · MSF-1141 · Notificaciones: todo aparece en la campana y lleva a su contenido"
+    },
+    {
       "slug": "MSF-208-ventas-backlog",
       "titulo": "Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)"
     }
   ],
-  "paginas": 364
+  "paginas": 367
 }

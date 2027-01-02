@@ -1,6 +1,6 @@
 import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { Link as RouterLink, useNavigate } from 'react-router'
-import { Alert, Box, Button, Checkbox, Chip, Snackbar, Stack, ToggleButton, ToggleButtonGroup, Tooltip, Typography } from '@mui/material'
+import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
+import { Alert, Box, Button, Checkbox, Chip, Snackbar, Stack, Tooltip, Typography } from '@mui/material'
 import { useEsAdministrador } from '../../hooks/useEsAdministrador'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { useFiltroPorEmpresaActiva } from '../../hooks/useFiltroPorEmpresaActiva'
@@ -23,6 +23,8 @@ import {
   expandirCompatibles,
   formatearCosto,
   margenListado,
+  gananciaListado,
+  estaBajoMinimo,
   hayFiltrosActivos,
   type ColumnaOrdenProducto,
   type ConsultaProductos,
@@ -33,6 +35,9 @@ import { CambiarEstadoProducto } from '../../components/productos/CambiarEstadoP
 import { DialogoExportarProductos } from '../../components/productos/DialogoExportarProductos'
 import { FiltrosListado } from '../../components/productos/FiltrosListado'
 import { VistaPorCategoria } from '../../components/productos/VistaPorCategoria'
+import { VistaDescuentosPorCantidad } from '../../components/productos/VistaDescuentosPorCantidad'
+import { VistaPreciosCalculados } from '../../components/productos/VistaPreciosCalculados'
+import { ControlSegmentado } from '../../components/base/ControlSegmentado'
 
 // El popup de alta/edición trae el formulario completo: se carga recién al abrirlo.
 const DialogoProducto = lazy(() => import('../../components/productos/DialogoProducto').then((modulo) => ({ default: modulo.DialogoProducto })))
@@ -46,6 +51,7 @@ import { EtiquetaEstado } from '../../components/base/EtiquetaEstado'
 import { MiniaturaProducto } from '../../components/base/MiniaturaProducto'
 import { infoDisponibilidad } from '../../lib/productos'
 import { formatearMargen } from '../../lib/precios'
+import { formatearNumeroImporte } from '../../lib/formatoImporte'
 import { tokens } from '../../tema/tokens'
 
 // Diálogos de la edición masiva (F-CAT-12): carga diferida, no pesan en el recorrido principal del listado.
@@ -131,6 +137,23 @@ const columnaMargen = (precios: ReadonlyMap<string, PrecioListado>): ColumnaAdap
   },
 })
 
+// «Ganancia sobre el costo» (MSF-1090, D22): la de la empresa elegida o, con «Todas», la peor; con la marca «Bajo el mínimo» si queda bajo el
+// mínimo de margen. Los datos vienen de la vista con la compuerta `rentabilidad` en el servidor; «—» si no se puede evaluar.
+const columnaGanancia = (empresaId: string | null): ColumnaAdaptable<FilaProducto> => ({
+  clave: 'ganancia',
+  encabezado: 'Ganancia sobre el costo',
+  align: 'right',
+  render: (producto) => {
+    const ganancia = gananciaListado(producto, empresaId)
+    return (
+      <Stack direction="row" spacing={1} sx={{ alignItems: 'center', justifyContent: 'flex-end' }}>
+        {estaBajoMinimo(producto, empresaId) ? <Chip size="small" color="warning" label="Bajo el mínimo" /> : null}
+        <Typography variant="b" color={ganancia === null ? 'text.secondary' : undefined}>{ganancia === null ? SIN_DATO : `${formatearNumeroImporte(ganancia, { centavos: 'siempre' })} %`}</Typography>
+      </Stack>
+    )
+  },
+})
+
 // «Compatible con» (F-CAT-09, FR-004): cada valor es una etiqueta; sin valores no se muestra nada.
 const etiquetasCompatible = (producto: FilaProducto) => {
   const valores = producto.compatible_con ?? []
@@ -151,7 +174,7 @@ const columnasBase: ColumnaAdaptable<FilaProducto>[] = [
       <Stack direction="row" spacing={1.5} alignItems="center">
         <MiniaturaProducto alt="" src={producto.imagen_url} />
         <Stack spacing={0}>
-          <Typography variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis }}>{producto.nombre}</Typography>
+          <Typography variant="b" sx={{ fontWeight: tokens.tipografia.pesoEnfasis, overflowWrap: 'anywhere' }}>{producto.nombre}</Typography>
           <Typography variant="xs">{producto.sku ?? SIN_DATO}</Typography>
           {etiquetasCompatible(producto)}
         </Stack>
@@ -170,7 +193,7 @@ const columnasBase: ColumnaAdaptable<FilaProducto>[] = [
   {
     clave: 'categoria',
     encabezado: 'Categoría',
-    render: (producto) => <Typography variant="b" color={producto.categoria_ruta ? undefined : 'text.secondary'}>{producto.categoria_ruta ?? SIN_DATO}</Typography>,
+    render: (producto) => <Typography variant="b" sx={{ overflowWrap: 'anywhere' }} color={producto.categoria_ruta ? undefined : 'text.secondary'}>{producto.categoria_ruta ?? SIN_DATO}</Typography>,
   },
 ]
 
@@ -197,7 +220,9 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   const { empresas, valor: empresaId, cambiar: elegirEmpresa, hayError: errorEmpresas } = useFiltroPorEmpresaActiva()
   // undefined = cerrado, null = producto nuevo, id = editar ese producto.
   const [productoEnDialogo, setProductoEnDialogo] = useState<string | null | undefined>(undefined)
-  const [consultaBase, setConsulta] = useState<ConsultaProductos>(CONSULTA_INICIAL)
+  // «Bajo el mínimo» puede venir de la alerta de Inicio (`?bajo_minimo=1`, MSF-1090); solo se aplica con `rentabilidad`.
+  const [parametros] = useSearchParams()
+  const [consultaBase, setConsulta] = useState<ConsultaProductos>(() => ({ ...CONSULTA_INICIAL, bajoMinimo: parametros.get('bajo_minimo') === '1' }))
   // Exportar (F-CAT-11, FR-201): solo el Administrador; el diálogo y el aviso de resultado viven acá.
   const [exportando, setExportando] = useState(false)
   const [avisoExportacion, setAvisoExportacion] = useState<{ severidad: 'success' | 'info' | 'warning'; texto: string } | null>(null)
@@ -226,15 +251,16 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   // Identidad estable mientras el contenido no cambia: evita consultar de nuevo por un arreglo equivalente.
   const variantesClave = JSON.stringify(variantes)
   const variantesCompatibles = useMemo(() => variantes, [variantesClave])
+  // Costo, margen y reportes de margen (MSF-1090): solo con `rentabilidad` ≥ lectura; el servidor aplica la misma compuerta.
+  const { nivel: nivelRentabilidad, isLoading: cargandoRentabilidad } = useNivelSeccion('rentabilidad')
+  const veCosto = !cargandoRentabilidad && (nivelRentabilidad === 'lectura' || nivelRentabilidad === 'edicion')
   const { nivel: nivelStock, isLoading: cargandoStock } = useNivelSeccion('stock')
   // El estado de stock lo calcula la base solo para quien ve Stock (RLS de las existencias): sin acceso no se ofrece el filtro.
   const veStock = !cargandoStock && (nivelStock === 'lectura' || nivelStock === 'edicion')
   const consulta = useMemo<ConsultaProductos>(
-    () => ({ ...consultaBase, empresaId, categoriaId, compatibles: variantesCompatibles, stockBajo: consultaBase.stockBajo && veStock }),
-    [consultaBase, empresaId, categoriaId, variantesCompatibles, veStock],
+    () => ({ ...consultaBase, empresaId, categoriaId, compatibles: variantesCompatibles, stockBajo: consultaBase.stockBajo && veStock, bajoMinimo: consultaBase.bajoMinimo && veCosto, conMargen: veCosto }),
+    [consultaBase, empresaId, categoriaId, variantesCompatibles, veStock, veCosto],
   )
-  const { nivel: nivelRentabilidad, isLoading: cargandoRentabilidad } = useNivelSeccion('rentabilidad')
-  const veCosto = !cargandoRentabilidad && (nivelRentabilidad === 'lectura' || nivelRentabilidad === 'edicion')
   const [costos, setCostos] = useState<ReadonlyMap<string, number | string>>(new Map())
   const [precios, setPrecios] = useState<ReadonlyMap<string, PrecioListado>>(new Map())
   const [textoEscrito, setTextoEscrito] = useState('')
@@ -286,12 +312,12 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
       ...(puedeEditar ? [columnaSeleccion] : []),
       producto,
       columnaPrecio(precios),
-      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios)] : []),
+      ...(veCosto ? [columnaCosto(costos), columnaMargen(precios), columnaGanancia(empresaId)] : []),
       ...resto,
       columnaVisibleEn(empresas),
       columnaEstado,
     ]
-  }, [empresas, veCosto, costos, precios, puedeEditar, idsMarcados, alternar])
+  }, [empresas, empresaId, veCosto, costos, precios, puedeEditar, idsMarcados, alternar])
 
   // Espera de tipeo: el texto se aplica a la consulta tras una pausa y vuelve a la página 1.
   useEffect(() => {
@@ -417,6 +443,7 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
 
   return (
     <Box>
+      {selectorVista}
       <EncabezadoPagina
         titulo="Productos"
         accion={puedeEditar || esAdministrador ? (
@@ -440,7 +467,6 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
       />
       <ContenedorSeccion>
         <Stack spacing={2}>
-          {selectorVista}
           {errorEstado ? <Alert severity="error">{errorEstado}</Alert> : null}
           {avisoExportacion ? <Alert severity={avisoExportacion.severidad} onClose={() => setAvisoExportacion(null)}>{avisoExportacion.texto}</Alert> : null}
           {veCosto && falloCostos && !hayError ? (
@@ -477,6 +503,8 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
                 errorEmpresas={errorEmpresas}
                 stockBajo={consulta.stockBajo}
                 onStockBajo={veStock ? (stockBajo) => setConsulta((actual) => ({ ...actual, stockBajo, pagina: 1 })) : undefined}
+                bajoMinimo={consulta.bajoMinimo}
+                onBajoMinimo={veCosto ? (bajoMinimo) => setConsulta((actual) => ({ ...actual, bajoMinimo, pagina: 1 })) : undefined}
                 categorias={categorias}
                 categoriaId={consulta.categoriaId}
                 onCategoria={(categoriaId) => setConsulta((actual) => ({ ...actual, categoriaId, pagina: 1 }))}
@@ -506,6 +534,7 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
                   columnas={columnas}
                   obtenerClave={(producto) => producto.id}
                   etiquetaTabla="Productos"
+                  compacta
                   orden={{ clave: consulta.columnaOrden, direccion: consulta.direccion }}
                   alOrdenar={ordenar}
                   seleccionEnCabecera={puedeEditar ? (
@@ -519,7 +548,7 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
                   acciones={
                     puedeEditar
                       ? (producto) => (
-                          <Stack direction="row" spacing={1} alignItems="center">
+                          <Stack direction="row" spacing={1} alignItems="center" justifyContent="flex-end" flexWrap="wrap" useFlexGap>
                             <Button onClick={() => setProductoEnDialogo(producto.id)} aria-label={`Editar ${producto.nombre}`}>Editar</Button>
                             <Button onClick={() => navigate(`/productos/create?${PARAMETRO_DUPLICAR}=${encodeURIComponent(producto.id)}`)} aria-label={`Duplicar ${producto.nombre}`}>Duplicar</Button>
                             <CambiarEstadoProducto
@@ -587,37 +616,53 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   )
 }
 
-type VistaProductos = 'listado' | 'categoria'
+type VistaProductos = 'listado' | 'categoria' | 'precios' | 'descuentos'
 
-// Productos (F-CAT-01) con selector de vista (MSF-1106, F-CAT-19): «Listado» (la vista de siempre, la que abre por defecto)
-// y «Por categoría» (stock real, tomado y disponible por categoría). La segunda necesita ver Stock.
+const VISTAS_TODAS: ReadonlyArray<{ valor: VistaProductos; etiqueta: string }> = [
+  { valor: 'listado', etiqueta: 'Listado' },
+  { valor: 'categoria', etiqueta: 'Por categoría' },
+  { valor: 'precios', etiqueta: 'Precios calculados' },
+  { valor: 'descuentos', etiqueta: 'Descuentos por cantidad' },
+]
+
+// Productos (F-CAT-01) con selector de vista arriba del título (MSF-1106, F-CAT-19, F-PRE-29): «Listado» (la vista de siempre, la que
+// abre por defecto), «Por categoría» (stock real, tomado y disponible por categoría; necesita ver Stock) y «Descuentos por cantidad»
+// (una fila por producto y una columna por concepto; solo necesita ver Productos).
 export function ProductoList() {
   const [vista, setVista] = useState<VistaProductos>('listado')
-  const { nivel: nivelStock } = useNivelSeccion('stock')
+  const { nivel: nivelStock, isLoading: cargandoStock } = useNivelSeccion('stock')
+  const { nivel: nivelProductos } = useNivelSeccion('productos')
+  const { nivel: nivelRentabilidad } = useNivelSeccion('rentabilidad')
   const veStock = nivelStock === 'lectura' || nivelStock === 'edicion'
-  const selector = veStock ? (
-    <ToggleButtonGroup
-      exclusive
-      size="small"
-      aria-label="Vista de productos"
-      value={vista}
-      onChange={(_, nueva: VistaProductos | null) => { if (nueva) setVista(nueva) }}
-    >
-      <ToggleButton value="listado">Listado</ToggleButton>
-      <ToggleButton value="categoria">Por categoría</ToggleButton>
-    </ToggleButtonGroup>
-  ) : null
+  const veRentabilidad = nivelRentabilidad === 'lectura' || nivelRentabilidad === 'edicion'
+  const vistas = VISTAS_TODAS.filter((v) => (v.valor !== 'categoria' || veStock) && (v.valor !== 'precios' || veRentabilidad))
+  // Sin selector mientras se confirma el acceso a Stock: así «Por categoría» no aparece de golpe después de las otras opciones.
+  const selector = cargandoStock ? null : (
+    <Stack sx={{ mb: 1.75 }}>
+      <ControlSegmentado etiqueta="Vista de productos" valor={vista} opciones={vistas} onCambiar={setVista} />
+    </Stack>
+  )
 
-  if (vista === 'categoria' && veStock) {
+  if (vista === 'descuentos' || (vista === 'categoria' && veStock) || (vista === 'precios' && veRentabilidad)) {
     return (
       <Box>
-        <EncabezadoPagina titulo="Productos" contexto={<ContextoOrganizacionActiva />} />
-        <ContenedorSeccion>
-          <Stack spacing={2}>
-            {selector}
-            <VistaPorCategoria />
-          </Stack>
-        </ContenedorSeccion>
+        {selector}
+        <EncabezadoPagina
+          titulo="Productos"
+          descripcion={vista === 'categoria' ? 'Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.' : undefined}
+          contexto={<ContextoOrganizacionActiva />}
+        />
+        {vista === 'precios' ? (
+          <ContenedorSeccion>
+            <VistaPreciosCalculados puedeEditar={nivelRentabilidad === 'edicion'} />
+          </ContenedorSeccion>
+        ) : vista === 'descuentos' ? (
+          <ContenedorSeccion>
+            <VistaDescuentosPorCantidad soloLectura={nivelProductos !== 'edicion'} />
+          </ContenedorSeccion>
+        ) : (
+          <VistaPorCategoria />
+        )}
       </Box>
     )
   }

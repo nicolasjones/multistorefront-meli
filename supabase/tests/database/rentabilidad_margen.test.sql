@@ -77,7 +77,8 @@ select has_view('analitica', 'margen_producto_canal', 'existe analitica.margen_p
 select columns_are(
   'analitica', 'margen_producto_canal',
   array['organizacion_id', 'empresa_id', 'empresa_nombre', 'producto_id', 'producto_nombre', 'sku',
-        'precio_neto', 'costo', 'comision', 'margen', 'margen_pct', 'estado', 'costos_adicionales'],
+        'precio_neto', 'costo', 'comision', 'margen', 'margen_pct', 'estado', 'costos_adicionales',
+        'ganancia_costo_pct', 'margen_minimo', 'bajo_minimo'],
   'la vista expone exactamente las columnas del contrato'
 );
 

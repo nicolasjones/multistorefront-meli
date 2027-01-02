@@ -308,3 +308,7 @@ ajenos, serie, tope de 366 días, `anon`) e `inicio_tablero_bloques.test.sql` (m
 dos organizaciones, vista previa sin escritura, valores inválidos, `aplicar_cotizacion` atómica, `anon`). Vitest: `tablero-filtros`, `tablero-inicio`,
 `tablero-solo-actividad`, `bloques-gestion`, `movimientos-por-producto` (incluye la neutralización de fórmulas del CSV), `DialogoCargarDolarConImpacto.test.tsx`
 y su variante `.integrado.test.tsx`.
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.

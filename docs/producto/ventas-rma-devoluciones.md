@@ -147,3 +147,7 @@ La nota de crédito es el documento que **resta de lo facturado**. En una devolu
 | «Otra persona modificó esta devolución. Actualizamos el listado: revisá y volvé a intentar.» | Alguien tocó la misma devolución a la vez. |
 | «No pudimos resolver la devolución. No se guardó nada: probá de nuevo.» | Falló la nota de crédito o el reingreso. Reintentá. |
 | «Cambiaste de tienda: cerramos la devolución que estabas cargando. Volvé a abrirla para la nueva tienda.» | Cambiaste la tienda activa con la ventana abierta. |
+
+## Ancho de la tabla (MSF-1144)
+
+A 1280 px o más la tabla de esta pantalla entra completa, sin desplazarla hacia los costados: no se quitó ninguna columna, dato ni acción. Las acciones de cada fila y los textos largos bajan de renglón y las celdas tienen menos aire lateral.

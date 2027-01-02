@@ -20,6 +20,8 @@ sources:
   - supabase/migrations/20261210130300_consultas_aviso_emitir.sql
   - supabase/migrations/20270507000400_estados_consulta_de_sistema.sql
   - supabase/migrations/20270510000000_estados_consulta_conectados_a_consultas.sql
+  - supabase/migrations/20270707000000_avisos_destino.sql
+  - supabase/migrations/20270707000100_avisos_destino_funciones.sql
 ---
 
 # Avisos y listas: modelo, RPC y flujos (MSF-189)
@@ -136,7 +138,7 @@ No se conceden a `authenticated` ni a `anon`.
 |---|---|
 | `nivel_seccion_de_usuario(user_id, seccion)` | Nivel de **otra** persona en una sección (`edicion`/`lectura`/`ninguno`). Usa su mejor rol entre sus empresas y no depende de la empresa activa. Suspendida, ajena o sin membresía: `ninguno`. |
 | `empresas_accesibles_de_usuario(user_id)` | Empresas activas a las que accede una persona (Administrador: las de su organización). Necesaria porque el disparador de Consultas corre sin `auth.uid()`. |
-| `emitir_aviso(tipo, organizacion, datos, empresa default null)` | Resuelve destinatarios (miembro activo, con correo, con acceso a la sección, preferencia encendida y, si viene `empresa`, acceso a esa empresa) y encola. Devuelve la cantidad. |
+| `emitir_aviso(tipo, organizacion, datos, empresa default null, destino default null)` | Resuelve destinatarios (miembro activo, con correo, con acceso a la sección, preferencia encendida y, si viene `empresa`, acceso a esa empresa) y encola; guarda `empresa_id` y `destino` (ruta interna, formato cerrado) en cada aviso para que la campana lleve al contenido (MSF-1142). Devuelve la cantidad. |
 | `ventana_agrupacion_aviso()` | Intervalo de la ventana: **15 minutos**. |
 | `reclamar_avisos_listos(limite default 50)` | Reclama grupos vencidos sin doble toma (`for update skip locked` y candado por destinatario + tipo), re-verifica preferencia, actividad y acceso, descarta lo que ya no corresponde y deja el reclamo por 10 minutos. |
 | `marcar_aviso_enviado(grupo_id)` | Marca el grupo `enviado`; **idempotente** y acepta `enviando` o un `pendiente` cuyo reclamo venció. |
@@ -237,6 +239,13 @@ avisos por empresa (`dominio.consultas_configuracion`) no se usa en el camino nu
   `tipos_aviso` y `preferencias_aviso` para la **baja personal**: sin fila de preferencia = recibe el resumen.
 - La pausa de toda la organización se hace en «Mi organización», no en esta pantalla.
 - Detalle: [Resumen semanal por correo](../resumen-semanal-correo.md).
+
+## Canales, episodios y alertas en la campana (MSF-1143)
+
+- `tipos_aviso.canal`: `cola_correo` (`private.emitir_aviso`), `correo_propio` y `solo_campana` (`private.emitir_notificacion(p_tipo, p_organizacion, p_datos, p_destino, p_empresa, p_clave_episodio, p_solo_user)`; `p_solo_user` solo reduce el conjunto de destinatarios válidos). Las filas de campana nacen en estado `solo_campana`; `reclamar_avisos_listos` solo toca `pendiente`/`enviando`.
+- `avisos_pendientes.clave_episodio` (índice único parcial por persona) y `descartado_en` sostienen los episodios de `private.avisar_alertas_inicio`, llamada al final de `public.recalcular_alertas_inicio` dentro de un bloque `exception` (solo `sqlstate`). Destinatarios: `private.destinatarios_alertas_inicio` (misma política que `dominio.alertas_inicio`).
+- `listar_notificaciones` y `contar_notificaciones_sin_leer` miran los últimos 90 días; `listar_preferencias_aviso` no incluye `solo_campana`.
+- Detalle, reversión y pruebas: [`../notificaciones-en-panel.md`](../notificaciones-en-panel.md).
 
 ## Operación
 

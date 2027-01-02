@@ -1,6 +1,7 @@
 import { Box, Card, CardContent, Stack, Table, TableBody, TableCell, TableContainer, TableHead, TableRow, TableSortLabel, Typography, useMediaQuery, useTheme } from '@mui/material'
 import type { ReactNode } from 'react'
 import { tokens } from '../../tema/tokens'
+import { SOLO_LECTORES } from '../base/solo-lectores'
 
 export type ColumnaAdaptable<T> = {
   clave: string
@@ -33,7 +34,21 @@ type ContenidoAdaptableProps<T> = {
   // columna de selección, sin texto visible). En la vista angosta, donde no hay tabla, se dibuja una
   // sola vez arriba de las tarjetas para que el «seleccionar todo» no se pierda a 320 px.
   seleccionEnCabecera?: ReactNode
+  /** Menos aire a los lados de cada celda, para tablas con muchas columnas. */
+  compacta?: boolean
+  // El prototipo dibuja sin título la columna de acciones: el nombre queda solo para lectores de pantalla.
+  accionesSinTitulo?: boolean
 }
+
+// (12 px: cabe en el aire lateral de dos celdas vecinas, también en las compactas.)
+// La flecha de un encabezado que no ordena (solo se insinúa al pasar el mouse) no ocupa lugar: si lo ocupara, cada columna
+// ordenable sumaría unos 22 px al mínimo de la tabla y las de muchas columnas se pasaban de ancho (MSF-1144).
+const SX_ORDEN_SIN_ANCHO_EXTRA = {
+  position: 'relative',
+  '&:not(.Mui-active) .MuiTableSortLabel-icon': { position: 'absolute', left: '100%', margin: 0, fontSize: '0.75rem', width: '1em', height: '1em' },
+  // En la última columna la flecha va a la izquierda del texto: a la derecha quedaría fuera de la tabla.
+  '.MuiTableCell-head:last-of-type &:not(.Mui-active) .MuiTableSortLabel-icon': { left: 'auto', right: '100%' },
+} as const
 
 function fondoFila(variante: VarianteFila | undefined) {
   if (variante === 'negativa') return tokens.color.fila.negativa
@@ -44,7 +59,7 @@ function fondoFila(variante: VarianteFila | undefined) {
 // T040 (US4, contracts): un único punto donde tabla y tarjeta comparten las
 // mismas columnas y acciones, para que angosto (xs) y ancho (sm+) nunca
 // diverjan en qué datos o acciones expone una fila.
-export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones, etiquetaTabla, varianteFila, orden, alOrdenar, seleccionEnCabecera }: ContenidoAdaptableProps<T>) {
+export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones, etiquetaTabla, varianteFila, orden, alOrdenar, seleccionEnCabecera, accionesSinTitulo = false, compacta = false }: ContenidoAdaptableProps<T>) {
   const theme = useTheme()
   const esAngosta = useMediaQuery(theme.breakpoints.down('sm'))
 
@@ -79,7 +94,7 @@ export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones,
     <TableContainer tabIndex={0} role="region" aria-label={etiquetaTabla ? `${etiquetaTabla} (se desplaza)` : undefined}>
       <Table
         aria-label={etiquetaTabla}
-        sx={{ '& .MuiTableRow-root:last-child .MuiTableCell-root': { borderBottom: 0 } }}
+        sx={{ '& .MuiTableRow-root:last-child .MuiTableCell-root': { borderBottom: 0 }, ...(compacta && { '& .MuiTableCell-root': { px: 0.75 } }) }}
       >
         <TableHead>
           <TableRow>
@@ -97,6 +112,7 @@ export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones,
                     <TableSortLabel
                       active={activa}
                       direction={activa ? orden.direccion : 'asc'}
+                      sx={SX_ORDEN_SIN_ANCHO_EXTRA}
                       onClick={() => alOrdenar(columna.clave)}
                     >
                       {columna.encabezado}
@@ -105,7 +121,7 @@ export function ContenidoAdaptable<T>({ items, columnas, obtenerClave, acciones,
                 </TableCell>
               )
             })}
-            {acciones && <TableCell align="right">Acciones</TableCell>}
+            {acciones && <TableCell align="right">{accionesSinTitulo ? <Box component="span" sx={SOLO_LECTORES}>Acciones</Box> : 'Acciones'}</TableCell>}
           </TableRow>
         </TableHead>
         <TableBody>

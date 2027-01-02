@@ -96,9 +96,9 @@ describe('NuevoMovimientoDialog', () => {
   it('registra una entrada: muestra el stock resultante, llama a la RPC y confirma «Movimiento registrado»', async () => {
     await abrir()
     expect(screen.getByText(/Responsable: Ana Pérez · se registra automáticamente con fecha y hora/)).toBeInTheDocument()
-    expect(screen.getByText('Stock total: 6')).toBeInTheDocument()
+    expect(screen.getByText('Suma unidades al stock actual (compra, devolución de cliente).')).toBeInTheDocument()
     fireEvent.change(screen.getByLabelText(/Cantidad/), { target: { value: '10' } })
-    expect(screen.getByRole('status')).toHaveTextContent('Stock resultante: 16')
+    expect(screen.getByRole('status')).toHaveTextContent('Depósito principal: 6 → 16')
     elegirMotivo('Compra a proveedor')
     fireEvent.change(screen.getByLabelText(/Nota/), { target: { value: '  Primera carga ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
@@ -114,7 +114,7 @@ describe('NuevoMovimientoDialog', () => {
     await abrir()
     fireEvent.click(screen.getByRole('button', { name: 'Ajuste' }))
     fireEvent.change(await screen.findByLabelText(/Stock contado/), { target: { value: '3' } })
-    expect(screen.getByRole('status')).toHaveTextContent('Stock resultante: 3')
+    expect(screen.getByRole('status')).toHaveTextContent('Depósito principal: 6 → 3')
     elegirMotivo('Conteo de inventario')
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
     await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('registrar_movimiento_stock', expect.objectContaining({ p_tipo: 'ajuste', p_cantidad: 3, p_nota: null })))
@@ -124,31 +124,43 @@ describe('NuevoMovimientoDialog', () => {
     await abrir()
     fireEvent.click(screen.getByRole('button', { name: 'Salida' }))
     fireEvent.change(screen.getByLabelText(/Cantidad/), { target: { value: '4' } })
-    expect(screen.getByRole('status')).toHaveTextContent('Stock resultante: 2')
+    expect(screen.getByRole('status')).toHaveTextContent('Depósito principal: 6 → 2')
     fireEvent.mouseDown(screen.getByRole('combobox', { name: /Motivo/ }))
     const opciones = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
     expect(opciones).toEqual(['Venta en local'])
   })
 
-  it('ofrece «Depósito de mercadería» con el por defecto preseleccionado y sus cifras', async () => {
+  it('ofrece «Depósito de mercadería» en botones, con el por defecto preseleccionado y la ayuda del prototipo', async () => {
     await abrir()
-    const deposito = await screen.findByRole('combobox', { name: 'Depósito de mercadería' })
-    expect(deposito).toHaveTextContent('Depósito principal (por defecto)')
-    expect(await screen.findByText('Stock en Depósito principal: 6 · Reservado 0 · Disponible 6')).toBeInTheDocument()
+    const grupo = await screen.findByRole('group', { name: 'Depósito de mercadería' })
+    expect(within(grupo).getByRole('button', { name: 'Depósito principal' })).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText(/Con uno solo, queda precargado/)).toBeInTheDocument()
+    expect(screen.getByLabelText('Nota (opcional)')).toHaveAttribute('placeholder', 'Ej.: remito 0012-00034')
   })
 
-  it('avisa el stock insuficiente con el disponible del depósito elegido', async () => {
+  it('cada tipo trae su motivo por defecto y su ayuda, en el orden del prototipo', async () => {
     await abrir()
-    fireEvent.mouseDown(await screen.findByRole('combobox', { name: 'Depósito de mercadería' }))
-    fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: 'Depósito Sur' }))
-    await screen.findByText('Stock en Depósito Sur: 2 · Reservado 1 · Disponible 1')
+    expect(screen.getByRole('combobox', { name: /Motivo/ })).toHaveTextContent('Compra a proveedor')
+    fireEvent.click(screen.getByRole('button', { name: 'Salida' }))
+    expect(screen.getByRole('combobox', { name: /Motivo/ })).toHaveTextContent('Venta en local')
+    expect(screen.getByText('Resta unidades (venta en local, rotura, muestra).')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Ajuste' }))
+    expect(screen.getByRole('combobox', { name: /Motivo/ })).toHaveTextContent('Conteo de inventario')
+    expect(screen.getByText('Fija el stock en el valor contado en inventario.')).toBeInTheDocument()
+  })
+
+  it('avisa el stock insuficiente con el disponible del depósito elegido y no muestra un resultante', async () => {
+    await abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Depósito Sur' }))
     fireEvent.click(screen.getByRole('button', { name: 'Salida' }))
     fireEvent.change(screen.getByLabelText(/Cantidad/), { target: { value: '2' } })
     expect(screen.getByText('No hay stock suficiente')).toBeInTheDocument()
+    expect(screen.getByText('Depósito Sur: 2 → —')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Registrar' })).toBeDisabled()
   })
 
   it('valida antes de enviar: sin cantidad ni motivo no llama a la RPC', async () => {
+    mocks.motivos.mockResolvedValue({ data: MOTIVOS.map((m) => ({ ...m, nombre: `Otro ${m.id}` })), error: null })
     await abrir()
     fireEvent.click(screen.getByRole('button', { name: 'Registrar' }))
     expect(await screen.findByText('Ingresá una cantidad entera mayor a cero.')).toBeInTheDocument()

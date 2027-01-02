@@ -12,6 +12,9 @@ sources:
   - supabase/migrations/20261210120600_avisos_resultado.sql
   - supabase/migrations/20261210130300_consultas_aviso_emitir.sql
   - supabase/migrations/20270507130100_aviso_presupuesto_tienda.sql
+  - supabase/migrations/20270707000000_avisos_destino.sql
+  - supabase/migrations/20270707000100_avisos_destino_funciones.sql
+  - supabase/tests/database/tipos_aviso_regla.test.sql
 revisada: 2026-11-29
 ---
 
@@ -38,7 +41,7 @@ Cada persona elige qué avisos recibe por correo; los avisos repetidos de un mis
 
 ## Cómo funciona
 
-1. Un componente (p. ej. Consultas) llama `private.emitir_aviso(tipo, organizacion, datos, empresa?)` desde una función `security definer`. No es ejecutable por `authenticated` ni `anon`.
+1. Un componente (p. ej. Consultas) llama `private.emitir_aviso(tipo, organizacion, datos, empresa?, destino?)` desde una función `security definer`. No es ejecutable por `authenticated` ni `anon`.
    Consultas lo hace desde `private.encolar_aviso_consulta()` (disparador de `dominio.consultas`, migración `20261210130300`) con el tipo `consulta_nueva`, datos legibles (Empresa, Origen, Nombre, Contacto, Producto, Mensaje) y la empresa de la consulta; si emitir falla, se registra y la consulta se guarda igual.
    Ventas lo hace con el tipo `presupuesto_tienda_nuevo` (sección `ventas`, MSF-940, migración `20270507130100`): `publico.crear_presupuesto_tienda` llama a `private.emitir_aviso_presupuesto_tienda` al final del alta, con Empresa, Presupuesto, Cliente y Total (sin correo, teléfono ni nota) y la empresa del presupuesto; un fallo del aviso no frena el presupuesto (detalle en `tienda-compra-y-cuentas.md`).
 2. Los destinatarios son los usuarios activos de la organización, con correo, con acceso a la sección del tipo (`private.nivel_seccion_de_usuario`) y con la preferencia encendida (sin fila = encendido). Si el aviso trae `empresa`, además tiene que acceder a esa empresa (`private.empresas_accesibles_de_usuario`): una persona con la sección pero sin la empresa no recibe los datos del visitante.
@@ -55,7 +58,9 @@ Cada persona elige qué avisos recibe por correo; los avisos repetidos de un mis
 
 ## Registrar un tipo nuevo
 
-Otro componente agrega su tipo con una migración: `insert into public.tipos_aviso (clave, nombre, seccion) values (...)`; `seccion` es la sección de permisos que lo habilita.
+Otro componente agrega su tipo con una migración: `insert into public.tipos_aviso (clave, nombre, seccion, canal, destino_base) values (...)`; `seccion` es la sección de permisos que lo habilita, `canal` dice cómo sale (`cola_correo`: la fila es el correo y la campana; `correo_propio`: el correo sale por otra vía y la fila solo alimenta la campana; `solo_campana`: no hay correo) y `destino_base` es la ruta interna de la **pantalla de esa sección** a la que lleva la campana cuando el aviso no trae destino propio.
+
+**Regla para todo aviso nuevo (MSF-1141):** un aviso aparece en la campana con su destino. El tipo declara `canal`, `seccion` y `destino_base`, y cada aviso se emite con `private.emitir_aviso(..., p_empresa, p_destino)`, pasando como `destino` la ruta del contenido puntual (p. ej. `/consultas?consulta=<id>`, `/ventas/comprobantes/<id>`). El `destino` es una ruta interna con formato cerrado (un `check` de la base lo impone: empieza con `/`, sin `//`, `:`, `\`, `.` ni espacios; máximo 200) y el cliente lo revalida contra una lista de pantallas antes de navegar (`apps/web/src/components/navegacion/destinoNotificacion.ts`). El pgTAP `tipos_aviso_regla.test.sql` hace fallar el CI si un tipo no declara canal y destino base de su sección (si la sección es nueva, se suma su fila a la tabla de correspondencia del test). Los avisos que **no tienen correo** (alertas de Inicio, resumen de reposición) se emiten con `private.emitir_notificacion` y un tipo de canal `solo_campana`; el resumen semanal es `correo_propio` (el correo sale por su propia Edge Function y su fila solo alimenta la campana). `emitir_aviso` rechaza estos canales y `emitir_notificacion` rechaza `cola_correo`; el test `apps/web/src/higieneAvisos.test.ts` hace cumplir que no haya otra vía de escritura. Detalle en [`notificaciones-en-panel.md`](notificaciones-en-panel.md). Ejemplos pendientes que entran por esta regla: «llegó tu pedido» (MSF-1101, destino base `/stock/ordenes-compra`) y el reporte de error (MSF-1091, ya entra como consulta).
 
 ## Operación
 

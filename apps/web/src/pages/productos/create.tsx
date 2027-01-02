@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react'
 import { Alert, Box, Button, Stack } from '@mui/material'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
-import { FORMULARIO_PRODUCTO_VACIO, type FormularioProducto as DatosFormulario, aParametrosCrear, guardarCodigoWeb } from '../../lib/productos'
+import { CALCULO_INICIAL } from '../../lib/precioCalculado'
+import { FORMULARIO_PRODUCTO_VACIO, type FormularioProducto as DatosFormulario, aParametrosCrear, guardarCodigoWeb, parsearImporte } from '../../lib/productos'
 import { type CambiosImagenes, aplicarCambiosImagenes, leerImagenesProducto } from '../../lib/productoImagenes'
 import { definirEmpresasProducto } from '../../lib/productoEmpresas'
 import { asignarCategoriaProducto } from '../../lib/categorias'
@@ -10,6 +11,9 @@ import { asignarAlicuotaProducto, mensajeErrorIva } from '../../lib/iva'
 import { guardarRelacionados, mensajeErrorRelacionados } from '../../lib/productos-relacionados'
 import { type FilaVariante, guardarVariantes, mensajeErrorVariantes } from '../../lib/productos-variantes'
 import { supabaseClient } from '../../lib/supabase'
+import { GuardadoCancelado, aParametrosAviso, previsualizarMargenMinimo } from '../../lib/margenMinimo'
+import { useConfirmarBajoMinimo } from '../../hooks/useConfirmarBajoMinimo'
+import { ConfirmacionBajoMinimo } from '../../components/margen/ConfirmacionBajoMinimo'
 import { AVISO_ORIGEN_NO_ENCONTRADO, PARAMETRO_DUPLICAR, type OrigenDuplicado, leerOrigenDuplicado } from '../../lib/duplicarProducto'
 import { FormularioProducto } from '../../components/productos/FormularioProducto'
 import { EstadoCargaPagina, EstadoError, EstadoExito } from '../../components/estados/EstadosPagina'
@@ -53,6 +57,8 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
   const [avisoOrigen, setAvisoOrigen] = useState<string | null>(null)
   const permitido = !isLoading && !cargandoRentabilidad && nivel === 'edicion'
   const conCostoOrigen = nivelRentabilidad === 'edicion'
+  // Aviso «Queda bajo el margen mínimo» (F-PRE-31): se cierra si cambia la empresa activa.
+  const avisoBajoMinimo = useConfirmarBajoMinimo('alta')
 
   useEffect(() => {
     if (!duplicarDe) {
@@ -146,8 +152,23 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
     }
   }
 
-  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[]) => {
-    const parametros = aParametrosCrear(formulario, { conCosto: nivelRentabilidad === 'edicion' })
+  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[], calculo: Record<string, unknown> | null) => {
+    // Aviso de margen mínimo (D18): con `rentabilidad` y con un costo cargado (sin costo no se evalúa). «Volver» corta
+    // el alta sin error; nunca bloquea: ante cualquier fallo de la consulta se guarda igual.
+    let confirmoBajoMinimo = false
+    const costoCargado = parsearImporte(formulario.costo)
+    if (conCostoOrigen && costoCargado !== null && costoCargado > 0) {
+      const parametrosAviso = aParametrosAviso(formulario, { productoId: null, conCosto: true })
+      if (parametrosAviso) {
+        const resultado = await avisoBajoMinimo.confirmar(async () => {
+          const avisos = await previsualizarMargenMinimo(supabaseClient, parametrosAviso)
+          return avisos.length > 0 ? { tipo: 'productos', avisos } : null
+        })
+        if (!resultado.continuar) throw new GuardadoCancelado()
+        confirmoBajoMinimo = resultado.confirmo
+      }
+    }
+    const parametros = aParametrosCrear(formulario, { conCosto: nivelRentabilidad === 'edicion', confirmoBajoMinimo, calculo: calculo?.modo === 'calculado' ? calculo : null })
     const { data, error } = await supabaseClient.rpc('crear_producto', parametros)
     if (error) {
       throw error
@@ -420,12 +441,14 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
         ) : (
           <>
           {avisoOrigen ? <Alert severity="warning" sx={{ mb: 2 }}>{avisoOrigen}</Alert> : null}
+          <ConfirmacionBajoMinimo control={avisoBajoMinimo} />
           <FormularioProducto
             key={intento}
             inicial={origen?.formulario ?? FORMULARIO_PRODUCTO_VACIO}
             empresasIniciales={origen?.empresaIds}
             categoriaInicial={origen?.categoriaId}
             conCosto={nivelRentabilidad === 'edicion'}
+            calculoInicial={nivelRentabilidad === 'edicion' ? CALCULO_INICIAL : undefined}
             verStock={nivelStock === 'lectura' || nivelStock === 'edicion'}
             editarStock={nivelStock === 'edicion'}
             etiquetaGuardar="Crear producto"
