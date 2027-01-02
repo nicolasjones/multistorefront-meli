@@ -148,6 +148,27 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
     setRevision((r) => r + 1)
   }
 
+  // El permiso de cerrar mercadería se pregunta con la tienda del envío abierto (no con el filtro: con «Todas las tiendas» el
+  // filtro diría que sí si la persona puede registrar en alguna). La autoridad sigue siendo la RPC.
+  const [puedeCerrarMercaderia, setPuedeCerrarMercaderia] = useState(false)
+  const mercaderiaId = verMercaderia?.id ?? null
+  const mercaderiaEmpresaId = verMercaderia?.empresa_id ?? null
+  useEffect(() => {
+    if (!mercaderiaId || !mercaderiaEmpresaId || !nivelEdicion) {
+      setPuedeCerrarMercaderia(false)
+      return
+    }
+    let vigente = true
+    puedoRegistrarEnviosMoto(mercaderiaEmpresaId)
+      .then((puede) => { if (vigente) setPuedeCerrarMercaderia(puede) })
+      .catch((falla) => {
+        if (!vigente) return
+        console.error('No pudimos verificar si podés cerrar la mercadería.', codigoDeError(falla))
+        setPuedeCerrarMercaderia(false)
+      })
+    return () => { vigente = false }
+  }, [mercaderiaId, mercaderiaEmpresaId, nivelEdicion])
+
   // Empresa activa (Principio VIII, FR-007 y FR-025): al cambiarla se vuelve a la primera tanda, se
   // descarta la selección y se cierra con aviso cualquier diálogo abierto. La primera empresa
   // resuelta no cuenta como cambio.
@@ -455,7 +476,7 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         <MercaderiaEnvioMotoDialog
           open
           envio={verMercaderia}
-          puedeCerrar={puedeRegistrar}
+          puedeCerrar={puedeCerrarMercaderia}
           puedeStock={puedeStock}
           onCerrar={() => setVerMercaderia(null)}
           onCambio={() => setRevision((r) => r + 1)}

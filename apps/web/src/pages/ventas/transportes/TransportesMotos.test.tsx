@@ -630,6 +630,19 @@ describe('Transportes · pestaña Motos', () => {
       expect(within(dialogo).queryByRole('button', { name: '+ Trajo un producto del cliente' })).not.toBeInTheDocument()
     })
 
+    it('con «Todas mis empresas» el permiso de cierre se pregunta con la tienda del envío, no con el filtro', async () => {
+      const base = rpcMotos({ ...conDevolucion, items: [{ id: 'i-1', sentido: 'lleva', producto_id: 'p-1', producto: 'Joystick', sku: null, cantidad: 2, resultado: null, cerrado_en: null }] })
+      // Puede registrar en alguna tienda (filtro sin tienda) pero no en la del envío.
+      mocks.rpc.mockImplementation(async (nombre: string, args?: Record<string, unknown>) =>
+        nombre === 'puedo_registrar_envios_moto' ? { data: args?.p_empresa_id == null, error: null } : base(nombre, args))
+      render(pantalla())
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver la mercadería de Devolución de Marta Gómez: A retirar' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Mercadería del envío' })
+      expect(await within(dialogo).findByText(/Joystick/)).toBeInTheDocument()
+      await waitFor(() => expect(llamadas('puedo_registrar_envios_moto').some(([, a]) => (a as { p_empresa_id: unknown }).p_empresa_id === 'e-1')).toBe(true))
+      expect(within(dialogo).queryByRole('button', { name: 'Volvió' })).not.toBeInTheDocument()
+    })
+
     it('al cambiar la empresa activa con los botones de cierre a la vista cierra el diálogo con aviso', async () => {
       mocks.rpc.mockImplementation(rpcMotos({ ...conDevolucion, items: [{ id: 'i-1', sentido: 'lleva', producto_id: 'p-1', producto: 'Joystick', sku: null, cantidad: 2, resultado: null, cerrado_en: null }] }))
       const { rerender } = render(pantalla())
