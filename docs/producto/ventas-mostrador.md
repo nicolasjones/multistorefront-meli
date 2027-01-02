@@ -49,12 +49,23 @@ si dejás «Todas mis empresas», la pantalla te pide que elijas una.
 
 4. Seguí escaneando hasta que termines.
 
+## Buscar sin lector
+
+1. En el campo, escribí parte del **nombre**, el **código web** (por ejemplo «MJC-0142»), el **SKU** o el **código de barras**
+   (al menos 2 caracteres). No importan las mayúsculas ni las tildes.
+2. Aparece una lista de hasta 8 productos con su código web, código de barras, cuánto hay («12 disponibles», «Stock bajo · 2»,
+   «Sin stock» o «A pedido») y el precio con IVA.
+3. Tocá el producto, o apretá `Enter` (o **Agregar**) para sumar el primero de la lista. Con `Esc` se cierra la lista.
+
+*Un texto de exactamente 13 dígitos + `Enter` sigue funcionando como el lector: agrega ese código sin esperar la lista.*
+
 ## Si algo no se escanea
 
 | Lo que pasa | Qué dice la pantalla | Qué hacer |
 |---|---|---|
 | El código no existe o no es de tu organización | «Producto no encontrado» | Revisá que el código esté bien y que el producto tenga **código de barras** cargado en el catálogo. |
-| El código no tiene 13 dígitos | «El código de barras debe tener 13 dígitos (EAN-13).» | Revisá el código: los lectores de retail leen 13 dígitos. |
+| Escribís un texto que no coincide con ningún producto | «No encontramos productos para «…»» | Probá con otra parte del nombre, el código web o el SKU. |
+| No se pudo buscar | «No pudimos buscar productos. Probá de nuevo.» | Volvé a escribir; si sigue, recargá la pantalla. |
 | No se pudo agregar el producto | «No pudimos agregar el producto. Probá de nuevo.» | Volvé a escanear. |
 | Tu organización no tiene un cliente «Consumidor final» | «No hay un cliente «Consumidor final» en tu organización. Pedile a un administrador que lo cree.» | Pedile a un administrador que lo cree. |
 | No se pudieron cargar las formas de pago | «No pudimos cargar las formas de pago de esta tienda. Probá de nuevo.» | Recargá la pantalla. |

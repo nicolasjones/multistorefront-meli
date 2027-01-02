@@ -14,11 +14,10 @@ import { confirmarComprobante } from '../../lib/ventasConfirmacion'
 import { listarFormasPago, type FormaPago } from '../../lib/ventas/formasPago'
 import {
   MENSAJE_PRODUCTO_NO_ENCONTRADO, MENSAJE_SIN_CONSUMIDOR_FINAL, agregarProductoAVenta, buscarProductoPorCodigoBarras,
-  esCambioDeLista, esEan13, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
-  mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta,
-  MENSAJE_CODIGO_INVALIDO,
+  esCambioDeLista, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
+  mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, type SugerenciaProducto,
 } from '../../lib/ventasMostrador'
-import { LectorCodigoBarras } from '../../components/ventas/LectorCodigoBarras'
+import { BuscadorMostrador } from '../../components/ventas/BuscadorMostrador'
 import { AvisoPreciosCambiaron } from '../../components/ventas/AvisoPreciosCambiaron'
 import { AvisoBanderaPromociones } from '../../components/ventas/AvisoBanderaPromociones'
 import { useBanderaPromociones } from '../../hooks/useBanderaPromociones'
@@ -60,9 +59,9 @@ export function VentaMostrador() {
   // que usar el valor más reciente, no el del render en el que se encoló.
   const ventaRef = useRef<Comprobante | null>(null)
   const clienteRef = useRef<string | null>(null)
-  // Códigos leídos mientras otro se resolvía: el lector USB tipea el siguiente al instante. Antes se descartaban
-  // en silencio y la venta quedaba con el total corto (FR-002).
-  const pendientes = useRef<Array<{ codigo: string; empresa: string }>>([])
+  // Códigos leídos (o productos elegidos en la búsqueda) mientras otro se resolvía: el lector USB tipea el siguiente
+  // al instante. Antes se descartaban en silencio y la venta quedaba con el total corto (FR-002). Una sola cola.
+  const pendientes = useRef<Array<{ empresa: string } & ({ codigo: string } | { productoId: string })>>([])
   const enVuelo = useRef(false)
   // Empresa vigente para descartar respuestas que llegan después de cambiar de tienda.
   const empresaVigente = useRef<string | null>(null)
@@ -138,67 +137,84 @@ export function VentaMostrador() {
     }
   }, [empresaActivaId])
 
-  // Procesa un código: resuelve el producto y lo agrega a la venta en curso (FR-002).
-  const procesar = useCallback(async (codigo: string, empresa: string) => {
+  // Agrega un producto ya resuelto a la venta en curso (FR-002).
+  const agregarResuelto = useCallback(async (productoId: string, empresa: string) => {
+    let cliente = clienteRef.current
+    if (!cliente) {
+      cliente = await obtenerConsumidorFinal()
+      if (!cliente) {
+        setErrorEscaneo(MENSAJE_SIN_CONSUMIDOR_FINAL)
+        return
+      }
+      clienteRef.current = cliente
+    }
+    const actual = ventaRef.current
+    const base = actual && actual.empresa_id === empresa ? actual : null
+    if (!base) setAvisoPrecios(null)
+    const actualizada = await agregarProductoAVenta(base, empresa, cliente, productoId)
+    if (empresaVigente.current === empresa) {
+      if (huboCambioDePrecios(base, actualizada, productoId)) setAvisoPrecios(MENSAJE_PRECIOS_CAMBIARON)
+      setVenta(actualizada)
+      setAvisoDescarte(null)
+    } else {
+      // Cambió la tienda mientras se resolvía: esa venta no se muestra ni se cobra bajo la nueva, y se avisa
+      // que se descartó (Principio VIII).
+      setAvisoDescarte(mensajeDescarteVenta(actualizada.empresa))
+    }
+  }, [setVenta])
+
+  // Procesa un elemento de la cola: un código leído (se resuelve por su EAN-13) o un producto elegido en la búsqueda.
+  const procesar = useCallback(async (pendiente: (typeof pendientes.current)[number]) => {
     setErrorEscaneo(null)
     setErrorVenta(null)
-    if (!esEan13(codigo)) {
-      setErrorEscaneo(MENSAJE_CODIGO_INVALIDO)
-      return
-    }
     try {
-      const producto = await buscarProductoPorCodigoBarras(codigo)
+      if ('productoId' in pendiente) {
+        await agregarResuelto(pendiente.productoId, pendiente.empresa)
+        return
+      }
+      const producto = await buscarProductoPorCodigoBarras(pendiente.codigo)
       if (!producto) {
         setErrorEscaneo(MENSAJE_PRODUCTO_NO_ENCONTRADO)
         return
       }
-      let cliente = clienteRef.current
-      if (!cliente) {
-        cliente = await obtenerConsumidorFinal()
-        if (!cliente) {
-          setErrorEscaneo(MENSAJE_SIN_CONSUMIDOR_FINAL)
-          return
-        }
-        clienteRef.current = cliente
-      }
-      const actual = ventaRef.current
-      const base = actual && actual.empresa_id === empresa ? actual : null
-      if (!base) setAvisoPrecios(null)
-      const actualizada = await agregarProductoAVenta(base, empresa, cliente, producto.producto_id)
-      if (empresaVigente.current === empresa) {
-        if (huboCambioDePrecios(base, actualizada, producto.producto_id)) setAvisoPrecios(MENSAJE_PRECIOS_CAMBIARON)
-        setVenta(actualizada)
-        setAvisoDescarte(null)
-      } else {
-        // Cambió la tienda mientras se resolvía: esa venta no se muestra ni se cobra bajo la nueva, y se avisa
-        // que se descartó (Principio VIII).
-        setAvisoDescarte(mensajeDescarteVenta(actualizada.empresa))
-      }
+      await agregarResuelto(producto.producto_id, pendiente.empresa)
     } catch (error) {
       setErrorEscaneo(mensajeDeEscaneo(error))
     }
-  }, [setVenta])
+  }, [agregarResuelto])
 
-  // Escaneo (FR-002): el lector USB tipea el código y envía Enter. Si llega otro código mientras el anterior
-  // todavía se resuelve, se encola (con la tienda en la que se leyó) y se procesa en orden: no se pierde ninguno.
+  // Escaneo (FR-002) o producto elegido: si llega otro mientras el anterior todavía se resuelve, se encola (con la
+  // tienda en la que se leyó) y se procesa en orden: no se pierde ninguno.
+  const encolar = useCallback(async (pendiente: (typeof pendientes.current)[number]) => {
+    pendientes.current.push(pendiente)
+    if (enVuelo.current) return
+    enVuelo.current = true
+    try {
+      while (pendientes.current.length > 0) {
+        const siguiente = pendientes.current.shift()
+        if (!siguiente) break
+        await procesar(siguiente)
+      }
+    } finally {
+      enVuelo.current = false
+    }
+  }, [procesar])
+
   const escanear = useCallback(async (codigo: string) => {
     if (!empresaActivaId) {
       setErrorEscaneo(MENSAJE_SIN_TIENDA_ACTIVA)
       return
     }
-    pendientes.current.push({ codigo, empresa: empresaActivaId })
-    if (enVuelo.current) return
-    enVuelo.current = true
-    try {
-      while (pendientes.current.length > 0) {
-        const pendiente = pendientes.current.shift()
-        if (!pendiente) break
-        await procesar(pendiente.codigo, pendiente.empresa)
-      }
-    } finally {
-      enVuelo.current = false
+    await encolar({ codigo, empresa: empresaActivaId })
+  }, [empresaActivaId, encolar])
+
+  const agregarSugerencia = useCallback(async (producto: SugerenciaProducto) => {
+    if (!empresaActivaId) {
+      setErrorEscaneo(MENSAJE_SIN_TIENDA_ACTIVA)
+      return
     }
-  }, [empresaActivaId, procesar])
+    await encolar({ productoId: producto.producto_id, empresa: empresaActivaId })
+  }, [empresaActivaId, encolar])
 
   async function cobrar() {
     if (!ventaVigente || cobrando) return
@@ -288,10 +304,10 @@ export function VentaMostrador() {
             Venta cobrada · {cobrada.numero} · {formatearImporteHistorial(cobrada.total)}
           </Alert>
         )}
-        <LectorCodigoBarras onEscanear={escanear} deshabilitado={cobrando || (ventaVigente !== null && confirmadaId === ventaVigente.id)} error={errorEscaneo} />
+        <BuscadorMostrador empresaId={empresaActivaId} onEscanear={escanear} onAgregar={agregarSugerencia} deshabilitado={cobrando || (ventaVigente !== null && confirmadaId === ventaVigente.id)} error={errorEscaneo} />
 
         {!ventaVigente ? (
-          <EstadoVacio titulo="Todavía no hay productos" descripcion="Escaneá un código de barras para empezar la venta." />
+          <EstadoVacio titulo="Todavía no hay productos" descripcion="Escaneá un código de barras o buscá un producto para empezar la venta." />
         ) : (
           <>
             <TableContainer tabIndex={0} role="region" aria-label="Productos de la venta (se desplaza)" component={Paper} variant="outlined">

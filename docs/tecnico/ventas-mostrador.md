@@ -4,12 +4,15 @@ sources:
   - specs/20261027-100000-ventas-mejoras
   - apps/web/src/pages/ventas/mostrador.tsx
   - apps/web/src/lib/ventasMostrador.ts
-  - apps/web/src/components/ventas/LectorCodigoBarras.tsx
+  - apps/web/src/components/ventas/BuscadorMostrador.tsx
+  - apps/web/src/components/ventas/MarcaStock.tsx
   - apps/web/src/components/ventas/AvisoBanderaPromociones.tsx
   - apps/web/src/hooks/useBanderaPromociones.ts
   - apps/web/src/lib/avisoBanderaPromociones.ts
   - apps/web/src/lib/presupuestoDesdePedido.ts
   - supabase/migrations/20270202200400_mostrador_buscar_producto.sql
+  - supabase/migrations/20270711000000_mostrador_stock_base.sql
+  - supabase/migrations/20270711000100_mostrador_busqueda.sql
   - supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql
 ---
 
@@ -45,14 +48,14 @@ Las otras dos historias de la épica están en
 
 | Ruta | Pantalla | Archivos | Historia |
 |---|---|---|---|
-| `/ventas/mostrador` | **Venta de mostrador**: campo de escaneo, tabla de líneas, totales y **Cobrar**. | `apps/web/src/pages/ventas/mostrador.tsx`, `apps/web/src/components/ventas/LectorCodigoBarras.tsx`, `apps/web/src/lib/ventasMostrador.ts` | F-VTA-31 |
+| `/ventas/mostrador` | **Venta de mostrador**: campo de búsqueda y escaneo, tabla de líneas, totales y **Cobrar**. | `apps/web/src/pages/ventas/mostrador.tsx`, `apps/web/src/components/ventas/BuscadorMostrador.tsx`, `apps/web/src/lib/ventasMostrador.ts` | F-VTA-31 |
 
 - Menú **Ventas** (`apps/web/src/components/navegacion/destinosPanel.ts`): la épica agrega la entrada
   **«Venta de mostrador»** (`/ventas/mostrador`, icono `QrCodeScannerIcon`, `seccionPermiso: 'ventas'`),
   primera del grupo.
 - Guarda de ruta (`apps/web/src/App.tsx`): `RequiereAccesoSeccion seccion="ventas" nivelMinimo="edicion"`
   — con `ventas` en solo lectura la ruta muestra **«Acceso restringido»**.
-- Componente de campo: `LectorCodigoBarras` (`apps/web/src/components/ventas/LectorCodigoBarras.tsx`),
+- Componente de campo: `BuscadorMostrador` (`apps/web/src/components/ventas/BuscadorMostrador.tsx`),
   un `TextField` con foco automático que se limpia tras cada lectura y un botón **Agregar**; el
   `submit` al `Enter` resuelve igual que el teclado (un lector USB «tipea» el código y manda `Enter`).
 
@@ -95,6 +98,40 @@ public.buscar_producto_por_codigo_barras(p_codigo_barras text)
   distingue entre «no existe» y «es de otra organización».
 - **Privilegios**: `revoke execute … from public, anon` + `grant execute … to authenticated`. No expone
   costo ni datos de otra organización.
+
+### `public.buscar_productos_mostrador` (F-VTA-40, MSF-1112)
+
+Migración `20270711000100_mostrador_busqueda.sql` (spec `MSF-1111-venta-de-mostrador`). Sugerencias del buscador sin lector.
+
+```sql
+public.buscar_productos_mostrador(p_empresa_id uuid, p_q text, p_limite integer default 8)
+  returns table (producto_id uuid, nombre text, sku text, codigo_web text, codigo_barras text,
+                 precio_con_iva numeric, disponible integer, estado_stock text)
+```
+
+- `security definer` + `search_path = ''`. Exige `private.nivel_ventas_en_empresa(p_empresa_id) = 'edicion'` (el nivel **por
+  empresa** de `guardar_lineas_comprobante`): sin sesión, otra organización, otra empresa, solo lectura o empresa nula responden
+  el mismo `42501`. Un texto de más de 100 caracteres, o de menos de 2 una vez normalizado, responde `22023`.
+- Universo: productos **activos** de la organización. Sin mayúsculas ni tildes (`private.normalizar_busqueda`); la
+  comparación es por `strpos`, así que `%`, `_` y `\` son texto. Nombre por subcadena o similitud `pg_trgm`; SKU y código web
+  por subcadena; código de barras igual o subcadena desde 4 dígitos. Orden: código exacto, SKU o código web que empieza con lo
+  escrito, el resto por similitud y nombre. Tope de 1 a 20 (8 por defecto).
+- `disponible` y `estado_stock` (`disponible`, `stock_bajo`, `sin_stock`, `a_pedido`) son los del depósito que la base asigna a
+  una línea sin depósito (`private.deposito_mostrador`: el por defecto de la organización, activo y con venta para la tienda);
+  `private.stock_mostrador` calcula `cantidad - reservado` (mínimo 0) con la regla de `estado_stock` del listado. **El mínimo no
+  sale** y no hay costos ni otros depósitos. Un rol de mostrador sin la sección Stock ve el disponible de los productos que busca
+  (riesgo declarado en la spec, D3).
+- `precio_con_iva`: `private.precio_linea_venta` (con la compuerta de sesión del guardado: si no pasa, el precio es nulo y la pantalla muestra «—») con 1 unidad y el cliente «Consumidor final» de la organización, con la regla
+  de IVA del guardado de líneas (exento = 0, redondeo de línea); coincide con la línea una vez agregada. Nulo si no hay
+  Consumidor final o el producto no tiene precio.
+- `revoke … from public, anon` + `grant execute … to authenticated`. No registra actividad. Las dos funciones `private` de apoyo
+  no tienen privilegios para `authenticated` ni `anon`.
+- Pantalla: `BuscadorMostrador` (combobox MUI) pide con 250 ms de retardo desde 2 caracteres, ignora respuestas viejas y al
+  cambiar de tienda cierra y limpia las sugerencias; un texto de **13 dígitos exactos** + Enter sigue por el escaneo exacto
+  (`buscar_producto_por_codigo_barras`); cualquier otro texto busca y Enter o «Agregar» agregan la primera sugerencia. Lo elegido
+  y lo escaneado comparten una sola cola. Un texto de menos de 13 dígitos dejó de ser el error «13 dígitos».
+- Reversión (migración posterior): `drop function public.buscar_productos_mostrador(uuid, text, integer);
+  drop function private.stock_mostrador(uuid, uuid, uuid, uuid); drop function private.deposito_mostrador(uuid, uuid);`.
 
 ## Reglas de negocio
 
@@ -190,7 +227,7 @@ MSF-195 (`comprobante.cobro_registrado`). No hay evento de «venta de mostrador�
 ### Pasos (a mano, en el panel)
 
 1. Entrá con tu usuario y elegí en la barra superior una **tienda concreta** (no «Todas mis empresas»).
-2. Andá a **Ventas → Venta de mostrador**. Se ve el campo «Escaneá o ingresá el código de barras» y el
+2. Andá a **Ventas → Venta de mostrador**. Se ve el campo «Escaneá el código de barras o buscá por nombre o código web» y el
    aviso «Todavía no hay productos».
 3. Escribí el EAN-13 del producto y apretá `Enter` (o el botón **Agregar**). **Se tiene que ver** una
    fila en la tabla con el nombre del producto, cantidad **1**, el precio sin IVA y el subtotal; abajo,
@@ -199,8 +236,8 @@ MSF-195 (`comprobante.cobro_registrado`). No hay evento de «venta de mostrador�
    cantidad **2** (no dos filas).
 5. Escribí un código de 13 dígitos que no exista (por ejemplo `0000000000000`) y apretá `Enter`. **Se
    tiene que ver** el mensaje «Producto no encontrado» en el campo de escaneo.
-6. Escribí un código con menos de 13 dígitos y apretá `Enter`. **Se tiene que ver** «El código de
-   barras debe tener 13 dígitos (EAN-13).».
+6. Escribí «joy» (o parte del nombre, código web o SKU de un producto cargado) y apretá `Enter`. **Se tiene que ver** la lista
+   de sugerencias y, al apretar `Enter`, el primer producto agregado a la venta.
 7. Elegí la **Forma de pago** (si la forma exige cuenta, elegí también la **Cuenta de cobro**) y hacé
    clic en **Cobrar**. **Se tiene que ver** el aviso «Venta cobrada · <número> · <importe>» y la tabla
    de líneas vacía de nuevo.
@@ -245,7 +282,7 @@ select * from public.buscar_producto_por_codigo_barras('7790001000011');
 ### Cómo automatizarlo
 
 - **Ya existe**: `apps/web/e2e/ventas-mostrador.e2e.ts` con el rótulo **`[MSF-329:T007] [F-VTA-31#1]`**
-  (escaneo agrega la línea; código inexistente muestra «Producto no encontrado»). Corre solo contra el
+  (escaneo agrega la línea; código inexistente muestra «Producto no encontrado»; buscar por SKU y apretar Enter agrega la primera sugerencia). Corre solo contra el
   stack local.
 - **Pendiente de automatizar**: la cobertura de la **cola de escaneos** y del **descarte al cambiar de
   tienda** está en Vitest (`apps/web/src/pages/ventas/mostrador.test.tsx`), no en E2E. Cuando se quiera

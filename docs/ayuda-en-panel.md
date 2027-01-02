@@ -129,6 +129,8 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 
 > Nota (MSF-1134): la ayuda de «Comprobantes» (`ventas-comprobantes`) aclara que un precio manual o propio manda y que un descuento por cantidad rige si es menor que el precio de la lista del cliente.
 
+> Nota (MSF-1112): la ayuda de «Venta de mostrador» (`ventas-mostrador`) suma en sus pasos la búsqueda por nombre, código web o SKU además del escaneo (un paso de 131 caracteres, dentro del tope de 140).
+
 > Nota (MSF-1089): la ayuda de Productos menciona el «Margen mínimo» junto al «Descuento máximo». Ver [Protección de margen](proteccion-margen.md).
 
 > Nota (MSF-1109): la ayuda de Productos indica en infinitivo cómo usar la vista «Por categoría» (elegir una categoría y marcar «Inactivos» o «Stock bajo», que incluye los sin stock). Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).
