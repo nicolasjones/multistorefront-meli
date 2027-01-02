@@ -418,9 +418,9 @@
     },
     "docs/avisos-por-correo.md": {
       "title": "Avisos por correo configurables",
-      "pageHash": "d6c8fca9310183297b33ec59bcd01b1417cbcbb18e931bf4f6f85e1c359fcb32",
-      "sourceHash": "94c5b31de3e82c6f4e536c500da785b6528345da6070ae9151a12ccb8e55fa80",
-      "sourceAt": "e1aeb46d2",
+      "pageHash": "ecbd12973b63e8bf7fcc09039a31b2a33187b0a864a8f30d189072b8de45e366",
+      "sourceHash": "4bd6cccfc86f2a8732f339bd6aabc846c01cd261dc973b04844ef8d165ba4cbf",
+      "sourceAt": "2e164fae4",
       "sources": [
         "specs/20261024-120000-avisos-y-listas-configurables",
         "infra/kestra/flows/enviar-avisos.yml",
@@ -435,10 +435,12 @@
         "supabase/migrations/20270507130100_aviso_presupuesto_tienda.sql",
         "supabase/migrations/20270707000000_avisos_destino.sql",
         "supabase/migrations/20270707000100_avisos_destino_funciones.sql",
-        "supabase/tests/database/tipos_aviso_regla.test.sql"
+        "supabase/tests/database/tipos_aviso_regla.test.sql",
+        "supabase/migrations/20270716000000_aviso_llego_pedido.sql",
+        "supabase/tests/database/aviso_llego_pedido.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "e1aeb46d2"
+      "commit": "2e164fae4"
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
@@ -1499,16 +1501,16 @@
     },
     "docs/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería por proveedor",
-      "pageHash": "282a1a58501fb219de5244a9ce86d0eeab6304c2d65fc667fdf608efb741249c",
-      "sourceHash": "b1954b859abfb962a452df832a4e22a23e8f625574d2214a8db0b6b2e8ccb43a",
-      "sourceAt": "9a46741d9",
+      "pageHash": "9959dbd91c14e928b91a09bea60a744ba382da685c60425d7b731c578ae7591d",
+      "sourceHash": "4ae5d6a88a5413f597d8d59fa05ec4ae0509b3e83525a089500561f00954ea80",
+      "sourceAt": "2e164fae4",
       "sources": [
         "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor",
         "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
         "apps/web/src/components/stock/IngresoMercaderiaForm.tsx"
       ],
       "owner": "producto",
-      "commit": "9a46741d9"
+      "commit": "2e164fae4"
     },
     "docs/inicio-y-alertas.md": {
       "title": "Inicio y alertas",
@@ -1783,9 +1785,9 @@
     },
     "docs/notificaciones-en-panel.md": {
       "title": "Centro de notificaciones en el panel (MSF-378 · F-NOT-02)",
-      "pageHash": "de1df1a69d63c24b5ae45202e86ba373e45bd4ab7c54c837a7d60d6b5966ab10",
-      "sourceHash": "a2b81cefe0e25b487997c33fe4d55ce3359acc141d1f390f17963eddbe585779",
-      "sourceAt": "fa44ff1f7",
+      "pageHash": "80d507d7834487fc39273e1b77a439edae336e44f3751dcefc50040d870d8788",
+      "sourceHash": "0117201f553d7417002c467b642000d53dd911689f605bc221f4c712e89a21e8",
+      "sourceAt": "2e164fae4",
       "sources": [
         "apps/web/src/components/navegacion/CampanitaNotificaciones.tsx",
         "apps/web/src/components/navegacion/ListaNotificaciones.tsx",
@@ -1808,10 +1810,13 @@
         "supabase/tests/database/notificaciones_alertas.test.sql",
         "supabase/tests/database/notificaciones_resumenes.test.sql",
         "supabase/tests/database/notificaciones_supresion_titular.test.sql",
-        "apps/web/src/higieneAvisos.test.ts"
+        "apps/web/src/higieneAvisos.test.ts",
+        "supabase/migrations/20270716000000_aviso_llego_pedido.sql",
+        "supabase/tests/database/aviso_llego_pedido.test.sql",
+        "apps/web/e2e/aviso-llego-pedido.e2e.ts"
       ],
       "owner": "tecnico",
-      "commit": "fa44ff1f7"
+      "commit": "2e164fae4"
     },
     "docs/operar-sistema.md": {
       "title": "Operar el sistema",
@@ -1857,9 +1862,9 @@
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
-      "pageHash": "3d9c4ef0a89fe03ceb74e6fa2f6318ebb778b3aa1356b055452443cece1a8bb1",
-      "sourceHash": "b62f877d35ddacf426767aedd5bc48e008089a7b74e5c376bc4bb5707db166e2",
-      "sourceAt": "9a46741d9",
+      "pageHash": "090fd355f689149cbb3a4e8f3fa83965df8f59db6954c1723529a097c7cf39d2",
+      "sourceHash": "e4a01399c78fe754478c12a5f63d1b441e01cb2c202a9c9b8f88680b0b3231ea",
+      "sourceAt": "2e164fae4",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
@@ -1871,7 +1876,7 @@
         "apps/web/src/lib/ordenesCompra.ts"
       ],
       "owner": "tecnico",
-      "commit": "9a46741d9"
+      "commit": "2e164fae4"
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
@@ -2001,11 +2006,11 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "17f51aedf06b253a361f491728b0f55426eef36574384bb4f6172d8145b5ee68",
-      "sourceHash": "7780c685de4365efa92fa2f8b9bf2beeff7f1bffad8644c035342b6adb0e1cfc",
-      "sourceAt": "8aba85585",
+      "pageHash": "a9ddd8edd23c9404b87c9387414d1c2b35371c93bc43080c137f308908596737",
+      "sourceHash": "6e6a6bf0af540911be9781766d99635f701481600027961803cc9b32ed7321f1",
+      "sourceAt": "a67b77473",
       "sources": [
-        "supabase/migrations/20270716000000_descuento_total_motor.sql",
+        "supabase/migrations/20270717000000_descuento_total_motor.sql",
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -2014,7 +2019,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "8aba85585"
+      "commit": "a67b77473"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2079,14 +2084,14 @@
     },
     "docs/producto/avisos-y-listas.md": {
       "title": "Avisos por correo y listas configurables",
-      "pageHash": "3e6531588c2ee78b6aa709807f86b09c2a757ab33c87de66474e8b9029e11f01",
+      "pageHash": "8050185cb0ff1333c8accaa38b75fd7a75cf09d77e316711a5e29e93fc19e40c",
       "sourceHash": "267a8894e48d589b74655f40460fa30083dc7ab5beb623e9adf0195ccc8fe4f9",
-      "sourceAt": "fb6a5c7a1",
+      "sourceAt": "2e164fae4",
       "sources": [
         "apps/web/src/pages/configuracion/listas.tsx"
       ],
       "owner": "producto",
-      "commit": "fb6a5c7a1"
+      "commit": "2e164fae4"
     },
     "docs/producto/ayuda.md": {
       "title": "La ayuda dentro del panel",
@@ -2333,14 +2338,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "81994e09aae77bcca5ceb0bc38d296dd659c9d9b4753a7fda52110ba73fca6a0",
+      "pageHash": "06d1685ac48d39846ba792be2e6906699600e7a549caa60c7f726062739defa8",
       "sourceHash": "405e01be85eac72071e7ed9681cf35ac7f436ee37057023947744fa7ff459e39",
-      "sourceAt": "a0a00349e",
+      "sourceAt": "2e164fae4",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "a0a00349e"
+      "commit": "2e164fae4"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -2419,9 +2424,9 @@
     },
     "docs/producto/notificaciones.md": {
       "title": "La campanita de notificaciones",
-      "pageHash": "80b43db752903158630e9b0f43fadad18084910ff8da16319fdb257f3a6bb856",
-      "sourceHash": "53d71e582591f47b3749e4554fceb0299bc0d9a02eea770a8604fb90a147b9bd",
-      "sourceAt": "c4858159e",
+      "pageHash": "b294521117952d5aafe12928d5d16f7b1faa52881478552641159cac8a46be3f",
+      "sourceHash": "72bf2d20b8fd490edd52a01bf6b43a7de336be623f50e3930c14c1c4e669fcaf",
+      "sourceAt": "2e164fae4",
       "sources": [
         "apps/web/src/components/navegacion/CampanitaNotificaciones.tsx",
         "apps/web/src/components/navegacion/destinoNotificacion.ts",
@@ -2430,7 +2435,7 @@
         "apps/web/src/components/navegacion/useNotificaciones.ts"
       ],
       "owner": "producto",
-      "commit": "c4858159e"
+      "commit": "2e164fae4"
     },
     "docs/producto/operacion-copias-y-documentacion.md": {
       "title": "Plataforma · Operación, copias y documentación (MSF-457)",
@@ -2786,16 +2791,16 @@
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
-      "pageHash": "5ba41282e1db6cd227fa05dcf3043e188a6d1701975d8360001714d5a3a390c2",
+      "pageHash": "e9ecfb8db189f6cda9d5ed71a0300488468b492c576eac5f79479e2d8ac35ce9",
       "sourceHash": "baf23af36bfb26a3771749618b7c85eb9e3b4563fb870d1039f01f23d8482e20",
-      "sourceAt": "a0a00349e",
+      "sourceAt": "2e164fae4",
       "sources": [
         "apps/web/src/pages/stock/ordenes-compra.tsx",
         "apps/web/src/pages/reportes/Reposicion.tsx",
         "specs/20261018-180000-stock-unico-y-alertas"
       ],
       "owner": "producto",
-      "commit": "a0a00349e"
+      "commit": "2e164fae4"
     },
     "docs/producto/tableros-analiticos.md": {
       "title": "Tableros analíticos y resumen semanal",
@@ -3128,11 +3133,11 @@
     },
     "docs/proteccion-margen.md": {
       "title": "Protección de margen: descuento máximo y margen mínimo",
-      "pageHash": "a508eea4eb9e982e02b125d17573393ce529af94b71f6a802b9de369c94896c5",
-      "sourceHash": "785c0dab426921563f32adfa44c8ce09131afd3b45d263b004faf1d4c0e218a6",
-      "sourceAt": "920b43ba7",
+      "pageHash": "abbc32cb95b8f1cf7c0077831f5d3949fa83cc4f906ef8ec310b8c624e54482c",
+      "sourceHash": "ec37bfa3ba5d07d8c8bf7dd5dfaab52ee47fbd3d78ad041262cbc13d1d779c83",
+      "sourceAt": "a67b77473",
       "sources": [
-        "supabase/migrations/20270716000000_descuento_total_motor.sql",
+        "supabase/migrations/20270717000000_descuento_total_motor.sql",
         "specs/MSF-1087-proteccion-margen",
         "supabase/migrations/20270617000000_productos_descuento_maximo.sql",
         "supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql",
@@ -3151,7 +3156,7 @@
         "apps/web/src/components/productos/DescuentoMaximoProducto.tsx"
       ],
       "owner": "tecnico",
-      "commit": "920b43ba7"
+      "commit": "a67b77473"
     },
     "docs/prototipos.md": {
       "title": "Prototipos de UI y fidelidad de implementación",
@@ -4312,9 +4317,9 @@
     },
     "docs/tecnico/avisos-y-listas.md": {
       "title": "Avisos y listas: modelo, RPC y flujos (MSF-189)",
-      "pageHash": "2baaa8531f06be3ec8e3149f31c34c8c1cf0c6829269a72ff1d20e2aab9743a6",
+      "pageHash": "d229450145ea5c937b64fb07a1656df1d03441793fb64ac1b06534339d3e8478",
       "sourceHash": "69b58ba9b1dd13091d40931a3dfe7baf75c88d0ff2ca202bd200e3bcf7265183",
-      "sourceAt": "e1aeb46d2",
+      "sourceAt": "2e164fae4",
       "sources": [
         "specs/20261024-120000-avisos-y-listas-configurables",
         "infra/kestra/flows/enviar-avisos.yml",
@@ -4339,7 +4344,7 @@
         "supabase/migrations/20270707000100_avisos_destino_funciones.sql"
       ],
       "owner": "tecnico",
-      "commit": "e1aeb46d2"
+      "commit": "2e164fae4"
     },
     "docs/tecnico/biblioteca.md": {
       "title": "Biblioteca",
