@@ -46,9 +46,7 @@ export function etiquetaOrdenParaIngreso(orden: Pick<OrdenParaIngreso, 'numero' 
   return orden.pedido_por_nombre ? `Orden ${orden.numero} · pedida por ${orden.pedido_por_nombre}` : `Orden ${orden.numero}`
 }
 
-// Tope de órdenes que devuelve `listar_ordenes_para_ingreso` (las más recientes).
-export const MAXIMO_ORDENES_PARA_INGRESO = 100
-
+// `listar_ordenes_para_ingreso` devuelve las 100 más recientes y el total.
 // «Mostramos las 100 más recientes de 140 órdenes.»; null si se ven todas.
 export function avisoOrdenesTruncadas(mostradas: number, total: number): string | null {
   return total > mostradas ? `Mostramos las ${mostradas} más recientes de ${total} órdenes.` : null

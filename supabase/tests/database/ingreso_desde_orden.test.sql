@@ -642,8 +642,8 @@ select is(
 -- ============================================================================
 
 reset role;
-insert into dominio.productos (id, organizacion_id, nombre, sku, precio_lista, activo) values
-  ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Producto Cuatro', 'P-4', 25, true);
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, activo) values
+  ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Producto Cuatro', 'P-4', 'ARS', 25, true);
 insert into dominio.existencias (producto_id, organizacion_id, cantidad, reservado)
 values ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 100, 0)
 on conflict (producto_id) do update set cantidad = excluded.cantidad, reservado = 0;
