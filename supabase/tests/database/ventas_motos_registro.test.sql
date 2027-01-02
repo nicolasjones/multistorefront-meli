@@ -156,8 +156,8 @@ select is(
 
 -- Restricciones de la tabla (FR-002): se prueban como postgres, saltando RLS.
 select throws_ok(
-  $$insert into dominio.envios_moto (organizacion_id, comprobante_id, mensajero)
-    values ('22222222-2222-2222-2222-222222222222', 'f1000000-0000-0000-0000-000000000001', 'X')$$,
+  $$insert into dominio.envios_moto (organizacion_id, comprobante_id, empresa_id, mensajero)
+    values ('22222222-2222-2222-2222-222222222222', 'f1000000-0000-0000-0000-000000000001', 'a2000000-0000-0000-0000-00000000000c', 'X')$$,
   '23503', null, 'la clave foránea compuesta impide un envío de otra organización para un comprobante ajeno'
 );
 select throws_ok(

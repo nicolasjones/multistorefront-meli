@@ -12,7 +12,7 @@ import { esRendible, mensajerosDeSeleccion, rendirEnviosMoto, resumenMotosSinRen
 import { RendicionMotosDialog } from './RendicionMotosDialog'
 
 const envio = (id: string, extra: Partial<EnvioMoto> = {}): EnvioMoto => ({
-  id, comprobante_id: `f-${id}`, comprobante_numero: `0003-0000000${id}`, empresa_id: 'e-1', empresa: 'San Javucho',
+  id, motivo: 'venta', mercaderia: 'Cerrado', comprobante_id: `f-${id}`, comprobante_numero: `0003-0000000${id}`, empresa_id: 'e-1', empresa: 'San Javucho',
   fecha: '2026-10-07', cliente: 'Cliente', mensajero: 'Moto 1', guia: null, costo_envio: 3500, abono: 10000,
   enviado: true, rendido: false, rendido_en: null, actualizado_en: '2026-10-07T10:00:00+00:00', puede_editar: true, puede_rendir: true, bloqueado_motivo: null,
   ...extra,

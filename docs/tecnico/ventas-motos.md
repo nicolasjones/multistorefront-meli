@@ -1,6 +1,9 @@
 ---
 owner: tecnico
 sources:
+  - supabase/migrations/20270714100000_envios_moto_motivo.sql
+  - supabase/migrations/20270714100100_envios_moto_items.sql
+  - supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql
   - specs/20261024-130000-ventas-motos
   - apps/web/src/components/ventas/EnvioMotoDialog.tsx
   - apps/web/src/components/ventas/RendicionMotosDialog.tsx
@@ -27,6 +30,7 @@ sources:
 
 ## Modelo (esquema `dominio`, Principio VII)
 
+- **Motivo y mercadería (MSF-1122, F-VTA-48):** `envios_moto` gana `motivo` (venta, cambio o devolución), `cliente_nombre` (texto libre, solo sin comprobante, nunca al registro de actividad) y `empresa_id` (lo completa y valida el disparador `envios_moto_empresa_coherente`); `comprobante_id` admite nulo en Cambio y Devolución. La mercadería vive en `dominio.envios_moto_items` (lleva o trae, cantidad 1–999, resultado al cerrar). Detalle en [Ventas › Motos](../ventas-motos.md).
 - `dominio.envios_moto`: un envío por comprobante de venta (único por organización), con FK compuesta a `dominio.comprobantes_venta`. Columnas: `mensajero` (texto libre, obligatorio, normalizado: sin espacios sobrantes y comparado sin distinguir mayúsculas), `guia` (opcional), `costo_envio` y `abono` (`>= 0`), `enviado`, `rendido` y `rendido_en`.
 - Solo se registran **facturas emitidas** (no presupuestos, ni borradores ni anuladas) cuya forma de envío es de tipo `moto` y de la misma empresa. El comprobante y su forma de envío no cambian.
 - Sin migración de histórico: la tabla nace vacía.
@@ -45,7 +49,8 @@ sources:
 
 | RPC | Qué hace |
 |---|---|
-| `registrar_envio_moto` | Alta del envío de un comprobante elegible. |
+| `registrar_envio_moto` | Alta del envío de un comprobante elegible (Venta) o por Devolución con cliente escrito; copia los renglones de producto de la factura a la mercadería. El Cambio se rechaza con `22023` hasta F-VTA-49. |
+| `listar_items_envio_moto` | Mercadería de un envío, acotada por la tienda del envío. |
 | `actualizar_envio_moto` | Edición con bloqueo optimista; un envío rendido o de una factura anulada es de solo lectura (error de negocio: ver [errores de negocio](../errores-negocio-postgrest.md)). |
 | `comprobantes_para_envio_moto` | Facturas emitidas elegibles sin envío (búsqueda por número o cliente, máx. 50). |
 | `listar_envios_moto` | Listado más reciente primero, con `puede_editar`, `puede_rendir` y `bloqueado_motivo` por fila (factura anulada, o borrador con abono). |
