@@ -16,6 +16,8 @@ revisada: 2026-11-29
 
 # Ayuda dentro del panel (MSF-385 · F-CFG-02)
 
+> **Productos (MSF-1074):** la ayuda de Productos menciona la vista «Precios calculados» (márgenes por categoría).
+
 El botón **Ayuda** (icono de signo de pregunta) de la barra superior, a la derecha de la campanita de notificaciones, abre un
 panel lateral con una explicación breve de la pantalla en la que está la persona: el nombre de la pantalla, para qué sirve y los
 pasos o consejos principales. Se cierra con «Cerrar» o con Escape y devuelve el foco al botón.

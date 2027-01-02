@@ -45,7 +45,7 @@ EXECUTE sobre los helpers que usan defaults y consultas (`dominio.nombre_norm`, 
 repite a propósito, por si una re-creación de la función pierde su ACL): no hace falta dar grants
 a mano para sembrar, con una excepción: las tablas de solo-agregar o inalterables y `consultas` **siguen sin grant de
 escritura** (solo SELECT, y `precios_propios_historial` ni eso), así que un E2E no las siembra con un INSERT directo
-sino con la RPC `security definer` que corresponda (p. ej. `publico.crear_consulta_publica` para una consulta). `anon` y
+sino con la RPC `security definer` que corresponda (p. ej. `publico.crear_consulta_publica` para una consulta; el historial de costos y precios, `precio_costo_historial`, lo escribe `guardar_precio_calculo`). `anon` y
 `authenticated` no cambian.
 
 Reglas para quien agrega objetos (las vigila el pgTAP `service_role_privilegios`): no hay privilegios por defecto,

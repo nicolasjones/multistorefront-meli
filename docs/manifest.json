@@ -55,8 +55,8 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "9d6c59b58b7f78026f51ec5984730e03ee6f62bb6bfa5dee2651d6d37b19457c",
-      "sourceHash": "315aea14c9eab1b54dacdef69ae28a3bf5702431e27410e4853e90c1faccb675",
+      "pageHash": "ed76349612c82b07f17187c32fe6009f21e3428cd22edafffcebdb24ee941e2d",
+      "sourceHash": "7ee9185202c6f046c5838598e30cb45ac1d9fb765d8b0733e38d064d85213067",
       "sourceAt": "584b37240",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "ada66fd330ae96e96a8f77ef7c9ea7392760a826623e9092db10bbbc6cfd6540",
-      "sourceHash": "81cd1bca11a0ec9d3117abe6c692b0a97954945d0e212084f2a22b61f23386f7",
-      "sourceAt": "8a0b39ef5",
+      "pageHash": "476f03bdbc100529a8af6ae6db1ae8280207f640dca0f50fed4d0768b2ca66cd",
+      "sourceHash": "16b5329900a632ac6d6e446153c6ab89219373affff70259fa966968a9021200",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "8a0b39ef5"
+      "commit": "2a16fb50a"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -533,9 +533,9 @@
     },
     "docs/catalogo.md": {
       "title": "Catálogo de productos",
-      "pageHash": "8cf23c401a347e645ebafae0f474433a7b503edcf2f12f608d854f8913a7dfa7",
-      "sourceHash": "e1c6fc2f010c9fdd77c33edfdabe834bee09e4eddb28374e9f59491da1945f14",
-      "sourceAt": "38730f022",
+      "pageHash": "f4189e9a7faa6509fd9d732aef9375a104063e3d4353b18758c47cc66a4b5ac9",
+      "sourceHash": "72b2990c0506f7acff59b3b18e94685f0ae59828defd2fae60dc85b7ac89584c",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "specs/20261020-120000-catalogo-listado-y-categorias",
@@ -556,7 +556,7 @@
         "supabase/tests/database/catalogo_edicion_masiva.test.sql"
       ],
       "owner": "producto",
-      "commit": "38730f022"
+      "commit": "2a16fb50a"
     },
     "docs/changelog.md": {
       "title": "Changelog",
@@ -1083,8 +1083,8 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "dd60a34b83a3df139d7e103b717e21cd64aa7610b5dda6b410afd5e65a276077",
-      "sourceHash": "0dafe131e174c97ee84b4c446bb55997b5c367e9b2dab188123f01483dca92b3",
+      "pageHash": "6af5b9a20ffcfefa4c7054b9d7e01cb1d887b91ab107e06773cfb6f843b22628",
+      "sourceHash": "4be2c077d2196d74943ed328499183c80bb3e54202cd65d2835de522a5c47743",
       "sourceAt": "e4eb4c13b",
       "sources": [
         "apps/web/playwright.config.ts",
@@ -1944,6 +1944,25 @@
       "owner": "producto",
       "commit": "536747754"
     },
+    "docs/precio-calculado.md": {
+      "title": "Precio calculado desde costo y margen (MSF-1074)",
+      "pageHash": "87fd888277315dc183fbd064af987ed98198c4046b06543af724cbda0de14c73",
+      "sourceHash": "e27677511e3234f6611f7c12c317057e4d6e117415ae090cc69013b02d745394",
+      "sourceAt": "bf23eb13a",
+      "sources": [
+        "specs/MSF-1074-precio-calculado",
+        "supabase/migrations/20270709000100_categoria_margenes.sql",
+        "supabase/migrations/20270709000200_producto_precio_calculo.sql",
+        "supabase/migrations/20270709000300_precio_costo_historial.sql",
+        "supabase/migrations/20270709000400_ficha_precio_calculado.sql",
+        "apps/web/src/lib/precioCalculado.ts",
+        "apps/web/src/hooks/useVistaPreviaPrecio.ts",
+        "apps/web/src/components/precios/PrecioCostoBloque.tsx",
+        "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
+      ],
+      "owner": "tecnico",
+      "commit": "bf23eb13a"
+    },
     "docs/precios-escalas.md": {
       "title": "Escalas de precio por cantidad y tipo de cliente (F-PRE-15 · MSF-220)",
       "pageHash": "5da8b9e40a6e1f8f38479a6dea8857fdf257cca99f2f8c390b2eae009af47a2e",
@@ -1969,9 +1988,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "bd75bb17e2728472b4c3e4f584385795fa49584d28bfcdfaca34a20ecd7d6c75",
-      "sourceHash": "8fa4dfe7325ec7f95742415b62a1f6d1cadede7da1cfc62080d8f7c129ba7142",
-      "sourceAt": "c13eeef25",
+      "pageHash": "c7dc3a55de19b51ba0370bb05864bdb282ca8daceaf4010b0bd1a35553623b81",
+      "sourceHash": "d428b8ced3421b9bc88b98299b00ea948e47c3ce54620596660ce0c009fabc5c",
+      "sourceAt": "4ec898188",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -1981,7 +2000,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "c13eeef25"
+      "commit": "4ec898188"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2009,8 +2028,8 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "3cdc74ce70a4933e09cc274869eeffa7f76c0665d6521e9781002b425ef89349",
-      "sourceHash": "8832182dbcd84d12a64bf9268660c572e06c96475d48f5037fe79b53d405a495",
+      "pageHash": "b003873e473e5fdd18bffe67eb4c918661e8441ae4df064f955d060fe46ff3e4",
+      "sourceHash": "0f7c389a19cdcada424a536a585cd16e1cf1ee57810d38900fd90f19403b3000",
       "sourceAt": "e033071a3",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
@@ -2081,9 +2100,9 @@
     },
     "docs/producto/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456)",
-      "pageHash": "2730438d96a901b12a8d97a76f3a0aace835415b6f641e254dbddeef1ea35c63",
-      "sourceHash": "4032acc70b58a8baabf1e0aec8ca40c351f36b5fe0c698d4233a5f5c73df4d9d",
-      "sourceAt": "38730f022",
+      "pageHash": "cdd2ed505f5d4860dc9545c44de62cbccf4e077afc08e227f7c95f927d78af29",
+      "sourceHash": "7c4afed1183570e1489b1ff181199cddc86422c24083794ae3396d6c4db6aaf4",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "apps/web/src/pages/productos/create.tsx",
@@ -2095,7 +2114,7 @@
         "supabase/migrations/20261017120300_catalogo_sku_unico.sql"
       ],
       "owner": "producto",
-      "commit": "38730f022"
+      "commit": "2a16fb50a"
     },
     "docs/producto/catalogo-compatibilidad-y-planillas.md": {
       "title": "Productos: filtrar por compatible, importar y exportar planillas",
@@ -2116,9 +2135,9 @@
     },
     "docs/producto/catalogo-costo-y-disponibilidad.md": {
       "title": "Catálogo: costo y disponibilidad (MSF-179)",
-      "pageHash": "4897937bf550eb3d76e77b02b4ad260bff7c3b131667c6e608aa14a2f18f0e63",
-      "sourceHash": "8494b3d6f8932247f89a94ebc9ef720eaf8bdf60f9823b455f4a37b381c7158f",
-      "sourceAt": "38730f022",
+      "pageHash": "f6a296243a68b4ead24137e83566214e7e77020228de036fcc5e1c55549eba8f",
+      "sourceHash": "aea3c611d6af4078352bf0950367dce3a2c43c0918dca4ae1b607f8bf697edae",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "specs/20261022-120000-catalogo-costo-y-disponibilidad",
         "apps/web/e2e/catalogo-costo-disponibilidad.e2e.ts",
@@ -2127,26 +2146,26 @@
         "apps/web/src/components/productos/FormularioProducto.tsx"
       ],
       "owner": "producto",
-      "commit": "38730f022"
+      "commit": "2a16fb50a"
     },
     "docs/producto/catalogo-listado-y-categorias.md": {
       "title": "Catálogo: listado y categorías (MSF-160)",
-      "pageHash": "003e018aafd9fa49122644b2e4cec58725f225e9e89a891c3ce179ca5afeaae7",
-      "sourceHash": "fec5389a81546e080e1e8a0d5a4234afa6e1510eccda6f3c33b9439891259430",
-      "sourceAt": "38730f022",
+      "pageHash": "a7dbc1cb975e45fd7c3957ee605bfbf89c59ed05dde56ced0e0c9618cae80a13",
+      "sourceHash": "531477ca7d66cfb300f6caff0c3cd5ca48bb2a537a2cd355071e8069eaabee99",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "apps/web/src/pages/categorias",
         "apps/web/src/pages/productos/list.tsx",
         "specs/20261020-120000-catalogo-listado-y-categorias"
       ],
       "owner": "producto",
-      "commit": "38730f022"
+      "commit": "2a16fb50a"
     },
     "docs/producto/catalogo-productividad.md": {
       "title": "Catálogo: cambios masivos y duplicar productos",
-      "pageHash": "c736676e6842dc694f2772bdb160358b006d9e7957ce94931380fdcb5182e5c4",
-      "sourceHash": "1f7e5429cdb535764b410aac2cf322e91151edefcac2026addbcbce9e9a3afeb",
-      "sourceAt": "38730f022",
+      "pageHash": "a10f3bedfbe2983271074aa6358fc2aeb507b3efd2966fc9222749e3e66fde80",
+      "sourceHash": "796fd7fa6cbb093e3cbfbcbfa0d5c2d2b6ff786a264c4d86af5431326febc0ee",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "specs/20261103-100000-catalogo-productividad",
         "apps/web/src/pages/productos/list.tsx",
@@ -2157,20 +2176,20 @@
         "apps/web/src/components/productos/CambiarEmpresasDialog.tsx"
       ],
       "owner": "producto",
-      "commit": "38730f022"
+      "commit": "2a16fb50a"
     },
     "docs/producto/catalogo-productos.md": {
       "title": "Productos y categorías",
-      "pageHash": "eee4b457fd1851995d24e45c98abb1442d4b51e5df8c89946ca9a49d431d19b2",
-      "sourceHash": "b3fed6e0631d57bc228860edde56e6dfa3a903c8ab3fb4d6f603407833636f4d",
-      "sourceAt": "38730f022",
+      "pageHash": "fed75bc27d9411c0593e4b54af4604a5622e3fee350a97e8e2af97a0d208acaf",
+      "sourceHash": "ff5e7f8360eb0062f416c4cc84cfad282c87f4c523d65a4e4d208359fc869f1e",
+      "sourceAt": "2a16fb50a",
       "sources": [
         "apps/web/src/pages/productos/list.tsx",
         "apps/web/src/pages/productos/create.tsx",
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "producto",
-      "commit": "38730f022"
+      "commit": "2a16fb50a"
     },
     "docs/producto/catalogo-variantes-y-relacionados.md": {
       "title": "Variantes y productos relacionados",
@@ -2452,6 +2471,18 @@
       "owner": "producto",
       "commit": "2cec5c74e"
     },
+    "docs/producto/precio-calculado.md": {
+      "title": "Precio calculado desde el costo",
+      "pageHash": "72d5327225c800ea9212d5f2951d2fa75b3a33ff3181463ca1adc25f8a123b02",
+      "sourceHash": "23baf6f64c265f8361605f2be4e0f120c65047e464e3ac8ae304e6780a86af29",
+      "sourceAt": "bf23eb13a",
+      "sources": [
+        "apps/web/src/components/precios/PrecioCostoBloque.tsx",
+        "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
+      ],
+      "owner": "producto",
+      "commit": "bf23eb13a"
+    },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
       "pageHash": "f6b0880be2c5e88ea246d99b3bba6ef0f55de19bcf492ce44d550b2decdde579",
@@ -2477,8 +2508,8 @@
     },
     "docs/producto/precios-masivos.md": {
       "title": "Actualizar precios en bloque",
-      "pageHash": "76e6c9af37c9b79a5ae360943b746670ab168ee9533022f4136729bfa7ae15e7",
-      "sourceHash": "3965c95bf849c8d34f9eb77f03cff6ca07c4b605d4034d5cfac70a823b9f5971",
+      "pageHash": "4c799ebfb9f3f707e86c65e12ecfc2a97ab9da7fd00ff88b15d76c98f78c1253",
+      "sourceHash": "8e8d1e9f477416b593be3ebb839ff80709393ed309e9a5e1e1c66d7c3d3ab445",
       "sourceAt": "0e40e5e84",
       "sources": [
         "apps/web/src/pages/productos/precios-masivos.tsx"
@@ -4305,9 +4336,9 @@
     },
     "docs/tecnico/catalogo-alta-y-edicion.md": {
       "title": "Catálogo: alta y edición (MSF-456), construcción interna",
-      "pageHash": "0070de2e6a5dc7e26a21589ce6c6052e570bdd0996bf40e0845e781d1f807b6d",
-      "sourceHash": "93b2604119129fe0aef199f4859ba31d44dbfc06fe5c9ec3f7ed296fc1fcb17c",
-      "sourceAt": "e033071a3",
+      "pageHash": "77e01fb4a18e63442787ea32bd1dd1717fde8db473c12ef7558e4ea6684a27b5",
+      "sourceHash": "97e57d51d01df7e70374e5d9285cc1748fb919cbb810afe207f5776ea7d41b2f",
+      "sourceAt": "ad67b8123",
       "sources": [
         "specs/20261017-120000-catalogo-alta-y-edicion",
         "supabase/migrations/20261017120100_catalogo_productos_y_costos.sql",
@@ -4327,7 +4358,7 @@
         "apps/web/src/pages/productos/edit.tsx"
       ],
       "owner": "tecnico",
-      "commit": "e033071a3"
+      "commit": "ad67b8123"
     },
     "docs/tecnico/catalogo-compatibilidad-y-planillas.md": {
       "title": "Catálogo: compatibilidad y planillas — filtro, importación y exportación (MSF-202)",
@@ -5241,8 +5272,8 @@
     },
     "docs/tecnico/precios-e-iva.md": {
       "title": "Precios e IVA: modelo, RPC y cálculo",
-      "pageHash": "1408fc9041a51620d04d6835f281adb751b777a825afe4a7664624bc04a6a381",
-      "sourceHash": "9f2ea60db5ec91e2ae5a8054261bff8986a4275c2170f3e1717f0780f005da66",
+      "pageHash": "1f20c796d77d6daceae14243e19596193027eaefb47c5861294e2af62e500969",
+      "sourceHash": "6506ab73f431d26837570dfe6e2eed09f7e05acf4dc1c08aba93832f1d290955",
       "sourceAt": "ad67b8123",
       "sources": [
         "apps/web/e2e/precios-iva.e2e.ts",
@@ -5291,9 +5322,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "16b7ac2cc4192c76e66e42743819db098cf15b9957017be2b1e8a623d16aeeeb",
-      "sourceHash": "5dd3f2c431d5994525bf96b26742537ee4ed1a467409df572e8c48a29076ddaa",
-      "sourceAt": "2a16fb50a",
+      "pageHash": "9f4425130120d313074d4fd1f51487c7d9d4627ae7b482fa71557aa071d2b0d1",
+      "sourceHash": "2381fe4ef8c15bfe58934aebc27fb60afbfcc2436c74beb28f3e34a8f3ac133d",
+      "sourceAt": "a45214240",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5337,7 +5368,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "2a16fb50a"
+      "commit": "a45214240"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",

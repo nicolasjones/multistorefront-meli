@@ -10,6 +10,8 @@ sources:
 
 # Catálogo: costo y disponibilidad (MSF-179)
 
+> **Precio calculado (MSF-1074):** el costo original, el descuento de compra, los gastos y el margen pueden fijar el precio de venta; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 **Épica:** MSF-179 · **Historias:** F-CAT-16 (costo, proveedor y escalas de precio), F-CAT-17 (disponibilidad) y
 F-CAT-14 (código de barras buscable).
 **Spec:** `specs/20261022-120000-catalogo-costo-y-disponibilidad/` (rama

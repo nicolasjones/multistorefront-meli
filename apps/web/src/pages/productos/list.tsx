@@ -36,6 +36,7 @@ import { DialogoExportarProductos } from '../../components/productos/DialogoExpo
 import { FiltrosListado } from '../../components/productos/FiltrosListado'
 import { VistaPorCategoria } from '../../components/productos/VistaPorCategoria'
 import { VistaDescuentosPorCantidad } from '../../components/productos/VistaDescuentosPorCantidad'
+import { VistaPreciosCalculados } from '../../components/productos/VistaPreciosCalculados'
 import { ControlSegmentado } from '../../components/base/ControlSegmentado'
 
 // El popup de alta/edición trae el formulario completo: se carga recién al abrirlo.
@@ -615,11 +616,12 @@ function ListadoProductos({ selectorVista }: { selectorVista: ReactNode }) {
   )
 }
 
-type VistaProductos = 'listado' | 'categoria' | 'descuentos'
+type VistaProductos = 'listado' | 'categoria' | 'precios' | 'descuentos'
 
 const VISTAS_TODAS: ReadonlyArray<{ valor: VistaProductos; etiqueta: string }> = [
   { valor: 'listado', etiqueta: 'Listado' },
   { valor: 'categoria', etiqueta: 'Por categoría' },
+  { valor: 'precios', etiqueta: 'Precios calculados' },
   { valor: 'descuentos', etiqueta: 'Descuentos por cantidad' },
 ]
 
@@ -630,8 +632,10 @@ export function ProductoList() {
   const [vista, setVista] = useState<VistaProductos>('listado')
   const { nivel: nivelStock, isLoading: cargandoStock } = useNivelSeccion('stock')
   const { nivel: nivelProductos } = useNivelSeccion('productos')
+  const { nivel: nivelRentabilidad } = useNivelSeccion('rentabilidad')
   const veStock = nivelStock === 'lectura' || nivelStock === 'edicion'
-  const vistas = veStock ? VISTAS_TODAS : VISTAS_TODAS.filter((v) => v.valor !== 'categoria')
+  const veRentabilidad = nivelRentabilidad === 'lectura' || nivelRentabilidad === 'edicion'
+  const vistas = VISTAS_TODAS.filter((v) => (v.valor !== 'categoria' || veStock) && (v.valor !== 'precios' || veRentabilidad))
   // Sin selector mientras se confirma el acceso a Stock: así «Por categoría» no aparece de golpe después de las otras opciones.
   const selector = cargandoStock ? null : (
     <Stack sx={{ mb: 1.75 }}>
@@ -639,7 +643,7 @@ export function ProductoList() {
     </Stack>
   )
 
-  if (vista === 'descuentos' || (vista === 'categoria' && veStock)) {
+  if (vista === 'descuentos' || (vista === 'categoria' && veStock) || (vista === 'precios' && veRentabilidad)) {
     return (
       <Box>
         {selector}
@@ -648,7 +652,11 @@ export function ProductoList() {
           descripcion={vista === 'categoria' ? 'Stock real, unidades tomadas por pedidos que esperan mercadería y lo que queda para ofrecer.' : undefined}
           contexto={<ContextoOrganizacionActiva />}
         />
-        {vista === 'descuentos' ? (
+        {vista === 'precios' ? (
+          <ContenedorSeccion>
+            <VistaPreciosCalculados puedeEditar={nivelRentabilidad === 'edicion'} />
+          </ContenedorSeccion>
+        ) : vista === 'descuentos' ? (
           <ContenedorSeccion>
             <VistaDescuentosPorCantidad soloLectura={nivelProductos !== 'edicion'} />
           </ContenedorSeccion>

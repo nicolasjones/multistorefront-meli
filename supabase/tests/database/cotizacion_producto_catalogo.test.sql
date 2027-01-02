@@ -54,6 +54,7 @@ insert into excepciones (objeto, motivo) values
   ('public.precios_empresa_neto', 'Listado de precios por empresa: une dolares_proveedores() y usa el General de la empresa como respaldo del dólar efectivo'),
   ('analitica.inventario_productos_stock', 'Vista de Superset: une analitica.dolares_proveedores() y usa el General como respaldo del dólar efectivo'),
   ('analitica.margen_producto_canal', 'Vista de Superset: une analitica.dolares_proveedores() y usa el General de la empresa como respaldo del dólar efectivo'),
+  ('private.dolar_efectivo_proveedor', 'Dólar efectivo de un proveedor para el precio calculado (MSF-1074): el del proveedor y, sin él, el General de la organización; sirve también al alta y a cambios de proveedor o moneda que todavía no están guardados'),
   ('private.margen_calculo', 'Núcleo por conjuntos del margen mínimo: une el dólar de proveedor una sola vez (sin una llamada por fila) y usa el General de la empresa como respaldo del dólar efectivo');
 
 -- 1. Que el recorrido ande: el inventario encuentra un conjunto razonable (un regex roto no puede dar verde; tras migrar el motor quedan unos 20 objetos que aún nombran al General).

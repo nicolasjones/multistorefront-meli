@@ -13,6 +13,8 @@ sources:
 
 # Catálogo: alta y edición (MSF-456)
 
+> **Precio calculado (MSF-1074):** con acceso de edición a Rentabilidad, el alta y la ficha ofrecen calcular el precio desde el costo; ver [Precio calculado desde el costo](./precio-calculado.md).
+
 **Épica:** MSF-456 · **Historias:** F-CAT-02 (alta), F-CAT-03 (SKU único), F-CAT-04 (edición), F-CAT-05 (imágenes) y
 F-CAT-06 (activo / inactivo).
 **Spec:** `specs/20261017-120000-catalogo-alta-y-edicion/`.

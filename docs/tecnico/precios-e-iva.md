@@ -45,6 +45,8 @@ sources:
 
 # Precios e IVA: modelo, RPC y cálculo
 
+> **Precio calculado (MSF-1074):** `precio_lista` puede calcularse en el servidor desde costo, dólar del proveedor, descuento, gastos y margen; ver [`precio-calculado.md`](../precio-calculado.md).
+
 **Épica:** MSF-114 · **Spec:** `specs/20261022-120000-precios-e-iva/` (spec, plan y tareas en la misma
 carpeta) · **Rama:** `epic/MSF-114-precios-y-dolar-precios-e-iva` (PR #281; merge `e04772c4`),
 **pendiente de merge a `main`**. Copia integrada en el lote a STG: `release/stg-lote`, commit `70184343`.

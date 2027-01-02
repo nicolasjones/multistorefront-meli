@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Alert, Box, Button, Stack } from '@mui/material'
 import { Link as RouterLink, useNavigate, useSearchParams } from 'react-router'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
+import { CALCULO_INICIAL } from '../../lib/precioCalculado'
 import { FORMULARIO_PRODUCTO_VACIO, type FormularioProducto as DatosFormulario, aParametrosCrear, guardarCodigoWeb, parsearImporte } from '../../lib/productos'
 import { type CambiosImagenes, aplicarCambiosImagenes, leerImagenesProducto } from '../../lib/productoImagenes'
 import { definirEmpresasProducto } from '../../lib/productoEmpresas'
@@ -151,7 +152,7 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
     }
   }
 
-  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[]) => {
+  const guardar = async (formulario: DatosFormulario, imagenes: CambiosImagenes, empresaIds: string[], categoriaId: string | null, alicuotaId: string | null, relacionadosIds: string[], variantes: FilaVariante[], calculo: Record<string, unknown> | null) => {
     // Aviso de margen mínimo (D18): con `rentabilidad` y con un costo cargado (sin costo no se evalúa). «Volver» corta
     // el alta sin error; nunca bloquea: ante cualquier fallo de la consulta se guarda igual.
     let confirmoBajoMinimo = false
@@ -167,7 +168,7 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
         confirmoBajoMinimo = resultado.confirmo
       }
     }
-    const parametros = aParametrosCrear(formulario, { conCosto: nivelRentabilidad === 'edicion', confirmoBajoMinimo })
+    const parametros = aParametrosCrear(formulario, { conCosto: nivelRentabilidad === 'edicion', confirmoBajoMinimo, calculo: calculo?.modo === 'calculado' ? calculo : null })
     const { data, error } = await supabaseClient.rpc('crear_producto', parametros)
     if (error) {
       throw error
@@ -447,6 +448,7 @@ export function AltaProducto({ onCancelar, onCreado, etiquetaSalir = 'Ir a produ
             empresasIniciales={origen?.empresaIds}
             categoriaInicial={origen?.categoriaId}
             conCosto={nivelRentabilidad === 'edicion'}
+            calculoInicial={nivelRentabilidad === 'edicion' ? CALCULO_INICIAL : undefined}
             verStock={nivelStock === 'lectura' || nivelStock === 'edicion'}
             editarStock={nivelStock === 'edicion'}
             etiquetaGuardar="Crear producto"

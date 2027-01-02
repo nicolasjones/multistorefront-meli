@@ -7,6 +7,8 @@ sources:
 
 # Consultar la actividad: quién hizo qué y cuándo
 
+> **Precio calculado (MSF-1074):** la Actividad registra «Cálculo de precio guardado» y «Margen de categoría guardado», sin mostrar importes.
+
 > Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../actividad.md).
 
 ## Para qué sirve

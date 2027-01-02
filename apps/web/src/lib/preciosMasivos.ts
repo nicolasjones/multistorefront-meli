@@ -31,6 +31,8 @@ export type FilaVistaPrevia = {
   costo_despues?: number | null
   actualizado: string | null
   error: string | null
+  // Precio calculado: el precio de lista no se toca por este camino y la fila dice por qué.
+  omitido?: string | null
   cambia: boolean
 }
 

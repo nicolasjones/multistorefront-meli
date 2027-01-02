@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
   producto: vi.fn(),
   costo: vi.fn(),
+  calculo: vi.fn(),
   imagenes: vi.fn(),
   insertarImagen: vi.fn(),
   eliminarImagen: vi.fn(),
@@ -43,7 +44,7 @@ vi.mock('../../lib/supabase', () => ({
               ? { order: () => ({ returns: mocks.imagenes }), returns: mocks.imagenes }
               : tabla === 'producto_empresa'
                 ? { returns: mocks.empresasProducto }
-                : { maybeSingle: tabla === 'productos' ? mocks.producto : mocks.costo },
+                : { maybeSingle: tabla === 'productos' ? mocks.producto : tabla === 'producto_precio_calculo' ? mocks.calculo : mocks.costo },
         }),
         insert: mocks.insertarImagen,
         delete: () => ({ eq: () => ({ select: mocks.eliminarImagen }) }),
@@ -131,6 +132,7 @@ describe('ProductoEdit', () => {
       cargando: false, hayError: false, recargar: vi.fn(),
     })
     mocks.costo.mockResolvedValue({ data: { costo: 20 }, error: null })
+    mocks.calculo.mockResolvedValue({ data: null, error: null })
     mocks.useAlicuotas.mockReturnValue({ alicuotas: [A21, A105, EXENTO], porId: new Map([[A21.id, A21], [A105.id, A105], [EXENTO.id, EXENTO]]), isLoading: false, isError: false, refetch: vi.fn() })
     mocks.useEmpresas.mockReturnValue({
       empresas: [{ id: 'emp-1', nombre: 'San Javucho', activa: true }, { id: 'emp-2', nombre: 'Mundo JC', activa: true }],
@@ -933,5 +935,75 @@ describe('ProductoEdit', () => {
     // Solo San Javucho vende el producto (emp-1); Mundo JC no tiene fila.
     expect(await screen.findByLabelText('Precio propio (San Javucho)')).toBeInTheDocument()
     expect(screen.queryByLabelText('Precio propio (Mundo JC)')).not.toBeInTheDocument()
+  })
+
+  describe('precio calculado (F-PRE-19)', () => {
+    const VISTA = { calculable: true, motivo: null, precio: 29.0, precio_pesos: 43790, moneda: 'USD', costo: 20, dolar: 1510, descuento: 0, gastos: 0, margen: 45, margen_origen: 'producto' }
+    const configurarRpc = () =>
+      mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'previsualizar_precio_producto' ? { data: VISTA, error: null } : { data: PRODUCTO, error: null }))
+
+    it('un producto calculado muestra el precio que calculó el servidor y al guardar manda los parámetros del cálculo', async () => {
+      mocks.calculo.mockResolvedValue({ data: { modo: 'calculado', descuento_compra_pct: 0, gastos_adicionales: 0, margen_pct: 45 }, error: null })
+      configurarRpc()
+      abrir()
+      expect(await screen.findByLabelText('Precio de venta (sin IVA)')).toBeInTheDocument()
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('previsualizar_precio_producto', { p_producto: 'p-1', p_parametros: expect.objectContaining({ modo: 'calculado', margen_pct: 45, costo: 20 }) }))
+      await waitFor(() => expect(screen.getByLabelText('Precio de venta (sin IVA)')).toHaveValue('$ 43.790'))
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+      await waitFor(() =>
+        expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_id: 'p-1', p_precio_lista: 29, p_calculo: expect.objectContaining({ modo: 'calculado', margen_pct: 45 }) })),
+      )
+    })
+
+    it('un producto a mano no manda p_calculo ni consulta al servidor', async () => {
+      configurarRpc()
+      abrir()
+      expect(await screen.findByLabelText('Prefiero poner el precio yo')).toBeChecked()
+      fireEvent.change(screen.getByLabelText(/^Nombre/), { target: { value: 'Otro nombre' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.not.objectContaining({ p_calculo: expect.anything() })))
+      expect(mocks.rpc).not.toHaveBeenCalledWith('previsualizar_precio_producto', expect.anything())
+    })
+
+    it('un producto a mano que cambia su costo lo guarda por el cálculo para que el historial lo registre', async () => {
+      configurarRpc()
+      abrir()
+      expect(await screen.findByLabelText('Prefiero poner el precio yo')).toBeChecked()
+      fireEvent.change(screen.getByLabelText(/^Costo/), { target: { value: '25' } })
+      fireEvent.click(screen.getByRole('button', { name: 'Guardar cambios' }))
+      await waitFor(() => expect(mocks.rpc).toHaveBeenCalledWith('actualizar_producto', expect.objectContaining({ p_costo: 25, p_calculo: expect.objectContaining({ modo: 'mano' }) })))
+    })
+
+    it('desmarcar «Prefiero poner el precio yo» calcula y marcarla de nuevo conserva el último precio como importe a mano', async () => {
+      configurarRpc()
+      abrir()
+      fireEvent.click(await screen.findByLabelText('Prefiero poner el precio yo'))
+      fireEvent.change(await screen.findByLabelText('Margen de rentabilidad (%)'), { target: { value: '45' } })
+      await waitFor(() => expect(screen.getByLabelText('Precio de venta (sin IVA)')).toHaveValue('$ 43.790'))
+      fireEvent.click(screen.getByLabelText('Prefiero poner el precio yo'))
+      expect(await screen.findByLabelText(/^Precio de lista/)).toHaveValue('29')
+    })
+
+    it('sin rentabilidad en edición no hay tarjeta de cálculo', async () => {
+      niveles('edicion', 'lectura')
+      configurarRpc()
+      abrir()
+      await screen.findByLabelText(/^Nombre/)
+      expect(screen.queryByLabelText('Prefiero poner el precio yo')).not.toBeInTheDocument()
+      expect(mocks.rpc).not.toHaveBeenCalledWith('previsualizar_precio_producto', expect.anything())
+    })
+
+    it('al cambiar de empresa activa la ficha no cambia ni guarda con datos de otra empresa (organización)', async () => {
+      mocks.calculo.mockResolvedValue({ data: { modo: 'calculado', descuento_compra_pct: 0, gastos_adicionales: 0, margen_pct: 45 }, error: null })
+      configurarRpc()
+      abrir()
+      expect(await screen.findByLabelText('Margen de rentabilidad (%)')).toHaveValue('45')
+      fireEvent.change(screen.getByLabelText('Margen de rentabilidad (%)'), { target: { value: '50' } })
+      const lecturasCalculo = mocks.calculo.mock.calls.length
+      act(() => avisarCambioEmpresaActiva())
+      // Empresa activa: no aplica a la tarjeta (es del producto, de toda la organización): no recarga y conserva lo escrito.
+      expect(screen.getByLabelText('Margen de rentabilidad (%)')).toHaveValue('50')
+      expect(mocks.calculo.mock.calls.length).toBe(lecturasCalculo)
+    })
   })
 })

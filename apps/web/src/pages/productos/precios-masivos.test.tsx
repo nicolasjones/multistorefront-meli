@@ -128,6 +128,38 @@ describe('PreciosMasivos (F-PRE-10, FR-001, FR-010)', () => {
     expect(mocks.rpc).not.toHaveBeenCalledWith('aplicar_actualizacion_precios', expect.anything())
   })
 
+  it('un producto de precio calculado aparece sin cambio y con el motivo', async () => {
+    mocks.rpc.mockImplementation(async () => ({
+      data: {
+        afectados: 0, sin_cambio: 1, con_error: 0,
+        filas: [{ fila: null, producto_id: 'p-9', sku: 'CA-1', nombre: 'Calculado', moneda: 'ARS', lista_antes: 100, lista_despues: 100,
+          costo_antes: 60, costo_despues: 60, actualizado: VERSION, error: null, omitido: 'Precio calculado: cambiá el costo o el margen', cambia: false }],
+      },
+      error: null,
+    }))
+    abrir()
+    porcentaje('10')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+    const tabla = await screen.findByRole('table', { name: 'Vista previa de la actualización de precios' })
+    expect(within(tabla).getByText('Sin cambio: Precio calculado: cambiá el costo o el margen')).toBeInTheDocument()
+  })
+
+  it('un calculado con cambio de costo dice que se actualiza el costo y no el precio', async () => {
+    mocks.rpc.mockImplementation(async () => ({
+      data: {
+        afectados: 1, sin_cambio: 0, con_error: 0,
+        filas: [{ fila: null, producto_id: 'p-9', sku: 'CA-1', nombre: 'Calculado', moneda: 'ARS', lista_antes: 100, lista_despues: 100,
+          costo_antes: 60, costo_despues: 66, actualizado: VERSION, error: null, omitido: 'Precio calculado: cambiá el costo o el margen', cambia: true }],
+      },
+      error: null,
+    }))
+    abrir()
+    porcentaje('10')
+    fireEvent.click(screen.getByRole('button', { name: 'Ver vista previa' }))
+    const tabla = await screen.findByRole('table', { name: 'Vista previa de la actualización de precios' })
+    expect(within(tabla).getByText('Se actualiza el costo; el precio no cambia: Precio calculado: cambiá el costo o el margen')).toBeInTheDocument()
+  })
+
   it('la vista previa carga por tandas: 25 y «Cargar más» suma las siguientes, sin paginación', async () => {
     const filas = Array.from({ length: 60 }, (_, i) => ({
       fila: null, producto_id: `p-${i}`, sku: `SKU-${i}`, nombre: `Producto ${i}`, moneda: 'ARS', lista_antes: 100, lista_despues: 110,

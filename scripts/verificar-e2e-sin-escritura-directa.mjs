@@ -52,6 +52,7 @@ export const TABLAS_SOLO_LECTURA = [
   'producto_costos_historial',
   'reparacion_historial',
   'precios_propios_historial',
+  'precio_costo_historial',
 ]
 
 const TABLAS = TABLAS_SOLO_LECTURA.join('|')

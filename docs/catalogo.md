@@ -23,6 +23,8 @@ revisada: 2026-11-29
 
 # Catálogo de productos
 
+> **Precio calculado (MSF-1074):** el precio de lista de un producto puede calcularse desde el costo y el margen; ver [`precio-calculado.md`](./precio-calculado.md). Un producto calculado no acepta otro precio desde la ficha ni desde la importación.
+
 Spec: `specs/20261017-120000-catalogo-alta-y-edicion/` (épica MSF-456). Cubre alta (F-CAT-02), SKU único (F-CAT-03),
 edición (F-CAT-04), imágenes (F-CAT-05) y estado activo/inactivo (F-CAT-06); y la épica MSF-160
 (`specs/20261020-120000-catalogo-listado-y-categorias/`): listado (F-CAT-01), empresas que venden el producto (F-CAT-07) y

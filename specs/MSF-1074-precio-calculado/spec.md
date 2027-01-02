@@ -75,23 +75,26 @@ erDiagram
     numeric costo_usado "nueva: snapshot del último cálculo"
     numeric dolar_usado "nueva: snapshot; nulo en pesos"
     numeric margen_usado "nueva: snapshot"
+    numeric precio_calculado "nueva: snapshot del precio guardado"
     timestamptz calculado_en "nueva"
+    timestamptz updated_at "nueva"
   }
   categoria_margenes {
     uuid categoria_id PK "nueva"
     uuid organizacion_id FK "nueva"
     numeric margen_pct "nueva: 0 a 1000"
+    timestamptz updated_at "nueva"
   }
   precio_costo_historial {
     uuid id PK "nueva"
     uuid organizacion_id FK "nueva"
     uuid producto_id FK "nueva"
-    uuid proveedor_id FK "nueva: proveedor al momento del cambio"
+    uuid proveedor_id "nueva: proveedor al momento del cambio (sin FK: el dato se conserva)"
     text campo "nueva: costo o precio"
     numeric valor_anterior "nueva"
     numeric valor_nuevo "nueva"
     text origen "nueva: ficha, simulacion, recalculo o excel"
-    uuid lote_id FK "nueva: lote de actualizaciones_precio si aplica"
+    uuid lote_id "nueva: lote de actualizaciones_precio si aplica (sin FK)"
     uuid usuario_id "nueva"
     timestamptz creado_en "nueva"
   }
@@ -123,7 +126,7 @@ erDiagram
 - **R3 · A mano manda (D6, D7).** Un producto a mano (o sin fila de cálculo, como todos al desplegar) nunca es tocado por el motor: ni al guardar costos, ni por simulaciones, recálculos o importaciones; su costo sí puede cambiar, su `precio_lista` no.
 - **R4 · Nada se publica sin revisar (D9).** Cambiar un dólar, un margen de categoría o un costo no reescribe precios: el producto calculado queda «desactualizado» y se aplica desde la vista previa, con confirmación. Guardar la ficha recalcula ese producto.
 - **R5 · Validación.** Costo ≥ 0 y ≤ 99.999.999.999.999,99; descuento de 0 a menos de 100; gastos ≥ 0; margen de 0 a 1000; el precio resultante debe ser mayor que 0 y caber en `numeric(14,2)` (`NaN` e infinitos se rechazan de forma explícita en checks y RPC, no solo con `>= 0`; si no, es «no se puede calcular» y esa fila no se guarda ni se aplica, sin abortar un lote).
-- **R6 · Cada precio explica su origen (D3, D11).** Todo cambio de costo o de precio hecho por esta épica deja una fila en `precio_costo_historial` con origen y usuario, y el snapshot del cálculo.
+- **R6 · Cada precio explica su origen (D3, D11).** Todo cambio de costo o de precio hecho por el cálculo de esta épica (ficha con cálculo; F-PRE-20 y F-PRE-21 suman recálculo, simulación y Excel) deja una fila en `precio_costo_historial` con origen y usuario, y el snapshot del cálculo.
 - **R7 · Invariante y permisos (D2, D14).** En un producto calculado, `precio_lista` solo lo escribe el cálculo; `actualizar_producto` (un solo producto) rechaza con `22023` y los escritores en lote (F-PRE-10, importación masiva de productos) saltean la fila con motivo (en ambos casos neutro, «precio no editable desde acá», para quien no tiene `rentabilidad`: no se revela el modo), y cambiar la `moneda` de un producto calculado fuera de `guardar_precio_calculo` se rechaza (`22023`); cambiar proveedor o categoría solo lo marca «desactualizado». **F-PRE-10 en modo precio** (porcentaje o planilla de precio) sigue como hoy (`productos`=`edicion`; sin `rentabilidad` no sale ningún dato de costo, margen ni modo). **Simulación, recálculo, importación, historial y «desactualizados»** exigen `rentabilidad`≥`lectura` (sin ella `42501`); aplicarlos exige `rentabilidad`=`edicion` y `productos`=`edicion` en todas las tiendas.
 
 ## User Scenarios & Testing *(mandatory)*
@@ -133,8 +136,8 @@ erDiagram
 El administrador carga cuánto cuesta el producto y cuánto quiere ganar, y el precio de venta se completa solo.
 
 **Acceptance Scenarios**:
-1. **Given** la ficha (y el alta) de un producto, **When** la abre con `rentabilidad`≥`lectura`, **Then** la tarjeta «Precio y costo» muestra `Costo original`, `Moneda` (Dólares/Pesos), `Descuento de compra` %, `Gastos adicionales` $, `Margen de rentabilidad` %, el bloque «Precio de venta (sin IVA)» con su detalle, la casilla «Prefiero poner el precio yo» y el enlace «Cotización →»; **no** se crea pantalla aparte (RF-PRE-19-5).
-2. **Given** costo US$ 13,31, dólar $ 1.510, margen 45 %, sin descuento ni gastos, **When** abre la ficha, **Then** el precio es $ 29.142 (`CA-PRE-19-1`) y el detalle muestra costo, dólar, descuento, gastos y margen usados.
+1. **Given** la ficha (y el alta) de un producto, **When** la abre con `rentabilidad`=`edicion` (con `lectura` la ficha queda como hoy: sin la tarjeta; ver decisiones), **Then** la tarjeta «Precio y costo» muestra `Costo original`, `Moneda` (Dólares/Pesos), `Descuento de compra` %, `Gastos adicionales` $, `Margen de rentabilidad` %, el bloque «Precio de venta (sin IVA)» con su detalle, la casilla «Prefiero poner el precio yo» y el enlace «Cotización →»; **no** se crea pantalla aparte (RF-PRE-19-5).
+2. **Given** costo US$ 13,31, dólar $ 1.510, margen 45 %, sin descuento ni gastos, **When** abre la ficha, **Then** el precio es $ 29.143 (`CA-PRE-19-1`: el precio se guarda en USD con 2 decimales, 19,30, y 19,30 × 1.510 = 29.143) y el detalle muestra costo, dólar, descuento, gastos y margen usados.
 3. **Given** el campo margen vacío, **When** el producto tiene categoría con margen, **Then** el detalle dice «Margen de la categoría X: N %» (o «heredado de X» si viene de un antecesor); **When** escribe un margen, **Then** reemplaza al de la categoría; **When** no hay ninguno, **Then** ve «Cargá un margen en el producto o en su categoría» y no se calcula (R2).
 4. **Given** cambios en cualquier campo, **When** escribe, **Then** el precio de la tarjeta se actualiza con el cálculo del **servidor** (vista previa sin escribir) y no se guarda nada hasta «Guardar cambios».
 5. **Given** un cálculo válido, **When** pulsa «Guardar cambios», **Then** se guardan costo, parámetros, `precio_lista` y snapshot (costo, dólar y margen usados), y el historial suma las filas de costo y precio con origen «Ficha» y el usuario.
@@ -196,7 +199,7 @@ El administrador sube el Excel del proveedor y consulta qué cambió.
 - **FR-009** Las tres tablas nuevas entran en la exportación total de la organización y llevan `grant … to service_role`.
 - **FR-010** `PreciosCalculados` con «Margen por categoría», «Simular», «Importar lista del proveedor» y «Historial»; tarjeta «Precio y costo» en ficha y alta; ayuda del manual, capturas y documentación.
 - **FR-011** Seguridad: todo dato de costo, descuento, gastos, margen, snapshot e historial exige `rentabilidad` (D14); las RPC de lectura que devuelven costo lo anulan en el servidor sin esa sección; `anon` sin ejecución; ninguna RPC devuelve datos de otra organización.
-- **FR-012** Importar y aplicar usan clave idempotente única por (organización, clave): repetirla con otro contenido da conflicto y nunca devuelve el resultado de otro; el servidor valida que `p_filas` sea un arreglo de objetos, ≤ 5.000 filas, ≤ 2 MB (`octet_length`) y largo máximo por texto (`54000`/`22023`); la búsqueda por código o SKU se acota a la organización con el mismo motivo para «no existe» y «ajeno» (D12); **toda** función nueva de `private` lleva `revoke … from public, anon, authenticated` (test de catálogo); «Actualizar precios» (`/productos/precios-masivos`) sigue existiendo con sus exigencias de permiso; solo saltea con motivo los productos calculados cuando cambia su precio.
+- **FR-012** Importar y aplicar usan clave idempotente única por (organización, clave): repetirla con otro contenido da conflicto y nunca devuelve el resultado de otro; el servidor valida que `p_filas` sea un arreglo de objetos, ≤ 5.000 filas, ≤ 2 MB (`octet_length`) y largo máximo por texto (`54000`/`22023`); la búsqueda por código o SKU se acota a la organización con el mismo motivo para «no existe» y «ajeno» (D12); **toda** función nueva de `private` lleva `revoke … from public, anon, authenticated` (test de catálogo), con la única excepción declarada de `private.producto_es_calculado(uuid)` (la llama el trigger invariante como invocador; solo responde por la organización de la sesión); «Actualizar precios» (`/productos/precios-masivos`) sigue existiendo con sus exigencias de permiso; solo saltea con motivo los productos calculados cuando cambia su precio.
 
 ## Matriz pantalla↔criterios
 

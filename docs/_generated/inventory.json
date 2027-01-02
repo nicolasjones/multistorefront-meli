@@ -314,6 +314,7 @@
     "dominio.campana_correo_destinatarios",
     "dominio.campanas_correo",
     "dominio.cargas_iniciales_stock",
+    "dominio.categoria_margenes",
     "dominio.categorias",
     "dominio.categorias_empresa",
     "dominio.categorias_tienda",
@@ -381,6 +382,7 @@
     "dominio.opiniones_producto",
     "dominio.ordenes_compra",
     "dominio.ordenes_compra_items",
+    "dominio.precio_costo_historial",
     "dominio.precios_empresa",
     "dominio.precios_propios_empresa",
     "dominio.precios_propios_historial",
@@ -390,6 +392,7 @@
     "dominio.producto_empresa",
     "dominio.producto_escalas",
     "dominio.producto_imagenes",
+    "dominio.producto_precio_calculo",
     "dominio.producto_precios_escala",
     "dominio.producto_relacionados",
     "dominio.producto_variantes",
@@ -1347,5 +1350,5 @@
       "titulo": "Feature Specification: Ventas y despacho · Ventas backlog (compuerta de F-VTA-34 y F-VTA-35)"
     }
   ],
-  "paginas": 365
+  "paginas": 367
 }

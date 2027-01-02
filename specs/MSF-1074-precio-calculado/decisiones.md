@@ -55,10 +55,31 @@ Cada decisión dice qué se eligió, por qué y qué se descartó. Las marcadas 
 
 ## Ajustes de la ronda 2
 
-- **Guarda del invariante** (D2): el trigger cubre `precio_lista` y `moneda`; la marca de sesión no es la barrera (cualquier sesión SQL puede fijar un GUC): el trigger exige además que `current_user` sea el dueño de las funciones `definer`, y la barrera real es que `authenticated` no tiene `UPDATE` directo sobre `dominio.productos`, comprobado por catálogo.
+- **Guarda del invariante** (D2): el trigger cubre `precio_lista` y `moneda`; la marca de sesión no es la barrera (cualquier sesión SQL puede fijar un GUC): el trigger exige además que `current_user` sea el dueño de las funciones `definer`; `authenticated` no es ese dueño, así que fijar la marca no alcanza (probado). Ver «Ajustes de implementación F-PRE-19».
 - **Motivos neutros** (D4): quien no tiene `rentabilidad` recibe «precio no editable desde acá» y un `22023` sin referencia al modo; el motivo detallado solo con `rentabilidad`.
 - **Bloqueo** (D10): la huella se suma al `updated_at` de F-PRE-10; no lo reemplaza.
 
-## Ajuste de la ronda 3
+## Ajuste de la ronda 3 (reemplazado)
 
-- **La barrera de privilegios hay que construirla** (D2): hoy `authenticated` tiene `UPDATE` e `INSERT` por columna sobre `precio_lista` y `moneda` (`20261017120100:176` y `:178`). F-PRE-19 los revoca con una migración aditiva (reversión: volver a conceder) antes del trigger; los escritores legítimos son RPC `security definer`. Test de catálogo con `has_column_privilege`.
+- ~~La barrera de privilegios hay que construirla~~ **Reemplazada** por «Ajustes de implementación F-PRE-19»: no se revocan los grants por columna (`actualizar_producto` y `crear_producto` son `invoker`).
+
+## Ajustes de implementación F-PRE-19
+
+- **No se revocan los grants por columna de `precio_lista`/`moneda`** (reemplaza a la ronda 3; la migración `…050` no existe): `actualizar_producto` y `crear_producto` son `security invoker` y escriben esas columnas con el privilegio de `authenticated`; revocarlo obligaba a reescribirlas como `definer` (más superficie). La barrera real es el trigger `productos_invariante_precio_calculado`: en un producto calculado solo deja escribir `precio_lista`/`moneda` al dueño de las funciones `definer` del cálculo con la marca `precios.calculando`; `authenticated` no tiene privilegios de escritura sobre `producto_precio_calculo` (solo `select` bajo RLS de `rentabilidad`; no puede cambiar el modo). Probado fijando la marca desde una sesión `authenticated`.
+- **Margen heredado**: `private.categoria_rama` recorre hacia abajo (descendientes); el margen necesita subir por los antecesores, así que `private.margen_efectivo` tiene su propia recursión (hasta tres niveles).
+- **Dólar efectivo**: `private.dolar_efectivo_proveedor` (proveedor o, si no, el General) sirve al alta y a cambios de proveedor o moneda todavía no guardados, que `private.cotizacion_producto` no puede resolver (necesita el producto guardado); entra en la lista de excepciones de `cotizacion_producto_catalogo.test.sql`.
+- **Guardado atómico**: `p_calculo jsonb default null` se suma al final de `crear_producto` y `actualizar_producto` (firmas nuevas, compatibles para quien no lo manda); ambas llaman a `public.guardar_precio_calculo`, que escribe costo, parámetros, precio, snapshot, historial y evento. En el alta la categoría se asigna después (como hoy): el margen de categoría del alta se calcula con la categoría elegida en el formulario, pero la fila del producto recibe su categoría en el paso siguiente.
+- **F-PRE-10 y la importación masiva con un producto calculado**: no fallan; el precio de lista queda sin cambio (con motivo `omitido` en la vista previa) y el resto de la fila se aplica.
+- **Por defecto un producto queda a mano** (también en el alta): el precio calculado es una elección («Prefiero poner el precio yo» viene marcada), para no cambiar el comportamiento actual.
+- **Vista «Precios calculados»** = cuarta vista del listado de Productos (no una ruta), visible con `rentabilidad`≥`lectura`.
+- **Alcance del historial** (R6): lo escribe solo `guardar_precio_calculo` (ficha con cálculo, alta incluida: la fila de precio del alta lleva anterior nulo, se reconoce porque el producto se creó en la misma transacción); F-PRE-20 y F-PRE-21 suman sus orígenes. Los cambios de costo por otros caminos (ficha de un producto a mano sin cálculo, precios masivos F-PRE-10, importación CSV, borrado de costo) **no** se registran acá: ya existe `dominio.producto_costos_historial` para el costo y agregar un trigger que infiera origen y usuario dejaría filas inalterables con datos dudosos (se probó y se descartó en revisión: las marcas de sesión no son una barrera). Un cambio de precio de un producto a mano tampoco se registra.
+- **La tarjeta solo aparece con `rentabilidad` en edición** (spec US1·1 decía `lectura` o más): con `lectura` la persona no puede cambiar nada de la tarjeta y la vista de solo lectura del margen no aporta a la ficha; la vista «Precios calculados» sí se ve con `lectura`.
+- **Precio en pesos de la tarjeta** = precio guardado en la moneda del producto × dólar (19,30 × 1.510 = 29.143), no el importe sin redondear: así la tarjeta y «Precio en pesos» muestran el mismo valor.
+- **`private.producto_es_calculado`** sigue ejecutable por `authenticated` (lo llama el trigger invariante, que es invoker) pero solo responde por productos de la organización de la sesión.
+- **Costo de un producto a mano con la tarjeta visible**: la ficha lo guarda siempre por el cálculo (modo mano) cuando cambia el costo, así queda en el historial; sin tarjeta (sin `rentabilidad` en edición) no hay cambio de costo posible.
+- **Marcas del margen mínimo**: `guardar_precio_calculo` fija siempre sus propias marcas `margen.*`; la confirmación del aviso llega como `confirmo_bajo_minimo` en `p_parametros` (igual que `p_confirmo_bajo_minimo` en las otras RPC).
+- **`producto_es_calculado` sin organización** solo responde a un rol que no sea `authenticated` ni `anon` (según `current_setting('role')`, que se conserva dentro de las funciones `definer`); probado con un usuario sin organización.
+
+### Cota de la alerta de margen mínimo en CI (F-PRE-19)
+
+El pgTAP `margen_minimo_reportes.test.sql` (de otra épica) mide el cálculo de la alerta con 50.000 productos contra 5 s y una vez dio 5,52 s en el runner del CI. Medido en la misma máquina, sin las migraciones de precio calculado tarda 8,9-10,3 s y con ellas 9,1-9,2 s: este cambio no lo regresiona, así que es una inestabilidad previa del runner. Esta épica no toca esa cota (es una guarda de otra épica): si el job falla por ese motivo se reintenta, y recalibrarla con una medición de `dokploy` queda para quien la mantiene, en un PR aparte.

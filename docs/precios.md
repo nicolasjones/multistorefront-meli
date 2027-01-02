@@ -15,6 +15,8 @@ Guía de la épica: cuatro historias entregadas (F-PRE-01, F-PRE-07, F-PRE-12, F
 
 > **Dólar por proveedor (MSF-1070):** un producto en USD se convierte con el dólar de su proveedor (un tipo de dólar o un valor propio) y, si no tiene, con el General; ver [`cotizacion-por-proveedor.md`](./cotizacion-por-proveedor.md). Lo descripto acá como «la cotización» es el dólar General.
 
+> **Precio calculado (MSF-1074):** el precio de lista puede calcularse desde el costo, el dólar del proveedor, el descuento de compra, los gastos y el margen; ver [`precio-calculado.md`](./precio-calculado.md).
+
 ## Modelo (Principio VII)
 
 | Objeto | Esquema | Naturaleza |

@@ -6,6 +6,8 @@ sources:
 
 # Actualizar precios en bloque
 
+> **Precio calculado (MSF-1074):** «Actualizar precios» no cambia el precio de un producto de precio calculado: la fila dice «Sin cambio» con el motivo y, si cambia el costo, «Se actualiza el costo; el precio no cambia». Ver [Precio calculado desde el costo](./precio-calculado.md).
+
 > Detalle de ingeniería ampliado (contratos, RPC, migraciones y decisiones): [guía de referencia](../precios-masivos.md).
 
 ## Para qué sirve

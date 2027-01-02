@@ -13,7 +13,7 @@ insert into inalterables values
   ('cotizaciones'), ('historial_comprobantes'), ('historial_cobros'), ('historial_cotizaciones_dolar'),
   ('movimientos_stock'), ('cargas_iniciales_stock'), ('comprobante_impresiones'), ('lotes_stock'),
   ('producto_costos_historial'), ('reparacion_historial'), ('precios_propios_historial'),
-  ('consultas');
+  ('consultas'), ('precio_costo_historial');
 grant select on inalterables to public;
 
 -- Esquemas.
