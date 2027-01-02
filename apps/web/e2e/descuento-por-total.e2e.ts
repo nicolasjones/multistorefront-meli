@@ -1,12 +1,39 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixture'
-import { CONTRASENA_E2E, altaUsuario, borrarUsuario, limpiarOrganizacion, rest, serviceKey, url } from './soporte/fixtures'
+import { CONTRASENA_E2E, UPSERT_FUSIONAR, altaUsuario, borrarUsuario, cabeceras, leer, limpiarOrganizacion, rest, serviceKey, url } from './soporte/fixtures'
 
-// Descuento por total de la compra, tramos por tienda (F-PRE-22, MSF-1079): el administrador entra en «Configuración de ventas →
+// Descuento por total de la compra (MSF-1078). F-PRE-22 (MSF-1079), tramos por tienda: el administrador entra en «Configuración de ventas →
 // Descuentos por monto», carga dos tramos, recarga y los ve, enciende y apaga el interruptor y comprueba que la otra tienda sigue
 // vacía. F-PRE-22 no toca precios: no usa la bandera `descuento_total`. Todo entra por la pantalla; la service-role solo SIEMBRA
 // lo que el alta real también hace (organización, empresas y usuario de Auth).
+// F-PRE-23 (MSF-1080), aplicación en la venta: con la bandera `descuento_total` encendida en el entorno de prueba (D38, se restaura al
+// terminar), un comprobante que llega al tramo cobra el descuento con su marca y su frase, y al bajar la cantidad vuelve al precio de lista.
+
+// D38: la bandera `descuento_total` nace APAGADA y ninguna migración la enciende; el E2E la enciende y devuelve el valor previo al terminar.
+async function fijarBandera(clave: string, activa: boolean): Promise<boolean> {
+  const ruta = `banderas_plataforma?clave=eq.${clave}`
+  const previa = (await leer<{ activa: boolean }>(`${ruta}&select=activa`))[0]?.activa ?? false
+  const r = await fetch(`${url}/rest/v1/${ruta}`, {
+    method: 'PATCH',
+    headers: cabeceras({ 'content-profile': 'public' }),
+    body: JSON.stringify({ activa }),
+  })
+  if (!r.ok) throw new Error(`bandera ${clave}: ${r.status} ${await r.text()}`)
+  return previa
+}
+
+async function sesionDe(correo: string): Promise<string> {
+  const r = await fetch(`${url}/auth/v1/token?grant_type=password`, { method: 'POST', headers: cabeceras(), body: JSON.stringify({ email: correo, password: CONTRASENA_E2E }) })
+  if (!r.ok) throw new Error(`sesión de ${correo}: ${r.status} ${await r.text()}`)
+  return ((await r.json()) as { access_token: string }).access_token
+}
+
+async function rpc<T>(token: string, funcion: string, argumentos: unknown): Promise<T> {
+  const r = await fetch(`${url}/rest/v1/rpc/${funcion}`, { method: 'POST', headers: cabeceras({ authorization: `Bearer ${token}` }), body: JSON.stringify(argumentos) })
+  if (!r.ok) throw new Error(`RPC ${funcion}: ${r.status} ${await r.text()}`)
+  return (await r.json().catch(() => null)) as T
+}
 
 async function ingresar(page: Page, correo: string) {
   await page.goto('/login')
@@ -93,6 +120,69 @@ test.describe('Descuento por total · tramos por tienda en Configuración de ven
       await expect(page.getByText('Todavía no hay tramos: no se aplica ningún descuento.')).toBeVisible()
       await expect(page.getByText('Apagado')).toBeVisible()
     } finally {
+      if (idUsuario) await borrarUsuario(idUsuario)
+      if (orgId) await limpiarOrganizacion(orgId)
+    }
+  })
+
+  test('una venta que llega al tramo cobra el descuento con su marca y su frase; al bajar la cantidad vuelve al precio de lista', async ({ page }) => {
+    const sufijo = randomUUID().slice(0, 8)
+    const correo = `admin-venta-total-${sufijo}@example.com`
+    let orgId: string | undefined
+    let idUsuario: string | undefined
+    let banderaPrevia = false
+    try {
+      banderaPrevia = await fijarBandera('descuento_total', true)
+      const [org] = await rest<{ id: string }>('organizaciones', { nombre: `E2E venta total ${sufijo}` })
+      orgId = org.id
+      const [deposito] = await leer<{ id: string }>(`depositos?organizacion_id=eq.${org.id}&por_defecto=eq.true&select=id`, 'dominio')
+      idUsuario = await altaUsuario(correo)
+      await rest('usuarios_organizacion', { user_id: idUsuario, organizacion_id: org.id, rol_id: 'administrador' })
+      const [empresa] = await rest<{ id: string }>('empresas', { organizacion_id: org.id, nombre: `Tienda total ${sufijo}`, activa: true }, 'dominio')
+      await rest('depositos_empresas', { deposito_id: deposito.id, empresa_id: empresa.id, organizacion_id: org.id }, 'dominio')
+      await rest('usuario_empresa_activa', { user_id: idUsuario, empresa_id: empresa.id })
+      const [cliente] = await rest<{ id: string }>('clientes', { organizacion_id: org.id, nombre: `Cliente total ${sufijo}`, tipo: 'minorista', archivado_en: null })
+      // Lista de $ 60.000: una unidad no llega al tramo de $ 100.000 (con o sin IVA) y dos sí.
+      const [producto] = await rest<{ id: string }>('productos', { organizacion_id: org.id, nombre: `Consola total ${sufijo}`, sku: `TOT-${sufijo}`, moneda: 'ARS', precio_lista: 60000 }, 'dominio')
+      await rest('producto_empresa', { producto_id: producto.id, empresa_id: empresa.id, organizacion_id: org.id }, 'dominio')
+      await rest('existencias?on_conflict=producto_id', [{ producto_id: producto.id, organizacion_id: org.id, cantidad: 50, reservado: 0 }], 'dominio', UPSERT_FUSIONAR)
+      await rest('existencias_deposito', [{ producto_id: producto.id, deposito_id: deposito.id, organizacion_id: org.id, cantidad: 50, reservado: 0 }], 'dominio')
+      await rest('descuento_total_config', { empresa_id: empresa.id, organizacion_id: org.id, activo: true }, 'dominio')
+      await rest('descuento_total_tramos', { organizacion_id: org.id, empresa_id: empresa.id, desde: 100000, descuento_pct: 5 }, 'dominio')
+
+      const token = await sesionDe(correo)
+      const c = await rpc<{ id: string; updated_at: string }>(token, 'crear_comprobante', { p_tipo: 'factura', p_empresa_id: empresa.id, p_cliente_id: cliente.id, p_canal: 'mostrador', p_fecha: new Date().toISOString().slice(0, 10) })
+      const guardar = async (cantidad: number) => {
+        const actual = await rpc<{ updated_at: string }>(token, 'obtener_comprobante', { p_id: c.id })
+        await rpc(token, 'guardar_lineas_comprobante', { p_id: c.id, p_lineas: [{ producto_id: producto.id, cantidad, deposito_id: deposito.id }], p_actualizado_en: actual.updated_at })
+      }
+
+      await ingresar(page, correo)
+
+      // Una unidad: no llega al primer tramo.
+      await guardar(1)
+      await page.goto(`/ventas/comprobantes/${c.id}`)
+      await expect(page.getByText('La compra no llega al primer tramo.')).toBeVisible()
+      await expect(page.getByText(/Por monto/)).toHaveCount(0)
+
+      // Dos unidades: rige el tramo del 5 % y la línea lo dice.
+      await guardar(2)
+      await page.reload()
+      await expect(page.getByText(/Total de la compra con IVA: \$ [\d.]+ \u2192 tramo del 5 %\./)).toBeVisible()
+      await expect(page.getByText('Por monto \u22125 %')).toBeVisible()
+      const dos = await rpc<{ lineas: { precio_unitario: number; total_descuento_pct: number }[] }>(token, 'obtener_comprobante', { p_id: c.id })
+      expect(Number(dos.lineas[0].precio_unitario)).toBe(57000)
+      expect(Number(dos.lineas[0].total_descuento_pct)).toBe(5)
+
+      // Bajar la cantidad hasta cambiar de tramo recalcula la línea al precio de lista.
+      await guardar(1)
+      await page.reload()
+      await expect(page.getByText('La compra no llega al primer tramo.')).toBeVisible()
+      await expect(page.getByText(/Por monto/)).toHaveCount(0)
+      const una = await rpc<{ lineas: { precio_unitario: number }[] }>(token, 'obtener_comprobante', { p_id: c.id })
+      expect(Number(una.lineas[0].precio_unitario)).toBe(60000)
+    } finally {
+      await fijarBandera('descuento_total', banderaPrevia).catch(() => undefined)
       if (idUsuario) await borrarUsuario(idUsuario)
       if (orgId) await limpiarOrganizacion(orgId)
     }
