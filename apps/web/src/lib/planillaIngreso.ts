@@ -68,18 +68,20 @@ export async function descargarPlantillaIngreso(): Promise<void> {
   descargarArchivo(await armarPlantillaIngreso(), NOMBRE_PLANTILLA_INGRESO)
 }
 
-// El servidor rechaza entera una lista con un SKU de más de 100 caracteres o una cantidad de más de 20 (22023): el navegador
-// las separa antes, sin enviarlas, y las informa como rechazadas («SKU no existe» con el SKU recortado, «Cantidad inválida»).
+// El servidor rechaza entera una lista con un SKU de más de 100 caracteres o una cantidad de más de 20 (22023). Un SKU tan largo
+// no puede existir: el navegador lo informa como «SKU no existe» (recortado) sin enviarlo. Una cantidad tan larga sí se envía,
+// reemplazada por un valor inválido de un carácter, para que el servidor aplique su orden de motivos (SKU vacío, repetido, no existe,
+// inactivo y, al final, cantidad inválida) y cuente la fila en los SKU repetidos.
 export const MAXIMO_LARGO_SKU = 100
 export const MAXIMO_LARGO_CANTIDAD = 20
+const CANTIDAD_INVALIDA = '?'
 
 export async function resolverSkusIngreso(filas: readonly FilaIngresoExcel[]): Promise<ResolucionIngresoExcel> {
   const demasiadoLargas: RechazadaIngresoExcel[] = []
   const aEnviar: FilaIngresoExcel[] = []
   for (const fila of filas) {
     if (fila.sku.length > MAXIMO_LARGO_SKU) demasiadoLargas.push({ fila: fila.fila, sku: fila.sku.slice(0, MAXIMO_LARGO_SKU), motivo: 'SKU no existe' })
-    else if (fila.cantidad.length > MAXIMO_LARGO_CANTIDAD) demasiadoLargas.push({ fila: fila.fila, sku: fila.sku, motivo: 'Cantidad inválida' })
-    else aEnviar.push(fila)
+    else aEnviar.push(fila.cantidad.length > MAXIMO_LARGO_CANTIDAD ? { ...fila, cantidad: CANTIDAD_INVALIDA } : fila)
   }
   if (aEnviar.length === 0 && demasiadoLargas.length > 0) return { validas: [], rechazadas: demasiadoLargas }
   const { data, error } = await supabaseClient.rpc('resolver_skus_ingreso', { p_filas: aEnviar })

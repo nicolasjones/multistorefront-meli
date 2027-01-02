@@ -111,7 +111,7 @@ Como depósito quiero cargar el ingreso desde una planilla.
 - **RF-STK-22-4** Sin ninguna fila válida no se toca el formulario y se explica por qué. Archivo que no es `.xlsx`, vacío, sin encabezados `sku`/`cantidad`, con más de 500 filas o de más de 2 MB: rechazo con mensaje, sin tocar nada.
 - **RF-STK-22-5** El stock sube recién al registrar, por `registrar_ingreso_mercaderia` (MSF-270 sigue marcando «Para avisar»).
 - **RF-STK-22-6** El Excel y la orden se excluyen: cargar uno quita el otro (RF-PRV-11-6).
-- **RF-STK-22-7** Tope de la carga: hasta 100 líneas por ingreso (las de `registrar_ingreso_mercaderia`); el resto se sube en otro ingreso. Mientras se lee el Excel, «Registrar ingreso» queda deshabilitado. Límites de texto: `sku` hasta 100 caracteres y `cantidad` hasta 20; el servidor rechaza con `22023` una lista que los supere, y el navegador separa esas filas sin enviarlas («SKU no existe» con el SKU recortado, «Cantidad inválida»).
+- **RF-STK-22-7** Tope de la carga: hasta 100 líneas por ingreso (las de `registrar_ingreso_mercaderia`); el resto se sube en otro ingreso. Mientras se lee el Excel, «Registrar ingreso» queda deshabilitado. Límites de texto: `sku` hasta 100 caracteres y `cantidad` hasta 20; el servidor rechaza con `22023` una lista que los supere, y el navegador no envía un SKU largo («SKU no existe» con el SKU recortado) y cambia una cantidad larga por un valor inválido para que el servidor aplique su orden de motivos («Cantidad inválida» al final).
 
 ## Escenarios de aceptación
 

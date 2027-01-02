@@ -1501,8 +1501,8 @@
     },
     "docs/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería por proveedor",
-      "pageHash": "b99c0ff68b550ca40f2386689d7210e3acfed51d7deba8a0e94dde0f229f6670",
-      "sourceHash": "830db867bc777234a85f4c43c54178a1773a8c1478285a5b9363a1c771ab2bc8",
+      "pageHash": "aacca48b94293df595ce863e89bf4adfb9581d73943e440d0bcfbda821361d4c",
+      "sourceHash": "ef07d457f3d220f204ceb277b138fe3ae68bc4320aaf96db461fc03d9bf3de8c",
       "sourceAt": "7cbbdb6ad",
       "sources": [
         "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor",
