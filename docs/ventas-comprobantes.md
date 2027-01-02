@@ -1,6 +1,7 @@
 ---
 owner: tecnico
 sources:
+  - supabase/migrations/20270718020000_descuento_total_documentos.sql
   - specs/20261113-120000-precio-promocional-en-pos-y-comprobantes
   - apps/web/src/lib/ventas.ts
   - apps/web/src/pages/ventas/comprobante.tsx
@@ -454,6 +455,10 @@ Confirmar la factura descuenta el stock de cada producto; solo las líneas «A p
 ## Descuento por total de la compra (F-PRE-23, MSF-1080)
 
 Con la bandera `descuento_total` encendida y la tienda con tramos activos, el detalle del comprobante muestra arriba de la tabla de **Líneas** la frase «Total de la compra con IVA: $ X → tramo del N %.» (o «La compra no llega al primer tramo.») y, bajo el precio de cada línea alcanzada, la marca «Por monto −N %» (con «(tope del producto)» si el descuento máximo del producto lo frenó). La pantalla solo muestra lo que guardó el servidor (`total_referencia_con_iva`, `total_tramo_desde`, `total_tramo_pct` en la cabecera; `total_descuento_pct`, `precio_lista_unitario` en la línea) y nunca recalcula: un comprobante anterior no tiene frase. Si el tramo o el máximo cambian antes de confirmar (o la tienda se quedó sin tramos o sin interruptor y el comprobante guardó uno), la confirmación responde `PT412` con detalle `descuento_total` o `descuento_maximo`, se re-guardan las líneas y el diálogo pide revisar el total. Detalle del motor y de la bandera en [Precios](./precios.md).
+
+### Copiar, facturar y notas de crédito conservan el descuento (F-PRE-25, MSF-1082)
+
+**Copiar** un presupuesto recalcula el total y el tramo con los tramos vigentes y guarda la frase y las marcas de la copia (con la bandera o la tienda apagadas copia sin tramo). **Facturar** copia sin recalcular el snapshot del presupuesto aceptado (encabezado y líneas), aunque los tramos hayan cambiado. La **nota de crédito** copia la marca de cada línea y devuelve al precio cobrado sin elegir tramo; su encabezado no lleva la frase. La pantalla no cambia: muestra lo que devuelve `obtener_comprobante`. Detalle en [Precios](./precios.md).
 
 ### Ahorro y combinación con los otros descuentos (F-PRE-24, MSF-1081)
 

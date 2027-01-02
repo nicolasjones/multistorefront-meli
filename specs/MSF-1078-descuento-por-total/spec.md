@@ -2,7 +2,7 @@
 
 **Épica**: MSF-1078 (Cliente · Precios y dólar · Descuento por total de la compra) · **Spec**: `descuento-por-total` · **Historias**: MSF-1079 `F-PRE-22` Tramos de descuento por total, editables y activables (P1, S) · MSF-1080 `F-PRE-23` Aplicar el descuento por total en la venta (P1, M) · MSF-1081 `F-PRE-24` Combinar con los otros descuentos: rige el mayor (P1, M) · MSF-1082 `F-PRE-25` Conservar el descuento al copiar, facturar y en notas de crédito (P1, M)
 **Alcance de entrega**: `refine` y `supabase` (sin `kestra`, `superset` ni `workers`: el cálculo ocurre al guardar las líneas, dentro de la base).
-**Estado**: F-PRE-22 implementada (MSF-1079); F-PRE-23 a F-PRE-25 por hacer.
+**Estado**: F-PRE-22, F-PRE-23 y F-PRE-24 mergeadas en `dokploy` (PR #1419, #1424 y #1428); F-PRE-25 (MSF-1082) en el PR #1431.
 **Fuente**: ticket MSF-1078 y sus cuatro historias (requisitos y escenarios, ver «Correspondencia con el ticket»), `design/GUIA-pedidos-cliente.md`, prototipos `VentasConfiguracion.dc.html` (pestaña «Descuentos por monto») y `VentasComprobante.dc.html` con sus inventarios, constitución (Principios VII y VIII), specs `MSF-1087-proteccion-margen` y `MSF-1132-descuentos-por-cantidad` y el código de `dokploy`. Decisiones y alternativas descartadas: [`decisiones.md`](./decisiones.md).
 
 ## Objetivo
@@ -23,7 +23,7 @@ Que el descuento dependa de cuánto compra el cliente en total: el Administrador
 | Total de referencia, snapshot, marcas «Por monto −N %» y frase del total | **No existen**: nuevos (F-PRE-23 en adelante) |
 | Tienda online, presupuesto de la tienda y barra de progreso | **Fuera**: MSF-1083 (D16) |
 
-F-PRE-22 está **implementada**; F-PRE-23, F-PRE-24 y F-PRE-25 están **por hacer**. «MSF-1081» (combinar descuentos) **es la historia F-PRE-24 de esta épica**, no una épica aparte.
+F-PRE-22, F-PRE-23 y F-PRE-24 están **mergeadas** en `dokploy` (PR #1419, #1424 y #1428); F-PRE-25 está **en revisión** (PR #1431). «MSF-1081» (combinar descuentos) **es la historia F-PRE-24 de esta épica**, no una épica aparte.
 
 ## Decisiones delegadas y supuestos a confirmar
 
@@ -243,8 +243,8 @@ pgTAP para tablas, RPC, motor, guarda, combinaciones, copia, factura, nota de cr
 | Campo de agregar producto (escaneo, «Agregar», cantidad ± ) | CA-PRE-23-8 | Agregar o cambiar recalcula al guardar |
 | `VentasMostrador` · línea de la venta con su marca de precio | CA-PRE-23-12 | **Diferencia anotada**: la maqueta del mostrador no trae el tramo; se reutiliza la marca del comprobante, sin UI nueva (D31). El resto del mostrador no cambia |
 | «Agregar flete» y líneas manuales | CA-PRE-23-3 | No suman ni reciben descuento |
-| Botones «Copiar» y «Facturar» | CA-PRE-25-1, CA-PRE-25-2 | Solo que conserven o recalculen según la spec; los botones no cambian |
-| «Nota de crédito» / «Emitir nota de crédito» (diálogo y líneas) | CA-PRE-25-3 | El diálogo no cambia |
+| Botones «Copiar» y «Facturar» | CA-PRE-25-1, CA-PRE-25-2 | Solo que conserven o recalculen según la spec; los botones no cambian. La copia y la factura muestran la frase y las marcas con el código de F-PRE-23, sin UI nueva |
+| «Nota de crédito» / «Emitir nota de crédito» (diálogo y líneas) | CA-PRE-25-3 | El diálogo no cambia. La tarjeta de la nota en la factura conserva las columnas del prototipo (precio cobrado); la marca «Por monto −N %» se ve al abrir la nota como comprobante (sin «(tope del producto)»: su encabezado no guarda el tramo, D10) |
 | Resto del comprobante (datos del cliente, entrega, envío, cobro, «Ir a Pagos», WhatsApp, correo, impresión y remito, «Local»/«Principal», historial, «Comprobantes») | — | **Fuera de alcance**: sin cambios |
 | **Empresa activa** | D17, D28 | **Configuración**: la pestaña edita la tienda de su selector «Empresa»; al cambiar la empresa activa de la barra superior el selector vuelve a ella, se invalidan y recargan todos los datos de la pestaña, se descartan las filas sin guardar y un aviso o diálogo abierto se cierra sin guardar datos de la tienda anterior; «Todas mis empresas» no se ofrece (CA-PRE-22-7). **Comprobante**: usa la empresa del propio comprobante; cambiar la empresa activa no lo altera (CA-PRE-23-7). **Mostrador**: cambiar la empresa activa **descarta la venta en curso con aviso** (`mostrador.tsx:42,79-81,175`) y no guarda datos de la tienda anterior (CA-PRE-23-12). Tests Vitest que cambian de empresa en las tres pantallas |
 

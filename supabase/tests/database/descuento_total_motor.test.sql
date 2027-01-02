@@ -7,7 +7,7 @@
 --   · total de la compra con IVA mixto, exentos y redondeo del IVA por línea;
 --   · `guardar_lineas_comprobante` en dos pasadas: snapshot del encabezado y de las líneas (D10), líneas con precio manual que no suman,
 --     total o % inyectado en el `jsonb` que se ignora, recálculo al cruzar de tramo, bandera apagada = todo nulo;
---   · `obtener_comprobante` devuelve las claves nuevas; `copiar_presupuesto` sigue funcionando y NO aplica tramo hasta F-PRE-25 (D37);
+--   · `obtener_comprobante` devuelve las claves nuevas; `copiar_presupuesto` recalcula con el tramo vigente desde F-PRE-25 (antes no lo aplicaba, D37);
 --   · exportación total de las cinco columnas y `authenticated` sin `select` sobre las dos columnas de la línea.
 -- Cada bloque fija la bandera `descuento_total` explícitamente y no confía en el valor por defecto (salvo el primero, que lo verifica).
 -- El fixture corre como postgres (RLS no aplica); las verificaciones de las RPC, como el operador de la tienda.
@@ -371,8 +371,9 @@ select ok((public.obtener_comprobante(pg_temp.id_de('p1')) -> 'lineas' -> 0) ? '
 create temp table copia (id uuid);
 grant select, insert on copia to public;
 insert into copia select (public.copiar_presupuesto(pg_temp.id_de('p1'))).id;
+-- Desde F-PRE-25 la copia recalcula con los tramos vigentes y guarda el snapshot (lo cubre descuento_total_documentos.test.sql).
 select is((select l.precio_unitario from dominio.comprobantes_venta_lineas l where l.comprobante_id = (select id from copia) and l.orden = 1),
-  50000::numeric, 'copiar_presupuesto sigue funcionando y NO aplica el tramo antes de F-PRE-25 aunque la bandera esté encendida (D37)');
+  48500::numeric, 'copiar_presupuesto aplica el tramo vigente (3 %) con la bandera encendida (F-PRE-25)');
 
 -- ============================================================================
 -- Rol sin editar_precio, y total sin lista, descuento personal, escala, promoción ni sin_stock (CA-PRE-23-3, 5 y 11; T011)

@@ -658,6 +658,34 @@ describe('Comprobante de venta · descuento por total de la compra (F-PRE-23)', 
     expect(screen.queryByText(/Por monto/)).not.toBeInTheDocument()
   })
 
+  it('CA-PRE-25-3: una nota de crédito muestra la misma marca de la línea al precio cobrado y no lleva la frase del total', async () => {
+    mocks.obtenerComprobante.mockResolvedValue({
+      ...COMPROBANTE, tipo: 'nota_credito', estado: 'confirmada', editable: false, puede_editar: false, puede_editar_precio: false,
+      lineas: [lineaTotal({ cantidad: 1, subtotal_sin_iva: 47500, iva: 9975 })],
+      total_sin_iva: 47500, iva: 9975, total_con_iva: 57475,
+      total_referencia_con_iva: null, total_tramo_desde: null, total_tramo_pct: null,
+    })
+    render(arbol('/ventas/comprobantes/k-1'))
+    const tabla = await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(within(tabla).getByText('Por monto −5 %')).toBeInTheDocument()
+    expect(within(tabla).getAllByText(/47\.500/).length).toBeGreaterThan(0)
+    expect(screen.queryByText(/Total de la compra con IVA/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/primer tramo/)).not.toBeInTheDocument()
+  })
+
+  it('CA-PRE-25-2: la factura con el snapshot copiado muestra la frase y la marca guardadas', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(
+      conTramo([lineaTotal({ total_descuento_pct: 3, precio_unitario: 48500, subtotal_sin_iva: 97000, iva: 20370 })], {
+        tipo: 'factura', estado: 'borrador', editable: false, puede_editar: false,
+        total_referencia_con_iva: 121000, total_tramo_desde: 100000, total_tramo_pct: 3,
+      }),
+    )
+    render(arbol('/ventas/comprobantes/k-1'))
+    const tabla = await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(within(tabla).getByText('Por monto −3 %')).toBeInTheDocument()
+    expect(screen.getByText(/Total de la compra con IVA: \$ 121\.000 → tramo del 3 %\./)).toBeInTheDocument()
+  })
+
   it('CA-PRE-23-7: cambiar la empresa activa con el comprobante abierto no reprecia ni lo recarga con otros precios', async () => {
     mocks.obtenerComprobante.mockResolvedValue(conTramo([lineaTotal()]))
     const vista = render(arbol('/ventas/comprobantes/k-1'))

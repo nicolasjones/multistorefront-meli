@@ -444,9 +444,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "3ca10200b8646fe235020bb0015d7574bbf5712a24da4d46ca38317881c4bd20",
-      "sourceHash": "eed79e6ea3637c9f6dafcc82fb3943b5ae72963958d95fe557df1ebc7393d6c8",
-      "sourceAt": "f808a21f8",
+      "pageHash": "8f2b8b6c2e9f712e57e0c741a3ad26cf5ddd326855194e02ff4b837645523ab1",
+      "sourceHash": "6c3faacf14a916cce7132e9001668468ff3f4041246e130161d3f7412e17cf0d",
+      "sourceAt": "7e18a6d24",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -460,7 +460,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "f808a21f8"
+      "commit": "7e18a6d24"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -960,9 +960,9 @@
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "8ec132497f83d194d78fdc9bd419003d450b2c9711d71edcc9ef5672c0571e55",
+      "pageHash": "a5d2c74966dfe34dc4b8d0e607dccb490789416423cfafc46fb29fd9f750718d",
       "sourceHash": "7249c1b60e25647696ebd2c4ead257bdebdf18f06fcfa4aac014e37b47fef42f",
-      "sourceAt": "fd72e26f9",
+      "sourceAt": "954e492d6",
       "sources": [
         "scripts/preflight-deploy-vps.mjs",
         "scripts/deploy-vps.mjs",
@@ -979,7 +979,7 @@
         ".github/workflows/validate.yml"
       ],
       "owner": "tecnico",
-      "commit": "fd72e26f9"
+      "commit": "954e492d6"
     },
     "docs/disenar-conector.md": {
       "title": "Diseñar un conector de integración",
@@ -2008,11 +2008,12 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "08ac92ce6f9a6577bc965c5b77b9cc49e5581e58d7ba5a431a0884036833a668",
+      "pageHash": "1519cfc1450dd657e13989029e6f95024862926dfba6cc4f02f2fa800dbfacc2",
       "sourceHash": "6e6a6bf0af540911be9781766d99635f701481600027961803cc9b32ed7321f1",
-      "sourceAt": "5d1bc1b6c",
+      "sourceAt": "954e492d6",
       "sources": [
         "supabase/migrations/20270717000000_descuento_total_motor.sql",
+        "supabase/migrations/20270718020000_descuento_total_documentos.sql",
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
         "specs/20270105-100000-configuracion-dolar-y-precio-propio",
@@ -2021,7 +2022,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "5d1bc1b6c"
+      "commit": "954e492d6"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2982,16 +2983,16 @@
     },
     "docs/producto/ventas-comprobantes.md": {
       "title": "Crear un presupuesto o una factura",
-      "pageHash": "11c0da15b98d700d34e1cb2a61da45935427fb09e14f7d0afd109999ce2b4eb6",
+      "pageHash": "70d7fbafa32453382943f2b1bd8a5ec02f3dda996701a3301d41db05452a5520",
       "sourceHash": "59199864cf180526d1de6b3ad0560198bb394fc533415a010f18eb309db21d97",
-      "sourceAt": "8aba85585",
+      "sourceAt": "7e18a6d24",
       "sources": [
         "apps/web/src/pages/ventas/comprobantes.tsx",
         "apps/web/src/pages/ventas/comprobante.tsx",
         "apps/web/src/pages/ventas/presupuestos.tsx"
       ],
       "owner": "producto",
-      "commit": "8aba85585"
+      "commit": "7e18a6d24"
     },
     "docs/producto/ventas-despacho-y-faltantes.md": {
       "title": "Armar, controlar y entregar pedidos, y registrar faltantes",
@@ -6946,10 +6947,11 @@
     },
     "docs/ventas-comprobantes.md": {
       "title": "Ventas · Comprobantes",
-      "pageHash": "6f500e012cc0dcb643245491734810d879d72cb5742c6b7f923f147c9b164182",
+      "pageHash": "abd38298bbecf8d19eeb446c3c88bff03ac4ab003e2a2e3199d733f1481f2e01",
       "sourceHash": "dbcd12ef6e342548c5694b74033ae1e40a29c41e54c9188d81104e2cf8511f8a",
-      "sourceAt": "8aba85585",
+      "sourceAt": "7e18a6d24",
       "sources": [
+        "supabase/migrations/20270718020000_descuento_total_documentos.sql",
         "specs/20261113-120000-precio-promocional-en-pos-y-comprobantes",
         "apps/web/src/lib/ventas.ts",
         "apps/web/src/pages/ventas/comprobante.tsx",
@@ -6964,7 +6966,7 @@
         "supabase/migrations/20261203200200_accion_editar_precio.sql"
       ],
       "owner": "tecnico",
-      "commit": "8aba85585"
+      "commit": "7e18a6d24"
     },
     "docs/ventas-despacho.md": {
       "title": "Ventas · Despacho: armado, control y entrega (F-VTA-15, F-VTA-16, F-VTA-17)",

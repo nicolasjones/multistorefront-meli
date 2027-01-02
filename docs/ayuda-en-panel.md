@@ -151,6 +151,7 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 
 El paso de ayuda de Productos menciona el filtro «Bajo el mínimo» (solo con acceso a Rentabilidad).
 
+> Nota (MSF-1082): la ayuda de «Presupuestos» (`ventas-presupuestos`) suma un paso: «Copiar» calcula con los descuentos de hoy y «Facturar» conserva los precios y el descuento del presupuesto aceptado. Detalle en [Precios](precios.md).
 > Nota (MSF-1081): el último paso de la ayuda de «Comprobantes» (`ventas-comprobantes`) pasa a decir que rige el menor entre lista, cantidad, monto y promoción sin sumar, que sobre la tabla se ve el ahorro y que, si el descuento cambia al confirmar, hay que revisar el total (es el aviso «El descuento por el total de la compra cambió: revisá el total…»; el resumen conserva los de «Los precios cambiaron» y «El precio de la lista cambió»). Detalle en [Precios](precios.md).
 > Nota (MSF-1080): la ayuda de «Comprobantes» (`ventas-comprobantes`) suma un paso sobre «Por monto −N %» (tramo por el total de la compra: rige el menor y avisa si cambia al confirmar) y aclara que un precio manual manda y que un descuento por cantidad o por monto rige si es menor que la lista; para respetar el tope de 5 pasos se unieron en uno «abrir el detalle» y «Nuevo comprobante». Detalle en [Precios](precios.md).
 > Nota (MSF-1079): la ayuda de «Configuración de ventas» (`ventas-configuracion`) suma el paso de la pestaña «Descuentos por monto»: los tramos se guardan solos y solo los cambia el Administrador. Detalle en [Precios](precios.md).
