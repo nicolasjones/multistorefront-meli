@@ -1,5 +1,5 @@
 // Órdenes de compra a proveedor (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102). Los límites y las
-// reglas viven en las migraciones 20270334000000, 20270334000001 y 20270713000000; acá se espejan solo
+// reglas viven en las migraciones 20270334000000, 20270334000001 y 20270714000000; acá se espejan solo
 // para validar antes de viajar (la autoridad es la base).
 import { fechaDeHoy } from './stock'
 

@@ -1855,15 +1855,15 @@
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
-      "pageHash": "760fe07f678fcb550b2a8ce1d79eb2252a4058d0296cc5b332d84d9dcfdd8fc4",
-      "sourceHash": "655ff680bb6215a1b98da53c6934219aa483683df75cece1b2f27619c1377955",
+      "pageHash": "00eaca875c0c9ba1e5a6192c24d12d50f1e62072e63d0d20296c26a4c436b06a",
+      "sourceHash": "572123f9a0718d36e923abd114d02e358556c4531b5d3130cc0cec86b1761d61",
       "sourceAt": "1ae086dad",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
         "supabase/migrations/20270334000001_ordenes_compra_rpc.sql",
         "supabase/migrations/20270334000002_exportacion_total_ordenes_compra.sql",
-        "supabase/migrations/20270713000000_ordenes_compra_rapida.sql",
+        "supabase/migrations/20270714000000_ordenes_compra_rapida.sql",
         "specs/MSF-1101-compras-y-reposicion",
         "apps/web/src/lib/ordenesCompra.ts"
       ],

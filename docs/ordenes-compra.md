@@ -5,7 +5,7 @@ sources:
   - supabase/migrations/20270334000000_ordenes_compra_tablas.sql
   - supabase/migrations/20270334000001_ordenes_compra_rpc.sql
   - supabase/migrations/20270334000002_exportacion_total_ordenes_compra.sql
-  - supabase/migrations/20270713000000_ordenes_compra_rapida.sql
+  - supabase/migrations/20270714000000_ordenes_compra_rapida.sql
   - specs/MSF-1101-compras-y-reposicion
   - apps/web/src/lib/ordenesCompra.ts
 ---
@@ -25,7 +25,7 @@ cada orden lleva un **número correlativo** y quién la pidió («Pedido por»).
 | `dominio.ordenes_compra` | Cabecera: empresa, proveedor (opcional), número, «pedido por», fecha, estado (`emitida` / `recibida` / `anulada`), observaciones, fecha de recepción y motivo de anulación |
 | `dominio.ordenes_compra_items` | Línea: producto y cantidad pedida (una por producto) |
 
-Las dos son de negocio → esquema `dominio`. Desde F-PRV-10 (migración `20270713000000`):
+Las dos son de negocio → esquema `dominio`. Desde F-PRV-10 (migración `20270714000000`):
 
 - `proveedor_id` es **opcional**: la orden se crea «Sin definir» y `definir_proveedor_orden_compra` lo completa mientras la
   orden siga `emitida` y sin proveedor. **Cualquier producto activo de la organización** se puede pedir, con o sin
@@ -96,7 +96,7 @@ aparte: cambiaría el contrato de `registrar_ingreso_mercaderia`.
 
 ## Reversión
 
-Migraciones aditivas `20270334000000` (tablas), `20270334000001` (RPC) y `20270713000000` (orden rápida; el camino de
+Migraciones aditivas `20270334000000` (tablas), `20270334000001` (RPC) y `20270714000000` (orden rápida; el camino de
 reversión —restaurar las firmas anteriores, quitar el disparador, las RPC nuevas, las filas de exportación y el tipo de
 actividad— está en su encabezado y en `specs/MSF-1101-compras-y-reposicion/plan.md`). Para deshacer la tabla, en una migración
 posterior: `drop function public.crear_orden_compra(...)`, `drop function
@@ -126,4 +126,4 @@ MSF-1101 (MSF-1103 y MSF-1104): hasta entonces recibir una orden sigue sin mover
 
 La exportación total vuelca **todas** las órdenes de la organización, sin el alcance por empresa de la lectura normal: es una copia de respaldo de la organización, no una pantalla. `private.conjuntos_exportacion_total()` solo es ejecutable por el rol de servicio `workers_orquestacion` (`revoke … from public, anon, authenticated`) y se invoca desde el worker de la exportación total tras `private.autorizar_llamante_ciclo`; ninguna persona de la app la llama directamente. Esta corrección no redefine esa función.
 
-Las dos tablas (`dominio.ordenes_compra` y `dominio.ordenes_compra_items`) se exportan con la exportación total de la organización: son dato de negocio, igual que el ingreso de mercadería. Las suma `20270334000002_exportacion_total_ordenes_compra.sql` a `private.conjuntos_exportacion_total()`; el pgTAP `exportacion_total` exige que toda tabla con `organizacion_id` esté permitida o excluida. Las columnas `numero` y `pedido_por` (F-PRV-10) se decidieron como exportables en `private.exportacion_total_columnas` (`20270713000000`).
+Las dos tablas (`dominio.ordenes_compra` y `dominio.ordenes_compra_items`) se exportan con la exportación total de la organización: son dato de negocio, igual que el ingreso de mercadería. Las suma `20270334000002_exportacion_total_ordenes_compra.sql` a `private.conjuntos_exportacion_total()`; el pgTAP `exportacion_total` exige que toda tabla con `organizacion_id` esté permitida o excluida. Las columnas `numero` y `pedido_por` (F-PRV-10) se decidieron como exportables en `private.exportacion_total_columnas` (`20270714000000`).
