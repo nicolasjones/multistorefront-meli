@@ -8,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   useOpcionesCompra: vi.fn(),
   listarOrdenes: vi.fn(),
   lineasOrden: vi.fn(),
+  personaAvisada: vi.fn(),
   proveedores: vi.fn(),
   productos: vi.fn(),
 }))
@@ -27,9 +28,11 @@ vi.mock('../../lib/supabase', () => ({
         return cadena
       },
     }),
-    rpc: (nombre: string, argumentos: Record<string, unknown>) => (
-      nombre === 'listar_ordenes_para_ingreso' ? mocks.listarOrdenes(argumentos) : mocks.lineasOrden(argumentos)
-    ),
+    rpc: (nombre: string, argumentos: Record<string, unknown>) => {
+      if (nombre === 'listar_ordenes_para_ingreso') return mocks.listarOrdenes(argumentos)
+      if (nombre === 'persona_avisada_orden_compra') return mocks.personaAvisada(argumentos)
+      return mocks.lineasOrden(argumentos)
+    },
   },
 }))
 vi.mock('../../hooks/useEmpresasAccesibles', () => ({ useEmpresasAccesibles: mocks.useEmpresasAccesibles }))
@@ -87,6 +90,7 @@ describe('IngresoMercaderiaForm · traer de una orden', () => {
     mocks.proveedores.mockResolvedValue({ data: [{ id: PROVEEDOR, razon_social: 'Proveedor Uno' }], error: null })
     mocks.productos.mockResolvedValue({ data: [], error: null })
     mocks.listarOrdenes.mockResolvedValue({ data: ORDENES, error: null })
+    mocks.personaAvisada.mockResolvedValue({ data: null, error: null })
     mocks.lineasOrden.mockImplementation(({ p_orden }: { p_orden: string }) => Promise.resolve({ data: p_orden === ORDEN_14 ? LINEAS_14 : LINEAS_15, error: null }))
   })
 
@@ -128,6 +132,31 @@ describe('IngresoMercaderiaForm · traer de una orden', () => {
     // Tras registrar, el formulario queda sin orden y la lista de órdenes se vuelve a leer.
     expect(screen.queryByText(/Cargamos los productos/)).not.toBeInTheDocument()
     expect(mocks.listarOrdenes.mock.calls.length).toBeGreaterThan(1)
+  })
+
+  it('avisa a quién se le avisó «Llegó tu pedido» solo si el aviso se encoló', async () => {
+    const registrar = vi.fn().mockResolvedValue({ ok: true, data: { id: 'i-1' } })
+    mocks.useRegistrarIngreso.mockReturnValue({ registrar, enviando: false })
+    mocks.personaAvisada.mockResolvedValue({ data: 'Emilse', error: null })
+    render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+    await traer('Orden 14 · pedida por Emilse')
+    await screen.findByText(/Cargamos los productos de la orden 14/)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Registrar ingreso' })).not.toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+    expect(await screen.findByText('Ingreso registrado · 15 unidades en Depósito principal · Orden 14 recibida · le avisamos a Emilse que llegó su pedido')).toBeInTheDocument()
+    expect(mocks.personaAvisada).toHaveBeenCalledWith({ p_orden: ORDEN_14 })
+  })
+
+  it('si la consulta de la persona avisada falla, el ingreso igual se informa como «Orden N recibida»', async () => {
+    const registrar = vi.fn().mockResolvedValue({ ok: true, data: { id: 'i-1' } })
+    mocks.useRegistrarIngreso.mockReturnValue({ registrar, enviando: false })
+    mocks.personaAvisada.mockRejectedValue(new Error('sin red'))
+    render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+    await traer('Orden 14 · pedida por Emilse')
+    await screen.findByText(/Cargamos los productos de la orden 14/)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Registrar ingreso' })).not.toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+    expect(await screen.findByText('Ingreso registrado · 15 unidades en Depósito principal · Orden 14 recibida')).toBeInTheDocument()
   })
 
   it('una orden sin proveedor deja elegir el del ingreso y avisa de los productos inactivos que no se cargaron', async () => {

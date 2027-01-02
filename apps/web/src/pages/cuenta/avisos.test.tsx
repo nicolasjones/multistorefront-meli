@@ -31,6 +31,17 @@ describe('AvisosPage', () => {
     expect(rpc).toHaveBeenCalledWith('listar_preferencias_aviso')
   })
 
+  it('lista «Llegó tu pedido» junto a los demás tipos, encendido por defecto, y lo apaga como cualquier otro', async () => {
+    const LLEGO_TU_PEDIDO = { tipo: 'orden_compra_recibida', nombre: 'Llegó tu pedido', activo: true }
+    respuestas([CONSULTA_NUEVA, LLEGO_TU_PEDIDO])
+    render(<AvisosPage />)
+    const interruptor = await screen.findByRole('checkbox', { name: 'Llegó tu pedido' })
+    expect(interruptor).toBeChecked()
+    fireEvent.click(interruptor)
+    expect(await screen.findByRole('status')).toHaveTextContent('Dejaste de recibir los avisos de «Llegó tu pedido» por correo.')
+    expect(rpc).toHaveBeenCalledWith('guardar_preferencia_aviso', { p_tipo: 'orden_compra_recibida', p_activo: false })
+  })
+
   it('un rol sin tipos de aviso ve el estado vacío, sin interruptores', async () => {
     respuestas([])
     render(<AvisosPage />)
