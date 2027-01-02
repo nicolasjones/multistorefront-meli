@@ -151,9 +151,9 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
   })
 
   it('el tope de productos se informa y no deja aplicar', async () => {
-    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '54000', message: 'La actualización admite hasta 5.000 productos por vez; acotá el alcance' } })
+    mocks.rpc.mockResolvedValueOnce({ data: null, error: { code: '54000', message: 'La actualización admite hasta 1.500 productos por vez; acotá el alcance' } })
     await simular('5')
-    expect(await screen.findByText(/hasta 5.000 productos por vez/)).toBeInTheDocument()
+    expect(await screen.findByText(/hasta 1.500 productos por vez/)).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /^Aplicar \d/ })).not.toBeInTheDocument()
   })
 

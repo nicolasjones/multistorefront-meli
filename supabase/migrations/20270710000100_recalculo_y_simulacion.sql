@@ -147,7 +147,7 @@ begin
     select coalesce(array_agg(lower(e #>> '{}')::uuid), '{}') into v_ids from jsonb_array_elements(p_parametros -> 'ids') e;
   end if;
 
-  -- Tope por llamada (antes de calcular nada): la vista previa admite hasta 5.000 productos y aplicar, 500 por tanda (medido: aplicar cuesta
+  -- Tope por llamada (antes de calcular nada): la vista previa admite hasta 1.500 productos y aplicar, 500 por tanda (medido: aplicar cuesta
   -- unos 5 ms por producto por los disparadores de `productos` y el rol `authenticated` corta a los 8 s). Con 0 % cuentan los calculados del
   -- alcance; con otro cambio, los productos con costo.
   select count(*) into v_cantidad
@@ -246,7 +246,7 @@ begin
     if not v_con_costo then
       raise exception 'Tu rol no puede simular costos' using errcode = '42501';
     end if;
-    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros, 5000);
+    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros, 1500);
   else
     -- Mismo criterio que `aplicar_actualizacion_precios`: cambiar costos exige `rentabilidad` en EDICIÓN.
     v_toca_costo := case p_modo

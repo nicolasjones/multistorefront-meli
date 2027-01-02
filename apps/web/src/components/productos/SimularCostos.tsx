@@ -47,7 +47,7 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [aplicando, setAplicando] = useState(false)
-  // Carga infinita del lado del cliente: la vista previa se confirma entera (tope de 5.000), pero se dibuja por tandas.
+  // Carga infinita del lado del cliente: la vista previa se confirma entera (tope de 1.500), pero se dibuja por tandas.
   const [visibles, setVisibles] = useState(FILAS_POR_TANDA)
   // La aplicación va en tandas de hasta 500 productos; si una falla, se reintenta esa misma con su misma clave.
   const progreso = useRef({ hechas: 0, aplicados: 0 })
