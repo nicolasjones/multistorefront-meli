@@ -48,6 +48,7 @@ Errores de negocio: `42501`, `22023` (dato inválido), `PT412` (conflicto; el c�
 | `20270709000400_ficha_precio_calculado.sql` | F-PRE-19 | `previsualizar_precio_producto`, `guardar_precio_calculo`, extensión de `crear/actualizar_producto` y evento |
 | `20270710000100_recalculo_y_simulacion.sql` | F-PRE-20 | Extensión de `previsualizar/aplicar_actualizacion_precios`: alcance por proveedor, respeto del modo, huella, historial con origen y lote |
 | `20270712000100_importacion_costos_e_historial.sql` | F-PRE-21 | `previsualizar_importacion_costos`, `listar_historial_precios` y el origen `excel` en aplicar |
+| `20270712000200_importaciones_costos_contenido_rls.sql` | F-PRE-21 | RLS y política de denegación de `private.importaciones_costos_contenido` (huella del contenido importado) |
 
 ## Reversión
 
