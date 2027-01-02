@@ -380,13 +380,21 @@ select is(
 );
 reset role;
 
--- Otra tienda y otra organización no ven nada.
+-- Otra tienda y otra organización no ven nada. El id de la Venta se guarda antes de cambiar de rol: el Operador B no lo vería por RLS.
+reset role;
+select set_config('test.envio_venta', (select id::text from dominio.envios_moto where motivo = 'venta'), false);
+select pg_temp.como('d1000000-0000-0000-0000-000000000012');
+select is(
+  (select count(*)::int from public.listar_items_envio_moto(current_setting('test.envio_venta')::uuid)),
+  2, 'control: quien sí ve la tienda obtiene los 2 renglones del envío de la Venta'
+);
+reset role;
 select pg_temp.como('d1000000-0000-0000-0000-000000000013');
 select is((select count(*)::int from public.listar_envios_moto()), 0, 'el Operador B no lista los envíos de San Javucho');
 select is((select count(*)::int from dominio.envios_moto), 0, 'el Operador B no lee envíos de San Javucho por RLS');
 select is((select count(*)::int from dominio.envios_moto_items), 0, 'el Operador B no lee su mercadería por RLS');
 select is(
-  (select count(*)::int from public.listar_items_envio_moto((select id from dominio.envios_moto_items limit 1))),
+  (select count(*)::int from public.listar_items_envio_moto(current_setting('test.envio_venta')::uuid)),
   0, 'pedir los renglones de un envío ajeno devuelve vacío'
 );
 reset role;
