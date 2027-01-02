@@ -81,7 +81,7 @@ para la RPC de plataforma; lee `dominio.productos`). Reversión: `drop function 
 - pgTAP `supabase/tests/database/ventas_mostrador.test.sql`.
 - Vitest `apps/web/src/lib/ventasMostrador.test.ts` y `apps/web/src/pages/ventas/mostrador.test.tsx`
   (incremento de la línea con el depósito real, cola de escaneos, descarte al cambiar de tienda, error al
-  cargar las formas de pago y totales con el IVA aparte).
+  cargar las formas de pago, precios con IVA y un solo total, y el control de cantidad: «−», «+», escribir y «Quitar»).
 - E2E `apps/web/e2e/ventas-mostrador.e2e.ts` (`[MSF-329:T007] [F-VTA-31#1]`) y `apps/web/e2e/ventas-mostrador-promocion.e2e.ts`
   (`[MSF-816:T012]`: tachado y «Promoción», cobro al precio promocional con total del comprobante = total del cobro, bandera
   apagada idéntica y aviso por promoción vencida entre escaneos; fija y restaura la bandera; correr con `--workers=1`).

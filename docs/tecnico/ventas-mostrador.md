@@ -7,6 +7,7 @@ sources:
   - apps/web/src/components/ventas/BuscadorMostrador.tsx
   - apps/web/src/components/ventas/MarcaStock.tsx
   - apps/web/src/components/ventas/ControlCantidad.tsx
+  - apps/web/src/components/ventas/ControlCantidad.test.tsx
   - apps/web/src/components/ventas/AvisoBanderaPromociones.tsx
   - apps/web/src/hooks/useBanderaPromociones.ts
   - apps/web/src/lib/avisoBanderaPromociones.ts
@@ -214,12 +215,12 @@ MSF-195 (`comprobante.cobro_registrado`). No hay evento de «venta de mostrador�
   crea ni altera tablas, así que `rls_en_toda_tabla` sigue verde.
 - **Vitest** (`pnpm test:web`): `apps/web/src/lib/ventasMostrador.test.ts` y
   `apps/web/src/pages/ventas/mostrador.test.tsx` (incremento de la línea con el depósito real, cola de
-  escaneos, descarte al cambiar de tienda, error al cargar las formas de pago y totales con el IVA
-  aparte).
+  escaneos, descarte al cambiar de tienda, error al cargar las formas de pago, precios con IVA con un solo total, y cantidad y quitar con toques seguidos,
+  cola y cambio de tienda) y `apps/web/src/components/ventas/ControlCantidad.test.tsx`.
 - **E2E** (`pnpm test:e2e`): `apps/web/e2e/ventas-mostrador.e2e.ts`, rótulo
   **`[MSF-329:T007] [F-VTA-31#1]`**. Siembra con la API admin desde Node (la service-role key nunca
   llega al navegador) y **se omite** si no hay `SUPABASE_URL` / `SUPABASE_SERVICE_ROLE_KEY` locales: no
-  corre en el CI público.
+  corre en el CI público. Incluye cambiar la cantidad, ver el total recalculado y quitar (F-VTA-42); no cobra.
 
 ## Cómo probarlo
 

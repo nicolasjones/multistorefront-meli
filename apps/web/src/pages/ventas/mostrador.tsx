@@ -15,7 +15,7 @@ import { listarFormasPago, type FormaPago } from '../../lib/ventas/formasPago'
 import {
   MENSAJE_PRODUCTO_NO_ENCONTRADO, MENSAJE_SIN_CONSUMIDOR_FINAL, agregarProductoAVenta, buscarProductoPorCodigoBarras,
   esCambioDeLista, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
-  mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, cambiarCantidadLinea, quitarLinea, releerVenta, precioConIva,
+  mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, CANTIDAD_MAXIMA_MOSTRADOR, cambiarCantidadLinea, quitarLinea, releerVenta, precioConIva,
   type ClaveLinea, type SugerenciaProducto,
 } from '../../lib/ventasMostrador'
 import { ControlCantidad } from '../../components/ventas/ControlCantidad'
@@ -35,12 +35,14 @@ type Pendiente = { empresa: string } & (
   | { codigo: string }
   | { productoId: string }
   | { cantidad: number; linea: ClaveLinea }
+  | { delta: number; linea: ClaveLinea }
   | { quitar: ClaveLinea }
 )
 
 export const TITULO_MOSTRADOR = 'Venta de mostrador'
 
 export const MENSAJE_SIN_TIENDA_ACTIVA = 'Elegí una tienda en la barra superior para escanear.'
+export const MENSAJE_ERROR_RELEER_VENTA = 'No pudimos actualizar la pantalla. Recargá la venta antes de cobrar.'
 export const MENSAJE_ERROR_CORREGIR_LINEA = 'No pudimos actualizar la venta. Probá de nuevo.'
 export const MENSAJE_ERROR_FORMAS_PAGO = 'No pudimos cargar las formas de pago de esta tienda. Probá de nuevo.'
 // Lectura base de la bandera al abrir la venta: si falla se reintenta (espera creciente) hasta este tope.
@@ -61,6 +63,8 @@ export function VentaMostrador() {
   const [avisoPrecios, setAvisoPrecios] = useState<string | null>(null)
   const [cobrada, setCobrada] = useState<{ numero: string; total: number } | null>(null)
   const [cobrando, setCobrando] = useState(false)
+  // Elementos de la cola sin terminar: con algo pendiente no se cobra (se cobraría una venta vieja).
+  const [enCola, setEnCola] = useState(0)
   const [confirmadaId, setConfirmadaId] = useState<string | null>(null)
   const [formas, setFormas] = useState<FormaPago[]>([])
   const [formaId, setFormaId] = useState('')
@@ -176,19 +180,28 @@ export function VentaMostrador() {
 
   // Cambia la cantidad de una línea o la quita (F-VTA-42) sobre la venta vigente. Ante un conflicto de versión o un
   // cambio de precios se avisa y se relee la venta: la base manda y no se pisa nada.
-  const corregirLinea = useCallback(async (pendiente: Extract<Pendiente, { cantidad: number } | { quitar: ClaveLinea }>) => {
+  const corregirLinea = useCallback(async (pendiente: Extract<Pendiente, { cantidad: number } | { delta: number } | { quitar: ClaveLinea }>) => {
     const actual = ventaRef.current
     if (!actual || actual.empresa_id !== pendiente.empresa) return
     const clave = 'quitar' in pendiente ? pendiente.quitar : pendiente.linea
     try {
-      const despues = 'quitar' in pendiente
-        ? await quitarLinea(actual, clave)
-        : await cambiarCantidadLinea(actual, clave, pendiente.cantidad)
+      let despues: Comprobante
+      if ('quitar' in pendiente) {
+        despues = await quitarLinea(actual, clave)
+      } else {
+        // «−» y «+» son relativos a la cantidad de la venta al procesarlos (no a la que se veía al tocar): dos toques seguidos suman dos.
+        const vigente = actual.lineas.find((l) => l.producto_id === clave.producto_id && l.deposito_id === clave.deposito_id)?.cantidad
+        const cantidad = 'delta' in pendiente
+          ? Math.min(Math.max((vigente ?? 1) + pendiente.delta, 1), CANTIDAD_MAXIMA_MOSTRADOR)
+          : pendiente.cantidad
+        despues = await cambiarCantidadLinea(actual, clave, cantidad)
+      }
       if (empresaVigente.current !== pendiente.empresa) {
         setAvisoDescarte(mensajeDescarteVenta(despues.empresa))
         return
       }
       if (huboCambioDePrecios(actual, despues, clave.producto_id)) setAvisoPrecios(MENSAJE_PRECIOS_CAMBIARON)
+      setErrorVenta(null)
       setVenta(despues)
     } catch (error) {
       if (esPreciosCambiaron(error)) setAvisoPrecios(MENSAJE_PRECIOS_CAMBIARON)
@@ -198,6 +211,7 @@ export function VentaMostrador() {
         if (empresaVigente.current === pendiente.empresa) setVenta(fresca)
       } catch (falla) {
         console.error('No se pudo releer la venta del mostrador', falla instanceof Error ? falla.message : falla)
+        setErrorVenta(MENSAJE_ERROR_RELEER_VENTA)
       }
     }
   }, [setVenta])
@@ -206,11 +220,12 @@ export function VentaMostrador() {
   // corrección de cantidad.
   const procesar = useCallback(async (pendiente: Pendiente) => {
     setErrorEscaneo(null)
-    setErrorVenta(null)
-    if ('cantidad' in pendiente || 'quitar' in pendiente) {
+    if ('cantidad' in pendiente || 'delta' in pendiente || 'quitar' in pendiente) {
+      // El error de una corrección anterior no se borra al empezar la siguiente: solo cuando la venta se actualiza bien.
       await corregirLinea(pendiente)
       return
     }
+    setErrorVenta(null)
     try {
       if ('productoId' in pendiente) {
         await agregarResuelto(pendiente.productoId, pendiente.empresa)
@@ -231,13 +246,18 @@ export function VentaMostrador() {
   // tienda en la que se leyó) y se procesa en orden: no se pierde ninguno.
   const encolar = useCallback(async (pendiente: Pendiente) => {
     pendientes.current.push(pendiente)
+    setEnCola((n) => n + 1)
     if (enVuelo.current) return
     enVuelo.current = true
     try {
       while (pendientes.current.length > 0) {
         const siguiente = pendientes.current.shift()
         if (!siguiente) break
-        await procesar(siguiente)
+        try {
+          await procesar(siguiente)
+        } finally {
+          setEnCola((n) => n - 1)
+        }
       }
     } finally {
       enVuelo.current = false
@@ -252,8 +272,8 @@ export function VentaMostrador() {
     await encolar({ codigo, empresa: empresaActivaId })
   }, [empresaActivaId, encolar])
 
-  const cambiarCantidad = useCallback((linea: ClaveLinea, cantidad: number) => {
-    if (empresaActivaId) void encolar({ cantidad, linea, empresa: empresaActivaId })
+  const cambiarCantidad = useCallback((linea: ClaveLinea, cambio: { cantidad: number } | { delta: number }) => {
+    if (empresaActivaId) void encolar({ ...cambio, linea, empresa: empresaActivaId })
   }, [empresaActivaId, encolar])
 
   const quitar = useCallback((linea: ClaveLinea) => {
@@ -269,7 +289,7 @@ export function VentaMostrador() {
   }, [empresaActivaId, encolar])
 
   async function cobrar() {
-    if (!ventaVigente || cobrando) return
+    if (!ventaVigente || cobrando || enVuelo.current) return
     setCobrando(true)
     setErrorVenta(null)
     setAvisoPrecios(null)
@@ -375,7 +395,7 @@ export function VentaMostrador() {
                 </TableHead>
                 <TableBody>
                   {ventaVigente.lineas.map((linea) => (
-                    <TableRow key={linea.id}>
+                    <TableRow key={`${linea.producto_id ?? linea.id}-${linea.deposito_id}`}>
                       <TableCell>
                         <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
                         <Typography component="span" variant="caption" color="text.secondary" display="block">
@@ -384,11 +404,10 @@ export function VentaMostrador() {
                       </TableCell>
                       <TableCell align="right">
                         <ControlCantidad
-                          key={`${linea.id}-${linea.cantidad}`}
                           cantidad={linea.cantidad}
                           producto={linea.descripcion}
                           deshabilitado={edicionBloqueada}
-                          onCambiar={(cantidad) => linea.producto_id && cambiarCantidad({ producto_id: linea.producto_id, deposito_id: linea.deposito_id }, cantidad)}
+                          onCambiar={(cambio) => linea.producto_id && cambiarCantidad({ producto_id: linea.producto_id, deposito_id: linea.deposito_id }, cambio)}
                         />
                       </TableCell>
                       <TableCell align="right">
@@ -435,7 +454,7 @@ export function VentaMostrador() {
                     {cuentas.cuentas.map((cuenta) => <MenuItem key={cuenta.id} value={cuenta.id}>{etiquetaCuentaCobro(cuenta)}</MenuItem>)}
                   </TextField>
                 )}
-                <Button variant="contained" onClick={() => void cobrar()} disabled={cobrando || falta || !puedeCobrar}>
+                <Button variant="contained" onClick={() => void cobrar()} disabled={cobrando || enCola > 0 || falta || !puedeCobrar}>
                   {cobrando ? 'Cobrando…' : 'Cobrar'}
                 </Button>
               </Stack>

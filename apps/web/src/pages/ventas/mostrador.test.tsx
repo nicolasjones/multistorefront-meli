@@ -365,6 +365,59 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
       await waitFor(() => expect(mocks.cantidad).toHaveBeenLastCalledWith(expect.anything(), CLAVE, 2))
     })
 
+    it('dos toques seguidos en «+» suman dos, no uno', async () => {
+      await cargada()
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.cantidad.mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      const mas = screen.getByRole('button', { name: 'Sumar uno a Joystick' })
+      fireEvent.click(mas)
+      fireEvent.click(mas)
+      mocks.cantidad.mockResolvedValue(conCantidad(4))
+      await act(async () => { liberar(conCantidad(3)) })
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenLastCalledWith(expect.objectContaining({ lineas: [expect.objectContaining({ cantidad: 3 })] }), CLAVE, 4))
+    })
+
+    it('escribir 5 y tocar «+» deja 6', async () => {
+      await cargada()
+      mocks.cantidad.mockImplementationOnce(() => Promise.resolve(conCantidad(5)))
+      mocks.cantidad.mockResolvedValue(conCantidad(6))
+      const campo = screen.getByRole('textbox', { name: 'Cantidad' })
+      fireEvent.change(campo, { target: { value: '5' } })
+      fireEvent.blur(campo)
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenLastCalledWith(expect.anything(), CLAVE, 6))
+    })
+
+    it('«Cobrar» queda deshabilitado mientras hay un cambio sin terminar', async () => {
+      await cargada()
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.cantidad.mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Cobrar' }) as HTMLButtonElement).disabled).toBe(true))
+      await act(async () => { liberar(conCantidad(3)) })
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Cobrar' }) as HTMLButtonElement).disabled).toBe(false))
+    })
+
+    it('si falla el cambio y la relectura, se avisa y el aviso sigue visible', async () => {
+      await cargada()
+      mocks.cantidad.mockRejectedValue({ code: '40001' })
+      mocks.releer.mockRejectedValue(new Error('sin red'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      expect(await screen.findByText('No pudimos actualizar la pantalla. Recargá la venta antes de cobrar.')).toBeTruthy()
+    })
+
+    it('guardar no remonta el campo de otra línea (conserva lo que se está escribiendo)', async () => {
+      const otra = { ...venta().lineas[0], id: 'l-2', producto_id: 'p-2', descripcion: 'Teclado' }
+      await cargada([venta().lineas[0], otra])
+      const campos = () => screen.getAllByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement[]
+      fireEvent.change(campos()[1], { target: { value: '9' } })
+      mocks.cantidad.mockResolvedValue({ ...venta(), lineas: [{ ...venta().lineas[0], id: 'nuevo-1', cantidad: 3 }, { ...otra, id: 'nuevo-2' }] })
+      fireEvent.click(screen.getAllByRole('button', { name: /Sumar uno a/ })[0])
+      await waitFor(() => expect(campos()[0].value).toBe('3'))
+      expect(campos()[1].value).toBe('9')
+    })
+
     it('«−» con cantidad 1 no hace nada', async () => {
       await cargada(conCantidad(1).lineas)
       const menos = screen.getByRole('button', { name: 'Restar uno a Joystick' })
@@ -467,6 +520,11 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
       rerender(<VentaMostrador />)
       await act(async () => { liberar(conCantidad(3)) })
       expect(screen.queryByText('Joystick')).toBeNull()
+      expect(screen.getByText(/se descartó la venta en curso/)).toBeTruthy()
+      // El resultado de la otra tienda no se aplicó a la pantalla: al volver se ve la venta como estaba (cantidad 2, no 3).
+      mocks.empresas.mockReturnValue(empresasDe('e-1'))
+      rerender(<VentaMostrador />)
+      expect((await screen.findByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('2')
     })
   })
 

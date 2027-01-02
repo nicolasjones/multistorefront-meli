@@ -143,7 +143,11 @@ export function parsearCantidadMostrador(texto: string): number | null {
   return valor >= 1 && valor <= CANTIDAD_MAXIMA_MOSTRADOR ? valor : null
 }
 
-const aDosDecimales = (valor: number): number => Math.round((valor + Number.EPSILON) * 100) / 100
+// Redondeo half-up a 2 decimales sobre la representación decimal (no sobre el binario): 1.005 → 1.01, como `round` de Postgres.
+const aDosDecimales = (valor: number): number => {
+  const texto = String(valor)
+  return texto.includes('e') ? Math.round(valor * 100) / 100 : Number(`${Math.round(Number(`${texto}e2`))}e-2`)
+}
 
 // Precio con IVA para mostrar (D12): neto redondeado a 2 decimales más su IVA redondeado, como el guardado de líneas.
 // Solo se muestra: lo que se cobra es `total_con_iva` de la base.

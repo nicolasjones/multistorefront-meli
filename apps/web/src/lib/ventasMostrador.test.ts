@@ -82,6 +82,8 @@ describe('ventasMostrador (F-VTA-31)', () => {
     expect(precioConIva(500, 21)).toBe(605)
     expect(precioConIva(100, 0)).toBe(100)
     expect(precioConIva(33.33, 10.5)).toBe(36.83)
+    expect(precioConIva(1.005, 0)).toBe(1.01)
+    expect(precioConIva(1234.565, 0)).toBe(1234.57)
   })
 
   it('cambiarCantidadLinea guarda la línea con la nueva cantidad, con la versión, y relee', async () => {

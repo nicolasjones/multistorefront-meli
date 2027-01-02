@@ -6594,9 +6594,9 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "22dd4c595241e4875c5d25e9131b9488102367a65dca3b6e8e18127343f63984",
-      "sourceHash": "b911b0d0041e727769dd3354c1a503b36460b207900daf85f08cdc102225238f",
-      "sourceAt": "b28e43536",
+      "pageHash": "73921ad4c1545428e2f66a26ec6443d7a563403e4285120dc66dbfcfa22cbe26",
+      "sourceHash": "8164b87c10d336878bee35d6bdcadca6fea65c1a5aec841555a930984862d387",
+      "sourceAt": "7e8f98703",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/mostrador.tsx",
@@ -6604,6 +6604,7 @@
         "apps/web/src/components/ventas/BuscadorMostrador.tsx",
         "apps/web/src/components/ventas/MarcaStock.tsx",
         "apps/web/src/components/ventas/ControlCantidad.tsx",
+        "apps/web/src/components/ventas/ControlCantidad.test.tsx",
         "apps/web/src/components/ventas/AvisoBanderaPromociones.tsx",
         "apps/web/src/hooks/useBanderaPromociones.ts",
         "apps/web/src/lib/avisoBanderaPromociones.ts",
@@ -6614,7 +6615,7 @@
         "supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "b28e43536"
+      "commit": "7e8f98703"
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
@@ -7053,9 +7054,9 @@
     },
     "docs/ventas-mostrador.md": {
       "title": "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)",
-      "pageHash": "ca3048e1e724c4604a7a9c01d3bc7df4dcc98ed916bab8c18890e9bc0fc71d6f",
-      "sourceHash": "0cec5057a92ffba895dceb985d9d9ab9c0eb7197b2b3989f8e0b62ab74cbc8dc",
-      "sourceAt": "b28e43536",
+      "pageHash": "4769962abf8ab48653bc7f525eef748e74a86e9d52d9acf22260ebb0c1e22aae",
+      "sourceHash": "c94fcfff04dd1792ea5c6b35b794d5bbdec75560a8957ab86c61bfb434a9d81d",
+      "sourceAt": "7e8f98703",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -7065,7 +7066,7 @@
         "specs/MSF-1111-venta-de-mostrador"
       ],
       "owner": "tecnico",
-      "commit": "b28e43536"
+      "commit": "7e8f98703"
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",
