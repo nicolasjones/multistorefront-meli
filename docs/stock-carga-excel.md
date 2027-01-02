@@ -10,6 +10,11 @@ Spec: `specs/20261024-130000-stock-carga-exportacion-y-avisos/` (épica MSF-368)
 **Actualizar por Excel** (`/stock/excel`): cargar las cantidades contadas desde un `.xlsx`; cada diferencia
 genera un movimiento de **ajuste** en el depósito elegido.
 
+> **No confundir con el ingreso por Excel** (F-STK-22, MSF-1105): «Subir Excel» en **Ingreso de mercadería** carga las líneas de un
+> ingreso (`sku` y `cantidad` a **sumar**, hasta 500 filas y 2 MB, plantilla `ingreso.xlsx`) y no mueve stock hasta «Registrar ingreso».
+> Comparte con esta carga el lector `leerPlanilla` (`lib/cargaStock.ts`), que ahora admite topes propios; el tope de esta carga
+> (5 MB, 2.000 filas) no cambia. Ver [Ingreso de mercadería](ingreso-de-mercaderia.md#ingreso-por-excel-f-stk-22-msf-1105).
+
 ## Formato de la planilla
 
 Hoja 1, con encabezados en la primera fila (la plantilla se baja desde la pantalla, `stock.xlsx`):

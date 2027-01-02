@@ -54,6 +54,16 @@ Si la mercadería que llegó es la de una [orden de compra](stock-unico-y-alerta
 3. Corregir lo que llegó de verdad: las cantidades se pueden cambiar, se pueden quitar productos y sumar otros. Si la orden tiene proveedor, viene elegido (se puede cambiar); si no lo tiene, elegir el **Proveedor** del ingreso: la orden lo toma al recibirse.
 4. Pulsar **Registrar ingreso**. El stock sube por lo ingresado (no por lo pedido), la orden queda **Recibida** con la fecha del ingreso y aparece «Orden 14 recibida». Si la pidió otra persona, el mensaje agrega «· le avisamos a Emilse que llegó su pedido» (recibe el aviso «Llegó tu pedido» en su campanita y por correo). En **Últimos ingresos** el ingreso muestra «Orden 14», que abre la orden, y en el detalle de la orden se ve el ingreso.
 
+### Cargar el ingreso desde un Excel
+
+Si el remito tiene muchas líneas, podés cargarlas desde una planilla:
+
+1. Pulsá **Descargar plantilla** (arriba a la derecha de **Nuevo ingreso**) y completá las columnas `sku` y `cantidad`, una fila por producto. Hasta 500 filas y 2 MB.
+2. Pulsá **Subir Excel** y elegí el archivo. Se cargan los productos reconocidos (reemplazan lo que había) y aparece, por ejemplo, «Cargamos 2 productos del Excel. 1 fila no se reconoció: SKU 9999x.», con el motivo de cada fila que no se pudo cargar (SKU inexistente, repetido, producto inactivo, cantidad inválida).
+3. Revisá las cantidades, elegí el **Proveedor** y pulsá **Registrar ingreso**: recién ahí sube el stock. Subir el Excel no registra nada.
+
+Si el archivo no es un `.xlsx`, está vacío, no tiene las columnas `sku` y `cantidad` o pasa los límites, se rechaza con un mensaje y el formulario queda como estaba. El Excel y la orden se excluyen: subir un Excel suelta la orden que hubieras traído, y traer una orden reemplaza lo del Excel. Un ingreso admite hasta 100 productos: si el Excel trae más, se cargan los primeros 100 y se avisa cuántos quedaron para otro ingreso. Cambiar de empresa en la barra superior no borra las líneas del Excel.
+
 Elegir la opción vacía **Traer de una orden…** quita la orden y deja las líneas como un ingreso común. La fecha del ingreso no puede ser anterior a la de la orden, y si mientras tanto otra persona recibió o anuló la orden, el registro se rechaza completo (no se mueve stock) y hay que elegir otra. Si cambiás la empresa activa con una orden cargada, se descarta con un aviso y hay que traerla de nuevo. Anular el ingreso **no** vuelve a abrir la orden. No se avisa a quien pidió si es quien registra el ingreso, si ya no tiene acceso a Stock o a la tienda de la orden, si apagó «Llegó tu pedido» en **Avisos por correo** o si no tiene correo registrado; en esos casos el mensaje es solo «Orden 14 recibida».
 
 ![Panel Stock resultante con tres productos: unidades por depósito, el cambio en el depósito de destino y el total](img/ingreso-de-mercaderia/11-stock-resultante.png)

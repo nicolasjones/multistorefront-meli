@@ -106,11 +106,12 @@ Como persona que pidió la mercadería quiero enterarme de que llegó.
 Como depósito quiero cargar el ingreso desde una planilla.
 
 - **RF-STK-22-1** En el ingreso, «Subir Excel» acepta un `.xlsx` (plantilla descargable `ingreso.xlsx`: `sku`, `cantidad`) de hasta 500 filas y 2 MB.
-- **RF-STK-22-2** Las filas reconocidas se vuelcan como líneas del formulario, reemplazando lo cargado; **no** se registra nada hasta «Registrar ingreso».
-- **RF-STK-22-3** Las filas no reconocidas se informan sin frenar las demás: «Cargamos N productos del Excel. M filas no se reconocieron: SKU …». Motivos: SKU vacío, no existe, producto inactivo, repetido en la planilla, cantidad inválida (entero 1 a 999.999).
+- **RF-STK-22-2** Las filas reconocidas se vuelcan como líneas del formulario, reemplazando lo cargado; **no** se registra nada hasta «Registrar ingreso». El ingreso admite hasta **100 líneas** (`registrar_ingreso_mercaderia`, MSF-219, sin cambios): si hay más de 100 válidas se cargan las primeras 100 (RF-STK-22-7).
+- **RF-STK-22-3** Las filas no reconocidas se informan sin frenar las demás: «Cargamos N productos del Excel. M filas no se reconocieron: SKU …». Motivos: SKU vacío, no existe, producto inactivo, repetido en la planilla, cantidad inválida (entero 1 a 999.999). Si quedaron productos sin cargar por el tope de 100, el aviso dice cuántos («quedaron N productos sin cargar»).
 - **RF-STK-22-4** Sin ninguna fila válida no se toca el formulario y se explica por qué. Archivo que no es `.xlsx`, vacío, sin encabezados `sku`/`cantidad`, con más de 500 filas o de más de 2 MB: rechazo con mensaje, sin tocar nada.
 - **RF-STK-22-5** El stock sube recién al registrar, por `registrar_ingreso_mercaderia` (MSF-270 sigue marcando «Para avisar»).
 - **RF-STK-22-6** El Excel y la orden se excluyen: cargar uno quita el otro (RF-PRV-11-6).
+- **RF-STK-22-7** Tope de la carga: hasta 100 líneas por ingreso (las de `registrar_ingreso_mercaderia`); el resto se sube en otro ingreso. Mientras se lee el Excel, «Registrar ingreso» queda deshabilitado. Límites de texto: `sku` hasta 100 caracteres y `cantidad` hasta 20; el servidor rechaza con `22023` una lista que los supere, y el navegador no envía un SKU largo («SKU no existe» con el SKU recortado) y cambia una cantidad larga por un valor inválido para que el servidor aplique su orden de motivos («Cantidad inválida» al final).
 
 ## Escenarios de aceptación
 
@@ -141,10 +142,12 @@ Como depósito quiero cargar el ingreso desde una planilla.
 | CA-STK-22-2 | Excel con SKU repetido | Lo subo | La segunda fila se informa como repetida |
 | CA-STK-22-3 | Archivo no `.xlsx`, vacío o de más de 500 filas | Lo subo | Rechazo y formulario intacto |
 | CA-STK-22-4 | Líneas cargadas del Excel | «Registrar ingreso» | Recién ahí sube el stock |
+| CA-STK-22-5 | Excel con más de 100 filas válidas | Lo subo | Se cargan 100 líneas y el aviso dice cuántos productos quedaron sin cargar. Test: Vitest `IngresoMercaderiaForm.excel.test.tsx` («con más productos válidos que el tope…», con el tope achicado) y `planillaIngreso.test.ts` (`avisoDeExcel`) |
+| CA-STK-22-6 | Excel sin ninguna fila válida, con una orden ya cargada | Lo subo | El formulario queda intacto, aparece el mensaje «No cargamos ningún producto del Excel…» y el aviso de la orden cargada sigue visible. Test: Vitest `IngresoMercaderiaForm.excel.test.tsx` («sin ninguna fila válida…») |
 
 ## Casos límite
 
-Orden sin productos o cantidad 0 → rechazo. Fecha futura → rechazo (como hoy). Reintento de «Crear orden» → otra orden (el botón se deshabilita al guardar). Producto inactivo en una orden vieja traída al ingreso → se informa y no se carga. Un SKU del Excel con espacios, ceros a la izquierda o número → se lee como texto recortado.
+Orden sin productos o cantidad 0 → rechazo. Fecha futura → rechazo (como hoy). Reintento de «Crear orden» → otra orden (el botón se deshabilita al guardar). Producto inactivo en una orden vieja traída al ingreso → se informa y no se carga. Un SKU del Excel con espacios, ceros a la izquierda o número → se lee como texto recortado. Excel: más de 500 filas o más de 2 MB → rechazo del archivo (CA-STK-22-3); sin encabezados `sku`/`cantidad` → rechazo; SKU repetido con otra capitalización → «SKU repetido» desde la segunda aparición (CA-STK-22-2); cantidad fuera de 1–999.999, decimal o vacía → «Cantidad inválida»; más de 100 válidas → se cargan 100 y se avisa (CA-STK-22-5); ninguna válida → formulario intacto con mensaje, sin pisar el aviso de una orden cargada (CA-STK-22-6); SKU de más de 100 caracteres → «SKU no existe» y no se envía; cantidad de más de 20 → se envía como valor inválido y el servidor decide el motivo (el servidor, si le llegara un texto más largo, responde `22023`); «Registrar ingreso» deshabilitado mientras se lee el Excel.
 
 ## Empresa activa
 
@@ -175,6 +178,7 @@ Orden sin productos o cantidad 0 → rechazo. Fecha futura → rechazo (como hoy
 | Ingreso · «Orden N recibida · le avisamos a …» | RF-PRV-11-4, RF-PRV-12-1 | |
 | Ingreso · buscador «Buscar o escribir uno nuevo» (Compra a nombre de), buscador de producto, «Buscar» | Fuera de alcance | Existen y no cambian |
 | Ingreso · «Subir Excel» y «Cargamos N productos del Excel…» | RF-STK-22-1, RF-STK-22-3, CA-STK-22-1 | |
+| Ingreso · motivo de cada fila no reconocida (lista bajo el aviso) y «Descargar plantilla» | RF-STK-22-1, RF-STK-22-3 | No están en la maqueta: los exige la spec (plantilla descargable, motivo por fila); se ven dentro del aviso y junto a «Subir Excel» |
 | Ingreso · «Actualizar por Excel» (pestaña), pestañas de Stock, «Limpiar», «Registrar ingreso», «Actualizar el costo…», columnas del historial, Proveedor, Fecha, Remito, Depósito, «Compra a nombre de» | Fuera de alcance | Existen y no cambian (MSF-219, MSF-1106, MSF-380); «Limpiar» y «Registrar ingreso» se adaptan a la orden (RF-PRV-11-4, -6) |
 | **Empresa activa** | Ver sección «Empresa activa» | Test que cambia de empresa en el diálogo, el listado y el ingreso |
 
