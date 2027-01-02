@@ -45,10 +45,11 @@ describe('recalculoPrecios', () => {
     expect(mensajeErrorSimulacion({ code: '57014' })).toMatch(/no se cambió nada/)
   })
 
-  it('divide lo que cambia en tandas de hasta 500 productos y deja afuera lo que no cambia', () => {
+  it('divide lo que cambia en tandas de hasta 200 productos y deja afuera lo que no cambia', () => {
     const filas = Array.from({ length: 1201 }, (_, i) => ({ producto_id: `p${i}`, cambia: i !== 0, huella: 'h', actualizado: 't' })) as unknown as VistaSimulacion['filas']
     const tandas = tandasDeAplicacion({ filas })
-    expect(tandas.map((t) => t.length)).toEqual([TAMANO_TANDA, TAMANO_TANDA, 200])
+    expect(tandas.map((t) => t.length)).toEqual(Array(6).fill(TAMANO_TANDA))
+    expect(TAMANO_TANDA).toBe(200)
     expect(tandas[0][0].producto_id).toBe('p1')
   })
 

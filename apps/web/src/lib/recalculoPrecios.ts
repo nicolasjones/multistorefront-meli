@@ -53,9 +53,9 @@ export function versionesSimulacion(vista: Pick<VistaSimulacion, 'filas'>): Reco
   return versiones
 }
 
-// El servidor aplica hasta 500 productos por llamada (los disparadores de `productos` cuestan y el rol `authenticated` corta a los 8 s):
+// El servidor aplica hasta 200 productos por llamada (los disparadores de `productos` cuestan y el rol `authenticated` corta a los 8 s):
 // la pantalla revisa hasta 1.500 y aplica en tandas secuenciales, cada una idempotente con su clave.
-export const TAMANO_TANDA = 500
+export const TAMANO_TANDA = 200
 
 /** Las filas que cambian, en tandas de hasta `TAMANO_TANDA` productos. */
 export function tandasDeAplicacion(vista: Pick<VistaSimulacion, 'filas'>): FilaSimulacion[][] {

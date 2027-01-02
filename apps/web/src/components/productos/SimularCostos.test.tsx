@@ -259,7 +259,7 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
     expect(await screen.findByText('Mostrando 50 de 60')).toBeInTheDocument()
   })
 
-  describe('aplicar en tandas de hasta 500', () => {
+  describe('aplicar en tandas de hasta 200', () => {
     const muchas = (n: number) => Array.from({ length: n }, (_, i) => fila({ producto_id: `p${i}`, sku: `S${i}`, nombre: `Producto ${i}`, huella: `h${i}` }))
     const vistaDe = (n: number) => ({ ...VISTA, afectados: n, no_calculables: 0, filas: muchas(n) })
     const aplicarTodo = async () => {
@@ -267,19 +267,19 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
       fireEvent.click(within(await screen.findByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
     }
 
-    it('aplica 1.200 productos en 3 tandas con claves derivadas y suma el resultado', async () => {
+    it('aplica 500 productos en 3 tandas con claves derivadas y suma el resultado', async () => {
       mocks.rpc.mockImplementation(async (nombre: string, cuerpo: { p_parametros: { ids?: string[] } }) => (nombre === 'previsualizar_actualizacion_precios'
-        ? { data: vistaDe(1200), error: null }
+        ? { data: vistaDe(500), error: null }
         : { data: { lote_id: 'l', aplicados: cuerpo.p_parametros.ids?.length ?? 0, repetido: false }, error: null }))
       await simular('5')
-      fireEvent.click(await screen.findByRole('button', { name: 'Aplicar 1200 precios' }))
-      expect(within(await screen.findByRole('dialog')).getByText(/Se aplica en 3 tandas de hasta 500 productos/)).toBeInTheDocument()
+      fireEvent.click(await screen.findByRole('button', { name: 'Aplicar 500 precios' }))
+      expect(within(await screen.findByRole('dialog')).getByText(/Se aplica en 3 tandas de hasta 200 productos/)).toBeInTheDocument()
       fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Aplicar' }))
-      expect(await screen.findByText('Listo: se aplicaron 1200 precios.')).toBeInTheDocument()
+      expect(await screen.findByText('Listo: se aplicaron 500 precios.')).toBeInTheDocument()
       const llamadasAplicar = llamadas('aplicar_actualizacion_precios')
-      expect(llamadasAplicar.map(([, c]) => c.p_parametros.ids.length)).toEqual([500, 500, 200])
+      expect(llamadasAplicar.map(([, c]) => c.p_parametros.ids.length)).toEqual([200, 200, 100])
       expect(new Set(llamadasAplicar.map(([, c]) => c.p_clave)).size).toBe(3)
-      expect(Object.keys(llamadasAplicar[2][1].p_parametros.versiones)).toHaveLength(200)
+      expect(Object.keys(llamadasAplicar[2][1].p_parametros.versiones)).toHaveLength(100)
     })
 
     it('si una tanda falla por la red, reintentar retoma desde esa tanda con su misma clave', async () => {
@@ -292,11 +292,11 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
       })
       await simular('5')
       await aplicarTodo()
-      expect(await screen.findByText(/Se aplicaron 500 de 700 productos antes del error: podés reintentar la tanda que falló/)).toBeInTheDocument()
+      expect(await screen.findByText(/Se aplicaron 200 de 700 productos antes del error: podés reintentar la tanda que falló/)).toBeInTheDocument()
       await aplicarTodo()
       expect(await screen.findByText('Listo: se aplicaron 700 precios.')).toBeInTheDocument()
       const [primera, segunda, reintento] = llamadas('aplicar_actualizacion_precios')
-      expect(llamadas('aplicar_actualizacion_precios')).toHaveLength(3)
+      expect(llamadas('aplicar_actualizacion_precios')).toHaveLength(5)
       expect(reintento[1].p_clave).toBe(segunda[1].p_clave)
       expect(segunda[1].p_clave).not.toBe(primera[1].p_clave)
     })
@@ -311,7 +311,7 @@ describe('SimularCostos · simulación y recálculo (F-PRE-20)', () => {
       })
       await simular('5')
       await aplicarTodo()
-      expect(await screen.findByText(/Se aplicaron 500 de 1100 productos antes del error; el resto no se aplicó/)).toBeInTheDocument()
+      expect(await screen.findByText(/Se aplicaron 200 de 1100 productos antes del error; el resto no se aplicó/)).toBeInTheDocument()
       expect(llamadas('aplicar_actualizacion_precios')).toHaveLength(2)
       expect(screen.queryByRole('button', { name: /^Aplicar \d/ })).not.toBeInTheDocument()
     })

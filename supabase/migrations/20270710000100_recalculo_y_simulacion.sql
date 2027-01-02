@@ -79,7 +79,7 @@ language plpgsql stable security definer
 set search_path = ''
 as $$
 declare
-  c_max_ids constant integer := 500;
+  c_max_ids constant integer := 200;
   c_uuid constant text := '^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$';
   v_pct numeric;
   v_prov uuid;
@@ -132,13 +132,13 @@ begin
     end if;
   end if;
 
-  -- Tanda (aplicar de a 500): `ids` limita el alcance a esos productos; debe ser un arreglo de uuid de a lo sumo 500.
+  -- Tanda (aplicar de a 200): `ids` limita el alcance a esos productos; debe ser un arreglo de uuid de a lo sumo 200.
   if p_parametros ? 'ids' and jsonb_typeof(p_parametros -> 'ids') <> 'null' then
     if jsonb_typeof(p_parametros -> 'ids') <> 'array' then
       raise exception 'La lista de productos no es válida' using errcode = '22023';
     end if;
     if jsonb_array_length(p_parametros -> 'ids') > c_max_ids then
-      raise exception 'Una tanda admite hasta 500 productos' using errcode = '54000';
+      raise exception 'Una tanda admite hasta 200 productos' using errcode = '54000';
     end if;
     if exists (select 1 from jsonb_array_elements(p_parametros -> 'ids') e
                 where jsonb_typeof(e) <> 'string' or lower(e #>> '{}') !~ c_uuid) then
@@ -147,7 +147,7 @@ begin
     select coalesce(array_agg(lower(e #>> '{}')::uuid), '{}') into v_ids from jsonb_array_elements(p_parametros -> 'ids') e;
   end if;
 
-  -- Tope por llamada (antes de calcular nada): la vista previa admite hasta 1.500 productos y aplicar, 500 por tanda (medido: aplicar cuesta
+  -- Tope por llamada (antes de calcular nada): la vista previa admite hasta 1.500 productos y aplicar, 200 por tanda (medido: aplicar cuesta
   -- unos 5 ms por producto por los disparadores de `productos` y el rol `authenticated` corta a los 8 s). Con 0 % cuentan los calculados del
   -- alcance; con otro cambio, los productos con costo.
   select count(*) into v_cantidad
@@ -161,7 +161,7 @@ begin
      and (v_cat is null or p.categoria_id in (select private.categoria_rama(v_cat)));
   if v_cantidad > p_tope then
     raise exception 'Se admiten hasta % productos por vez; %', p_tope,
-      case when p_tope > 500 then 'acotá el alcance (un proveedor o una categoría)' else 'aplicá por tandas de hasta 500 productos' end using errcode = '54000';
+      case when p_tope > 200 then 'acotá el alcance (un proveedor o una categoría)' else 'aplicá por tandas de hasta 200 productos' end using errcode = '54000';
   end if;
 
   for v_prod in
@@ -383,7 +383,7 @@ begin
   end if;
 
   if p_modo = 'costo' then
-    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros, 500);
+    v_filas := private.calcular_actualizacion_costos(v_org, p_parametros, 200);
     v_pct := (p_parametros ->> 'porcentaje')::numeric;
     v_origen := case when v_pct = 0 then 'recalculo' else 'simulacion' end;
   else

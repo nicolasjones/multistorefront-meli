@@ -1,10 +1,10 @@
 -- MSF-1074 · F-PRE-20: recálculo y simulación con vista previa (modo `costo` de «Actualizar precios»).
 -- Cubre CA-PRE-20-1/2, a mano intacto en precio, alcance por proveedor y categoría, 0 % = desactualizados, «no se puede calcular» sin abortar,
--- huella de insumos y bloqueo por updated_at (PT412, el 40001 de la spec), idempotencia, tope 54000 (1.500 en la vista previa, 500 por tanda al aplicar con `ids`), margen mínimo, bandera 55000, permisos (`rentabilidad`,
+-- huella de insumos y bloqueo por updated_at (PT412, el 40001 de la spec), idempotencia, tope 54000 (1.500 en la vista previa, 200 por tanda al aplicar con `ids`), margen mínimo, bandera 55000, permisos (`rentabilidad`,
 -- `productos`), el modo precio que sigue como hoy, dos organizaciones, historial con origen y lote, y el rendimiento con 50.000 productos.
 begin;
 
-select plan(107);
+select plan(106);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -334,7 +334,7 @@ select is(pg_temp.medir('recalculo', '{"porcentaje":0}'::jsonb), 'ok', 'el recá
 select cmp_ok((select segundos from tiempos where etapa = 'tope'), '<', 5::numeric, 'el tope responde sin calcular nada (menos de 5 s)');
 select cmp_ok((select segundos from tiempos where etapa = 'recalculo'), '<', 8::numeric, 'el recálculo de un catálogo grande solo recorre los calculados (menos de 8 s)');
 
--- Tandas: la vista previa admite hasta 1.500 productos y aplicar, 500 por llamada (`ids`); la pantalla aplica en tandas con claves derivadas.
+-- Tandas: la vista previa admite hasta 1.500 productos y aplicar, 200 por llamada (`ids`); la pantalla aplica en tandas con claves derivadas.
 -- Se siembran 5.100 productos de un proveedor (600 calculados) para el tope de la vista previa y 600 calculados para las tandas.
 reset role;
 insert into dominio.proveedores (id, organizacion_id, razon_social, cuit) values
@@ -392,48 +392,46 @@ grant execute on function pg_temp.tanda(integer, integer) to authenticated;
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select is(pg_temp.medir('tope-proveedor', '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000001"}'::jsonb), '54000', 'más de 1.500 productos de un proveedor: la vista previa rechaza con 54000');
 select is(pg_temp.medir_llamada('vista-tope', false, '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000003"}'::jsonb), 'ok', 'la vista previa de 600 productos se resuelve');
-select is(pg_temp.medir_llamada('aplicar-sin-tanda', true, '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000003","versiones":{}}'::jsonb), '54000', 'aplicar 600 de una vez se rechaza: hay que aplicar por tandas de 500');
+select is(pg_temp.medir_llamada('aplicar-sin-tanda', true, '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000003","versiones":{}}'::jsonb), '54000', 'aplicar 600 de una vez se rechaza: hay que aplicar por tandas de 200');
 select is(pg_temp.medir_llamada('ids-mal', true, jsonb_build_object('porcentaje', 5, 'ids', 'x', 'versiones', '{}'::jsonb)), '22023', 'ids que no es un arreglo: 22023');
 select is(pg_temp.medir_llamada('ids-mal2', true, jsonb_build_object('porcentaje', 5, 'ids', jsonb_build_array('no-es-uuid'), 'versiones', '{}'::jsonb)), '22023', 'ids con un valor que no es uuid: 22023');
-select is(pg_temp.medir_llamada('ids-muchos', true, jsonb_build_object('porcentaje', 5, 'ids', (select jsonb_agg(gen_random_uuid()) from generate_series(1, 501)), 'versiones', '{}'::jsonb)), '54000', 'más de 500 ids: 54000');
+select is(pg_temp.medir_llamada('ids-muchos', true, jsonb_build_object('porcentaje', 5, 'ids', (select jsonb_agg(gen_random_uuid()) from generate_series(1, 201)), 'versiones', '{}'::jsonb)), '54000', 'más de 200 ids: 54000');
 set local statement_timeout = '8s';
 select is(pg_temp.medir_llamada('vista-tope-max', false, '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000004"}'::jsonb), 'ok', 'la vista previa de 1.500 calculados con margen mínimo se resuelve bajo el statement_timeout real (8 s)');
 select cmp_ok((select segundos from tiempos where etapa = 'vista-tope-max'), '<', 8::numeric, 'y tarda menos de 8 s');
 reset statement_timeout;
 select cmp_ok((select segundos from tiempos where etapa = 'vista-tope'), '<', 8::numeric, 'la vista previa de 600 productos entra en el tiempo máximo de una consulta (menos de 8 s)');
 
--- La tanda de 500 calculados (peor caso por llamada) entra en los 8 s del rol authenticated, vista previa aparte.
--- La tanda de 500 calculados (peor caso por llamada) cuesta ~1,9 s en local (margen de más de 4 veces frente a los 8 s del rol `authenticated`); el runner
--- del CI es más de 4 veces más lento, así que acá la cota es holgada y el límite real de 8 s se verifica con la vista previa de 1.500 calculados.
-create temp table tanda1 as select pg_temp.tanda(0, 500) as ids;
+-- La tanda de 200 calculados (peor caso por llamada) entra en los 8 s del rol authenticated, con el `statement_timeout` real y sin cota holgada:
+-- ~0,8 s en local y ~3,5 s en el runner del CI (más de 4 veces más lento).
+set local statement_timeout = '8s';
+create temp table tanda1 as select pg_temp.tanda(0, 200) as ids;
 create temp table vista1 as
   select public.previsualizar_actualizacion_precios('costo',
     jsonb_build_object('porcentaje', 5, 'proveedor', 'b1000000-0000-0000-0000-000000000003', 'ids', (select ids from tanda1))) as v;
 grant select on tanda1, vista1 to authenticated;
-select is((select (v->>'afectados')::int from vista1), 500, 'la vista previa de una tanda trae solo sus 500 productos');
+select is((select (v->>'afectados')::int from vista1), 200, 'la vista previa de una tanda trae solo sus 200 productos');
 create function pg_temp.aplicar_tanda(p_clave uuid) returns jsonb language sql as $$
   select public.aplicar_actualizacion_precios('costo',
     jsonb_build_object('porcentaje', 5, 'proveedor', 'b1000000-0000-0000-0000-000000000003', 'ids', (select ids from tanda1),
                        'versiones', pg_temp.versiones((select v from vista1))), p_clave)
 $$;
 grant execute on function pg_temp.aplicar_tanda(uuid) to authenticated;
-select set_config('t.t0', clock_timestamp()::text, true);
-select lives_ok($$select pg_temp.aplicar_tanda('30000000-0000-4000-8000-0000000000b1')$$, 'aplicar 500 calculados en una llamada se resuelve');
-select cmp_ok(extract(epoch from clock_timestamp() - current_setting('t.t0')::timestamptz)::numeric, '<', 25::numeric, 'la tanda de 500 calculados tarda menos de 25 s aun en un runner lento (~1,9 s en local)');
+select lives_ok($$select pg_temp.aplicar_tanda('30000000-0000-4000-8000-0000000000b1')$$, 'aplicar 200 calculados en una llamada entra en 8 s (statement_timeout real del rol)');
 select is((select (pg_temp.aplicar_tanda('30000000-0000-4000-8000-0000000000b1')->>'repetido')::boolean), true, 'repetir la tanda con su misma clave no aplica dos veces');
 reset statement_timeout;
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
-create temp table tanda2 as select pg_temp.tanda(500, 600) as ids;
+create temp table tanda2 as select pg_temp.tanda(200, 400) as ids;
 create temp table vista2 as
   select public.previsualizar_actualizacion_precios('costo',
     jsonb_build_object('porcentaje', 5, 'proveedor', 'b1000000-0000-0000-0000-000000000003', 'ids', (select ids from tanda2))) as v;
 grant select on tanda2, vista2 to authenticated;
-select is((select (v->>'afectados')::int from vista2), 100, 'la segunda tanda trae los 100 restantes');
+select is((select (v->>'afectados')::int from vista2), 200, 'la segunda tanda trae otros 200 productos');
 select lives_ok($$select public.aplicar_actualizacion_precios('costo',
     jsonb_build_object('porcentaje', 5, 'proveedor', 'b1000000-0000-0000-0000-000000000003', 'ids', (select ids from tanda2),
                        'versiones', pg_temp.versiones((select v from vista2))), '30000000-0000-4000-8000-0000000000b2')$$, 'la segunda tanda se aplica con otra clave');
 reset role;
-select is((select count(*)::int from dominio.precio_costo_historial where origen = 'simulacion' and campo = 'costo' and producto_id in (select id from dominio.productos where sku like 'CERCA-%')), 600,
+select is((select count(*)::int from dominio.precio_costo_historial where origen = 'simulacion' and campo = 'costo' and producto_id in (select id from dominio.productos where sku like 'CERCA-%')), 400,
   'el historial registró los cambios de costo de las dos tandas');
 select is((select count(distinct lote_id)::int from dominio.precio_costo_historial where origen = 'simulacion' and campo = 'costo' and producto_id in (select id from dominio.productos where sku like 'CERCA-%')), 2,
   'cada tanda es un lote');

@@ -26,7 +26,7 @@ const dinero = (valor: number | null | undefined, moneda: string | null) =>
   valor === null || valor === undefined ? '—' : `${formatearNumeroImporte(valor, { centavos: 'siempre' })}${moneda ? ` ${moneda}` : ''}`
 
 // «Simular un aumento o una baja de costos» (MSF-1074, F-PRE-20): elige a quién y cuánto cambia el costo, muestra «Revisar antes de aplicar»
-// con cómo queda cada producto y recién al confirmar aplica (en tandas de hasta 500 productos). 0 % = recálculo de los precios desactualizados. Es de la organización:
+// con cómo queda cada producto y recién al confirmar aplica (en tandas de hasta 200 productos). 0 % = recálculo de los precios desactualizados. Es de la organización:
 // no se filtra por empresa; al cambiar de empresa se descarta la simulación y se cierra el diálogo con aviso.
 export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const version = useVersionEmpresaActiva()
@@ -49,7 +49,7 @@ export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const [aplicando, setAplicando] = useState(false)
   // Carga infinita del lado del cliente: la vista previa se confirma entera (tope de 1.500), pero se dibuja por tandas.
   const [visibles, setVisibles] = useState(FILAS_POR_TANDA)
-  // La aplicación va en tandas de hasta 500 productos; si una falla, se reintenta esa misma con su misma clave.
+  // La aplicación va en tandas de hasta 200 productos; si una falla, se reintenta esa misma con su misma clave.
   const progreso = useRef({ hechas: 0, aplicados: 0 })
   const [tandaActual, setTandaActual] = useState<{ n: number; total: number } | null>(null)
   const [aplicados, setAplicados] = useState<{ cantidad: number; recalculo: boolean } | null>(null)

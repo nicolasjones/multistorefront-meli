@@ -1946,9 +1946,9 @@
     },
     "docs/precio-calculado.md": {
       "title": "Precio calculado desde costo y margen (MSF-1074)",
-      "pageHash": "dd0970b3ee876f8d0a5aee8afff109e1e5ac0f6fa1a825527bfae3acdc1b3a37",
-      "sourceHash": "d4819dd8c24f4fe023b6f5729fde18e016deb477683bfc8182b04836f011bd31",
-      "sourceAt": "8b02257b9",
+      "pageHash": "e0f4cf8bbb38bf682111202d1e0f211bd839265fc37f6701e2b5c7fb8cd383fc",
+      "sourceHash": "ad04d4a1133488d48aee7cae11493e28abbf415be386e5a5d7d6e96a2fa7b10d",
+      "sourceAt": "4bd666118",
       "sources": [
         "specs/MSF-1074-precio-calculado",
         "supabase/migrations/20270709000100_categoria_margenes.sql",
@@ -1964,7 +1964,7 @@
         "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
       ],
       "owner": "tecnico",
-      "commit": "8b02257b9"
+      "commit": "4bd666118"
     },
     "docs/precios-escalas.md": {
       "title": "Escalas de precio por cantidad y tipo de cliente (F-PRE-15 · MSF-220)",
@@ -2477,16 +2477,16 @@
     },
     "docs/producto/precio-calculado.md": {
       "title": "Precio calculado desde el costo",
-      "pageHash": "c0b69f8241f9787be80fbea690e5968ca833ae784f6280c2eaf045e737e9b3c7",
-      "sourceHash": "6c505ab6514dc11943278f205e3ad2b1571611e03424cdbacbe99617b505c86e",
-      "sourceAt": "8b02257b9",
+      "pageHash": "59eb92e51e5007112d001ae887537c4853530d6f59ae053d35863b7ec0d9bccd",
+      "sourceHash": "34b97da0fbe808dece98908cee3749008de4d6271eb58a767252c12317f772c2",
+      "sourceAt": "4bd666118",
       "sources": [
         "apps/web/src/components/precios/PrecioCostoBloque.tsx",
         "apps/web/src/components/productos/VistaPreciosCalculados.tsx",
         "apps/web/src/components/productos/SimularCostos.tsx"
       ],
       "owner": "producto",
-      "commit": "8b02257b9"
+      "commit": "4bd666118"
     },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
