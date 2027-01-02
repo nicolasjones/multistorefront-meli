@@ -671,6 +671,79 @@ describe('Comprobante de venta · descuento por total de la compra (F-PRE-23)', 
     expect(mocks.obtenerComprobante.mock.calls.length).toBe(lecturas)
   })
 
+  it('cierra la frase con el ahorro sobre el precio normal, sin IVA y con « + IVA» para un cliente que no es consumidor final (CA-PRE-24-6)', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(conTramo([lineaTotal()]))
+    render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    // (50000 − 47500) × 2 = 5000 sin IVA.
+    expect(
+      screen.getByText(/Ahorro sobre el precio normal: \$ 5\.000 \+ IVA, contando escalas, total de la compra, lista del cliente y promociones\./),
+    ).toBeInTheDocument()
+    expect(screen.getByText(/No se suman: en cada línea rige el que más conviene\./)).toBeInTheDocument()
+  })
+
+  it('el consumidor final ve el ahorro con IVA y sin el sufijo', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(
+      conTramo([lineaTotal()], { cliente: { ...COMPROBANTE.cliente, tipo: 'minorista', es_consumidor_final: true } }),
+    )
+    render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(screen.getByText(/Ahorro sobre el precio normal: \$ 6\.050, contando escalas/)).toBeInTheDocument()
+    expect(screen.queryByText(/\+ IVA, contando/)).not.toBeInTheDocument()
+  })
+
+  it('sin precio de lista guardado (comprobante anterior o tienda sin tramos) no hay frase de ahorro', async () => {
+    mocks.obtenerComprobante.mockResolvedValue({ ...COMPROBANTE, lineas: [lineaTotal({ total_descuento_pct: null, precio_lista_unitario: null })] })
+    render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(screen.queryByText(/Ahorro sobre el precio normal/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/No se suman/)).not.toBeInTheDocument()
+  })
+
+  it('muestra el texto de ayuda del cliente del prototipo según su tipo, solo con el descuento por total guardado', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(conTramo([lineaTotal()]))
+    const mayorista = render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(screen.getByText('Cliente mayorista: rige el descuento que más conviene.')).toBeInTheDocument()
+    mayorista.unmount()
+
+    mocks.obtenerComprobante.mockResolvedValue(conTramo([lineaTotal()], { cliente: { ...COMPROBANTE.cliente, tipo: 'minorista' } }))
+    const minorista = render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(
+      screen.getByText('Cada línea usa el precio que más conviene: por cantidad de unidades, por el total de la compra o en promoción.'),
+    ).toBeInTheDocument()
+    minorista.unmount()
+
+    mocks.obtenerComprobante.mockResolvedValue({ ...COMPROBANTE, lineas: [lineaTotal({ total_descuento_pct: null, precio_lista_unitario: null })] })
+    render(arbol('/ventas/comprobantes/k-1'))
+    await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(screen.queryByText(/rige el descuento que más conviene/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/Cada línea usa el precio que más conviene/)).not.toBeInTheDocument()
+  })
+
+  it('las marcas de lista, promoción y tramo conviven en la tabla, cada una en su línea (CA-PRE-24-1, 24-3)', async () => {
+    mocks.obtenerComprobante.mockResolvedValue(
+      conTramo([
+        lineaTotal({ id: 'l-1', orden: 1, descripcion: 'Con tramo' }),
+        lineaTotal({
+          id: 'l-2', orden: 2, descripcion: 'Con lista', precio_unitario: 40000, subtotal_sin_iva: 80000, total_descuento_pct: null,
+          lista_ajuste_pct: -20, lista_nombre: 'Revendedores',
+        }),
+        lineaTotal({
+          id: 'l-3', orden: 3, descripcion: 'En promoción', precio_unitario: 45000, subtotal_sin_iva: 90000, total_descuento_pct: null,
+          precio_referencia: 47500, lista_ajuste_pct: -20, lista_nombre: 'Revendedores',
+        }),
+      ]),
+    )
+    render(arbol('/ventas/comprobantes/k-1'))
+    const tabla = await screen.findByRole('table', { name: 'Líneas del comprobante' })
+    expect(within(tabla).getAllByText('Por monto −5 %')).toHaveLength(1)
+    expect(within(tabla).getByText('Lista: Revendedores −20 %')).toBeInTheDocument()
+    expect(within(tabla).getByText('Lista: Revendedores −20 % (rige la promoción)')).toBeInTheDocument()
+    expect(within(tabla).getByText('promoción')).toBeInTheDocument()
+  })
+
   it('el rechazo por cambio del tramo al confirmar re-guarda las líneas y avisa del descuento por total', async () => {
     mocks.obtenerComprobante
       .mockResolvedValueOnce(conTramo([lineaTotal()]))
