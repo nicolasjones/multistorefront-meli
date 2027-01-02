@@ -6631,12 +6631,12 @@
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
-      "pageHash": "cd8d3be1a49e94cb9be4f386997a2d4812e11b96ad0170242a50370464119e6e",
+      "pageHash": "465e70b1b9ccf26e6ef00f36df65326463b684e8591b4e73dd19b6ae7f8cf8a3",
       "sourceHash": "76c849bb7f33cf10d3892804ead104fec33cdcc1eb764da09f2217a15a7a30e6",
-      "sourceAt": "8711f11c3",
+      "sourceAt": "6c37dd0b0",
       "sources": [
         "supabase/migrations/20270714100000_envios_moto_motivo.sql",
-        "supabase/migrations/20270714230000_envios_moto_stock.sql",
+        "supabase/migrations/20270715010000_envios_moto_stock.sql",
         "supabase/migrations/20270714100100_envios_moto_items.sql",
         "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql",
         "specs/20261024-130000-ventas-motos",
@@ -6657,7 +6657,7 @@
         "supabase/migrations/20270507180100_revertir_cobro.sql"
       ],
       "owner": "tecnico",
-      "commit": "8711f11c3"
+      "commit": "6c37dd0b0"
     },
     "docs/tecnico/ventas-precios-especiales.md": {
       "title": "Ventas · precios especiales por cliente (técnico, MSF-193)",
@@ -7086,13 +7086,13 @@
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",
-      "pageHash": "37c10a393a41cfe4ac1df5a4af8bc6ba1e8c30efb45fec3efe4f4e3cb4db45a4",
-      "sourceHash": "7bb42b3cebb5a6da1be45eace9aa562543c3507aefdea3fa8d7eb7cc44a6597b",
-      "sourceAt": "8711f11c3",
+      "pageHash": "eff7c50516d6dee1b607f885e38115239b7d30c8a5ee9aa10e9cb92177344937",
+      "sourceHash": "2b65276e012e07f9ac46eb8677f9c49f0e5c436894326a0da8b57692f8400d0d",
+      "sourceAt": "6c37dd0b0",
       "sources": [
         "specs/20261024-130000-ventas-motos",
         "supabase/migrations/20270222200100_envios_moto.sql",
-        "supabase/migrations/20270714230000_envios_moto_stock.sql",
+        "supabase/migrations/20270715010000_envios_moto_stock.sql",
         "supabase/migrations/20270222200200_envios_moto_rpc.sql",
         "supabase/migrations/20270222300100_rendir_envios_moto.sql",
         "supabase/migrations/20270222300200_exportacion_total_envios_moto.sql",
@@ -7105,7 +7105,7 @@
         "supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql"
       ],
       "owner": "tecnico",
-      "commit": "8711f11c3"
+      "commit": "6c37dd0b0"
     },
     "docs/ventas-reportes.md": {
       "title": "Ventas · Reportes (épica MSF-338)",
