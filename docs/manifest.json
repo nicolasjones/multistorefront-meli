@@ -444,9 +444,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "bf60e1bec81ec993497ede76bdc9e2eb7669d575665158b4b13b9364cc3e3308",
-      "sourceHash": "0d0eaa2b0edbe3cfbc0b60416b08dc80672cbfb6431f4fcb8dea6ee048bedf05",
-      "sourceAt": "5d1bc1b6c",
+      "pageHash": "3ca10200b8646fe235020bb0015d7574bbf5712a24da4d46ca38317881c4bd20",
+      "sourceHash": "eed79e6ea3637c9f6dafcc82fb3943b5ae72963958d95fe557df1ebc7393d6c8",
+      "sourceAt": "f808a21f8",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -460,7 +460,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "5d1bc1b6c"
+      "commit": "f808a21f8"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1501,16 +1501,18 @@
     },
     "docs/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería por proveedor",
-      "pageHash": "9959dbd91c14e928b91a09bea60a744ba382da685c60425d7b731c578ae7591d",
-      "sourceHash": "4ae5d6a88a5413f597d8d59fa05ec4ae0509b3e83525a089500561f00954ea80",
-      "sourceAt": "2e164fae4",
+      "pageHash": "aacca48b94293df595ce863e89bf4adfb9581d73943e440d0bcfbda821361d4c",
+      "sourceHash": "a1a8f27d49edb6de5e7cc9be12aaceb0d763135e1271045f4fa7a31330345695",
+      "sourceAt": "dfb4b81d3",
       "sources": [
         "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor",
         "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
+        "supabase/migrations/20270718000000_ingreso_excel.sql",
+        "apps/web/src/lib/planillaIngreso.ts",
         "apps/web/src/components/stock/IngresoMercaderiaForm.tsx"
       ],
       "owner": "producto",
-      "commit": "2e164fae4"
+      "commit": "dfb4b81d3"
     },
     "docs/inicio-y-alertas.md": {
       "title": "Inicio y alertas",
@@ -2338,14 +2340,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "06d1685ac48d39846ba792be2e6906699600e7a549caa60c7f726062739defa8",
+      "pageHash": "4fe528c11b6f7b9f59772bf1526ec63275a006f20f9c0f98830c7adf4e2026a5",
       "sourceHash": "405e01be85eac72071e7ed9681cf35ac7f436ee37057023947744fa7ff459e39",
-      "sourceAt": "2e164fae4",
+      "sourceAt": "f808a21f8",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "2e164fae4"
+      "commit": "f808a21f8"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -3817,14 +3819,14 @@
     },
     "docs/stock-carga-excel.md": {
       "title": "Stock · Carga inicial y masiva por planilla (F-STK-07, MSF-380)",
-      "pageHash": "87f71aa2eb4aa557fefae1d8d2b9baf12e71b9f0ddf40a72258b092fafa14942",
+      "pageHash": "1005d91b0397ccfbe4457f58de7efc36911f5249a3add73d3e5d92c4692a958a",
       "sourceHash": "47b009e6dba49282d11423165e07281c9c22cdfee207a711caadac5ba544bd30",
-      "sourceAt": "c7860a7c9",
+      "sourceAt": "f808a21f8",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos"
       ],
       "owner": "tecnico",
-      "commit": "c7860a7c9"
+      "commit": "f808a21f8"
     },
     "docs/stock-depositos.md": {
       "title": "Stock · Depósitos y existencias por depósito (F-STK-14, MSF-316)",
@@ -4864,14 +4866,14 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "2afe5c6be57ef2b6767043cdb1085db1ab99f198ead381c466d21e8bacac0f4b",
-      "sourceHash": "2021d3a05cafff84bb95da741f05dd49a23f5cb7bae79d644cc58ab50e8c0848",
-      "sourceAt": "a0a00349e",
+      "pageHash": "e54a181e39925e5d5b2c92b3727e1dc76d4fa6b62c19ca53bc6132864c6ad435",
+      "sourceHash": "cb0b40d2ac07336de3200f5c452ef66f5a02aa04c2367cca52d254674b093e35",
+      "sourceAt": "7cbbdb6ad",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "a0a00349e"
+      "commit": "7cbbdb6ad"
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
@@ -5881,9 +5883,9 @@
     },
     "docs/tecnico/stock-carga-exportacion-y-avisos.md": {
       "title": "Stock · carga inicial, exportación y avisos (MSF-368)",
-      "pageHash": "95e8b9ad27e81eb2ce90251543e9e4c3bc6a7f3536afc3f5c9d4ac81ec51a8d5",
-      "sourceHash": "7f3f8f5fabe137254e327f5847ac27e36bd679c50fb38ee54f28fd5c8f063ff1",
-      "sourceAt": "38730f022",
+      "pageHash": "0759c29d8a43c2ea75161fd2887ae33a610f53f40454c1abfd96130fa436f53d",
+      "sourceHash": "8fa2a742dd7e6a8e2bb694721d6d132313f09f9c2c6949216fcb2a486c636c11",
+      "sourceAt": "b4e19738e",
       "sources": [
         "specs/20261024-130000-stock-carga-exportacion-y-avisos",
         "supabase/migrations/20261212140000_stock_avisos_reposicion.sql",
@@ -5913,7 +5915,7 @@
         "apps/web/src/App.tsx"
       ],
       "owner": "tecnico",
-      "commit": "38730f022"
+      "commit": "b4e19738e"
     },
     "docs/tecnico/stock-depositos-y-reservas.md": {
       "title": "Stock · depósitos, traslados y reservas (MSF-292)",

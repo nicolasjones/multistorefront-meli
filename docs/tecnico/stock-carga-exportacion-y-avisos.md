@@ -309,3 +309,7 @@ aplicados se corrigen con un movimiento contrario, no se borran.
 ## Ancho de la tabla (MSF-1144)
 
 A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.
+
+## Lector compartido con el ingreso por Excel (MSF-1105)
+
+`leerPlanilla` de `apps/web/src/lib/cargaStock.ts` acepta ahora topes opcionales (`maximoBytes`, `maximoFilas`) y una función `revisar` que inspecciona el archivo antes de descomprimirlo. La carga de cantidades de `/stock/excel` no los pasa y conserva sus topes (5 MB y 2.000 filas). El ingreso de mercadería por Excel los usa para pedir 2 MB y 500 filas; ver [Ingreso de mercadería](../ingreso-de-mercaderia.md).

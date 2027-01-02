@@ -3,6 +3,8 @@ owner: producto
 sources:
   - specs/20261021-183246-ingreso-de-mercaderia-por-proveedor
   - supabase/migrations/20270715000000_ingreso_desde_orden.sql
+  - supabase/migrations/20270718000000_ingreso_excel.sql
+  - apps/web/src/lib/planillaIngreso.ts
   - apps/web/src/components/stock/IngresoMercaderiaForm.tsx
 ---
 
@@ -148,12 +150,49 @@ el detalle de una orden recibida por un ingreso muestra «ingreso del dd/mm/aaaa
 `listar_ordenes_para_ingreso`, `lineas_orden_para_ingreso`, `private.recibir_orden_compra` y la fila de exportación; la columna
 `orden_compra_id` puede quedar sin uso.
 
+### Ingreso por Excel (F-STK-22, MSF-1105)
+
+**Qué hace.** **Subir Excel** (junto a «Traer de una orden…») acepta un `.xlsx` con las columnas `sku` y `cantidad` (plantilla
+`ingreso.xlsx`, «Descargar plantilla»: solo los dos encabezados, sin fórmulas). Las filas reconocidas **reemplazan las líneas del
+formulario** y se avisa «Cargamos N productos del Excel. M filas no se reconocieron: SKU …», con el motivo de cada una debajo
+(«SKU vacío», «SKU repetido», «SKU no existe», «Producto inactivo», «Cantidad inválida»). **No se registra nada**: el stock sube
+recién con «Registrar ingreso», por `registrar_ingreso_mercaderia` (MSF-270 sigue marcando «Para avisar»). Sin ninguna fila válida,
+o con un archivo rechazado (no `.xlsx`, vacío, sin encabezados, de más de 2 MB o de más de 500 filas), el formulario no se toca y se
+explica por qué. **Excel y orden se excluyen** (RF-STK-22-6): subir un Excel suelta la orden cargada (y el proveedor que vino de ella) y
+traer una orden reemplaza lo del Excel. El ingreso admite hasta 100 productos (`registrar_ingreso_mercaderia`): si el Excel trae más de
+100 válidos se cargan los primeros 100 y el aviso dice cuántos quedaron (se suben en otro ingreso; decisión 20 de la épica).
+
+**Lectura del archivo (navegador).** `lib/planillaIngreso.ts` (`leerPlanillaIngreso`, función pura con test) reutiliza `leerPlanilla` de
+`lib/cargaStock.ts` con topes propios: extensión `.xlsx`, **2 MB** comprimido, 500 filas (las en blanco se ignoran) y encabezados
+`sku`/`cantidad` (sin distinguir mayúsculas; `motivo` se ignora). **Antes de descomprimir** se revisa el directorio del zip con `fflate`
+(`filter` sin extraer nada): más de 20 MB declarados o 200 entradas se rechazan («.xlsx muy comprimido»). Un SKU numérico se lee como
+texto recortado (espacios, ceros a la izquierda intactos). El `sku` de una fila rechazada se muestra siempre como texto plano.
+
+**RPC.** `public.resolver_skus_ingreso(p_filas jsonb)` (migración `20270718000000_ingreso_excel.sql`): `[{fila, sku, cantidad}]` →
+`{validas: [{fila, producto_id, sku, nombre, cantidad}], rechazadas: [{fila, sku, motivo}]}`. Solo lectura; `security definer`,
+`search_path = ''`, organización de la sesión, Stock en `edicion` (`42501` si no). El **servidor** valida que `p_filas` sea un arreglo,
+el tope de 500 filas, que cada fila sea un objeto, los tipos de `sku` (texto) y `cantidad` (número o texto) y su largo (`sku` hasta 100
+caracteres, `cantidad` hasta 20), con `22023` y antes de procesar nada; una fila más larga hace fallar la lista entera. Por eso el
+navegador (`resolverSkusIngreso`) no envía un SKU de más de 100 caracteres (lo informa como «SKU no existe», con el SKU recortado a
+100; no participa de la detección de repetidos) y cambia una cantidad de más de 20 por un valor inválido de un carácter, de modo que el
+servidor aplique su orden de motivos (SKU vacío, SKU repetido, SKU no existe, producto inactivo y, al final, cantidad inválida). Compara el SKU
+recortado y sin distinguir mayúsculas contra el catálogo de la organización (otra organización no resuelve). Un SKU repetido en la
+planilla se rechaza desde la segunda aparición; la cantidad es un entero de 1 a 999.999. `revoke ... from public, anon` y
+`grant execute ... to authenticated`. Reversión: `drop function public.resolver_skus_ingreso(jsonb);`.
+
+**Empresa activa (Principio VIII).** Las líneas del Excel no pertenecen a una empresa: al cambiar la empresa activa **no se descartan**
+(ni su aviso); «Compra a nombre de» se reencuadra como siempre y la lista de órdenes se vuelve a pedir. Tests:
+`IngresoMercaderiaForm.excel.test.tsx`.
+
+**Pruebas.** pgTAP `supabase/tests/database/ingreso_excel.test.sql`; Vitest `lib/planillaIngreso.test.ts` (incluye un `.xlsx` muy
+comprimido) e `IngresoMercaderiaForm.excel.test.tsx`; E2E `e2e/ingreso-excel.e2e.ts`.
+
 ## Permisos
 
 | Acción | Requisito |
 |---|---|
 | Ver el historial | `stock` en `lectura` o `edicion` |
-| Registrar un ingreso | `stock` en `edicion` |
+| Registrar un ingreso (también desde una orden o un Excel) | `stock` en `edicion` |
 | Actualizar el costo del producto | además, `rentabilidad` en `edicion` |
 | Anular (F-PRV-06) | `stock` en `edicion` |
 
