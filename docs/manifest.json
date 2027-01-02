@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "44920da971e395d3590f8ac92f3c2af56a663f0c12dbdc0a4aedb985be4e0fa6",
-      "sourceHash": "939befa174b257951ed07bc6e75c6615c578ea7d1e223eeca13a1741ff9bbc87",
-      "sourceAt": "1fe2f1950",
+      "pageHash": "ba5657d3efe58214443b1f0500ec1681447d591ce7a84fc46ec6e10115f365b5",
+      "sourceHash": "2a27dfeff002beb52d7bd71962840c4ebbb7317eea760d316997f252d87d54d8",
+      "sourceAt": "e493051d8",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "1fe2f1950"
+      "commit": "e493051d8"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "90a5234f8cdda53b06fdfc819a7aa1d0cd7d9ea87fc2c9bb63a97f28d8d8b30a",
-      "sourceHash": "6fbe9d7343f3713a5a893d645bd36e79bce9c72e57a96920e48f0ede40b6be7e",
-      "sourceAt": "7e8f98703",
+      "pageHash": "6ad46cd367a345c53a2fd04fe868cf48f464486a9a8036e8d4207a165c94ac88",
+      "sourceHash": "a7fd2311d3d78cfc912c320228b54d7ca03576d09b7dd288a870bd9830adbf1d",
+      "sourceAt": "e493051d8",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "7e8f98703"
+      "commit": "e493051d8"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1998,9 +1998,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "c7dc3a55de19b51ba0370bb05864bdb282ca8daceaf4010b0bd1a35553623b81",
+      "pageHash": "264fceea5cbf53880bef80e47bad6a99e55aba38d84d16804462449de60883d7",
       "sourceHash": "842cb6e3120ccc4df184bb4e87930f77fcc8dd2556ca3f23ba1f805e5a118514",
-      "sourceAt": "af391c43c",
+      "sourceAt": "e493051d8",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -2010,7 +2010,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "af391c43c"
+      "commit": "e493051d8"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -2931,9 +2931,9 @@
     },
     "docs/producto/ventas-catalogos.md": {
       "title": "Ventas · catálogos de cobro y envío (MSF-139)",
-      "pageHash": "962e04ce1074bd839700dea92c7ffbca00c7a4d6a8e037672ae171de43615b49",
-      "sourceHash": "3d09e2a8850faa54d693ef919a5f43ac7dd7627db2fac64fd1b82b298e11e27e",
-      "sourceAt": "882abece9",
+      "pageHash": "08b0baf5265ae84ca67dd8ad8083a42ee65c69660b440f0221b1e1ecde20c8f1",
+      "sourceHash": "ef6b578f999f955b7de9e2420b5c5addd3215f9c2956e0d06e61e03035e57cce",
+      "sourceAt": "e493051d8",
       "sources": [
         "apps/web/src/pages/ventas/transportes",
         "apps/web/src/pages/ventas/configuracion",
@@ -2942,7 +2942,7 @@
         "design/pantallas/CuentasCobro.dc.html"
       ],
       "owner": "producto",
-      "commit": "882abece9"
+      "commit": "e493051d8"
     },
     "docs/producto/ventas-cierre-caja.md": {
       "title": "Cierre de caja",
@@ -3410,12 +3410,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "9dabd2cea0183bb70363a348df6dd9a6341e4b3b65fde7918ff3aa9d9f34b2f0",
+      "pageHash": "668ce1400b88249c28025e088ae2ab14e30195533ee0bbeeac5bb44afc038b77",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "af391c43c"
+      "commit": "e493051d8"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
