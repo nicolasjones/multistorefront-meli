@@ -2,7 +2,7 @@
 -- Cubre FR-001…FR-006, SC-001 y SC-002 de la spec 20261102-100000-auditoria-avanzada-y-soporte.
 begin;
 
-select plan(56);
+select plan(57);
 
 -- ============================================================================
 -- Fixture
@@ -97,6 +97,12 @@ select is(
   (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'producto_escalas.%' and not sensible),
   array['producto_escalas.conversion_resumen', 'producto_escalas.guardado'],
   'los eventos de las escalas de un producto (solo conteos, sin nombres ni importes) están en el catálogo y no son sensibles'
+);
+
+select is(
+  (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'descuento_total.%' and not sensible),
+  array['descuento_total.guardado'],
+  'el evento del descuento por total (solo empresa, interruptor y cantidad de tramos, sin importes ni porcentajes) está en el catálogo y no es sensible'
 );
 
 -- ============================================================================
