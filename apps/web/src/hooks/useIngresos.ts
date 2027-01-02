@@ -21,6 +21,9 @@ export type IngresoFila = {
   a_nombre: string
   proveedor: string
   operador: string
+  // Orden de compra que recibió el ingreso (F-PRV-11); nulos si no vino de una orden.
+  orden_compra_id: string | null
+  orden_numero: number | null
   total: number | string
 }
 

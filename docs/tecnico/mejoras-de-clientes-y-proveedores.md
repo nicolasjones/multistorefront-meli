@@ -495,3 +495,7 @@ archivado) ni los costos ya cargados; deshacerlos exige un respaldo de los datos
 ## Ancho de la tabla (MSF-1144)
 
 A 1280 px y 1440 px la tabla no se desplaza en horizontal: celdas del tema con 10 px laterales y encabezados que bajan de renglón, acciones de fila con `flexWrap`, textos largos con `overflowWrap: 'anywhere'` y, donde hacen falta, `compacta` de `ContenidoAdaptable` (6 px). No se quitó ninguna columna, dato ni acción. Lo verifica `apps/web/e2e/ancho-pantallas.e2e.ts`; criterios en `docs/sistema-de-diseno.md`.
+
+## Ingreso desde una orden de compra (MSF-1103)
+
+`apps/web/src/lib/ingresos.ts` suma `orden_compra_id` y `orden_numero` al tipo de un ingreso del historial (la RPC `listar_ingresos_mercaderia` los devuelve) y el parámetro `p_orden_compra` al registro. El detalle de la orden y el historial se enlazan entre sí; ver [Órdenes de compra](../ordenes-compra.md) e [Ingreso de mercadería](../ingreso-de-mercaderia.md).

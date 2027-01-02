@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import {
   Alert, Box, Button, MenuItem, Snackbar, Stack, TextField, Typography,
 } from '@mui/material'
@@ -37,7 +38,12 @@ export function OrdenesCompra() {
   const [estado, setEstado] = useState<EstadoOrdenCompra | ''>('')
   const [pagina, setPagina] = useState(1)
   const [dialogoAlta, setDialogoAlta] = useState(false)
-  const [ordenAbierta, setOrdenAbierta] = useState<string | null>(null)
+  // «Orden N» del historial de ingresos abre su detalle (`?orden=<id>`).
+  const [parametros] = useSearchParams()
+  const [ordenAbierta, setOrdenAbierta] = useState<string | null>(() => {
+    const id = parametros.get('orden')
+    return id && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id) ? id : null
+  })
   const [ordenAAnular, setOrdenAAnular] = useState<OrdenAAnular | null>(null)
   const [aviso, setAviso] = useState<Aviso | null>(null)
 

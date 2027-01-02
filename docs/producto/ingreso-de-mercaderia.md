@@ -43,7 +43,18 @@ Registrar la mercadería que llega de un proveedor: el stock sube en el momento 
 9. Si el rol lo permite, marcar **Actualizar el costo del producto con este ingreso** (ver abajo).
 10. Pulsar **Registrar ingreso**. Aparece «Ingreso registrado» con las unidades y el depósito, y el ingreso aparece en **Últimos ingresos**.
 
-**Limpiar** vacía el formulario sin tocar lo ya registrado.
+**Limpiar** vacía el formulario (y suelta la orden, si había una) sin tocar lo ya registrado.
+
+### Traer los productos de una orden de compra
+
+Si la mercadería que llegó es la de una [orden de compra](stock-unico-y-alertas.md#ordenes-de-compra-armar-un-pedido-rapido-f-prv-10), no hace falta cargar los productos a mano:
+
+1. Arriba a la derecha de **Nuevo ingreso**, abrir **Traer de una orden…** y elegir, por ejemplo, «Orden 14 · pedida por Emilse». Solo aparecen las órdenes **emitidas** de la empresa activa de la barra superior (con «Todas mis empresas», las de todas las empresas a las que tenés acceso).
+2. Se cargan sus productos y cantidades y aparece «Cargamos los productos de la orden 14. Revisá las cantidades que llegaron.». Si la orden tenía un producto dado de baja, se avisa y no se carga.
+3. Corregir lo que llegó de verdad: las cantidades se pueden cambiar, se pueden quitar productos y sumar otros. Si la orden tiene proveedor, viene elegido (se puede cambiar); si no lo tiene, elegir el **Proveedor** del ingreso: la orden lo toma al recibirse.
+4. Pulsar **Registrar ingreso**. El stock sube por lo ingresado (no por lo pedido), la orden queda **Recibida** con la fecha del ingreso y aparece «Orden 14 recibida». En **Últimos ingresos** el ingreso muestra «Orden 14», que abre la orden, y en el detalle de la orden se ve el ingreso.
+
+Elegir la opción vacía **Traer de una orden…** quita la orden y deja las líneas como un ingreso común. La fecha del ingreso no puede ser anterior a la de la orden, y si mientras tanto otra persona recibió o anuló la orden, el registro se rechaza completo (no se mueve stock) y hay que elegir otra. Si cambiás la empresa activa con una orden cargada, se descarta con un aviso y hay que traerla de nuevo. Anular el ingreso **no** vuelve a abrir la orden. Todavía no se avisa a quien la pidió cuando llega.
 
 ![Panel Stock resultante con tres productos: unidades por depósito, el cambio en el depósito de destino y el total](img/ingreso-de-mercaderia/11-stock-resultante.png)
 

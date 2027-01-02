@@ -118,7 +118,7 @@ El archivo se puede abrir con una planilla de cálculo.
 - **Usuarios y permisos:** usuario agregado, cambio de rol, usuario suspendido, reactivado o removido, empresas asignadas, invitaciones enviadas, reenviadas o canceladas, permisos modificados o restablecidos, cambio de empresa activa. El cambio de empresa activa **queda registrado**, pero no aparece en la lista: no es un cambio de negocio y llenaba el historial. Si lo necesitás, elegí **Tipo → Cambio de empresa activa**.
 - **Empresas:** empresa actualizada, pausada o reactivada.
 - **Clientes:** cliente creado, editado, archivado o restaurado, y marca masiva de la aceptación de correo (hoy solo por la API: la pantalla todavía no tiene el botón).
-- **Productos, proveedores y stock:** altas, cambios, activaciones, ingresos o anulaciones de mercadería y el proveedor que se define después en una orden de compra.
+- **Productos, proveedores y stock:** altas, cambios, activaciones, ingresos o anulaciones de mercadería y el proveedor que se define después en una orden de compra y la recepción de una orden (desde un ingreso o a mano).
 - **Ventas y cobros:** comprobantes, presupuestos copiados, cobros registrados, cobros revertidos, cambios de estado, y cierres y reaperturas de caja (con el motivo de la reapertura).
 - **Service técnico:** reparaciones creadas o editadas, y repuestos o mano de obra agregados o quitados.
 - **Soporte:** ingreso, salida y vencimiento del acceso del equipo de soporte a tu organización, con el motivo y hasta cuándo valía. Estos eventos los ve solo el Administrador.

@@ -39,6 +39,7 @@ import { OrdenesCompra } from './ordenes-compra'
 const EMPRESA = '11111111-1111-1111-1111-111111111111'
 const PROVEEDOR = '22222222-2222-2222-2222-222222222222'
 const PRODUCTO = '33333333-3333-3333-3333-333333333333'
+const ORDEN_ENLAZADA = '44444444-4444-4444-4444-444444444414'
 
 const ORDENES = [
   {
@@ -314,5 +315,35 @@ describe('Órdenes de compra (F-PRV-09)', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Ver' }))
     dialogo = await screen.findByRole('dialog')
     expect(within(dialogo).queryByRole('alert')).not.toBeInTheDocument()
+  })
+  it('el detalle de una orden recibida por un ingreso enlaza con el ingreso', async () => {
+    mocks.useDetalleOrdenCompra.mockReturnValue({
+      detalle: { ...DETALLE, estado: 'recibida' as const, fecha_recepcion: '2026-11-06', ingreso_id: 'ingreso-1', ingreso_fecha: '2026-11-06' },
+      hayError: false, cargando: false, recargar: vi.fn(),
+    })
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    const enlace = await screen.findByRole('link', { name: 'ingreso del 06/11/2026' })
+    expect(enlace).toHaveAttribute('href', '/stock/ingresos')
+  })
+
+  it('una orden que no vino de un ingreso no muestra enlace al ingreso', async () => {
+    abrir()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ver' }))
+    await screen.findByRole('dialog')
+    expect(screen.queryByRole('link', { name: /^ingreso del/ })).not.toBeInTheDocument()
+  })
+
+  it('el enlace «Orden N» del historial de ingresos abre el detalle de esa orden', async () => {
+    render(<MemoryRouter initialEntries={[`/stock/ordenes-compra?orden=${ORDEN_ENLAZADA}`]}><OrdenesCompra /></MemoryRouter>)
+    await waitFor(() => expect(mocks.useDetalleOrdenCompra).toHaveBeenCalledWith(ORDEN_ENLAZADA))
+    expect(await screen.findByRole('dialog')).toBeInTheDocument()
+  })
+
+  it('ignora un «orden» de la dirección que no es un identificador', async () => {
+    render(<MemoryRouter initialEntries={['/stock/ordenes-compra?orden=no-es-un-uuid']}><OrdenesCompra /></MemoryRouter>)
+    await screen.findByText('Proveedor Uno')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(mocks.useDetalleOrdenCompra).not.toHaveBeenCalledWith('no-es-un-uuid')
   })
 })

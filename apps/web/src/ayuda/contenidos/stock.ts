@@ -26,9 +26,10 @@ export const ayudaStock: AyudaPorDestino = {
   'stock-ingresos': {
     titulo: 'Ingreso de mercadería',
     resumen:
-      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock del depósito elegido y queda el historial de cada ingreso. Con permiso de edición en Stock se pueden cargar ingresos y anularlos con un motivo; con solo lectura se ve el historial. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
+      'Sirve para registrar la mercadería que llega de un proveedor: sube el stock del depósito elegido y queda el historial de cada ingreso. Con permiso de edición en Stock se pueden cargar ingresos y anularlos con un motivo; con solo lectura se ve el historial. Si la mercadería es la de una orden de compra, se puede traer la orden para cargar sus productos y dejarla recibida al registrar. Hay una pestaña aparte para consultar el archivo anterior al sistema.',
     pasos: [
       'Elegir «Compra a nombre de» (o agregar un nombre), el proveedor, la fecha, el remito y el depósito de destino.',
+      'Si corresponde, elegir «Traer de una orden…» para cargar los productos de una orden emitida y corregir las cantidades que llegaron.',
       'Agregar cada producto con su cantidad y su costo unitario en USD, y revisar el panel «Stock resultante».',
       'Pulsar «Registrar ingreso» para actualizar el stock.',
       'Ante un error, anular el ingreso desde «Últimos ingresos» indicando el motivo.',
@@ -48,7 +49,7 @@ export const ayudaStock: AyudaPorDestino = {
   'stock-ordenes-compra': {
     titulo: 'Órdenes de compra',
     resumen:
-      'Son los pedidos de mercadería que le hacés a un proveedor. Se arman en segundos: el proveedor es opcional («Sin definir») y se puede completar después, y cualquier producto se puede agregar, esté o no en alerta de reposición. Cada orden tiene un número y la persona que la pidió («Pedido por»), y pasa por tres estados: emitida, recibida o anulada. Recibir una orden no mueve el stock: la mercadería entra por «Ingreso de mercadería». Con solo lectura ves las órdenes; con permiso de edición en Stock las creás, las marcás como recibidas o las anulás.',
+      'Son los pedidos de mercadería que le hacés a un proveedor. Se arman en segundos: el proveedor es opcional («Sin definir») y se puede completar después, y cualquier producto se puede agregar, esté o no en alerta de reposición. Cada orden tiene un número y quién la pidió («Pedido por»), y pasa por tres estados: emitida, recibida o anulada. «Marcar como recibida» no mueve el stock: la mercadería entra por «Ingreso de mercadería», que puede traer la orden. Con solo lectura ves las órdenes; con permiso de edición en Stock las creás, las marcás como recibidas o las anulás.',
     pasos: [
       'Pulsá «Nueva orden de compra» y elegí la empresa; el proveedor es opcional.',
       'Buscá un producto por SKU o nombre y pulsá Enter, o sumá los que están por faltar.',

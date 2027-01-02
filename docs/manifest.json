@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "ba5657d3efe58214443b1f0500ec1681447d591ce7a84fc46ec6e10115f365b5",
-      "sourceHash": "2a27dfeff002beb52d7bd71962840c4ebbb7317eea760d316997f252d87d54d8",
-      "sourceAt": "e493051d8",
+      "pageHash": "da6065c0159db0911b840e46e5d8a1318d285ca9b2a45f58f99c08f33c9373c2",
+      "sourceHash": "93429a0c230d18f8daf74971fc0cb8f4e24e7b5c0e4a2a3fde16c01570dee2f2",
+      "sourceAt": "a0a00349e",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "e493051d8"
+      "commit": "a0a00349e"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "6ad46cd367a345c53a2fd04fe868cf48f464486a9a8036e8d4207a165c94ac88",
-      "sourceHash": "a7fd2311d3d78cfc912c320228b54d7ca03576d09b7dd288a870bd9830adbf1d",
-      "sourceAt": "e493051d8",
+      "pageHash": "404a4eb11a003f9f70f603b912fecd1a4d72f1172fc2be1c96c8d406d2c73a1e",
+      "sourceHash": "ade9d7d888f93919f30b299ab9d5b9722d3aae3ec8939cc8748b6d520edb0aab",
+      "sourceAt": "a0a00349e",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "e493051d8"
+      "commit": "a0a00349e"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1083,9 +1083,9 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "03dd0eb7fea534f9d2ae8d0a5409f7c7bee9c465c7681a4e6ad6b00bdece1170",
+      "pageHash": "c5763a27640c2105d84cce6a052af2043aa1f678a99f2e0c37afc7c02812198c",
       "sourceHash": "4be2c077d2196d74943ed328499183c80bb3e54202cd65d2835de522a5c47743",
-      "sourceAt": "eb5885ca3",
+      "sourceAt": "a0a00349e",
       "sources": [
         "apps/web/playwright.config.ts",
         "apps/web/e2e/ancho-pantallas.e2e.ts",
@@ -1102,7 +1102,7 @@
         "scripts/e2e-cobertura-epicas.py"
       ],
       "owner": "tecnico",
-      "commit": "eb5885ca3"
+      "commit": "a0a00349e"
     },
     "docs/empresa-activa.md": {
       "title": "Empresa activa (F-ROL-06)",
@@ -1499,14 +1499,16 @@
     },
     "docs/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería por proveedor",
-      "pageHash": "48938a3925ee6e70fac8badac357b2e341f0528bdc4366729780c648865f70f5",
-      "sourceHash": "1a66f4e99a78bad99ecaa3a04247bee0bd211b1d20129db52c59cb7245b7dc50",
-      "sourceAt": "d7dfa999c",
+      "pageHash": "282a1a58501fb219de5244a9ce86d0eeab6304c2d65fc667fdf608efb741249c",
+      "sourceHash": "b1954b859abfb962a452df832a4e22a23e8f625574d2214a8db0b6b2e8ccb43a",
+      "sourceAt": "9a46741d9",
       "sources": [
-        "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor"
+        "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor",
+        "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
+        "apps/web/src/components/stock/IngresoMercaderiaForm.tsx"
       ],
       "owner": "producto",
-      "commit": "d7dfa999c"
+      "commit": "9a46741d9"
     },
     "docs/inicio-y-alertas.md": {
       "title": "Inicio y alertas",
@@ -1855,20 +1857,21 @@
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
-      "pageHash": "00eaca875c0c9ba1e5a6192c24d12d50f1e62072e63d0d20296c26a4c436b06a",
-      "sourceHash": "572123f9a0718d36e923abd114d02e358556c4531b5d3130cc0cec86b1761d61",
-      "sourceAt": "1ae086dad",
+      "pageHash": "3d9c4ef0a89fe03ceb74e6fa2f6318ebb778b3aa1356b055452443cece1a8bb1",
+      "sourceHash": "b62f877d35ddacf426767aedd5bc48e008089a7b74e5c376bc4bb5707db166e2",
+      "sourceAt": "9a46741d9",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
         "supabase/migrations/20270334000001_ordenes_compra_rpc.sql",
         "supabase/migrations/20270334000002_exportacion_total_ordenes_compra.sql",
         "supabase/migrations/20270714000000_ordenes_compra_rapida.sql",
+        "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
         "specs/MSF-1101-compras-y-reposicion",
         "apps/web/src/lib/ordenesCompra.ts"
       ],
       "owner": "tecnico",
-      "commit": "1ae086dad"
+      "commit": "9a46741d9"
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
@@ -2039,15 +2042,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "677ab58e34ede59c87d8afe800a99c1afd6015e47c7ca2520b15861604279990",
-      "sourceHash": "68a01953af6f4f4d2f20db5a3a3b86c26db341402cc9357b273545eb5724a391",
-      "sourceAt": "1fe2f1950",
+      "pageHash": "13c46c9052ff805f0ee04a1ad51660d9e81cd6d77e0c7f0688227a2351769dc1",
+      "sourceHash": "d7e350b47b3a2640db8969d074e228617aebb9408c7ae984fd7320d86e7b6f2d",
+      "sourceAt": "a0a00349e",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "1fe2f1950"
+      "commit": "a0a00349e"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2330,14 +2333,14 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "cac20b5f33b3d2f10d1d10e421d2c9a8ddb17c5409b1f27394592a30dcf3da04",
+      "pageHash": "81994e09aae77bcca5ceb0bc38d296dd659c9d9b4753a7fda52110ba73fca6a0",
       "sourceHash": "405e01be85eac72071e7ed9681cf35ac7f436ee37057023947744fa7ff459e39",
-      "sourceAt": "6c9ef4565",
+      "sourceAt": "a0a00349e",
       "sources": [
         "apps/web/src/pages/stock/ingresos.tsx"
       ],
       "owner": "producto",
-      "commit": "6c9ef4565"
+      "commit": "a0a00349e"
     },
     "docs/producto/inicio-y-alertas.md": {
       "title": "Inicio: el tablero, las alertas y la búsqueda de productos",
@@ -2783,16 +2786,16 @@
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
-      "pageHash": "6ed9720c5f7366da92379ea04aa6c59e8d56eac86a77e1d76d69521d7b9dff5f",
-      "sourceHash": "b08704049866342aa709497f22032a25b5ac2d93b9edf865e613e595b4290bb2",
-      "sourceAt": "eb5885ca3",
+      "pageHash": "5ba41282e1db6cd227fa05dcf3043e188a6d1701975d8360001714d5a3a390c2",
+      "sourceHash": "baf23af36bfb26a3771749618b7c85eb9e3b4563fb870d1039f01f23d8482e20",
+      "sourceAt": "a0a00349e",
       "sources": [
         "apps/web/src/pages/stock/ordenes-compra.tsx",
         "apps/web/src/pages/reportes/Reposicion.tsx",
         "specs/20261018-180000-stock-unico-y-alertas"
       ],
       "owner": "producto",
-      "commit": "eb5885ca3"
+      "commit": "a0a00349e"
     },
     "docs/producto/tableros-analiticos.md": {
       "title": "Tableros analíticos y resumen semanal",
@@ -4856,14 +4859,14 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "1652e2e18d7c51f0cdfdaa99bcb98d48886485b90ae64ebf237a0352158efc1f",
-      "sourceHash": "7e2c2d195dfd37bb2b6735ab026b0ac9d2ea62378fe101f16f9de3240c5a2708",
-      "sourceAt": "6c9ef4565",
+      "pageHash": "2afe5c6be57ef2b6767043cdb1085db1ab99f198ead381c466d21e8bacac0f4b",
+      "sourceHash": "2021d3a05cafff84bb95da741f05dd49a23f5cb7bae79d644cc58ab50e8c0848",
+      "sourceAt": "a0a00349e",
       "sources": [
         "supabase/migrations"
       ],
       "owner": "tecnico",
-      "commit": "6c9ef4565"
+      "commit": "a0a00349e"
     },
     "docs/tecnico/inicio-tablero.md": {
       "title": "Inicio: tablero de ventas y stock, listado por producto y carga del dólar (MSF-824)",
@@ -5021,9 +5024,9 @@
     },
     "docs/tecnico/mejoras-de-clientes-y-proveedores.md": {
       "title": "Mejoras de clientes y proveedores: modelo, RPC y pantallas (MSF-445)",
-      "pageHash": "d737d4d82eea298d1f2a494959108faf48096e9548f8d083deffc4968598e41f",
-      "sourceHash": "83daa73bf370680099a3aee2aaabd6d64ee319d0348ba040cc453f2e17733abc",
-      "sourceAt": "38730f022",
+      "pageHash": "add6d558ebcb0c8c8f9ea87b140c5e2fd807368501e418ea7cf593feeceb8de4",
+      "sourceHash": "87db28f90704d145d0fb58b5baf01be6978ec2a64d174c23921ddb04212cedf9",
+      "sourceAt": "4d6c5c4fd",
       "sources": [
         "specs/20261029-100000-mejoras-de-clientes-y-proveedores",
         "apps/web/src/components/clientes/DialogoFusionarClientes.tsx",
@@ -5049,7 +5052,7 @@
         "supabase/migrations/20270205110209_proveedores_contactos_actividad.sql"
       ],
       "owner": "tecnico",
-      "commit": "38730f022"
+      "commit": "4d6c5c4fd"
     },
     "docs/tecnico/migracion-inicial-de-datos.md": {
       "title": "Migración inicial de datos: modelo, RPC y operación",
