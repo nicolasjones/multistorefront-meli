@@ -5,7 +5,7 @@
 --     borra las fotos por cascada, no devuelve rutas y deja el evento `opinion.eliminada` sin texto.
 begin;
 
-select plan(45);
+select plan(50);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -81,6 +81,18 @@ values
   ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000008', 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 20, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 20000, 4200, 400),
   ('11111111-1111-1111-1111-111111111111', 'e0000000-0000-0000-0000-000000000007', 1, 'a1000000-0000-0000-0000-000000000002', 'Beta', 'B', 12, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 12000, 2520, 400);
 
+-- Diego: 22 facturas de 1 u. de Alfa (el tope de la lista es 20).
+insert into dominio.clientes (id, organizacion_id, numero, nombre, correo, tipo) values
+  ('c1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 913, 'Diego Mayorista', 'd@example.com', 'mayorista');
+insert into dominio.comprobantes_venta (organizacion_id, cliente_id, tipo, numero, fecha, estado, total_sin_iva, total_con_iva, empresa_id, canal, confirmado_en)
+select '11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000004', 'factura', 'G-' || lpad(i::text, 4, '0'),
+       date '2027-03-01' + i, 'confirmada', 0, 0, 'e1000000-0000-0000-0000-000000000001', 'mostrador', now()
+  from generate_series(1, 22) as i;
+insert into dominio.comprobantes_venta_lineas
+  (organizacion_id, comprobante_id, orden, producto_id, descripcion, codigo, cantidad, precio_unitario, escala, deposito_id, subtotal_sin_iva, iva, costo_unitario)
+select '11111111-1111-1111-1111-111111111111', c.id, 1, 'a1000000-0000-0000-0000-000000000001', 'Alfa', 'A', 1, 1000, 'x1', 'd1000000-0000-0000-0000-000000000001', 1000, 210, 400
+  from dominio.comprobantes_venta c where c.cliente_id = 'c1000000-0000-0000-0000-000000000004';
+
 update public.banderas_plataforma set activa = true where clave = 'tienda_opiniones';
 
 create function pg_temp.como(p_user uuid) returns void language plpgsql as $$
@@ -134,11 +146,17 @@ select is((select v->'compras'->'filas' @> '[{"comprobante_numero":"F-BOR"}]'::j
 select is((select v->'compras'->>'omitidas' from res where k = 'o1'), '0', 'con pocas compras no se omite ninguna');
 reset role;
 select is(private.compras_de_opinion('11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000001', 'a1000000-0000-0000-0000-000000000002')->>'unidades', '0', 'una nota de crédito mayor que lo comprado no deja el total por debajo de cero');
+insert into res select 'tope', private.compras_de_opinion('11111111-1111-1111-1111-111111111111', 'c1000000-0000-0000-0000-000000000004', 'a1000000-0000-0000-0000-000000000001');
+select is((select jsonb_array_length(v->'filas') from res where k = 'tope'), 20, 'la lista se acota a las 20 compras más recientes');
+select is((select v->>'omitidas' from res where k = 'tope'), '2', 'omitidas dice cuántas quedaron fuera');
+select is((select v->>'compras' from res where k = 'tope'), '22', 'el total de compras es exacto, no el de la lista');
+select is((select v->'filas'->0->>'comprobante_numero' from res where k = 'tope'), 'G-0022', 'la primera fila es la compra más reciente');
+select is((select v->>'unidades' from res where k = 'tope'), '22', 'las unidades son exactas, no las de la lista');
 select pg_temp.como('f6000000-0000-0000-0000-000000000003');
 select is((select v->'compras'->'filas' @> '[{"comprobante_numero":"NC-0001"}]'::jsonb from res where k = 'o1'), false, 'la nota de crédito no se lista (solo resta)');
 select is((select v->'compras'->>'unidades' from res where k = 'o2'), '4', 'otro cliente: solo sus propias compras');
 select is((select v->'compras'->'filas'->0->>'canal' from res where k = 'o2'), 'tienda_online', 'canal de la tienda online');
-select is((select v->'compras' from res where k = 'o3'), '{"unidades":0,"compras":0,"filas":[]}'::jsonb, 'sin compras: cero y lista vacía');
+select is((select v->'compras' from res where k = 'o3'), '{"unidades":0,"compras":0,"omitidas":0,"filas":[]}'::jsonb, 'sin compras: cero y lista vacía');
 select is(jsonb_array_length((select v->'fotos' from res where k = 'o1')), 2, 'solo las fotos confirmadas (la reservada no sale)');
 select is((select v->'fotos' @> '[{"foto_id":"f0000000-0000-0000-0000-000000000003"}]'::jsonb from res where k = 'o1'), false, 'la foto reservada no aparece');
 select is((select array_agg(k order by k) from jsonb_object_keys((select v->'fotos'->0 from res where k = 'o1')) k), array['foto_id', 'orden'], 'cada foto trae solo foto_id y orden');
