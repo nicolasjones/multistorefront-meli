@@ -198,8 +198,19 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
       setFilas((actuales) => actuales.filter((otra) => otra.clave !== fila.clave))
       return
     }
-    quitandoRef.current.delete(fila.clave)
-    setQuitando([...quitandoRef.current])
+    // Falló: se concilia con la base detrás de lo que haya en la cola. Un guardado posterior pudo haber dejado la fila fuera de
+    // la base (se armó sin ella); si es así sale de la vista, y si no, vuelve a estar disponible.
+    await cola.encolar(async () => {
+      const suya = confirmadaPorClave.current.get(fila.clave)
+      const sigueEnLaBase = suya !== undefined && confirmadoRef.current.tramos.some((tramo) => tramo.desde === suya.desde)
+      quitandoRef.current.delete(fila.clave)
+      if (!vivo.current) return
+      setQuitando([...quitandoRef.current])
+      if (!sigueEnLaBase) {
+        confirmadaPorClave.current.delete(fila.clave)
+        setFilas((actuales) => actuales.filter((otra) => otra.clave !== fila.clave))
+      }
+    })
   }
 
   const campoNumero = (fila: Fila, indice: number, campo: 'desde' | 'pct') => {

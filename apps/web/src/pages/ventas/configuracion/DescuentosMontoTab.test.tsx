@@ -181,6 +181,8 @@ describe('DescuentosMontoTab (F-PRE-22)', () => {
     expect(await screen.findByText('No tenés permiso para cambiar el descuento por total.')).toBeInTheDocument()
     expect(screen.getByLabelText('Compra desde, tramo 1')).toHaveValue('100000')
     expect(screen.getByLabelText('Compra desde, tramo 2')).toHaveValue('250000')
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Quitar tramo 1' })).toBeEnabled())
+    expect(screen.getByLabelText('Compra desde, tramo 1')).toBeEnabled()
   })
 
   it('«Quitar» manda solo lo confirmado sin esa fila: una fila ajena a medias no lo impide y las ediciones ajenas sin confirmar no se guardan', async () => {
@@ -214,6 +216,9 @@ describe('DescuentosMontoTab (F-PRE-22)', () => {
 
     fireEvent.click(screen.getByRole('button', { name: 'Quitar tramo 1' }))
     await waitFor(() => expect(llamadasGuardar()).toHaveLength(1))
+    // La fila que se quita queda deshabilitada hasta que la base confirme.
+    expect(screen.getByRole('button', { name: 'Quitar tramo 1' })).toBeDisabled()
+    expect(screen.getByLabelText('Compra desde, tramo 1')).toBeDisabled()
     // Mientras el quitar está en vuelo, edita la otra fila y sale del campo.
     fireEvent.blur(escribir('Descuento, tramo 2', '6'))
     terminarQuitar({ data: config({ actualizado_en: 'v2', tramos: [{ desde: 250000, descuento_pct: 5 }] }), error: null })
@@ -222,6 +227,29 @@ describe('DescuentosMontoTab (F-PRE-22)', () => {
     expect(llamadasGuardar()[1].p_tramos).toEqual([{ desde: 250000, descuento_pct: 6 }])
     expect(llamadasGuardar()[1].p_actualizado_en).toBe('v2')
     await waitFor(() => expect(screen.queryByLabelText('Compra desde, tramo 2')).not.toBeInTheDocument())
+  })
+
+  it('si «Quitar» falla con un guardado encolado detrás, la pantalla refleja lo que quedó en la base', async () => {
+    respuestas.obtener = () => ok(conTramos(false))
+    let fallarQuitar: (valor: unknown) => void = () => undefined
+    respuestas.guardar = vi.fn()
+      .mockImplementationOnce(() => new Promise((resolver) => { fallarQuitar = resolver }))
+      .mockImplementation((args: Record<string, unknown>) =>
+        ok(config({ activo: args.p_activo as boolean, actualizado_en: 'v3', tramos: args.p_tramos as Config['tramos'] })))
+    abrir()
+    await screen.findByLabelText('Descuento, tramo 2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar tramo 1' }))
+    await waitFor(() => expect(llamadasGuardar()).toHaveLength(1))
+    fireEvent.blur(escribir('Descuento, tramo 2', '6'))
+    fallarQuitar({ data: null, error: { code: 'XX000' } })
+
+    // El guardado de la otra fila se armó sin la quitada, así que la base ya no la tiene: la pantalla tampoco.
+    await waitFor(() => expect(llamadasGuardar()).toHaveLength(2))
+    expect(llamadasGuardar()[1].p_tramos).toEqual([{ desde: 250000, descuento_pct: 6 }])
+    await waitFor(() => expect(screen.getAllByLabelText(/^Compra desde, tramo/)).toHaveLength(1))
+    expect(screen.getByLabelText('Compra desde, tramo 1')).toHaveValue('250000')
+    expect(screen.getByLabelText('Compra desde, tramo 1')).toBeEnabled()
   })
 
   it('«Quitar» una fila que nunca se guardó no llama a la base', async () => {
