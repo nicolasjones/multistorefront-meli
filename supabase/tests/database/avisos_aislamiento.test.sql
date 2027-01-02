@@ -94,7 +94,7 @@ select set_config('request.jwt.claims', json_build_object('sub', 'a1000000-0000-
 
 select is(
   (select coalesce(array_agg(tipo order by tipo), '{}'::text[]) from public.listar_preferencias_aviso()),
-  array['presupuesto_tienda_nuevo']::text[],
+  array['orden_compra_recibida', 'presupuesto_tienda_nuevo']::text[],
   'el rol depósito ve exactamente los tipos de las secciones a las que accede'
 );
 select is(
