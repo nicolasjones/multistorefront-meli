@@ -2,15 +2,15 @@ import { useState } from 'react'
 import { Alert, Button, Dialog, DialogActions, DialogContent, List, ListItem, ListItemText, Stack, Typography } from '@mui/material'
 import type { Comprobante } from '../../lib/ventas'
 import { formatearPesosPrecio } from '../../lib/precios'
-import { MENSAJE_ERROR_ACTUALIZAR_PRECIOS, MENSAJE_LISTA_CAMBIO_CONFIRMAR, MENSAJE_PRECIOS_CAMBIARON_CONFIRMAR, disponibleDeLinea } from '../../lib/ventasLineas'
+import { MENSAJE_ERROR_ACTUALIZAR_PRECIOS, disponibleDeLinea } from '../../lib/ventasLineas'
 import {
   TITULO_CONFIRMAR_FACTURA,
   cantidadADejarReservada,
   confirmarComprobante,
-  esCambioDeLista,
   esPreciosCambiaron,
   lineasConFaltante,
   mensajeDeConfirmacion,
+  mensajeDePreciosCambiaronConfirmar,
 } from '../../lib/ventasConfirmacion'
 import { TituloDialogo } from '../base/TituloDialogo'
 import { AvisoPreciosCambiaron } from './AvisoPreciosCambiaron'
@@ -41,8 +41,8 @@ export function ConfirmarFacturaDialog({ open, comprobante, onCerrar, onConfirma
 
 function Contenido({ comprobante, onCerrar, onConfirmado, onPreciosCambiaron }: Omit<Props, 'open'>) {
   const [confirmando, setConfirmando] = useState(false)
-  const [preciosCambiaron, setPreciosCambiaron] = useState(false)
-  const [porLista, setPorLista] = useState(false)
+  // Qué aviso de «precios cambiaron» mostrar (según lo que cambió: promoción, lista o descuento por total); null = ninguno.
+  const [avisoCambio, setAvisoCambio] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const faltantes = lineasConFaltante(comprobante.lineas)
   const aPedido = cantidadADejarReservada(comprobante.lineas)
@@ -51,8 +51,7 @@ function Contenido({ comprobante, onCerrar, onConfirmado, onPreciosCambiaron }: 
     if (confirmando) return
     setConfirmando(true)
     setError(null)
-    setPreciosCambiaron(false)
-    setPorLista(false)
+    setAvisoCambio(null)
     try {
       await confirmarComprobante(comprobante.id)
       onConfirmado()
@@ -61,8 +60,7 @@ function Contenido({ comprobante, onCerrar, onConfirmado, onPreciosCambiaron }: 
         // Sin efectos en la base: se reprecian las líneas y se pide confirmar de nuevo con el total nuevo.
         const actualizado = await onPreciosCambiaron().catch(() => false)
         if (actualizado) {
-          setPreciosCambiaron(true)
-          setPorLista(esCambioDeLista(falla))
+          setAvisoCambio(mensajeDePreciosCambiaronConfirmar(falla))
         }
         else setError(MENSAJE_ERROR_ACTUALIZAR_PRECIOS)
       } else {
@@ -101,7 +99,7 @@ function Contenido({ comprobante, onCerrar, onConfirmado, onPreciosCambiaron }: 
           ) : null}
           <AvisoPreciosCambiaron
             separacion={1.5}
-            mensaje={preciosCambiaron ? `${porLista ? MENSAJE_LISTA_CAMBIO_CONFIRMAR : MENSAJE_PRECIOS_CAMBIARON_CONFIRMAR} Total ahora: ${formatearPesosPrecio(comprobante.total_con_iva)}.` : null}
+            mensaje={avisoCambio ? `${avisoCambio} Total ahora: ${formatearPesosPrecio(comprobante.total_con_iva)}.` : null}
           />
           {error ? <Alert severity="error">{error}</Alert> : null}
         </Stack>

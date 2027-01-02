@@ -57,7 +57,8 @@ insert into dominio.promociones_precio (organizacion_id, empresa_id, producto_id
 create function pg_temp.lin(p_n integer, p_tienda text, p_tipo text, p_cant integer, p_cliente integer default null, p_desc numeric default 0)
 returns table (escala_usada text, neto_unitario numeric, precio_referencia numeric, promocion_id uuid, descuento_aplicado numeric,
                alicuota_id uuid, alicuota_porcentaje numeric, alicuota_exenta boolean, lista_precio_id uuid, lista_ajuste_pct numeric,
-               escala_concepto text, escala_unidades integer, escala_descuento_pct numeric)
+               escala_concepto text, escala_unidades integer, escala_descuento_pct numeric,
+               total_descuento_pct numeric, precio_lista_unitario numeric)
 language sql as $$
   select * from private.precio_linea_venta_calculo(
     ('b1000000-0000-0000-0000-' || lpad(p_n::text, 12, '0'))::uuid,
@@ -139,8 +140,8 @@ select is((select neto_unitario from pg_temp.lin(1, 'B', null, 10)), 500::numeri
 select is(
   (select count(*)::int from unnest(array[
       'private.escala_por_cantidad(uuid, integer)', 'private.descuento_escala_aplicable(uuid, integer)', 'private.neto_escala(uuid, uuid, numeric)',
-      'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)',
-      'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)']) f
+      'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)',
+      'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)']) f
     cross join unnest(array['anon', 'authenticated', 'service_role']) r
    where has_function_privilege(r, f::regprocedure, 'execute')),
   0, 'ni anon, ni authenticated ni service_role ejecutan las funciones del motor'

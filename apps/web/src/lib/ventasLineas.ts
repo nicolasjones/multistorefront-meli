@@ -28,6 +28,10 @@ export type LineaComprobante = {
   escala_concepto?: string | null
   escala_unidades?: number | null
   escala_descuento_pct?: number | null
+  // F-PRE-23: % del descuento por total que fijó el precio de la línea (ya topado por el máximo del producto) y precio de lista de la tienda.
+  // Nulos si no rigió un tramo o si la línea es anterior al descuento por total.
+  total_descuento_pct?: number | null
+  precio_lista_unitario?: number | null
   // F-CLI-21 (D12): lista de precios que fijó el precio normal de la línea. El porcentaje es el congelado al cobrar; el nombre es el
   // actual de la lista. Nulos si no rigió una lista (precio manual, propio, escala, sin lista o bandera apagada).
   lista_ajuste_pct?: number | null
@@ -73,6 +77,10 @@ export const MENSAJE_PRECIOS_CAMBIARON_CONFIRMAR = 'Los precios cambiaron: revis
 // F-CLI-21: el rechazo `precios_cambiaron` llega con `details = 'lista_precios'` cuando lo que cambió es la lista de precios del cliente.
 export const MENSAJE_LISTA_CAMBIO_CONFIRMAR = 'El precio de la lista cambió: revisá el total y confirmá de nuevo.'
 export const MENSAJE_LISTA_CAMBIO_COBRO = 'El precio de la lista cambió: revisá el total y cobrá de nuevo.'
+// F-PRE-23 (D12): el rechazo `precios_cambiaron` llega con `details = 'descuento_total'` (el tramo vigente difiere del guardado) o
+// `'descuento_maximo'` (el máximo del producto bajó por debajo del % guardado).
+export const MENSAJE_DESCUENTO_CAMBIO_CONFIRMAR = 'El descuento por el total de la compra cambió: revisá el total y confirmá de nuevo.'
+export const MENSAJE_DESCUENTO_CAMBIO_COBRO = 'El descuento por el total de la compra cambió: revisá el total y cobrá de nuevo.'
 export const MENSAJE_ERROR_ACTUALIZAR_PRECIOS = 'No pudimos actualizar los precios. Probá de nuevo.'
 
 // La línea cobra una promoción de la tienda (F-2, FR-016): el servidor guardó el precio normal como referencia.
@@ -101,6 +109,33 @@ export const rotuloDescuentoPorCantidad = (linea: Pick<LineaComprobante, 'escala
   linea.escala_concepto
     ? `${linea.escala_concepto} \u2212${formatoPorcentajeEscala.format(Number(linea.escala_descuento_pct ?? 0))} %`
     : null
+
+// «Por monto −5 %» (y «(tope del producto)» si el máximo del producto frenó el % del tramo): lo que el servidor guardó en la línea (F-PRE-23).
+// `tramoPct` es el % del tramo del encabezado: si el de la línea es menor, lo frenó el máximo. Null si el tramo no fijó el precio.
+export function marcaTotalLinea(
+  linea: Pick<LineaComprobante, 'total_descuento_pct' | 'precio_manual' | 'sin_stock' | 'precio_referencia'>,
+  tramoPct?: number | null,
+): string | null {
+  if (linea.precio_manual || linea.sin_stock || lineaEnPromocion(linea)) return null
+  const pct = Number(linea.total_descuento_pct)
+  if (!Number.isFinite(pct) || pct <= 0) return null
+  const tope = typeof tramoPct === 'number' && pct < tramoPct ? ' (tope del producto)' : ''
+  return `Por monto \u2212${formatoPorcentajeLista.format(pct)} %${tope}`
+}
+
+// La frase sobre la tabla (F-PRE-23): «Total de la compra con IVA: $ X → tramo del N %.» o «La compra no llega al primer tramo.».
+// Null cuando el comprobante no guardó el total (tienda sin descuento por total o comprobante anterior): no se muestra nada.
+export function fraseTotalCompra(
+  comprobante: { total_referencia_con_iva?: number | null; total_tramo_pct?: number | null },
+  formatearPesos: (valor: number) => string,
+): string | null {
+  const total = comprobante.total_referencia_con_iva
+  if (typeof total !== 'number') return null
+  const pct = comprobante.total_tramo_pct
+  return typeof pct === 'number'
+    ? `Total de la compra con IVA: ${formatearPesos(total)} \u2192 tramo del ${formatoPorcentajeLista.format(pct)} %.`
+    : 'La compra no llega al primer tramo.'
+}
 
 export const rotuloEscalaLinea = (
   linea: Pick<LineaComprobante, 'escala' | 'precio_manual' | 'descuento_pct' | 'precio_referencia' | 'sin_stock' | 'escala_concepto' | 'escala_descuento_pct'>,
@@ -192,6 +227,8 @@ export function aLineas(dato: unknown): LineaComprobante[] {
       precio_referencia: linea.precio_referencia === null || linea.precio_referencia === undefined ? null : numero(linea.precio_referencia),
       lista_ajuste_pct: linea.lista_ajuste_pct === null || linea.lista_ajuste_pct === undefined ? null : numero(linea.lista_ajuste_pct),
       lista_nombre: typeof linea.lista_nombre === 'string' ? linea.lista_nombre : null,
+      total_descuento_pct: linea.total_descuento_pct === null || linea.total_descuento_pct === undefined ? null : numero(linea.total_descuento_pct),
+      precio_lista_unitario: linea.precio_lista_unitario === null || linea.precio_lista_unitario === undefined ? null : numero(linea.precio_lista_unitario),
       alicuota_porcentaje: numero(linea.alicuota_porcentaje),
       stock: numero(linea.stock),
       reservado: numero(linea.reservado),

@@ -80,6 +80,11 @@ export type Comprobante = {
   total_sin_iva: number
   iva: number
   total_con_iva: number
+  // F-PRE-23: snapshot del descuento por total de la compra que guardó el servidor (nulos si la tienda no lo tenía encendido o el comprobante es
+  // anterior). La pantalla solo muestra lo que devolvió la base; no calcula el total ni el tramo.
+  total_referencia_con_iva?: number | null
+  total_tramo_desde?: number | null
+  total_tramo_pct?: number | null
   editable: boolean
   puede_editar: boolean
   // Solo con la acción `editar_precio` de Ventas (F-VTA-06, FR-016): la base lo vuelve a verificar al guardar.
@@ -203,6 +208,8 @@ function aComprobante(dato: unknown): Comprobante {
   if (typeof dato !== 'object' || dato === null) throw new Error('La base no devolvió el comprobante')
   const bruto = dato as Record<string, unknown>
   const numero = (valor: unknown) => Number(valor ?? 0)
+  // Nulo (o ausente, en un comprobante anterior) se conserva nulo: no se inventa un total ni un tramo.
+  const opcional = (valor: unknown) => (valor === null || valor === undefined ? null : Number(valor))
   return {
     ...(bruto as unknown as Comprobante),
     lineas: aLineas(bruto.lineas),
@@ -210,6 +217,9 @@ function aComprobante(dato: unknown): Comprobante {
     total_sin_iva: numero(bruto.total_sin_iva),
     iva: numero(bruto.iva),
     total_con_iva: numero(bruto.total_con_iva),
+    total_referencia_con_iva: opcional(bruto.total_referencia_con_iva),
+    total_tramo_desde: opcional(bruto.total_tramo_desde),
+    total_tramo_pct: opcional(bruto.total_tramo_pct),
   }
 }
 

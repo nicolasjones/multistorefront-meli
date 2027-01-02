@@ -318,7 +318,8 @@ select is((select count(*)::int from private.precio_linea_venta_calculo('b100000
 create function pg_temp.lin(p_n integer, p_tienda text, p_k integer, p_cant integer default 1)
 returns table (escala_usada text, neto_unitario numeric, precio_referencia numeric, promocion_id uuid, descuento_aplicado numeric,
                alicuota_id uuid, alicuota_porcentaje numeric, alicuota_exenta boolean, lista_precio_id uuid, lista_ajuste_pct numeric,
-               escala_concepto text, escala_unidades integer, escala_descuento_pct numeric)
+               escala_concepto text, escala_unidades integer, escala_descuento_pct numeric,
+               total_descuento_pct numeric, precio_lista_unitario numeric)
 language sql as $$
   select n.*
     from dominio.clientes c
@@ -450,15 +451,15 @@ select is((select count(*)::int from private.precio_linea_venta('b1000000-0000-0
 select is(has_function_privilege('authenticated', 'private.precio_para(uuid, uuid, text)', 'execute'), true, 'precio_para conserva el execute de authenticated');
 select is(has_function_privilege('authenticated', 'private.precio_para_calculo(uuid, uuid, text, uuid)', 'execute'), false, 'authenticated no ejecuta precio_para_calculo');
 select is(has_function_privilege('service_role', 'private.precio_para_calculo(uuid, uuid, text, uuid)', 'execute'), false, 'service_role no ejecuta precio_para_calculo');
-select is(has_function_privilege('anon', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'execute'), false, 'anon no ejecuta precio_linea_venta_calculo');
-select is(has_function_privilege('authenticated', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)', 'execute'), false, 'authenticated no ejecuta precio_linea_venta');
+select is(has_function_privilege('anon', 'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'execute'), false, 'anon no ejecuta precio_linea_venta_calculo');
+select is(has_function_privilege('authenticated', 'private.precio_linea_venta(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)', 'execute'), false, 'authenticated no ejecuta precio_linea_venta');
 select is(has_function_privilege('authenticated', 'private.lista_precios_cliente(uuid, uuid)', 'execute'), false, 'authenticated no ejecuta lista_precios_cliente');
 select is(has_function_privilege('service_role', 'private.lista_precios_cliente(uuid, uuid)', 'execute'), false, 'service_role no ejecuta lista_precios_cliente');
 select is((select count(*)::int from pg_proc where pronamespace = 'private'::regnamespace and proname in ('precio_para_calculo', 'precio_linea_venta_calculo', 'precio_linea_venta')), 3,
   'no quedan sobrecargas viejas: una sola firma por función');
 select is((select count(*)::int from pg_proc p where p.oid in (
     'private.precio_para_calculo(uuid, uuid, text, uuid)'::regprocedure,
-    'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid)'::regprocedure,
+    'private.precio_linea_venta_calculo(uuid, uuid, text, integer, numeric, timestamptz, boolean, uuid, numeric)'::regprocedure,
     'private.lista_precios_cliente(uuid, uuid)'::regprocedure) and p.prosecdef and p.proconfig @> array['search_path=""']), 3,
   'las funciones del motor son security definer con search_path vacío');
 

@@ -7,14 +7,14 @@ import { useEmpresasAccesibles } from '../../hooks/useEmpresasAccesibles'
 import { useListarCuentasCobro } from '../../hooks/useListarCuentasCobro'
 import { formatearImporteHistorial } from '../../lib/formatoHistorial'
 import { mensajeDeErrorComprobante, type Comprobante } from '../../lib/ventas'
-import { MENSAJE_ERROR_ACTUALIZAR_PRECIOS, MENSAJE_PRECIOS_CAMBIARON, MENSAJE_LISTA_CAMBIO_COBRO, MENSAJE_PRECIOS_CAMBIARON_COBRO, marcaListaLinea, rotuloEscalaLinea } from '../../lib/ventasLineas'
+import { MENSAJE_ERROR_ACTUALIZAR_PRECIOS, MENSAJE_PRECIOS_CAMBIARON, marcaListaLinea, marcaTotalLinea, rotuloEscalaLinea } from '../../lib/ventasLineas'
 import { etiquetaCuentaCobro } from '../../lib/ventas/cuentasCobro'
 import { puedeRegistrarCobro, registrarCobro } from '../../lib/ventas/cobros'
 import { confirmarComprobante, esFaltanteDeStock } from '../../lib/ventasConfirmacion'
 import { listarFormasPago, type FormaPago } from '../../lib/ventas/formasPago'
 import {
   MENSAJE_PRODUCTO_NO_ENCONTRADO, MENSAJE_SIN_CONSUMIDOR_FINAL, agregarProductoAVenta, buscarProductoPorCodigoBarras,
-  esCambioDeLista, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
+  mensajeDePreciosCambiaronCobro, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
   mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, CANTIDAD_MAXIMA_MOSTRADOR, cambiarCantidadLinea, quitarLinea, releerVenta, precioConIva,
   MENSAJE_AVISO_SIN_STOCK, MENSAJE_ERROR_STOCK, MENSAJE_CANTIDAD_MOSTRADOR, MENSAJE_LIMITE_LINEAS, lineaSinStockSuficiente,
   type ClaveLinea, type SugerenciaProducto,
@@ -327,7 +327,7 @@ export function VentaMostrador() {
         // La base rechazó sin efectos: se re-guardan las mismas líneas, se muestra el total nuevo y NO se reintenta el cobro.
         try {
           setVenta(await repreciarVenta(ventaVigente))
-          setAvisoPrecios(esCambioDeLista(error) ? MENSAJE_LISTA_CAMBIO_COBRO : MENSAJE_PRECIOS_CAMBIARON_COBRO)
+          setAvisoPrecios(mensajeDePreciosCambiaronCobro(error))
         } catch (falla) {
           setErrorVenta(mensajeDeErrorComprobante(falla, MENSAJE_ERROR_ACTUALIZAR_PRECIOS))
         }
@@ -423,44 +423,47 @@ export function VentaMostrador() {
                   </TableRow>
                 </TableHead>
                 <TableBody>
-                  {ventaVigente.lineas.map((linea) => (
-                    <TableRow key={`${linea.producto_id ?? linea.id}-${linea.deposito_id}`}>
-                      <TableCell>
-                        <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
-                        <Typography component="span" variant="caption" color="text.secondary" display="block">
-                          {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        {(() => {
-                          const fila = filaDeStock(linea)
-                          return fila ? <MarcaStock estado={fila.estado_stock} disponible={fila.disponible} cantidad={linea.cantidad} /> : '—'
-                        })()}
-                      </TableCell>
-                      <TableCell align="right">
-                        <ControlCantidad
-                          cantidad={linea.cantidad}
-                          producto={linea.descripcion}
-                          deshabilitado={edicionBloqueada}
-                          onCambiar={(cambio) => linea.producto_id && cambiarCantidad({ producto_id: linea.producto_id, deposito_id: linea.deposito_id }, cambio)}
-                        />
-                      </TableCell>
-                      <TableCell align="right">
-                        <PrecioLineaPromocion linea={linea} formatear={formatearImporteHistorial}>
-                          {formatearImporteHistorial(precioConIva(linea.precio_unitario, linea.alicuota_porcentaje))}
-                        </PrecioLineaPromocion>
-                      </TableCell>
-                      <TableCell align="right">{formatearImporteHistorial(linea.subtotal_sin_iva + linea.iva)}</TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small" color="inherit" aria-label={`Quitar ${linea.descripcion}`} disabled={edicionBloqueada}
-                          onClick={() => linea.producto_id && quitar({ producto_id: linea.producto_id, deposito_id: linea.deposito_id })}
-                        >
-                          Quitar
-                        </Button>
-                      </TableCell>
-                    </TableRow>
-                  ))}
+                  {ventaVigente.lineas.map((linea) => {
+                    const marcaTotal = marcaTotalLinea(linea, ventaVigente.total_tramo_pct)
+                    return (
+                      <TableRow key={`${linea.producto_id ?? linea.id}-${linea.deposito_id}`}>
+                        <TableCell>
+                          <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
+                          <Typography component="span" variant="caption" color="text.secondary" display="block">
+                            {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}{marcaTotal ? ` · ${marcaTotal}` : ''}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          {(() => {
+                            const fila = filaDeStock(linea)
+                            return fila ? <MarcaStock estado={fila.estado_stock} disponible={fila.disponible} cantidad={linea.cantidad} /> : '—'
+                          })()}
+                        </TableCell>
+                        <TableCell align="right">
+                          <ControlCantidad
+                            cantidad={linea.cantidad}
+                            producto={linea.descripcion}
+                            deshabilitado={edicionBloqueada}
+                            onCambiar={(cambio) => linea.producto_id && cambiarCantidad({ producto_id: linea.producto_id, deposito_id: linea.deposito_id }, cambio)}
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          <PrecioLineaPromocion linea={linea} formatear={formatearImporteHistorial}>
+                            {formatearImporteHistorial(precioConIva(linea.precio_unitario, linea.alicuota_porcentaje))}
+                          </PrecioLineaPromocion>
+                        </TableCell>
+                        <TableCell align="right">{formatearImporteHistorial(linea.subtotal_sin_iva + linea.iva)}</TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small" color="inherit" aria-label={`Quitar ${linea.descripcion}`} disabled={edicionBloqueada}
+                            onClick={() => linea.producto_id && quitar({ producto_id: linea.producto_id, deposito_id: linea.deposito_id })}
+                          >
+                            Quitar
+                          </Button>
+                        </TableCell>
+                      </TableRow>
+                    )
+                  })}
                 </TableBody>
               </Table>
             </TableContainer>
