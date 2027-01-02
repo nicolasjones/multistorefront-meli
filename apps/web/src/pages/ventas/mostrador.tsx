@@ -10,14 +10,17 @@ import { mensajeDeErrorComprobante, type Comprobante } from '../../lib/ventas'
 import { MENSAJE_ERROR_ACTUALIZAR_PRECIOS, MENSAJE_PRECIOS_CAMBIARON, MENSAJE_LISTA_CAMBIO_COBRO, MENSAJE_PRECIOS_CAMBIARON_COBRO, marcaListaLinea, rotuloEscalaLinea } from '../../lib/ventasLineas'
 import { etiquetaCuentaCobro } from '../../lib/ventas/cuentasCobro'
 import { puedeRegistrarCobro, registrarCobro } from '../../lib/ventas/cobros'
-import { confirmarComprobante } from '../../lib/ventasConfirmacion'
+import { confirmarComprobante, esFaltanteDeStock } from '../../lib/ventasConfirmacion'
 import { listarFormasPago, type FormaPago } from '../../lib/ventas/formasPago'
 import {
   MENSAJE_PRODUCTO_NO_ENCONTRADO, MENSAJE_SIN_CONSUMIDOR_FINAL, agregarProductoAVenta, buscarProductoPorCodigoBarras,
   esCambioDeLista, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
   mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, CANTIDAD_MAXIMA_MOSTRADOR, cambiarCantidadLinea, quitarLinea, releerVenta, precioConIva,
+  MENSAJE_AVISO_SIN_STOCK, MENSAJE_ERROR_STOCK, MENSAJE_CANTIDAD_MOSTRADOR, MENSAJE_LIMITE_LINEAS, lineaSinStockSuficiente,
   type ClaveLinea, type SugerenciaProducto,
 } from '../../lib/ventasMostrador'
+import { useStockMostrador } from '../../hooks/useStockMostrador'
+import { MarcaStock } from '../../components/ventas/MarcaStock'
 import { ControlCantidad } from '../../components/ventas/ControlCantidad'
 import { BuscadorMostrador } from '../../components/ventas/BuscadorMostrador'
 import { AvisoPreciosCambiaron } from '../../components/ventas/AvisoPreciosCambiaron'
@@ -42,6 +45,13 @@ type Pendiente = { empresa: string } & (
 export const TITULO_MOSTRADOR = 'Venta de mostrador'
 
 export const MENSAJE_SIN_TIENDA_ACTIVA = 'Elegí una tienda en la barra superior para escanear.'
+// Cantidad fuera de rango o demasiadas líneas: la base lo rechaza con 22023 y la venta queda como estaba.
+const mensajeDeCorreccion = (error: unknown): string => {
+  const e = error as { code?: string; hint?: string } | null
+  if (e?.code === '22023' && e.hint === 'cantidad') return MENSAJE_CANTIDAD_MOSTRADOR
+  if (e?.code === '22023' && e.hint === 'lineas') return MENSAJE_LIMITE_LINEAS
+  return mensajeDeErrorComprobante(error, MENSAJE_ERROR_CORREGIR_LINEA)
+}
 export const MENSAJE_ERROR_RELEER_VENTA = 'No pudimos actualizar la pantalla. Recargá la venta antes de cobrar.'
 export const MENSAJE_ERROR_CORREGIR_LINEA = 'No pudimos actualizar la venta. Probá de nuevo.'
 export const MENSAJE_ERROR_FORMAS_PAGO = 'No pudimos cargar las formas de pago de esta tienda. Probá de nuevo.'
@@ -101,6 +111,8 @@ export function VentaMostrador() {
   // Base asociada a la venta que la leyó: con otra venta (o sin venta) deja de valer, sin efecto que la reinicie.
   const [base, setBase] = useState<{ ventaId: string; valor: boolean | null } | null>(null)
   const ventaVigenteId = ventaVigente?.id ?? null
+  // Stock de las líneas (F-VTA-41): por tienda, venta y versión; tras cada guardado de líneas `updated_at` cambia y se vuelve a pedir.
+  const stock = useStockMostrador(ventaVigente ? empresaActivaId : null, ventaVigenteId, ventaVigente?.updated_at ?? null)
   const banderaAlAbrir = base !== null && base.ventaId === ventaVigenteId ? base.valor : null
   // La base sale de una lectura hecha al abrir la venta (no del valor del montaje: el mostrador queda abierto todo el día).
   // Si esa lectura falla se reintenta con espera creciente hasta un tope; agotado, no hay base y no se avisa.
@@ -205,7 +217,7 @@ export function VentaMostrador() {
       setVenta(despues)
     } catch (error) {
       if (esPreciosCambiaron(error)) setAvisoPrecios(MENSAJE_PRECIOS_CAMBIARON)
-      else setErrorVenta(mensajeDeErrorComprobante(error, MENSAJE_ERROR_CORREGIR_LINEA))
+      else setErrorVenta(mensajeDeCorreccion(error))
       try {
         const fresca = await releerVenta(actual.id)
         if (empresaVigente.current === pendiente.empresa) setVenta(fresca)
@@ -321,6 +333,7 @@ export function VentaMostrador() {
         }
         return
       }
+      if (fase === 'confirmar' && esFaltanteDeStock(error)) stock.reintentar()
       setErrorVenta(fase === 'confirmar' ? mensajeDeConfirmarVenta(error) : mensajeDeCobroVenta(error))
     } finally {
       setCobrando(false)
@@ -359,6 +372,15 @@ export function VentaMostrador() {
   // Con la venta ya confirmada (cobro por reintentar) o cobrándose, las líneas no se tocan.
   const edicionBloqueada = cobrando || (ventaVigente !== null && confirmadaId === ventaVigente.id)
   const falta = !formaId || (exigeCuenta && !cuentaId)
+  // Una línea sin fila de stock (lectura fallida o en curso) no se marca; con lectura en curso «Cobrar» espera, con lectura fallida no bloquea (D9).
+  const filaDeStock = (linea: { producto_id: string | null; deposito_id: string | null }) =>
+    stock.filas?.find((fila) => fila.producto_id === linea.producto_id && fila.deposito_id === linea.deposito_id) ?? null
+  const hayLineaSinStock = ventaVigente !== null
+    && ventaVigente.lineas.some((linea) => {
+      const fila = filaDeStock(linea)
+      return fila !== null && lineaSinStockSuficiente(fila.estado_stock, fila.disponible, linea.cantidad)
+    })
+  const cobroEsperaStock = ventaVigente !== null && ventaVigente.lineas.length > 0 && stock.cargando
 
   return (
     <ContenedorSeccion>
@@ -382,11 +404,18 @@ export function VentaMostrador() {
           <EstadoVacio titulo="Todavía no hay productos" descripcion="Escaneá un código de barras o buscá un producto para empezar la venta." />
         ) : (
           <>
+            {stock.error && (
+              <Alert severity="warning" role="status" action={<Button color="inherit" size="small" onClick={stock.reintentar}>Reintentar</Button>}>
+                {MENSAJE_ERROR_STOCK}
+              </Alert>
+            )}
+            {hayLineaSinStock && <Alert severity="error" role="alert" id="aviso-sin-stock">{MENSAJE_AVISO_SIN_STOCK}</Alert>}
             <TableContainer tabIndex={0} role="region" aria-label="Productos de la venta (se desplaza)" component={Paper} variant="outlined">
               <Table size="small" aria-label="Productos de la venta">
                 <TableHead>
                   <TableRow>
                     <TableCell>Producto</TableCell>
+                    <TableCell>Stock</TableCell>
                     <TableCell align="right">Cantidad</TableCell>
                     <TableCell align="right">Precio</TableCell>
                     <TableCell align="right">Subtotal</TableCell>
@@ -401,6 +430,12 @@ export function VentaMostrador() {
                         <Typography component="span" variant="caption" color="text.secondary" display="block">
                           {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}
                         </Typography>
+                      </TableCell>
+                      <TableCell>
+                        {(() => {
+                          const fila = filaDeStock(linea)
+                          return fila ? <MarcaStock estado={fila.estado_stock} disponible={fila.disponible} cantidad={linea.cantidad} /> : '—'
+                        })()}
                       </TableCell>
                       <TableCell align="right">
                         <ControlCantidad
@@ -454,7 +489,10 @@ export function VentaMostrador() {
                     {cuentas.cuentas.map((cuenta) => <MenuItem key={cuenta.id} value={cuenta.id}>{etiquetaCuentaCobro(cuenta)}</MenuItem>)}
                   </TextField>
                 )}
-                <Button variant="contained" onClick={() => void cobrar()} disabled={cobrando || enCola > 0 || falta || !puedeCobrar}>
+                <Button
+                  variant="contained" onClick={() => void cobrar()} aria-describedby={hayLineaSinStock ? 'aviso-sin-stock' : undefined}
+                  disabled={cobrando || enCola > 0 || falta || !puedeCobrar || hayLineaSinStock || cobroEsperaStock}
+                >
                   {cobrando ? 'Cobrando…' : 'Cobrar'}
                 </Button>
               </Stack>

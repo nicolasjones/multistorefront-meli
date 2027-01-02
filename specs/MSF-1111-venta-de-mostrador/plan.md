@@ -24,7 +24,7 @@
 
 - pgTAP (TDD primero): `ventas_mostrador_busqueda.test.sql` y `ventas_mostrador_stock.test.sql` (guardas, aislamiento por organización y empresa, depósito, tope, normalización, patrón escapado, `anon`). Respetar trampas T2/T7: sin `:'var'` dentro de `$$`, fechas de Buenos Aires.
 - Vitest: buscador, marcas, cantidad, quitar, aviso y **Cobrar** frenado, cambio de empresa, regresión de F-VTA-31 (suite existente, con los tests de «menos de 13 dígitos» y de totales actualizados).
-- E2E (un solo flujo): buscar → agregar sin stock → aviso → quitar → cobrar; omitido sin stack local como el existente.
+- E2E (un solo flujo): buscar → agregar sin stock → aviso y Cobrar deshabilitado → quitar (no cobra: el sembrado no crea forma de pago, ver el Desvío de T028; el cobro lo cubre Vitest); omitido sin stack local como el existente.
 
 ## Orden de fases
 1. Base compartida (en el PR de MSF-1112). 2. Búsqueda (US1, MSF-1112). 3. Cantidad, quitar y presentación (US3, MSF-1114): antes del stock porque el aviso de stock se resuelve quitando o bajando la cantidad. 4. Stock y cobro frenado (US2, MSF-1113). 5. Cierre y documentación. Un PR por historia según la regla del repo.

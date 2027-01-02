@@ -101,7 +101,7 @@ La persona corrige la venta sin empezar de nuevo.
 - **RF-VTA-41-5** Un producto sin stock **se puede agregar** (D7). El stock bajo se marca en la venta y no deriva a otra pantalla.
 - **RF-VTA-41-6** `confirmar_comprobante` y `registrar_cobro` **no cambian**. Si el servidor rechaza por stock (`P0001`, `hint = 'stock'`), la pantalla muestra su mensaje, refresca las marcas y no cobra.
 - **RF-VTA-41-8** Un producto «a pedido» se marca «A pedido» y no frena **Cobrar** (D7b); la cantidad se valida de 1 a 9 999 999 y hasta 200 líneas (D13), con el mensaje de la base traducido.
-- **RF-VTA-41-9** `stock_de_venta_mostrador` aplica las guardas de D2b que le corresponden: `ventas` en edición en la empresa del comprobante, comprobante en borrador, depósito de cada línea de esa empresa y un único `42501` para ajeno, inexistente o confirmado.
+- **RF-VTA-41-9** `stock_de_venta_mostrador` aplica las guardas de D2b que le corresponden: `ventas` en edición en la empresa del comprobante, comprobante en borrador y un único `42501` para ajeno, inexistente o confirmado; el stock de cada línea sale solo de un depósito desde el que esa empresa vende (si el de la línea no lo es, devuelve 0 / «Sin stock» sin exponer su stock).
 - **RF-VTA-41-7** Las RPC nuevas devuelven solo disponible y estado (el mínimo no sale): ni costos, ni otros depósitos, ni datos de otra organización (D3).
 
 ### Cantidad y quitar (F-VTA-42)
@@ -130,14 +130,14 @@ La persona corrige la venta sin empezar de nuevo.
 | CA-VTA-40-6 | El precio de la sugerencia es igual al de la línea una vez agregado (1 unidad, Consumidor final, misma tienda) | pgTAP + E2E |
 | CA-VTA-41-1 | Con mínimo 3: disponible 12 → «12 disponibles»; 2 → «Stock bajo · 2»; 0 → «Sin stock»; pedir 5 con 4 → «Hay 4» | pgTAP + Vitest |
 | CA-VTA-41-2 | Un producto sin stock se agrega con su marca y aparece el aviso; **Cobrar** deshabilitado | Vitest + E2E |
-| CA-VTA-41-3 | Quitar la línea sin stock o bajar la cantidad hasta el disponible quita el aviso y habilita **Cobrar** | Vitest + E2E |
+| CA-VTA-41-3 | Quitar la línea sin stock o bajar la cantidad hasta el disponible quita el aviso y habilita **Cobrar** | Vitest (el E2E cubre aviso, Cobrar deshabilitado y quitar) |
 | CA-VTA-41-4 | El stock bajo no frena el cobro | Vitest |
-| CA-VTA-41-5 | Si entre ver y cobrar el stock baja, `confirmar_comprobante` rechaza, la pantalla muestra el motivo y actualiza las marcas; no se registra cobro | Vitest + E2E |
+| CA-VTA-41-5 | Si entre ver y cobrar el stock baja, `confirmar_comprobante` rechaza, la pantalla muestra el motivo y actualiza las marcas; no se registra cobro | Vitest (el E2E no cobra: ver el Desvío de T028) |
 | CA-VTA-41-6 | `stock_de_venta_mostrador` con una venta ajena o inexistente responde `42501` igual; el disponible nunca es negativo; sin `ventas` en edición responde `42501`; `anon` no ejecuta | pgTAP |
 | CA-VTA-41-9 | Un producto «a pedido» sin existencias se agrega con «A pedido», no genera el aviso y **Cobrar** queda habilitado; coincide con `a_pedido` de la línea guardada | pgTAP + Vitest |
 | CA-VTA-41-10 | Cantidad 10 000 000 o una línea 201 se rechazan sin romper la venta: mensaje claro y la cantidad anterior se conserva | Vitest |
 | CA-VTA-40-8 | `buscar_productos_mostrador`: sin sesión, con `ventas` en solo lectura, con otra organización, con una empresa donde solo tiene lectura (aunque edite otra) o como `anon` responde `42501`/sin execute; un texto de más de 100 caracteres responde `22023`; `_`, `\` y `%%` se tratan como texto y no devuelven todo el catálogo | pgTAP |
-| CA-VTA-41-8 | `stock_de_venta_mostrador`: sin sesión, solo lectura, otra organización, empresa con solo lectura, comprobante ajeno, inexistente o confirmado, depósito de otra empresa o `anon` responde `42501`/sin execute | pgTAP |
+| CA-VTA-41-8 | `stock_de_venta_mostrador`: sin sesión, solo lectura, otra organización, empresa con solo lectura, comprobante ajeno, inexistente o confirmado o `anon` responde `42501`/sin execute; una línea con un depósito desde el que la empresa no vende devuelve 0 / «Sin stock», aunque ese depósito tenga stock | pgTAP |
 | CA-VTA-41-7 | El stock de la sugerencia es el del depósito que la base asigna a la línea (no el total de todos) | pgTAP |
 | CA-VTA-42-1 | «+» pasa de 1 a 2; «−» de 2 a 1; «−» en 1 no hace nada | Vitest |
 | CA-VTA-42-2 | Escribir 7 y salir del campo guarda 7 y recalcula con la base; escribir 0, vacío, −1 o 1,5 restaura la cantidad anterior sin llamar a la base | Vitest |

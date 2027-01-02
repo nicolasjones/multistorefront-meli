@@ -15,6 +15,8 @@ sources:
   - supabase/migrations/20270202200400_mostrador_buscar_producto.sql
   - supabase/migrations/20270711000000_mostrador_stock_base.sql
   - supabase/migrations/20270711000100_mostrador_busqueda.sql
+  - supabase/migrations/20270713000000_mostrador_stock_de_venta.sql
+  - apps/web/src/hooks/useStockMostrador.ts
   - supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql
 ---
 
@@ -132,7 +134,22 @@ public.buscar_productos_mostrador(p_empresa_id uuid, p_q text, p_limite integer 
   cambiar de tienda cierra y limpia las sugerencias; un texto de **13 dígitos exactos** + Enter sigue por el escaneo exacto
   (`buscar_producto_por_codigo_barras`); cualquier otro texto busca y Enter o «Agregar» agregan la primera sugerencia. Lo elegido
   y lo escaneado comparten una sola cola. Un texto de menos de 13 dígitos dejó de ser el error «13 dígitos».
-- Reversión (migración posterior): `drop function public.buscar_productos_mostrador(uuid, text, integer);
+- **`public.stock_de_venta_mostrador(p_comprobante_id uuid)`** (MSF-1113, F-VTA-41): devuelve `linea_id, producto_id, deposito_id,
+  disponible, estado_stock` por línea de la venta (sin las `sin_stock` de Service), con el disponible del **depósito que la base
+  guardó en la línea** (no la suma de depósitos) y el estado de `private.stock_mostrador` (`sin_stock`, `stock_bajo`, `disponible`,
+  `a_pedido`). `security definer` + `search_path = ''`; exige `ventas` en `edicion` en la empresa del comprobante y que sea un
+  **borrador de factura**; **un único `42501`** (sin sesión, ajeno, inexistente, sin permiso o ya cerrado: no se revela si existe).
+  No devuelve el mínimo ni costos ni otros depósitos; solo lectura, sin actividad. `revoke … from public, anon` + `grant execute … to
+  authenticated`. **No** toca `guardar_lineas_comprobante` ni `confirmar_comprobante` (T029).
+- Pantalla (F-VTA-41): `useStockMostrador` pide el stock por (tienda, venta, versión `updated_at`), así que se vuelve a leer tras cada
+  guardado de líneas y al cambiar la tienda o la venta se descarta lo viejo. La columna **Stock** usa `MarcaStock`
+  (`marcaDeStock(estado, disponible, cantidad)`: `a_pedido`, «Sin stock», «Hay N», «Stock bajo · N», «N disponibles»). Con alguna línea
+  `lineaSinStockSuficiente` se muestra el aviso (`role="alert"`) y **Cobrar** se deshabilita (con `aria-describedby` al aviso; también
+  mientras la lectura está en curso). Si la lectura falla: aviso con «Reintentar» y **Cobrar** no se bloquea (D9). Un rechazo del
+  servidor al cobrar (`P0001`, hint `stock`) muestra su mensaje, vuelve a leer el stock y no cobra. La base rechaza cantidad fuera de
+  1–9.999.999 y más de 200 líneas con `22023` (hint `cantidad`/`lineas`): la pantalla lo traduce y conserva lo anterior.
+- Reversión (migración posterior): `drop function public.stock_de_venta_mostrador(uuid);
+  drop function public.buscar_productos_mostrador(uuid, text, integer);
   drop function private.stock_mostrador(uuid, uuid, uuid, uuid); drop function private.deposito_mostrador(uuid, uuid);`.
 
 ## Reglas de negocio
