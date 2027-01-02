@@ -147,7 +147,7 @@ select is(
     where n.nspname = 'public' and p.proname in ('registrar_ingreso_mercaderia', 'listar_ingresos_mercaderia')),
   2, 'una sola firma de registrar y de listar (sin sobrecargas ambiguas)'
 );
-select is(has_function_privilege('anon', 'public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid)', 'execute'), false, 'anon no registra');
+select is(has_function_privilege('anon', 'public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid, uuid)', 'execute'), false, 'anon no registra');
 select is(has_function_privilege('anon', 'public.listar_ingresos_mercaderia(date, date, uuid, uuid, uuid, uuid, integer, integer, uuid)', 'execute'), false, 'anon no lista');
 select is(
   (select count(*)::int from information_schema.columns where table_schema = 'dominio' and table_name = 'archivo_ingresos_mercaderia' and column_name in ('empresa_id', 'nombre_compra_id')),

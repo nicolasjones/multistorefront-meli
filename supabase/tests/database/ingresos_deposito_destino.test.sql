@@ -101,7 +101,7 @@ select is(
   1, 'queda una sola firma de registrar'
 );
 select is(
-  has_function_privilege('anon', 'public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid)', 'execute'),
+  has_function_privilege('anon', 'public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid, uuid)', 'execute'),
   false, 'anon no registra'
 );
 
