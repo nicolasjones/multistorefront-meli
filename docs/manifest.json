@@ -442,8 +442,8 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "37608ccefbe2c3fbcdef5e540e70e1799f9bb3f01aa9309d1a10eaf892eebff3",
-      "sourceHash": "eb1f847525874af24790a07a2defb03dcd1827752f850aa544859bf110b2da25",
+      "pageHash": "d5147c2428007592cceb667cd70b9a0a52356ddc19faf989125d7eadb3642297",
+      "sourceHash": "d599e2871a9501ce79de8bd7ceb5e5ef0563f87377b239db817ace6d10e1f89f",
       "sourceAt": "42b9fbc89",
       "sources": [
         "infra/docs",
@@ -1205,9 +1205,9 @@
     },
     "docs/errores-negocio-postgrest.md": {
       "title": "Errores de negocio de las RPC y su respuesta HTTP",
-      "pageHash": "5f2f8503173f89cb498ad1e9f5a12ba5998a4bf925a4399085fcf0194d64596a",
-      "sourceHash": "74d5d7e31cfaab57e92f964e3a7ccb7ebcf006ca166c288143e735f9cdc85802",
-      "sourceAt": "23b112617",
+      "pageHash": "1c8142df8bd22b55662957f8bf25f82349b39b5670133c297809c137f221f922",
+      "sourceHash": "f346ce83599a84178b2d34c4940c6e4d691b72e832c5632d001a957fecbcfac0",
+      "sourceAt": "18793b00f",
       "sources": [
         "apps/web/src/lib/mensajeErrorBase.ts",
         "apps/web/src/lib/ventasPresupuestos.ts",
@@ -1281,7 +1281,7 @@
         "apps/web/src/lib/opiniones.ts"
       ],
       "owner": "tecnico",
-      "commit": "23b112617"
+      "commit": "18793b00f"
     },
     "docs/exportacion-total.md": {
       "title": "Exportar todos los datos (F-OPS-06, MSF-396)",
@@ -1855,9 +1855,9 @@
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
-      "pageHash": "2dc3abf9ec416618fa46c450787665f480fd23ed26a97ea635a8899928835956",
-      "sourceHash": "56365f6e7259451f6c12439582c5af21214b85f7304e1e1872516ce2a827b26b",
-      "sourceAt": "55628e36d",
+      "pageHash": "2e0d4748e7817243d4908e8450ac91a12cf947f38ea9bd1ded1b2c6c7f79cf2e",
+      "sourceHash": "2a942526913f5baf8a61b43425ca62021736e10a7287af6f246807027b99f5c0",
+      "sourceAt": "6da8bba32",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
@@ -1868,7 +1868,7 @@
         "apps/web/src/lib/ordenesCompra.ts"
       ],
       "owner": "tecnico",
-      "commit": "55628e36d"
+      "commit": "6da8bba32"
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
@@ -1948,9 +1948,9 @@
     },
     "docs/precio-calculado.md": {
       "title": "Precio calculado desde costo y margen (MSF-1074)",
-      "pageHash": "e0f4cf8bbb38bf682111202d1e0f211bd839265fc37f6701e2b5c7fb8cd383fc",
-      "sourceHash": "ad04d4a1133488d48aee7cae11493e28abbf415be386e5a5d7d6e96a2fa7b10d",
-      "sourceAt": "4bd666118",
+      "pageHash": "f130abdfa6c8d0510bb80d6a3c5c6e38d4118d494b4d54c6f7471e1e57fd379c",
+      "sourceHash": "9f4804f85ff3546423b1fc23fa29f97b068f54a7d5860ba55cfc37ac7f352cd9",
+      "sourceAt": "ea6929fd6",
       "sources": [
         "specs/MSF-1074-precio-calculado",
         "supabase/migrations/20270709000100_categoria_margenes.sql",
@@ -1958,6 +1958,10 @@
         "supabase/migrations/20270709000300_precio_costo_historial.sql",
         "supabase/migrations/20270709000400_ficha_precio_calculado.sql",
         "supabase/migrations/20270710000100_recalculo_y_simulacion.sql",
+        "supabase/migrations/20270712000100_importacion_costos_e_historial.sql",
+        "apps/web/src/lib/importacionCostos.ts",
+        "apps/web/src/components/productos/ImportarLista.tsx",
+        "apps/web/src/components/productos/HistorialPrecios.tsx",
         "apps/web/src/lib/recalculoPrecios.ts",
         "apps/web/src/components/productos/SimularCostos.tsx",
         "apps/web/src/lib/precioCalculado.ts",
@@ -1966,7 +1970,7 @@
         "apps/web/src/components/productos/VistaPreciosCalculados.tsx"
       ],
       "owner": "tecnico",
-      "commit": "4bd666118"
+      "commit": "ea6929fd6"
     },
     "docs/precios-escalas.md": {
       "title": "Escalas de precio por cantidad y tipo de cliente (F-PRE-15 · MSF-220)",
@@ -1982,15 +1986,15 @@
     },
     "docs/precios-masivos.md": {
       "title": "Actualización masiva de costos y precios (F-PRE-10 · MSF-436)",
-      "pageHash": "cb8677675b86e988438db51881572280fa1f5dbe6140854e4723eadb039ee407",
-      "sourceHash": "db22b1a39d2919ad2da2c04ba42ce9c050a475ddd31e920596f358c52804ce64",
-      "sourceAt": "056192c57",
+      "pageHash": "aec68de06bfc9207e64c206a706b829bf257f65430b6b6392308644ae7534ab7",
+      "sourceHash": "ad93adf4b556bd20f2bc02f689391028745c8ba85cb22a6ebed4565f7c446c35",
+      "sourceAt": "4763807c6",
       "sources": [
         "specs/20261104-103000-precios-masivos-y-promociones",
         "supabase/migrations/20270710000100_recalculo_y_simulacion.sql"
       ],
       "owner": "tecnico",
-      "commit": "056192c57"
+      "commit": "4763807c6"
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
@@ -2347,9 +2351,9 @@
     },
     "docs/producto/listados.md": {
       "title": "Cómo se muestran las listas",
-      "pageHash": "4c9fee605f49b66ddd73b1e576711a70671c2d899fa4a5a3be552129037eec52",
-      "sourceHash": "250f5ae11d16f5d03d1e424bd989c655dbeab0cee2851539b0b869bce2767091",
-      "sourceAt": "898c5f339",
+      "pageHash": "10e3782883f55d347b48498363400978ab1c3b5e4439157637de62d6d0f55729",
+      "sourceHash": "1a8a0635c7a168e3264c96f5b88778c588f5e8788ac0922ed322961af870db91",
+      "sourceAt": "4e3416560",
       "sources": [
         "apps/web/src/components/pagina/CargaInfinita.tsx",
         "apps/web/src/components/base/MiniaturaProducto.tsx",
@@ -2357,7 +2361,7 @@
         "apps/web/src/hooks/useListadoPorCursor.ts"
       ],
       "owner": "producto",
-      "commit": "898c5f339"
+      "commit": "4e3416560"
     },
     "docs/producto/listas-de-precios.md": {
       "title": "Listas de precios por cliente",
@@ -2479,16 +2483,16 @@
     },
     "docs/producto/precio-calculado.md": {
       "title": "Precio calculado desde el costo",
-      "pageHash": "59eb92e51e5007112d001ae887537c4853530d6f59ae053d35863b7ec0d9bccd",
-      "sourceHash": "34b97da0fbe808dece98908cee3749008de4d6271eb58a767252c12317f772c2",
-      "sourceAt": "4bd666118",
+      "pageHash": "c5179efdef8fee39f9dca307086c82def92e64e22eedd344f8ed0f5022e3bca9",
+      "sourceHash": "550c9df79d6fe465a6623661de74404d3cc0ed99eba4b6e6f67ac5ae4fa9305c",
+      "sourceAt": "db664b8bb",
       "sources": [
         "apps/web/src/components/precios/PrecioCostoBloque.tsx",
         "apps/web/src/components/productos/VistaPreciosCalculados.tsx",
         "apps/web/src/components/productos/SimularCostos.tsx"
       ],
       "owner": "producto",
-      "commit": "4bd666118"
+      "commit": "db664b8bb"
     },
     "docs/producto/precios-dolar.md": {
       "title": "Cargar la cotización del dólar",
@@ -2779,7 +2783,7 @@
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
       "pageHash": "6ed9720c5f7366da92379ea04aa6c59e8d56eac86a77e1d76d69521d7b9dff5f",
-      "sourceHash": "0b7b1551eac77932ee2462c1baee3e2fbc2e3dae7491ff8ec8799aabbf13ccfe",
+      "sourceHash": "b08704049866342aa709497f22032a25b5ac2d93b9edf865e613e595b4290bb2",
       "sourceAt": "eb5885ca3",
       "sources": [
         "apps/web/src/pages/stock/ordenes-compra.tsx",
@@ -3031,14 +3035,14 @@
     },
     "docs/producto/ventas-mostrador.md": {
       "title": "Venta de mostrador",
-      "pageHash": "7f6792acbde4eb0a328eb664a2b403b858ac2543c3d90d0216d0def98d8c22b8",
-      "sourceHash": "1bf13f4b57beff9c4e3b764d50be454432a3e552a28c0cd9fa47077f64ad11f1",
-      "sourceAt": "2f203817e",
+      "pageHash": "fd44bcd4cbf0031ed926056adc27d36279602bc73bec94dbee110bb57357fc16",
+      "sourceHash": "8b5eb32af1374a2db5671b0a9f6b65a3a72a7be4eff856c619a19f46ba79f704",
+      "sourceAt": "7e8f98703",
       "sources": [
         "apps/web/src/pages/ventas/mostrador.tsx"
       ],
       "owner": "producto",
-      "commit": "2f203817e"
+      "commit": "7e8f98703"
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
@@ -5330,9 +5334,9 @@
     },
     "docs/tecnico/precios-masivos-y-promociones.md": {
       "title": "Precios masivos y promociones",
-      "pageHash": "5e288e8c520347915e1e1392e926b79925b4a3f2289ad1911aa9daf241fb064d",
-      "sourceHash": "3218b835c1a0114a446b1af92620dcc9accc92483036f5e1ff3c39a238d0c17e",
-      "sourceAt": "f3000fdde",
+      "pageHash": "f65d01298bac11eeaf6104bda1ad08ff4f2b2f752c428b31993b2eec127ecb78",
+      "sourceHash": "085206aaf15986cd03dcdee81e29c7851b4a7a4475d557dfdd6a2d5763ce093a",
+      "sourceAt": "57973576d",
       "sources": [
         "apps/web/e2e/precios-masivos.e2e.ts",
         "apps/web/e2e/tienda-promocion.e2e.ts",
@@ -5376,7 +5380,7 @@
         "supabase/tests/database/promociones_precio.test.sql"
       ],
       "owner": "tecnico",
-      "commit": "f3000fdde"
+      "commit": "57973576d"
     },
     "docs/tecnico/proveedores.md": {
       "title": "Proveedores: modelo, RPC y pantallas (MSF-205)",
@@ -6596,15 +6600,17 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "a5ca4c2ff0361d6ba030439475ad09889127e096bd3c9ac3a515672cff3e00f3",
-      "sourceHash": "f04bb05d45e5790b2ca9e64c02b03ac7163700153f442a0f06af0f7a3825bbc9",
-      "sourceAt": "2f203817e",
+      "pageHash": "d729786f280caa604aadafb6c9e247d279ee0c603417e73f9708d8e586aff922",
+      "sourceHash": "e8ed6286dfb1f70a4b52f65f865fd47bec4b3a3c1d8d9960fae1f935add28327",
+      "sourceAt": "bafbeb9f0",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/mostrador.tsx",
         "apps/web/src/lib/ventasMostrador.ts",
         "apps/web/src/components/ventas/BuscadorMostrador.tsx",
         "apps/web/src/components/ventas/MarcaStock.tsx",
+        "apps/web/src/components/ventas/ControlCantidad.tsx",
+        "apps/web/src/components/ventas/ControlCantidad.test.tsx",
         "apps/web/src/components/ventas/AvisoBanderaPromociones.tsx",
         "apps/web/src/hooks/useBanderaPromociones.ts",
         "apps/web/src/lib/avisoBanderaPromociones.ts",
@@ -6615,7 +6621,7 @@
         "supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "2f203817e"
+      "commit": "bafbeb9f0"
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
@@ -7054,9 +7060,9 @@
     },
     "docs/ventas-mostrador.md": {
       "title": "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)",
-      "pageHash": "df6a95b6f8ae50a6ec9ed0aed76980e5058ee642f6b32769887346378646f0cd",
-      "sourceHash": "0cec5057a92ffba895dceb985d9d9ab9c0eb7197b2b3989f8e0b62ab74cbc8dc",
-      "sourceAt": "2f203817e",
+      "pageHash": "4769962abf8ab48653bc7f525eef748e74a86e9d52d9acf22260ebb0c1e22aae",
+      "sourceHash": "c94fcfff04dd1792ea5c6b35b794d5bbdec75560a8957ab86c61bfb434a9d81d",
+      "sourceAt": "7e8f98703",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -7066,7 +7072,7 @@
         "specs/MSF-1111-venta-de-mostrador"
       ],
       "owner": "tecnico",
-      "commit": "2f203817e"
+      "commit": "7e8f98703"
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",

@@ -16,7 +16,7 @@ vi.mock('./ventasLineas', async (original) => ({
 import type { Comprobante } from './ventas'
 import {
   MENSAJE_CODIGO_INVALIDO, agregarProductoAVenta, buscarProductoPorCodigoBarras, buscarProductosMostrador, esBusquedaPorLector, esEan13,
-  marcaDeStock, mensajeSinCoincidencias, esPreciosCambiaron, huboCambioDePrecios,
+  cambiarCantidadLinea, marcaDeStock, mensajeSinCoincidencias, parsearCantidadMostrador, precioConIva, quitarLinea, esPreciosCambiaron, huboCambioDePrecios,
   mensajeDeEscaneo, repreciarVenta,
 } from './ventasMostrador'
 
@@ -68,6 +68,49 @@ describe('ventasMostrador (F-VTA-31)', () => {
     expect(marcaDeStock('stock_bajo', 2)).toEqual({ texto: 'Stock bajo · 2', color: 'warning' })
     expect(marcaDeStock('sin_stock', 0)).toEqual({ texto: 'Sin stock', color: 'error' })
     expect(marcaDeStock('a_pedido', 0)).toEqual({ texto: 'A pedido', color: 'default' })
+  })
+
+  it('parsearCantidadMostrador acepta enteros de 1 a 9.999.999 y rechaza el resto', () => {
+    expect(parsearCantidadMostrador('7')).toBe(7)
+    expect(parsearCantidadMostrador(' 12 ')).toBe(12)
+    expect(parsearCantidadMostrador('9999999')).toBe(9_999_999)
+    for (const malo of ['', '0', '-1', '1,5', '1.5', 'abc', '10000000', '00000000']) expect(parsearCantidadMostrador(malo)).toBeNull()
+  })
+
+  it('precioConIva redondea el neto y su IVA como el guardado de líneas', () => {
+    expect(precioConIva(1000, 21)).toBe(1210)
+    expect(precioConIva(500, 21)).toBe(605)
+    expect(precioConIva(100, 0)).toBe(100)
+    expect(precioConIva(33.33, 10.5)).toBe(36.83)
+    expect(precioConIva(1.005, 0)).toBe(1.01)
+    expect(precioConIva(1234.565, 0)).toBe(1234.57)
+  })
+
+  it('cambiarCantidadLinea guarda la línea con la nueva cantidad, con la versión, y relee', async () => {
+    const actual = venta([{ producto_id: 'p-1', cantidad: 1 }, { producto_id: 'p-2', cantidad: 3 }])
+    mocks.obtener.mockResolvedValue(venta())
+    await cambiarCantidadLinea(actual, { producto_id: 'p-2', deposito_id: DEPOSITO }, 5)
+    expect(mocks.guardar).toHaveBeenCalledWith('c-1', [
+      { producto_id: 'p-1', cantidad: 1, deposito_id: DEPOSITO, precio_manual: null },
+      { producto_id: 'p-2', cantidad: 5, deposito_id: DEPOSITO, precio_manual: null },
+    ], 't-1')
+    expect(mocks.obtener).toHaveBeenCalledWith('c-1')
+  })
+
+  it('quitarLinea saca solo esa línea y quitar la última guarda la lista vacía', async () => {
+    mocks.obtener.mockResolvedValue(venta())
+    await quitarLinea(venta([{ producto_id: 'p-1', cantidad: 1 }, { producto_id: 'p-2', cantidad: 3 }]), { producto_id: 'p-1', deposito_id: DEPOSITO })
+    expect(mocks.guardar).toHaveBeenLastCalledWith('c-1', [{ producto_id: 'p-2', cantidad: 3, deposito_id: DEPOSITO, precio_manual: null }], 't-1')
+    await quitarLinea(venta([{ producto_id: 'p-1', cantidad: 1 }]), { producto_id: 'p-1', deposito_id: DEPOSITO })
+    expect(mocks.guardar).toHaveBeenLastCalledWith('c-1', [], 't-1')
+  })
+
+  it('cambiar o quitar una línea que ya no está solo relee la venta', async () => {
+    mocks.obtener.mockResolvedValue(venta())
+    await cambiarCantidadLinea(venta([{ producto_id: 'p-1', cantidad: 1 }]), { producto_id: 'otro', deposito_id: DEPOSITO }, 2)
+    await quitarLinea(venta([{ producto_id: 'p-1', cantidad: 1 }]), { producto_id: 'otro', deposito_id: DEPOSITO })
+    expect(mocks.guardar).not.toHaveBeenCalled()
+    expect(mocks.obtener).toHaveBeenCalledTimes(2)
   })
 
   it('buscarProductoPorCodigoBarras devuelve la fila o null si no existe', async () => {

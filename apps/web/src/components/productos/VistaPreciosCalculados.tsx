@@ -5,6 +5,8 @@ import { type MargenCategoria, guardarMargenCategoria, leerMargen, listarMargene
 import { supabaseClient } from '../../lib/supabase'
 import { ControlSegmentado } from '../base/ControlSegmentado'
 import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../estados/EstadosPagina'
+import { HistorialPrecios } from './HistorialPrecios'
+import { ImportarLista } from './ImportarLista'
 import { SimularCostos } from './SimularCostos'
 
 // Profundidad de cada categoría (0 = raíz) para sangrar el árbol de hasta tres niveles.
@@ -29,20 +31,23 @@ function conProfundidad(filas: MargenCategoria[]): Array<MargenCategoria & { niv
 const textoMargen = (valor: number | string | null) => (valor === null ? '' : String(Number(valor)))
 
 // Cuarta vista del listado de Productos: «Precios calculados» (MSF-1074). «Márgenes» (F-PRE-19): el % que heredan los productos calculados de la
-// categoría y de sus subcategorías; guardar un margen NO cambia ningún precio. «Simular aumento» (F-PRE-20): simula y aplica un cambio de costos. Es de la organización: no se
+// categoría y de sus subcategorías; guardar un margen NO cambia ningún precio. «Simular aumento» (F-PRE-20): simula y aplica un cambio de costos. «Importar lista» y «Historial» (F-PRE-21): costos desde el Excel del proveedor y registro de cambios. Es de la organización: no se
 // filtra por empresa; al cambiar de empresa se recarga.
 export function VistaPreciosCalculados({ puedeEditar }: { puedeEditar: boolean }) {
-  const [pestana, setPestana] = useState<'margenes' | 'simular'>('margenes')
+  const [pestana, setPestana] = useState<'margenes' | 'simular' | 'importar' | 'historial'>('margenes')
   return (
     <Stack spacing={2}>
       <Typography variant="body2" color="text.secondary">Nada cambia sin revisar y aceptar: cargar un margen o simular un cambio de costos no modifica ningún precio hasta que lo aplicás.</Typography>
       <ControlSegmentado
         etiqueta="Precios calculados"
         valor={pestana}
-        opciones={[{ valor: 'margenes', etiqueta: 'Márgenes' }, { valor: 'simular', etiqueta: 'Simular aumento' }]}
+        opciones={[{ valor: 'margenes', etiqueta: 'Márgenes' }, { valor: 'simular', etiqueta: 'Simular aumento' }, { valor: 'importar', etiqueta: 'Importar lista' }, { valor: 'historial', etiqueta: 'Historial' }]}
         onCambiar={setPestana}
       />
-      {pestana === 'margenes' ? <MargenesPorCategoria puedeEditar={puedeEditar} /> : <SimularCostos puedeEditar={puedeEditar} />}
+      {pestana === 'margenes' ? <MargenesPorCategoria puedeEditar={puedeEditar} /> : null}
+      {pestana === 'simular' ? <SimularCostos puedeEditar={puedeEditar} /> : null}
+      {pestana === 'importar' ? <ImportarLista puedeEditar={puedeEditar} /> : null}
+      {pestana === 'historial' ? <HistorialPrecios /> : null}
     </Stack>
   )
 }

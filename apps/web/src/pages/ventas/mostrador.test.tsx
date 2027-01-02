@@ -12,6 +12,9 @@ const mocks = vi.hoisted(() => ({
   confirmar: vi.fn(),
   cobro: vi.fn(),
   repreciar: vi.fn(),
+  cantidad: vi.fn(),
+  quitar: vi.fn(),
+  releer: vi.fn(),
   bandera: vi.fn(),
   releerBandera: vi.fn(),
 }))
@@ -37,6 +40,9 @@ vi.mock('../../lib/ventasMostrador', async (original) => ({
   agregarProductoAVenta: mocks.agregar,
   obtenerConsumidorFinal: mocks.consumidor,
   repreciarVenta: mocks.repreciar,
+  cambiarCantidadLinea: mocks.cantidad,
+  quitarLinea: mocks.quitar,
+  releerVenta: mocks.releer,
 }))
 
 import { VentaMostrador } from './mostrador'
@@ -45,7 +51,7 @@ const CODIGO = '7790001000011'
 const ROTULO = 'Escaneá el código de barras o buscá por nombre o código web'
 const venta = (empresaId = 'e-1') => ({
   id: 'c-1', numero: '00000001', empresa_id: empresaId, empresa: 'Tienda Uno', total_con_iva: 1210, total_sin_iva: 1000, iva: 210, updated_at: 't',
-  lineas: [{ id: 'l-1', descripcion: 'Joystick', codigo: 'JOY', cantidad: 2, precio_unitario: 500, escala: 'x1', precio_manual: false, subtotal_sin_iva: 1000, iva: 210 }],
+  lineas: [{ id: 'l-1', producto_id: 'p-1', deposito_id: 'd-1', alicuota_porcentaje: 21, descripcion: 'Joystick', codigo: 'JOY', cantidad: 2, precio_unitario: 500, escala: 'x1', precio_manual: false, subtotal_sin_iva: 1000, iva: 210 }],
 })
 const empresasDe = (activa: string | null) => ({
   empresas: [{ id: 'e-1', nombre: 'Tienda Uno' }, { id: 'e-2', nombre: 'Tienda Dos' }],
@@ -323,15 +329,203 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     expect(screen.getByText(/Total:/).textContent).toMatch(/1\.210/)
   })
 
-  it('los totales muestran el subtotal sin IVA y el IVA aparte', async () => {
+  it('la tabla muestra «Precio» y «Subtotal» con IVA y un solo «Total» (el de la base)', async () => {
     mocks.buscar.mockResolvedValue({ producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY', codigo_barras: CODIGO })
     mocks.agregar.mockResolvedValue(venta())
     render(<VentaMostrador />)
     await escanear(CODIGO)
     const totales = await screen.findByRole('group', { name: 'Totales de la venta' })
-    expect(totales.textContent).toContain('Subtotal sin IVA: $ 1.000')
-    expect(totales.textContent).toContain('IVA: $ 210')
-    expect(totales.textContent).toContain('Total: $ 1.210')
+    expect(totales.textContent).toBe('Total: $ 1.210')
+    expect(screen.getByRole('columnheader', { name: 'Precio' })).toBeTruthy()
+    expect(screen.queryByText('Precio s/IVA')).toBeNull()
+    expect(screen.getByText('$ 605')).toBeTruthy()
+    expect(screen.getAllByText('$ 1.210')).toHaveLength(1)
+    expect(screen.queryByText(/Subtotal sin IVA|IVA:/)).toBeNull()
+  })
+
+  describe('cantidad y quitar (F-VTA-42)', () => {
+    const cargada = async (lineas = venta().lineas) => {
+      mocks.buscar.mockResolvedValue({ producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY', codigo_barras: CODIGO })
+      mocks.agregar.mockResolvedValue({ ...venta(), lineas })
+      const vista = render(<VentaMostrador />)
+      await escanear(CODIGO)
+      await screen.findByText('Joystick')
+      return vista
+    }
+    const CLAVE = { producto_id: 'p-1', deposito_id: 'd-1' }
+    const conCantidad = (cantidad: number) => ({ ...venta(), lineas: [{ ...venta().lineas[0], cantidad }] })
+
+    it('«+» suma uno y «−» resta uno sobre la base', async () => {
+      await cargada()
+      mocks.cantidad.mockResolvedValue(conCantidad(3))
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenCalledWith(expect.objectContaining({ id: 'c-1' }), CLAVE, 3))
+      mocks.cantidad.mockResolvedValue(conCantidad(2))
+      fireEvent.click(await screen.findByRole('button', { name: 'Restar uno a Joystick' }))
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenLastCalledWith(expect.anything(), CLAVE, 2))
+    })
+
+    it('dos toques seguidos en «+» suman dos, no uno', async () => {
+      await cargada()
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.cantidad.mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      const mas = screen.getByRole('button', { name: 'Sumar uno a Joystick' })
+      fireEvent.click(mas)
+      fireEvent.click(mas)
+      mocks.cantidad.mockResolvedValue(conCantidad(4))
+      await act(async () => { liberar(conCantidad(3)) })
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenLastCalledWith(expect.objectContaining({ lineas: [expect.objectContaining({ cantidad: 3 })] }), CLAVE, 4))
+    })
+
+    it('escribir 5 y tocar «+» deja 6', async () => {
+      await cargada()
+      mocks.cantidad.mockImplementationOnce(() => Promise.resolve(conCantidad(5)))
+      mocks.cantidad.mockResolvedValue(conCantidad(6))
+      const campo = screen.getByRole('textbox', { name: 'Cantidad' })
+      fireEvent.change(campo, { target: { value: '5' } })
+      fireEvent.blur(campo)
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenLastCalledWith(expect.anything(), CLAVE, 6))
+    })
+
+    it('«Cobrar» queda deshabilitado mientras hay un cambio sin terminar', async () => {
+      await cargada()
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.cantidad.mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Cobrar' }) as HTMLButtonElement).disabled).toBe(true))
+      await act(async () => { liberar(conCantidad(3)) })
+      await waitFor(() => expect((screen.getByRole('button', { name: 'Cobrar' }) as HTMLButtonElement).disabled).toBe(false))
+    })
+
+    it('si falla el cambio y la relectura, se avisa y el aviso sigue visible', async () => {
+      await cargada()
+      mocks.cantidad.mockRejectedValue({ code: '40001' })
+      mocks.releer.mockRejectedValue(new Error('sin red'))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      expect(await screen.findByText('No pudimos actualizar la pantalla. Recargá la venta antes de cobrar.')).toBeTruthy()
+    })
+
+    it('guardar no remonta el campo de otra línea (conserva lo que se está escribiendo)', async () => {
+      const otra = { ...venta().lineas[0], id: 'l-2', producto_id: 'p-2', descripcion: 'Teclado' }
+      await cargada([venta().lineas[0], otra])
+      const campos = () => screen.getAllByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement[]
+      fireEvent.change(campos()[1], { target: { value: '9' } })
+      mocks.cantidad.mockResolvedValue({ ...venta(), lineas: [{ ...venta().lineas[0], id: 'nuevo-1', cantidad: 3 }, { ...otra, id: 'nuevo-2' }] })
+      fireEvent.click(screen.getAllByRole('button', { name: /Sumar uno a/ })[0])
+      await waitFor(() => expect(campos()[0].value).toBe('3'))
+      expect(campos()[1].value).toBe('9')
+    })
+
+    it('«−» con cantidad 1 no hace nada', async () => {
+      await cargada(conCantidad(1).lineas)
+      const menos = screen.getByRole('button', { name: 'Restar uno a Joystick' })
+      expect((menos as HTMLButtonElement).disabled).toBe(true)
+      fireEvent.click(menos)
+      expect(mocks.cantidad).not.toHaveBeenCalled()
+    })
+
+    it('escribir 7 y salir del campo guarda 7 y muestra lo que devuelve la base', async () => {
+      await cargada()
+      mocks.cantidad.mockResolvedValue(conCantidad(7))
+      const campo = screen.getByRole('textbox', { name: 'Cantidad' })
+      fireEvent.change(campo, { target: { value: '7' } })
+      fireEvent.blur(campo)
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenCalledWith(expect.anything(), CLAVE, 7))
+      await waitFor(() => expect((screen.getByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('7'))
+    })
+
+    it('Enter en el campo también guarda', async () => {
+      await cargada()
+      mocks.cantidad.mockResolvedValue(conCantidad(5))
+      const campo = screen.getByRole('textbox', { name: 'Cantidad' })
+      fireEvent.change(campo, { target: { value: '5' } })
+      fireEvent.keyDown(campo, { key: 'Enter' })
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenCalledWith(expect.anything(), CLAVE, 5))
+    })
+
+    it.each(['0', '', '-1', '1,5', '1.5', 'abc', '10000000'])('la cantidad «%s» no se guarda y vuelve a la última válida', async (texto) => {
+      await cargada()
+      const campo = screen.getByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement
+      fireEvent.change(campo, { target: { value: texto } })
+      fireEvent.blur(campo)
+      await waitFor(() => expect((screen.getByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('2'))
+      expect(mocks.cantidad).not.toHaveBeenCalled()
+      expect(screen.getByText('Ingresá una cantidad entera de 1 a 9.999.999.')).toBeTruthy()
+    })
+
+    it('la misma cantidad no llama a la base', async () => {
+      await cargada()
+      const campo = screen.getByRole('textbox', { name: 'Cantidad' })
+      fireEvent.change(campo, { target: { value: '2' } })
+      fireEvent.blur(campo)
+      expect(mocks.cantidad).not.toHaveBeenCalled()
+    })
+
+    it('«Quitar» saca la línea; quitar la última vuelve al estado vacío y el próximo producto reutiliza el borrador', async () => {
+      await cargada()
+      const vacia = { ...venta(), lineas: [] as ReturnType<typeof venta>['lineas'] }
+      mocks.quitar.mockResolvedValue(vacia)
+      fireEvent.click(screen.getByRole('button', { name: 'Quitar Joystick' }))
+      await waitFor(() => expect(mocks.quitar).toHaveBeenCalledWith(expect.objectContaining({ id: 'c-1' }), CLAVE))
+      expect(await screen.findByText('Todavía no hay productos')).toBeTruthy()
+      mocks.agregar.mockResolvedValue(venta())
+      await escanear(CODIGO)
+      await waitFor(() => expect(mocks.agregar).toHaveBeenLastCalledWith(vacia, 'e-1', 'cf-1', 'p-1'))
+      expect(await screen.findByText('Joystick')).toBeTruthy()
+    })
+
+    it('un conflicto de versión avisa y relee la venta sin perderla', async () => {
+      await cargada()
+      mocks.cantidad.mockRejectedValue({ code: 'PT412', message: 'otra persona' })
+      mocks.releer.mockResolvedValue(conCantidad(4))
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      expect(await screen.findByText(/Otra persona modificó este comprobante/)).toBeTruthy()
+      await waitFor(() => expect((screen.getByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('4'))
+      expect(mocks.releer).toHaveBeenCalledWith('c-1')
+    })
+
+    it('un precios_cambiaron avisa los precios y relee la venta', async () => {
+      await cargada()
+      mocks.cantidad.mockRejectedValue({ code: 'PT412', hint: 'precios_cambiaron' })
+      mocks.releer.mockResolvedValue(conCantidad(2))
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect(screen.getByTestId('aviso-precios')).toHaveTextContent('Los precios cambiaron: revisá el total.'))
+      expect(mocks.releer).toHaveBeenCalled()
+    })
+
+    it('un cambio de cantidad y un escaneo seguidos se aplican en orden', async () => {
+      await cargada()
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.cantidad.mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      mocks.agregar.mockClear()
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenCalled())
+      await escanear(CODIGO)
+      expect(mocks.agregar).not.toHaveBeenCalled()
+      mocks.agregar.mockResolvedValue(conCantidad(4))
+      await act(async () => { liberar(conCantidad(3)) })
+      await waitFor(() => expect(mocks.agregar).toHaveBeenCalledWith(expect.objectContaining({ lineas: [expect.objectContaining({ cantidad: 3 })] }), 'e-1', 'cf-1', 'p-1'))
+    })
+
+    it('al cambiar de tienda una corrección en vuelo de la tienda anterior no se muestra', async () => {
+      const { rerender } = await cargada()
+      let liberar: (valor: unknown) => void = () => undefined
+      mocks.cantidad.mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      await waitFor(() => expect(mocks.cantidad).toHaveBeenCalled())
+      mocks.empresas.mockReturnValue(empresasDe('e-2'))
+      rerender(<VentaMostrador />)
+      await act(async () => { liberar(conCantidad(3)) })
+      expect(screen.queryByText('Joystick')).toBeNull()
+      expect(screen.getByText(/se descartó la venta en curso/)).toBeTruthy()
+      // El resultado de la otra tienda no se aplicó a la pantalla: al volver se ve la venta como estaba (cantidad 2, no 3).
+      mocks.empresas.mockReturnValue(empresasDe('e-1'))
+      rerender(<VentaMostrador />)
+      expect((await screen.findByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('2')
+    })
   })
 
   it('un código que llega mientras se resuelve el anterior no se pierde', async () => {
