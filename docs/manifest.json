@@ -1054,7 +1054,7 @@
     },
     "docs/dolar-y-recalculo.md": {
       "title": "Dólar y recálculo (épica MSF-116 · spec `20261023-120000-dolar-y-recalculo`)",
-      "pageHash": "6f182a356ed8b93cc2c4635ecbdc8b7dfaee594f00d6ae602ae809fcc01bea9d",
+      "pageHash": "9c4c864ee8dc7143b8a5e484e981bafa63228135ca8e0dd5eafcfc40abf75955",
       "sourceHash": "1977bfe4c17ef16ad6d4156e8d6d48f61a11c8bebec56b5f73f1c47d6b170f8f",
       "sourceAt": "0423c7987",
       "sources": [
@@ -1997,8 +1997,8 @@
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
       "pageHash": "c7dc3a55de19b51ba0370bb05864bdb282ca8daceaf4010b0bd1a35553623b81",
-      "sourceHash": "d428b8ced3421b9bc88b98299b00ea948e47c3ce54620596660ce0c009fabc5c",
-      "sourceAt": "4ec898188",
+      "sourceHash": "842cb6e3120ccc4df184bb4e87930f77fcc8dd2556ca3f23ba1f805e5a118514",
+      "sourceAt": "af391c43c",
       "sources": [
         "specs/20261022-120000-precios-e-iva",
         "specs/20261104-103000-precios-masivos-y-promociones",
@@ -2008,7 +2008,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "4ec898188"
+      "commit": "af391c43c"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
@@ -3407,12 +3407,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "3652ba3c54cb5c7bff8ad5fd2f174fed1f04379f337a51bcb031af36e2993f9e",
+      "pageHash": "f82a8f5f87e3b71fd8c06d0ff4e07982732236d29b4cb97eeed5482a114cf656",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "462e19993"
+      "commit": "ba7786cac"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
