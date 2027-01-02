@@ -131,6 +131,8 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 
 > Nota (MSF-1089): la ayuda de Productos menciona el «Margen mínimo» junto al «Descuento máximo». Ver [Protección de margen](proteccion-margen.md).
 
+> Nota (MSF-1102): la ayuda de Órdenes de compra explica en infinitivo cómo crear una orden sin proveedor, elegir «Pedido por» y definir el proveedor después. Detalle en [Órdenes de compra](ordenes-compra.md).
+
 > Nota (MSF-1109): la ayuda de Productos indica en infinitivo cómo usar la vista «Por categoría» (elegir una categoría y marcar «Inactivos» o «Stock bajo», que incluye los sin stock). Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).
 
 > Nota (MSF-1127, fidelidad con el prototipo): la ayuda de «Control de publicaciones» nombra el «Código web», los filtros por período y fechas y la búsqueda por código web; sus pasos se redactan en infinitivo.
