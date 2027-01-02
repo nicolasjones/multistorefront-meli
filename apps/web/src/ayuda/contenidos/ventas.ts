@@ -88,7 +88,7 @@ export const ayudaVentas: AyudaPorDestino = {
       'Elegí la empresa que querés configurar.',
       'Abrí la pestaña del catálogo: formas de pago o formas de envío.',
       'Cargá o editá los datos; las opciones que no usás las desactivás con el interruptor «Activo».',
-      'En «Descuentos por monto» cargá los tramos («Compra desde» y «Descuento») y encendé el interruptor. Se guardan solos al salir de la fila; solo el Administrador los cambia. El descuento rige cuando el equipo técnico lo habilita en el sistema.',
+      'En «Descuentos por monto» cargá los tramos y encendé el interruptor: se guardan solos. Solo el Administrador los cambia.',
     ],
   },
   'cuentas-cobro': {
