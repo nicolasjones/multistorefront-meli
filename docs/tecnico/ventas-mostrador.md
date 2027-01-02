@@ -6,6 +6,7 @@ sources:
   - apps/web/src/lib/ventasMostrador.ts
   - apps/web/src/components/ventas/BuscadorMostrador.tsx
   - apps/web/src/components/ventas/MarcaStock.tsx
+  - apps/web/src/components/ventas/ControlCantidad.tsx
   - apps/web/src/components/ventas/AvisoBanderaPromociones.tsx
   - apps/web/src/hooks/useBanderaPromociones.ts
   - apps/web/src/lib/avisoBanderaPromociones.ts
@@ -154,7 +155,15 @@ public.buscar_productos_mostrador(p_empresa_id uuid, p_q text, p_limite integer 
   orden, cada uno con la tienda en la que se leyó: no se pierde ninguno y la venta no queda con el total
   corto.
 - **Precios y totales los calcula la base**: la pantalla no calcula nada. La línea muestra el precio
-  **sin** IVA; abajo se leen «Subtotal sin IVA», «IVA» y «Total», como en la pantalla de comprobante.
+  **con** IVA (derivado de `alicuota_porcentaje` solo para mostrar, `precioConIva`); abajo un solo «Total» (`total_con_iva` de la base,
+  que es lo que se cobra). La suma de subtotales redondeados puede diferir centavos del total: manda la base.
+- **Cantidad y quitar (F-VTA-42, MSF-1114)**: `ControlCantidad` («−», campo «Cantidad», «+») y «Quitar» por línea usan
+  `cambiarCantidadLinea` y `quitarLinea` (`ventasMostrador.ts`), que vuelven a guardar las líneas con `guardar_lineas_comprobante`
+  y la versión (`updated_at`) y releen la venta; la base reprecia. Una línea se identifica por producto y depósito (el guardado la
+  recrea y su id cambia). La cantidad escrita se guarda al salir del campo o con Enter; vacía, 0, negativa, decimal o mayor a
+  9.999.999 no se guarda y vuelve a la última válida sin llamar a la base. Los cambios entran en la misma cola que los escaneos. Ante
+  `PT412`/`precios_cambiaron` se avisa y se relee la venta. Quitar la última línea deja la venta vacía sobre el mismo borrador. Cada
+  cambio registra un `comprobante.editado` (volumen aceptado, D15).
 
 ### Cobrar (FR-004)
 
@@ -230,8 +239,8 @@ MSF-195 (`comprobante.cobro_registrado`). No hay evento de «venta de mostrador�
 2. Andá a **Ventas → Venta de mostrador**. Se ve el campo «Escaneá el código de barras o buscá por nombre o código web» y el
    aviso «Todavía no hay productos».
 3. Escribí el EAN-13 del producto y apretá `Enter` (o el botón **Agregar**). **Se tiene que ver** una
-   fila en la tabla con el nombre del producto, cantidad **1**, el precio sin IVA y el subtotal; abajo,
-   «Subtotal sin IVA», «IVA» y «Total».
+   fila en la tabla con el nombre del producto, cantidad **1**, el precio y el subtotal con IVA; abajo,
+   un solo «Total».
 4. Escribí **el mismo código** otra vez y apretá `Enter`. **Se tiene que ver** la misma fila con
    cantidad **2** (no dos filas).
 5. Escribí un código de 13 dígitos que no exista (por ejemplo `0000000000000`) y apretá `Enter`. **Se

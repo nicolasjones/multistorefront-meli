@@ -58,8 +58,8 @@ Pantalla `/ventas/mostrador` (menú Ventas → «Venta de mostrador», sección 
   total.» en una región viva (`role="status"`) que ya estaba en el DOM, sin robar el foco (no bloquea el escaneo). Si al cobrar el servidor rechaza con `40001` y `hint = 'precios_cambiaron'` (guarda de F-3), la pantalla
   re-guarda las mismas líneas, muestra «Los precios cambiaron: revisá el total y cobrá de nuevo» con el total nuevo y
   **no** cobra sola. Si el re-guardado falla muestra «No pudimos actualizar los precios. Probá de nuevo.». Con la bandera apagada la pantalla es idéntica a la anterior. Un **precio manual** manda y no lleva referencia ni «Promoción». Comportamiento conocido y seguimientos (una baja del precio normal bajo la promoción mostrada no se rechaza al cobrar, S7 = MSF-938; PDF sin precio de lista, S4 = MSF-935; bandera con ventas abiertas, S6 = MSF-937, ya avisa en esta pantalla si la bandera cambia con la venta abierta): ver [`ventas-comprobantes.md`](./ventas-comprobantes.md#comportamiento-conocido-y-seguimientos-msf-816-f-4).
-- **Totales**: la línea muestra el precio **sin** IVA y el subtotal sin IVA; abajo, «Subtotal sin IVA», «IVA» y
-  «Total», como en la pantalla de comprobante.
+- **Totales**: la línea muestra el precio y el subtotal **con** IVA; abajo un solo «Total» (`total_con_iva` de la base). La
+  cantidad se cambia con «−», «+» o escribiéndola, y «Quitar» saca la línea (F-VTA-42, MSF-1114; ver la guía técnica).
 - **Empresa activa** (Principio VIII): la venta es de una sola tienda; con «Todas mis empresas» la pantalla
   pide elegir una. Al cambiar de empresa la venta en curso se descarta con aviso (el borrador ya creado
   queda en Comprobantes como `borrador`, no se cobra ni se guarda bajo la otra empresa). Si la tienda cambia

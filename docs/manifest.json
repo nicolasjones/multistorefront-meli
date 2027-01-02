@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "3c9669dfc154e6392c1890e3000d1567dd564e5eff439302efb27403407bdf8f",
-      "sourceHash": "5a1f9e59b3262f4caeb0fa942223a054d7a6bb60b217312f54f02fd191e100f1",
-      "sourceAt": "5af03ab12",
+      "pageHash": "19a9ab4ffa312c0d8cd821f8e0e535d9ddad135289cc479e257b1004cbe496e8",
+      "sourceHash": "abc72633c85059e183977c49cf1efc2bd1f30303e016c6348c105e62da71d3b1",
+      "sourceAt": "42b9fbc89",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "5af03ab12"
+      "commit": "42b9fbc89"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -3029,14 +3029,14 @@
     },
     "docs/producto/ventas-mostrador.md": {
       "title": "Venta de mostrador",
-      "pageHash": "7f6792acbde4eb0a328eb664a2b403b858ac2543c3d90d0216d0def98d8c22b8",
-      "sourceHash": "1bf13f4b57beff9c4e3b764d50be454432a3e552a28c0cd9fa47077f64ad11f1",
-      "sourceAt": "2f203817e",
+      "pageHash": "493f398076f83fc1e9e52400febeb9d3436be50dc8f7dc4adf211ac4d1569934",
+      "sourceHash": "24d105828afb792d6fb9511201287bd44d3a590f81a4b857bf5980b0e0d8ff53",
+      "sourceAt": "b28e43536",
       "sources": [
         "apps/web/src/pages/ventas/mostrador.tsx"
       ],
       "owner": "producto",
-      "commit": "2f203817e"
+      "commit": "b28e43536"
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
@@ -6594,15 +6594,16 @@
     },
     "docs/tecnico/ventas-mostrador.md": {
       "title": "Ventas · venta de mostrador (técnico, MSF-193)",
-      "pageHash": "a5ca4c2ff0361d6ba030439475ad09889127e096bd3c9ac3a515672cff3e00f3",
-      "sourceHash": "f04bb05d45e5790b2ca9e64c02b03ac7163700153f442a0f06af0f7a3825bbc9",
-      "sourceAt": "2f203817e",
+      "pageHash": "22dd4c595241e4875c5d25e9131b9488102367a65dca3b6e8e18127343f63984",
+      "sourceHash": "b911b0d0041e727769dd3354c1a503b36460b207900daf85f08cdc102225238f",
+      "sourceAt": "b28e43536",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "apps/web/src/pages/ventas/mostrador.tsx",
         "apps/web/src/lib/ventasMostrador.ts",
         "apps/web/src/components/ventas/BuscadorMostrador.tsx",
         "apps/web/src/components/ventas/MarcaStock.tsx",
+        "apps/web/src/components/ventas/ControlCantidad.tsx",
         "apps/web/src/components/ventas/AvisoBanderaPromociones.tsx",
         "apps/web/src/hooks/useBanderaPromociones.ts",
         "apps/web/src/lib/avisoBanderaPromociones.ts",
@@ -6613,7 +6614,7 @@
         "supabase/migrations/20261213100100_stock_carga_inicial_rpc.sql"
       ],
       "owner": "tecnico",
-      "commit": "2f203817e"
+      "commit": "b28e43536"
     },
     "docs/tecnico/ventas-motos.md": {
       "title": "Ventas en moto: registro y rendición de envíos (técnico, MSF-145)",
@@ -7052,9 +7053,9 @@
     },
     "docs/ventas-mostrador.md": {
       "title": "Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)",
-      "pageHash": "df6a95b6f8ae50a6ec9ed0aed76980e5058ee642f6b32769887346378646f0cd",
+      "pageHash": "ca3048e1e724c4604a7a9c01d3bc7df4dcc98ed916bab8c18890e9bc0fc71d6f",
       "sourceHash": "0cec5057a92ffba895dceb985d9d9ab9c0eb7197b2b3989f8e0b62ab74cbc8dc",
-      "sourceAt": "2f203817e",
+      "sourceAt": "b28e43536",
       "sources": [
         "specs/20261027-100000-ventas-mejoras",
         "supabase/migrations/20270114100000_cobros_comprobante.sql",
@@ -7064,7 +7065,7 @@
         "specs/MSF-1111-venta-de-mostrador"
       ],
       "owner": "tecnico",
-      "commit": "2f203817e"
+      "commit": "b28e43536"
     },
     "docs/ventas-motos.md": {
       "title": "Ventas · Motos: registro y rendición de envíos (F-VTA-24 y F-VTA-25)",

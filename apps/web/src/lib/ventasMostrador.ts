@@ -1,7 +1,7 @@
 import { supabaseClient } from './supabase'
 import { hoyEnArgentina } from './reparaciones'
 import { crearComprobante, obtenerComprobante, mensajeDeErrorComprobante, type Comprobante } from './ventas'
-import { aEntradas, conProductoAgregado, guardarLineasComprobante, lineaEnPromocion, type EntradaLinea } from './ventasLineas'
+import { aEntradas, conCambio, conProductoAgregado, guardarLineasComprobante, lineaEnPromocion, sinLinea, type EntradaLinea } from './ventasLineas'
 import { esPreciosCambiaron, mensajeDeConfirmacion } from './ventasConfirmacion'
 import { mensajeDeErrorCobro } from './ventas/cobros'
 
@@ -130,6 +130,57 @@ export async function agregarProductoAVenta(
   await guardarLineasComprobante(actual.id, conProducto, actual.updated_at)
   return obtenerComprobante(actual.id)
 }
+
+// Cantidad por línea del mostrador: entero de 1 a 7 dígitos (el límite de `guardar_lineas_comprobante`, D13).
+export const CANTIDAD_MAXIMA_MOSTRADOR = 9_999_999
+export const MENSAJE_CANTIDAD_MOSTRADOR = 'Ingresá una cantidad entera de 1 a 9.999.999.'
+
+// Vacío, cero, negativo o decimal: no es una cantidad (`null`); la pantalla vuelve a la última válida sin llamar a la base.
+export function parsearCantidadMostrador(texto: string): number | null {
+  const limpio = texto.trim()
+  if (!/^\d{1,7}$/.test(limpio)) return null
+  const valor = Number(limpio)
+  return valor >= 1 && valor <= CANTIDAD_MAXIMA_MOSTRADOR ? valor : null
+}
+
+const aDosDecimales = (valor: number): number => Math.round((valor + Number.EPSILON) * 100) / 100
+
+// Precio con IVA para mostrar (D12): neto redondeado a 2 decimales más su IVA redondeado, como el guardado de líneas.
+// Solo se muestra: lo que se cobra es `total_con_iva` de la base.
+export function precioConIva(neto: number, alicuotaPorcentaje: number): number {
+  const base = aDosDecimales(neto)
+  return aDosDecimales(base + aDosDecimales((base * alicuotaPorcentaje) / 100))
+}
+
+// Una línea de la venta se identifica por producto y depósito (al guardar, la base vuelve a crear las líneas: su id cambia).
+export type ClaveLinea = { producto_id: string; deposito_id: string | null }
+
+// Guarda las líneas con un cambio y relee la venta: precios, escalas, promociones y totales los calcula la base.
+async function guardarYReleer(venta: Comprobante, entradas: EntradaLinea[]): Promise<Comprobante> {
+  await guardarLineasComprobante(venta.id, entradas, venta.updated_at)
+  return obtenerComprobante(venta.id)
+}
+
+const posicionEnEntradas = (entradas: readonly EntradaLinea[], clave: ClaveLinea): number =>
+  entradas.findIndex((entrada) => entrada.producto_id === clave.producto_id && entrada.deposito_id === clave.deposito_id)
+
+// Cambia la cantidad de una línea (F-VTA-42). Con la línea ausente (ya la sacó otro cambio) solo relee.
+export async function cambiarCantidadLinea(venta: Comprobante, clave: ClaveLinea, cantidad: number): Promise<Comprobante> {
+  const entradas = aEntradas(venta.lineas)
+  const posicion = posicionEnEntradas(entradas, clave)
+  if (posicion < 0) return obtenerComprobante(venta.id)
+  return guardarYReleer(venta, conCambio(entradas, posicion, { cantidad }))
+}
+
+// Quita una línea. Quitar la última deja la venta vacía sobre el mismo borrador: el próximo alta lo reutiliza.
+export async function quitarLinea(venta: Comprobante, clave: ClaveLinea): Promise<Comprobante> {
+  const entradas = aEntradas(venta.lineas)
+  const posicion = posicionEnEntradas(entradas, clave)
+  if (posicion < 0) return obtenerComprobante(venta.id)
+  return guardarYReleer(venta, sinLinea(entradas, posicion))
+}
+
+export const releerVenta = (ventaId: string): Promise<Comprobante> => obtenerComprobante(ventaId)
 
 // Compara la venta antes y después de un escaneo (FR-017). Cada guardado reprecia TODAS las líneas, así que si entre dos
 // escaneos una promoción venció, empezó o cambió de monto, el precio de alguna línea ya cargada cambia. Se compara cada
