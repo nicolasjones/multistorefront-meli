@@ -428,9 +428,9 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
           empresaId={empresaId}
           empresas={empresas}
           onCerrar={() => setRegistrando(false)}
-          onGuardado={() => {
+          onGuardado={(_, descontado) => {
             setRegistrando(false)
-            setAviso({ titulo: 'Envío registrado', severidad: 'success' })
+            setAviso({ titulo: descontado ? 'Envío registrado · descontado del stock' : 'Envío registrado', severidad: 'success' })
             recargarDesdeInicio()
           }}
         />

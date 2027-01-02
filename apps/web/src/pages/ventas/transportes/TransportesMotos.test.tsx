@@ -27,6 +27,12 @@ vi.mock('../../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNiv
 vi.mock('../../../hooks/useOrganizacionActiva', () => ({ useOrganizacionActiva: () => ({ organizacionActiva: null, isLoading: false }) }))
 vi.mock('../../../components/pagina/ContextoOrganizacionActiva', () => ({ ContextoOrganizacionActiva: () => null }))
 vi.mock('../../../components/ventas/TransporteDialog', () => ({ TransporteDialog: () => null }))
+// El buscador real se prueba aparte: acá un botón agrega un producto al Cambio.
+vi.mock('../../../components/ventas/BuscadorMostrador', () => ({
+  BuscadorMostrador: ({ onAgregar }: { onAgregar: (p: { producto_id: string; nombre: string }) => void }) => (
+    <button type="button" onClick={() => onAgregar({ producto_id: 'p-1', nombre: 'Joystick' })}>Elegir Joystick</button>
+  ),
+}))
 
 import type { EnvioMoto } from '../../../lib/ventas/enviosMoto'
 import { TransporteList } from './list'
@@ -315,6 +321,24 @@ describe('Transportes · pestaña Motos', () => {
       mocks.rpc.mockImplementation(rpcMotos({ envios: [], resumen: { monto: 0, entregas: 0 } }))
       fireEvent.click(screen.getByRole('button', { name: 'Mundo JC' }))
       expect(await screen.findByText('Esa tienda no tiene envíos en moto.')).toBeInTheDocument()
+    })
+  })
+
+  describe('Cambio con descuento de stock', () => {
+    it('registra un Cambio con sus productos y avisa «Envío registrado · descontado del stock»', async () => {
+      render(pantalla())
+      await screen.findByText('Kiosco La Esquina')
+      fireEvent.click(screen.getByRole('button', { name: 'Registrar envío' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Registrar envío en moto' })
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Cambio' }))
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Elegir Joystick' }))
+      fireEvent.change(within(dialogo).getByLabelText(/Mensajero/), { target: { value: 'Moto 3' } })
+      fireEvent.change(within(dialogo).getByLabelText(/Cliente/), { target: { value: 'Marta Gómez' } })
+      fireEvent.click(within(dialogo).getByRole('button', { name: 'Registrar envío' }))
+      expect(await screen.findByText('Envío registrado · descontado del stock')).toBeInTheDocument()
+      expect(llamadas('registrar_envio_moto')[0][1]).toMatchObject({
+        p_motivo: 'cambio', p_items: [{ producto_id: 'p-1', cantidad: 1 }],
+      })
     })
   })
 
