@@ -75,6 +75,11 @@ from (values
   ('1a000000-0000-0000-0000-000000000003'::uuid, 3, '90000000-0000-0000-0000-000000000001'::uuid, 'Joystick', 1)
 ) x(id, orden, producto_id, descripcion, cantidad);
 
+-- Una línea de Service (sin producto ni stock) en la misma factura: no es mercadería y no debe romper el alta.
+insert into dominio.comprobantes_venta_lineas
+  (id, organizacion_id, comprobante_id, orden, producto_id, descripcion, cantidad, precio_unitario, sin_stock, subtotal_sin_iva, iva)
+values ('1a000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000001', 4, null, 'Armado', 1, 50, true, 50, 0);
+
 create function pg_temp.como(p_user uuid) returns void language plpgsql as $$
 begin
   reset role;
@@ -436,6 +441,10 @@ select throws_ok(
 );
 reset role;
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select is(
+  (select puede_rendir and puede_editar from public.listar_envios_moto() where motivo = 'devolucion'),
+  true, 'el Administrador ve una Devolución enviada, con abono y sin rendir como rendible y editable'
+);
 select is(
   (select public.rendir_envios_moto(array[(select id from dominio.envios_moto where motivo = 'devolucion')]::uuid[]) ->> 'cantidad'),
   '1', 'el Administrador rinde una Devolución'

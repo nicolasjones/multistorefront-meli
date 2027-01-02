@@ -119,7 +119,7 @@ Quien despacha registra un envío con **motivo** Venta, Cambio o Devolución. Ve
 1. **Dado** «Registrar envío» con motivo Cambio, cliente, mensajero y al menos un producto, **cuando** se guarda (**desde F-VTA-49**: hasta entonces el motivo Cambio se ve deshabilitado y el servidor lo rechaza, FR-008), **entonces** aparece en la tabla con la etiqueta «Cambio» en lugar del número de comprobante y el cliente escrito.
 2. **Dado** motivo Devolución, **cuando** se guarda con cliente y mensajero, **entonces** queda registrado sin productos y la mercadería muestra «A retirar».
 3. **Dado** motivo Venta, **cuando** se elige un comprobante, **entonces** nada cambia respecto de hoy y la mercadería se copia de sus renglones.
-4. **Dado** un Cambio sin productos, o sin cliente, o sin mensajero, **cuando** se intenta guardar, **entonces** el botón queda deshabilitado y la RPC responde `22023`.
+4. **Dado** un Cambio sin productos, o sin cliente, o sin mensajero, **cuando** se intenta guardar, **entonces** el diálogo muestra el error en el campo (el patrón del alta de motos, sin viajar a la base) y, si igual llegara, la RPC responde `22023`.
 5. **Dado** «Todas las tiendas» con más de una empresa accesible, **cuando** se abre el diálogo, **entonces** Cambio y Devolución están deshabilitados con un aviso; al elegir una tienda se habilitan.
 6. **Dado** un usuario de solo lectura, **cuando** abre la pestaña, **entonces** ve todo sin «Registrar envío» ni «Editar» (la base responde `42501`).
 7. **Dado** que cambia la empresa activa con un diálogo abierto, **entonces** se cierra con aviso y la tabla, la tarjeta y el resumen recargan sin filas de la empresa anterior.

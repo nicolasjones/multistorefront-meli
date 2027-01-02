@@ -53,7 +53,8 @@ Spec `specs/MSF-1122-mercaderia-en-moto/`. Un envío en moto tiene un **motivo**
 
 | RPC | Qué hace |
 |---|---|
-| `registrar_envio_moto` | Alta del envío de un comprobante elegible. |
+| `registrar_envio_moto` | Alta del envío (Venta con comprobante, o Devolución con cliente escrito; el Cambio se rechaza hasta F-VTA-49). |
+| `listar_items_envio_moto` | Mercadería de un envío (lo que lleva y lo que trae), acotada por tienda. |
 | `actualizar_envio_moto` | Edición con bloqueo optimista; un envío rendido o de una factura anulada es de solo lectura (error de negocio: ver [errores de negocio](./errores-negocio-postgrest.md)). |
 | `comprobantes_para_envio_moto` | Facturas emitidas elegibles sin envío (búsqueda por número o cliente, máx. 50). |
 | `listar_envios_moto` | Listado más reciente primero, con `puede_editar`, `puede_rendir` y `bloqueado_motivo` por fila (factura anulada, o borrador con abono). |
@@ -96,7 +97,7 @@ El **total de la rendición es la suma del abono**; el costo se muestra aparte y
 
 ## Pruebas
 
-pgTAP: `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
+pgTAP: `ventas_motos_mercaderia.test.sql` (motivo, cliente, mercadería, permisos), Vitest `MercaderiaEnvioMotoDialog.test.tsx`, E2E `ventas-motos-mercaderia.e2e.ts`, `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
 
 ## Cómo probarlo
 

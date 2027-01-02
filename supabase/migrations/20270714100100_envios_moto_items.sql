@@ -24,6 +24,9 @@ create table if not exists dominio.envios_moto_items (
   cerrado_en timestamptz,
   -- Sin FK, como el resto del historial: una baja de usuario no borra el cierre.
   cerrado_por uuid,
+  -- FK simple a propósito: `movimientos_stock` no tiene clave única `(id, organizacion_id)` y crearla tomaría un lock de
+  -- escritura sobre la tabla más caliente del stock. Los ids los escriben solo las RPC `security definer` de F-VTA-49/50,
+  -- que los obtienen de un movimiento creado en la misma transacción y organización.
   movimiento_salida_id uuid references dominio.movimientos_stock (id),
   movimiento_entrada_id uuid references dominio.movimientos_stock (id),
   created_at timestamptz not null default now(),

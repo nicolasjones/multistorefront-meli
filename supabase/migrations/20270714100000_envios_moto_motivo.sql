@@ -84,9 +84,12 @@ begin
      and c.organizacion_id = new.organizacion_id;
 
   if new.empresa_id is null then
+    if v_empresa is null then
+      raise exception 'El comprobante del envío no existe' using errcode = '23503';
+    end if;
     new.empresa_id := v_empresa;
   elsif v_empresa is not null and v_empresa <> new.empresa_id then
-    -- Si el comprobante no existe (o es de otra organización) no se opina: lo rechaza la FK compuesta.
+    -- Con empresa explícita y comprobante inexistente no se opina: lo rechaza la FK compuesta.
     raise exception 'La empresa del envío tiene que ser la de su comprobante' using errcode = '23514';
   end if;
   return new;

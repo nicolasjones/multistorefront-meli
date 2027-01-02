@@ -207,6 +207,7 @@ begin
      where l.comprobante_id = v_c.id
        and l.organizacion_id = v_org
        and l.cantidad > 0
+       and l.producto_id is not null   -- las líneas de Service no llevan producto: no son mercadería
      group by l.producto_id;
   end if;
 
@@ -301,7 +302,7 @@ begin
            and (select private.puede_registrar_envio_moto_en_empresa(e.empresa_id))),
          -- Solo se rinde lo enviado y no rendido (de una factura no anulada), y solo el Administrador.
          (e.enviado and not e.rendido and c.estado is distinct from 'anulada'
-           and not (c.estado = 'borrador' and e.abono > 0)
+           and (c.estado is distinct from 'borrador' or e.abono = 0)
            and (select private.puede_rendir_envio_moto_en_empresa(e.empresa_id))),
          -- El motivo del bloqueo, para que la pantalla lo muestre en castellano.
          case when c.estado = 'anulada' and not e.rendido

@@ -215,7 +215,7 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
                 setErrores((actual) => ({ ...actual, comprobante: undefined }))
               }}
               inputValue={busqueda}
-              onInputChange={(_, texto, motivo) => { if (motivo === 'input' || motivo === 'clear') setBusqueda(texto) }}
+              onInputChange={(_, texto, razon) => { if (razon === 'input' || razon === 'clear') setBusqueda(texto) }}
               filterOptions={(todas) => todas}
               getOptionLabel={(c) => `${c.numero} · ${c.cliente ?? 'Sin cliente'}`}
               getOptionKey={(c) => c.id}
