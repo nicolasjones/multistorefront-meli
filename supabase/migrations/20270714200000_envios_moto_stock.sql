@@ -367,7 +367,11 @@ begin
       begin
         perform private.mover_stock_envio_moto(v_org, v_e.id, v_item, v_r.producto_id, v_r.cantidad, 'salida');
       exception when sqlstate '23514' then
-        raise exception 'No hay stock suficiente' using errcode = '23514', hint = 'items';
+        -- Solo la falta de stock se reescribe; cualquier otra violación de un check se relanza tal cual para no taparla.
+        if sqlerrm ~* 'stock' then
+          raise exception 'No hay stock suficiente' using errcode = '23514', hint = 'items';
+        end if;
+        raise;
       end;
     end loop;
   end if;
