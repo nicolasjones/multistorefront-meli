@@ -86,4 +86,4 @@ Si la factura no tiene forma de pago, se usa la forma «Contrarreembolso» activ
 
 Ver también: [Cobros y conciliación](ventas-cobros-y-conciliacion.md) y [Catálogos de ventas](ventas-catalogos.md). Detalle técnico: [Ventas en moto (técnico)](../tecnico/ventas-motos.md).
 
-<!-- TODO (dueño: documentación de producto): capturas de la pestaña Motos, del diálogo de registro y del de rendición. No se generaron: la herramienta de capturas del manual no existe en este repo. -->
+<!-- TODO (dueño: documentación de producto): rehacer con `pnpm docs:capturas` las capturas de la pestaña Motos (registro, mercadería del envío, cierre por producto, resumen por mensajero y rendición). Necesitan el stack local con el dataset demo; seguimiento trazado en MSF-1122. -->
