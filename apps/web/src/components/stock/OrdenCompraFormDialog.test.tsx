@@ -189,6 +189,37 @@ describe('OrdenCompraFormDialog · orden rápida (F-PRV-10)', () => {
     expect(screen.getByText('Sumamos 1 producto que están por faltar.')).toBeInTheDocument()
   })
 
+  it('si la lista viene completa (tope de 200) avisa que puede haber más y no dice que ya están todos', async () => {
+    const { obtener } = preparar()
+    const productos = Array.from({ length: 200 }, (_, i) => ({
+      producto_id: `aaaaaaaa-0000-0000-0000-${String(i).padStart(12, '0')}`, nombre: `Producto ${i}`, sku: `S${i}`,
+      disponible: 0, minimo: 1, estado: 'sin_stock', cantidad_sugerida: 1,
+    }))
+    obtener.mockResolvedValue({ ok: true, productos })
+    abrir()
+    await screen.findByRole('dialog')
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar los que están por faltar' }))
+    expect(await screen.findByText(/Sumamos 200 productos que están por faltar\. Hay más productos por faltar que los que se pueden sumar de una vez/)).toBeInTheDocument()
+
+    // Repetir con todo ya cargado: no es «ya están todos», porque pudo quedar más afuera.
+    fireEvent.click(screen.getByRole('button', { name: 'Sumar los que están por faltar' }))
+    await waitFor(() => expect(screen.getByText(/^Hay más productos por faltar que los que se pueden sumar de una vez/)).toBeInTheDocument())
+    expect(screen.queryByText('Los productos que están por faltar ya están en la orden.')).not.toBeInTheDocument()
+  })
+
+  it('«Pedido por» ofrece «Sin definir» y envía null si la lista de personas falló', async () => {
+    const { crear } = preparar()
+    mocks.usePersonasOrdenCompra.mockReturnValue({ personas: [], cargando: false, hayError: true })
+    abrir()
+    const dialogo = await screen.findByRole('dialog')
+    expect(within(dialogo).getByText(/la orden se crea sin «Pedido por»/)).toBeInTheDocument()
+    expect(within(dialogo).getByRole('combobox', { name: 'Pedido por' })).toBeInTheDocument()
+    escribirYEnter('5134a')
+    await screen.findByText('5134a · disponible 12')
+    fireEvent.click(within(dialogo).getByRole('button', { name: 'Crear orden' }))
+    await waitFor(() => expect(crear).toHaveBeenCalledWith(expect.objectContaining({ pedido_por: '' })))
+  })
+
   it('con un proveedor elegido «Sumar los que están por faltar» pide los de ese proveedor', async () => {
     const { obtener } = preparar()
     abrir()

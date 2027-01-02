@@ -13,7 +13,7 @@ import {
 } from '../../hooks/useOrdenesCompra'
 import {
   LARGO_MAXIMO_OBSERVACIONES, MAXIMO_CANTIDAD, formularioOrdenVacio, lineasParaRpc, mensajeDeErrorOrden,
-  sumarSugeridos, unidadesDeLineas, validarOrden, type ErroresOrden, type FormularioOrden,
+  TOPE_SUGERIDOS, sumarSugeridos, unidadesDeLineas, validarOrden, type ErroresOrden, type FormularioOrden,
 } from '../../lib/ordenesCompra'
 
 type Props = {
@@ -46,13 +46,16 @@ function Contenido({ onCerrar, onCreada, onCambioEmpresa }: Omit<Props, 'abierto
   const { empresas, empresaActivaId, isLoading: cargandoEmpresas, isError: errorEmpresas } = useEmpresasAccesibles()
   const { proveedores, cargando: cargandoProveedores, hayError: errorProveedores } = useProveedoresBasico()
   const [formulario, setFormulario] = useState<FormularioOrden>(() => formularioOrdenVacio())
+  // Líneas vigentes: «Sumar los que están por faltar» calcula el aviso sobre lo que hay al llegar la respuesta.
+  const lineasVigentes = useRef(formulario.lineas)
+  lineasVigentes.current = formulario.lineas
   const [intento, setIntento] = useState(false)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
   const { crear, enviando } = useCrearOrdenCompra()
   const { obtener: obtenerSugeridos, cargando: cargandoSugeridos } = useProductosEnReposicion()
   const { buscar } = useBuscarProductosOrden()
   const { personas, cargando: cargandoPersonas, hayError: errorPersonas } = usePersonasOrdenCompra(formulario.empresa_id)
-  const [mensajeSugeridos, setMensajeSugeridos] = useState<{ texto: string; severidad: 'info' | 'error' } | null>(null)
+  const [mensajeSugeridos, setMensajeSugeridos] = useState<{ texto: string; severidad: 'info' | 'warning' | 'error' } | null>(null)
   // Buscador: el texto escrito y el resultado de la última búsqueda (con el texto al que corresponde).
   const [texto, setTexto] = useState('')
   const [busqueda, setBusqueda] = useState<{ texto: string; productos: ProductoBuscado[]; error: boolean } | null>(null)
@@ -187,23 +190,26 @@ function Contenido({ onCerrar, onCreada, onCambioEmpresa }: Omit<Props, 'abierto
       disponible: producto.disponible,
       cantidad_sugerida: producto.cantidad_sugerida,
     }))
-    const sumado = sumarSugeridos(formulario.lineas, sugeridos)
-    setFormulario((previo) => {
-      // Se recalcula sobre el estado vigente: el resultado pudo llegar después de otra edición.
-      const actual = sumarSugeridos(previo.lineas, sugeridos)
-      return { ...previo, lineas: actual.lineas }
-    })
+    // El resultado pudo llegar después de otra edición: se calcula sobre las líneas vigentes y se aplica con
+    // el estado funcional, que parte de las mismas.
+    const sumado = sumarSugeridos(lineasVigentes.current, sugeridos)
+    setFormulario((previo) => ({ ...previo, lineas: sumarSugeridos(previo.lineas, sugeridos).lineas }))
+    // La RPC corta en el tope: si llegó completa puede haber más productos por faltar que los devueltos.
+    const hayMasQueElTope = sugeridos.length >= TOPE_SUGERIDOS
+    const avisoTope = 'Hay más productos por faltar que los que se pueden sumar de una vez; revisá la orden y repetí si hace falta.'
     if (sumado.agregados === 0) {
-      setMensajeSugeridos({
-        texto: sugeridos.length === 0 ? 'No hay productos por faltar.' : 'Los productos que están por faltar ya están en la orden.',
-        severidad: 'info',
-      })
+      if (sugeridos.length === 0) {
+        setMensajeSugeridos({ texto: 'No hay productos por faltar.', severidad: 'info' })
+      } else if (hayMasQueElTope) {
+        setMensajeSugeridos({ texto: avisoTope, severidad: 'warning' })
+      } else {
+        setMensajeSugeridos({ texto: 'Los productos que están por faltar ya están en la orden.', severidad: 'info' })
+      }
     } else {
-      const base = `Sumamos ${sumado.agregados} ${sumado.agregados === 1 ? 'producto' : 'productos'} que están por faltar.`
-      setMensajeSugeridos({
-        texto: sumado.omitidosPorTope > 0 ? `${base} Quedaron ${sumado.omitidosPorTope} afuera: una orden admite hasta 200 productos.` : base,
-        severidad: 'info',
-      })
+      let texto = `Sumamos ${sumado.agregados} ${sumado.agregados === 1 ? 'producto' : 'productos'} que están por faltar.`
+      if (sumado.omitidosPorTope > 0) texto += ` Quedaron ${sumado.omitidosPorTope} afuera: una orden admite hasta 200 productos.`
+      if (hayMasQueElTope) texto += ` ${avisoTope}`
+      setMensajeSugeridos({ texto, severidad: hayMasQueElTope ? 'warning' : 'info' })
     }
   }
 
@@ -299,9 +305,15 @@ function Contenido({ onCerrar, onCreada, onCambioEmpresa }: Omit<Props, 'abierto
               label="Pedido por"
               value={formulario.pedido_por}
               onChange={(evento) => cambiar('pedido_por', evento.target.value)}
+              helperText={!cargandoPersonas && personas.length === 0
+                ? (errorPersonas
+                  ? 'No pudimos cargar las personas: la orden se crea sin «Pedido por».'
+                  : 'No hay personas para elegir: la orden se crea sin «Pedido por».')
+                : undefined}
               disabled={cargandoPersonas || enviando}
               slotProps={{ select: { displayEmpty: true } }}
             >
+              <MenuItem value="">Sin definir</MenuItem>
               {personas.map((persona) => (
                 <MenuItem key={persona.user_id} value={persona.user_id}>{`${persona.nombre} · ${persona.rol}`}</MenuItem>
               ))}

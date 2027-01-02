@@ -166,6 +166,20 @@ describe('mensajeDeErrorOrden', () => {
     expect(mensaje).toContain('fecha de recepción')
   })
 
+  it('traduce cada mensaje 22023 de la orden con el texto exacto del servidor', () => {
+    const traducir = (message: string) => mensajeDeErrorOrden({ code: '22023', message }, 'por defecto')
+    expect(traducir('No repitas el mismo producto en una orden')).toBe('No repitas el mismo producto en una orden.')
+    expect(traducir('Agregá al menos un producto para la orden')).toBe('Agregá al menos un producto a la orden.')
+    expect(traducir('La búsqueda admite hasta 100 caracteres')).toBe('La búsqueda admite hasta 100 caracteres.')
+    expect(traducir('Una orden admite hasta 200 productos')).toBe(`Una orden admite hasta ${MAXIMO_ITEMS} productos.`)
+    expect(traducir('La cantidad debe ser un entero mayor a cero')).toBe('La cantidad debe ser un entero mayor a cero.')
+    expect(traducir('Revisá los productos: alguno no es válido')).toBe('Revisá los productos: alguno no existe o está inactivo.')
+    expect(traducir('Elegí una empresa activa a la que tengas acceso')).toBe('Elegí una empresa activa a la que tengas acceso.')
+    expect(traducir('Elegí un proveedor activo de la organización')).toBe('Elegí un proveedor activo de la organización.')
+    expect(traducir('La fecha de la orden no puede ser futura')).toBe('La fecha de la orden no puede ser futura.')
+    expect(traducir('Las observaciones admiten hasta 1000 caracteres')).toContain('Las observaciones admiten hasta')
+  })
+
   it('deja el mensaje por defecto cuando el error no se reconoce', () => {
     expect(mensajeDeErrorOrden({ code: '99999', message: 'algo raro' }, 'por defecto')).toBe('por defecto')
   })

@@ -4,6 +4,8 @@
 import { fechaDeHoy } from './stock'
 
 export const MAXIMO_ITEMS = 200
+// Tope de filas que devuelve `productos_en_reposicion_de_proveedor`: si llega completo puede haber más.
+export const TOPE_SUGERIDOS = 200
 export const MAXIMO_CANTIDAD = 1_000_000
 export const LARGO_MAXIMO_OBSERVACIONES = 1000
 export const LARGO_MINIMO_MOTIVO_ANULACION = 3
@@ -176,6 +178,8 @@ export function mensajeDeErrorOrden(error: unknown, porDefecto: string): string 
     return 'Esa orden ya está cerrada: no se cambia más.'
   }
   if (codigo === '22023') {
+    if (mensaje.includes('La búsqueda admite')) return 'La búsqueda admite hasta 100 caracteres.'
+    if (mensaje.includes('Agregá al menos un producto')) return 'Agregá al menos un producto a la orden.'
     if (mensaje.includes('no existe') && mensaje.includes('orden')) return 'La orden ya no está disponible. Recargá la lista.'
     if (mensaje.includes('ya tiene proveedor')) return 'Esa orden ya tiene proveedor.'
     if (mensaje.includes('orden emitida')) return 'Solo se puede definir el proveedor de una orden emitida.'
@@ -186,7 +190,7 @@ export function mensajeDeErrorOrden(error: unknown, porDefecto: string): string 
     if (mensaje.includes('fecha')) return 'La fecha de la orden no puede ser futura.'
     if (mensaje.includes('observaciones')) return `Las observaciones admiten hasta ${LARGO_MAXIMO_OBSERVACIONES} caracteres.`
     if (mensaje.includes('motivo')) return `El motivo debe tener entre ${LARGO_MINIMO_MOTIVO_ANULACION} y ${LARGO_MAXIMO_MOTIVO_ANULACION} caracteres.`
-    if (mensaje.includes('repite')) return 'No repitas el mismo producto en una orden.'
+    if (mensaje.includes('repitas')) return 'No repitas el mismo producto en una orden.'
     if (mensaje.includes('cantidad')) return 'La cantidad debe ser un entero mayor a cero.'
     if (mensaje.includes('admite hasta')) return `Una orden admite hasta ${MAXIMO_ITEMS} productos.`
     if (mensaje.includes('productos')) return 'Revisá los productos: alguno no existe o está inactivo.'

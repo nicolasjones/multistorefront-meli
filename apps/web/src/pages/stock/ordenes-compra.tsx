@@ -56,6 +56,7 @@ export function OrdenesCompra() {
     total,
     cargando,
     reinicio: { estado, empresaId },
+    clave: (fila) => fila.orden_id,
   })
   const falloTanda = hayError && pagina > 1
 
@@ -77,10 +78,14 @@ export function OrdenesCompra() {
       setDialogoAlta(false)
       setAviso({ texto: 'Cambiaste de empresa: se cerró el alta de la orden.', severidad: 'info' })
     }
-    if (ordenAAnular) setOrdenAAnular(null)
+    if (ordenAAnular) {
+      setOrdenAAnular(null)
+      setAviso({ texto: 'Cambiaste de empresa: se cerró la anulación de la orden.', severidad: 'info' })
+    }
     if (ordenAbierta) {
       setOrdenAbierta(null)
-      setAviso({ texto: 'Cambiaste de empresa: se cerró el detalle de la orden.', severidad: 'info' })
+      // Con la anulación abierta (siempre sobre el detalle) el aviso ya es el de la anulación.
+      if (!ordenAAnular) setAviso({ texto: 'Cambiaste de empresa: se cerró el detalle de la orden.', severidad: 'info' })
     }
   }
 

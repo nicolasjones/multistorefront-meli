@@ -166,7 +166,7 @@ describe('Órdenes de compra · empresa activa (Principio VIII)', () => {
 
     await waitFor(() => expect(screen.queryByText('Anular orden de compra')).not.toBeInTheDocument())
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(await screen.findByText(/Cambiaste de empresa/)).toBeInTheDocument()
+    expect(await screen.findByText('Cambiaste de empresa: se cerró la anulación de la orden.')).toBeInTheDocument()
   })
 
   it('si las empresas del alta cargan tarde no se interpreta como un cambio de empresa', async () => {
