@@ -13,7 +13,8 @@
 --
 -- Seguridad: `security definer` con `search_path = ''`; la organización sale de `private.organizacion_id()` (nunca de un
 -- argumento) y exige Stock en `edicion`, como el resto del ingreso. El servidor valida que `p_filas` sea un arreglo, el tope
--- de 500 filas y el tipo de cada `sku` (texto) y `cantidad` (número o texto), con `22023`. Un SKU de otra organización no
+-- de 500 filas, el tipo de cada `sku` (texto) y `cantidad` (número o texto) y su largo (`sku` hasta 100 caracteres, `cantidad`
+-- hasta 20), con `22023`, antes de cualquier procesamiento; el navegador ya separa las filas más largas. Un SKU de otra organización no
 -- resuelve. No devuelve costos ni precios. `anon` no ejecuta nada.
 --
 -- Migración aditiva. Reversión (migración posterior documentada):
@@ -47,6 +48,11 @@ begin
      or exists (select 1 from jsonb_array_elements(p_filas) e(v) where jsonb_typeof(e.v -> 'cantidad') not in ('string', 'number', 'null')) then
     raise exception 'El sku debe ser texto y la cantidad, un número' using errcode = '22023';
   end if;
+  -- Largo acotado antes de btrim/lower/row_number/regex: el navegador ya no envía filas más largas.
+  if exists (select 1 from jsonb_array_elements(p_filas) e(v) where length(e.v ->> 'sku') > 100)
+     or exists (select 1 from jsonb_array_elements(p_filas) e(v) where length(e.v ->> 'cantidad') > 20) then
+    raise exception 'El sku admite hasta 100 caracteres y la cantidad, hasta 20' using errcode = '22023';
+  end if;
 
   with entrada as (
     select
@@ -65,9 +71,11 @@ begin
       p.activo as producto_activo,
       row_number() over (partition by lower(en.sku) order by en.orden) as aparicion
     from entrada en
+    -- `productos_org_sku_uidx` (20261017120300) es único por (organización, lower(btrim(sku))): el join trae a lo sumo un
+    -- producto por fila, así que el `row_number() over (partition by lower(en.sku))` de arriba numera las apariciones del SKU
+    -- de la planilla y no se multiplica por el join.
     left join dominio.productos p
       on en.sku <> ''
-     and length(en.sku) <= 100
      and p.organizacion_id = v_organizacion
      and lower(btrim(p.sku)) = lower(en.sku)
   ),

@@ -171,7 +171,10 @@ texto recortado (espacios, ceros a la izquierda intactos). El `sku` de una fila 
 **RPC.** `public.resolver_skus_ingreso(p_filas jsonb)` (migración `20270718000000_ingreso_excel.sql`): `[{fila, sku, cantidad}]` →
 `{validas: [{fila, producto_id, sku, nombre, cantidad}], rechazadas: [{fila, sku, motivo}]}`. Solo lectura; `security definer`,
 `search_path = ''`, organización de la sesión, Stock en `edicion` (`42501` si no). El **servidor** valida que `p_filas` sea un arreglo,
-el tope de 500 filas, que cada fila sea un objeto y los tipos de `sku` (texto) y `cantidad` (número o texto), con `22023`. Compara el SKU
+el tope de 500 filas, que cada fila sea un objeto, los tipos de `sku` (texto) y `cantidad` (número o texto) y su largo (`sku` hasta 100
+caracteres, `cantidad` hasta 20), con `22023` y antes de procesar nada; una fila más larga hace fallar la lista entera. Por eso el
+navegador (`resolverSkusIngreso`) separa esas filas sin enviarlas y las informa como rechazadas: SKU de más de 100 caracteres →
+«SKU no existe» (con el SKU recortado a 100), cantidad de más de 20 → «Cantidad inválida». Compara el SKU
 recortado y sin distinguir mayúsculas contra el catálogo de la organización (otra organización no resuelve). Un SKU repetido en la
 planilla se rechaza desde la segunda aparición; la cantidad es un entero de 1 a 999.999. `revoke ... from public, anon` y
 `grant execute ... to authenticated`. Reversión: `drop function public.resolver_skus_ingreso(jsonb);`.

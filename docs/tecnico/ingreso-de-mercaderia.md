@@ -345,7 +345,7 @@ Migración `20270715000000_ingreso_desde_orden.sql` (alcance `supabase` + `refin
 `listar_ordenes_para_ingreso` y `lineas_orden_para_ingreso` alimentan el selector «Traer de una orden…»; el listado y el detalle de
 órdenes y el historial de ingresos enlazan orden e ingreso. Contratos, errores y reversión: [guía de referencia](../ingreso-de-mercaderia.md#ingreso-desde-una-orden-de-compra-f-prv-11-msf-1103).
 
-**Ingreso por Excel (F-STK-22, MSF-1105).** `public.resolver_skus_ingreso(p_filas jsonb)` (solo lectura, Stock en `edicion`, tope de 500 filas y tipos validados en el servidor con `22023`) resuelve los SKU de la planilla contra el catálogo y devuelve `{validas, rechazadas}`; «Subir Excel» carga el formulario y el stock sube recién con `registrar_ingreso_mercaderia`. El archivo se valida en el navegador (`lib/planillaIngreso.ts`: 2 MB, 500 filas, encabezados `sku`/`cantidad`, revisión del zip antes de descomprimir). Detalle en la [guía de referencia](../ingreso-de-mercaderia.md#ingreso-por-excel-f-stk-22-msf-1105).
+**Ingreso por Excel (F-STK-22, MSF-1105).** `public.resolver_skus_ingreso(p_filas jsonb)` (solo lectura, Stock en `edicion`, tope de 500 filas, tipos y largo (`sku` ≤ 100, `cantidad` ≤ 20) validados en el servidor con `22023`) resuelve los SKU de la planilla contra el catálogo y devuelve `{validas, rechazadas}`; «Subir Excel» carga el formulario y el stock sube recién con `registrar_ingreso_mercaderia`. El archivo se valida en el navegador (`lib/planillaIngreso.ts`: 2 MB, 500 filas, encabezados `sku`/`cantidad`, revisión del zip antes de descomprimir). Detalle en la [guía de referencia](../ingreso-de-mercaderia.md#ingreso-por-excel-f-stk-22-msf-1105).
 
 ## «Compra a nombre de» ampliado (MSF-1106, F-STK-20)
 

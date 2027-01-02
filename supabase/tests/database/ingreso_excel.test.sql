@@ -1,7 +1,7 @@
 -- F-STK-22 (MSF-1105, épica MSF-1101): `public.resolver_skus_ingreso`, la resolución de SKU del ingreso por Excel.
 -- Cubre las filas reconocidas, los motivos de rechazo (SKU vacío, repetido, inexistente, producto inactivo, cantidad inválida),
 -- los espacios y las mayúsculas del SKU, el orden y el número de fila, el tope de 500 filas y el tipo de `jsonb` en el
--- servidor, los tipos de `sku` y `cantidad` (22023), un SKU de otra organización, que no toca stock, los permisos y `anon`.
+-- servidor, los tipos y el largo de `sku` (hasta 100) y `cantidad` (hasta 20) (22023), un SKU de otra organización, que no toca stock, los permisos y `anon`.
 begin;
 
 select no_plan();
@@ -152,15 +152,10 @@ select is(
   'Producto Numérico', 'un SKU numérico con ceros a la izquierda se reconoce por su texto'
 );
 
--- Sin número de fila se usa la posición; un SKU muy largo no resuelve y se devuelve recortado.
+-- Sin número de fila se usa la posición.
 select is(
   public.resolver_skus_ingreso('[{"sku": "P-1", "cantidad": "1"}, {"sku": "nada", "cantidad": "1"}]'::jsonb) -> 'rechazadas' -> 0 ->> 'fila',
   '2', 'sin «fila» se usa la posición en la lista'
-);
-select is(
-  length(public.resolver_skus_ingreso(jsonb_build_array(jsonb_build_object('fila', 2, 'sku', repeat('x', 300), 'cantidad', '1')))
-    -> 'rechazadas' -> 0 ->> 'sku'),
-  100, 'un SKU de más de 100 caracteres no resuelve y se devuelve recortado'
 );
 select is(
   public.resolver_skus_ingreso('[]'::jsonb), '{"validas": [], "rechazadas": []}'::jsonb,
@@ -192,6 +187,19 @@ select throws_ok(
   '22023', null, 'una cantidad objeto se rechaza'
 );
 
+select throws_ok(
+  format($$select public.resolver_skus_ingreso(%L::jsonb)$$, jsonb_build_array(jsonb_build_object('fila', 2, 'sku', repeat('x', 101), 'cantidad', '1'))),
+  '22023', null, 'un SKU de 101 caracteres se rechaza entero (el navegador lo separa antes)'
+);
+select lives_ok(
+  format($$select public.resolver_skus_ingreso(%L::jsonb)$$, jsonb_build_array(jsonb_build_object('fila', 2, 'sku', repeat('x', 100), 'cantidad', '1'))),
+  'un SKU de 100 caracteres entra y no existe'
+);
+select throws_ok(
+  format($$select public.resolver_skus_ingreso(%L::jsonb)$$, jsonb_build_array(jsonb_build_object('fila', 2, 'sku', 'P-1', 'cantidad', repeat('9', 21)))),
+  '22023', null, 'una cantidad de 21 caracteres se rechaza entera'
+);
+
 select lives_ok(
   $$select public.resolver_skus_ingreso((select jsonb_agg(jsonb_build_object('fila', n + 1, 'sku', 'P-1', 'cantidad', '1')) from generate_series(1, 500) n))$$,
   '500 filas entran (CA-STK-22-3)'
@@ -199,6 +207,17 @@ select lives_ok(
 select throws_ok(
   $$select public.resolver_skus_ingreso((select jsonb_agg(jsonb_build_object('fila', n + 1, 'sku', 'P-1', 'cantidad', '1')) from generate_series(1, 501) n))$$,
   '22023', null, '501 filas se rechazan en el servidor'
+);
+
+-- El `row_number() over (partition by lower(sku))` sobre el join con productos es seguro porque el catálogo tiene a lo sumo un
+-- producto por (organización, SKU normalizado): el índice único lo garantiza.
+select ok(
+  exists (
+    select 1 from pg_index i
+      join pg_class c on c.oid = i.indexrelid
+     where c.relname = 'productos_org_sku_uidx' and i.indrelid = 'dominio.productos'::regclass and i.indisunique
+  ),
+  'productos_org_sku_uidx es único: el join por SKU trae a lo sumo un producto por fila'
 );
 
 -- ============================================================================
