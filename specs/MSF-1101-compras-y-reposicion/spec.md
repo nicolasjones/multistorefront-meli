@@ -175,6 +175,7 @@ Orden sin productos o cantidad 0 → rechazo. Fecha futura → rechazo (como hoy
 | Ingreso · «Orden N recibida · le avisamos a …» | RF-PRV-11-4, RF-PRV-12-1 | |
 | Ingreso · buscador «Buscar o escribir uno nuevo» (Compra a nombre de), buscador de producto, «Buscar» | Fuera de alcance | Existen y no cambian |
 | Ingreso · «Subir Excel» y «Cargamos N productos del Excel…» | RF-STK-22-1, RF-STK-22-3, CA-STK-22-1 | |
+| Ingreso · motivo de cada fila no reconocida (lista bajo el aviso) y «Descargar plantilla» | RF-STK-22-1, RF-STK-22-3 | No están en la maqueta: los exige la spec (plantilla descargable, motivo por fila); se ven dentro del aviso y junto a «Subir Excel» |
 | Ingreso · «Actualizar por Excel» (pestaña), pestañas de Stock, «Limpiar», «Registrar ingreso», «Actualizar el costo…», columnas del historial, Proveedor, Fecha, Remito, Depósito, «Compra a nombre de» | Fuera de alcance | Existen y no cambian (MSF-219, MSF-1106, MSF-380); «Limpiar» y «Registrar ingreso» se adaptan a la orden (RF-PRV-11-4, -6) |
 | **Empresa activa** | Ver sección «Empresa activa» | Test que cambia de empresa en el diálogo, el listado y el ingreso |
 
