@@ -336,6 +336,15 @@ El detalle está en el encabezado de cada migración.
 - Lotes, vencimientos, órdenes de compra, pagos, cuentas corrientes y costo en ARS.
 - Edición o borrado de un ingreso: solo anulación.
 
+## Ingreso desde una orden de compra (MSF-1103, F-PRV-11)
+
+Migración `20270715000000_ingreso_desde_orden.sql` (alcance `supabase` + `refine`). `dominio.ingresos_mercaderia.orden_compra_id`
+(nullable, FK compuesta diferida a `dominio.ordenes_compra`, índice único: una orden se recibe una sola vez);
+`registrar_ingreso_mercaderia` suma `p_orden_compra` (firma de 10 parámetros, la de 9 se borra) y llama a
+`private.recibir_orden_compra`, la única transición de una orden a `recibida` (la comparte `cambiar_estado_orden_compra`);
+`listar_ordenes_para_ingreso` y `lineas_orden_para_ingreso` alimentan el selector «Traer de una orden…»; el listado y el detalle de
+órdenes y el historial de ingresos enlazan orden e ingreso. Contratos, errores y reversión: [guía de referencia](../ingreso-de-mercaderia.md#ingreso-desde-una-orden-de-compra-f-prv-11-msf-1103).
+
 ## «Compra a nombre de» ampliado (MSF-1106, F-STK-20)
 
 - **Tabla `dominio.nombres_compra`** (`id`, `organizacion_id`, `nombre`, `tipo`, `creado_por`, `creado_en`): único por `(organizacion_id, lower(btrim(nombre)))`; los de tipo `todas` y `mercado_libre` son únicos por organización, los siembra la rutina de alta (trigger sobre `organizaciones`) y un disparador impide editarlos o borrarlos salvo en la baja de la organización. `authenticated` solo lee (RLS: Stock en lectura o edición); escribe únicamente `public.crear_nombre_compra`. Entra entera en la exportación total (`private.exportacion_total_columnas`).

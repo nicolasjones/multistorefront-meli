@@ -195,7 +195,7 @@ select is(
 select is(
   (select p.prosrc !~* 'faltantes' from pg_proc p where p.proname = 'registrar_ingreso_mercaderia' and p.pronamespace = 'public'::regnamespace),
   true, 'registrar_ingreso_mercaderia no menciona faltantes (no se modificó)');
-select isnt(to_regprocedure('public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid)'), null,
+select isnt(to_regprocedure('public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid, uuid)'), null,
   'la firma de registrar_ingreso_mercaderia (con el nombre de compra, MSF-1108) existe');
 
 -- ============================================================================

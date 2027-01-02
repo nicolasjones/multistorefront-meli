@@ -6,6 +6,7 @@ sources:
   - supabase/migrations/20270334000001_ordenes_compra_rpc.sql
   - supabase/migrations/20270334000002_exportacion_total_ordenes_compra.sql
   - supabase/migrations/20270714000000_ordenes_compra_rapida.sql
+  - supabase/migrations/20270715000000_ingreso_desde_orden.sql
   - specs/MSF-1101-compras-y-reposicion
   - apps/web/src/lib/ordenesCompra.ts
 ---
@@ -51,7 +52,7 @@ escritura directa** desde el rol: las escriben solo las RPC `security definer` d
 | `definir_proveedor_orden_compra(p_orden, p_proveedor)` | Define el proveedor de una orden `emitida` que no lo tenía (proveedor activo de la organización, empresa accesible, `edicion` en Stock). Idempotente con el mismo valor; una orden con otro proveedor, recibida o anulada responde `22023`. Registra el evento de Actividad `orden_compra.proveedor_definido` (solo el número de la orden). |
 | `listar_personas_orden_compra(p_empresa)` | Personas activas de la organización con Stock (y, si se indica, con acceso a la empresa): `user_id`, nombre, rol y si es quien consulta. Sin correo. Exige `edicion` en Stock. |
 | `buscar_productos_orden_compra(p_texto)` | Hasta 20 productos activos por SKU o nombre (texto de hasta 100 caracteres, `%`/`_`/`\` escapados), con lo disponible y sin costos. Exige `edicion` en Stock. |
-| `cambiar_estado_orden_compra(p_orden, p_estado, p_fecha_recepcion, p_motivo)` | `emitida` → `recibida` (con fecha) o → `anulada` (con motivo de 3 a 500 caracteres). Idempotente: repetir la transición deja la orden como está. Los estados terminales no cambian. Solo opera sobre órdenes de empresas accesibles para la persona (una persona acotada a la empresa A recibe «La orden no existe» ante una orden de B) y la fecha de recepción no puede ser futura ni anterior a la fecha de la orden. |
+| `cambiar_estado_orden_compra(p_orden, p_estado, p_fecha_recepcion, p_motivo)` | `emitida` → `recibida` (con fecha; desde F-PRV-11 pasa por `private.recibir_orden_compra`, la única transición a `recibida`, que también usa el ingreso de mercadería y registra `orden_compra.recibida`) o → `anulada` (con motivo de 3 a 500 caracteres). Bloquea la fila. Idempotente: repetir la transición deja la orden como está. Los estados terminales no cambian. Solo opera sobre órdenes de empresas accesibles para la persona (una persona acotada a la empresa A recibe «La orden no existe» ante una orden de B) y la fecha de recepción no puede ser futura ni anterior a la fecha de la orden. |
 | `productos_en_reposicion_de_proveedor(p_proveedor)` | Productos **en alerta** (`disponible <= mínimo`) con la cantidad sugerida `max(1, mínimo − disponible)`: los del proveedor o, con `p_proveedor` nulo, todos los de la organización; hasta 200. Alimenta «Sumar los que están por faltar». Expone solo datos de reposición (sin costos ni contacto). |
 | `listar_ordenes_compra(p_estado, p_empresa, p_proveedor, p_desde, p_limite)` | Listado **por tandas** (`p_desde >= 0`, `p_limite` de 1 a 200) de la más nueva a la más vieja: número, fecha, proveedor (nulo = «Sin definir»), empresa, «pedido por», estado, unidades y el total de filas. `security invoker`: decide la RLS. |
 | `detalle_orden_compra(p_orden)` | Cabecera (con número, proveedor nulo si no está definido y «pedido por») y líneas de la orden. `security definer` (con permiso solo de Stock el nombre del producto igual se ve, porque `dominio.productos` exige Productos): filtra por la organización de la sesión y por las empresas accesibles (`private.empresas_accesibles()`) y exige lectura de Stock; null si no existe, es de otra organización o de una empresa fuera del alcance de la persona. Las políticas `ordenes_compra_select` y `ordenes_compra_items_select` aplican el mismo alcance por empresa (migración `20270347000100`, seguridad retroactiva de #869); con eso también el listado queda acotado. |
@@ -67,10 +68,15 @@ stateDiagram-v2
   anulada --> [*]
 ```
 
-Una orden **no se edita ni se borra**: se anula con motivo. **Recibir no mueve stock**: la mercadería
+Una orden **no se edita ni se borra**: se anula con motivo. **«Marcar como recibida» no mueve stock**: la mercadería
 entra por «Ingreso de mercadería» (F-PRV-04, `docs/ingreso-de-mercaderia.md`), que pide el costo unitario
-y es el camino del stock. Vincular la orden con el ingreso (o recibirlas desde la orden) es una historia
-aparte: cambiaría el contrato de `registrar_ingreso_mercaderia`.
+y es el camino del stock. Desde F-PRV-11 (MSF-1103) el ingreso puede **traer una orden** («Traer de una orden…»): al registrarlo
+la orden queda `recibida` en la misma transacción (fecha de recepción = fecha del ingreso) y se vincula con él
+(`ingresos_mercaderia.orden_compra_id`); una orden sin proveedor toma el del ingreso y una con proveedor lo conserva. Detalle en
+[Ingreso desde una orden](ingreso-de-mercaderia.md#ingreso-desde-una-orden-de-compra-f-prv-11-msf-1103). Anular el ingreso no reabre
+la orden. Solo el detalle trae `ingreso_id` e `ingreso_fecha` (el listado no); el detalle de una orden recibida por un ingreso muestra
+«ingreso del dd/mm/aaaa» enlazado a `/stock/ingresos`, y la pantalla abre el detalle de una orden con `?orden=<id>` (lo usa
+el enlace «Orden N» de «Últimos ingresos»).
 
 ## Interfaz (`apps/web`)
 
@@ -111,16 +117,19 @@ cargadas son dato nuevo: exportarlas antes). El camino exacto está en el encabe
   rol, los tres estados y sus transiciones, rechazo de datos inválidos, sin escritura directa, `anon`),
   `ordenes_compra_alcance_empresa.test.sql` y `ordenes_compra_rapida.test.sql` (proveedor opcional, número correlativo por
   organización, «pedido por» válido e inválido, producto libre, definir el proveedor, sugeridos sin proveedor, buscador, lista de
-  personas sin correo, listado por tandas con total, detalle, alcance por empresa y `anon`).
+  personas sin correo, listado por tandas con total, detalle, alcance por empresa y `anon`) e `ingreso_desde_orden.test.sql`
+  (recibir la orden desde el ingreso: todo o nada, proveedor de la orden o del ingreso, fecha, orden recibida/anulada/ajena,
+  doble recepción, enlace orden-ingreso y `anon`).
 - Vitest: `apps/web/src/lib/ordenesCompra.test.ts`, `apps/web/src/components/stock/OrdenCompraFormDialog.test.tsx`,
   `apps/web/src/pages/stock/ordenes-compra.test.tsx` y `ordenes-compra.empresa.test.tsx` (cambiar de empresa, Principio VIII).
-- E2E: `apps/web/e2e/ordenes-compra.e2e.ts` y `ordenes-compra-rapida.e2e.ts` (requieren el stack local, ver `docs/e2e-app.md`).
+- E2E: `apps/web/e2e/ordenes-compra.e2e.ts`, `ordenes-compra-rapida.e2e.ts` e `ingreso-desde-orden.e2e.ts` (requieren el stack local, ver `docs/e2e-app.md`).
 
 ## Fuera de alcance
 
 Condiciones de compra, «Compra para», envío por correo al proveedor (MSF-1019), costo de la orden y varias empresas por orden.
-El vínculo con el ingreso de mercadería («Traer de una orden…») y el aviso «llegó tu pedido» son las historias siguientes de la épica
-MSF-1101 (MSF-1103 y MSF-1104): hasta entonces recibir una orden sigue sin mover stock.
+El vínculo con el ingreso de mercadería («Traer de una orden…») ya está entregado (MSF-1103; ver `docs/ingreso-de-mercaderia.md`):
+el ingreso recibe la orden y mueve el stock. Solo el aviso «llegó tu pedido» (MSF-1104) queda pendiente. «Marcar como recibida» sigue
+sin mover stock: cierra la orden a mano y la mercadería entra por el ingreso.
 
 ## Exportación total
 

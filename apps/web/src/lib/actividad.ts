@@ -106,6 +106,7 @@ export const ETIQUETA_TIPO_ACTIVIDAD: Readonly<Record<string, string>> = {
   'descuento_total.guardado': 'Descuento por total de la compra guardado',
   'tipo_dolar.valor_actualizado': 'Valor de un tipo de dólar actualizado',
   'orden_compra.proveedor_definido': 'Proveedor de la orden de compra definido',
+  'orden_compra.recibida': 'Orden de compra recibida',
   'proveedor.dolar_asignado': 'Dólar del proveedor asignado',
   'caja.cerrada': 'Caja cerrada',
   'caja.reabierta': 'Caja reabierta',

@@ -101,8 +101,8 @@ select is(
 
 select is(
   (select array_agg(tipo order by tipo) from public.tipos_evento_actividad where tipo like 'orden_compra.%' and not sensible),
-  array['orden_compra.proveedor_definido'],
-  'el evento de definir el proveedor de una orden de compra (solo el número de la orden) está en el catálogo y no es sensible'
+  array['orden_compra.proveedor_definido', 'orden_compra.recibida'],
+  'los eventos de una orden de compra (definir el proveedor y recibirla, solo con el número de la orden) están en el catálogo y no son sensibles'
 );
 
 select is(

@@ -384,6 +384,8 @@ encabezado baja el historial **con los filtros de la pantalla** (período, tiend
 
 `orden_compra.proveedor_definido` (no sensible) se registra cuando una orden `emitida` sin proveedor recibe el suyo; su etiqueta es «Proveedor de la orden de compra definido».
 
+`orden_compra.recibida` (no sensible, MSF-1103) se registra una vez por cada orden que pasa a `recibida`, sea por un ingreso de mercadería que la trae o por «Marcar como recibida» (ambos pasan por `private.recibir_orden_compra`); el detalle lleva solo el número de la orden («Recibió la orden 14») y su etiqueta es «Orden de compra recibida». Un rechazo (orden ya recibida, fecha anterior, sin acceso) no deja evento.
+
 ## Reversión
 
 En una migración posterior (no en el mismo PR): quitar el trigger `registrar_actividad_membresia` y su

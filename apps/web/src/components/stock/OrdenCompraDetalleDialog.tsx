@@ -1,8 +1,9 @@
 import { useState } from 'react'
 import {
-  Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, MenuItem, Stack, Table, TableBody,
+  Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle, Link, MenuItem, Stack, Table, TableBody,
   TableCell, TableHead, TableRow, TextField, Typography,
 } from '@mui/material'
+import { Link as RouterLink } from 'react-router'
 import { EtiquetaEstado } from '../base/EtiquetaEstado'
 import { EstadoCargaPagina, EstadoError } from '../estados/EstadosPagina'
 import { useProveedoresBasico } from '../../hooks/useProveedoresBasico'
@@ -100,6 +101,14 @@ export function OrdenCompraDetalleDialog({ abierto, ordenId, puedeEditar, onCerr
               <Typography variant="s">Fecha: <strong>{formatearFecha(detalle.fecha)}</strong></Typography>
               {detalle.fecha_recepcion ? (
                 <Typography variant="s">Recibida: <strong>{formatearFecha(detalle.fecha_recepcion)}</strong></Typography>
+              ) : null}
+              {detalle.ingreso_id ? (
+                <Typography variant="s">
+                  Ingreso de mercadería:{' '}
+                  <Link component={RouterLink} to="/stock/ingresos" underline="hover">
+                    {`ingreso del ${formatearFecha(detalle.ingreso_fecha)}`}
+                  </Link>
+                </Typography>
               ) : null}
               {detalle.motivo_anulacion ? (
                 <Typography variant="s">Motivo de la anulación: <strong>{detalle.motivo_anulacion}</strong></Typography>

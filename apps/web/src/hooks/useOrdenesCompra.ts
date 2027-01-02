@@ -40,6 +40,8 @@ export type DetalleOrden = {
   proveedor: string | null
   pedido_por: string | null
   pedido_por_nombre: string | null
+  ingreso_id: string | null
+  ingreso_fecha: string | null
   lineas: LineaOrdenDetalle[]
 }
 
