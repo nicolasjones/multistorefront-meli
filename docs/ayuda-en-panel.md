@@ -149,4 +149,6 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 
 El paso de ayuda de Productos menciona el filtro «Bajo el mínimo» (solo con acceso a Rentabilidad).
 
+> Nota (MSF-1080): la ayuda de «Comprobantes» (`ventas-comprobantes`) suma el paso de la marca «Por monto −N %» y la frase del total de la compra. Detalle en [Precios](precios.md).
+
 > Nota (MSF-1079): la ayuda de «Configuración de ventas» (`ventas-configuracion`) suma el paso de la pestaña «Descuentos por monto»: los tramos se guardan solos y solo los cambia el Administrador. Detalle en [Precios](precios.md).
