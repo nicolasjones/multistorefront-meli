@@ -80,7 +80,7 @@ En **Stock → Órdenes de compra** se arman los pedidos de mercadería a provee
 4. **Sumar los que están por faltar** agrega los productos en alerta de reposición con su cantidad sugerida: los de ese proveedor si elegiste uno, o todos si lo dejaste sin definir. No duplica los que ya cargaste y una orden admite hasta 200 productos.
 5. Pulsá **Crear orden**: queda `emitida` con su **número** y aparece «Orden creada · pedida por …».
 
-Si la orden quedó **Sin definir**, abrila con **Ver**, elegí el proveedor y pulsá **Guardar proveedor** (solo mientras la orden siga emitida). El listado carga de a tandas: pulsá **Cargar más** o seguí bajando. Con una empresa activa se ven sus órdenes; con «Todas mis empresas», las de todas a las que tenés acceso. Si cambiás la empresa con el alta o el detalle abiertos, se cierran con un aviso y no se guarda nada. Recibir una orden **no** mueve el stock: la mercadería entra por [Ingreso de mercadería](ingreso-de-mercaderia.md).
+Si la orden quedó **Sin definir**, abrila con **Ver**, elegí el proveedor y pulsá **Guardar proveedor** (solo mientras la orden siga emitida). El listado carga de a tandas: pulsá **Cargar más** o seguí bajando. Con una empresa activa se ven sus órdenes; con «Todas mis empresas», las de todas a las que tenés acceso. Si cambiás la empresa con el alta o el detalle abiertos, se cierran con un aviso y no se guarda nada. «Marcar como recibida» **no** mueve el stock: la mercadería entra por [Ingreso de mercadería](ingreso-de-mercaderia.md), donde **Traer de una orden…** carga la orden y, al registrar, la deja recibida.
 
 ## Límites y fuera de alcance
 

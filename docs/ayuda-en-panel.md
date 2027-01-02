@@ -138,6 +138,8 @@ La ayuda de «Cotización» menciona la vista «Por proveedor» (tipos de dólar
 > Nota (MSF-1089): la ayuda de Productos menciona el «Margen mínimo» junto al «Descuento máximo». Ver [Protección de margen](proteccion-margen.md).
 
 > Nota (MSF-1102): la ayuda de Órdenes de compra explica en infinitivo cómo crear una orden sin proveedor, elegir «Pedido por» y definir el proveedor después. Detalle en [Órdenes de compra](ordenes-compra.md).
+>
+> Nota (MSF-1103): la ayuda de Ingreso de mercadería suma «Traer de una orden…» (cargar los productos de una orden emitida y dejarla recibida al registrar) y la de Órdenes de compra aclara que solo «Marcar como recibida» no mueve stock. Detalle en [Ingreso de mercadería](ingreso-de-mercaderia.md#ingreso-desde-una-orden-de-compra-f-prv-11-msf-1103).
 
 > Nota (MSF-1109): la ayuda de Productos indica en infinitivo cómo usar la vista «Por categoría» (elegir una categoría y marcar «Inactivos» o «Stock bajo», que incluye los sin stock). Detalle en [Catálogo, listado y categorías](producto/catalogo-listado-y-categorias.md).
 

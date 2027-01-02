@@ -55,8 +55,8 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "44920da971e395d3590f8ac92f3c2af56a663f0c12dbdc0a4aedb985be4e0fa6",
-      "sourceHash": "939befa174b257951ed07bc6e75c6615c578ea7d1e223eeca13a1741ff9bbc87",
+      "pageHash": "15d8654c3358308e4b9af1ee2a1aae624c19e661786d230d64c74ce6a4ff4c77",
+      "sourceHash": "c9354119730f851e43582729099e3447c560064f221b3083a54537559be97f90",
       "sourceAt": "1fe2f1950",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "90a5234f8cdda53b06fdfc819a7aa1d0cd7d9ea87fc2c9bb63a97f28d8d8b30a",
-      "sourceHash": "6fbe9d7343f3713a5a893d645bd36e79bce9c72e57a96920e48f0ede40b6be7e",
-      "sourceAt": "7e8f98703",
+      "pageHash": "58f8cc366cb5d0455e6c2bfe086bb1828da4cb0aeb8996f58ff2af169d946d96",
+      "sourceHash": "03bb2c93502092a00dfb43f8ec123ae5597b286618c90aa0fe3d60a856c5a609",
+      "sourceAt": "217460b21",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "7e8f98703"
+      "commit": "217460b21"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -1083,7 +1083,7 @@
     },
     "docs/e2e-app.md": {
       "title": "Suite E2E de la app (Playwright)",
-      "pageHash": "03dd0eb7fea534f9d2ae8d0a5409f7c7bee9c465c7681a4e6ad6b00bdece1170",
+      "pageHash": "c5763a27640c2105d84cce6a052af2043aa1f678a99f2e0c37afc7c02812198c",
       "sourceHash": "4be2c077d2196d74943ed328499183c80bb3e54202cd65d2835de522a5c47743",
       "sourceAt": "eb5885ca3",
       "sources": [
@@ -1499,11 +1499,13 @@
     },
     "docs/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería por proveedor",
-      "pageHash": "48938a3925ee6e70fac8badac357b2e341f0528bdc4366729780c648865f70f5",
-      "sourceHash": "1a66f4e99a78bad99ecaa3a04247bee0bd211b1d20129db52c59cb7245b7dc50",
+      "pageHash": "28e6619c7b021b8ccda9a279362219aaede8b0fcacecab92ef500288cd097501",
+      "sourceHash": "79a2d1371a6fecb80d7f38bfac2aed995ec8a2b305b5f47316a0b65efac1b6ed",
       "sourceAt": "d7dfa999c",
       "sources": [
-        "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor"
+        "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor",
+        "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
+        "apps/web/src/components/stock/IngresoMercaderiaForm.tsx"
       ],
       "owner": "producto",
       "commit": "d7dfa999c"
@@ -1855,20 +1857,21 @@
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
-      "pageHash": "00eaca875c0c9ba1e5a6192c24d12d50f1e62072e63d0d20296c26a4c436b06a",
-      "sourceHash": "572123f9a0718d36e923abd114d02e358556c4531b5d3130cc0cec86b1761d61",
-      "sourceAt": "1ae086dad",
+      "pageHash": "74fe6aa6263665fffb83a2ddb32df9f7d8c18c9094b76ee412571212cff4d328",
+      "sourceHash": "5c6374a7b145150ba8262394941bec7f1df0a47735a68834d693ba25cf07b150",
+      "sourceAt": "78fbcf026",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
         "supabase/migrations/20270334000001_ordenes_compra_rpc.sql",
         "supabase/migrations/20270334000002_exportacion_total_ordenes_compra.sql",
         "supabase/migrations/20270714000000_ordenes_compra_rapida.sql",
+        "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
         "specs/MSF-1101-compras-y-reposicion",
         "apps/web/src/lib/ordenesCompra.ts"
       ],
       "owner": "tecnico",
-      "commit": "1ae086dad"
+      "commit": "78fbcf026"
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",
@@ -2038,8 +2041,8 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "677ab58e34ede59c87d8afe800a99c1afd6015e47c7ca2520b15861604279990",
-      "sourceHash": "68a01953af6f4f4d2f20db5a3a3b86c26db341402cc9357b273545eb5724a391",
+      "pageHash": "13c46c9052ff805f0ee04a1ad51660d9e81cd6d77e0c7f0688227a2351769dc1",
+      "sourceHash": "2db296321ee2817afdfe1f610f6bd2da80d5c93a67319d671d63fe4df24fdcc7",
       "sourceAt": "1fe2f1950",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
@@ -2329,7 +2332,7 @@
     },
     "docs/producto/ingreso-de-mercaderia.md": {
       "title": "Registrar un ingreso de mercadería",
-      "pageHash": "cac20b5f33b3d2f10d1d10e421d2c9a8ddb17c5409b1f27394592a30dcf3da04",
+      "pageHash": "81994e09aae77bcca5ceb0bc38d296dd659c9d9b4753a7fda52110ba73fca6a0",
       "sourceHash": "405e01be85eac72071e7ed9681cf35ac7f436ee37057023947744fa7ff459e39",
       "sourceAt": "6c9ef4565",
       "sources": [
@@ -2782,8 +2785,8 @@
     },
     "docs/producto/stock-unico-y-alertas.md": {
       "title": "Stock único y alertas (MSF-231)",
-      "pageHash": "6ed9720c5f7366da92379ea04aa6c59e8d56eac86a77e1d76d69521d7b9dff5f",
-      "sourceHash": "b08704049866342aa709497f22032a25b5ac2d93b9edf865e613e595b4290bb2",
+      "pageHash": "5ba41282e1db6cd227fa05dcf3043e188a6d1701975d8360001714d5a3a390c2",
+      "sourceHash": "baf23af36bfb26a3771749618b7c85eb9e3b4563fb870d1039f01f23d8482e20",
       "sourceAt": "eb5885ca3",
       "sources": [
         "apps/web/src/pages/stock/ordenes-compra.tsx",
@@ -4853,7 +4856,7 @@
     },
     "docs/tecnico/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería: modelo, RPC y flujos (MSF-219)",
-      "pageHash": "1652e2e18d7c51f0cdfdaa99bcb98d48886485b90ae64ebf237a0352158efc1f",
+      "pageHash": "2afe5c6be57ef2b6767043cdb1085db1ab99f198ead381c466d21e8bacac0f4b",
       "sourceHash": "7e2c2d195dfd37bb2b6735ab026b0ac9d2ea62378fe101f16f9de3240c5a2708",
       "sourceAt": "6c9ef4565",
       "sources": [
