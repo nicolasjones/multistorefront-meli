@@ -407,7 +407,15 @@ reset statement_timeout;
 select cmp_ok((select segundos from tiempos where etapa = 'vista-tope'), '<', 8::numeric, 'la vista previa de 600 productos entra en el tiempo máximo de una consulta (menos de 8 s)');
 
 -- La tanda de 200 calculados (peor caso por llamada) entra en los 8 s del rol authenticated, con el `statement_timeout` real y sin cota holgada:
--- ~0,8 s en local y ~3,5 s en el runner del CI (más de 4 veces más lento).
+-- ~0,9 s en local y ~3,5 s en el runner del CI (más de 4 veces más lento). Los 600 «Cerca» quedan con un margen mínimo que su precio no alcanza,
+-- así que cada tanda escribe también el evento de lote de margen mínimo (`private.registrar_bajo_minimo_lote` sobre sus 200 ids, ~0,03 s en local)
+-- dentro de la misma llamada medida, con más de 50.000 productos en la organización.
+reset role;
+set local session_replication_role = replica;
+update dominio.productos set margen_minimo = 5000 where sku like 'CERCA-%';
+set local session_replication_role = origin;
+analyze dominio.productos;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 set local statement_timeout = '8s';
 create temp table tanda1 as select pg_temp.tanda(0, 200) as ids;
 create temp table vista1 as
