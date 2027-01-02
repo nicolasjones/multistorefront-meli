@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - supabase/migrations/20270717000000_descuento_total_motor.sql
+  - supabase/migrations/20270718000000_descuento_total_documentos.sql
   - specs/20261022-120000-precios-e-iva
   - specs/20261104-103000-precios-masivos-y-promociones
   - specs/20270105-100000-configuracion-dolar-y-precio-propio
@@ -154,9 +155,25 @@ Con la bandera `descuento_total` encendida y la tienda del comprobante con el in
 - **Precio propio de la tienda**: el total de referencia sí usa el precio propio, pero el neto del tramo sale de `neto_escala` (precio de lista con la regla de la tienda, igual que la escala por cantidad), así que el tramo puede bajar la línea al neto sobre la lista aunque el precio propio sea mayor; decisión de producto anotada como pendiente en MSF-1080.
 - **Snapshot**: cabecera `total_referencia_con_iva`, `total_tramo_desde`, `total_tramo_pct`; línea `total_descuento_pct` y `precio_lista_unitario`. `obtener_comprobante` los devuelve y la pantalla solo los muestra (no recalcula): frase «Total de la compra con IVA: $ X → tramo del N %.» o «La compra no llega al primer tramo.», y la marca «Por monto −N %» (con «(tope del producto)» si el máximo lo frenó) bajo el precio de la línea. Un comprobante anterior no tiene frase.
 - **Guarda al confirmar** (`private.lineas_con_promocion_desactualizada`): si cambió el tramo vigente o el máximo del producto bajó por debajo del % guardado, la confirmación responde `PT412` con `hint = precios_cambiaron` y `detail = descuento_total` o `descuento_maximo`; la pantalla re-guarda las líneas y pide revisar el total. Subir el máximo no lo dispara. También responde `PT412` con `detail = descuento_total` si la tienda se quedó sin tramos o sin interruptor pero el comprobante guardó un tramo (con la bandera encendida). Un comprobante nacido de un presupuesto no se reprecia.
-- **Fuera de alcance** (F-PRE-25): la lógica de copia, factura y nota de crédito; `copiar_presupuesto` conserva su lógica. La matriz de combinaciones y el ahorro llegaron con F-PRE-24 (abajo).
+- **Copia, factura y nota de crédito** (F-PRE-25, abajo): conservan el snapshot. La matriz de combinaciones y el ahorro llegaron con F-PRE-24.
 - **Mostrador**: usa los mismos helpers; el prototipo `VentasMostrador.dc.html` no tiene tramo, por eso la marca se suma a la leyenda de la línea.
 - **Reversión**: apagar la bandera; para quitar el código, migración posterior que restaure las versiones de `20270619000400` (motor y `guardar_lineas_comprobante`), `20270619000700` (`obtener_comprobante`) y `20270604000000` (guarda) y elimine las columnas (exportar antes los datos); ver el encabezado de la migración.
+
+### Conservar el descuento al copiar, facturar y en notas de crédito (F-PRE-25, MSF-1082)
+
+La migración `20270718000000_descuento_total_documentos.sql` redefine tres funciones desde su última versión vigente (`20270619000400`), sin tocar firmas, grants ni errcodes, y **no enciende la bandera** `descuento_total` (procedimiento para encenderla y apagarla por SQL, entorno por entorno, en [Despliegue](deployment.md)).
+
+| Documento | Qué hace con el descuento por total | Lo que queda guardado |
+|---|---|---|
+| **Copiar** (`copiar_presupuesto`) | **Recalcula** con las líneas copiadas y los tramos **vigentes hoy** (`private.total_referencia_comprobante` sobre las líneas de catálogo sin precio manual del original) y se lo pasa al motor. Si cambiaron los tramos, la copia usa los nuevos. Con la bandera apagada, la tienda apagada o sin tramos, copia sin tramo | Total, tramo y marca de cada línea (o todo nulo) |
+| **Facturar** (`facturar_presupuesto`) | **Conserva**, sin recalcular: copia el precio y la marca de cada línea (`total_descuento_pct`, `precio_lista_unitario`) y el total y tramo del encabezado, aunque los tramos hayan cambiado o se hayan borrado | El mismo snapshot del presupuesto aceptado |
+| **Nota de crédito** (`emitir_nota_credito`) | Devuelve **al precio cobrado** de la línea original, con su misma marca y sin volver a elegir tramo (una devolución parcial tampoco). El **encabezado de la nota no lleva** el total ni el tramo (no hay frase) | Marca y precio de lista en cada línea de la nota |
+
+- **Por qué la copia recalcula:** la guarda de confirmar (`private.lineas_con_promocion_desactualizada`, F-PRE-23) rechaza con `PT412` un comprobante cuyo tramo guardado ya no es el vigente. Una copia que arrastrara el tramo viejo (o sin tramo) quedaría desactualizada al instante; recalcular deja el tramo guardado igual al vigente. Una factura nacida de un presupuesto no pasa por esa guarda (sus precios son los del presupuesto aceptado).
+- **Editar o apagar los tramos nunca cambia lo ya guardado** (presupuestos, copias, facturas y notas): el servidor solo recalcula al guardar las líneas o copiar.
+- **Pantalla:** sin cambios de interfaz. El presupuesto copiado y la factura muestran la frase y las marcas que devuelve `obtener_comprobante`; la nota de crédito, abierta como comprobante, muestra la marca «Por monto −N %» de cada línea (sin «(tope del producto)», porque su encabezado no guarda el tramo) y, en la tarjeta de la factura, su tabla Producto / Cantidad / Precio / Importe con el precio cobrado, como el prototipo. El diálogo «Nota de crédito» no cambia.
+- **Pruebas:** pgTAP `descuento_total_documentos.test.sql` (y `descuento_total_motor.test.sql`, que ahora verifica que copiar aplica el tramo vigente); Vitest `comprobante.test.tsx`; E2E `descuento-por-total.e2e.ts`.
+- **Reversión:** `create or replace` de las tres funciones con los cuerpos de `20270619000400` (ver el encabezado de la migración); lo ya guardado conserva su snapshot.
 
 ### Combinar con los otros descuentos: rige el menor (F-PRE-24, MSF-1081)
 

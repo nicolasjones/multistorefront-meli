@@ -33,6 +33,7 @@ export const ayudaVentas: AyudaPorDestino = {
       'Buscá por cliente o número, o filtrá por estado.',
       'Usá Aceptar cuando el cliente confirme el presupuesto.',
       'Usá Copiar o Modificar para armar una variante.',
+      'Copiar calcula con los descuentos de hoy; Facturar conserva los precios y el descuento del presupuesto aceptado.',
       'Tocá Nuevo presupuesto para crear uno desde cero.',
     ],
   },

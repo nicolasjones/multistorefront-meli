@@ -182,14 +182,14 @@ En cada fila tenés estos botones (según tu rol y el estado):
 
 - **Imprimir** y **Enviar por correo**: ver [Imprimir facturas, remitos y presupuestos](ventas-impresion.md).
 - **Aceptar**: pasa el presupuesto de Pendiente a Aceptado.
-- **Copiar**: crea un presupuesto nuevo, Pendiente y con número nuevo, listo para editar. El original no cambia. También está el botón **Copiar** dentro del presupuesto.
+- **Copiar**: crea un presupuesto nuevo, Pendiente y con número nuevo, listo para editar. El original no cambia. También está el botón **Copiar** dentro del presupuesto. Si tu tienda usa el descuento por monto de la compra, la copia se calcula con los descuentos de hoy: si los tramos cambiaron desde el original, el precio de la copia puede ser distinto.
 - **Modificar**: abre el presupuesto para editarlo, solo mientras está Pendiente.
 
 ![Lista de presupuestos con el botón Copiar de la primera fila señalado](img/ventas-comprobantes/10-presupuesto-copiar.png)
 
 *Cada fila trae sus botones: Imprimir, Enviar por correo, Aceptar, Facturar, Copiar y Modificar. «Copiar» hace un presupuesto nuevo a partir de este.*
 
-**Facturar**: en un presupuesto **Aceptado** y que no esté vencido, el botón **Facturar** (en la fila o dentro del presupuesto) crea la factura en **Borrador** con el mismo cliente, tienda y líneas, **al precio del presupuesto aceptado** (aunque la lista de precios haya cambiado después). El presupuesto pasa a **Convertido en factura** y se abre la factura, que confirmás como cualquier otra (ahí se controla el stock). Si hacés doble clic o reintentás, se abre la misma factura: un presupuesto se factura una sola vez. En la factura ves «Esta factura nació del presupuesto N» con el enlace, y en el presupuesto convertido ves la factura y un botón **Ver factura**. Si el presupuesto está pendiente, vencido, o un producto ya no está activo, el aviso te dice qué hacer. Para facturar con precios nuevos, **Copiá** el presupuesto.
+**Facturar**: en un presupuesto **Aceptado** y que no esté vencido, el botón **Facturar** (en la fila o dentro del presupuesto) crea la factura en **Borrador** con el mismo cliente, tienda y líneas, **al precio del presupuesto aceptado** (aunque la lista de precios o los tramos del descuento por monto hayan cambiado después: la factura conserva el precio y la marca «Por monto −N %» de cada línea). El presupuesto pasa a **Convertido en factura** y se abre la factura, que confirmás como cualquier otra (ahí se controla el stock). Si hacés doble clic o reintentás, se abre la misma factura: un presupuesto se factura una sola vez. En la factura ves «Esta factura nació del presupuesto N» con el enlace, y en el presupuesto convertido ves la factura y un botón **Ver factura**. Si el presupuesto está pendiente, vencido, o un producto ya no está activo, el aviso te dice qué hacer. Para facturar con precios nuevos, **Copiá** el presupuesto.
 
 ### Presupuestos pedidos desde la tienda
 

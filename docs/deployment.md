@@ -63,6 +63,17 @@ Rige al instante (sin redesplegar). Para apagar de nuevo: el mismo `update` con 
 
 **`margen_costos_fijos` (F-GAS-03).** Las migraciones `20270421000000` y `20270421000100` suman la bandera `margen_costos_fijos`, **apagada por defecto en todo entorno**, y las vistas de `analitica` de la medida «margen después de costos fijos». Apagada, la pestaña «Después de costos fijos» no se muestra y las vistas nuevas no devuelven filas; **ninguna cifra existente cambia** con la bandera apagada ni encendida. Antes de encender: aplicar las migraciones, importar el tablero (`pnpm superset:importar-dashboards`) y medir el `EXPLAIN` con datos reales. Encender: `update public.banderas_plataforma set activa = true where clave = 'margen_costos_fijos';` (por SQL, el equipo técnico, dev → stg → prd). Reversión inmediata, sin migrar: `activa = false`. Ver [Gastos](gastos.md#margen-despues-de-costos-fijos-fase-3-f-gas-03).
 
+**`descuento_total` (MSF-1078, F-PRE-22 a F-PRE-25).** La migración `20270717000000_descuento_total_motor.sql` crea la bandera `descuento_total`, **apagada por defecto en todo entorno**, y **ninguna migración de la épica la enciende** (tampoco `20270718000000_descuento_total_documentos.sql`, la de F-PRE-25). La enciende el equipo técnico **a mano, por SQL, entorno por entorno** (con el rol `postgres` o la `service_role`; ningún rol de la aplicación puede cambiarla desde el panel), en este orden y verificando cada entorno antes del siguiente: **desarrollo → staging → producción**.
+
+```sql
+-- Encender (rige al instante, sin redesplegar)
+update public.banderas_plataforma set activa = true where clave = 'descuento_total';
+-- Apagar (vuelta inmediata al precio de antes, sin migrar ni tocar datos)
+update public.banderas_plataforma set activa = false where clave = 'descuento_total';
+```
+
+Antes de encender: al menos una tienda con el interruptor «Activado» y sus tramos cargados en Ventas → Configuración de ventas → «Descuentos por monto» (sin tramos o con la tienda apagada no cambia ningún precio). Después de encender, verificar en el entorno: vender con un total que alcance un tramo (la línea dice «Por monto −N %» y la frase del total), copiar el presupuesto, facturarlo y emitir una nota de crédito parcial. **Qué pasa con lo ya guardado:** los comprobantes y presupuestos guardados no se tocan (ni al encender ni al apagar ni al editar los tramos); un **borrador** o presupuesto pendiente guardado antes de encender la bandera recibe **una vez** un `PT412` («Los precios cambiaron…») en su primera confirmación **solo si la tienda tiene tramos y el total alcanza uno**: basta volver a guardar las líneas. Lo mismo, al revés, al apagarla con un borrador que ya había guardado un tramo. Al encender o apagar con ventas abiertas, avisar a los cajeros. Detalle del motor, la copia, la factura y la nota de crédito en [Precios](precios.md).
+
 **Gate de `promociones_precio` (MSF-816):** desde que el mostrador y los comprobantes cobran la promoción, encender la bandera cambia el precio cobrado además del mostrado. Orden **dev → stg → prd**, cada entorno verificado antes del siguiente. Estado al 2026-11-14: dev **encendida** (desde 2026-11-13), stg y prd **apagadas**. **No encender `promociones_precio` en PRD antes de que la épica esté en dev y verificada** (promoción cobrada en mostrador y comprobante, nota de crédito, vencimiento a mitad de venta, bandera apagada idéntica). Al encender o apagar con ventas abiertas, avisar a los cajeros (S6 = MSF-937).
 
 ### Avisos de faltantes (MSF-161)

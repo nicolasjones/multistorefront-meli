@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { Page } from '@playwright/test'
 import { expect, test } from './fixture'
-import { CONTRASENA_E2E, UPSERT_FUSIONAR, altaUsuario, borrarUsuario, cabeceras, leer, limpiarOrganizacion, rest, serviceKey, url } from './soporte/fixtures'
+import { CONTRASENA_E2E, UPSERT_FUSIONAR, altaUsuario, borrar, borrarUsuario, cabeceras, leer, limpiarOrganizacion, rest, serviceKey, url } from './soporte/fixtures'
 
 // Descuento por total de la compra (MSF-1078). F-PRE-22 (MSF-1079), tramos por tienda: el administrador entra en «Configuración de ventas →
 // Descuentos por monto», carga dos tramos, recarga y los ve, enciende y apaga el interruptor y comprueba que la otra tienda sigue
@@ -11,6 +11,8 @@ import { CONTRASENA_E2E, UPSERT_FUSIONAR, altaUsuario, borrarUsuario, cabeceras,
 // terminar), un comprobante que llega al tramo cobra el descuento con su marca y su frase, y al bajar la cantidad vuelve al precio de lista.
 // F-PRE-24 (MSF-1081), combinar con los otros descuentos: ante el mismo total, el cliente con lista −20 % paga la lista y el cliente sin lista paga el
 // tramo; nunca los dos sumados, y la frase cierra con el ahorro sobre el precio normal. Enciende también `listas_precios` (se restaura).
+// F-PRE-25 (MSF-1082), conservar al copiar, facturar y en notas de crédito: presupuesto con tramo, copia con los tramos vigentes, factura del original
+// con su snapshot aunque los tramos cambien y nota de crédito parcial al precio cobrado con la misma marca (D38: la bandera se restaura).
 
 // D38: la bandera `descuento_total` nace APAGADA y ninguna migración la enciende; el E2E la enciende y devuelve el valor previo al terminar.
 async function fijarBandera(clave: string, activa: boolean): Promise<boolean> {
@@ -260,6 +262,80 @@ test.describe('Descuento por total · tramos por tienda en Configuración de ven
     } finally {
       if (listasPrevia !== undefined) await fijarBandera('listas_precios', listasPrevia).catch(() => undefined)
       if (totalPrevia !== undefined) await fijarBandera('descuento_total', totalPrevia).catch(() => undefined)
+      if (idUsuario) await borrarUsuario(idUsuario)
+      if (orgId) await limpiarOrganizacion(orgId)
+    }
+  })
+
+  test('copiar recalcula con los tramos vigentes; facturar y la nota de crédito conservan el precio y la marca del original (F-PRE-25)', async ({ page }) => {
+    const sufijo = randomUUID().slice(0, 8)
+    const correo = `admin-documentos-${sufijo}@example.com`
+    let orgId: string | undefined
+    let idUsuario: string | undefined
+    let banderaPrevia: boolean | undefined
+    try {
+      banderaPrevia = await fijarBandera('descuento_total', true)
+      const [org] = await rest<{ id: string }>('organizaciones', { nombre: `E2E documentos ${sufijo}` })
+      orgId = org.id
+      const [deposito] = await leer<{ id: string }>(`depositos?organizacion_id=eq.${org.id}&por_defecto=eq.true&select=id`, 'dominio')
+      idUsuario = await altaUsuario(correo)
+      await rest('usuarios_organizacion', { user_id: idUsuario, organizacion_id: org.id, rol_id: 'administrador' })
+      const [empresa] = await rest<{ id: string }>('empresas', { organizacion_id: org.id, nombre: `Tienda documentos ${sufijo}`, activa: true }, 'dominio')
+      await rest('depositos_empresas', { deposito_id: deposito.id, empresa_id: empresa.id, organizacion_id: org.id }, 'dominio')
+      await rest('usuario_empresa_activa', { user_id: idUsuario, empresa_id: empresa.id })
+      const [cliente] = await rest<{ id: string }>('clientes', { organizacion_id: org.id, nombre: `Cliente documentos ${sufijo}`, tipo: 'minorista', archivado_en: null })
+      // Lista de $ 60.000: dos unidades (con IVA, $ 145.200) alcanzan el primer tramo.
+      const [producto] = await rest<{ id: string }>('productos', { organizacion_id: org.id, nombre: `Consola documentos ${sufijo}`, sku: `DOC-${sufijo}`, moneda: 'ARS', precio_lista: 60000 }, 'dominio')
+      await rest('producto_empresa', { producto_id: producto.id, empresa_id: empresa.id, organizacion_id: org.id }, 'dominio')
+      await rest('existencias?on_conflict=producto_id', [{ producto_id: producto.id, organizacion_id: org.id, cantidad: 50, reservado: 0 }], 'dominio', UPSERT_FUSIONAR)
+      await rest('existencias_deposito', [{ producto_id: producto.id, deposito_id: deposito.id, organizacion_id: org.id, cantidad: 50, reservado: 0 }], 'dominio')
+      await rest('descuento_total_config', { empresa_id: empresa.id, organizacion_id: org.id, activo: true }, 'dominio')
+      const fijarTramo = async (pct: number) => {
+        await borrar(`descuento_total_tramos?empresa_id=eq.${empresa.id}`, 'dominio')
+        await rest('descuento_total_tramos', { organizacion_id: org.id, empresa_id: empresa.id, desde: 100000, descuento_pct: pct }, 'dominio')
+      }
+      await fijarTramo(5)
+
+      const token = await sesionDe(correo)
+      const presupuesto = await rpc<{ id: string }>(token, 'crear_comprobante', { p_tipo: 'presupuesto', p_empresa_id: empresa.id, p_cliente_id: cliente.id, p_canal: 'mostrador', p_fecha: new Date().toISOString().slice(0, 10) })
+      const actual = await rpc<{ updated_at: string }>(token, 'obtener_comprobante', { p_id: presupuesto.id })
+      await rpc(token, 'guardar_lineas_comprobante', { p_id: presupuesto.id, p_lineas: [{ producto_id: producto.id, cantidad: 2, deposito_id: deposito.id }], p_actualizado_en: actual.updated_at })
+      const leerLinea = async (id: string) => {
+        const c = await rpc<{ id: string; total_tramo_pct: number | null; lineas: { id: string; precio_unitario: number; total_descuento_pct: number | null }[] }>(token, 'obtener_comprobante', { p_id: id })
+        return { pct: c.total_tramo_pct === null ? null : Number(c.total_tramo_pct), precio: Number(c.lineas[0].precio_unitario), marca: c.lineas[0].total_descuento_pct === null ? null : Number(c.lineas[0].total_descuento_pct), lineaId: c.lineas[0].id }
+      }
+      expect(await leerLinea(presupuesto.id)).toMatchObject({ pct: 5, precio: 57000, marca: 5 })
+
+      // Los tramos pasan al 8 %: la copia recalcula con los vigentes y el original no se mueve.
+      await fijarTramo(8)
+      const copia = await rpc<{ id: string }>(token, 'copiar_presupuesto', { p_id: presupuesto.id })
+      expect(await leerLinea(copia.id)).toMatchObject({ pct: 8, precio: 55200, marca: 8 })
+      expect(await leerLinea(presupuesto.id)).toMatchObject({ pct: 5, precio: 57000, marca: 5 })
+
+      await ingresar(page, correo)
+      await page.goto(`/ventas/comprobantes/${copia.id}`)
+      await expect(page.getByText(/Total de la compra con IVA: \$ 145\.200 \u2192 tramo del 8 %\./)).toBeVisible()
+      await expect(page.getByText('Por monto \u22128 %')).toBeVisible()
+
+      // Facturar el original con los tramos en el 10 %: la factura conserva el 5 % y el precio del presupuesto aceptado.
+      await rpc(token, 'aceptar_presupuesto', { p_id: presupuesto.id })
+      await fijarTramo(10)
+      const factura = await rpc<{ id: string }>(token, 'facturar_presupuesto', { p_presupuesto_id: presupuesto.id })
+      expect(await leerLinea(factura.id)).toMatchObject({ pct: 5, precio: 57000, marca: 5 })
+      await page.goto(`/ventas/comprobantes/${factura.id}`)
+      await expect(page.getByText(/Total de la compra con IVA: \$ 145\.200 \u2192 tramo del 5 %\./)).toBeVisible()
+      await expect(page.getByText('Por monto \u22125 %')).toBeVisible()
+
+      // Nota de crédito parcial (1 de 2): devuelve al precio cobrado, con la misma marca y sin la frase del total.
+      await rpc(token, 'confirmar_comprobante', { p_id: factura.id })
+      const { lineaId } = await leerLinea(factura.id)
+      const nota = await rpc<{ id: string }>(token, 'emitir_nota_credito', { p_factura_id: factura.id, p_tipo: 'devolucion_productos', p_lineas: [{ linea_id: lineaId, cantidad: 1 }], p_concepto: null })
+      expect(await leerLinea(nota.id)).toMatchObject({ pct: null, precio: 57000, marca: 5 })
+      await page.goto(`/ventas/comprobantes/${nota.id}`)
+      await expect(page.getByText('Por monto \u22125 %')).toBeVisible()
+      await expect(page.getByText(/Total de la compra con IVA/)).toHaveCount(0)
+    } finally {
+      if (banderaPrevia !== undefined) await fijarBandera('descuento_total', banderaPrevia).catch(() => undefined)
       if (idUsuario) await borrarUsuario(idUsuario)
       if (orgId) await limpiarOrganizacion(orgId)
     }
