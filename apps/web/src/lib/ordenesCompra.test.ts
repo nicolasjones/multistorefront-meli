@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
-  formularioOrdenVacio, lineasParaRpc, mensajeDeErrorOrden, validarMotivoAnulacion, validarOrden,
+  MAXIMO_ITEMS, formularioOrdenVacio, lineasParaRpc, mensajeDeErrorOrden, sumarSugeridos, unidadesDeLineas,
+  validarMotivoAnulacion, validarOrden,
 } from './ordenesCompra'
 
 const EMPRESA = '11111111-1111-1111-1111-111111111111'
@@ -21,11 +22,28 @@ describe('validarOrden', () => {
     expect(validarOrden(valido(), HOY)).toEqual({})
   })
 
-  it('exige empresa, proveedor y al menos un producto', () => {
+  it('exige empresa y al menos un producto, pero no el proveedor', () => {
     const errores = validarOrden({ ...formularioOrdenVacio(HOY), lineas: [] }, HOY)
     expect(errores.empresa_id).toBeDefined()
-    expect(errores.proveedor_id).toBeDefined()
-    expect(errores.lineas).toBe('Elegí al menos un producto en alerta de reposición.')
+    expect(errores.proveedor_id).toBeUndefined()
+    expect(errores.lineas).toBe('Agregá al menos un producto a la orden.')
+  })
+
+  it('acepta una orden sin proveedor ni «pedido por»', () => {
+    expect(validarOrden({ ...valido(), proveedor_id: '', pedido_por: '' }, HOY)).toEqual({})
+  })
+
+  it('rechaza un proveedor que no es un identificador válido', () => {
+    expect(validarOrden({ ...valido(), proveedor_id: 'cualquiera' }, HOY).proveedor_id).toBeDefined()
+  })
+
+  it('admite hasta 200 productos y rechaza 201', () => {
+    const lineas = (n: number) => Array.from({ length: n }, (_, i) => ({
+      producto_id: `00000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`,
+      cantidad: '1',
+    }))
+    expect(validarOrden({ ...valido(), lineas: lineas(MAXIMO_ITEMS) }, HOY).lineas).toBeUndefined()
+    expect(validarOrden({ ...valido(), lineas: lineas(MAXIMO_ITEMS + 1) }, HOY).lineas).toContain('200')
   })
 
   it('rechaza una fecha futura', () => {
@@ -68,6 +86,44 @@ describe('lineasParaRpc', () => {
   })
 })
 
+describe('sumarSugeridos', () => {
+  const sugerido = (id: string, cantidad: number) => ({
+    producto_id: id, nombre: `Producto ${id}`, sku: `SKU-${id}`, disponible: 0, cantidad_sugerida: cantidad,
+  })
+
+  it('agrega los sugeridos con su cantidad sin duplicar los ya cargados', () => {
+    const resultado = sumarSugeridos(
+      [{ producto_id: PRODUCTO, cantidad: '7' }],
+      [sugerido(PRODUCTO, 10), sugerido(PRODUCTO_2, 4)],
+    )
+    expect(resultado.agregados).toBe(1)
+    expect(resultado.omitidosPorTope).toBe(0)
+    expect(resultado.lineas).toEqual([
+      { producto_id: PRODUCTO, cantidad: '7' },
+      { producto_id: PRODUCTO_2, cantidad: '4', nombre: `Producto ${PRODUCTO_2}`, sku: `SKU-${PRODUCTO_2}`, disponible: 0 },
+    ])
+  })
+
+  it('no pasa del tope de la orden e informa cuántos quedaron afuera', () => {
+    const cargadas = Array.from({ length: MAXIMO_ITEMS - 1 }, (_, i) => ({
+      producto_id: `00000000-0000-0000-0000-${String(i + 1).padStart(12, '0')}`, cantidad: '1',
+    }))
+    const resultado = sumarSugeridos(cargadas, [sugerido(PRODUCTO, 1), sugerido(PRODUCTO_2, 1)])
+    expect(resultado.lineas).toHaveLength(MAXIMO_ITEMS)
+    expect(resultado.agregados).toBe(1)
+    expect(resultado.omitidosPorTope).toBe(1)
+  })
+})
+
+describe('unidadesDeLineas', () => {
+  it('suma las cantidades e ignora las que no son números', () => {
+    expect(unidadesDeLineas([
+      { producto_id: PRODUCTO, cantidad: '10' },
+      { producto_id: PRODUCTO_2, cantidad: 'x' },
+    ])).toBe(10)
+  })
+})
+
 describe('validarMotivoAnulacion', () => {
   it('exige un motivo de 3 a 500 caracteres', () => {
     expect(validarMotivoAnulacion('ab')).toContain('al menos 3')
@@ -82,9 +138,22 @@ describe('mensajeDeErrorOrden', () => {
     expect(mensaje).toContain('permiso')
   })
 
-  it('traduce el producto que ya no está en alerta', () => {
-    const mensaje = mensajeDeErrorOrden({ code: '22023', message: 'Revisá los productos: alguno ya no está en alerta de reposición' }, 'por defecto')
-    expect(mensaje).toContain('alerta de reposición')
+  it('traduce el producto inexistente o inactivo', () => {
+    const mensaje = mensajeDeErrorOrden({ code: '22023', message: 'Revisá los productos: alguno no existe o está inactivo' }, 'por defecto')
+    expect(mensaje).toBe('Revisá los productos: alguno no existe o está inactivo.')
+  })
+
+  it('traduce «pedido por» inválido antes que el mensaje de empresa', () => {
+    const mensaje = mensajeDeErrorOrden({
+      code: '22023', message: 'Elegí una persona de la organización con acceso a Stock y a la empresa de la compra',
+    }, 'por defecto')
+    expect(mensaje).toContain('persona')
+  })
+
+  it('traduce definir el proveedor de una orden que ya lo tiene o ya no está emitida', () => {
+    expect(mensajeDeErrorOrden({ code: '22023', message: 'La orden ya tiene proveedor' }, 'x')).toBe('Esa orden ya tiene proveedor.')
+    expect(mensajeDeErrorOrden({ code: '22023', message: 'Solo se define el proveedor de una orden emitida' }, 'x'))
+      .toBe('Solo se puede definir el proveedor de una orden emitida.')
   })
 
   it('traduce la orden que ya no está disponible (fuera de alcance o inexistente) a recargar la lista', () => {
