@@ -130,10 +130,10 @@ Migración `20270201200105_reparacion_items_deposito.sql`.
 
 Migración `20270201200104_stock_movimientos_origen_service.sql` (el ajuste a Stock que pide la épica).
 
-- `origen text` con `check (origen in ('service'))`; **nulo** en todos los movimientos que no vienen de una
-  reparación.
+- `origen text` con `check (origen in ('service', 'envio_moto'))` (el segundo lo suma MSF-1124: un Cambio en moto que descuenta
+  stock; ver [Ventas › Motos](ventas-motos.md)); **nulo** en todos los movimientos que no vienen de una reparación ni de un envío.
 - `reparacion_id uuid` con **FK compuesta** `(reparacion_id, organizacion_id)` a `dominio.reparaciones`, y `check`:
-  si `origen` no es nulo, `reparacion_id` y `referencia` no pueden ser nulos.
+  si `origen` no es nulo, `referencia` no puede ser nula y el origen exige su propio id (`reparacion_id` para `service`, `envio_moto_id` para `envio_moto`) sin el del otro (`movimientos_stock_origen_ref_check`, desde MSF-1124).
 - `referencia text` con **índice único parcial** `(organizacion_id, referencia) where origen = 'service'`: es la
   clave de idempotencia. El segundo intento de un mismo descuento o devolución no inserta nada.
 - Índice `movimientos_stock_reparacion_idx (reparacion_id) where reparacion_id is not null`.

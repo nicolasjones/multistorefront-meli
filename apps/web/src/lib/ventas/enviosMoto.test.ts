@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   aFormulario, aImporte, claveMensajero, codigoDeError, esConflicto, FORMULARIO_ENVIO_MOTO_VACIO, IMPORTE_MAXIMO, MENSAJE_CONFLICTO,
-  MENSAJERO_MAXIMO, mensajeDeErrorEnvioMoto, normalizarMensajero, validarEnvioMoto, type EnvioMoto, type FormularioEnvioMoto,
+  MENSAJERO_MAXIMO, mensajeDeErrorEnvioMoto, normalizarMensajero, validarEnvioMoto, validarItemsCambio, type EnvioMoto, type FormularioEnvioMoto,
 } from './enviosMoto'
 
 const formulario = (extra: Partial<FormularioEnvioMoto> = {}): FormularioEnvioMoto => ({ ...FORMULARIO_ENVIO_MOTO_VACIO, mensajero: 'Juan', ...extra })
@@ -21,6 +21,26 @@ describe('cliente del envío sin comprobante', () => {
     const base = { id: 'm', comprobante_id: null, comprobante_numero: null, cliente: 'Marta Gómez', mensajero: 'Juan', guia: null, costo_envio: 0, abono: 0, enviado: false } as unknown as EnvioMoto
     expect(aFormulario({ ...base, motivo: 'devolucion' }).cliente).toBe('Marta Gómez')
     expect(aFormulario({ ...base, motivo: 'venta' }).cliente).toBe('')
+  })
+})
+
+describe('productos de un Cambio', () => {
+  it('pide al menos un producto, hasta 20 renglones y cantidades enteras de 1 a 999', () => {
+    const item = (cantidad: number, n = 1) => ({ producto_id: `p-${n}`, cantidad })
+    expect(validarItemsCambio([])).toBe('Elegí al menos un producto que lleva')
+    expect(validarItemsCambio([item(1)])).toBeNull()
+    expect(validarItemsCambio([item(999)])).toBeNull()
+    expect(validarItemsCambio([item(0)])).toMatch(/1 a 999/)
+    expect(validarItemsCambio([item(1000)])).toMatch(/1 a 999/)
+    expect(validarItemsCambio([item(1.5)])).toMatch(/1 a 999/)
+    expect(validarItemsCambio(Array.from({ length: 20 }, (_, n) => item(1, n)))).toBeNull()
+    expect(validarItemsCambio(Array.from({ length: 21 }, (_, n) => item(1, n)))).toBe('Un cambio admite hasta 20 productos')
+  })
+
+  it('un error de stock de la base se muestra como «No hay stock suficiente»', () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
+    expect(mensajeDeErrorEnvioMoto({ code: '23514', message: 'No hay stock suficiente' }, 'por defecto')).toMatch(/No hay stock suficiente/)
+    expect(mensajeDeErrorEnvioMoto({ code: '23514', message: 'violates check constraint' }, 'por defecto')).toBe('por defecto')
   })
 })
 

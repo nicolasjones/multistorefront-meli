@@ -12,6 +12,10 @@ import {
   type ErroresEnvioMoto,
   type FormularioEnvioMoto,
   FORMULARIO_ENVIO_MOTO_VACIO,
+  CANTIDAD_ITEM_MAXIMA,
+  ITEMS_CAMBIO_MAXIMO,
+  type ItemCambioEnvioMoto,
+  validarItemsCambio,
   GUIA_MAXIMO,
   MENSAJERO_MAXIMO,
   actualizarEnvioMoto,
@@ -23,7 +27,10 @@ import {
   registrarEnvioMoto,
   validarEnvioMoto,
 } from '../../lib/ventas/enviosMoto'
+import { listarItemsEnvioMoto, type ItemEnvioMoto } from '../../lib/ventas/enviosMotoMercaderia'
+import { buscarProductoPorCodigoBarras } from '../../lib/ventasMostrador'
 import { TituloDialogo } from '../base/TituloDialogo'
+import { BuscadorMostrador } from './BuscadorMostrador'
 
 type Props = {
   open: boolean
@@ -34,16 +41,14 @@ type Props = {
   // Tiendas accesibles: con «Todas las tiendas» y más de una, Cambio y Devolución no saben a qué tienda pertenecen.
   empresas?: ReadonlyArray<{ id: string; nombre: string }>
   onCerrar: () => void
-  onGuardado: (edicion: boolean) => void
+  // `descontado`: un Cambio recién registrado, que ya descontó del stock lo que lleva el mensajero.
+  onGuardado: (edicion: boolean, descontado?: boolean) => void
   // Ante un conflicto de edición: recargar el listado con los datos de la otra persona.
   onRecargar?: () => void
 }
 
 const ESPERA_BUSQUEDA_MS = 300
-// El Cambio descuenta stock: se habilita con F-VTA-49 (el servidor también lo rechaza hasta entonces).
-const CAMBIO_HABILITADO = false
 const AVISO_ELEGIR_TIENDA = 'Elegí una tienda para registrar un cambio o una devolución'
-const AVISO_CAMBIO_PROXIMO = 'Los envíos por cambio todavía no están disponibles.'
 
 // Diálogo Registrar / Editar envío en moto (F-VTA-24, FR-004 y FR-005). No está dibujado en el
 // prototipo (decisión abierta de detalle 1): usa los componentes del kit. La base es la autoridad;
@@ -65,12 +70,28 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
   const [motivo, setMotivo] = useState<MotivoEnvioMoto>('venta')
   // Cambio y Devolución usan la tienda del filtro; con «Todas las tiendas» y más de una, hay que elegir una.
   const empresaDestino = empresaId ?? (empresas.length === 1 ? empresas[0].id : null)
-  const motivoHabilitado = (valor: MotivoEnvioMoto) =>
-    valor === 'venta' || (valor === 'cambio' ? CAMBIO_HABILITADO && empresaDestino !== null : empresaDestino !== null)
+  const motivoHabilitado = (valor: MotivoEnvioMoto) => valor === 'venta' || empresaDestino !== null
   const [formulario, setFormulario] = useState<FormularioEnvioMoto>(envio ? aFormulario(envio) : FORMULARIO_ENVIO_MOTO_VACIO)
   const [errores, setErrores] = useState<ErroresEnvioMoto>({})
   const [errorServidor, setErrorServidor] = useState<{ texto: string; conflicto: boolean } | null>(null)
   const [guardando, setGuardando] = useState(false)
+  // Productos que lleva el mensajero en un Cambio.
+  const [items, setItems] = useState<ItemCambioEnvioMoto[]>([])
+  const [errorItems, setErrorItems] = useState<string | null>(null)
+  // Al editar un Cambio, los productos que lleva se ven de solo lectura (FR-011): el stock ya salió y no se toca.
+  const [itemsEnvio, setItemsEnvio] = useState<ItemEnvioMoto[] | null>(null)
+  const editaCambio = edicion && envio?.motivo === 'cambio'
+  useEffect(() => {
+    if (!editaCambio || !envio) return
+    let vigente = true
+    listarItemsEnvioMoto(envio.id)
+      .then((lista) => { if (vigente) setItemsEnvio(lista.filter((i) => i.sentido === 'lleva')) })
+      .catch((falla) => {
+        console.error('No pudimos cargar los productos del envío.', codigoDeError(falla))
+        if (vigente) setItemsEnvio([])
+      })
+    return () => { vigente = false }
+  }, [editaCambio, envio])
 
   // Selector de facturas elegibles (solo alta), con espera al tipear.
   const [busqueda, setBusqueda] = useState('')
@@ -112,6 +133,23 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
     if (campo !== 'guia' && errores[campo]) setErrores((actual) => ({ ...actual, [campo]: undefined }))
   }
 
+  // Un producto ya elegido suma una unidad en lugar de duplicarse.
+  const agregarProducto = (producto: { producto_id: string; nombre: string }) => {
+    setErrorItems(null)
+    setItems((actual) => {
+      const existente = actual.find((i) => i.producto_id === producto.producto_id)
+      if (existente) {
+        return actual.map((i) => (i.producto_id === producto.producto_id ? { ...i, cantidad: Math.min(i.cantidad + 1, CANTIDAD_ITEM_MAXIMA) } : i))
+      }
+      return actual.length >= ITEMS_CAMBIO_MAXIMO ? actual : [...actual, { ...producto, cantidad: 1 }]
+    })
+  }
+  const cambiarCantidad = (id: string, cantidad: number) => {
+    setErrorItems(null)
+    setItems((actual) => actual.map((i) => (i.producto_id === id ? { ...i, cantidad } : i)))
+  }
+  const quitarProducto = (id: string) => setItems((actual) => actual.filter((i) => i.producto_id !== id))
+
   const enviar = async (event: FormEvent) => {
     event.preventDefault()
     if (enVuelo.current) return
@@ -122,14 +160,17 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
       { requerido: !edicion && motivo !== 'venta' },
     )
     setErrores(nuevos)
-    if (Object.keys(nuevos).length > 0) return
+    const problemaItems = !edicion && motivo === 'cambio' ? validarItemsCambio(items) : null
+    setErrorItems(problemaItems)
+    if (Object.keys(nuevos).length > 0 || problemaItems) return
     enVuelo.current = true
     setGuardando(true)
     try {
       if (envio) await actualizarEnvioMoto(envio, formulario)
       else if (motivo === 'venta' && comprobante) await registrarEnvioMoto({ motivo, comprobanteId: comprobante.id }, formulario)
-      else if (motivo !== 'venta' && empresaDestino) await registrarEnvioMoto({ motivo, empresaId: empresaDestino }, formulario)
-      onGuardado(edicion)
+      else if (motivo === 'cambio' && empresaDestino) await registrarEnvioMoto({ motivo, empresaId: empresaDestino, items }, formulario)
+      else if (motivo === 'devolucion' && empresaDestino) await registrarEnvioMoto({ motivo, empresaId: empresaDestino }, formulario)
+      onGuardado(edicion, !edicion && motivo === 'cambio')
     } catch (error) {
       setErrorServidor({
         texto: mensajeDeErrorEnvioMoto(error, edicion
@@ -174,9 +215,6 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
                   </Button>
                 ))}
               </Stack>
-              {!CAMBIO_HABILITADO ? (
-                <Typography variant="xs" color="text.secondary">{AVISO_CAMBIO_PROXIMO}</Typography>
-              ) : null}
               {empresaDestino === null ? (
                 <Typography variant="xs" color="text.secondary">{AVISO_ELEGIR_TIENDA}</Typography>
               ) : null}
@@ -236,6 +274,56 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
           )}
           {errorOpciones && !edicion && motivo === 'venta' ? (
             <Button size="small" onClick={() => setReintento((n) => n + 1)} sx={{ alignSelf: 'flex-start' }}>Reintentar</Button>
+          ) : null}
+          {editaCambio && itemsEnvio && itemsEnvio.length > 0 ? (
+            <Stack spacing={0.5}>
+              <Typography variant="subtitle2" component="h3">Productos que lleva</Typography>
+              <Stack component="ul" spacing={0.5} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label="Productos que lleva">
+                {itemsEnvio.map((i) => <Typography component="li" key={i.id}>{i.producto} × {i.cantidad}</Typography>)}
+              </Stack>
+              <Typography variant="xs" color="text.secondary">Ya salieron del stock: editar el envío no los cambia.</Typography>
+            </Stack>
+          ) : null}
+          {!edicion && motivo === 'cambio' && empresaDestino ? (
+            <Stack spacing={1}>
+              <Typography variant="subtitle2" component="h3">Productos que lleva</Typography>
+              <BuscadorMostrador
+                empresaId={empresaDestino}
+                deshabilitado={guardando || items.length >= ITEMS_CAMBIO_MAXIMO}
+                onAgregar={(p) => agregarProducto({ producto_id: p.producto_id, nombre: p.nombre })}
+                onEscanear={async (codigo) => {
+                  const p = await buscarProductoPorCodigoBarras(codigo)
+                  if (p) agregarProducto({ producto_id: p.producto_id, nombre: p.nombre })
+                }}
+              />
+              {items.length === 0 ? (
+                <Typography variant="xs" color={errorItems ? 'error' : 'text.secondary'} role={errorItems ? 'alert' : undefined}>
+                  {errorItems ?? 'Todavía no elegiste productos. Se descuentan del stock al registrar el envío.'}
+                </Typography>
+              ) : (
+                <Stack component="ul" spacing={1} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label="Productos que lleva">
+                  {items.map((item) => (
+                    <Stack component="li" key={item.producto_id} direction="row" spacing={1} alignItems="center">
+                      <Typography sx={{ flex: 1 }}>{item.nombre}</Typography>
+                      <TextField
+                        size="small"
+                        type="number"
+                        label={`Cantidad de ${item.nombre}`}
+                        value={item.cantidad}
+                        disabled={guardando}
+                        onChange={(e) => cambiarCantidad(item.producto_id, Number(e.target.value))}
+                        slotProps={{ htmlInput: { min: 1, max: CANTIDAD_ITEM_MAXIMA, step: 1 } }}
+                        sx={{ width: 110 }}
+                      />
+                      <Button size="small" disabled={guardando} onClick={() => quitarProducto(item.producto_id)} aria-label={`Quitar ${item.nombre}`}>
+                        Quitar
+                      </Button>
+                    </Stack>
+                  ))}
+                  {errorItems ? <Typography variant="xs" color="error" role="alert">{errorItems}</Typography> : null}
+                </Stack>
+              )}
+            </Stack>
           ) : null}
           <TextField
             label="Mensajero"
