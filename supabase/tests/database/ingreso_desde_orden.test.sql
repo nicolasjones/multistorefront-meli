@@ -3,7 +3,8 @@
 -- el suyo, la fecha anterior a la de la orden, la orden recibida/anulada/ajena/de otra empresa u organización, el proveedor
 -- inactivo o de otra organización, «a nombre de» distinto de la empresa de la orden, la recepción repetida (por ingreso y
 -- por «Marcar como recibida»), los selectores `listar_ordenes_para_ingreso` y `lineas_orden_para_ingreso`, el enlace
--- orden <-> ingreso en el listado, el detalle y el historial, la firma única de `registrar_ingreso_mercaderia` y `anon`.
+-- orden <-> ingreso en el detalle y el historial, el proveedor inactivo de la orden, el «Para avisar» del faltante (CA-PRV-11-5)
+-- y el tope de 100 órdenes del selector, la firma única de `registrar_ingreso_mercaderia` y `anon`.
 begin;
 
 select no_plan();
@@ -260,6 +261,10 @@ select is(
   (select pedido_por_nombre || '|' || lineas::text || '|' || coalesce(proveedor, 'sin')
      from public.listar_ordenes_para_ingreso() where orden_id = pg_temp.orden('O1')),
   'Olga Operadora|2|sin', 'O1: pedida por Olga, dos líneas y sin proveedor'
+);
+select is(
+  (select max(total)::int from public.listar_ordenes_para_ingreso()),
+  6, 'el selector informa el total de órdenes emitidas accesibles'
 );
 select is(
   (select proveedor from public.listar_ordenes_para_ingreso() where orden_id = pg_temp.orden('O2')),
@@ -598,19 +603,12 @@ select throws_ok(
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000002');
 
-select is(
-  (select ingreso_id::text || '|' || ingreso_fecha::text from public.listar_ordenes_compra()
-    where orden_id = pg_temp.orden('O1')),
-  (select id::text || '|' || fecha::text from dominio.ingresos_mercaderia where comprobante = 'R-1'),
-  'el listado de órdenes trae el ingreso que recibió la orden'
-);
-select is(
-  (select ingreso_id from public.listar_ordenes_compra() where orden_id = pg_temp.orden('O3')),
-  null, 'una orden sin recibir no trae ingreso'
-);
-select is(
-  (select ingreso_id from public.listar_ordenes_compra() where orden_id = pg_temp.orden('O11')),
-  null, 'una orden recibida a mano tampoco'
+select ok(
+  not exists (
+    select 1 from pg_proc p, unnest(p.proargnames) n
+     where p.oid = 'public.listar_ordenes_compra(text, uuid, uuid, integer, integer)'::regprocedure
+       and n in ('ingreso_id', 'ingreso_fecha')),
+  'el listado de órdenes no trae el ingreso (solo el detalle lo enlaza)'
 );
 select is(
   public.detalle_orden_compra(pg_temp.orden('O1')) ->> 'ingreso_id',
@@ -637,6 +635,114 @@ select is(
 select is(
   (select orden_numero from public.listar_ingresos_mercaderia() where comprobante = 'S-1' limit 1),
   null, 'un ingreso sin orden no trae número'
+);
+
+-- ============================================================================
+-- Proveedor inactivo, «Para avisar» (CA-PRV-11-5) y tope de 100 órdenes del selector
+-- ============================================================================
+
+reset role;
+insert into dominio.productos (id, organizacion_id, nombre, sku, precio_lista, activo) values
+  ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Producto Cuatro', 'P-4', 25, true);
+insert into dominio.existencias (producto_id, organizacion_id, cantidad, reservado)
+values ('a1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 100, 0)
+on conflict (producto_id) do update set cantidad = excluded.cantidad, reservado = 0;
+insert into dominio.existencias_deposito (producto_id, deposito_id, organizacion_id, cantidad, reservado)
+select 'a1000000-0000-0000-0000-000000000004', d.id, d.organizacion_id, 100, 0
+  from dominio.depositos d
+ where d.organizacion_id = '11111111-1111-1111-1111-111111111111' and d.por_defecto
+on conflict (producto_id, deposito_id) do update set cantidad = excluded.cantidad, reservado = 0;
+insert into dominio.clientes (id, organizacion_id, numero, nombre, tipo, correo, archivado_en) values
+  ('c5000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 10, 'Cliente Uno', 'minorista', 'uno@example.com', null);
+
+-- Faltante abierto de 3 unidades del producto de O13 (factura confirmada + fila de faltantes_venta, como en faltantes_para_avisar).
+create temp table falt_o13 (comprobante_id uuid);
+grant select, insert on falt_o13 to public;
+create function pg_temp.faltante_o13() returns void language plpgsql as $$
+declare v_c dominio.comprobantes_venta;
+begin
+  v_c := public.crear_comprobante('factura', 'e1000000-0000-0000-0000-00000000000a',
+    'c5000000-0000-0000-0000-000000000001', 'mostrador', current_date);
+  perform public.guardar_lineas_comprobante(v_c.id, jsonb_build_array(jsonb_build_object(
+    'producto_id', 'a1000000-0000-0000-0000-000000000004', 'cantidad', 1,
+    'deposito_id', (select id from dominio.depositos
+                     where organizacion_id = '11111111-1111-1111-1111-111111111111' and por_defecto))), v_c.updated_at);
+  perform public.confirmar_comprobante(v_c.id);
+  insert into falt_o13 values (v_c.id);
+end $$;
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select lives_ok(
+  $$select public.crear_orden_compra('e1000000-0000-0000-0000-00000000000a', 'f1000000-0000-0000-0000-000000000001', current_date, 'O12',
+      pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1))$$,
+  'O12: orden con proveedor que después se da de baja');
+select lives_ok(
+  $$select public.crear_orden_compra('e1000000-0000-0000-0000-00000000000a', null, current_date, 'O13',
+      pg_temp.lineas('a1000000-0000-0000-0000-000000000004', 5))$$,
+  'O13: orden del producto con un faltante abierto');
+
+select lives_ok($$select pg_temp.faltante_o13()$$, 'se factura una unidad del producto de O13');
+
+reset role;
+insert into dominio.faltantes_venta
+  (id, organizacion_id, empresa_id, comprobante_id, linea_orden, producto_id, deposito_id, cantidad_faltante, estado, creado_en)
+select gen_random_uuid(), c.organizacion_id, c.empresa_id, c.id, 1, 'a1000000-0000-0000-0000-000000000004',
+       (select id from dominio.depositos where organizacion_id = c.organizacion_id and por_defecto), 3, 'abierto',
+       now() - interval '5 hours'
+  from dominio.comprobantes_venta c join falt_o13 x on x.comprobante_id = c.id;
+insert into ord (clave, id) select observaciones, id from dominio.ordenes_compra where observaciones in ('O12', 'O13');
+update dominio.proveedores set activo = false where id = 'f1000000-0000-0000-0000-000000000001';
+
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+
+-- El proveedor inactivo de la orden no se precarga (CA-PRV-11 proveedor inactivo).
+select is(
+  public.lineas_orden_para_ingreso(pg_temp.orden('O12')) ->> 'proveedor_id',
+  null, 'O12: el proveedor inactivo de la orden no se devuelve'
+);
+select is(
+  public.lineas_orden_para_ingreso(pg_temp.orden('O12')) ->> 'proveedor',
+  null, 'ni su nombre'
+);
+-- CA-PRV-11-5: el ingreso desde la orden marca «Para avisar» el faltante abierto del producto.
+reset role;
+select is(
+  (select f.para_avisar_en from dominio.faltantes_venta f join falt_o13 x on x.comprobante_id = f.comprobante_id),
+  null, 'antes del ingreso el faltante no está marcado'
+);
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select lives_ok(
+  $$select public.registrar_ingreso_mercaderia(
+      p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000003',
+      p_fecha => current_date, p_comprobante => 'R-FA',
+      p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000004', 5), p_orden_compra => pg_temp.orden('O13'))$$,
+  'el ingreso desde O13 se registra'
+);
+reset role;
+select isnt(
+  (select f.para_avisar_en from dominio.faltantes_venta f join falt_o13 x on x.comprobante_id = f.comprobante_id),
+  null, 'CA-PRV-11-5: el faltante abierto del producto queda «Para avisar»'
+);
+select is(
+  (select f.para_avisar_ingreso_id from dominio.faltantes_venta f join falt_o13 x on x.comprobante_id = f.comprobante_id),
+  (select id from dominio.ingresos_mercaderia where comprobante = 'R-FA'),
+  'y apunta al ingreso que lo cubrió'
+);
+
+-- Tope del selector: 101 órdenes más; muestra las 100 más recientes y avisa el total.
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select lives_ok(
+  $$select public.crear_orden_compra('e1000000-0000-0000-0000-00000000000a', null, current_date, 'B' || n,
+      pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1))
+      from generate_series(1, 101) n$$,
+  'se crean 101 órdenes emitidas más'
+);
+select is(
+  (select count(*)::int from public.listar_ordenes_para_ingreso()),
+  100, 'el selector devuelve como máximo 100 órdenes'
+);
+select cmp_ok(
+  (select max(total) from public.listar_ordenes_para_ingreso()), '>', 100::bigint,
+  'y su total cuenta todas las emitidas accesibles (más de 100)'
 );
 
 -- ============================================================================

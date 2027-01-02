@@ -21,7 +21,7 @@ import {
   MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, esIngresoEnOtroDeposito, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
   mensajeDeErrorIngreso, validarIngreso, type ErroresIngreso, type FormularioIngreso, type LineaIngreso,
 } from '../../lib/ingresos'
-import { etiquetaOrdenParaIngreso, lineasOrdenParaIngreso, mensajeDeErrorTraerOrden, type OrdenCargada } from '../../lib/ordenesIngreso'
+import { avisoOrdenesTruncadas, etiquetaOrdenParaIngreso, lineasOrdenParaIngreso, mensajeDeErrorTraerOrden, type OrdenCargada } from '../../lib/ordenesIngreso'
 
 type ProveedorOpcion = { id: string; razon_social: string }
 type ProductoOpcion = { id: string; nombre: string; sku: string | null; proveedor_id: string | null }
@@ -152,6 +152,8 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
     setEmpresaVista(empresaActivaId)
     setErrorOrden(null)
     if (ordenCargada) {
+      setIntento(false)
+      setErrorEnvio(null)
       setFormulario((previo) => ({ ...previo, proveedor_id: ordenCargada.conProveedor ? '' : previo.proveedor_id, lineas: [lineaVacia()] }))
       if (ordenCargada.conProveedor) setProveedorElegido(null)
       setOrdenCargada(null)
@@ -241,8 +243,9 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
       const omitidos = orden.omitidos.length
       setAvisoOrden({
         texto: `Cargamos los productos de la orden ${orden.numero}. Revisá las cantidades que llegaron.`
+          + (orden.proveedor_inactivo ? ' El proveedor de la orden está inactivo: elegí otro.' : '')
           + (omitidos > 0 ? ` No cargamos ${omitidos === 1 ? '1 producto inactivo' : `${omitidos} productos inactivos`}: ${orden.omitidos.map((linea) => linea.nombre).join(', ')}.` : ''),
-        severidad: 'info',
+        severidad: omitidos > 0 || orden.proveedor_inactivo ? 'warning' : 'info',
       })
       setIntento(false)
       setClaveIdempotencia(generarClaveIdempotencia())
@@ -353,6 +356,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
             No pudimos cargar las órdenes de compra.
           </Alert>
         ) : null}
+        {ordenes.truncado ? <Alert severity="info" role="status">{avisoOrdenesTruncadas(ordenes.ordenes.length, ordenes.total)}</Alert> : null}
         {errorOrden ? <Alert severity="error">{errorOrden}</Alert> : null}
 
         {errorEmpresas ? (

@@ -13,6 +13,8 @@ export type OrdenParaIngreso = {
   proveedor: string | null
   pedido_por_nombre: string | null
   lineas: number
+  // Cuántas órdenes emitidas accesibles hay en total (la lista trae como máximo las 100 más recientes).
+  total: number
 }
 
 export type LineaOrdenParaIngreso = {
@@ -28,6 +30,8 @@ export type OrdenConLineas = {
   fecha: string
   proveedor_id: string | null
   proveedor: string | null
+  // La orden tiene proveedor pero está inactivo: no se precarga y hay que elegir otro.
+  proveedor_inactivo?: boolean
   lineas: LineaOrdenParaIngreso[]
   // Productos de la orden que se dieron de baja: no pasan al ingreso.
   omitidos: LineaOrdenParaIngreso[]
@@ -40,6 +44,14 @@ export type OrdenCargada = { id: string; numero: number; fecha: string; conProve
 // «Orden 14 · pedida por Emilse» (maqueta); sin «Pedido por» queda solo «Orden 14».
 export function etiquetaOrdenParaIngreso(orden: Pick<OrdenParaIngreso, 'numero' | 'pedido_por_nombre'>): string {
   return orden.pedido_por_nombre ? `Orden ${orden.numero} · pedida por ${orden.pedido_por_nombre}` : `Orden ${orden.numero}`
+}
+
+// Tope de órdenes que devuelve `listar_ordenes_para_ingreso` (las más recientes).
+export const MAXIMO_ORDENES_PARA_INGRESO = 100
+
+// «Mostramos las 100 más recientes de 140 órdenes.»; null si se ven todas.
+export function avisoOrdenesTruncadas(mostradas: number, total: number): string | null {
+  return total > mostradas ? `Mostramos las ${mostradas} más recientes de ${total} órdenes.` : null
 }
 
 export async function listarOrdenesParaIngreso(empresaId: string | null): Promise<OrdenParaIngreso[]> {

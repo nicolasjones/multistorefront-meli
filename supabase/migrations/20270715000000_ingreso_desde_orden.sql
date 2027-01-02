@@ -10,7 +10,7 @@
 --   * `registrar_ingreso_mercaderia` suma `p_orden_compra` al final (parte de 20270701000000, 9 parámetros; el cuerpo no cambia
 --     salvo la orden, así los disparadores de stock y los faltantes de MSF-270 siguen igual). La firma de 9 se borra.
 --   * `listar_ordenes_para_ingreso` y `lineas_orden_para_ingreso`: el selector «Traer de una orden…» (solo lectura, sin costos).
---   * `listar_ordenes_compra`, `detalle_orden_compra` y `listar_ingresos_mercaderia` enlazan orden e ingreso (RF-PRV-11-7).
+--   * `detalle_orden_compra` y `listar_ingresos_mercaderia` enlazan orden e ingreso (RF-PRV-11-7).
 --
 -- El aviso «llegó tu pedido» NO va acá: se enchufa en `private.recibir_orden_compra` en F-PRV-12 (MSF-1104).
 --
@@ -31,7 +31,7 @@
 -- Migración aditiva. Reversión (migración posterior documentada):
 --   * `drop function public.registrar_ingreso_mercaderia(uuid, uuid, date, text, jsonb, boolean, uuid, uuid, uuid, uuid);` y
 --     recrear la de 9 parámetros de 20270701000000; restaurar `cambiar_estado_orden_compra` de 20270347000100 y
---     `listar_ordenes_compra`, `detalle_orden_compra` de 20270714000000 y `listar_ingresos_mercaderia` de 20270701000000
+--     `detalle_orden_compra` de 20270714000000 y `listar_ingresos_mercaderia` de 20270701000000
 --     (con `drop function` de las nuevas antes).
 --   * `drop function public.listar_ordenes_para_ingreso(uuid); drop function public.lineas_orden_para_ingreso(uuid);`
 --     `drop function private.recibir_orden_compra(uuid, date, uuid, uuid);`
@@ -563,7 +563,8 @@ returns table (
   proveedor_id uuid,
   proveedor text,
   pedido_por_nombre text,
-  lineas integer
+  lineas integer,
+  total bigint
 )
 language sql
 stable
@@ -580,7 +581,8 @@ as $$
     case when o.proveedor_id is null then null
          else coalesce(pr.razon_social, 'Proveedor no disponible') end,
     private.nombre_miembro_orden(o.pedido_por),
-    (select count(*)::integer from dominio.ordenes_compra_items i where i.orden_id = o.id)
+    (select count(*)::integer from dominio.ordenes_compra_items i where i.orden_id = o.id),
+    count(*) over ()
   from dominio.ordenes_compra o
   left join dominio.empresas e on e.id = o.empresa_id
   left join dominio.proveedores pr on pr.id = o.proveedor_id
@@ -594,7 +596,7 @@ as $$
 $$;
 
 comment on function public.listar_ordenes_para_ingreso(uuid) is
-  'F-PRV-11: hasta 100 órdenes emitidas de las empresas accesibles (número, empresa, proveedor o null, pedido por, cantidad de líneas) para «Traer de una orden…». Sin costos. Exige edición en Stock.';
+  'F-PRV-11: las 100 órdenes emitidas más recientes de las empresas accesibles (número, empresa, proveedor o null, pedido por, cantidad de líneas) y, en `total`, cuántas hay en total (la pantalla avisa si hay más de las 100) para «Traer de una orden…». Sin costos. Exige edición en Stock.';
 
 revoke execute on function public.listar_ordenes_para_ingreso(uuid) from public, anon;
 grant execute on function public.listar_ordenes_para_ingreso(uuid) to authenticated;
@@ -609,6 +611,7 @@ as $$
 declare
   v_orden dominio.ordenes_compra;
   v_proveedor text;
+  v_proveedor_id uuid;
 begin
   if (select private.nivel_seccion('stock')) <> 'edicion' then
     raise exception 'Tu rol no puede registrar ingresos de mercadería' using errcode = '42501';
@@ -627,15 +630,20 @@ begin
       using errcode = '22023';
   end if;
 
-  select pr.razon_social into v_proveedor
-    from dominio.proveedores pr where pr.id = v_orden.proveedor_id;
+  -- Un proveedor inactivo (o ajeno) no se precarga: el ingreso exige uno activo y la pantalla pide elegir otro.
+  select pr.id, pr.razon_social into v_proveedor_id, v_proveedor
+    from dominio.proveedores pr
+   where pr.id = v_orden.proveedor_id
+     and pr.organizacion_id = v_orden.organizacion_id
+     and pr.activo;
 
   return jsonb_build_object(
     'orden_id', v_orden.id,
     'numero', v_orden.numero,
     'fecha', v_orden.fecha,
-    'proveedor_id', v_orden.proveedor_id,
+    'proveedor_id', v_proveedor_id,
     'proveedor', v_proveedor,
+    'proveedor_inactivo', (v_orden.proveedor_id is not null and v_proveedor_id is null),
     'lineas', coalesce((
       select jsonb_agg(jsonb_build_object(
                'producto_id', i.producto_id, 'sku', pr.sku, 'nombre', pr.nombre, 'cantidad', i.cantidad)
@@ -657,7 +665,7 @@ end;
 $$;
 
 comment on function public.lineas_orden_para_ingreso(uuid) is
-  'F-PRV-11: productos activos de una orden emitida accesible (producto, SKU, nombre, cantidad pedida) y, aparte, los omitidos por estar inactivos; con el proveedor de la orden (null = sin definir). Sin costos. Exige edición en Stock; 42501 si la orden no es visible, 22023 si ya no está emitida.';
+  'F-PRV-11: productos activos de una orden emitida accesible (producto, SKU, nombre, cantidad pedida) y, aparte, los omitidos por estar inactivos; con el proveedor de la orden solo si está activo (null = sin definir o inactivo; `proveedor_inactivo` distingue el segundo caso). Sin costos. Exige edición en Stock; 42501 si la orden no es visible, 22023 si ya no está emitida.';
 
 revoke execute on function public.lineas_orden_para_ingreso(uuid) from public, anon;
 grant execute on function public.lineas_orden_para_ingreso(uuid) to authenticated;
@@ -665,82 +673,8 @@ grant execute on function public.lineas_orden_para_ingreso(uuid) to authenticate
 -- ============================================================================
 -- Enlace orden <-> ingreso en el listado y el detalle de órdenes
 -- ============================================================================
--- `listar_ordenes_compra` cambia su tipo de retorno (suma `ingreso_id` e `ingreso_fecha`): se borra y se recrea con los mismos
--- argumentos. El cuerpo es el de 20270714000000 más el left join al ingreso.
-
-drop function if exists public.listar_ordenes_compra(text, uuid, uuid, integer, integer);
-
-create function public.listar_ordenes_compra(
-  p_estado text default null,
-  p_empresa uuid default null,
-  p_proveedor uuid default null,
-  p_desde integer default 0,
-  p_limite integer default 25
-)
-returns table (
-  orden_id uuid,
-  numero integer,
-  fecha date,
-  estado text,
-  proveedor text,
-  empresa text,
-  pedido_por_nombre text,
-  unidades integer,
-  fecha_recepcion date,
-  motivo_anulacion text,
-  ingreso_id uuid,
-  ingreso_fecha date,
-  total bigint
-)
-language sql
-stable
-security invoker
-set search_path = ''
-as $$
-  with cabeceras as (
-    select
-      o.id as orden_id,
-      o.numero,
-      o.fecha,
-      o.estado,
-      -- Sin proveedor = null («Sin definir» lo dibuja la pantalla); con proveedor que ya no se ve, un texto neutro.
-      case when o.proveedor_id is null then null
-           else coalesce(pb.razon_social, 'Proveedor no disponible') end as proveedor,
-      coalesce(e.nombre, 'Empresa no disponible') as empresa,
-      private.nombre_miembro_orden(o.pedido_por) as pedido_por_nombre,
-      coalesce((
-        select sum(i.cantidad)
-          from dominio.ordenes_compra_items i
-         where i.orden_id = o.id
-      ), 0)::integer as unidades,
-      o.fecha_recepcion,
-      o.motivo_anulacion,
-      ing.id as ingreso_id,
-      ing.fecha as ingreso_fecha
-    from dominio.ordenes_compra o
-    left join public.proveedores_basico pb on pb.id = o.proveedor_id
-    left join dominio.empresas e on e.id = o.empresa_id
-    left join dominio.ingresos_mercaderia ing
-      on ing.orden_compra_id = o.id and ing.organizacion_id = o.organizacion_id
-    where (p_estado is null or o.estado = p_estado)
-      and (p_empresa is null or o.empresa_id = p_empresa)
-      and (p_proveedor is null or o.proveedor_id = p_proveedor)
-  )
-  select
-    c.orden_id, c.numero, c.fecha, c.estado, c.proveedor, c.empresa, c.pedido_por_nombre, c.unidades,
-    c.fecha_recepcion, c.motivo_anulacion, c.ingreso_id, c.ingreso_fecha,
-    count(*) over () as total
-  from cabeceras c
-  order by c.fecha desc, c.numero desc, c.orden_id
-  limit greatest(1, least(coalesce(p_limite, 25), 200))
-  offset greatest(coalesce(p_desde, 0), 0);
-$$;
-
-comment on function public.listar_ordenes_compra(text, uuid, uuid, integer, integer) is
-  'F-PRV-10/F-PRV-11: listado por tandas (p_desde >= 0, p_limite de 1 a 200) de órdenes de compra con número, proveedor (null = sin definir), «pedido por», el ingreso que la recibió (si hubo) y el total de filas; filtros por estado, empresa y proveedor. RLS del llamador.';
-
-revoke execute on function public.listar_ordenes_compra(text, uuid, uuid, integer, integer) from public, anon;
-grant execute on function public.listar_ordenes_compra(text, uuid, uuid, integer, integer) to authenticated;
+-- `listar_ordenes_compra` no cambia: el vínculo con el ingreso vive solo en `detalle_orden_compra` (el listado conserva la de
+-- 20270714000000).
 
 -- Mismo cuerpo y firma que 20270714000000 con el ingreso que recibió la orden.
 create or replace function public.detalle_orden_compra(p_orden uuid)

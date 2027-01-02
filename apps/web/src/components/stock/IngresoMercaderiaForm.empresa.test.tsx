@@ -168,6 +168,27 @@ describe('IngresoMercaderiaForm · empresa activa', () => {
     expect(registrar).not.toHaveBeenCalled()
   })
 
+  it('cambiar de empresa con la orden descartada también limpia los errores del intento y del envío anteriores', async () => {
+    const registrar = vi.fn().mockResolvedValue({ ok: false, error: { code: '22023', message: 'La orden 14 ya no está pendiente de recibir: otra persona la recibió o la anuló' } })
+    mocks.useRegistrarIngreso.mockReturnValue({ registrar, enviando: false })
+    const { rerender } = render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+    fireEvent.mouseDown(await selectorOrden())
+    fireEvent.click(await screen.findByRole('option', { name: 'Orden 14 · pedida por Emilse' }))
+    await screen.findByText(/Cargamos los productos de la orden 14/)
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Registrar ingreso' })).not.toBeDisabled())
+    fireEvent.click(screen.getByRole('button', { name: 'Registrar ingreso' }))
+    expect(await screen.findByText(/No se registró nada/)).toBeInTheDocument()
+
+    mocks.useEmpresasAccesibles.mockReturnValue({ ...accesibles(DOS) })
+    rerender(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+
+    expect(await screen.findByText(/Cambiaste de empresa: descartamos la orden 14/)).toBeInTheDocument()
+    // El error del envío anterior no queda pegado a un formulario que ya es otro.
+    expect(screen.queryByText(/No se registró nada/)).not.toBeInTheDocument()
+    // Y el formulario vacío no arranca marcando campos obligatorios como si la persona ya hubiera intentado registrar.
+    expect(screen.queryByText('Elegí el proveedor.')).not.toBeInTheDocument()
+  })
+
   it('una orden que llega cuando la empresa ya cambió no se carga', async () => {
     let resolver: (valor: unknown) => void = () => undefined
     mocks.lineasOrden.mockReturnValue(new Promise((resolve) => { resolver = resolve }))

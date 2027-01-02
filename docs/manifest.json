@@ -1499,16 +1499,16 @@
     },
     "docs/ingreso-de-mercaderia.md": {
       "title": "Ingreso de mercadería por proveedor",
-      "pageHash": "28e6619c7b021b8ccda9a279362219aaede8b0fcacecab92ef500288cd097501",
-      "sourceHash": "79a2d1371a6fecb80d7f38bfac2aed995ec8a2b305b5f47316a0b65efac1b6ed",
-      "sourceAt": "d7dfa999c",
+      "pageHash": "282a1a58501fb219de5244a9ce86d0eeab6304c2d65fc667fdf608efb741249c",
+      "sourceHash": "b1954b859abfb962a452df832a4e22a23e8f625574d2214a8db0b6b2e8ccb43a",
+      "sourceAt": "a0a00349e",
       "sources": [
         "specs/20261021-183246-ingreso-de-mercaderia-por-proveedor",
         "supabase/migrations/20270715000000_ingreso_desde_orden.sql",
         "apps/web/src/components/stock/IngresoMercaderiaForm.tsx"
       ],
       "owner": "producto",
-      "commit": "d7dfa999c"
+      "commit": "a0a00349e"
     },
     "docs/inicio-y-alertas.md": {
       "title": "Inicio y alertas",
@@ -1857,9 +1857,9 @@
     },
     "docs/ordenes-compra.md": {
       "title": "Stock · Órdenes de compra a proveedores (F-PRV-09, MSF-454; orden rápida F-PRV-10, MSF-1102)",
-      "pageHash": "74fe6aa6263665fffb83a2ddb32df9f7d8c18c9094b76ee412571212cff4d328",
-      "sourceHash": "5c6374a7b145150ba8262394941bec7f1df0a47735a68834d693ba25cf07b150",
-      "sourceAt": "78fbcf026",
+      "pageHash": "3d9c4ef0a89fe03ceb74e6fa2f6318ebb778b3aa1356b055452443cece1a8bb1",
+      "sourceHash": "d0bd935c1a5624ef103f31d419e8051fd69ab623176ba18c5462e78577a3bad3",
+      "sourceAt": "a0a00349e",
       "sources": [
         "specs/20261109-103000-ordenes-de-compra-a-proveedores",
         "supabase/migrations/20270334000000_ordenes_compra_tablas.sql",
@@ -1871,7 +1871,7 @@
         "apps/web/src/lib/ordenesCompra.ts"
       ],
       "owner": "tecnico",
-      "commit": "78fbcf026"
+      "commit": "a0a00349e"
     },
     "docs/pagos-conciliacion.md": {
       "title": "Ventas · Pagos (conciliación) (F-VTA-13)",

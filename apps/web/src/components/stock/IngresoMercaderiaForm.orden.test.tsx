@@ -47,8 +47,8 @@ const ORDEN_14 = '44444444-4444-4444-4444-444444444414'
 const ORDEN_15 = '44444444-4444-4444-4444-444444444415'
 
 const ORDENES = [
-  { orden_id: ORDEN_14, numero: 14, fecha: '2026-10-01', empresa_id: EMPRESA, empresa: 'Tienda Uno', proveedor_id: PROVEEDOR, proveedor: 'Proveedor Uno', pedido_por_nombre: 'Emilse', lineas: 2 },
-  { orden_id: ORDEN_15, numero: 15, fecha: '2026-10-02', empresa_id: EMPRESA, empresa: 'Tienda Uno', proveedor_id: null, proveedor: null, pedido_por_nombre: null, lineas: 1 },
+  { orden_id: ORDEN_14, numero: 14, fecha: '2026-10-01', empresa_id: EMPRESA, empresa: 'Tienda Uno', proveedor_id: PROVEEDOR, proveedor: 'Proveedor Uno', pedido_por_nombre: 'Emilse', lineas: 2, total: 2 },
+  { orden_id: ORDEN_15, numero: 15, fecha: '2026-10-02', empresa_id: EMPRESA, empresa: 'Tienda Uno', proveedor_id: null, proveedor: null, pedido_por_nombre: null, lineas: 1, total: 2 },
 ]
 const LINEAS_14 = {
   orden_id: ORDEN_14, numero: 14, fecha: '2026-10-01', proveedor_id: PROVEEDOR, proveedor: 'Proveedor Uno',
@@ -136,6 +136,28 @@ describe('IngresoMercaderiaForm · traer de una orden', () => {
     expect(await screen.findByText(/Cargamos los productos de la orden 15\./)).toHaveTextContent('No cargamos 1 producto inactivo: Producto Dos.')
     expect(screen.getByLabelText('Proveedor')).toHaveValue('')
     expect(screen.getAllByLabelText(/^Producto \d/)).toHaveLength(1)
+  })
+
+  it('un proveedor inactivo en la orden no se precarga y avisa que hay que elegir otro', async () => {
+    mocks.lineasOrden.mockResolvedValue({
+      data: { ...LINEAS_14, proveedor_id: null, proveedor: null, proveedor_inactivo: true }, error: null,
+    })
+    render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+    await traer('Orden 14 · pedida por Emilse')
+    expect(await screen.findByText(/Cargamos los productos de la orden 14\./)).toHaveTextContent('El proveedor de la orden está inactivo: elegí otro.')
+    expect(screen.getByLabelText('Proveedor')).toHaveValue('')
+  })
+
+  it('sin tope alcanzado no avisa; con más órdenes que las mostradas dice cuántas hay', async () => {
+    const { unmount } = render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+    await selectorOrden()
+    await waitFor(() => expect(mocks.listarOrdenes).toHaveBeenCalled())
+    expect(screen.queryByText(/Mostramos las/)).not.toBeInTheDocument()
+    unmount()
+
+    mocks.listarOrdenes.mockResolvedValue({ data: ORDENES.map((orden) => ({ ...orden, total: 140 })), error: null })
+    render(<IngresoMercaderiaForm onRegistrado={vi.fn()} />)
+    expect(await screen.findByText('Mostramos las 2 más recientes de 140 órdenes.')).toBeInTheDocument()
   })
 
   it('«Traer de una orden…» vacío quita la orden y conserva las líneas; el ingreso sale sin orden', async () => {

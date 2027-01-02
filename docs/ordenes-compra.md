@@ -74,7 +74,7 @@ y es el camino del stock. Desde F-PRV-11 (MSF-1103) el ingreso puede **traer una
 la orden queda `recibida` en la misma transacción (fecha de recepción = fecha del ingreso) y se vincula con él
 (`ingresos_mercaderia.orden_compra_id`); una orden sin proveedor toma el del ingreso y una con proveedor lo conserva. Detalle en
 [Ingreso desde una orden](ingreso-de-mercaderia.md#ingreso-desde-una-orden-de-compra-f-prv-11-msf-1103). Anular el ingreso no reabre
-la orden. El listado y el detalle traen `ingreso_id` e `ingreso_fecha`; el detalle de una orden recibida por un ingreso muestra
+la orden. Solo el detalle trae `ingreso_id` e `ingreso_fecha` (el listado no); el detalle de una orden recibida por un ingreso muestra
 «ingreso del dd/mm/aaaa» enlazado a `/stock/ingresos`, y la pantalla abre el detalle de una orden con `?orden=<id>` (lo usa
 el enlace «Orden N» de «Últimos ingresos»).
 
@@ -127,8 +127,9 @@ cargadas son dato nuevo: exportarlas antes). El camino exacto está en el encabe
 ## Fuera de alcance
 
 Condiciones de compra, «Compra para», envío por correo al proveedor (MSF-1019), costo de la orden y varias empresas por orden.
-El vínculo con el ingreso de mercadería («Traer de una orden…») y el aviso «llegó tu pedido» son las historias siguientes de la épica
-MSF-1101 (MSF-1103 y MSF-1104): hasta entonces recibir una orden sigue sin mover stock.
+El vínculo con el ingreso de mercadería («Traer de una orden…») ya está entregado (MSF-1103; ver `docs/ingreso-de-mercaderia.md`):
+el ingreso recibe la orden y mueve el stock. Solo el aviso «llegó tu pedido» (MSF-1104) queda pendiente. «Marcar como recibida» sigue
+sin mover stock: cierra la orden a mano y la mercadería entra por el ingreso.
 
 ## Exportación total
 

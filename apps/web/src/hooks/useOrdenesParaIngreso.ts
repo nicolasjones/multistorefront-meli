@@ -35,5 +35,7 @@ export function useOrdenesParaIngreso(empresaId: string | null, habilitado = tru
     void recargar()
   }, [habilitado, recargar])
 
-  return { ordenes: lista.empresaId === empresaId ? lista.ordenes : SIN_ORDENES, cargando, hayError, recargar }
+  const ordenes = lista.empresaId === empresaId ? lista.ordenes : SIN_ORDENES
+  const total = ordenes.reduce((maximo, orden) => Math.max(maximo, Number(orden.total) || 0), ordenes.length)
+  return { ordenes, total, truncado: total > ordenes.length, cargando, hayError, recargar }
 }
