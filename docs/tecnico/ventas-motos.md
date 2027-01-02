@@ -3,7 +3,7 @@ owner: tecnico
 sources:
   - supabase/migrations/20270714100000_envios_moto_motivo.sql
   - supabase/migrations/20270715010000_envios_moto_stock.sql
-  - supabase/migrations/20270715020000_envios_moto_cierre.sql
+  - supabase/migrations/20270716010000_envios_moto_cierre.sql
   - supabase/migrations/20270714100100_envios_moto_items.sql
   - supabase/migrations/20270714100200_envios_moto_rpc_motivo.sql
   - specs/20261024-130000-ventas-motos

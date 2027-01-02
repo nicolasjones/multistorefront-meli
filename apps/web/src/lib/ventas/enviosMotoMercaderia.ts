@@ -39,7 +39,7 @@ export const ETIQUETA_RESULTADO: Record<ResultadoItemEnvioMoto, { texto: string;
   fallado: { texto: 'Apartado como fallado', variante: 'aviso' },
 }
 
-// Las RPC de cierre y alta de «trae» viven en 20270715020000_envios_moto_cierre.sql.
+// Las RPC de cierre y alta de «trae» viven en 20270716010000_envios_moto_cierre.sql.
 // Respuesta de `public.cerrar_item_envio_moto`: `movio_stock` es falso al repetir un cierre o cuando el resultado no mueve stock.
 export type CierreItemEnvioMoto = { item_id: string; resultado: ResultadoItemEnvioMoto; movio_stock: boolean }
 
