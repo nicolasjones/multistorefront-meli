@@ -28,6 +28,8 @@ module.exports = {
     (message) => /^Merge dokploy en epic\/MSF-1074-precio-calculado y renumera las migraciones a 20270709(\r?\n|$)/.test(message || ""),
     // MSF-1074: un commit de docs quedó con el título en 111 caracteres y ya está publicado; se exceptúa ESE título exacto.
     (message) => /^docs\(precios\): enlaza el precio calculado en las guías de catálogo y exceptúa el merge de dokploy en commitlint(\r?\n|$)/.test(message || ""),
+    // MSF-1087: el commit de capturas del cierre quedó con el título en 109 caracteres y ya está publicado; se exceptúa ESE título exacto.
+    (message) => /^docs\(manual\): rehace las capturas de ficha, precios, Productos, Inicio y Rentabilidad tras el margen mínimo(\r?\n|$)/.test(message || ""),
     // PR de capturas del manual: el merge de `dokploy` quedó publicado con un título sin `type(scope):`; reescribirlo exigiría forzar el push.
     // Se exceptúa ESE mensaje exacto.
     (message) => /^Merge dokploy en docs\/capturas-manual-pantallas-nuevas(\r?\n|$)/.test(message || ""),
