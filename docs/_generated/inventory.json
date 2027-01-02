@@ -460,6 +460,7 @@
     "private.exportacion_total_columnas",
     "private.exportaciones_actividad",
     "private.ia_cupo_uso",
+    "private.importaciones_costos_contenido",
     "private.newsletter_imagenes",
     "private.uso_indices_acumulado",
     "programacion_ejecucion",

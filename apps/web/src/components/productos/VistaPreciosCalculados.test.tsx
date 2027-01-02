@@ -5,6 +5,8 @@ import { avisarCambioEmpresaActiva } from '../../lib/cambioEmpresaActiva'
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
 vi.mock('../../lib/supabase', () => ({ supabaseClient: { rpc: mocks.rpc } }))
 vi.mock('./SimularCostos', () => ({ SimularCostos: () => <label>Cambio del costo<input /></label> }))
+vi.mock('./ImportarLista', () => ({ ImportarLista: () => <h2>Importar lista del proveedor</h2> }))
+vi.mock('./HistorialPrecios', () => ({ HistorialPrecios: () => <h2>Historial de costos y precios</h2> }))
 
 import { VistaPreciosCalculados } from './VistaPreciosCalculados'
 
@@ -20,10 +22,15 @@ describe('VistaPreciosCalculados · Margen por categoría', () => {
     mocks.rpc.mockImplementation(async (nombre: string) => (nombre === 'listar_margenes_categoria' ? { data: FILAS, error: null } : { data: {}, error: null }))
   })
 
-  it('ofrece las vistas Márgenes y Simular aumento', async () => {
+  it('ofrece las vistas Márgenes, Simular aumento, Importar lista e Historial', async () => {
     render(<VistaPreciosCalculados puedeEditar />)
     expect(await screen.findByRole('button', { name: 'Márgenes' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: 'Simular aumento' })).toHaveAttribute('aria-pressed', 'false')
+    fireEvent.click(screen.getByRole('button', { name: 'Importar lista' }))
+    expect(await screen.findByRole('heading', { name: 'Importar lista del proveedor' })).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Historial' }))
+    expect(await screen.findByRole('heading', { name: 'Historial de costos y precios' })).toBeInTheDocument()
+    expect(screen.getAllByText(/Nada cambia sin revisar y aceptar/)).toHaveLength(1)
   })
 
   it('«Nada cambia sin revisar y aceptar» acompaña también a la vista Simular aumento', async () => {
