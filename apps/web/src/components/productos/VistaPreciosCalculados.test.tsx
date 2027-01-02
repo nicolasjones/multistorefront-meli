@@ -3,7 +3,10 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { avisarCambioEmpresaActiva } from '../../lib/cambioEmpresaActiva'
 
 const mocks = vi.hoisted(() => ({ rpc: vi.fn() }))
-vi.mock('../../lib/supabase', () => ({ supabaseClient: { rpc: mocks.rpc } }))
+vi.mock('../../lib/supabase', () => ({
+  supabaseClient: { rpc: mocks.rpc, schema: () => ({ from: () => ({ select: () => ({ order: async () => ({ data: [], error: null }) }) }) }) },
+}))
+vi.mock('../../hooks/useCategorias', () => ({ useCategorias: () => ({ categorias: [], isLoading: false, isError: false, refetch: vi.fn() }) }))
 
 import { VistaPreciosCalculados } from './VistaPreciosCalculados'
 

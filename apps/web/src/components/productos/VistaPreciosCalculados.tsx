@@ -4,6 +4,7 @@ import { useVersionEmpresaActiva } from '../../hooks/useVersionEmpresaActiva'
 import { type MargenCategoria, guardarMargenCategoria, leerMargen, listarMargenesCategoria, mensajeErrorMargen } from '../../lib/precioCalculado'
 import { supabaseClient } from '../../lib/supabase'
 import { EstadoCargaPagina, EstadoError, EstadoVacio } from '../estados/EstadosPagina'
+import { SimulacionPrecios } from './SimulacionPrecios'
 
 // Profundidad de cada categoría (0 = raíz) para sangrar el árbol de hasta tres niveles.
 function conProfundidad(filas: MargenCategoria[]): Array<MargenCategoria & { nivel: number }> {
@@ -141,6 +142,7 @@ export function VistaPreciosCalculados({ puedeEditar }: { puedeEditar: boolean }
           </Table>
         )}
       </Paper>
+      <SimulacionPrecios puedeAplicar={puedeEditar} />
     </Stack>
   )
 }

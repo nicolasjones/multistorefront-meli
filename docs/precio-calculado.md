@@ -54,7 +54,22 @@ Costo, descuento, gastos, margen, snapshot e historial exigen `rentabilidad` (ho
 ## Pantallas
 
 - **Ficha y alta de producto** (`PrecioCostoBloque`): «Prefiero poner el precio yo» (a mano), «Costo original», «Descuento de compra (%)», «Gastos adicionales ($)», «Margen de rentabilidad (%)» y «Precio de venta (sin IVA)» con su detalle, calculado por el servidor con espera y cancelando la petición anterior. Por defecto un producto nuevo queda **a mano** (la casilla marcada): el precio calculado es una elección.
-- **Precios calculados** (cuarta vista del listado de Productos, con `rentabilidad`≥`lectura`): «Margen por categoría». Guardar un margen no cambia ningún precio. Es una pantalla de la organización: al cambiar de empresa activa se recarga y se descarta lo escrito.
+- **Precios calculados** (cuarta vista del listado de Productos, con `rentabilidad`≥`lectura`): «Margen por categoría» y «Simular un aumento o una baja de costos» (F-PRE-20). Guardar un margen no cambia ningún precio. Es una pantalla de la organización: al cambiar de empresa activa se recarga y se descarta lo escrito.
+
+## Simulación y recálculo (F-PRE-20)
+
+Vista «Precios calculados» → «Simular un aumento o una baja de costos». Usa las mismas RPC de F-PRE-10 en un modo nuevo, `simulacion`
+(migración `20270711000100_recalculo_y_simulacion.sql`); el cálculo sale de `private.calcular_simulacion_precios`, que llama al único
+`private.calcular_precio_producto`.
+
+- **Parámetros:** `alcance` (`todos`, `proveedor` o `categoria` con su rama) + `alcance_id` y `cambio_costo_pct` (> −100). Tope de 5.000 productos (`54000`).
+- **Productos calculados:** el costo nuevo se recalcula con margen, dólar, descuento y gastos vigentes. Si no se puede (sin margen, sin cotización, precio no positivo), la fila trae `no_calculable` con el motivo, no se aplica y no frena al resto (no usa `error`, que sí frena el lote).
+- **Productos a mano (R3):** cambian el costo; su precio no. Un producto sin costo no entra.
+- **0 %:** solo los calculados desactualizados (recálculo, R4); es la única forma de publicar un cambio de dólar o de margen de categoría.
+- **Aplicar:** todo o nada, clave idempotente. Además del `updated_at` de F-PRE-10 (`PT412`), cada calculado lleva una huella de sus insumos (costo, dólar, margen, descuento, gastos y precio de lista): si cambió desde la vista previa, `40001` sin aplicar nada. Bloquea `productos` y luego `producto_precio_calculo` (mismo orden que guardar la ficha), actualiza el snapshot y escribe en `precio_costo_historial` una fila de costo y otra de precio por producto con cambio real, con origen `simulacion` (o `recalculo` si es 0 %), el lote y quién aplicó.
+- **Permisos:** vista previa con `rentabilidad`≥`lectura`; aplicar con `rentabilidad`=`edicion`, `productos`=`edicion` en todas las tiendas y la bandera `precios_masivos`. El evento `precios.actualizacion_masiva` no lleva importes.
+- **Empresa activa:** es de la organización; al cambiarla se descarta la simulación y se cierra el diálogo de confirmación con aviso.
+- Pruebas: pgTAP `recalculo_simulacion.test.sql`; Vitest `SimulacionPrecios.test.tsx` y `VistaPreciosCalculados.test.tsx`.
 
 ## Reversión
 

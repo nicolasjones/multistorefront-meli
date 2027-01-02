@@ -63,6 +63,12 @@ Ambas son `security definer` (justificado: `authenticated` no puede escribir `ac
 | `rentabilidad` = lectura | ve el costo en una vista previa que cambia solo el precio de lista; si el cambio toca costos, la vista previa y aplicar responden `42501` |
 | `productos` = lectura o sin acceso | «No tenés acceso a esta sección» (la ruta no monta la pantalla) y las RPC responden `42501` |
 
+## Modo `simulacion` (MSF-1074, F-PRE-20)
+
+Las mismas RPC aceptan el modo `simulacion` para la vista «Precios calculados» (cambio de costo en % por proveedor, categoría o todos, con precio
+nuevo de los productos calculados, huella de insumos `40001` e historial con origen y lote). «Actualizar precios» no cambia. Detalle en
+[`precio-calculado.md`](./precio-calculado.md).
+
 ## Pruebas
 
 - pgTAP `supabase/tests/database/precios_masivos.test.sql` (FR-002, FR-004…FR-009, SC-001).
