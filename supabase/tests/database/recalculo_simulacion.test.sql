@@ -4,7 +4,7 @@
 -- `productos`), el modo precio que sigue como hoy, dos organizaciones, historial con origen y lote, y el rendimiento con 50.000 productos.
 begin;
 
-select plan(104);
+select plan(106);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -332,11 +332,13 @@ grant execute on function pg_temp.medir(text, jsonb) to authenticated;
 select is(pg_temp.medir('tope', '{"porcentaje":5}'::jsonb), '54000', 'más de 5.000 productos en el alcance: el tope rechaza con 54000');
 select is(pg_temp.medir('recalculo', '{"porcentaje":0}'::jsonb), 'ok', 'el recálculo con 0 % de un catálogo de 50.000 productos se resuelve');
 select cmp_ok((select segundos from tiempos where etapa = 'tope'), '<', 5::numeric, 'el tope responde sin calcular nada (menos de 5 s)');
-select cmp_ok((select segundos from tiempos where etapa = 'recalculo'), '<', 10::numeric, 'el recálculo de un catálogo grande solo recorre los calculados (menos de 10 s)');
+select cmp_ok((select segundos from tiempos where etapa = 'recalculo'), '<', 8::numeric, 'el recálculo de un catálogo grande solo recorre los calculados (menos de 8 s)');
 
 -- Tandas: la vista previa admite hasta 5.000 productos y aplicar, 500 por llamada (`ids`); la pantalla aplica en tandas con claves derivadas.
 -- Se siembran 5.100 productos de un proveedor (600 calculados) para el tope de la vista previa y 600 calculados para las tandas.
 reset role;
+insert into dominio.proveedores (id, organizacion_id, razon_social, cuit) values
+  ('b1000000-0000-0000-0000-000000000004', '11111111-1111-1111-1111-111111111111', 'Proveedor grande', '30711111111');
 set local session_replication_role = replica;
 with nuevos as (
   insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista, proveedor_id)
@@ -356,6 +358,16 @@ insert into dominio.producto_costos (producto_id, organizacion_id, costo)
 select id, '11111111-1111-1111-1111-111111111111', 20 from nuevos;
 insert into dominio.producto_precio_calculo (producto_id, organizacion_id, modo, margen_pct, gastos_adicionales)
 select p.id, p.organizacion_id, 'calculado', 40, 100 from dominio.productos p where p.sku like 'CERCA-%';
+with nuevos as (
+  insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista, proveedor_id, margen_minimo)
+  select '11111111-1111-1111-1111-111111111111', 'Grande ' || n, 'GRANDE-' || n, 'ARS', 50, 'b1000000-0000-0000-0000-000000000004', 20
+    from generate_series(1, 5000) n
+  returning id
+)
+insert into dominio.producto_costos (producto_id, organizacion_id, costo)
+select id, '11111111-1111-1111-1111-111111111111', 20 from nuevos;
+insert into dominio.producto_precio_calculo (producto_id, organizacion_id, modo, margen_pct, gastos_adicionales)
+select p.id, p.organizacion_id, 'calculado', 40, 100 from dominio.productos p where p.sku like 'GRANDE-%';
 set local session_replication_role = origin;
 create function pg_temp.medir_llamada(p_etapa text, p_aplicar boolean, p_params jsonb) returns text language plpgsql as $$
 declare v_t timestamptz := clock_timestamp(); v_estado text := 'ok';
@@ -384,6 +396,10 @@ select is(pg_temp.medir_llamada('aplicar-sin-tanda', true, '{"porcentaje":5,"pro
 select is(pg_temp.medir_llamada('ids-mal', true, jsonb_build_object('porcentaje', 5, 'ids', 'x', 'versiones', '{}'::jsonb)), '22023', 'ids que no es un arreglo: 22023');
 select is(pg_temp.medir_llamada('ids-mal2', true, jsonb_build_object('porcentaje', 5, 'ids', jsonb_build_array('no-es-uuid'), 'versiones', '{}'::jsonb)), '22023', 'ids con un valor que no es uuid: 22023');
 select is(pg_temp.medir_llamada('ids-muchos', true, jsonb_build_object('porcentaje', 5, 'ids', (select jsonb_agg(gen_random_uuid()) from generate_series(1, 501)), 'versiones', '{}'::jsonb)), '54000', 'más de 500 ids: 54000');
+set local statement_timeout = '8s';
+select is(pg_temp.medir_llamada('vista-5000', false, '{"porcentaje":5,"proveedor":"b1000000-0000-0000-0000-000000000004"}'::jsonb), 'ok', 'la vista previa de 5.000 calculados con margen mínimo se resuelve bajo el statement_timeout real (8 s)');
+select cmp_ok((select segundos from tiempos where etapa = 'vista-5000'), '<', 8::numeric, 'y tarda menos de 8 s');
+reset statement_timeout;
 select cmp_ok((select segundos from tiempos where etapa = 'vista-tope'), '<', 8::numeric, 'la vista previa de 600 productos entra en el tiempo máximo de una consulta (menos de 8 s)');
 
 -- La tanda de 500 calculados (peor caso por llamada) entra en los 8 s del rol authenticated, vista previa aparte.

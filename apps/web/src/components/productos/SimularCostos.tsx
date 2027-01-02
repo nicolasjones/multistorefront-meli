@@ -26,7 +26,7 @@ const dinero = (valor: number | null | undefined, moneda: string | null) =>
   valor === null || valor === undefined ? '—' : `${formatearNumeroImporte(valor, { centavos: 'siempre' })}${moneda ? ` ${moneda}` : ''}`
 
 // «Simular un aumento o una baja de costos» (MSF-1074, F-PRE-20): elige a quién y cuánto cambia el costo, muestra «Revisar antes de aplicar»
-// con cómo queda cada producto y recién al confirmar aplica todo junto. 0 % = recálculo de los precios desactualizados. Es de la organización:
+// con cómo queda cada producto y recién al confirmar aplica (en tandas de hasta 500 productos). 0 % = recálculo de los precios desactualizados. Es de la organización:
 // no se filtra por empresa; al cambiar de empresa se descarta la simulación y se cierra el diálogo con aviso.
 export function SimularCostos({ puedeEditar }: { puedeEditar: boolean }) {
   const version = useVersionEmpresaActiva()
