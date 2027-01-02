@@ -5,7 +5,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { Unzip, UnzipInflate, UnzipPassThrough, strFromU8 } from 'fflate'
 import { analizarCsv, escaparCampoCsv, generarCsv, type ArchivoCsv } from './migracionCsv'
-import { claveDeTanda, type FilaSimulacion, type VistaSimulacion } from './recalculoPrecios'
+import { type FilaSimulacion, type VistaSimulacion } from './recalculoPrecios'
 
 export const MAXIMO_FILAS_IMPORTACION = 1500
 export const MAXIMO_BYTES_IMPORTACION = 2 * 1024 * 1024
@@ -177,9 +177,11 @@ export function leerXlsx(bytes: Uint8Array): { encabezados: string[]; registros:
   }
 
   const registros: Array<{ numero: number; celdas: string[] }> = []
+  let siguiente = 0
   for (const fila of hijos(hoja, 'row')) {
-    const numero = Number(fila.getAttribute('r'))
-    if (!Number.isInteger(numero) || numero < 1) continue
+    siguiente += 1
+    const declarado = Number(fila.getAttribute('r'))
+    const numero = Number.isInteger(declarado) && declarado >= 1 ? declarado : siguiente
     const celdas: string[] = []
     for (const celda of hijos(fila, 'c')) {
       const columna = columnaDe(celda.getAttribute('r') ?? '')
@@ -274,8 +276,6 @@ export async function aplicarTandaImportacion(
   if (error) throw error
   return data as { lote_id: string; aplicados: number; repetido: boolean }
 }
-
-export { claveDeTanda }
 
 /** CSV con las filas que fallaron y su motivo, para corregirlas y volver a subirlas. Las celdas con texto del archivo van como texto. */
 export function csvDeFallidas(vista: Pick<VistaImportacion, 'filas'>, archivo: FilaImportacion[]): string {

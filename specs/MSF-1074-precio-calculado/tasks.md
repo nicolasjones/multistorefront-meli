@@ -52,3 +52,4 @@
 |---|---|---|
 | T024 | — | Actualizar `docs/roadmap-template.md` (estado y link a la spec), `docs/precios.md` y `docs/dolar-y-recalculo.md` con un puntero a esta spec; alinear `tasks.md` con lo implementado; `pnpm tareas:consolidar` y `pnpm tareas:check` |
 | T025 | — | `pnpm prepush` y PR de implementación contra `dokploy` por historia; anotar en la descripción las diferencias con el prototipo (regla de fuentes), p. ej. el diálogo de confirmación de «Aplicar» |
+| T026 | — | Rehacer las capturas del manual de «Precios calculados» (márgenes, simular, importar, historial) con `pnpm docs:capturas`, una sola vez al cerrar la épica (desvío declarado en T016 y T023) |

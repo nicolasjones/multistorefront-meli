@@ -9,14 +9,14 @@ import { useVersionEmpresaActiva } from '../../hooks/useVersionEmpresaActiva'
 import { MOTIVO_PRECIOS_MASIVOS_APAGADOS, MOTIVO_PRECIOS_MASIVOS_SIN_TIENDAS } from '../../lib/capacidadesPrecios'
 import { formatearNumeroImporte } from '../../lib/formatoImporte'
 import {
-  ErrorImportacion, NOMBRE_MODELO, aplicarTandaImportacion, claveDeTanda, csvDeFallidas, leerListaProveedor, modeloCsv, previsualizarImportacion,
+  ErrorImportacion, NOMBRE_MODELO, aplicarTandaImportacion, csvDeFallidas, leerListaProveedor, modeloCsv, previsualizarImportacion,
   tandasDeImportacion, type FilaImportacion, type FilaVistaImportacion, type VistaImportacion,
 } from '../../lib/importacionCostos'
 import { descargarCsv } from '../../lib/migracionCsv'
-import { TAMANO_TANDA, etiquetaModo, invalidaLaVista, mensajeErrorSimulacion } from '../../lib/recalculoPrecios'
+import { TAMANO_TANDA, claveDeTanda, etiquetaModo, invalidaLaVista, mensajeErrorSimulacion } from '../../lib/recalculoPrecios'
 import { supabaseClient } from '../../lib/supabase'
 
-const FILAS_POR_TANDA = 25
+const FILAS_VISIBLES_POR_VEZ = 25
 
 const dinero = (valor: number | null | undefined, moneda: string | null) =>
   valor === null || valor === undefined ? '—' : `${formatearNumeroImporte(valor, { centavos: 'siempre' })}${moneda ? ` ${moneda}` : ''}`
@@ -38,8 +38,8 @@ export function ImportarLista({ puedeEditar }: { puedeEditar: boolean }) {
   const [aviso, setAviso] = useState<string | null>(null)
   const [confirmando, setConfirmando] = useState(false)
   const [aplicando, setAplicando] = useState(false)
-  const [visibles, setVisibles] = useState(FILAS_POR_TANDA)
-  const [visiblesRevision, setVisiblesRevision] = useState(FILAS_POR_TANDA)
+  const [visibles, setVisibles] = useState(FILAS_VISIBLES_POR_VEZ)
+  const [visiblesRevision, setVisiblesRevision] = useState(FILAS_VISIBLES_POR_VEZ)
   const progreso = useRef({ hechas: 0, aplicados: 0 })
   const [tandaActual, setTandaActual] = useState<{ n: number; total: number } | null>(null)
   const [aplicados, setAplicados] = useState<number | null>(null)
@@ -49,8 +49,8 @@ export function ImportarLista({ puedeEditar }: { puedeEditar: boolean }) {
 
   const descartar = () => {
     progreso.current = { hechas: 0, aplicados: 0 }
-    setVisibles(FILAS_POR_TANDA)
-    setVisiblesRevision(FILAS_POR_TANDA)
+    setVisibles(FILAS_VISIBLES_POR_VEZ)
+    setVisiblesRevision(FILAS_VISIBLES_POR_VEZ)
     setArchivo(null)
     setNombreArchivo('')
     setVista(null)
@@ -236,7 +236,7 @@ export function ImportarLista({ puedeEditar }: { puedeEditar: boolean }) {
               etiquetaTabla="Resultado de la lectura"
             />
             <Typography variant="body2" color="text.secondary" role="status">{`Mostrando ${Math.min(visibles, vista.filas.length)} de ${vista.filas.length}`}</Typography>
-            <CargaInfinita hayMas={visibles < vista.filas.length} cargando={false} sustantivo="filas" onCargarMas={() => setVisibles((actual) => actual + FILAS_POR_TANDA)} />
+            <CargaInfinita hayMas={visibles < vista.filas.length} cargando={false} sustantivo="filas" onCargarMas={() => setVisibles((actual) => actual + FILAS_VISIBLES_POR_VEZ)} />
           </Stack>
         </Paper>
       ) : null}
@@ -261,7 +261,7 @@ export function ImportarLista({ puedeEditar }: { puedeEditar: boolean }) {
                   etiquetaTabla="Revisar antes de aplicar"
                 />
                 <Typography variant="body2" color="text.secondary" role="status">{`Mostrando ${Math.min(visiblesRevision, filasRevision.length)} de ${filasRevision.length}`}</Typography>
-                <CargaInfinita hayMas={visiblesRevision < filasRevision.length} cargando={false} onCargarMas={() => setVisiblesRevision((actual) => actual + FILAS_POR_TANDA)} />
+                <CargaInfinita hayMas={visiblesRevision < filasRevision.length} cargando={false} onCargarMas={() => setVisiblesRevision((actual) => actual + FILAS_VISIBLES_POR_VEZ)} />
               </>
             )}
           </Stack>

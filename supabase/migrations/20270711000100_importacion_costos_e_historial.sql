@@ -9,13 +9,22 @@
 --    historial con origen `excel`, el lote y la persona). Parte de la definición VIGENTE de 20270710000100.
 --  * `public.listar_historial_precios(...)`: historial por tandas (más reciente primero), filtro por proveedor y búsqueda de producto.
 --
--- Contrato de permisos (D14): importar e historial exigen `rentabilidad` ≥ lectura (sin ella `42501`); aplicar exige `rentabilidad` =
+-- Contrato de permisos (D14): la vista previa de la importación exige la bandera, `productos` en edición en todas las tiendas y `rentabilidad` ≥ lectura;
+-- el historial exige `rentabilidad` ≥ lectura y `productos` ≥ lectura (sin ellas `42501`); aplicar exige `rentabilidad` =
 -- edición y `productos` = edición en todas las tiendas, además de la bandera `precios_masivos`, como «Actualizar precios».
 --
 -- Migración aditiva. Reversión: recrear `aplicar_actualizacion_precios` con la definición de 20270710000100, restaurar el check de
 -- `dominio.actualizaciones_precio.modo` a ('porcentaje', 'planilla', 'costo') (antes borrar o migrar los lotes con modo `excel`) y
 -- `drop function public.previsualizar_importacion_costos(jsonb), public.listar_historial_precios(uuid, text, jsonb),
 -- private.calcular_importacion_costos(uuid, jsonb, integer)`.
+
+-- Huella del contenido de una importación (control de la clave idempotente). Vive aparte y sin acceso para `authenticated`: en el lote (legible con
+-- `productos`) un hash de las filas permitiría probar costos offline. Sin `organizacion_id`: cuelga del lote y se borra con él.
+create table if not exists private.importaciones_costos_contenido (
+  lote_id uuid primary key references dominio.actualizaciones_precio (id) on delete cascade,
+  contenido text not null
+);
+revoke all on private.importaciones_costos_contenido from public, anon, authenticated;
 
 alter table dominio.actualizaciones_precio drop constraint if exists actualizaciones_precio_modo_check;
 alter table dominio.actualizaciones_precio
@@ -45,6 +54,7 @@ declare
   v_motivo text;
   v_prod record;
   v_coinciden integer;
+  v_coinc jsonb;
   v_nuevo_lista numeric;
   v_no_calc text;
   v_r jsonb;
@@ -61,6 +71,24 @@ begin
   if exists (select 1 from jsonb_array_elements(p_filas) e where jsonb_typeof(e) <> 'object') then
     raise exception 'Las filas de la lista no son válidas' using errcode = '22023';
   end if;
+
+  -- Todos los códigos se resuelven de una vez (un recorrido de los productos activos de la organización, no dos por fila).
+  select coalesce(jsonb_object_agg(g.k, g.ids), '{}'::jsonb) into v_coinc
+    from (
+      select m.k, jsonb_agg(m.id) as ids
+        from (
+          select c.k, p.id
+            from (select distinct lower(btrim(e ->> 'codigo')) as k from jsonb_array_elements(p_filas) e
+                   where btrim(coalesce(e ->> 'codigo', '')) <> '') c
+            join dominio.productos p on p.organizacion_id = p_org and p.activo and lower(p.sku) = c.k
+          union
+          select c.k, p.id
+            from (select distinct lower(btrim(e ->> 'codigo')) as k from jsonb_array_elements(p_filas) e
+                   where btrim(coalesce(e ->> 'codigo', '')) <> '') c
+            join dominio.productos p on p.organizacion_id = p_org and p.activo and lower(p.codigo_proveedor) = c.k
+        ) m
+       group by m.k
+    ) g;
 
   for v_elem in select e from jsonb_array_elements(p_filas) e loop
     v_n := v_n + 1;
@@ -97,10 +125,7 @@ begin
     v_vistos_codigo := array_append(v_vistos_codigo, v_clave);
 
     if v_motivo is null then
-      select count(*) into v_coinciden
-        from dominio.productos p
-       where p.organizacion_id = p_org and p.activo
-         and (lower(p.sku) = v_clave or lower(p.codigo_proveedor) = v_clave);
+      v_coinciden := coalesce(jsonb_array_length(v_coinc -> v_clave), 0);
       if v_coinciden = 0 then
         v_motivo := 'Producto no encontrado';
       elsif v_coinciden > 1 then
@@ -116,8 +141,7 @@ begin
         left join dominio.producto_costos k on k.producto_id = p.id and k.organizacion_id = p.organizacion_id
         left join dominio.producto_precio_calculo c on c.producto_id = p.id and c.organizacion_id = p.organizacion_id
         left join dominio.proveedores pv on pv.id = p.proveedor_id and pv.organizacion_id = p.organizacion_id
-       where p.organizacion_id = p_org and p.activo
-         and (lower(p.sku) = v_clave or lower(p.codigo_proveedor) = v_clave);
+       where p.organizacion_id = p_org and p.id = (v_coinc -> v_clave ->> 0)::uuid;
       if v_prod.id = any(v_vistos_prod) then
         v_motivo := 'El producto ya figura en otra fila del archivo';
       elsif v_moneda <> '' and v_moneda <> v_prod.moneda then
@@ -242,7 +266,8 @@ declare
   v_hay_mas boolean;
 begin
   if (select auth.uid()) is null or v_org is null
-     or (select private.nivel_seccion('rentabilidad')) not in ('lectura', 'edicion') then
+     or (select private.nivel_seccion('rentabilidad')) not in ('lectura', 'edicion')
+     or (select private.nivel_seccion('productos')) not in ('lectura', 'edicion') then
     raise exception 'Tu rol no puede ver el historial de costos y precios' using errcode = '42501';
   end if;
   if v_texto is not null then
@@ -310,7 +335,7 @@ end;
 $$;
 
 comment on function public.listar_historial_precios(uuid, text, jsonb) is
-  'MSF-1074 (F-PRE-21): historial de costos y precios por tandas de 50 (cursor fecha+id), filtro por proveedor y búsqueda de producto. Exige Rentabilidad. Solo muestra como «Quién» a miembros de la misma organización.';
+  'MSF-1074 (F-PRE-21): historial de costos y precios por tandas de 50 (cursor fecha+id), filtro por proveedor y búsqueda de producto. Exige Rentabilidad y ver Productos. Solo muestra como «Quién» a miembros de la misma organización.';
 
 revoke execute on function public.listar_historial_precios(uuid, text, jsonb) from public, anon;
 grant execute on function public.listar_historial_precios(uuid, text, jsonb) to authenticated;
@@ -377,7 +402,8 @@ begin
     -- Importación: repetir la clave con otro contenido es un conflicto; nunca se devuelve el resultado de otra operación.
     if p_modo = 'excel' or v_existente.modo = 'excel' then
       if p_modo is distinct from v_existente.modo
-         or (v_existente.parametros ->> 'contenido') is distinct from md5(coalesce((p_parametros -> 'filas')::text, '')) then
+         or (select c.contenido from private.importaciones_costos_contenido c where c.lote_id = v_existente.id)
+            is distinct from md5(coalesce((p_parametros -> 'filas')::text, '')) then
         raise exception 'Esta clave ya se usó con otro contenido; repetí la vista previa' using errcode = 'PT412';
       end if;
     end if;
@@ -568,12 +594,15 @@ begin
                       when nullif(p_parametros->>'categoria', '') is not null then 'categoria' else 'todos' end,
       'porcentaje', p_parametros->'porcentaje')
     when 'excel' then jsonb_build_object(
-      'origen', 'excel', 'filas', jsonb_array_length(p_parametros->'filas'), 'contenido', md5((p_parametros -> 'filas')::text))
+      'origen', 'excel', 'filas', jsonb_array_length(p_parametros->'filas'))
     else jsonb_build_object('filas', jsonb_array_length(p_parametros->'filas'))
   end;
 
   insert into dominio.actualizaciones_precio (id, organizacion_id, actor_id, actor_nombre, modo, parametros, cantidad, clave)
   values (v_lote, v_org, v_actor, v_nombre, p_modo, v_resumen, v_cantidad, p_clave);
+  if p_modo = 'excel' then
+    insert into private.importaciones_costos_contenido (lote_id, contenido) values (v_lote, md5(coalesce((p_parametros -> 'filas')::text, '')));
+  end if;
 
   v_detalle := case p_modo
     when 'porcentaje' then format('Actualización masiva de precios por porcentaje (%s %%): %s producto(s)',

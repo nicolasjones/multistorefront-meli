@@ -5,7 +5,7 @@
 -- una Actividad sin importes.
 begin;
 
-select plan(80);
+select plan(85);
 
 insert into organizaciones (id, nombre) values
   ('11111111-1111-1111-1111-111111111111', 'Organización Uno'),
@@ -271,6 +271,34 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select throws_ok($$select public.previsualizar_importacion_costos('[]'::jsonb)$$, '55000', null, 'con la bandera apagada responde 55000');
 reset role;
 update public.banderas_plataforma set activa = true where clave = 'precios_masivos';
+
+-- Permisos cruzados, huella del contenido y rendimiento -----------------------------------------------------------------------------------
+select is((select count(*)::int from information_schema.role_table_grants where table_schema = 'private' and table_name = 'importaciones_costos_contenido'
+            and grantee in ('authenticated', 'anon', 'PUBLIC')), 0, 'la huella del contenido de una importación no es legible por authenticated ni anon');
+select is((select (parametros ? 'contenido') from dominio.actualizaciones_precio where modo = 'excel'), false, 'el lote visible con Productos no guarda un hash que permita probar costos');
+update public.permisos_rol set nivel = 'edicion'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'operador' and seccion = 'rentabilidad';
+update public.permisos_rol set nivel = 'lectura'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'operador' and seccion = 'productos';
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select throws_ok($$select public.previsualizar_importacion_costos('[]'::jsonb)$$, '42501', null, 'con Rentabilidad en edición pero Productos en lectura no se importa');
+reset role;
+update public.permisos_rol set nivel = 'ninguno'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'operador' and seccion = 'productos';
+select pg_temp.como('d1000000-0000-0000-0000-000000000002');
+select throws_ok($$select public.listar_historial_precios()$$, '42501', null, 'con Rentabilidad pero sin Productos tampoco se lee el historial (muestra nombres y SKU)');
+reset role;
+update public.permisos_rol set nivel = 'edicion'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'operador' and seccion = 'productos';
+update public.permisos_rol set nivel = 'ninguno'
+ where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'operador' and seccion = 'rentabilidad';
+insert into dominio.productos (organizacion_id, nombre, sku, moneda, precio_lista, codigo_proveedor, proveedor_id)
+select '11111111-1111-1111-1111-111111111111', 'Masivo ' || g, 'MAS-' || g, 'ARS', 10, 'CP-' || g, 'b1000000-0000-0000-0000-000000000001' from generate_series(1, 3000) g;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+set local statement_timeout = '8000';
+select lives_ok($$select public.previsualizar_importacion_costos((select jsonb_agg(jsonb_build_object('fila', g, 'codigo', case when g % 2 = 0 then 'MAS-' || g else 'cp-' || g end, 'costo', 5)) from generate_series(1, 1500) g))$$,
+  'la vista previa de 1.500 filas sobre un catálogo de 3.000 productos entra en el tope de 8 s');
+reset statement_timeout;
 
 -- Dos organizaciones ---------------------------------------------------------------------------------------------------------------------------
 select pg_temp.como('d2000000-0000-0000-0000-000000000001');
