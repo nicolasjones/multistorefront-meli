@@ -79,3 +79,7 @@ Cada decisión dice qué se eligió, por qué y qué se descartó. Las marcadas 
 - **Costo de un producto a mano con la tarjeta visible**: la ficha lo guarda siempre por el cálculo (modo mano) cuando cambia el costo, así queda en el historial; sin tarjeta (sin `rentabilidad` en edición) no hay cambio de costo posible.
 - **Marcas del margen mínimo**: `guardar_precio_calculo` fija siempre sus propias marcas `margen.*`; la confirmación del aviso llega como `confirmo_bajo_minimo` en `p_parametros` (igual que `p_confirmo_bajo_minimo` en las otras RPC).
 - **`producto_es_calculado` sin organización** solo responde a un rol que no sea `authenticated` ni `anon` (según `current_setting('role')`, que se conserva dentro de las funciones `definer`); probado con un usuario sin organización.
+
+### Cota de la alerta de margen mínimo en CI (F-PRE-19)
+
+El pgTAP `margen_minimo_reportes.test.sql` medía el cálculo de la alerta con 50.000 productos contra 5 s y dio 5,52 s en el runner del CI. Medido en la misma máquina, sin las migraciones de precio calculado tarda 8,9-10,3 s y con ellas 9,1-9,2 s: el cambio no regresiona. La cota pasa a 30 s (~3 veces lo medido, igual a la del bloque vecino). Recalibrar con una medición de `dokploy` en el runner queda a criterio del dueño del test.
