@@ -2,8 +2,9 @@
 --
 --   · `copiar_presupuesto` recalcula el total de la compra con las líneas copiadas y los tramos VIGENTES (`private.total_referencia_comprobante`),
 --     se lo pasa al motor y guarda el snapshot completo (encabezado y líneas) como `guardar_lineas_comprobante` (RF-PRE-25-1). Con la tienda apagada o
---     sin tramos no aplica tramo y deja el snapshot nulo (D10). Así la guarda `PT412` de `private.lineas_con_promocion_desactualizada` (F-PRE-23) no
---     rechaza una copia recién hecha: el tramo guardado es el vigente (cierra la observación de seguridad de F-PRE-23 sobre D37).
+--     sin tramos no aplica tramo y deja el snapshot nulo (D10). El recálculo lo exige RF-PRE-25-1 y deja el snapshot de la copia coherente con los
+--     tramos vigentes (cierra D37: hasta F-PRE-23 la copia no elegía tramo). La guarda `PT412` de confirmar no interviene: solo corre sobre facturas y
+--     una factura nacida de un presupuesto sale por `origen_presupuesto_id`.
 --   · `facturar_presupuesto` copia SIN recalcular el snapshot de cada línea (`total_descuento_pct`, `precio_lista_unitario`) y del encabezado
 --     (`total_referencia_con_iva`, `total_tramo_desde`, `total_tramo_pct`), aunque los tramos hayan cambiado (RF-PRE-25-2, RF-PRE-25-4).
 --   · `emitir_nota_credito` copia el snapshot de la línea original (al precio cobrado, sin volver a elegir tramo); su encabezado NO lleva la frase
@@ -101,7 +102,7 @@ begin
    where d.organizacion_id = v_org and d.por_defecto and d.activo;
 
   -- F-PRE-25 (RF-PRE-25-1, D4, D5): total de la compra con IVA antes de descuentos, SOLO sobre las líneas de catálogo sin precio manual del
-  -- original (las mismas que contará la guarda de confirmar sobre la copia). Lo calcula el servidor con los tramos de hoy; con la bandera o la
+  -- original (las mismas que cuenta `guardar_lineas_comprobante`). Lo calcula el servidor con los tramos de hoy; con la bandera o la
   -- tienda apagadas (o sin tramos) no se calcula nada y el motor recibe `null` (copia idéntica a la de antes y snapshot nulo).
   v_dt := private.descuento_total_activo(v_o.empresa_id);
   if v_dt then
@@ -207,7 +208,7 @@ begin
   update dominio.comprobantes_venta
      set total_sin_iva = v_total_sin,
          total_con_iva = v_total_sin + v_total_iva,
-         -- D10: tienda apagada o sin tramos = todo nulo; encendida con tramos = el total y el tramo (nulo si no se alcanza).
+         -- D10: bandera apagada, interruptor de la tienda apagado o sin tramos cargados (`private.descuento_total_activo`) = todo nulo; con tramos = el total y el tramo (nulo si no se alcanza).
          total_referencia_con_iva = case when v_dt then v_total_ref end,
          total_tramo_desde = v_tramo_desde,
          total_tramo_pct = v_tramo_pct,

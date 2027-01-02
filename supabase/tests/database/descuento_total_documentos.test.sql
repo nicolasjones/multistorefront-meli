@@ -1,7 +1,7 @@
 -- F-PRE-25 (MSF-1082, épica MSF-1078, spec descuento-por-total): el descuento por total se conserva al copiar, facturar y en las notas de crédito.
 -- Cubre CA-PRE-25-1…4 (D37, D38):
 --   · `copiar_presupuesto` recalcula el total con las líneas copiadas y los tramos VIGENTES y guarda el snapshot completo; con la tienda apagada
---     o la bandera apagada copia sin tramo (snapshot nulo); un precio manual no suma ni recibe descuento; la copia pasa la guarda de confirmar;
+--     o la bandera apagada copia sin tramo (snapshot nulo); un precio manual no suma ni recibe descuento; el snapshot de la copia es coherente con los tramos vigentes y una factura nacida de ella se confirma sin PT412;
 --   · `facturar_presupuesto` conserva precio y marca de cada línea y del encabezado aunque los tramos hayan cambiado o se hayan borrado;
 --   · `emitir_nota_credito` (parcial y total) copia la marca de la línea y devuelve al precio cobrado sin re-elegir tramo, y su encabezado no lleva
 --     la frase del total;
@@ -182,11 +182,17 @@ select is(pg_temp.lin('c2', 1), '48000.00|4.00|50000.00|false', 'la línea de la
 select is(pg_temp.enc('p1'), '121000.00|100000.00|3.00|97000.00', 'el original no cambió al editar los tramos (CA-PRE-25-4)');
 select is(pg_temp.lin('p1', 1), '48500.00|3.00|50000.00|false', 'la línea del original tampoco');
 select is(pg_temp.enc('c1'), '121000.00|100000.00|3.00|97000.00', 'la primera copia tampoco');
--- La copia recién hecha pasa la guarda de confirmar: el tramo guardado es el vigente (cierra la observación de F-PRE-23 sobre D37).
+-- El snapshot de la copia es coherente con los tramos vigentes: su total de referencia y su tramo son los que hoy elegiría la tienda (RF-PRE-25-1).
 reset role;
-select is(private.lineas_con_promocion_desactualizada(pg_temp.id_de('c2')), 0, 'la guarda de confirmar no rechaza la copia recalculada');
-select throws_ok(format($$select private.lineas_con_promocion_desactualizada(%L)$$, pg_temp.id_de('c1')),
-  'PT412', null, 'una copia vieja (tramo del 3 %) sí queda desactualizada frente al 4 % vigente: por eso la copia recalcula');
+select is((select round(private.total_referencia_comprobante(pg_temp.id_de('c2')), 2)), 121000.00::numeric, 'el total de referencia de las líneas de la copia coincide con el guardado');
+select is((select t.descuento_pct from private.tramo_descuento_total('a1000000-0000-0000-0000-000000000001', 121000) t), 4::numeric,
+  'y el tramo vigente para ese total es el 4 % que la copia guardó');
+-- Una factura nacida de la copia conserva su precio y se confirma sin rechazo de precios (sale de la guarda por su origen).
+select pg_temp.como('f1000000-0000-0000-0000-000000000002');
+select public.aceptar_presupuesto(pg_temp.id_de('c2'));
+insert into comps (clave, id) values ('f2', (public.facturar_presupuesto(pg_temp.id_de('c2'))).id);
+select is(pg_temp.lin('f2', 1), '48000.00|4.00|50000.00|false', 'la factura nacida de la copia conserva el precio y la marca del 4 %');
+select lives_ok(format($$select public.confirmar_comprobante(%L)$$, pg_temp.id_de('f2')), 'la factura nacida de la copia se confirma sin PT412');
 
 -- Tienda apagada: copia sin tramo y sin snapshot (D10).
 select pg_temp.config(false);

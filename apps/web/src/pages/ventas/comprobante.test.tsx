@@ -673,10 +673,11 @@ describe('Comprobante de venta · descuento por total de la compra (F-PRE-23)', 
     expect(screen.queryByText(/primer tramo/)).not.toBeInTheDocument()
   })
 
-  it('CA-PRE-25-1 y 25-2: una copia o una factura nacida de un presupuesto muestran la frase y la marca que guardó el servidor', async () => {
+  it('CA-PRE-25-2: una factura con el snapshot copiado del presupuesto muestra la frase y la marca guardadas, sin recalcular ni re-guardar líneas', async () => {
     mocks.obtenerComprobante.mockResolvedValue(
       conTramo([lineaTotal({ total_descuento_pct: 3, precio_unitario: 48500, subtotal_sin_iva: 97000, iva: 20370 })], {
-        tipo: 'presupuesto', estado: 'pendiente', total_referencia_con_iva: 121000, total_tramo_desde: 100000, total_tramo_pct: 3,
+        tipo: 'factura', estado: 'borrador', editable: false, puede_editar: false,
+        total_referencia_con_iva: 121000, total_tramo_desde: 100000, total_tramo_pct: 3,
       }),
     )
     render(arbol('/ventas/comprobantes/k-1'))

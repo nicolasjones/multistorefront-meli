@@ -1,6 +1,6 @@
 # Plan: Descuento por total de la compra (MSF-1078)
 
-**Spec**: [`spec.md`](./spec.md) · **Decisiones**: [`decisiones.md`](./decisiones.md) · **Estado**: F-PRE-22 implementada; F-PRE-23 a F-PRE-25 por hacer.
+**Spec**: [`spec.md`](./spec.md) · **Decisiones**: [`decisiones.md`](./decisiones.md) · **Estado**: F-PRE-22, F-PRE-23 y F-PRE-24 mergeadas en `dokploy` (PR #1419, #1424 y #1428); F-PRE-25 en el PR #1431.
 
 ## Enfoque
 

@@ -960,7 +960,7 @@
     },
     "docs/deployment.md": {
       "title": "Entornos y despliegue",
-      "pageHash": "6b9b366beae2b521e4ecf9e01efaa4dc113b9e754756d637683f7c62a7ef35fe",
+      "pageHash": "26228b32d3a7127330aeb9f02410f134d5c6353b426e79dab38f73366cc8d04d",
       "sourceHash": "7249c1b60e25647696ebd2c4ead257bdebdf18f06fcfa4aac014e37b47fef42f",
       "sourceAt": "7e18a6d24",
       "sources": [
@@ -2008,7 +2008,7 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "1dc4f772d2b91334fc283b0a82331cde22f9bfa8fed247de73365dcccc0a2df5",
+      "pageHash": "233af81acc1d2232e472d728af9d12bde939c4996496f2fca2017ddb69c87b07",
       "sourceHash": "6e6a6bf0af540911be9781766d99635f701481600027961803cc9b32ed7321f1",
       "sourceAt": "7e18a6d24",
       "sources": [
