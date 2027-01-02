@@ -255,3 +255,5 @@ La elección de estos catálogos al cargar un comprobante (MSF-159), la carga de
 (MSF-142), las pestañas RMA/Contrarreembolsos/Estados, los tableros de despacho y motos, «Envíos del
 mes», Exportar y el transporte preferido del cliente (MSF-180). La matriz pantalla↔criterios de la
 spec declara cada ítem del prototipo que queda afuera.
+
+> Nota (MSF-1125): `pages/ventas/transportes/list.tsx` lee además `useNivelSeccion('stock')` y se lo pasa a la pestaña Motos para habilitar «En buen estado»; el resto de la pantalla no cambia. Detalle en [Ventas › Motos](ventas-motos.md).

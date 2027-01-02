@@ -152,3 +152,5 @@ El detalle de los eventos nunca incluye costos ni importes de los productos ni d
 Los eventos del tipo de dólar (incluido «Valor de un tipo de dólar actualizado», al guardar cotizaciones) y de la asignación al proveedor se ven con su etiqueta en la Actividad (ver `docs/cotizacion-por-proveedor.md`).
 
 > Nota (MSF-1134): hay dos tipos nuevos, «Cambió las escalas por cantidad de un producto» y «Convirtió precios por escala en descuentos por cantidad»; muestran solo cantidades, nunca importes.
+
+> Novedad (MSF-1125): en Actividad aparecen dos eventos nuevos de los envíos por moto: «Producto de un envío por moto cerrado» (cuando se marca Entregado, Volvió, No apareció, En buen estado o Fallado) y «Producto traído por el cliente anotado en un envío por moto». No muestran el nombre del cliente.
