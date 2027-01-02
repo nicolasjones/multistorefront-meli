@@ -1,7 +1,7 @@
 ---
 owner: tecnico
 sources:
-  - supabase/migrations/20270716000000_descuento_total_motor.sql
+  - supabase/migrations/20270717000000_descuento_total_motor.sql
   - specs/MSF-1087-proteccion-margen
   - supabase/migrations/20270617000000_productos_descuento_maximo.sql
   - supabase/migrations/20270617000100_productos_rpc_descuento_maximo.sql

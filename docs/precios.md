@@ -1,7 +1,7 @@
 ---
 owner: tecnico
 sources:
-  - supabase/migrations/20270716000000_descuento_total_motor.sql
+  - supabase/migrations/20270717000000_descuento_total_motor.sql
   - specs/20261022-120000-precios-e-iva
   - specs/20261104-103000-precios-masivos-y-promociones
   - specs/20270105-100000-configuracion-dolar-y-precio-propio
@@ -146,7 +146,7 @@ Primera historia del descuento por total: el Administrador carga, por tienda, lo
 
 ### Aplicación en la venta (F-PRE-23, MSF-1080)
 
-Con la bandera `descuento_total` encendida y la tienda del comprobante con el interruptor activo y al menos un tramo, el motor de precios aplica el tramo alcanzado por el **total de la compra con IVA** a cada línea. Migración `20270716000000_descuento_total_motor.sql`.
+Con la bandera `descuento_total` encendida y la tienda del comprobante con el interruptor activo y al menos un tramo, el motor de precios aplica el tramo alcanzado por el **total de la compra con IVA** a cada línea. Migración `20270717000000_descuento_total_motor.sql`.
 
 - **Bandera**: `public.banderas_plataforma.descuento_total` nace **apagada** y ninguna migración la enciende. Para encenderla en un entorno: `update public.banderas_plataforma set activa = true where clave = 'descuento_total'`. **Para apagarla** (vuelta inmediata al comportamiento anterior, sin tocar datos): el mismo `update` con `activa = false`. Apagada, o con la tienda apagada o sin tramos, el resultado es idéntico al de antes y no se guarda ningún snapshot.
 - **Motor**: `private.precio_linea_venta(…, p_total_referencia numeric default null)` (9.º parámetro) devuelve además `total_descuento_pct` y `precio_lista_unitario`. Rige **el menor** entre precio normal, escala por cantidad, tramo y promoción; en un empate se queda el precio normal. El tramo se topa con el descuento máximo del producto (`private.descuento_con_tope`), el neto se redondea a 2 decimales y gana solo si es estrictamente menor y de al menos 0,01.
