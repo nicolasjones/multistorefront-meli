@@ -28,7 +28,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
 | T005 | US1 | pgTAP primero: `buscar_productos_mostrador` (CA-VTA-40-1, -2, -6; guardas de D2b: sin sesión, solo lectura, empresa de la misma organización con solo lectura, otra organización, `anon`; `%`, `_`, `\` y texto de más de 100 caracteres; orden, tope y precio igual al de la línea) | `supabase/tests/database/ventas_mostrador_busqueda.test.sql` |
-| T006 | US1 | Migración 2 (`…_mostrador_busqueda.sql`): `public.buscar_productos_mostrador` con `private.precio_linea_venta_calculo` y `revoke … from public, anon` y `grant execute … to authenticated` | `supabase/migrations/…_mostrador_busqueda.sql` |
+| T006 | US1 | Migración 2 (`…_mostrador_busqueda.sql`): `public.buscar_productos_mostrador` con `private.precio_linea_venta` y `revoke … from public, anon` y `grant execute … to authenticated` | `supabase/migrations/…_mostrador_busqueda.sql` |
 | T007 | US1 | Vitest primero: buscador (retardo, mínimo 2, respuesta vieja ignorada, Esc, flechas y Enter, «No encontramos productos», 13 dígitos va al escaneo exacto) | `apps/web/src/components/ventas/BuscadorMostrador.test.tsx` |
 | T008 | US1 | Componente `BuscadorMostrador` (combobox accesible) que reemplaza el cuerpo de `LectorCodigoBarras` conservando la cola de escaneos | `apps/web/src/components/ventas/BuscadorMostrador.tsx` |
 | T009 | US1 | Cliente `buscarProductosMostrador` y mensajes; rótulos nuevos del campo y del encabezado | `apps/web/src/lib/ventasMostrador.ts` |
@@ -43,7 +43,7 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
 | T013 | US3 | Vitest primero: −/+, cantidad escrita (válida e inválida), «Quitar», última línea, conflicto de versión, `precios_cambiaron` y presentación con IVA, encabezado y rótulo (CA-VTA-42-1…5, CA-VTA-43-1) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
-| T014 | US3 | Funciones `cambiarCantidadLinea` y `quitarLinea` sobre `guardar_lineas_comprobante` con versión | `apps/web/src/lib/ventasMostrador.ts` |
+| T014 | US3 | Funciones `cambiarCantidadLinea` y `quitarLinea` sobre `guardar_lineas_comprobante` con versión, y `precioConIva` (pasó de T004: se agrega donde se usa) | `apps/web/src/lib/ventasMostrador.ts` |
 | T015 | US3 | Extender la cola serializada a cantidad y quitar | `apps/web/src/pages/ventas/mostrador.tsx` |
 | T016 | US3 | Controles −, campo «Cantidad», + y «Quitar» por línea | `apps/web/src/pages/ventas/mostrador.tsx` |
 | T017 | US3 | Antes de T018: regresión, suite existente de forma de pago, cuenta de cobro, reintento y avisos en verde (CA-VTA-43-3) | `apps/web/src/pages/ventas/mostrador.test.tsx` |
