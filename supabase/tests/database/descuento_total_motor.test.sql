@@ -409,11 +409,13 @@ select pg_temp.guardar('r1', jsonb_build_array(pg_temp.l(16, 2)));
 select is(pg_temp.enc('r1'), '145200.00|100000.00|3.00|80000.00',
   'el total ignora la promoción (145200, tramo del 3 %) y la línea cobra la promoción, que es menor que el tramo');
 
--- El total usa el precio propio de la tienda: 2 × 60000 × 1,21 = 145200 llega al 8 % de la tienda B (con la lista de 1000 serían 2420).
+-- El total usa el precio propio de la tienda (2 × 60000 × 1,21 = 145200 llega al 8 % de la tienda B; con la lista de 1000 serían 2420), pero el precio de
+-- la línea sale de neto_escala: el precio de LISTA con la regla de la tienda, igual que la escala, que no mira el precio propio (spec, «Riesgos»).
+-- Por eso la línea cobra 1000 × 0,92 = 920 y no 55200; si el precio propio fuera menor que el neto del tramo, el tramo no regiría.
 select pg_temp.crear('q1', 'presupuesto', 2);
 select pg_temp.guardar('q1', jsonb_build_array(pg_temp.l(17, 2)));
-select is(pg_temp.enc('q1'), '145200.00|100000.00|8.00|110400.00',
-  'el total usa el precio propio de la tienda (145200) y el tramo del 8 % baja la línea a 55200');
+select is(pg_temp.enc('q1'), '145200.00|100000.00|8.00|1840.00',
+  'el total usa el precio propio de la tienda (145200, tramo del 8 %) y la línea cobra el neto del tramo sobre la lista (2 × 920), como documenta la spec');
 
 -- Una línea sin_stock no suma al total ni en el guardado ni en la guarda (CA-PRE-23-11).
 select pg_temp.crear('ss', 'presupuesto', 1);
