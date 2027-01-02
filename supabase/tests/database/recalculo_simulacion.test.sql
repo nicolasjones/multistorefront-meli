@@ -315,6 +315,8 @@ select '11111111-1111-1111-1111-111111111111', 'Masivo ' || n, 'MAS-' || n, 'ARS
 insert into dominio.producto_costos (producto_id, organizacion_id, costo)
 select p.id, p.organizacion_id, 50 from dominio.productos p where p.sku like 'MAS-%';
 set local session_replication_role = origin;
+-- Estadísticas al día como en producción (autovacuum): sin ellas, tras cientos de archivos en la misma base el plan puede degradarse y la medición deja de reflejar el producto.
+analyze dominio.productos, dominio.producto_costos, dominio.producto_precio_calculo, dominio.proveedores, dominio.precio_costo_historial, dominio.actualizaciones_precio;
 create temp table tiempos (etapa text, segundos numeric);
 grant all on tiempos to authenticated;
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
