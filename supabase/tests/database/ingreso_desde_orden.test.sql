@@ -327,7 +327,7 @@ select throws_ok(
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O3'))$$,
   '42501', null, 'quien solo consulta no registra el ingreso'
 );
@@ -348,7 +348,7 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000002');
 select throws_like(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date - 1, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date - 1, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O3'))$$,
   'La fecha del ingreso no puede ser anterior a la de la orden %',
   'fecha del ingreso anterior a la de la orden: rechazo con mensaje claro'
@@ -361,14 +361,14 @@ select is((select cantidad from dominio.existencias where producto_id = 'a100000
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000002',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O3'))$$,
   '22023', null, 'un proveedor inactivo se rechaza (la orden sin proveedor no lo toma)'
 );
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f2000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O3'))$$,
   '22023', null, 'un proveedor de otra organización se rechaza'
 );
@@ -382,7 +382,7 @@ select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
       p_fecha => current_date,
-      p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000002', 1, 'a2000000-0000-0000-0000-000000000001', 1),
+      p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000002', 1, 'a2000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O8'))$$,
   '22023', null, 'una línea de otra organización rechaza todo el ingreso'
 );
@@ -397,28 +397,28 @@ select is(
 select throws_like(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O4'))$$,
   'La orden % ya no está pendiente de recibir%', 'una orden ya recibida rechaza el ingreso'
 );
 select throws_like(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O5'))$$,
   'La orden % ya no está pendiente de recibir%', 'una orden anulada rechaza el ingreso'
 );
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O6'))$$,
   '42501', null, 'una orden de una tienda fuera de mi alcance se rechaza (CA-PRV-11-4)'
 );
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O7'))$$,
   '42501', null, 'una orden de otra organización se rechaza (CA-PRV-11-4)'
 );
@@ -469,7 +469,7 @@ select is(
 select throws_like(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 3),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 3),
       p_orden_compra => pg_temp.orden('O1'))$$,
   'La orden % ya no está pendiente de recibir%', 'un segundo ingreso de la misma orden se rechaza'
 );
@@ -511,7 +511,7 @@ select is(
 select lives_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O10'))$$,
   'O10 se recibe con el producto activo'
 );
@@ -533,7 +533,7 @@ select is(
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date + 1, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000002', 1),
+      p_fecha => current_date + 1, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000002', 1),
       p_orden_compra => pg_temp.orden('O8'))$$,
   '22023', null, 'una fecha futura se rechaza también con orden'
 );
@@ -559,7 +559,7 @@ select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e2000000-0000-0000-0000-000000000001', p_proveedor => 'f2000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a2000000-0000-0000-0000-000000000001', 1),
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a2000000-0000-0000-0000-000000000001', 1),
       p_orden_compra => pg_temp.orden('O11'))$$,
   '42501', null, 'otra organización no puede recibir una orden que no es suya'
 );
@@ -651,7 +651,7 @@ select throws_ok(
 select throws_ok(
   $$select public.registrar_ingreso_mercaderia(
       p_empresa => 'e1000000-0000-0000-0000-00000000000a', p_proveedor => 'f1000000-0000-0000-0000-000000000001',
-      p_fecha => current_date, p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1))$$,
+      p_fecha => current_date, p_comprobante => 'R-T', p_lineas => pg_temp.lineas('a1000000-0000-0000-0000-000000000001', 1))$$,
   '42501', null, 'anon no registra ingresos'
 );
 
