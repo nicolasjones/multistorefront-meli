@@ -35,7 +35,7 @@ Las dos son de negocio → esquema `dominio`. Desde F-PRV-10 (migración `202707
   `ordenes_compra_asignar_numero` (`private.asignar_numero_orden_compra`) bajo un candado de transacción por organización
   (`pg_advisory_xact_lock`) y lo protege `unique (organizacion_id, numero)`. Las órdenes anteriores se numeraron por fecha de
   creación al migrar. El disparador (y no la RPC) lo asigna para que también lo reciban las filas que inserta un seed o un test.
-- `pedido_por` es la persona a quien pertenece el pedido (la que recibirá el aviso de MSF-1104). Por omisión es quien crea; tiene
+- `pedido_por` es la persona a quien pertenece el pedido (la que recibe el aviso «Llegó tu pedido», MSF-1104). Por omisión es quien crea; tiene
   que ser un miembro activo de la organización con Stock en lectura o edición **y** con acceso a la empresa de la orden
   (si no, `22023`). Si quien crea no es miembro (p. ej. el superadmin de la plataforma) la orden queda sin «Pedido por». Las
   órdenes anteriores no lo tienen. La lista de personas muestra nombre y rol, **nunca el correo**.
@@ -128,8 +128,28 @@ cargadas son dato nuevo: exportarlas antes). El camino exacto está en el encabe
 
 Condiciones de compra, «Compra para», envío por correo al proveedor (MSF-1019), costo de la orden y varias empresas por orden.
 El vínculo con el ingreso de mercadería («Traer de una orden…») ya está entregado (MSF-1103; ver `docs/ingreso-de-mercaderia.md`):
-el ingreso recibe la orden y mueve el stock. Solo el aviso «llegó tu pedido» (MSF-1104) queda pendiente. «Marcar como recibida» sigue
+el ingreso recibe la orden y mueve el stock. «Marcar como recibida» sigue
 sin mover stock: cierra la orden a mano y la mercadería entra por el ingreso.
+
+## Aviso «Llegó tu pedido» (MSF-1104 · F-PRV-12)
+
+`private.recibir_orden_compra` es la **única** transición a `recibida` (la usan el ingreso de mercadería y «Marcar como recibida») y,
+al terminarla, encola un aviso a `pedido_por` con `private.emitir_aviso(…, p_user_id => pedido_por)`. El tipo `orden_compra_recibida`
+(«Llegó tu pedido») es de sección `stock`, canal `cola_correo` y destino base `/stock/ordenes-compra`; cada aviso lleva el destino
+`/stock/ordenes-compra?orden=<id>` (abre el detalle de la orden) y la empresa de la orden. Campanita y correo salen de la misma fila de
+`avisos_pendientes`, así que:
+
+- el tipo aparece en «Avisos por correo» (activo por omisión) y apagarlo apaga ambos; quien no tiene correo registrado no lo recibe;
+- varias órdenes recibidas dentro de la ventana de agrupación llegan en un solo correo;
+- `datos` lleva solo `Orden`, `Proveedor` («sin proveedor» si no tiene) y `Recibida el`: nunca costos, precios ni observaciones.
+
+No se avisa si quien recibe es quien pidió, si «Pedido por» ya no está activa en la organización, perdió Stock o la empresa de la orden
+(`emitir_aviso` devuelve 0 filas: `p_user_id` pasa por los mismos filtros que cualquier destinatario), si la orden no tiene «Pedido por»
+(las anteriores a MSF-1102) o si se anula. Una sola vez por orden: la transición se hace con `update … where estado = 'emitida'` sobre
+la fila bloqueada, y un reintento falla antes de llegar al aviso (o, en «Marcar como recibida», es idempotente y no hace nada). El
+encolado va en un bloque con `exception` que solo registra el `sqlstate`: un fallo nunca revierte la recepción ni el ingreso.
+`public.persona_avisada_orden_compra(p_orden)` devuelve el nombre de la persona avisada de una orden visible (o `null`); nunca el correo.
+Pruebas: `supabase/tests/database/aviso_llego_pedido.test.sql` y `apps/web/e2e/aviso-llego-pedido.e2e.ts`.
 
 ## Exportación total
 
