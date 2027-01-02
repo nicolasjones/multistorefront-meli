@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { Alert, Box, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, Typography } from '@mui/material'
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogContentText, DialogTitle, Paper, Stack, Typography } from '@mui/material'
 import { EstadoCargaPagina, EstadoExito, EstadoVacio } from '../estados/EstadosPagina'
 import { EtiquetaEstado } from '../base/EtiquetaEstado'
 import { CargaInfinita } from '../pagina/CargaInfinita'

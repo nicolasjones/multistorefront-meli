@@ -159,10 +159,10 @@ select is((pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()),
 select is(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 7)->>'error', 'Moneda distinta de la del producto', 'moneda distinta de la del producto');
 select is(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 8)->>'error', 'Código repetido en el archivo', 'código repetido en el archivo (sin importar mayúsculas)');
 select is(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 9)->>'error', 'Fila vacía', 'fila vacía');
-select like(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 10)->>'error', 'Costo inválido%', 'costo negativo');
+select alike(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 10)->>'error', 'Costo inválido%', 'costo negativo');
 select is(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 11)->>'error', 'Código repetido en varios productos', 'un código que coincide con el SKU de uno y el código del proveedor de otro');
-select like(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 12)->>'error', 'Costo inválido%', 'un costo que no es número (texto «12» o «NaN») se rechaza');
-select like(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 13)->>'error', 'Costo inválido%', 'un costo con más de dos decimales');
+select alike(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 12)->>'error', 'Costo inválido%', 'un costo que no es número (texto «12» o «NaN») se rechaza');
+select alike(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 13)->>'error', 'Costo inválido%', 'un costo con más de dos decimales');
 select is((pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 2)->>'lista_despues')::numeric, 22.68, 'el calculado muestra el precio nuevo que da el cálculo del servidor');
 select is(pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 3)->>'modo', 'mano', 'el producto a mano se marca «mano»');
 select is((pg_temp.f(public.previsualizar_importacion_costos(pg_temp.archivo()), 3)->>'lista_despues')::numeric, 900.00, 'R3: la importación no cambia el precio de un producto a mano');
