@@ -16,6 +16,9 @@ export type OrdenFila = {
   unidades: number
   fecha_recepcion: string | null
   motivo_anulacion: string | null
+  // Ingreso de mercadería que recibió la orden (F-PRV-11); nulo si no vino de un ingreso.
+  ingreso_id: string | null
+  ingreso_fecha: string | null
   total: number | string
 }
 
@@ -40,6 +43,8 @@ export type DetalleOrden = {
   proveedor: string | null
   pedido_por: string | null
   pedido_por_nombre: string | null
+  ingreso_id: string | null
+  ingreso_fecha: string | null
   lineas: LineaOrdenDetalle[]
 }
 

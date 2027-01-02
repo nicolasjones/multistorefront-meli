@@ -1,6 +1,6 @@
 import { type FormEvent, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  Alert, Autocomplete, Box, Button, Card, CardContent, Checkbox, FormControlLabel, IconButton, Snackbar,
+  Alert, Autocomplete, Box, Button, Card, CardContent, Checkbox, FormControlLabel, IconButton, MenuItem, Select, Snackbar,
   Stack, TextField, ToggleButton, ToggleButtonGroup, Typography,
 } from '@mui/material'
 import AddIcon from '@mui/icons-material/Add'
@@ -15,11 +15,13 @@ import { avisoCatalogoTruncado, useBuscadorCatalogo } from '../../hooks/useBusca
 import { useEmpresasAccesibles } from '../../hooks/useEmpresasAccesibles'
 import { useNivelSeccion } from '../../hooks/useNivelSeccion'
 import { useOpcionesCompra, type OpcionCompra } from '../../hooks/useOpcionesCompra'
+import { useOrdenesParaIngreso } from '../../hooks/useOrdenesParaIngreso'
 import { useRegistrarIngreso } from '../../hooks/useRegistrarIngreso'
 import {
   MAXIMO_CANTIDAD, MENSAJE_INGRESO_REGISTRADO, esIngresoEnOtroDeposito, formularioIngresoVacio, generarClaveIdempotencia, lineaVacia,
   mensajeDeErrorIngreso, validarIngreso, type ErroresIngreso, type FormularioIngreso, type LineaIngreso,
 } from '../../lib/ingresos'
+import { etiquetaOrdenParaIngreso, lineasOrdenParaIngreso, mensajeDeErrorTraerOrden, type OrdenCargada } from '../../lib/ordenesIngreso'
 
 type ProveedorOpcion = { id: string; razon_social: string }
 type ProductoOpcion = { id: string; nombre: string; sku: string | null; proveedor_id: string | null }
@@ -132,6 +134,33 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
   const [claveIdempotencia, setClaveIdempotencia] = useState(generarClaveIdempotencia)
   const [errorEnvio, setErrorEnvio] = useState<string | null>(null)
   const [aviso, setAviso] = useState<string | null>(null)
+  // F-PRV-11 «Traer de una orden…»: la orden cargada, el aviso que se muestra con las líneas y el error al traerla.
+  const [ordenCargada, setOrdenCargada] = useState<OrdenCargada | null>(null)
+  const [avisoOrden, setAvisoOrden] = useState<{ texto: string; severidad: 'info' | 'warning' } | null>(null)
+  const [errorOrden, setErrorOrden] = useState<string | null>(null)
+  const [trayendoOrden, setTrayendoOrden] = useState(false)
+  // Con empresa activa se ofrecen las órdenes de esa empresa; con «Todas mis empresas», todas las accesibles.
+  const ordenes = useOrdenesParaIngreso(empresaActivaId, puedeEditar && !cargandoEmpresas)
+  const empresaVigente = useRef(empresaActivaId)
+  useEffect(() => { empresaVigente.current = empresaActivaId }, [empresaActivaId])
+
+  // Cambió la empresa activa (barra superior): una orden cargada es de la empresa anterior y se descarta con aviso, junto con
+  // las líneas (y el proveedor) que vinieron de ella; la lista de órdenes ya se vuelve a pedir para la nueva empresa. Se ajusta
+  // en el mismo render para que no se dibuje ni un cuadro con la orden anterior ni se pueda registrar con ella.
+  const [empresaVista, setEmpresaVista] = useState(empresaActivaId)
+  if (empresaActivaId !== empresaVista) {
+    setEmpresaVista(empresaActivaId)
+    setErrorOrden(null)
+    if (ordenCargada) {
+      setFormulario((previo) => ({ ...previo, proveedor_id: ordenCargada.conProveedor ? '' : previo.proveedor_id, lineas: [lineaVacia()] }))
+      if (ordenCargada.conProveedor) setProveedorElegido(null)
+      setOrdenCargada(null)
+      setAvisoOrden({ texto: `Cambiaste de empresa: descartamos la orden ${ordenCargada.numero} y sus productos. Volvé a traerla si corresponde.`, severidad: 'warning' })
+      setClaveIdempotencia(generarClaveIdempotencia())
+    } else {
+      setAvisoOrden(null)
+    }
+  }
 
   const aplicarCompra = (opcion: OpcionCompra | null) => {
     setCompraA(opcion)
@@ -153,7 +182,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
     aplicarCompra(activa ? { id: activa.id, tipo: 'empresa', nombre: activa.nombre } : null)
   }, [empresaActivaId, empresas, cargandoEmpresas])
 
-  const errores: ErroresIngreso = intento ? validarIngreso(formulario) : {}
+  const errores: ErroresIngreso = intento ? validarIngreso(formulario, undefined, ordenCargada) : {}
   const proveedor = formulario.proveedor_id !== '' && proveedorElegido?.id === formulario.proveedor_id ? proveedorElegido : null
 
   const unidades = useMemo(
@@ -180,8 +209,56 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
     setFormulario((previo) => ({ ...previo, lineas: previo.lineas.filter((_, i) => i !== indice) }))
   }
 
-  // Vacía las líneas y cambia la clave; conserva «Compra a nombre de» y el proveedor.
+  // Quitar la orden solo la desvincula: las líneas cargadas quedan para seguir como un ingreso común (RF-PRV-11-6).
+  const quitarOrden = () => {
+    setOrdenCargada(null)
+    setAvisoOrden(null)
+    setErrorOrden(null)
+  }
+
+  const traerOrden = async (ordenId: string) => {
+    if (ordenId === '') { quitarOrden(); return }
+    const empresaAlPedir = empresaVigente.current
+    setErrorOrden(null)
+    setTrayendoOrden(true)
+    try {
+      const orden = await lineasOrdenParaIngreso(ordenId)
+      // Cambió la empresa mientras llegaba: la orden es de la empresa anterior y no se carga.
+      if (empresaVigente.current !== empresaAlPedir) return
+      setProductosElegidos((previo) => ({
+        ...previo,
+        ...Object.fromEntries(orden.lineas.map((linea) => [linea.producto_id, { id: linea.producto_id, nombre: linea.nombre, sku: linea.sku, proveedor_id: null }])),
+      }))
+      if (orden.proveedor_id) setProveedorElegido({ id: orden.proveedor_id, razon_social: orden.proveedor ?? '' })
+      setFormulario((previo) => ({
+        ...previo,
+        proveedor_id: orden.proveedor_id ?? previo.proveedor_id,
+        lineas: orden.lineas.length > 0
+          ? orden.lineas.map((linea) => ({ producto_id: linea.producto_id, cantidad: String(linea.cantidad), costo_unitario_usd: '' }))
+          : [lineaVacia()],
+      }))
+      setOrdenCargada({ id: orden.orden_id, numero: orden.numero, fecha: orden.fecha, conProveedor: orden.proveedor_id !== null })
+      const omitidos = orden.omitidos.length
+      setAvisoOrden({
+        texto: `Cargamos los productos de la orden ${orden.numero}. Revisá las cantidades que llegaron.`
+          + (omitidos > 0 ? ` No cargamos ${omitidos === 1 ? '1 producto inactivo' : `${omitidos} productos inactivos`}: ${orden.omitidos.map((linea) => linea.nombre).join(', ')}.` : ''),
+        severidad: 'info',
+      })
+      setIntento(false)
+      setClaveIdempotencia(generarClaveIdempotencia())
+    } catch (error) {
+      if (empresaVigente.current !== empresaAlPedir) return
+      setErrorOrden(mensajeDeErrorTraerOrden(error))
+      // La orden pudo recibirse o anularse mientras tanto: la lista se vuelve a leer.
+      void ordenes.recargar()
+    } finally {
+      setTrayendoOrden(false)
+    }
+  }
+
+  // Vacía las líneas y cambia la clave; conserva «Compra a nombre de» y el proveedor. También suelta la orden.
   const limpiar = () => {
+    quitarOrden()
     setFormulario({ ...formularioIngresoVacio(), empresa_id: formulario.empresa_id, nombre_compra_id: formulario.nombre_compra_id, proveedor_id: formulario.proveedor_id })
     setActualizarCosto(false)
     setIntento(false)
@@ -194,7 +271,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
     if (enviando || !puedeEditar) return
     setIntento(true)
     setErrorEnvio(null)
-    const revision = validarIngreso(formulario)
+    const revision = validarIngreso(formulario, undefined, ordenCargada)
     if (Object.keys(revision).length > 0) return
     const destino = destinos.elegido
     if (!destino) return
@@ -209,9 +286,12 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
       lineas: formulario.lineas,
       actualizarCosto: puedeActualizarCosto && actualizarCosto,
       claveIdempotencia,
+      ordenCompraId: ordenCargada?.id ?? null,
     })
     // Un envío fallido pudo haber entrado igual (se perdió la respuesta): el stock se vuelve a leer siempre.
     setRevisionStock((valor) => valor + 1)
+    // Con o sin error la orden pudo cambiar de estado: la lista de órdenes se vuelve a leer.
+    if (ordenCargada) void ordenes.recargar()
     if (!resultado.ok) {
       // Ya estaba guardado en otro depósito: con las líneas vacías no se puede cargar dos veces sin querer.
       if (esIngresoEnOtroDeposito(resultado.error)) {
@@ -224,7 +304,8 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
       return
     }
 
-    setAviso(`${MENSAJE_INGRESO_REGISTRADO} · ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} en ${destino.nombre}`)
+    const recibida = ordenCargada ? ` · Orden ${ordenCargada.numero} recibida` : ''
+    setAviso(`${MENSAJE_INGRESO_REGISTRADO} · ${unidades} ${unidades === 1 ? 'unidad' : 'unidades'} en ${destino.nombre}${recibida}`)
     limpiar()
     onRegistrado()
   }
@@ -246,7 +327,33 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
       <Card variant="outlined" component="form" onSubmit={(evento) => void registrarIngreso(evento)} noValidate>
        <CardContent>
         <Stack spacing={2}>
-        <Typography variant="t3" component="h2">Nuevo ingreso</Typography>
+        <Stack direction="row" spacing={1} alignItems="center" justifyContent="space-between" useFlexGap flexWrap="wrap">
+          <Typography variant="t3" component="h2">Nuevo ingreso</Typography>
+          <Select
+            size="small"
+            displayEmpty
+            value={ordenCargada?.id ?? ''}
+            onChange={(evento) => void traerOrden(evento.target.value)}
+            disabled={enviando || trayendoOrden}
+            inputProps={{ 'aria-label': 'Traer de una orden de compra' }}
+            renderValue={(valor) => (valor === '' ? 'Traer de una orden…' : `Orden ${ordenCargada?.numero ?? ''}`)}
+            sx={{ minWidth: 260 }}
+          >
+            <MenuItem value="">Traer de una orden…</MenuItem>
+            {ordenCargada && !ordenes.ordenes.some((orden) => orden.orden_id === ordenCargada.id) ? (
+              <MenuItem value={ordenCargada.id}>{`Orden ${ordenCargada.numero}`}</MenuItem>
+            ) : null}
+            {ordenes.ordenes.map((orden) => (
+              <MenuItem key={orden.orden_id} value={orden.orden_id}>{etiquetaOrdenParaIngreso(orden)}</MenuItem>
+            ))}
+          </Select>
+        </Stack>
+        {ordenes.hayError ? (
+          <Alert severity="error" action={<Button color="inherit" size="small" onClick={() => void ordenes.recargar()}>Reintentar</Button>}>
+            No pudimos cargar las órdenes de compra.
+          </Alert>
+        ) : null}
+        {errorOrden ? <Alert severity="error">{errorOrden}</Alert> : null}
 
         {errorEmpresas ? (
           <Alert severity="error">No pudimos cargar las empresas. Recargá la página para reintentar.</Alert>
@@ -435,6 +542,7 @@ export function IngresoMercaderiaForm({ onRegistrado, revisionExterna = 0 }: Pro
             <Button startIcon={<AddIcon />} onClick={agregarLinea} disabled={formulario.lineas.length >= 100}>Agregar producto</Button>
             <Typography variant="s">{unidades} {unidades === 1 ? 'unidad' : 'unidades'} en {formulario.lineas.length} {formulario.lineas.length === 1 ? 'producto' : 'productos'}</Typography>
           </Stack>
+          {avisoOrden ? <Alert severity={avisoOrden.severidad} role="status" sx={{ mx: 1.5, mb: 1 }}>{avisoOrden.texto}</Alert> : null}
           {errores.lineas ? <Typography variant="xs" color="error" sx={{ px: 1.5, pb: 1 }}>{errores.lineas}</Typography> : null}
         </Box>
 

@@ -50,7 +50,10 @@ export function formularioIngresoVacio(fecha: string = fechaDeHoy()): Formulario
   return { empresa_id: '', nombre_compra_id: '', proveedor_id: '', fecha, comprobante: '', lineas: [lineaVacia()] }
 }
 
-export function validarIngreso(formulario: FormularioIngreso, hoy: string = fechaDeHoy()): ErroresIngreso {
+// Orden traída al ingreso (F-PRV-11): el ingreso no puede ser anterior a la fecha de la orden.
+export type OrdenDelIngreso = { numero: number; fecha: string }
+
+export function validarIngreso(formulario: FormularioIngreso, hoy: string = fechaDeHoy(), orden: OrdenDelIngreso | null = null): ErroresIngreso {
   const errores: ErroresIngreso = {}
   const tieneEmpresa = UUID.test(formulario.empresa_id)
   const tieneNombre = UUID.test(formulario.nombre_compra_id)
@@ -61,6 +64,8 @@ export function validarIngreso(formulario: FormularioIngreso, hoy: string = fech
     errores.fecha = 'Elegí la fecha del ingreso.'
   } else if (formulario.fecha > hoy) {
     errores.fecha = 'La fecha no puede ser futura.'
+  } else if (orden && formulario.fecha < orden.fecha) {
+    errores.fecha = `La fecha del ingreso no puede ser anterior a la de la orden ${orden.numero} (${orden.fecha.slice(8, 10)}/${orden.fecha.slice(5, 7)}).`
   }
 
   if (formulario.comprobante.trim().length > LARGO_MAXIMO_COMPROBANTE) {
@@ -153,6 +158,9 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
   if (codigo === CODIGO_DEPOSITO_NO_DISPONIBLE) {
     return 'Todavía no se puede ingresar en otro depósito porque estamos actualizando el sistema. Probá en unos minutos o elegí el depósito por defecto.'
   }
+  if (codigo === '42501' && mensaje.includes('esa orden de compra')) {
+    return 'No tenés acceso a esa orden de compra. Quitala del ingreso o elegí otra.'
+  }
   if (codigo === '42501' || mensaje.includes('Tu rol no puede')) {
     return mensaje.includes('costo')
       ? 'Tu rol no puede actualizar el costo de los productos. Destildá la opción e intentá de nuevo.'
@@ -169,6 +177,12 @@ export function mensajeDeErrorIngreso(error: unknown, porDefecto: string): strin
     return 'Este ingreso ya fue registrado. Recargá el historial para verlo.'
   }
   if (codigo === '22023') {
+    // F-PRV-11: estos textos los redacta la base y solo llevan el número y la fecha de la orden.
+    if (/^La orden \d+ ya no está pendiente de recibir/.test(mensaje)) {
+      return `${mensaje.split(':')[0]}: otra persona la recibió o la anuló. No se registró nada; quitala del ingreso o elegí otra.`
+    }
+    if (/^La orden \d+ ya tiene un ingreso registrado$/.test(mensaje)) return `${mensaje}. No se registró nada.`
+    if (/^La fecha del ingreso no puede ser anterior a la de la orden \d+ \(\d{2}\/\d{2}\)$/.test(mensaje)) return `${mensaje}.`
     if (mensaje.includes('depósito')) return 'Ese depósito ya no está disponible. Elegí otro.'
     if (mensaje.includes('comprobante')) return 'El comprobante admite hasta 100 caracteres.'
     if (mensaje.includes('fecha')) return 'La fecha del ingreso no puede ser futura.'

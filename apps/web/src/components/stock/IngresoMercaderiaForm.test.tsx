@@ -32,6 +32,9 @@ vi.mock('../../lib/supabase', () => ({
     }),
   },
 }))
+vi.mock('../../hooks/useOrdenesParaIngreso', () => ({
+  useOrdenesParaIngreso: () => ({ ordenes: [], cargando: false, hayError: false, recargar: vi.fn() }),
+}))
 vi.mock('../../hooks/useEmpresasAccesibles', () => ({ useEmpresasAccesibles: mocks.useEmpresasAccesibles }))
 vi.mock('../../hooks/useNivelSeccion', () => ({ useNivelSeccion: mocks.useNivelSeccion }))
 vi.mock('../../hooks/useOpcionesCompra', () => ({ useOpcionesCompra: mocks.useOpcionesCompra }))
