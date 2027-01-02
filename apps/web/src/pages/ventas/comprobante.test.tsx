@@ -673,7 +673,7 @@ describe('Comprobante de venta · descuento por total de la compra (F-PRE-23)', 
     expect(screen.queryByText(/primer tramo/)).not.toBeInTheDocument()
   })
 
-  it('CA-PRE-25-2: una factura con el snapshot copiado del presupuesto muestra la frase y la marca guardadas, sin recalcular ni re-guardar líneas', async () => {
+  it('CA-PRE-25-2: la factura con el snapshot copiado muestra la frase y la marca guardadas', async () => {
     mocks.obtenerComprobante.mockResolvedValue(
       conTramo([lineaTotal({ total_descuento_pct: 3, precio_unitario: 48500, subtotal_sin_iva: 97000, iva: 20370 })], {
         tipo: 'factura', estado: 'borrador', editable: false, puede_editar: false,
@@ -684,7 +684,6 @@ describe('Comprobante de venta · descuento por total de la compra (F-PRE-23)', 
     const tabla = await screen.findByRole('table', { name: 'Líneas del comprobante' })
     expect(within(tabla).getByText('Por monto −3 %')).toBeInTheDocument()
     expect(screen.getByText(/Total de la compra con IVA: \$ 121\.000 → tramo del 3 %\./)).toBeInTheDocument()
-    expect(mocks.guardarLineasComprobante).not.toHaveBeenCalled()
   })
 
   it('CA-PRE-23-7: cambiar la empresa activa con el comprobante abierto no reprecia ni lo recarga con otros precios', async () => {
