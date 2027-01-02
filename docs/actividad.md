@@ -24,6 +24,8 @@ sources:
 
 # Actividad e historial (F-AUD-01)
 
+> **Opiniones (MSF-1095):** la Actividad suma el tipo `opinion.eliminada` («Opinión eliminada», no sensible): registra la puntuación y el producto, nunca el texto de la opinión. Ver [moderación de opiniones](tienda-opiniones.md).
+
 > **Precio calculado (MSF-1074):** la Actividad suma los tipos `precio.calculo_guardado` («Cálculo de precio guardado») y `categoria.margen_guardado` («Margen de categoría guardado»); no llevan importes.
 
 > **Guía de referencia de ingeniería.** Existe una versión reorganizada: [guía de uso](producto/actividad.md). Esta página conserva el detalle de contratos, RPC, migraciones y decisiones que las otras versiones pueden no repetir; ante una diferencia, verificá contra el código y la spec.

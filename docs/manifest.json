@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "ed76349612c82b07f17187c32fe6009f21e3428cd22edafffcebdb24ee941e2d",
-      "sourceHash": "7ee9185202c6f046c5838598e30cb45ac1d9fb765d8b0733e38d064d85213067",
-      "sourceAt": "584b37240",
+      "pageHash": "00bea270cf43e1729f19144fbf8fd70df9ad4c3c549f48fe1d297788b726c583",
+      "sourceHash": "ab6fae4a4b751c053beef91d77b1d0a8ac8738446d4d4716c779a7d611974979",
+      "sourceAt": "d74398a1f",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "584b37240"
+      "commit": "d74398a1f"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -2028,15 +2028,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "b003873e473e5fdd18bffe67eb4c918661e8441ae4df064f955d060fe46ff3e4",
-      "sourceHash": "0f7c389a19cdcada424a536a585cd16e1cf1ee57810d38900fd90f19403b3000",
-      "sourceAt": "e033071a3",
+      "pageHash": "53b624d623f638d9ee6329bfeb073cbea3e8d6cb4bbcb3d4059c7a83afeff2a1",
+      "sourceHash": "d37940196eb5023c6235a32ebbb1c0cd97819252062988970f3a79c134d1c7de",
+      "sourceAt": "d74398a1f",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "d74398a1f"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
