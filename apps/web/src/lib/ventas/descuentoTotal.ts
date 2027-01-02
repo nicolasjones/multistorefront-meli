@@ -1,5 +1,5 @@
 // Descuento por total de la compra: tramos por tienda (F-PRE-22, MSF-1079, spec descuento-por-total).
-// La tabla, las reglas y las RPC viven en 20270714000100_descuento_total_tramos.sql; acá se espejan las
+// La tabla, las reglas y las RPC viven en 20270714200000_descuento_total_tramos.sql; acá se espejan las
 // reglas para avisar antes de viajar (la autoridad es la base) y se traducen sus errores.
 import { supabaseClient } from '../supabase'
 import { esCodigoDeConflicto } from '../mensajeErrorBase'

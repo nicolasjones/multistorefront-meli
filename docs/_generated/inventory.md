@@ -2,8 +2,8 @@
 
 > Generado por `pnpm docs:wiki:inventario` desde el código. **No editar a mano.**
 
-- Rutas del panel: **290**
-- Tablas en migraciones: **235**
+- Rutas del panel: **291**
+- Tablas en migraciones: **237**
 - Variables de entorno: **114**
 - Specs: **177**
 - Páginas de documentación: **367**
@@ -289,6 +289,7 @@
 - `/ventas/comprobante`
 - `/ventas/comprobantes`
 - `/ventas/configuracion`
+- `/ventas/configuracion/DescuentosMontoTab`
 - `/ventas/configuracion/FormasEnvioTab`
 - `/ventas/configuracion/FormasPagoTab`
 - `/ventas/cuentas-cobro/list`
@@ -360,6 +361,8 @@
 - `dominio.cuentas_control_publicaciones`
 - `dominio.depositos`
 - `dominio.depositos_empresas`
+- `dominio.descuento_total_config`
+- `dominio.descuento_total_tramos`
 - `dominio.empresas`
 - `dominio.envios_moto`
 - `dominio.envios_moto_items`

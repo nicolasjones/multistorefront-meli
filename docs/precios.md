@@ -141,7 +141,7 @@ Primera historia del descuento por total: el Administrador carga, por tienda, lo
 - **Pantalla**: sin botón «Guardar» (como el prototipo). El interruptor y «Quitar» guardan al instante; un tramo se guarda al salir de su fila cuando tiene los dos valores y son válidos; «+ Agregar tramo» suma una fila que no se guarda hasta completarse. Quien no edita ve los valores sin controles. Tabla de hasta 20 filas: se carga completa (excepción declarada a la carga infinita).
 - **Empresa activa**: la pestaña edita la tienda de su selector «Empresa»; al cambiar la empresa activa de la barra superior el selector de la pantalla vuelve a ella (vale para todas las pestañas), se recargan tramos e interruptor y se descartan las filas sin guardar, el aviso abierto y los guardados en vuelo de la tienda anterior.
 - **Actividad**: `descuento_total.guardado` (no sensible) con la tienda, el estado del interruptor y la cantidad de tramos; nunca importes ni porcentajes.
-- **Reversión**: migración posterior (exportar antes los datos) con `drop` de las dos RPC y de las dos tablas, y borrado de las filas de `exportacion_total_columnas` y del tipo de evento; ver el encabezado de `20270714000100_descuento_total_tramos.sql`.
+- **Reversión**: migración posterior (exportar antes los datos) con `drop` de las dos RPC y de las dos tablas, y borrado de las filas de `exportacion_total_columnas` y del tipo de evento; ver el encabezado de `20270714200000_descuento_total_tramos.sql`.
 
 ## Reversión
 
