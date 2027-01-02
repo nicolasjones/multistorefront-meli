@@ -426,42 +426,42 @@ export function VentaMostrador() {
                   {ventaVigente.lineas.map((linea) => {
                     const marcaTotal = marcaTotalLinea(linea, ventaVigente.total_tramo_pct)
                     return (
-                    <TableRow key={`${linea.producto_id ?? linea.id}-${linea.deposito_id}`}>
-                      <TableCell>
-                        <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
-                        <Typography component="span" variant="caption" color="text.secondary" display="block">
-                          {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}{marcaTotal ? ` · ${marcaTotal}` : ''}
-                        </Typography>
-                      </TableCell>
-                      <TableCell>
-                        {(() => {
-                          const fila = filaDeStock(linea)
-                          return fila ? <MarcaStock estado={fila.estado_stock} disponible={fila.disponible} cantidad={linea.cantidad} /> : '—'
-                        })()}
-                      </TableCell>
-                      <TableCell align="right">
-                        <ControlCantidad
-                          cantidad={linea.cantidad}
-                          producto={linea.descripcion}
-                          deshabilitado={edicionBloqueada}
-                          onCambiar={(cambio) => linea.producto_id && cambiarCantidad({ producto_id: linea.producto_id, deposito_id: linea.deposito_id }, cambio)}
-                        />
-                      </TableCell>
-                      <TableCell align="right">
-                        <PrecioLineaPromocion linea={linea} formatear={formatearImporteHistorial}>
-                          {formatearImporteHistorial(precioConIva(linea.precio_unitario, linea.alicuota_porcentaje))}
-                        </PrecioLineaPromocion>
-                      </TableCell>
-                      <TableCell align="right">{formatearImporteHistorial(linea.subtotal_sin_iva + linea.iva)}</TableCell>
-                      <TableCell align="right">
-                        <Button
-                          size="small" color="inherit" aria-label={`Quitar ${linea.descripcion}`} disabled={edicionBloqueada}
-                          onClick={() => linea.producto_id && quitar({ producto_id: linea.producto_id, deposito_id: linea.deposito_id })}
-                        >
-                          Quitar
-                        </Button>
-                      </TableCell>
-                    </TableRow>
+                      <TableRow key={`${linea.producto_id ?? linea.id}-${linea.deposito_id}`}>
+                        <TableCell>
+                          <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
+                          <Typography component="span" variant="caption" color="text.secondary" display="block">
+                            {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}{marcaTotal ? ` · ${marcaTotal}` : ''}
+                          </Typography>
+                        </TableCell>
+                        <TableCell>
+                          {(() => {
+                            const fila = filaDeStock(linea)
+                            return fila ? <MarcaStock estado={fila.estado_stock} disponible={fila.disponible} cantidad={linea.cantidad} /> : '—'
+                          })()}
+                        </TableCell>
+                        <TableCell align="right">
+                          <ControlCantidad
+                            cantidad={linea.cantidad}
+                            producto={linea.descripcion}
+                            deshabilitado={edicionBloqueada}
+                            onCambiar={(cambio) => linea.producto_id && cambiarCantidad({ producto_id: linea.producto_id, deposito_id: linea.deposito_id }, cambio)}
+                          />
+                        </TableCell>
+                        <TableCell align="right">
+                          <PrecioLineaPromocion linea={linea} formatear={formatearImporteHistorial}>
+                            {formatearImporteHistorial(precioConIva(linea.precio_unitario, linea.alicuota_porcentaje))}
+                          </PrecioLineaPromocion>
+                        </TableCell>
+                        <TableCell align="right">{formatearImporteHistorial(linea.subtotal_sin_iva + linea.iva)}</TableCell>
+                        <TableCell align="right">
+                          <Button
+                            size="small" color="inherit" aria-label={`Quitar ${linea.descripcion}`} disabled={edicionBloqueada}
+                            onClick={() => linea.producto_id && quitar({ producto_id: linea.producto_id, deposito_id: linea.deposito_id })}
+                          >
+                            Quitar
+                          </Button>
+                        </TableCell>
+                      </TableRow>
                     )
                   })}
                 </TableBody>

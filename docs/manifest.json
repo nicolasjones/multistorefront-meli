@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "faca4e4c182614ea70ac489d2e9c51fc4de5cf4d5ff975d8ac6844de25c4e062",
-      "sourceHash": "3ead15714093ef419dfcc8d9b4138890632183bd13af57a486106bb97ecd5f5b",
-      "sourceAt": "c960dce4b",
+      "pageHash": "fdb59d989a8a1a4c252661b4c083c1d7266d56884741e31a523d60321c06d4ed",
+      "sourceHash": "ebff6f67a3542056172ae75f722e5d2478ba61d368ee15ad6f5809ff485afee3",
+      "sourceAt": "8aba85585",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "c960dce4b"
+      "commit": "8aba85585"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -2001,9 +2001,9 @@
     },
     "docs/precios.md": {
       "title": "Precios, dólar e IVA (épica MSF-114 · spec `20261022-120000-precios-e-iva`)",
-      "pageHash": "63db5a847cf86d5530738d148fdf840e9509fe237d7fc5b94e9512753138b20d",
-      "sourceHash": "b93b8663434cf57d2012fba6c31acda44f4237be7b078d9eb5afeffcce6b3fa3",
-      "sourceAt": "920b43ba7",
+      "pageHash": "17f51aedf06b253a361f491728b0f55426eef36574384bb4f6172d8145b5ee68",
+      "sourceHash": "7780c685de4365efa92fa2f8b9bf2beeff7f1bffad8644c035342b6adb0e1cfc",
+      "sourceAt": "8aba85585",
       "sources": [
         "supabase/migrations/20270716000000_descuento_total_motor.sql",
         "specs/20261022-120000-precios-e-iva",
@@ -2014,7 +2014,7 @@
         "supabase/functions/cotizacion-sugerida"
       ],
       "owner": "tecnico",
-      "commit": "920b43ba7"
+      "commit": "8aba85585"
     },
     "docs/producto/README.md": {
       "title": "Bienvenida: qué es MSF y por dónde empezar",
