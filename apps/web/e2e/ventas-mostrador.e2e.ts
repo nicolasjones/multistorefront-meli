@@ -70,13 +70,20 @@ test.describe('Ventas · venta de mostrador con lector (MSF-329, SC-001)', () =>
       await campo.fill(codigo)
       await campo.press('Enter')
       await expect(tabla.getByRole('row')).toHaveCount(2)
-      await expect(tabla.getByRole('cell', { name: '2', exact: true })).toBeVisible()
+      await expect(tabla.getByRole('textbox', { name: 'Cantidad' })).toHaveValue('2')
 
       // Sin lector: buscar por SKU sugiere el producto y Enter agrega la primera sugerencia (cantidad 3).
       await campo.fill(`JOY-${sufijo}`)
       await expect(page.getByRole('option', { name: new RegExp(nombreProducto) })).toBeVisible()
       await campo.press('Enter')
-      await expect(tabla.getByRole('cell', { name: '3', exact: true })).toBeVisible()
+      await expect(tabla.getByRole('textbox', { name: 'Cantidad' })).toHaveValue('3')
+
+      // Corregir la venta: escribir la cantidad y salir del campo recalcula con la base; «Quitar» vacía la venta.
+      await tabla.getByRole('textbox', { name: 'Cantidad' }).fill('2')
+      await tabla.getByRole('textbox', { name: 'Cantidad' }).press('Enter')
+      await expect(totales).toContainText('Total: $ 2.000')
+      await tabla.getByRole('button', { name: /^Quitar/ }).click()
+      await expect(page.getByText('Todavía no hay productos')).toBeVisible()
     } finally {
       try {
         if (organizacionId) await fetch(`${url}/rest/v1/organizaciones?id=eq.${organizacionId}`, { method: 'DELETE', headers: cabeceras() })

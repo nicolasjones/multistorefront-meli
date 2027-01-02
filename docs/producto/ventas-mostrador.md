@@ -72,13 +72,21 @@ si dejás «Todas mis empresas», la pantalla te pide que elijas una.
 
 ## Totales
 
-Abajo de la tabla se leen tres renglones, como en cualquier factura:
+La tabla muestra, por línea, el **Precio** y el **Subtotal** **con IVA**, y abajo un solo **Total**: lo que hay que cobrar. Ese
+total es el que calcula el sistema; si la suma de los subtotales difiere en centavos por el redondeo, vale el **Total**.
 
-- **Subtotal sin IVA**: la suma de las líneas, sin impuestos.
-- **IVA**: el impuesto de las líneas.
-- **Total**: lo que hay que cobrar.
+## Corregir la venta
 
-El precio de cada línea se muestra **sin IVA**.
+En cada línea podés:
+
+- **«−» y «+»**: restar o sumar una unidad sobre la cantidad vigente de la venta (dos toques seguidos suman dos; no baja de 1). Mientras hay un cambio sin terminar, «Cobrar» queda deshabilitado.
+- **Escribir la cantidad** en el campo y salir de él (o apretar `Enter`): se guarda y se recalculan el subtotal y el total. Si
+  escribís algo que no sirve (vacío, 0, negativo o con decimales) no se guarda: vuelve la cantidad anterior y se lee «Ingresá una
+  cantidad entera de 1 a 9.999.999.».
+- **Quitar**: saca la línea. Si quitás la última, la pantalla vuelve a «Todavía no hay productos» y el próximo producto sigue en la
+  misma venta.
+
+Si otra persona tocó la misma venta, se avisa y se vuelve a leer: no se pisa nada.
 
 Si el cliente tiene una **lista de precios** (o su tipo de cliente la tiene) y la línea no tiene precio manual, debajo del nombre se ve la marca «Lista: nombre ±N %».
 

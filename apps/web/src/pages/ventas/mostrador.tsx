@@ -15,8 +15,10 @@ import { listarFormasPago, type FormaPago } from '../../lib/ventas/formasPago'
 import {
   MENSAJE_PRODUCTO_NO_ENCONTRADO, MENSAJE_SIN_CONSUMIDOR_FINAL, agregarProductoAVenta, buscarProductoPorCodigoBarras,
   esCambioDeLista, esPreciosCambiaron, huboCambioDePrecios, mensajeDeCobroVenta, mensajeDeConfirmarVenta, mensajeDeEscaneo,
-  mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, type SugerenciaProducto,
+  mensajeDescarteVenta, obtenerConsumidorFinal, repreciarVenta, CANTIDAD_MAXIMA_MOSTRADOR, cambiarCantidadLinea, quitarLinea, releerVenta, precioConIva,
+  type ClaveLinea, type SugerenciaProducto,
 } from '../../lib/ventasMostrador'
+import { ControlCantidad } from '../../components/ventas/ControlCantidad'
 import { BuscadorMostrador } from '../../components/ventas/BuscadorMostrador'
 import { AvisoPreciosCambiaron } from '../../components/ventas/AvisoPreciosCambiaron'
 import { AvisoBanderaPromociones } from '../../components/ventas/AvisoBanderaPromociones'
@@ -28,9 +30,20 @@ import { EncabezadoPagina } from '../../components/pagina/EncabezadoPagina'
 import { ContenedorSeccion } from '../../components/pagina/ContenedorSeccion'
 import { ContextoOrganizacionActiva } from '../../components/pagina/ContextoOrganizacionActiva'
 
+// Cola única de la venta: lo escaneado, lo elegido en la búsqueda y los cambios de cantidad o quitar se aplican en orden.
+type Pendiente = { empresa: string } & (
+  | { codigo: string }
+  | { productoId: string }
+  | { cantidad: number; linea: ClaveLinea }
+  | { delta: number; linea: ClaveLinea }
+  | { quitar: ClaveLinea }
+)
+
 export const TITULO_MOSTRADOR = 'Venta de mostrador'
 
 export const MENSAJE_SIN_TIENDA_ACTIVA = 'Elegí una tienda en la barra superior para escanear.'
+export const MENSAJE_ERROR_RELEER_VENTA = 'No pudimos actualizar la pantalla. Recargá la venta antes de cobrar.'
+export const MENSAJE_ERROR_CORREGIR_LINEA = 'No pudimos actualizar la venta. Probá de nuevo.'
 export const MENSAJE_ERROR_FORMAS_PAGO = 'No pudimos cargar las formas de pago de esta tienda. Probá de nuevo.'
 // Lectura base de la bandera al abrir la venta: si falla se reintenta (espera creciente) hasta este tope.
 const INTENTOS_BASE_BANDERA = 4
@@ -50,6 +63,8 @@ export function VentaMostrador() {
   const [avisoPrecios, setAvisoPrecios] = useState<string | null>(null)
   const [cobrada, setCobrada] = useState<{ numero: string; total: number } | null>(null)
   const [cobrando, setCobrando] = useState(false)
+  // Elementos de la cola sin terminar: con algo pendiente no se cobra (se cobraría una venta vieja).
+  const [enCola, setEnCola] = useState(0)
   const [confirmadaId, setConfirmadaId] = useState<string | null>(null)
   const [formas, setFormas] = useState<FormaPago[]>([])
   const [formaId, setFormaId] = useState('')
@@ -61,7 +76,7 @@ export function VentaMostrador() {
   const clienteRef = useRef<string | null>(null)
   // Códigos leídos (o productos elegidos en la búsqueda) mientras otro se resolvía: el lector USB tipea el siguiente
   // al instante. Antes se descartaban en silencio y la venta quedaba con el total corto (FR-002). Una sola cola.
-  const pendientes = useRef<Array<{ empresa: string } & ({ codigo: string } | { productoId: string })>>([])
+  const pendientes = useRef<Pendiente[]>([])
   const enVuelo = useRef(false)
   // Empresa vigente para descartar respuestas que llegan después de cambiar de tienda.
   const empresaVigente = useRef<string | null>(null)
@@ -163,9 +178,53 @@ export function VentaMostrador() {
     }
   }, [setVenta])
 
-  // Procesa un elemento de la cola: un código leído (se resuelve por su EAN-13) o un producto elegido en la búsqueda.
-  const procesar = useCallback(async (pendiente: (typeof pendientes.current)[number]) => {
+  // Cambia la cantidad de una línea o la quita (F-VTA-42) sobre la venta vigente. Ante un conflicto de versión o un
+  // cambio de precios se avisa y se relee la venta: la base manda y no se pisa nada.
+  const corregirLinea = useCallback(async (pendiente: Extract<Pendiente, { cantidad: number } | { delta: number } | { quitar: ClaveLinea }>) => {
+    const actual = ventaRef.current
+    if (!actual || actual.empresa_id !== pendiente.empresa) return
+    const clave = 'quitar' in pendiente ? pendiente.quitar : pendiente.linea
+    try {
+      let despues: Comprobante
+      if ('quitar' in pendiente) {
+        despues = await quitarLinea(actual, clave)
+      } else {
+        // «−» y «+» son relativos a la cantidad de la venta al procesarlos (no a la que se veía al tocar): dos toques seguidos suman dos.
+        const vigente = actual.lineas.find((l) => l.producto_id === clave.producto_id && l.deposito_id === clave.deposito_id)?.cantidad
+        const cantidad = 'delta' in pendiente
+          ? Math.min(Math.max((vigente ?? 1) + pendiente.delta, 1), CANTIDAD_MAXIMA_MOSTRADOR)
+          : pendiente.cantidad
+        despues = await cambiarCantidadLinea(actual, clave, cantidad)
+      }
+      if (empresaVigente.current !== pendiente.empresa) {
+        setAvisoDescarte(mensajeDescarteVenta(despues.empresa))
+        return
+      }
+      if (huboCambioDePrecios(actual, despues, clave.producto_id)) setAvisoPrecios(MENSAJE_PRECIOS_CAMBIARON)
+      setErrorVenta(null)
+      setVenta(despues)
+    } catch (error) {
+      if (esPreciosCambiaron(error)) setAvisoPrecios(MENSAJE_PRECIOS_CAMBIARON)
+      else setErrorVenta(mensajeDeErrorComprobante(error, MENSAJE_ERROR_CORREGIR_LINEA))
+      try {
+        const fresca = await releerVenta(actual.id)
+        if (empresaVigente.current === pendiente.empresa) setVenta(fresca)
+      } catch (falla) {
+        console.error('No se pudo releer la venta del mostrador', falla instanceof Error ? falla.message : falla)
+        setErrorVenta(MENSAJE_ERROR_RELEER_VENTA)
+      }
+    }
+  }, [setVenta])
+
+  // Procesa un elemento de la cola: un código leído (se resuelve por su EAN-13), un producto elegido en la búsqueda o una
+  // corrección de cantidad.
+  const procesar = useCallback(async (pendiente: Pendiente) => {
     setErrorEscaneo(null)
+    if ('cantidad' in pendiente || 'delta' in pendiente || 'quitar' in pendiente) {
+      // El error de una corrección anterior no se borra al empezar la siguiente: solo cuando la venta se actualiza bien.
+      await corregirLinea(pendiente)
+      return
+    }
     setErrorVenta(null)
     try {
       if ('productoId' in pendiente) {
@@ -181,19 +240,24 @@ export function VentaMostrador() {
     } catch (error) {
       setErrorEscaneo(mensajeDeEscaneo(error))
     }
-  }, [agregarResuelto])
+  }, [agregarResuelto, corregirLinea])
 
-  // Escaneo (FR-002) o producto elegido: si llega otro mientras el anterior todavía se resuelve, se encola (con la
+  // Escaneo (FR-002), producto elegido o corrección de la venta: si llega otro mientras el anterior todavía se resuelve, se encola (con la
   // tienda en la que se leyó) y se procesa en orden: no se pierde ninguno.
-  const encolar = useCallback(async (pendiente: (typeof pendientes.current)[number]) => {
+  const encolar = useCallback(async (pendiente: Pendiente) => {
     pendientes.current.push(pendiente)
+    setEnCola((n) => n + 1)
     if (enVuelo.current) return
     enVuelo.current = true
     try {
       while (pendientes.current.length > 0) {
         const siguiente = pendientes.current.shift()
         if (!siguiente) break
-        await procesar(siguiente)
+        try {
+          await procesar(siguiente)
+        } finally {
+          setEnCola((n) => n - 1)
+        }
       }
     } finally {
       enVuelo.current = false
@@ -208,6 +272,14 @@ export function VentaMostrador() {
     await encolar({ codigo, empresa: empresaActivaId })
   }, [empresaActivaId, encolar])
 
+  const cambiarCantidad = useCallback((linea: ClaveLinea, cambio: { cantidad: number } | { delta: number }) => {
+    if (empresaActivaId) void encolar({ ...cambio, linea, empresa: empresaActivaId })
+  }, [empresaActivaId, encolar])
+
+  const quitar = useCallback((linea: ClaveLinea) => {
+    if (empresaActivaId) void encolar({ quitar: linea, empresa: empresaActivaId })
+  }, [empresaActivaId, encolar])
+
   const agregarSugerencia = useCallback(async (producto: SugerenciaProducto) => {
     if (!empresaActivaId) {
       setErrorEscaneo(MENSAJE_SIN_TIENDA_ACTIVA)
@@ -217,7 +289,7 @@ export function VentaMostrador() {
   }, [empresaActivaId, encolar])
 
   async function cobrar() {
-    if (!ventaVigente || cobrando) return
+    if (!ventaVigente || cobrando || enVuelo.current) return
     setCobrando(true)
     setErrorVenta(null)
     setAvisoPrecios(null)
@@ -283,9 +355,9 @@ export function VentaMostrador() {
   }
 
   const total = ventaVigente?.total_con_iva ?? 0
-  const subtotal = ventaVigente?.total_sin_iva ?? 0
-  const iva = ventaVigente?.iva ?? 0
   const sinFormas = formas.length === 0
+  // Con la venta ya confirmada (cobro por reintentar) o cobrándose, las líneas no se tocan.
+  const edicionBloqueada = cobrando || (ventaVigente !== null && confirmadaId === ventaVigente.id)
   const falta = !formaId || (exigeCuenta && !cuentaId)
 
   return (
@@ -304,9 +376,9 @@ export function VentaMostrador() {
             Venta cobrada · {cobrada.numero} · {formatearImporteHistorial(cobrada.total)}
           </Alert>
         )}
-        <BuscadorMostrador empresaId={empresaActivaId} onEscanear={escanear} onAgregar={agregarSugerencia} deshabilitado={cobrando || (ventaVigente !== null && confirmadaId === ventaVigente.id)} error={errorEscaneo} />
+        <BuscadorMostrador empresaId={empresaActivaId} onEscanear={escanear} onAgregar={agregarSugerencia} deshabilitado={edicionBloqueada} error={errorEscaneo} />
 
-        {!ventaVigente ? (
+        {!ventaVigente || ventaVigente.lineas.length === 0 ? (
           <EstadoVacio titulo="Todavía no hay productos" descripcion="Escaneá un código de barras o buscá un producto para empezar la venta." />
         ) : (
           <>
@@ -316,26 +388,42 @@ export function VentaMostrador() {
                   <TableRow>
                     <TableCell>Producto</TableCell>
                     <TableCell align="right">Cantidad</TableCell>
-                    <TableCell align="right">Precio s/IVA</TableCell>
+                    <TableCell align="right">Precio</TableCell>
                     <TableCell align="right">Subtotal</TableCell>
+                    <TableCell align="right">Quitar</TableCell>
                   </TableRow>
                 </TableHead>
                 <TableBody>
                   {ventaVigente.lineas.map((linea) => (
-                    <TableRow key={linea.id}>
+                    <TableRow key={`${linea.producto_id ?? linea.id}-${linea.deposito_id}`}>
                       <TableCell>
                         <Typography component="span" sx={{ fontWeight: 600 }}>{linea.descripcion}</Typography>
                         <Typography component="span" variant="caption" color="text.secondary" display="block">
                           {linea.codigo ?? '—'} · {rotuloEscalaLinea(linea)}{marcaListaLinea(linea) ? ` · ${marcaListaLinea(linea)}` : ''}
                         </Typography>
                       </TableCell>
-                      <TableCell align="right">{linea.cantidad}</TableCell>
+                      <TableCell align="right">
+                        <ControlCantidad
+                          cantidad={linea.cantidad}
+                          producto={linea.descripcion}
+                          deshabilitado={edicionBloqueada}
+                          onCambiar={(cambio) => linea.producto_id && cambiarCantidad({ producto_id: linea.producto_id, deposito_id: linea.deposito_id }, cambio)}
+                        />
+                      </TableCell>
                       <TableCell align="right">
                         <PrecioLineaPromocion linea={linea} formatear={formatearImporteHistorial}>
-                          {formatearImporteHistorial(linea.precio_unitario)}
+                          {formatearImporteHistorial(precioConIva(linea.precio_unitario, linea.alicuota_porcentaje))}
                         </PrecioLineaPromocion>
                       </TableCell>
-                      <TableCell align="right">{formatearImporteHistorial(linea.subtotal_sin_iva)}</TableCell>
+                      <TableCell align="right">{formatearImporteHistorial(linea.subtotal_sin_iva + linea.iva)}</TableCell>
+                      <TableCell align="right">
+                        <Button
+                          size="small" color="inherit" aria-label={`Quitar ${linea.descripcion}`} disabled={edicionBloqueada}
+                          onClick={() => linea.producto_id && quitar({ producto_id: linea.producto_id, deposito_id: linea.deposito_id })}
+                        >
+                          Quitar
+                        </Button>
+                      </TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -343,11 +431,8 @@ export function VentaMostrador() {
             </TableContainer>
 
             <Stack direction={{ xs: 'column', md: 'row' }} spacing={2} alignItems={{ md: 'center' }} justifyContent="space-between">
-              {/* Totales como en la pantalla de comprobante: el subtotal sin IVA y el IVA aparte (el precio de la
-                  línea es sin IVA, así que el total con IVA se explica). */}
+              {/* Precios con IVA y un solo total: lo que se cobra es `total_con_iva` de la base. */}
               <Stack spacing={0.5} role="group" aria-label="Totales de la venta" sx={{ ml: { md: 'auto' }, width: { xs: '100%', sm: 320 } }}>
-                <Typography variant="body2" color="text.secondary">Subtotal sin IVA: {formatearImporteHistorial(subtotal)}</Typography>
-                <Typography variant="body2" color="text.secondary">IVA: {formatearImporteHistorial(iva)}</Typography>
                 <Typography variant="h5" component="p" sx={{ fontVariantNumeric: 'tabular-nums' }}>
                   Total: {formatearImporteHistorial(total)}
                 </Typography>
@@ -369,7 +454,7 @@ export function VentaMostrador() {
                     {cuentas.cuentas.map((cuenta) => <MenuItem key={cuenta.id} value={cuenta.id}>{etiquetaCuentaCobro(cuenta)}</MenuItem>)}
                   </TextField>
                 )}
-                <Button variant="contained" onClick={() => void cobrar()} disabled={cobrando || falta || !puedeCobrar}>
+                <Button variant="contained" onClick={() => void cobrar()} disabled={cobrando || enCola > 0 || falta || !puedeCobrar}>
                   {cobrando ? 'Cobrando…' : 'Cobrar'}
                 </Button>
               </Stack>
