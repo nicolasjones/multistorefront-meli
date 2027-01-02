@@ -183,6 +183,47 @@ describe('DescuentosMontoTab (F-PRE-22)', () => {
     expect(screen.getByLabelText('Compra desde, tramo 2')).toHaveValue('250000')
   })
 
+  it('«Quitar» manda solo lo confirmado sin esa fila: una fila ajena a medias no lo impide y las ediciones ajenas sin confirmar no se guardan', async () => {
+    respuestas.obtener = () => ok(conTramos())
+    abrir()
+    await screen.findByLabelText('Descuento, tramo 2')
+    fireEvent.change(screen.getByLabelText('Descuento, tramo 2'), { target: { value: '9' } })
+    fireEvent.click(screen.getByRole('button', { name: '+ Agregar tramo' }))
+    fireEvent.change(screen.getByLabelText('Compra desde, tramo 3'), { target: { value: '500000' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar tramo 1' }))
+
+    await waitFor(() => expect(llamadasGuardar()).toHaveLength(1))
+    expect(llamadasGuardar()[0].p_tramos).toEqual([{ desde: 250000, descuento_pct: 5 }])
+    expect(screen.queryByText('Completá «Compra desde» y «Descuento» para guardar el tramo.')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.getAllByLabelText(/^Compra desde, tramo/)).toHaveLength(2))
+    // Lo que la persona estaba escribiendo sigue ahí, sin guardar.
+    expect(screen.getByLabelText('Descuento, tramo 1')).toHaveValue('9')
+    expect(screen.getByLabelText('Compra desde, tramo 2')).toHaveValue('500000')
+  })
+
+  it('un guardado posterior a «Quitar» en vuelo no vuelve a mandar la fila quitada', async () => {
+    respuestas.obtener = () => ok(conTramos(false))
+    let terminarQuitar: (valor: unknown) => void = () => undefined
+    const eco = (args: Record<string, unknown>, version: string) =>
+      ok(config({ activo: args.p_activo as boolean, actualizado_en: version, tramos: args.p_tramos as Config['tramos'] }))
+    respuestas.guardar = vi.fn()
+      .mockImplementationOnce(() => new Promise((resolver) => { terminarQuitar = resolver }))
+      .mockImplementation((args: Record<string, unknown>) => eco(args, 'v3'))
+    abrir()
+    await screen.findByLabelText('Descuento, tramo 2')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Quitar tramo 1' }))
+    await waitFor(() => expect(llamadasGuardar()).toHaveLength(1))
+    // Mientras el quitar está en vuelo, edita la otra fila y sale del campo.
+    fireEvent.blur(escribir('Descuento, tramo 2', '6'))
+    terminarQuitar({ data: config({ actualizado_en: 'v2', tramos: [{ desde: 250000, descuento_pct: 5 }] }), error: null })
+
+    await waitFor(() => expect(llamadasGuardar()).toHaveLength(2))
+    expect(llamadasGuardar()[1].p_tramos).toEqual([{ desde: 250000, descuento_pct: 6 }])
+    expect(llamadasGuardar()[1].p_actualizado_en).toBe('v2')
+    await waitFor(() => expect(screen.queryByLabelText('Compra desde, tramo 2')).not.toBeInTheDocument())
+  })
+
   it('«Quitar» una fila que nunca se guardó no llama a la base', async () => {
     abrir()
     fireEvent.click(await screen.findByRole('button', { name: '+ Agregar tramo' }))

@@ -68,7 +68,8 @@ tiene sus propios **tramos** («Compra desde» y «Descuento») y un interruptor
 
 - Una tienda nueva arranca **Apagada** y sin tramos: no se aplica ningún descuento hasta cargarlos.
 - **+ Agregar tramo** suma una fila; al salir de ella, con los dos valores completos, se guarda sola (no hay
-  botón «Guardar»). **Quitar** borra el tramo al instante; el interruptor también guarda al instante y apagar
+  botón «Guardar»). **Quitar** borra el tramo al instante (solo depende de ese tramo y de lo ya guardado; si el
+  guardado falla, la fila sigue en la lista y aparece un aviso); el interruptor también guarda al instante y apagar
   conserva los tramos.
 - Reglas: «Compra desde» mayor que 0 y menor que 1.000.000.000.000, descuento mayor que 0 y menor que 100 (hasta 2 decimales), sin repetir
   «Compra desde», hasta 20 tramos, y **un total más alto no puede tener menos descuento**.

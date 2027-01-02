@@ -50,6 +50,11 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
   // Lo último que confirmó la base (interruptor y tramos) y el interruptor que la persona pidió.
   const confirmadoRef = useRef<{ activo: boolean; tramos: Tramo[] }>({ activo: false, tramos: [] })
   const activoPedidoRef = useRef(false)
+  // Lo que la base tiene de cada fila (por clave) y las filas que se están quitando: estas ya no cuentan para ningún
+  // guardado posterior, pero siguen a la vista (deshabilitadas) hasta que la base confirme.
+  const confirmadaPorClave = useRef(new Map<number, Tramo>())
+  const quitandoRef = useRef(new Set<number>())
+  const [quitando, setQuitando] = useState<number[]>([])
   const ultimaPeticion = useRef(0)
   const vivo = useRef(true)
   const cola = useMemo(() => crearColaSerializada(), [])
@@ -59,9 +64,16 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
     return () => { vivo.current = false }
   }, [])
 
-  const aFilas = useCallback((tramos: Tramo[]): Fila[] => tramos.map((tramo) => ({
-    clave: siguienteClave.current++, desde: String(tramo.desde), pct: String(tramo.descuento_pct), guardada: true,
-  })), [])
+  const aFilas = useCallback((tramos: Tramo[]): Fila[] => {
+    confirmadaPorClave.current = new Map()
+    quitandoRef.current = new Set()
+    setQuitando([])
+    return tramos.map((tramo) => {
+      const clave = siguienteClave.current++
+      confirmadaPorClave.current.set(clave, tramo)
+      return { clave, desde: String(tramo.desde), pct: String(tramo.descuento_pct), guardada: true }
+    })
+  }, [])
 
   const cargar = useCallback(async () => {
     const peticion = ++ultimaPeticion.current
@@ -90,7 +102,7 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
 
   // Un guardado: `armar` decide qué mandar en el momento en que le toca (así usa lo que dejó el anterior). Devuelve
   // null si no hay nada que cambiar. Un conflicto real recarga la lista; otro error avisa y deja lo escrito.
-  const guardar = useCallback((armar: () => { tramos: Tramo[]; activo: boolean } | null, clavesEnviadas: number[]) => cola.encolar(async () => {
+  const guardar = useCallback((armar: () => { tramos: Tramo[]; activo: boolean } | null, envios: { clave: number; tramo: Tramo }[]) => cola.encolar(async () => {
     const envio = armar()
     if (envio === null) return true
     if (envio.activo === confirmadoRef.current.activo && mismosTramos(envio.tramos, confirmadoRef.current.tramos)) return true
@@ -101,7 +113,9 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
       if (!vivo.current) return false
       versionRef.current = config.actualizadoEn
       confirmadoRef.current = { activo: config.activo, tramos: config.tramos }
-      setFilas((actuales) => actuales.map((fila) => (clavesEnviadas.includes(fila.clave) ? { ...fila, guardada: true } : fila)))
+      for (const envio of envios) confirmadaPorClave.current.set(envio.clave, envio.tramo)
+      const enviadas = envios.map((envio) => envio.clave)
+      setFilas((actuales) => actuales.map((fila) => (enviadas.includes(fila.clave) ? { ...fila, guardada: true } : fila)))
       return true
     } catch (error) {
       if (!vivo.current) return false
@@ -128,14 +142,17 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
   // Intenta guardar el borrador de la tabla; si no es válido, avisa y no manda nada.
   // Devuelve true solo si la base confirmó (o no había nada que cambiar).
   const guardarBorrador = async (borrador: Fila[]): Promise<boolean> => {
-    const resultado = borradorATramos(borrador)
+    // Una fila que se está quitando ya no es parte del borrador.
+    const vigente = borrador.filter((fila) => !quitandoRef.current.has(fila.clave))
+    const resultado = borradorATramos(vigente)
     if ('error' in resultado) {
       setAviso({ texto: MENSAJES_DESCUENTO_TOTAL[resultado.error], gravedad: 'warning' })
       return false
     }
     setAviso(null)
-    const claves = borrador.filter((fila) => fila.desde.trim() !== '' || fila.pct.trim() !== '').map((fila) => fila.clave)
-    return (await guardar(() => ({ tramos: resultado.tramos, activo: activoPedidoRef.current }), claves)) === true
+    const claves = vigente.filter((fila) => fila.desde.trim() !== '' || fila.pct.trim() !== '').map((fila) => fila.clave)
+    const envios = claves.map((clave, i) => ({ clave, tramo: resultado.tramos[i] }))
+    return (await guardar(() => ({ tramos: resultado.tramos, activo: activoPedidoRef.current }), envios)) === true
   }
 
   const cambiar = (clave: number, campo: 'desde' | 'pct', valor: string) => {
@@ -155,17 +172,34 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
     setFilas((actuales) => [...actuales, { clave: siguienteClave.current++, desde: '', pct: '', guardada: false }])
   }
 
+  // «Quitar» depende solo de esa fila y de lo que la base confirmó: manda la lista confirmada sin ella (no el borrador, así
+  // una fila a medias ajena no lo impide y las ediciones ajenas sin confirmar no se guardan). La fila sale de la vista
+  // cuando la base confirma; si falla, vuelve a estar disponible y el aviso dice por qué.
   const quitar = async (fila: Fila) => {
-    const restantes = filas.filter((otra) => otra.clave !== fila.clave)
     if (!fila.guardada) {
       // Nunca llegó a la base: se descarta sin guardar nada.
       setAviso(null)
-      setFilas(restantes)
+      setFilas((actuales) => actuales.filter((otra) => otra.clave !== fila.clave))
       return
     }
-    // La fila sale de la vista solo cuando la base confirmó; si falla, sigue ahí y el aviso dice por qué.
-    if (!(await guardarBorrador(restantes))) return
-    setFilas((actuales) => actuales.filter((otra) => otra.clave !== fila.clave))
+    setAviso(null)
+    quitandoRef.current.add(fila.clave)
+    setQuitando([...quitandoRef.current])
+    const confirmada = await guardar(() => {
+      const suya = confirmadaPorClave.current.get(fila.clave)
+      const tramos = confirmadoRef.current.tramos.filter((tramo) => suya === undefined || tramo.desde !== suya.desde)
+      return { tramos, activo: activoPedidoRef.current }
+    }, [])
+    if (!vivo.current) return
+    if (confirmada === true) {
+      confirmadaPorClave.current.delete(fila.clave)
+      quitandoRef.current.delete(fila.clave)
+      setQuitando([...quitandoRef.current])
+      setFilas((actuales) => actuales.filter((otra) => otra.clave !== fila.clave))
+      return
+    }
+    quitandoRef.current.delete(fila.clave)
+    setQuitando([...quitandoRef.current])
   }
 
   const campoNumero = (fila: Fila, indice: number, campo: 'desde' | 'pct') => {
@@ -175,6 +209,7 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
         size="small"
         fullWidth
         value={esDesde ? fila.desde : fila.pct}
+        disabled={quitando.includes(fila.clave)}
         placeholder="Sin cargar"
         onChange={(evento) => cambiar(fila.clave, campo, evento.target.value)}
         onBlur={alSalir}
@@ -253,7 +288,7 @@ export function DescuentosMontoTab({ empresa, puedeEditar }: PropsPestanaCatalog
                         <TableCell sx={{ width: '45%' }}>{campoNumero(fila, indice, 'desde')}</TableCell>
                         <TableCell sx={{ width: '35%' }}>{campoNumero(fila, indice, 'pct')}</TableCell>
                         <TableCell align="right">
-                          <Button size="small" color="inherit" aria-label={`Quitar tramo ${indice + 1}`} onClick={() => void quitar(fila)}>Quitar</Button>
+                          <Button size="small" color="inherit" aria-label={`Quitar tramo ${indice + 1}`} disabled={quitando.includes(fila.clave)} onClick={() => void quitar(fila)}>Quitar</Button>
                         </TableCell>
                       </>
                     ) : (
