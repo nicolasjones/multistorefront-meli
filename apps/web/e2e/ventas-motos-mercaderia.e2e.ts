@@ -6,7 +6,7 @@ import { altaUsuario, borrar, borrarUsuario, leer, rest, serviceKey, UPSERT_FUSI
 
 // Envíos en moto por devolución (MSF-1122, F-VTA-48): el Administrador registra una Devolución desde Ventas → Transportes →
 // Motos, la ve en la tabla con su etiqueta de motivo, el cliente escrito y la mercadería «A retirar», y comprueba que el
-// motivo Cambio pide productos. Otro caso registra un Cambio y comprueba que el stock baja. Requiere el stack local (`pnpm dev:supabase`) y la web servida; siembra con la API
+// motivo Cambio pide productos. Otro caso registra un Cambio, comprueba que el stock baja y cierra la mercadería («Volvió», «En buen estado», «Fallado»). Requiere el stack local (`pnpm dev:supabase`) y la web servida; siembra con la API
 // admin desde Node (la service-role key nunca llega al navegador) y el envío se carga por la pantalla (RPC
 // `registrar_envio_moto`). Sin SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY el archivo se omite: ver docs/e2e-app.md.
 
@@ -66,7 +66,7 @@ test.describe('Envíos en moto · motivo y mercadería', () => {
       await expect(fila.getByText(mensajero)).toBeVisible()
       await expect(fila.getByText('A retirar')).toBeVisible()
 
-      await rotulo(page, 'La mercadería se abre de solo lectura')
+      await rotulo(page, 'La mercadería se abre con sus botones de cierre')
       await fila.getByRole('button', { name: /^Ver la mercadería/ }).click()
       const mercaderia = page.getByRole('dialog', { name: 'Mercadería del envío' })
       await expect(mercaderia.getByText(`${mensajero} · ${cliente} · Devolución`)).toBeVisible()

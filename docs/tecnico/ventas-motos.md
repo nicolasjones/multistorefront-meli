@@ -53,6 +53,8 @@ sources:
 |---|---|
 | `registrar_envio_moto` | Alta del envío de un comprobante elegible (Venta) o por Devolución con cliente escrito; copia los renglones de producto de la factura a la mercadería. Un **Cambio** lleva de 1 a 20 productos (`p_items`) que se descuentan del stock en la misma transacción, todo o nada (`private.mover_stock_envio_moto`; `23514` si no alcanza; `22023` si el producto es ajeno, inactivo o tiene variantes). |
 | `listar_items_envio_moto` | Mercadería de un envío, acotada por la tienda del envío. |
+| `cerrar_item_envio_moto` | Cierra un producto (`entregado`, `volvio`, `no_aparecio`; lo traído: `buen_estado` o `fallado`). `volvio` suma stock solo en un Cambio y `buen_estado` siempre, con `private.mover_stock_envio_moto` (entrada, referencia única). Permiso como registrar; `buen_estado` exige además `stock` en edición. Lee, comprueba permiso y recién después bloquea el renglón (`for update`); idempotente para el mismo resultado, `55000` para otro. |
+| `agregar_item_trae_envio_moto` | Suma un producto traído por el cliente (1 unidad, hasta 20 por envío; sin variantes). No mueve stock. Permitido con el envío rendido. |
 | `actualizar_envio_moto` | Edición con bloqueo optimista; un envío rendido o de una factura anulada es de solo lectura (error de negocio: ver [errores de negocio](../errores-negocio-postgrest.md)). |
 | `comprobantes_para_envio_moto` | Facturas emitidas elegibles sin envío (búsqueda por número o cliente, máx. 50). |
 | `listar_envios_moto` | Listado más reciente primero, con `puede_editar`, `puede_rendir` y `bloqueado_motivo` por fila (factura anulada, o borrador con abono). |
@@ -60,7 +62,7 @@ sources:
 | `resumen_motos_sin_rendir` | Monto (suma del abono) y cantidad de entregas sin rendir. |
 | `puedo_registrar_envios_moto` | Solo lectura: `true` si la persona puede registrar en la tienda (o en alguna accesible si es nulo): la misma regla que `registrar_envio_moto`. La pantalla la usa para mostrar «Registrar envío» (Mostrador tiene `ventas` en edición y no puede registrar). |
 
-Eventos de actividad: `envio_moto.registrado`, `envio_moto.actualizado`, `envio_moto.rendido` (con lo cobrado en el libro) y `envio_moto.abono_ajustado` (una nota de crédito bajó el abono; actor nulo).
+Eventos de actividad: `envio_moto.item_cerrado` y `envio_moto.item_agregado` (sin el cliente), `envio_moto.registrado`, `envio_moto.actualizado`, `envio_moto.rendido` (con lo cobrado en el libro) y `envio_moto.abono_ajustado` (una nota de crédito bajó el abono; actor nulo).
 
 ## Rendición
 

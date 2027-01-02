@@ -39,6 +39,7 @@ export const ETIQUETA_RESULTADO: Record<ResultadoItemEnvioMoto, { texto: string;
   fallado: { texto: 'Apartado como fallado', variante: 'aviso' },
 }
 
+// Las RPC de cierre y alta de «trae» viven en 20270715020000_envios_moto_cierre.sql.
 // Respuesta de `public.cerrar_item_envio_moto`: `movio_stock` es falso al repetir un cierre o cuando el resultado no mueve stock.
 export type CierreItemEnvioMoto = { item_id: string; resultado: ResultadoItemEnvioMoto; movio_stock: boolean }
 
@@ -67,11 +68,15 @@ export function avisoDeCierre(resultado: ResultadoItemEnvioMoto, motivo: string,
 }
 
 // Mensaje de un error de cierre o de alta de «trae»; nunca muestra el texto crudo de la base.
-export function mensajeDeErrorCierre(falla: unknown, porDefecto: string): string {
+export function mensajeDeErrorCierre(falla: unknown, porDefecto: string, alta = false): string {
   const e = falla as { code?: string } | null
   if (e?.code === '42501') return 'No tenés permiso para hacer este cambio en la mercadería.'
   if (e?.code === '55000') return 'Ese producto ya estaba cerrado con otro resultado: actualizamos la lista.'
   if (e?.code === 'P0002') return 'El producto o el envío ya no está disponible: actualizamos la lista.'
-  if (e?.code === '22023') return 'No se puede registrar ese producto (revisá que esté activo, sin variantes y que el envío no pase de 20 productos traídos).'
+  if (e?.code === '22023') {
+    return alta
+      ? 'No se puede registrar ese producto (revisá que esté activo, sin variantes y que el envío no pase de 20 productos traídos).'
+      : 'Ese resultado no corresponde a este producto.'
+  }
   return porDefecto
 }

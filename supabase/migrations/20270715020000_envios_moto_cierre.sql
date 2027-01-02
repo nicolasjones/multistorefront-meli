@@ -12,6 +12,9 @@
 -- · Seguridad: `security definer`, `search_path = ''`, `revoke ... from public, anon`, `grant ... to authenticated`; permisos como registrar
 --   un envío (operador o administrador con `ventas` en edición en la empresa del envío); un renglón o envío ajeno, de otra empresa o
 --   inexistente responde igual (no encontrado, `P0002`); el cliente libre nunca entra al evento (dato personal).
+-- · Esquema (Principio VII): sin tablas ni columnas nuevas. Las dos RPC y `listar_envios_moto` viven en `public` (API para la
+--   app); leen y escriben `dominio.envios_moto_items` y `dominio.envios_moto` (dominio del producto) y mueven stock solo a través de
+--   `private.mover_stock_envio_moto` (MSF-1124).
 -- · Reversión: `drop function` de las dos RPC nuevas y restaurar `listar_envios_moto` de `20270714100200_envios_moto_rpc_motivo.sql`.
 --   Los cierres y movimientos ya hechos no se deshacen con la función: son historial de stock.
 
@@ -151,13 +154,13 @@ begin
     raise exception 'El resultado no es válido' using errcode = '22023';
   end if;
 
-  -- El renglón se bloquea antes de decidir: un segundo cierre simultáneo espera y ve el resultado ya guardado.
+  -- Se lee sin bloquear y se comprueba el permiso ANTES de tomar ningún lock (como el resto de las RPC de envíos): una persona
+  -- sin rol de operador o administrador no puede frenar los cierres ajenos.
   select i.* into v_i
     from dominio.envios_moto_items i
     join dominio.envios_moto e on e.id = i.envio_id and e.organizacion_id = i.organizacion_id
    where i.id = p_item_id and i.organizacion_id = v_org
-     and e.empresa_id in (select private.empresas_accesibles())
-   for update of i;
+     and e.empresa_id in (select private.empresas_accesibles());
   if not found then
     raise exception 'No se encontró el producto del envío' using errcode = 'P0002';
   end if;
@@ -174,6 +177,11 @@ begin
   if p_resultado = 'buen_estado' and (select private.nivel_seccion('stock')) <> 'edicion' then
     raise exception 'Sumar al stock lo que trajo el cliente necesita permiso de edición en Stock' using errcode = '42501';
   end if;
+
+  -- El renglón se bloquea antes de decidir: un segundo cierre simultáneo espera y ve el resultado ya guardado.
+  select i.* into v_i from dominio.envios_moto_items i
+   where i.id = p_item_id and i.organizacion_id = v_org
+   for update;
 
   if v_i.resultado is not null then
     if v_i.resultado = p_resultado then
@@ -195,8 +203,10 @@ begin
   -- El cliente libre NO se copia al evento (dato personal).
   perform private.registrar_actividad(
     'envio_moto.item_cerrado',
-    left(format('Cerró %s × %s del envío en moto del mensajero %s como %s%s',
-      coalesce(v_producto, 'un producto'), v_i.cantidad, v_e.mensajero, p_resultado,
+    left(format('Cerró %s × %s del envío en moto del mensajero %s como «%s»%s',
+      coalesce(v_producto, 'un producto'), v_i.cantidad, v_e.mensajero,
+      case p_resultado when 'entregado' then 'Entregado' when 'volvio' then 'Volvió' when 'no_aparecio' then 'No apareció'
+                       when 'buen_estado' then 'En buen estado' else 'Fallado' end,
       case when v_movio then ' (sumado al stock)' else '' end), 500),
     v_e.empresa_id
   );
@@ -234,18 +244,19 @@ begin
     raise exception 'Elegí el envío y el producto' using errcode = '22023';
   end if;
 
-  -- El envío se bloquea: el tope de renglones se cuenta sin carreras.
+  -- Se lee sin bloquear y se comprueba el permiso antes de tomar el lock.
   select e.* into v_e
     from dominio.envios_moto e
    where e.id = p_envio_id and e.organizacion_id = v_org
-     and e.empresa_id in (select private.empresas_accesibles())
-   for update;
+     and e.empresa_id in (select private.empresas_accesibles());
   if not found then
     raise exception 'No se encontró el envío' using errcode = 'P0002';
   end if;
   if not (select private.puede_registrar_envio_moto_en_empresa(v_e.empresa_id)) then
     raise exception 'No tenés permiso para sumar mercadería a este envío' using errcode = '42501';
   end if;
+  -- Recién ahora se bloquea el envío: el tope de renglones se cuenta sin carreras.
+  perform 1 from dominio.envios_moto e where e.id = v_e.id and e.organizacion_id = v_org for update;
 
   select p.nombre into v_producto from dominio.productos p
    where p.id = p_producto_id and p.organizacion_id = v_org and p.activo;

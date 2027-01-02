@@ -620,6 +620,16 @@ describe('Transportes · pestaña Motos', () => {
       await waitFor(() => expect(llamadas('listar_envios_moto').length).toBeGreaterThan(listasAntes))
     })
 
+    it('una persona con Ventas en edición pero sin rol de operador (el servidor lo niega) no ve los botones de cierre', async () => {
+      mocks.rpc.mockImplementation(rpcMotos({ ...conDevolucion, puedeRegistrar: false, items: [{ id: 'i-1', sentido: 'lleva', producto_id: 'p-1', producto: 'Joystick', sku: null, cantidad: 2, resultado: null, cerrado_en: null }] }))
+      render(pantalla())
+      fireEvent.click(await screen.findByRole('button', { name: 'Ver la mercadería de Devolución de Marta Gómez: A retirar' }))
+      const dialogo = await screen.findByRole('dialog', { name: 'Mercadería del envío' })
+      expect(await within(dialogo).findByText(/Joystick/)).toBeInTheDocument()
+      expect(within(dialogo).queryByRole('button', { name: 'Volvió' })).not.toBeInTheDocument()
+      expect(within(dialogo).queryByRole('button', { name: '+ Trajo un producto del cliente' })).not.toBeInTheDocument()
+    })
+
     it('al cambiar la empresa activa con los botones de cierre a la vista cierra el diálogo con aviso', async () => {
       mocks.rpc.mockImplementation(rpcMotos({ ...conDevolucion, items: [{ id: 'i-1', sentido: 'lleva', producto_id: 'p-1', producto: 'Joystick', sku: null, cantidad: 2, resultado: null, cerrado_en: null }] }))
       const { rerender } = render(pantalla())

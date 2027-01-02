@@ -88,7 +88,7 @@ export function MercaderiaEnvioMotoDialog({ open, envio, onCerrar, puedeCerrar =
       onCambio?.()
     } catch (falla) {
       console.error('No pudimos sumar el producto traído.', codigoDeError(falla))
-      setAviso({ texto: mensajeDeErrorCierre(falla, 'No pudimos sumar el producto. Intentá de nuevo.'), severidad: 'error' })
+      setAviso({ texto: mensajeDeErrorCierre(falla, 'No pudimos sumar el producto. Intentá de nuevo.', true), severidad: 'error' })
     } finally {
       setOcupado(null)
     }

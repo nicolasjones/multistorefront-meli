@@ -41,13 +41,14 @@ Spec `specs/MSF-1122-mercaderia-en-moto/`. Un envío en moto tiene un **motivo**
 - `registrar_envio_moto` gana `p_motivo`, `p_cliente`, `p_empresa` y `p_items` **al final** de la firma (las llamadas posicionales de seis argumentos siguen válidas; la firma vieja se eliminó). **Devolución**: cliente y mensajero obligatorios, tienda accesible con rol Operador o Administrador, sin productos. **Cambio** (F-VTA-49, MSF-1124): cliente, mensajero, tienda y de 1 a 20 productos en `p_items = [{"producto_id", "cantidad"}]` (cantidad entera de 1 a 999; productos activos de la organización y sin variantes, `22023`). Cada producto **sale del stock en la misma transacción**, todo o nada, con `private.mover_stock_envio_moto`: un movimiento de salida con el motivo de sistema «Envío en moto» en el depósito por defecto, cuyo id queda en el renglón (`movimiento_salida_id`). Sin stock suficiente responde `23514` y no deja envío, renglones, movimientos ni eventos. No exige permiso de Stock: alcanza con poder registrar envíos en la tienda. Editar un envío no toca el stock ni la mercadería.
 - `listar_envios_moto` suma `motivo`, el cliente (el de la factura o el escrito), `empresa_id` propia, comprobante nulo en Cambio y Devolución y la etiqueta de mercadería por prioridad (unidades «N en la calle», «N sin aparecer», «Trajo: revisar», «A retirar» para una Devolución sin nada traído y «Cerrado»). `listar_items_envio_moto(envio)` devuelve la mercadería (vacío si el envío es ajeno).
 - `actualizar_envio_moto`, `rendir_envios_moto` y `resumen_motos_sin_rendir` se reemplazan para usar `empresa_id` y un `left join` al comprobante: un Cambio o una Devolución se **edita**, se **rinde** (el efectivo cuenta, **sin asiento en el libro de cobros**: caen en `sin_cobro`) y cuenta en la tarjeta «Motos sin rendir». La nota de crédito no los toca (solo busca envíos por comprobante).
-- Pantalla (pestaña Motos): la tabla pasa a *Fecha (casilla y tienda) · Comprobante y cliente · Mensajero (y guía) · Mercadería · Costo · Abona · Enviado · Rendido (y «Editar»)*; la etiqueta de mercadería abre «Mercadería del envío», de solo lectura en esta entrega. En «Registrar envío», Cambio y Devolución usan la tienda del filtro; con «Todas las tiendas» y más de una accesible se deshabilitan («Elegí una tienda para registrar un cambio o una devolución»). Al cambiar la empresa activa se cierran con aviso el alta, la edición y la mercadería.
+- Pantalla (pestaña Motos): la tabla pasa a *Fecha (casilla y tienda) · Comprobante y cliente · Mensajero (y guía) · Mercadería · Costo · Abona · Enviado · Rendido (y «Editar»)*; la etiqueta de mercadería abre «Mercadería del envío», con los botones de cierre por producto para quien puede registrar envíos (Operador o Administrador con `ventas` en edición en la tienda) y sin botones para el resto. En «Registrar envío», Cambio y Devolución usan la tienda del filtro; con «Todas las tiendas» y más de una accesible se deshabilitan («Elegí una tienda para registrar un cambio o una devolución»). Al cambiar la empresa activa se cierran con aviso el alta, la edición y la mercadería.
 - Reversión de las migraciones `20270714100000`–`20270714100200`: ver el encabezado de cada una (solo si no hay envíos con motivo distinto de `venta`).
 
 ## Permisos
 
 - Lectura: sección `ventas` en `lectura` o `edicion` **en la tienda del envío** (RLS por organización y por tienda, con `private.nivel_ventas_en_empresa`; la migración `20270223100000` corrigió una política que usaba el nivel global y dejaba leer por la API los envíos de una tienda sin `ventas`).
 - Registrar, editar y marcar «Enviado»: `ventas` en `edicion` **y** rol Operador o Administrador en la empresa.
+- Cerrar la mercadería (`cerrar_item_envio_moto`, `agregar_item_trae_envio_moto`): los mismos permisos que registrar; además «En buen estado» (suma al stock lo que trajo el cliente) exige `stock` en `edicion`. El permiso se comprueba antes de tomar cualquier bloqueo.
 - Rendir: solo Administrador. La tabla no tiene políticas de escritura ni `delete`: todo se escribe por RPC `security definer`; `anon` no tiene privilegios.
 - `rendido` y `rendido_en` solo los escribe `rendir_envios_moto`.
 
@@ -66,7 +67,7 @@ Spec `specs/MSF-1122-mercaderia-en-moto/`. Un envío en moto tiene un **motivo**
 | `resumen_motos_sin_rendir` | Monto (suma del abono) y cantidad de entregas sin rendir. |
 | `puedo_registrar_envios_moto` | Solo lectura: `true` si la persona puede registrar en la tienda (o en alguna accesible si es nulo): la misma regla que `registrar_envio_moto`. La pantalla la usa para mostrar «Registrar envío» (Mostrador tiene `ventas` en edición y no puede registrar). |
 
-Eventos de actividad: `envio_moto.registrado`, `envio_moto.actualizado`, `envio_moto.rendido` (con lo cobrado en el libro) y `envio_moto.abono_ajustado` (una nota de crédito bajó el abono; actor nulo).
+Eventos de actividad: `envio_moto.registrado`, `envio_moto.actualizado`, `envio_moto.item_cerrado` y `envio_moto.item_agregado` (producto, cantidad, mensajero y resultado; nunca el cliente), `envio_moto.rendido` (con lo cobrado en el libro) y `envio_moto.abono_ajustado` (una nota de crédito bajó el abono; actor nulo).
 
 ## Rendición
 
@@ -101,7 +102,7 @@ El **total de la rendición es la suma del abono**; el costo se muestra aparte y
 
 ## Pruebas
 
-pgTAP: `ventas_motos_mercaderia.test.sql` (motivo, cliente, mercadería, permisos), Vitest `MercaderiaEnvioMotoDialog.test.tsx`, E2E `ventas-motos-mercaderia.e2e.ts`, `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
+pgTAP: `ventas_motos_mercaderia.test.sql` (motivo, cliente, mercadería, permisos), `ventas_motos_stock.test.sql` (descuento del Cambio), `ventas_motos_cierre.test.sql` (cierre por producto, etiqueta, permisos), Vitest `MercaderiaEnvioMotoDialog.test.tsx`, E2E `ventas-motos-mercaderia.e2e.ts`, `ventas_motos_registro.test.sql`, `ventas_motos_rendicion.test.sql`, `ventas_motos_rls_por_empresa.test.sql` (lectura directa por tienda y `puedo_registrar_envios_moto`) y `ventas_motos_decisiones.test.sql` (anulada bloquea, borrador no elegible, rendir cobra con tope neto, la nota ajusta el abono pendiente y no el rendido, aislamiento y permisos). Vitest: `TransportesMotos.test.tsx`, `EnvioMotoDialog.test.tsx`, `RendicionMotosDialog.test.tsx` (con axe a 320/768/1440 px).
 
 ## Cómo probarlo
 

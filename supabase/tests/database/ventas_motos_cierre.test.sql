@@ -46,8 +46,7 @@ insert into dominio.clientes (id, organizacion_id, numero, nombre, tipo) values
   ('c1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 10, 'Cliente Uno', 'minorista');
 
 insert into dominio.formas_envio (id, organizacion_id, empresa_id, nombre, tipo) values
-  ('b1000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 'Moto', 'moto'),
-  ('b1000000-0000-0000-0000-00000000000c', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000b', 'Moto', 'moto');
+  ('b1000000-0000-0000-0000-00000000000a', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 'Moto', 'moto');
 
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
   ('90000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Joystick', 'JOY-1', 'ARS', 1000),
@@ -61,13 +60,10 @@ insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_
 insert into dominio.producto_variantes (organizacion_id, producto_id, nombre, codigo, orden) values
   ('11111111-1111-1111-1111-111111111111', '90000000-0000-0000-0000-000000000003', 'Talle M', 'REM-1-M', 1);
 
--- F1 y F2: facturas confirmadas con moto en San Javucho; F6: en Mundo JC.
+-- F1: factura confirmada con moto en San Javucho.
 insert into dominio.comprobantes_venta
   (id, organizacion_id, empresa_id, cliente_id, tipo, numero, fecha, estado, total_sin_iva, total_con_iva, confirmado_en, envio_id) values
-  ('f1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 'c1000000-0000-0000-0000-000000000001', 'factura', '0001-00000001', '2027-02-01', 'confirmada', 1000, 1000, now(), 'b1000000-0000-0000-0000-00000000000a'),
-  ('f1000000-0000-0000-0000-000000000002', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 'c1000000-0000-0000-0000-000000000001', 'factura', '0001-00000002', '2027-02-02', 'confirmada', 500, 500, now(), 'b1000000-0000-0000-0000-00000000000a'),
-  ('f1000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000b', 'c1000000-0000-0000-0000-000000000001', 'factura', '0001-00000006', '2027-02-06', 'confirmada', 900, 900, now(), 'b1000000-0000-0000-0000-00000000000c');
-
+  ('f1000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000a', 'c1000000-0000-0000-0000-000000000001', 'factura', '0001-00000001', '2027-02-01', 'confirmada', 1000, 1000, now(), 'b1000000-0000-0000-0000-00000000000a');
 
 -- La factura F1 lleva 1 Joystick: la Venta copia ese renglón como mercadería, pero NO descuenta stock (ya salió con la factura).
 insert into dominio.comprobantes_venta_lineas
@@ -261,7 +257,8 @@ select is(pg_temp.stock('90000000-0000-0000-0000-000000000005'), 1, 'solo el pro
 
 -- Un Operador con Ventas en edición pero sin Stock en edición no suma stock con «En buen estado» (sí puede cerrar como fallado).
 insert into public.permisos_rol (organizacion_id, rol_id, seccion, nivel)
-values ('11111111-1111-1111-1111-111111111111', 'operador', 'stock', 'lectura');
+values ('11111111-1111-1111-1111-111111111111', 'operador', 'stock', 'lectura')
+on conflict (organizacion_id, rol_id, seccion) do update set nivel = excluded.nivel;
 select pg_temp.como('d1000000-0000-0000-0000-000000000012');
 select lives_ok(
   $$select public.agregar_item_trae_envio_moto((select devolucion from ids), '90000000-0000-0000-0000-000000000005')$$,
@@ -283,7 +280,7 @@ select lives_ok(
   $$select public.cerrar_item_envio_moto((select id from trae3), 'fallado')$$,
   'sin permiso de Stock sí se puede cerrar como fallado');
 reset role;
-delete from public.permisos_rol
+update public.permisos_rol set nivel = 'edicion'
  where organizacion_id = '11111111-1111-1111-1111-111111111111' and rol_id = 'operador' and seccion = 'stock';
 
 -- Consulta no cierra ni agrega.
@@ -294,6 +291,30 @@ select throws_ok(
 select throws_ok(
   $$select public.agregar_item_trae_envio_moto((select devolucion from ids), '90000000-0000-0000-0000-000000000005')$$,
   '42501', null, 'Consulta no suma mercadería');
+
+-- Mostrador tiene Ventas en edición en la tienda pero no el rol de operador: no cierra ni suma (la regla de FR-020).
+select pg_temp.como('d1000000-0000-0000-0000-000000000003');
+select throws_ok(
+  $$select public.cerrar_item_envio_moto((select joy from ids), 'entregado')$$,
+  '42501', null, 'Mostrador (sin rol de operador) no cierra mercadería');
+select throws_ok(
+  $$select public.agregar_item_trae_envio_moto((select devolucion from ids), '90000000-0000-0000-0000-000000000005')$$,
+  '42501', null, 'Mostrador (sin rol de operador) no suma mercadería');
+
+-- El Administrador sí suma y cierra.
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.agregar_item_trae_envio_moto((select devolucion from ids), '90000000-0000-0000-0000-000000000005')$$,
+  'el Administrador suma lo traído');
+reset role;
+create temp table trae_admin as
+select i.id from dominio.envios_moto_items i
+ where i.envio_id = (select devolucion from ids) and i.sentido = 'trae' and i.resultado is null;
+grant select on trae_admin to authenticated;
+select pg_temp.como('d1000000-0000-0000-0000-000000000001');
+select lives_ok(
+  $$select public.cerrar_item_envio_moto((select id from trae_admin), 'fallado')$$,
+  'el Administrador cierra lo traído');
 
 -- Un Operador de otra tienda y un Administrador de otra organización: el renglón no existe para ellos.
 select pg_temp.como('d1000000-0000-0000-0000-000000000013');
@@ -307,6 +328,37 @@ select pg_temp.como('d2000000-0000-0000-0000-000000000001');
 select throws_ok(
   $$select public.cerrar_item_envio_moto((select joy from ids), 'entregado')$$,
   'P0002', null, 'otra organización no encuentra el renglón');
+reset role;
+
+
+-- ============================================================================
+-- Prioridad de la etiqueta de Mercadería (FR-023): en la calle > sin aparecer > Trajo: revisar
+-- ============================================================================
+
+select pg_temp.como('d1000000-0000-0000-0000-000000000012');
+select public.registrar_envio_moto(p_mensajero => 'Luis', p_motivo => 'cambio', p_cliente => 'Marta',
+  p_empresa => 'a1000000-0000-0000-0000-00000000000a',
+  p_items => '[{"producto_id":"90000000-0000-0000-0000-000000000001","cantidad":1},{"producto_id":"90000000-0000-0000-0000-000000000002","cantidad":1}]'::jsonb);
+reset role;
+create temp table ids2 as
+select (select id from dominio.envios_moto where mensajero = 'Luis') as cambio,
+       (select i.id from dominio.envios_moto_items i join dominio.envios_moto e on e.id = i.envio_id
+         where e.mensajero = 'Luis' and i.producto_id = '90000000-0000-0000-0000-000000000001') as joy,
+       (select i.id from dominio.envios_moto_items i join dominio.envios_moto e on e.id = i.envio_id
+         where e.mensajero = 'Luis' and i.producto_id = '90000000-0000-0000-0000-000000000002') as cab;
+grant select on ids2 to authenticated;
+select pg_temp.como('d1000000-0000-0000-0000-000000000012');
+select public.cerrar_item_envio_moto((select cab from ids2), 'no_aparecio');
+select is(pg_temp.etiqueta((select cambio from ids2)), '1 en la calle', 'con unidades abiertas y otra sin aparecer gana «en la calle»');
+select public.cerrar_item_envio_moto((select joy from ids2), 'entregado');
+select is(pg_temp.etiqueta((select cambio from ids2)), '1 sin aparecer', 'sin unidades abiertas queda «sin aparecer»');
+select public.agregar_item_trae_envio_moto((select cambio from ids2), '90000000-0000-0000-0000-000000000005');
+select is(pg_temp.etiqueta((select cambio from ids2)), '1 sin aparecer', 'con lo no aparecido y lo traído sin revisar gana «sin aparecer»');
+reset role;
+select pg_temp.como('d1000000-0000-0000-0000-000000000012');
+select throws_ok(
+  $$select public.cerrar_item_envio_moto((select i.id from dominio.envios_moto_items i where i.envio_id = (select cambio from ids2) and i.sentido = 'trae'), 'entregado')$$,
+  '22023', null, 'lo que trae el cliente no se cierra como «entregado»');
 reset role;
 
 -- ============================================================================
@@ -323,11 +375,11 @@ select throws_ok(
 select throws_ok(
   $$select public.agregar_item_trae_envio_moto((select devolucion from ids), '90000000-0000-0000-0000-0000000000f2')$$,
   '22023', null, 'un producto de otra organización se rechaza');
--- Ya hay 3 renglones «trae»: se llega a 20 y el 21.º se rechaza.
+-- Ya hay 4 renglones «trae»: se llega a 20 y el 21.º se rechaza.
 do $$
 declare n integer;
 begin
-  for n in 1..17 loop
+  for n in 1..16 loop
     perform public.agregar_item_trae_envio_moto((select devolucion from ids), '90000000-0000-0000-0000-000000000005');
   end loop;
 end $$;

@@ -455,10 +455,10 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
         <MercaderiaEnvioMotoDialog
           open
           envio={verMercaderia}
-          puedeCerrar={nivelEdicion}
+          puedeCerrar={puedeRegistrar}
           puedeStock={puedeStock}
           onCerrar={() => setVerMercaderia(null)}
-          onCambio={recargarDesdeInicio}
+          onCambio={() => setRevision((r) => r + 1)}
         />
       ) : null}
       {rindiendoLote ? (
