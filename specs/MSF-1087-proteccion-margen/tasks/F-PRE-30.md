@@ -11,6 +11,4 @@ Fase única de MSF-1087. Sin Docker en el nodo: los pgTAP y el E2E no se corrier
 - [x] T007 Tarjeta `DescuentoMaximoProducto` en el formulario compartido; inventario del prototipo sin cambios (la pantalla ya traía la tarjeta).
 - [x] T008 Vitest de la tarjeta, la edición, el alta y el duplicado; cambio de empresa activa declarado «no aplica» y probado sin efecto.
 - [x] T009 E2E `productos-descuento-maximo.e2e.ts`. Desvío: no se corrió localmente (sin stack); lo ejecuta el CI.
-- [x] T010 `docs/proteccion-margen.md`, manual y ayuda, fila del roadmap. Desvío: capturas del manual (`pnpm docs:capturas`) pendientes por falta de stack local; ver seguimiento.
-
-Seguimiento: rehacer las capturas de `docs/producto/img/` de la ficha de producto cuando haya stack local con dataset demo.
+- [x] T010 `docs/proteccion-margen.md`, manual y ayuda, fila del roadmap. Capturas del manual rehechas con `pnpm docs:capturas`; ver commit 38d6fd045.
