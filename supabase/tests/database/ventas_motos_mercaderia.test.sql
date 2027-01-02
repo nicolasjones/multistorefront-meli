@@ -241,12 +241,11 @@ select is(
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000012');
 
--- Cambio: rechazado hasta F-VTA-49 (FR-008, D20).
+-- Cambio sin productos: se rechaza (el alta con descuento de stock se prueba en ventas_motos_stock.test.sql).
 select throws_ok(
   $$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'cambio', p_cliente => 'Marta',
-      p_empresa => 'a1000000-0000-0000-0000-00000000000a',
-      p_items => '[{"producto_id":"90000000-0000-0000-0000-000000000001","cantidad":1}]'::jsonb)$$,
-  '22023', null, 'un Cambio se rechaza hasta que entre el descuento de stock'
+      p_empresa => 'a1000000-0000-0000-0000-00000000000a')$$,
+  '22023', null, 'un Cambio sin productos se rechaza'
 );
 select throws_ok(
   $$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'robo', p_cliente => 'Marta', p_empresa => 'a1000000-0000-0000-0000-00000000000a')$$,

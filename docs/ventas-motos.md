@@ -3,6 +3,7 @@ owner: tecnico
 sources:
   - specs/20261024-130000-ventas-motos
   - supabase/migrations/20270222200100_envios_moto.sql
+  - supabase/migrations/20270714200000_envios_moto_stock.sql
   - supabase/migrations/20270222200200_envios_moto_rpc.sql
   - supabase/migrations/20270222300100_rendir_envios_moto.sql
   - supabase/migrations/20270222300200_exportacion_total_envios_moto.sql
@@ -36,7 +37,7 @@ Spec `specs/MSF-1122-mercaderia-en-moto/`. Un envío en moto tiene un **motivo**
 
 - `dominio.envios_moto` suma `motivo` (por defecto `venta`), `cliente_nombre` (texto libre hasta 120, **dato personal: no viaja a `registro_actividad`**) y `empresa_id` (la tienda del envío; se completa desde el comprobante en los envíos existentes y un disparador la completa y la valida en cada alta). `comprobante_id` admite nulo: una Venta lleva comprobante y no cliente; un Cambio o una Devolución, cliente y ningún comprobante (`check`). La política de lectura usa `envios_moto.empresa_id`.
 - `dominio.envios_moto_items` (tabla nueva): la mercadería, una fila por producto y sentido (`lleva` o `trae`), con cantidad de 1 a 999 y `resultado` (nulo = abierto). Solo lectura por RLS (empresa del envío y `ventas`); escriben las RPC. Al registrar una **Venta** se copian los renglones de la factura (solo los de producto: una línea de Service no es mercadería y se omite) como mercadería «lleva» (una fila por producto, cantidades sumadas, tope 999).
-- `registrar_envio_moto` gana `p_motivo`, `p_cliente`, `p_empresa` y `p_items` **al final** de la firma (las llamadas posicionales de seis argumentos siguen válidas; la firma vieja se eliminó). **Devolución**: cliente y mensajero obligatorios, tienda accesible con rol Operador o Administrador, sin productos. **Cambio**: se rechaza con `22023` hasta que entre el descuento de stock (F-VTA-49): ningún Cambio se registra sin descontar.
+- `registrar_envio_moto` gana `p_motivo`, `p_cliente`, `p_empresa` y `p_items` **al final** de la firma (las llamadas posicionales de seis argumentos siguen válidas; la firma vieja se eliminó). **Devolución**: cliente y mensajero obligatorios, tienda accesible con rol Operador o Administrador, sin productos. **Cambio** (F-VTA-49, MSF-1124): cliente, mensajero, tienda y de 1 a 20 productos en `p_items = [{"producto_id", "cantidad"}]` (cantidad entera de 1 a 999; productos activos de la organización y sin variantes, `22023`). Cada producto **sale del stock en la misma transacción**, todo o nada, con `private.mover_stock_envio_moto`: un movimiento de salida con el motivo de sistema «Envío en moto» en el depósito por defecto, cuyo id queda en el renglón (`movimiento_salida_id`). Sin stock suficiente responde `23514` y no deja envío, renglones, movimientos ni eventos. No exige permiso de Stock: alcanza con poder registrar envíos en la tienda. Editar un envío no toca el stock ni la mercadería.
 - `listar_envios_moto` suma `motivo`, el cliente (el de la factura o el escrito), `empresa_id` propia, comprobante nulo en Cambio y Devolución y la etiqueta de mercadería mínima («A retirar» para una Devolución, «Cerrado» para el resto; el cierre por producto llega con F-VTA-50). `listar_items_envio_moto(envio)` devuelve la mercadería (vacío si el envío es ajeno).
 - `actualizar_envio_moto`, `rendir_envios_moto` y `resumen_motos_sin_rendir` se reemplazan para usar `empresa_id` y un `left join` al comprobante: un Cambio o una Devolución se **edita**, se **rinde** (el efectivo cuenta, **sin asiento en el libro de cobros**: caen en `sin_cobro`) y cuenta en la tarjeta «Motos sin rendir». La nota de crédito no los toca (solo busca envíos por comprobante).
 - Pantalla (pestaña Motos): la tabla pasa a *Fecha (casilla y tienda) · Comprobante y cliente · Mensajero (y guía) · Mercadería · Costo · Abona · Enviado · Rendido (y «Editar»)*; la etiqueta de mercadería abre «Mercadería del envío», de solo lectura en esta entrega. En «Registrar envío», Cambio y Devolución usan la tienda del filtro; con «Todas las tiendas» y más de una accesible se deshabilitan («Elegí una tienda para registrar un cambio o una devolución»). Al cambiar la empresa activa se cierran con aviso el alta, la edición y la mercadería.
@@ -53,7 +54,7 @@ Spec `specs/MSF-1122-mercaderia-en-moto/`. Un envío en moto tiene un **motivo**
 
 | RPC | Qué hace |
 |---|---|
-| `registrar_envio_moto` | Alta del envío (Venta con comprobante, o Devolución con cliente escrito; el Cambio se rechaza hasta F-VTA-49). |
+| `registrar_envio_moto` | Alta del envío (Venta con comprobante, Devolución con cliente escrito, o Cambio con cliente y productos que descuentan stock). |
 | `listar_items_envio_moto` | Mercadería de un envío (lo que lleva y lo que trae), acotada por tienda. |
 | `actualizar_envio_moto` | Edición con bloqueo optimista; un envío rendido o de una factura anulada es de solo lectura (error de negocio: ver [errores de negocio](./errores-negocio-postgrest.md)). |
 | `comprobantes_para_envio_moto` | Facturas emitidas elegibles sin envío (búsqueda por número o cliente, máx. 50). |
