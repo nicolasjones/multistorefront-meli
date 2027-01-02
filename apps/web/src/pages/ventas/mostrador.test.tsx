@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const mocks = vi.hoisted(() => ({
   empresas: vi.fn(),
   buscar: vi.fn(),
+  sugerir: vi.fn(),
   agregar: vi.fn(),
   consumidor: vi.fn(),
   formas: vi.fn(),
@@ -32,6 +33,7 @@ vi.mock('../../lib/ventas/cobros', async (original) => ({
 vi.mock('../../lib/ventasMostrador', async (original) => ({
   ...(await original<typeof import('../../lib/ventasMostrador')>()),
   buscarProductoPorCodigoBarras: mocks.buscar,
+  buscarProductosMostrador: mocks.sugerir,
   agregarProductoAVenta: mocks.agregar,
   obtenerConsumidorFinal: mocks.consumidor,
   repreciarVenta: mocks.repreciar,
@@ -40,6 +42,7 @@ vi.mock('../../lib/ventasMostrador', async (original) => ({
 import { VentaMostrador } from './mostrador'
 
 const CODIGO = '7790001000011'
+const ROTULO = 'Escaneá el código de barras o buscá por nombre o código web'
 const venta = (empresaId = 'e-1') => ({
   id: 'c-1', numero: '00000001', empresa_id: empresaId, empresa: 'Tienda Uno', total_con_iva: 1210, total_sin_iva: 1000, iva: 210, updated_at: 't',
   lineas: [{ id: 'l-1', descripcion: 'Joystick', codigo: 'JOY', cantidad: 2, precio_unitario: 500, escala: 'x1', precio_manual: false, subtotal_sin_iva: 1000, iva: 210 }],
@@ -50,7 +53,7 @@ const empresasDe = (activa: string | null) => ({
 })
 
 async function escanear(codigo: string) {
-  const campo = screen.getByLabelText('Escaneá o ingresá el código de barras')
+  const campo = screen.getByLabelText('Escaneá el código de barras o buscá por nombre o código web')
   fireEvent.change(campo, { target: { value: codigo } })
   fireEvent.submit(campo.closest('form') as HTMLFormElement)
 }
@@ -209,11 +212,105 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     expect(screen.queryByText(AVISO)).toBeNull()
   })
 
-  it('un código que no es EAN-13 se rechaza sin llamar a la base', async () => {
+  const sugerencia = (id: string, nombre: string, extra: Record<string, unknown> = {}) => ({
+    producto_id: id, nombre, sku: 'JOY', codigo_web: 'MJC-0142', codigo_barras: CODIGO, precio_con_iva: 1210, disponible: 12, estado_stock: 'disponible', ...extra,
+  })
+  const escribir = (texto: string) => {
+    const campo = screen.getByLabelText(ROTULO)
+    fireEvent.change(campo, { target: { value: texto } })
+    return campo
+  }
+
+  it('un texto de menos de 13 dígitos es una búsqueda, no un error de código', async () => {
+    mocks.sugerir.mockResolvedValue([sugerencia('p-1', 'Joystick inalámbrico')])
     render(<VentaMostrador />)
-    await escanear('123')
-    expect(await screen.findByText(/13 dígitos/)).toBeTruthy()
+    escribir('123')
+    expect(await screen.findByText('Joystick inalámbrico')).toBeTruthy()
+    expect(screen.queryByText(/13 dígitos/)).toBeNull()
+    expect(mocks.sugerir).toHaveBeenCalledWith('e-1', '123')
     expect(mocks.buscar).not.toHaveBeenCalled()
+  })
+
+  it('Enter con «joy» agrega la primera sugerencia sin pasar por el escaneo y conserva el foco', async () => {
+    mocks.sugerir.mockResolvedValue([sugerencia('p-1', 'Joystick uno'), sugerencia('p-2', 'Joystick dos')])
+    mocks.agregar.mockResolvedValue(venta())
+    render(<VentaMostrador />)
+    const campo = escribir('joy')
+    await screen.findByText('Joystick uno')
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    await waitFor(() => expect(mocks.agregar).toHaveBeenCalledWith(null, 'e-1', 'cf-1', 'p-1'))
+    expect(mocks.buscar).not.toHaveBeenCalled()
+    expect((campo as HTMLInputElement).value).toBe('')
+    await waitFor(() => expect(document.activeElement).toBe(campo))
+  })
+
+  it('tocar la segunda sugerencia agrega esa', async () => {
+    mocks.sugerir.mockResolvedValue([sugerencia('p-1', 'Joystick uno'), sugerencia('p-2', 'Joystick dos')])
+    mocks.agregar.mockResolvedValue(venta())
+    render(<VentaMostrador />)
+    escribir('joy')
+    fireEvent.click(await screen.findByText('Joystick dos'))
+    await waitFor(() => expect(mocks.agregar).toHaveBeenCalledWith(null, 'e-1', 'cf-1', 'p-2'))
+  })
+
+  it('sin coincidencias muestra «No encontramos productos para «xyz»»', async () => {
+    mocks.sugerir.mockResolvedValue([])
+    render(<VentaMostrador />)
+    escribir('xyz')
+    expect(await screen.findByText('No encontramos productos para «xyz»')).toBeTruthy()
+    expect(mocks.agregar).not.toHaveBeenCalled()
+  })
+
+  it('un producto elegido y un código leído al mismo tiempo se procesan en orden (cola única)', async () => {
+    mocks.sugerir.mockResolvedValue([sugerencia('p-1', 'Joystick uno')])
+    mocks.buscar.mockResolvedValue({ producto_id: 'p-2', nombre: 'Cable', sku: 'CAB', codigo_barras: CODIGO })
+    let liberar: (valor: unknown) => void = () => undefined
+    mocks.agregar
+      .mockImplementationOnce(() => new Promise((resolver) => { liberar = resolver }))
+      .mockResolvedValueOnce(venta())
+    render(<VentaMostrador />)
+    const campo = escribir('joy')
+    fireEvent.click(await screen.findByText('Joystick uno'))
+    await waitFor(() => expect(mocks.agregar).toHaveBeenCalledTimes(1))
+    fireEvent.change(campo, { target: { value: CODIGO } })
+    fireEvent.submit(campo.closest('form') as HTMLFormElement)
+    await act(async () => { await Promise.resolve() })
+    expect(mocks.agregar).toHaveBeenCalledTimes(1)
+    await act(async () => { liberar(venta()) })
+    await waitFor(() => expect(mocks.agregar).toHaveBeenCalledTimes(2))
+    expect(mocks.agregar.mock.calls[1][3]).toBe('p-2')
+  })
+
+  it('cambiar de tienda con sugerencias abiertas las cierra y descarta la respuesta de la tienda anterior', async () => {
+    let responder: (lista: unknown[]) => void = () => undefined
+    mocks.sugerir.mockImplementationOnce(() => new Promise((resolver) => { responder = resolver }))
+    const { rerender } = render(<VentaMostrador />)
+    const campo = escribir('joy')
+    await waitFor(() => expect(mocks.sugerir).toHaveBeenCalledWith('e-1', 'joy'))
+    mocks.empresas.mockReturnValue(empresasDe('e-2'))
+    rerender(<VentaMostrador />)
+    await act(async () => { responder([sugerencia('p-1', 'Joystick de la tienda uno')]) })
+    expect(screen.queryByText('Joystick de la tienda uno')).toBeNull()
+    expect((campo as HTMLInputElement).value).toBe('')
+  })
+
+  it('el campo y el encabezado dicen lo que pide la pantalla aprobada', () => {
+    render(<VentaMostrador />)
+    expect(screen.getByLabelText(ROTULO)).toHaveAttribute('placeholder', 'Probá «joy», «MJC-0142» o escaneá')
+    expect(screen.getByText('Escaneá los productos y cobrá en el momento. Por defecto la venta es a Consumidor final.')).toBeTruthy()
+  })
+
+  it('las sugerencias son un listbox navegable por teclado y se cierran con Esc', async () => {
+    mocks.sugerir.mockResolvedValue([sugerencia('p-1', 'Joystick uno', { estado_stock: 'stock_bajo', disponible: 2 })])
+    render(<VentaMostrador />)
+    const campo = escribir('joy')
+    const lista = await screen.findByRole('listbox')
+    expect(campo).toHaveAttribute('role', 'combobox')
+    expect(lista).toHaveAccessibleName(ROTULO)
+    expect(screen.getByRole('option', { name: /Joystick uno/ })).toBeTruthy()
+    expect(screen.getByText('Stock bajo · 2')).toBeTruthy()
+    fireEvent.keyDown(campo, { key: 'Escape' })
+    await waitFor(() => expect(screen.queryByRole('listbox')).toBeNull())
   })
 
   it('escanear agrega la línea con Consumidor final y muestra el total', async () => {
@@ -330,7 +427,7 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     render(<VentaMostrador />)
     expect(screen.getByText('Elegí una tienda')).toBeTruthy()
     // FR-014: «Todas mis empresas» no habilita el mostrador (ni lector ni venta).
-    expect(screen.queryByLabelText('Escaneá o ingresá el código de barras')).toBeNull()
+    expect(screen.queryByLabelText('Escaneá el código de barras o buscá por nombre o código web')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Cobrar' })).toBeNull()
   })
 
@@ -385,7 +482,7 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     const aviso = await screen.findByText(/Los precios cambiaron: revisá el total/)
     expect(aviso.closest('[role="status"]')).not.toBeNull()
     // Informativo: el lector sigue habilitado y se puede escanear otra vez.
-    expect((screen.getByLabelText('Escaneá o ingresá el código de barras') as HTMLInputElement).disabled).toBe(false)
+    expect((screen.getByLabelText('Escaneá el código de barras o buscá por nombre o código web') as HTMLInputElement).disabled).toBe(false)
     await escanear(CODIGO)
     await waitFor(() => expect(mocks.agregar).toHaveBeenCalledTimes(3))
   })
@@ -516,7 +613,7 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     expect(region).toBeEmptyDOMElement()
     await escanear(CODIGO)
     await screen.findByText('Joystick')
-    const campo = screen.getByLabelText('Escaneá o ingresá el código de barras')
+    const campo = screen.getByLabelText('Escaneá el código de barras o buscá por nombre o código web')
     campo.focus()
     await escanear(CODIGO)
     await waitFor(() => expect(region).toHaveTextContent('Los precios cambiaron: revisá el total.'))

@@ -5,6 +5,8 @@ sources:
   - supabase/migrations/20270114100000_cobros_comprobante.sql
   - supabase/migrations/20270114100300_registrar_cobro.sql
   - supabase/migrations/20270202200400_mostrador_buscar_producto.sql
+  - supabase/migrations/20270711000100_mostrador_busqueda.sql
+  - specs/MSF-1111-venta-de-mostrador
 ---
 
 # Venta de mostrador con lector de código de barras (F-VTA-31, MSF-329)
@@ -12,6 +14,13 @@ sources:
 > **Guía de referencia de ingeniería.** Existe una versión reorganizada: [versión técnica](tecnico/ventas-mostrador.md) · [guía de uso](producto/ventas-mostrador.md). Esta página conserva el detalle de contratos, RPC, migraciones y decisiones que las otras versiones pueden no repetir; ante una diferencia, verificá contra el código y la spec.
 
 Spec: `specs/20261027-100000-ventas-mejoras/` (FR-001…FR-005, SC-001). Épica MSF-193.
+
+## Buscar sin lector (F-VTA-40, MSF-1112)
+
+El campo de la pantalla también busca por nombre, código web, SKU o código de barras (`public.buscar_productos_mostrador`) y sugiere
+hasta 8 productos con su stock y su precio con IVA; Enter o «Agregar» agregan la primera. Un texto de exactamente 13 dígitos
+sigue por el escaneo exacto de más abajo. Contrato y reglas: [versión técnica](tecnico/ventas-mostrador.md) y
+`specs/MSF-1111-venta-de-mostrador/`.
 
 ## Qué hace
 

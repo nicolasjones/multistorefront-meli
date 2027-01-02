@@ -7,7 +7,7 @@ export const ayudaVentas: AyudaPorDestino = {
       'Sirve para vender rápido en el mostrador con un lector de código de barras. Cada producto que escaneás se suma a la venta como consumidor final, y al cobrar queda registrada la factura con su cobro. Si el producto está en promoción ves el precio anterior tachado y la leyenda «Promoción»; un precio manual manda y no lleva promoción. Hace falta permiso de edición en Ventas y una tienda elegida.',
     pasos: [
       'Elegí una tienda en la barra superior si tenés activas todas.',
-      'Escaneá el código de barras de cada producto; si se repite, suma una unidad.',
+      'Escaneá el código de barras de cada producto, o escribí parte del nombre, el código web o el SKU y elegí de la lista (Enter agrega el primero); si se repite, suma una unidad.',
       'Revisá el subtotal, el IVA y el total de la venta.',
       'Elegí la forma de pago (y la cuenta de cobro si te la pide) y tocá Cobrar.',
       '«Promoción»: se cobra el promocional. Si dice «Los precios cambiaron» (venció o el normal bajó), revisá el total y cobrá de nuevo.',

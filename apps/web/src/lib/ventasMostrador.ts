@@ -13,6 +13,10 @@ export const MENSAJE_PRODUCTO_NO_ENCONTRADO = 'Producto no encontrado'
 export const MENSAJE_CODIGO_INVALIDO = 'El código de barras debe tener 13 dígitos (EAN-13).'
 export const MENSAJE_ERROR_ESCANEO = 'No pudimos agregar el producto. Probá de nuevo.'
 export const MENSAJE_ERROR_COBRAR = 'La venta se confirmó pero no pudimos registrar el cobro. Probá de nuevo: no se duplica la venta.'
+export const ROTULO_BUSCADOR_MOSTRADOR = 'Escaneá el código de barras o buscá por nombre o código web'
+export const PLACEHOLDER_BUSCADOR_MOSTRADOR = 'Probá «joy», «MJC-0142» o escaneá'
+export const MENSAJE_ERROR_BUSQUEDA = 'No pudimos buscar productos. Probá de nuevo.'
+export const mensajeSinCoincidencias = (texto: string): string => `No encontramos productos para «${texto}»`
 export const MENSAJE_SIN_CONSUMIDOR_FINAL = 'No hay un cliente «Consumidor final» en tu organización. Pedile a un administrador que lo cree.'
 
 // Aviso de descarte de la venta en curso al cambiar de tienda (Principio VIII).
@@ -24,6 +28,50 @@ export type ProductoEscaneado = { producto_id: string; nombre: string; sku: stri
 const EAN13 = /^[0-9]{13}$/
 
 export const esEan13 = (codigo: string): boolean => EAN13.test(codigo.trim())
+
+// Un texto de exactamente 13 dígitos es el lector: va por el escaneo exacto sin esperar la lista (D11).
+export const esBusquedaPorLector = (texto: string): boolean => esEan13(texto)
+
+export const MINIMO_CARACTERES_BUSQUEDA = 2
+export const MAXIMO_CARACTERES_BUSQUEDA = 100
+
+export type EstadoStock = 'disponible' | 'stock_bajo' | 'sin_stock' | 'a_pedido'
+
+export type SugerenciaProducto = {
+  producto_id: string
+  nombre: string
+  sku: string | null
+  codigo_web: string | null
+  codigo_barras: string | null
+  precio_con_iva: number | null
+  disponible: number
+  estado_stock: EstadoStock
+}
+
+// Sugerencias del mostrador por nombre, código web, SKU o código de barras (F-VTA-40). La base exige `ventas` en
+// edición en la tienda pedida, aplica el universo (activos de la organización) y devuelve stock y precio con IVA.
+export async function buscarProductosMostrador(empresaId: string, texto: string, limite = 8): Promise<SugerenciaProducto[]> {
+  const { data, error } = await supabaseClient.rpc('buscar_productos_mostrador', {
+    p_empresa_id: empresaId, p_q: texto.trim().slice(0, MAXIMO_CARACTERES_BUSQUEDA), p_limite: limite,
+  })
+  if (error) throw error
+  return ((data ?? []) as Array<Omit<SugerenciaProducto, 'precio_con_iva'> & { precio_con_iva: number | string | null }>).map((fila) => ({
+    ...fila,
+    precio_con_iva: fila.precio_con_iva === null ? null : Number(fila.precio_con_iva),
+  }))
+}
+
+export type MarcaStockVista = { texto: string; color: 'success' | 'warning' | 'error' | 'default' }
+
+// Marca de stock de una sugerencia o una línea (D6). `cantidad` es lo que se pide (1 en una sugerencia): si supera el
+// disponible la marca es «Hay N». El texto lleva el estado: el color no es el único canal.
+export function marcaDeStock(estado: EstadoStock, disponible: number, cantidad = 1): MarcaStockVista {
+  if (estado === 'a_pedido') return { texto: 'A pedido', color: 'default' }
+  if (disponible <= 0) return { texto: 'Sin stock', color: 'error' }
+  if (cantidad > disponible) return { texto: `Hay ${disponible}`, color: 'error' }
+  if (estado === 'stock_bajo') return { texto: `Stock bajo · ${disponible}`, color: 'warning' }
+  return { texto: `${disponible} disponibles`, color: 'success' }
+}
 
 // Resuelve el producto activo de la organización por su EAN-13; `null` si no existe (FR-001).
 export async function buscarProductoPorCodigoBarras(codigo: string): Promise<ProductoEscaneado | null> {
