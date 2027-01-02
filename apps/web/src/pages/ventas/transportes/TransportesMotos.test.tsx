@@ -777,6 +777,9 @@ describe('Transportes · pestaña Motos', () => {
       expect(screen.queryByText(/unidades? en la calle/)).not.toBeInTheDocument()
       falla = false
       fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      // Mientras reintenta no queda el error anterior: dice que está calculando.
+      expect(screen.queryByText('No pudimos calcular la mercadería por mensajero.')).not.toBeInTheDocument()
+      expect(screen.getByText('Calculando la mercadería por mensajero…')).toBeInTheDocument()
       expect(await screen.findByRole('table', { name: 'Mercadería por mensajero' })).toBeInTheDocument()
     })
   })

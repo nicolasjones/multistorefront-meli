@@ -144,6 +144,8 @@ export function TransportesMotos({ empresaId, empresaActivaId, organizacionId, l
     void revision
     const peticion = ++ultimaPeticionMensajeros.current
     setCargandoMensajeros(true)
+    // Un error de la tienda anterior no se arrastra mientras se calcula la actual ni al reintentar.
+    setFalloMensajeros(false)
     resumenMercaderiaMotos(empresaId)
       .then((filas) => {
         if (peticion !== ultimaPeticionMensajeros.current) return
