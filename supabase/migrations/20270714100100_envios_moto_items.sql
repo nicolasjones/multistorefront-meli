@@ -43,9 +43,12 @@ comment on table dominio.envios_moto_items is
 comment on column dominio.envios_moto_items.resultado is
   'Nulo = abierto. lleva: entregado, volvio o no_aparecio. trae: buen_estado o fallado. Un cierre no se reabre.';
 
-create index if not exists envios_moto_items_envio_idx on dominio.envios_moto_items (envio_id);
-create index if not exists envios_moto_items_producto_idx on dominio.envios_moto_items (producto_id);
+-- Un índice por cada clave foránea (MSF-918): las compuestas llevan la organización, y los movimientos de stock, el suyo.
+create index if not exists envios_moto_items_envio_idx on dominio.envios_moto_items (envio_id, organizacion_id);
+create index if not exists envios_moto_items_producto_idx on dominio.envios_moto_items (producto_id, organizacion_id);
 create index if not exists envios_moto_items_org_idx on dominio.envios_moto_items (organizacion_id);
+create index if not exists envios_moto_items_mov_salida_idx on dominio.envios_moto_items (movimiento_salida_id);
+create index if not exists envios_moto_items_mov_entrada_idx on dominio.envios_moto_items (movimiento_entrada_id);
 
 alter table dominio.envios_moto_items enable row level security;
 

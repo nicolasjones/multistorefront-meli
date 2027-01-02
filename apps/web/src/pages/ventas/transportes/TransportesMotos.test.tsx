@@ -531,7 +531,7 @@ describe('Transportes · pestaña Motos', () => {
     })
   })
 
-  describe('motivo y mercadería (MSF-1122)', () => {
+  describe('motivo y mercadería', () => {
     const devolucion = envio({
       id: 'm-7', motivo: 'devolucion', comprobante_id: null, comprobante_numero: null, cliente: 'Marta Gómez',
       mensajero: 'Moto 4', guia: null, abono: 0, mercaderia: 'A retirar', enviado: false,

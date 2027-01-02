@@ -163,7 +163,7 @@ Rutas dentro del grupo **Ventas** del menú, todas con `RequiereOrganizacionActi
 |---|---|---|
 | `/ventas/configuracion` | `pages/ventas/configuracion/index.tsx` con pestañas `Formas de pago` y `Formas de envío` | `design/pantallas/VentasConfiguracion.dc.html` |
 | `/ventas/cuentas-cobro` | `pages/ventas/cuentas-cobro/list.tsx` | `design/pantallas/CuentasCobro.dc.html` |
-| `/ventas/transportes` | `pages/ventas/transportes/list.tsx` | `design/pantallas/VentasTransportes.dc.html` |
+| `/ventas/transportes` | `pages/ventas/transportes/list.tsx` (la pestaña Motos recibe ahora las tiendas accesibles para el alta de Cambio y Devolución, MSF-1122) | `design/pantallas/VentasTransportes.dc.html` |
 
 - Menú: **Ventas › Transportes** (`DeliveryDiningIcon`), **Ventas › Configuración de ventas**
   (`PointOfSaleIcon`) y **Ventas › Cuentas de cobro** (`AccountBalanceIcon`), en

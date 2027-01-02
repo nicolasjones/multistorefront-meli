@@ -7,7 +7,7 @@ import {
 const formulario = (extra: Partial<FormularioEnvioMoto> = {}): FormularioEnvioMoto => ({ ...FORMULARIO_ENVIO_MOTO_VACIO, mensajero: 'Juan', ...extra })
 const factura = { requerido: false, elegido: false }
 
-describe('cliente del envío sin comprobante (MSF-1122)', () => {
+describe('cliente del envío sin comprobante', () => {
   it('pide el cliente cuando el motivo lo requiere y lo acota a 120 caracteres', () => {
     const sin = { requerido: false, elegido: false }
     expect(validarEnvioMoto(formulario({ cliente: '  ' }), sin, { requerido: true }).cliente).toBe('Escribí el nombre del cliente.')
@@ -95,7 +95,7 @@ describe('validación del envío en moto', () => {
 
 describe('formulario de edición de un envío', () => {
   const envio = (extra: Partial<EnvioMoto> = {}): EnvioMoto => ({
-    id: 'e', comprobante_id: 'c', comprobante_numero: '0001', empresa_id: 'x', empresa: 'X', fecha: '2027-01-01', cliente: null, mensajero: 'Juan',
+    id: 'e', motivo: 'venta', mercaderia: 'Cerrado', comprobante_id: 'c', comprobante_numero: '0001', empresa_id: 'x', empresa: 'X', fecha: '2027-01-01', cliente: null, mensajero: 'Juan',
     guia: null, costo_envio: 3500.5, abono: 0, enviado: true, rendido: false, rendido_en: null, actualizado_en: 't', puede_editar: true,
     puede_rendir: false, bloqueado_motivo: null, ...extra,
   })

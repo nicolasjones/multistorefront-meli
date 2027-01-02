@@ -67,7 +67,7 @@ organización según el catálogo), `updated_at` para bloqueo optimista (código
 
 Sin permiso se muestra «Acceso restringido» (`RequiereAccesoSeccion`). Fuera de alcance: pestañas RMA y Estados,
 «Envíos del mes», Exportar, transporte preferido del cliente (MSF-180) y la carga de datos
-reales (MSF-142); la pestaña `Contrarreembolsos` la entrega F-VTA-14 (`docs/contrarreembolsos-transporte.md`) y la pestaña `Motos` con su tarjeta, MSF-145 (`docs/ventas-motos.md`). Ver la matriz
+reales (MSF-142); la pestaña `Contrarreembolsos` la entrega F-VTA-14 (`docs/contrarreembolsos-transporte.md`) y la pestaña `Motos` con su tarjeta, MSF-145 (`docs/ventas-motos.md`); desde MSF-1122 un envío en moto tiene motivo (Venta, Cambio o Devolución) y mercadería. Ver la matriz
 pantalla↔criterios de la spec.
 
 ## Reversión

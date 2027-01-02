@@ -315,7 +315,7 @@ begin
     join dominio.empresas em on em.id = e.empresa_id and em.organizacion_id = e.organizacion_id
     left join dominio.comprobantes_venta c on c.id = e.comprobante_id and c.organizacion_id = e.organizacion_id
     -- `left join`: un cliente que no se pueda leer no hace perder la fila del envío.
-    left join public.clientes cl on cl.id = c.cliente_id and cl.organizacion_id = c.organizacion_id
+    left join dominio.clientes cl on cl.id = c.cliente_id and cl.organizacion_id = c.organizacion_id
    where e.organizacion_id = v_org
      and e.empresa_id in (select private.empresas_accesibles())
      and (select private.nivel_ventas_en_empresa(e.empresa_id)) in ('lectura', 'edicion')

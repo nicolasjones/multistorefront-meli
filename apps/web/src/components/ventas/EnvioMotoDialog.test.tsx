@@ -53,7 +53,7 @@ describe('lib de envíos en moto', () => {
   })
 
   it('valida mensajero obligatorio e importes', () => {
-    const base = { mensajero: '   ', guia: '', costo_envio: '-1', abono: '', enviado: false }
+    const base = { cliente: '', mensajero: '   ', guia: '', costo_envio: '-1', abono: '', enviado: false }
     expect(Object.keys(validarEnvioMoto(base, { requerido: true, elegido: false })).sort()).toEqual(['abono', 'comprobante', 'costo_envio', 'mensajero'])
     expect(validarEnvioMoto({ ...base, mensajero: 'Moto 1', costo_envio: '0', abono: '0' }, { requerido: false, elegido: false })).toEqual({})
   })
@@ -254,7 +254,7 @@ describe('EnvioMotoDialog · robustez', () => {
     resolver({ data: { id: 'm-1' }, error: null })
   })
 
-  describe('motivo del envío (MSF-1122)', () => {
+  describe('motivo del envío', () => {
     const DOS_TIENDAS = [{ id: 'e-1', nombre: 'San Javucho' }, { id: 'e-2', nombre: 'Mundo JC' }]
 
     beforeEach(() => {

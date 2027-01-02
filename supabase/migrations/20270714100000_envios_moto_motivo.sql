@@ -116,8 +116,9 @@ create policy envios_moto_select on dominio.envios_moto
     and (select private.nivel_ventas_en_empresa(empresa_id)) in ('lectura', 'edicion')
   );
 
-create index if not exists envios_moto_org_empresa_idx
-  on dominio.envios_moto (organizacion_id, empresa_id, created_at desc);
+-- Cubre la FK compuesta `(empresa_id, organizacion_id)` (MSF-918) y el listado por tienda.
+create index if not exists envios_moto_empresa_org_idx
+  on dominio.envios_moto (empresa_id, organizacion_id, created_at desc);
 
 -- Exportación total (trampas T4/T6): la lista de tablas sale de la tabla de decisiones por columna; las columnas
 -- nuevas se deciden acá y NO se redefine `private.conjuntos_exportacion_total()`.
