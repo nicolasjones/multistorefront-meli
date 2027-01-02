@@ -2,6 +2,7 @@
 owner: tecnico
 sources:
   - specs/20261104-103000-precios-masivos-y-promociones
+  - supabase/migrations/20270710000100_recalculo_y_simulacion.sql
 ---
 
 # Actualización masiva de costos y precios (F-PRE-10 · MSF-436)
@@ -9,6 +10,8 @@ sources:
 > **Guía de referencia de ingeniería.** Existe una versión reorganizada: [guía de uso](producto/precios-masivos.md). Esta página conserva el detalle de contratos, RPC, migraciones y decisiones que las otras versiones pueden no repetir; ante una diferencia, verificá contra el código y la spec.
 
 Historia de la épica MSF-363 (spec `precios-masivos-y-promociones` (`specs/20261104-103000-precios-masivos-y-promociones/spec.md`)). El administrador sube o baja costos y precios de lista en bloque: ve primero cómo quedan (vista previa) y recién al confirmar se aplican. Los importes van **sin IVA**. Contexto del modelo de precios: [`precios.md`](./precios.md).
+
+> **Modo `costo` (MSF-1074, F-PRE-20):** `previsualizar_actualizacion_precios` y `aplicar_actualizacion_precios` suman el modo `costo` (simulación de un cambio de costos y recálculo de precios calculados, con 0 %), que se usa desde la vista «Precios calculados» y no desde esta pantalla; ver [`precio-calculado.md`](./precio-calculado.md). Los modos `porcentaje` y `planilla` no cambian.
 
 ## Qué hace
 
