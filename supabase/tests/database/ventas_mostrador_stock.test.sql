@@ -178,5 +178,97 @@ select is(
 );
 reset role;
 
+-- ============================================================================
+-- `public.stock_de_venta_mostrador` (CA-VTA-41-1, -6, -7, -8, -9)
+-- ============================================================================
+
+select is(
+  (select count(*) from unnest(array['public.stock_de_venta_mostrador(uuid)']) as f
+    where has_function_privilege('anon', f::regprocedure, 'execute'))::int,
+  0, 'anon no ejecuta stock_de_venta_mostrador');
+select is(has_function_privilege('authenticated', 'public.stock_de_venta_mostrador(uuid)'::regprocedure, 'execute'), true,
+  'authenticated ejecuta stock_de_venta_mostrador');
+select is(
+  (select array_agg(a order by a) from unnest((select proargnames from pg_proc
+     where oid = 'public.stock_de_venta_mostrador(uuid)'::regprocedure)) a where a = 'minimo'),
+  null::text[], 'stock_de_venta_mostrador no devuelve el mínimo');
+
+-- Una venta con un producto por estado: P2 (2, mínimo 3), P3 (0), P6 (a pedido), P1 (12) y P7 (sin existencias).
+select pg_temp.como('f1000000-0000-0000-0000-000000000002');
+insert into comps (clave, id)
+select 'dos', c.id from public.crear_comprobante('factura', 'a1000000-0000-0000-0000-000000000001',
+  (select id from dominio.clientes where organizacion_id = '11111111-1111-1111-1111-111111111111' and es_consumidor_final),
+  'mostrador', (now() at time zone 'America/Argentina/Buenos_Aires')::date) c;
+select lives_ok($$select public.guardar_lineas_comprobante(
+    (select id from comps where clave = 'dos'),
+    jsonb_build_array(
+      jsonb_build_object('producto_id', 'b1000000-0000-0000-0000-000000000002', 'cantidad', 1),
+      jsonb_build_object('producto_id', 'b1000000-0000-0000-0000-000000000003', 'cantidad', 1),
+      jsonb_build_object('producto_id', 'b1000000-0000-0000-0000-000000000006', 'cantidad', 4),
+      jsonb_build_object('producto_id', 'b1000000-0000-0000-0000-000000000001', 'cantidad', 20),
+      jsonb_build_object('producto_id', 'b1000000-0000-0000-0000-000000000007', 'cantidad', 1)),
+    (select c.updated_at from dominio.comprobantes_venta c where c.id = (select id from comps where clave = 'dos')))$$,
+  'se guarda una venta con un producto por estado (sin stock se carga, D7)');
+
+select is(
+  (select string_agg(s.producto_id::text || '=' || s.disponible || ':' || s.estado_stock, ',' order by l.orden)
+     from public.stock_de_venta_mostrador((select id from comps where clave = 'dos')) s
+     join dominio.comprobantes_venta_lineas l on l.id = s.linea_id),
+  'b1000000-0000-0000-0000-000000000002=2:stock_bajo,b1000000-0000-0000-0000-000000000003=0:sin_stock,'
+  'b1000000-0000-0000-0000-000000000006=0:a_pedido,b1000000-0000-0000-0000-000000000001=12:disponible,'
+  'b1000000-0000-0000-0000-000000000007=0:sin_stock',
+  'devuelve una fila por línea con el disponible del depósito de la línea (no la suma) y su estado, en el orden de la venta');
+select is(
+  (select count(*) from public.stock_de_venta_mostrador((select id from comps where clave = 'uno')) s
+    where s.deposito_id = (select principal from datos) and s.disponible = 12 and s.estado_stock = 'disponible'),
+  1::bigint, 'el depósito devuelto es el que la línea guardó y el disponible es el suyo (12 del principal, no 22)');
+select is(
+  (select bool_and(s.disponible >= 0) from public.stock_de_venta_mostrador((select id from comps where clave = 'dos')) s),
+  true, 'el disponible nunca es negativo');
+
+-- El «a pedido» de la línea guardada coincide con el estado.
+reset role;
+select is(
+  (select l.a_pedido from dominio.comprobantes_venta_lineas l
+    where l.comprobante_id = (select id from comps where clave = 'dos') and l.producto_id = 'b1000000-0000-0000-0000-000000000006'),
+  true, 'la línea guardada de un producto a pedido es a_pedido, igual que su estado');
+
+-- Un depósito desde el que la tienda no vende no devuelve su stock.
+update dominio.comprobantes_venta_lineas set deposito_id = 'd1000000-0000-0000-0000-000000000003'
+ where comprobante_id = (select id from comps where clave = 'uno');
+select pg_temp.como('f1000000-0000-0000-0000-000000000002');
+select is(
+  (select s.disponible || ':' || s.estado_stock from public.stock_de_venta_mostrador((select id from comps where clave = 'uno')) s),
+  '0:sin_stock', 'una línea con un depósito que la tienda no usa no expone su stock');
+
+-- Guardas: un único 42501 con el mismo mensaje.
+select throws_ok($$select * from public.stock_de_venta_mostrador('99999999-9999-9999-9999-999999999999')$$,
+  '42501', 'No se puede consultar el stock de esta venta', 'un comprobante inexistente responde 42501');
+select throws_ok($$select * from public.stock_de_venta_mostrador(null)$$,
+  '42501', 'No se puede consultar el stock de esta venta', 'un id nulo responde 42501');
+
+select pg_temp.como('f1000000-0000-0000-0000-000000000003');
+select throws_ok($$select * from public.stock_de_venta_mostrador((select id from comps where clave = 'dos'))$$,
+  '42501', 'No se puede consultar el stock de esta venta', 'sin ventas en edición en la tienda responde 42501');
+
+select pg_temp.como('f2000000-0000-0000-0000-000000000001');
+select throws_ok($$select * from public.stock_de_venta_mostrador((select id from comps where clave = 'dos'))$$,
+  '42501', 'No se puede consultar el stock de esta venta', 'el comprobante de otra organización responde 42501 igual que uno inexistente');
+
+-- Una venta confirmada deja de ser consultable.
+reset role;
+update dominio.comprobantes_venta set estado = 'anulada' where id = (select id from comps where clave = 'dos');
+select pg_temp.como('f1000000-0000-0000-0000-000000000002');
+select throws_ok($$select * from public.stock_de_venta_mostrador((select id from comps where clave = 'dos'))$$,
+  '42501', 'No se puede consultar el stock de esta venta', 'un comprobante que ya no es borrador responde 42501');
+
+-- Sin sesión.
+reset role;
+select set_config('request.jwt.claims', '', true);
+set local role authenticated;
+select throws_ok($$select * from public.stock_de_venta_mostrador((select id from comps where clave = 'uno'))$$,
+  '42501', 'No se puede consultar el stock de esta venta', 'sin sesión responde 42501');
+reset role;
+
 select * from finish();
 rollback;

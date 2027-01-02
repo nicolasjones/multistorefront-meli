@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   cobro: vi.fn(),
   repreciar: vi.fn(),
   cantidad: vi.fn(),
+  stock: vi.fn(),
   quitar: vi.fn(),
   releer: vi.fn(),
   bandera: vi.fn(),
@@ -43,6 +44,7 @@ vi.mock('../../lib/ventasMostrador', async (original) => ({
   cambiarCantidadLinea: mocks.cantidad,
   quitarLinea: mocks.quitar,
   releerVenta: mocks.releer,
+  stockDeVentaMostrador: mocks.stock,
 }))
 
 import { VentaMostrador } from './mostrador'
@@ -71,6 +73,7 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     mocks.consumidor.mockResolvedValue('cf-1')
     mocks.formas.mockResolvedValue([{ id: 'f-1', nombre: 'Efectivo', activo: true, exige_cuenta_cobro: false }])
     mocks.puede.mockResolvedValue(true)
+    mocks.stock.mockResolvedValue([])
     mocks.bandera.mockReturnValue(false)
     mocks.releerBandera.mockResolvedValue(false)
   })
@@ -813,5 +816,147 @@ describe('VentaMostrador (F-VTA-31, CA-VTA-31-1)', () => {
     await waitFor(() => expect(region).toHaveTextContent('Los precios cambiaron: revisá el total.'))
     expect(screen.getByTestId('aviso-precios')).toBe(region)
     expect(document.activeElement).toBe(campo)
+  })
+
+  describe('stock a la vista y cobro frenado (F-VTA-41)', () => {
+    const fila = (disponible: number, estado_stock: string, extra: object = {}) =>
+      ({ linea_id: 'l-1', producto_id: 'p-1', deposito_id: 'd-1', disponible, estado_stock, ...extra })
+    const cargar = async () => {
+      mocks.buscar.mockResolvedValue({ producto_id: 'p-1', nombre: 'Joystick', sku: 'JOY', codigo_barras: CODIGO })
+      mocks.agregar.mockResolvedValue(venta())
+      const vista = render(<VentaMostrador />)
+      await escanear(CODIGO)
+      await screen.findByText('Joystick')
+      return vista
+    }
+    const cobrar = () => screen.getByRole('button', { name: 'Cobrar' }) as HTMLButtonElement
+    const AVISO = 'Hay productos sin stock suficiente en esta tienda. Quitalos o bajá la cantidad para cobrar.'
+
+    it('la tabla suma la columna «Stock» con las marcas por línea (con stock: «12 disponibles» y Cobrar habilitado)', async () => {
+      mocks.stock.mockResolvedValue([fila(12, 'disponible')])
+      await cargar()
+      expect(screen.getByRole('columnheader', { name: 'Stock' })).toBeTruthy()
+      expect(await screen.findByText('12 disponibles')).toBeTruthy()
+      expect(screen.queryByText(AVISO)).toBeNull()
+      await waitFor(() => expect(cobrar().disabled).toBe(false))
+      expect(mocks.stock).toHaveBeenCalledWith('c-1')
+    })
+
+    it('«Sin stock»: se carga, aparece el aviso y Cobrar queda deshabilitado con la razón accesible', async () => {
+      mocks.stock.mockResolvedValue([fila(0, 'sin_stock')])
+      await cargar()
+      expect(await screen.findByText('Sin stock')).toBeTruthy()
+      const aviso = await screen.findByRole('alert', { name: '' })
+      expect(aviso.textContent).toBe(AVISO)
+      expect(cobrar().disabled).toBe(true)
+      expect(cobrar().getAttribute('aria-describedby')).toBe(aviso.id)
+    })
+
+    it('pedir más de lo que hay marca «Hay N» y frena el cobro', async () => {
+      mocks.stock.mockResolvedValue([fila(1, 'disponible')])
+      await cargar()
+      expect(await screen.findByText('Hay 1')).toBeTruthy()
+      expect(screen.getByText(AVISO)).toBeTruthy()
+      expect(cobrar().disabled).toBe(true)
+    })
+
+    it('el stock bajo se marca pero no frena el cobro', async () => {
+      mocks.stock.mockResolvedValue([fila(3, 'stock_bajo')])
+      await cargar()
+      expect(await screen.findByText('Stock bajo · 3')).toBeTruthy()
+      expect(screen.queryByText(AVISO)).toBeNull()
+      await waitFor(() => expect(cobrar().disabled).toBe(false))
+    })
+
+    it('un producto «a pedido» se marca «A pedido», no genera el aviso y no frena el cobro', async () => {
+      mocks.stock.mockResolvedValue([fila(0, 'a_pedido')])
+      await cargar()
+      expect(await screen.findByText('A pedido')).toBeTruthy()
+      expect(screen.queryByText(AVISO)).toBeNull()
+      await waitFor(() => expect(cobrar().disabled).toBe(false))
+    })
+
+    it('bajar la cantidad hasta el disponible quita el aviso y habilita Cobrar', async () => {
+      mocks.stock.mockResolvedValue([fila(1, 'disponible')])
+      await cargar()
+      await screen.findByText(AVISO)
+      mocks.stock.mockResolvedValue([fila(1, 'disponible')])
+      mocks.cantidad.mockResolvedValue({ ...venta(), updated_at: 't2', lineas: [{ ...venta().lineas[0], cantidad: 1 }] })
+      fireEvent.click(screen.getByRole('button', { name: 'Restar uno a Joystick' }))
+      await waitFor(() => expect(screen.queryByText(AVISO)).toBeNull())
+      expect(screen.getByText('1 disponibles')).toBeTruthy()
+      await waitFor(() => expect(cobrar().disabled).toBe(false))
+    })
+
+    it('quitar la línea sin stock quita el aviso', async () => {
+      mocks.stock.mockResolvedValue([fila(0, 'sin_stock')])
+      await cargar()
+      await screen.findByText(AVISO)
+      mocks.quitar.mockResolvedValue({ ...venta(), lineas: [] })
+      fireEvent.click(screen.getByRole('button', { name: 'Quitar Joystick' }))
+      await waitFor(() => expect(screen.queryByText(AVISO)).toBeNull())
+    })
+
+    it('si falla la lectura del stock avisa con «Reintentar» y no bloquea Cobrar', async () => {
+      mocks.stock.mockRejectedValue({ code: '42501' })
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      await cargar()
+      expect(await screen.findByText(/No pudimos leer el stock de esta venta/)).toBeTruthy()
+      expect(screen.queryByText(AVISO)).toBeNull()
+      await waitFor(() => expect(cobrar().disabled).toBe(false))
+      mocks.stock.mockResolvedValue([fila(12, 'disponible')])
+      fireEvent.click(screen.getByRole('button', { name: 'Reintentar' }))
+      expect(await screen.findByText('12 disponibles')).toBeTruthy()
+      expect(screen.queryByText(/No pudimos leer el stock/)).toBeNull()
+    })
+
+    it('si entre ver y cobrar baja el stock, el servidor rechaza: se muestra su motivo, se actualizan las marcas y no se cobra', async () => {
+      mocks.stock.mockResolvedValue([fila(5, 'disponible')])
+      await cargar()
+      await screen.findByText('5 disponibles')
+      mocks.confirmar.mockRejectedValue({ code: 'P0001', hint: 'stock', message: 'No hay stock suficiente de Joystick (hay 1)' })
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      mocks.stock.mockResolvedValue([fila(1, 'disponible')])
+      fireEvent.click(cobrar())
+      expect(await screen.findByText(/No hay stock suficiente de Joystick \(hay 1\)/)).toBeTruthy()
+      expect(mocks.cobro).not.toHaveBeenCalled()
+      expect(await screen.findByText('Hay 1')).toBeTruthy()
+      expect(screen.getByText(AVISO)).toBeTruthy()
+    })
+
+    it('una cantidad fuera de rango que rechaza la base conserva la anterior y muestra el mensaje', async () => {
+      await cargar()
+      mocks.cantidad.mockRejectedValue({ code: '22023', hint: 'cantidad', message: 'x' })
+      mocks.releer.mockResolvedValue(venta())
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      fireEvent.click(screen.getByRole('button', { name: 'Sumar uno a Joystick' }))
+      expect(await screen.findByText('Ingresá una cantidad entera de 1 a 9.999.999.')).toBeTruthy()
+      expect((screen.getByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('2')
+    })
+
+    it('la línea 201 se rechaza con un mensaje claro y la venta sigue como estaba', async () => {
+      await cargar()
+      mocks.buscar.mockResolvedValue({ producto_id: 'p-2', nombre: 'Otro', sku: 'OTR', codigo_barras: '7790000000002' })
+      mocks.agregar.mockRejectedValue({ code: '22023', hint: 'lineas', message: 'Un comprobante admite hasta 200 líneas' })
+      vi.spyOn(console, 'error').mockImplementation(() => undefined)
+      await escanear('7790000000002')
+      expect(await screen.findByText('Una venta admite hasta 200 líneas. Quitá alguna para agregar otro producto.')).toBeTruthy()
+      expect((screen.getByRole('textbox', { name: 'Cantidad' }) as HTMLInputElement).value).toBe('2')
+    })
+
+    it('al cambiar de tienda el stock de la tienda anterior no se muestra ni se usa', async () => {
+      mocks.stock.mockResolvedValue([fila(0, 'sin_stock')])
+      const { rerender } = await cargar()
+      await screen.findByText(AVISO)
+      mocks.empresas.mockReturnValue(empresasDe('e-2'))
+      rerender(<VentaMostrador />)
+      expect(screen.queryByText(AVISO)).toBeNull()
+      expect(screen.queryByText('Sin stock')).toBeNull()
+      mocks.empresas.mockReturnValue(empresasDe('e-1'))
+      mocks.stock.mockResolvedValue([fila(12, 'disponible')])
+      rerender(<VentaMostrador />)
+      expect(await screen.findByText('12 disponibles')).toBeTruthy()
+      expect(screen.queryByText(AVISO)).toBeNull()
+    })
   })
 })

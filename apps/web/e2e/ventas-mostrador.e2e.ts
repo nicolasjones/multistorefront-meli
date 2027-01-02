@@ -66,6 +66,11 @@ test.describe('Ventas · venta de mostrador con lector (MSF-329, SC-001)', () =>
       const totales = page.getByRole('group', { name: 'Totales de la venta' })
       await expect(totales).toContainText('Total: $ 1.000')
 
+      // Sin stock se carga, pero no se cobra (F-VTA-41): el producto sembrado no tiene existencias.
+      await expect(tabla.getByText('Sin stock')).toBeVisible()
+      await expect(page.getByRole('alert').filter({ hasText: 'Hay productos sin stock suficiente en esta tienda' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Cobrar' })).toBeDisabled()
+
       // Escanearlo de nuevo incrementa la cantidad en vez de duplicar la línea.
       await campo.fill(codigo)
       await campo.press('Enter')
@@ -84,6 +89,7 @@ test.describe('Ventas · venta de mostrador con lector (MSF-329, SC-001)', () =>
       await expect(totales).toContainText('Total: $ 2.000')
       await tabla.getByRole('button', { name: /^Quitar/ }).click()
       await expect(page.getByText('Todavía no hay productos')).toBeVisible()
+      await expect(page.getByText('Hay productos sin stock suficiente en esta tienda')).toHaveCount(0)
     } finally {
       try {
         if (organizacionId) await fetch(`${url}/rest/v1/organizaciones?id=eq.${organizacionId}`, { method: 'DELETE', headers: cabeceras() })
