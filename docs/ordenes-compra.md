@@ -78,8 +78,9 @@ aparte: cambiaría el contrato de `registrar_ingreso_mercaderia`.
   en el grupo Stock, sección `stock`).
 - Listado: N.º, fecha, proveedor («Sin definir» cuando no hay), pedido por, tienda, estado y unidades; filtro por estado y por
   tienda (`FiltroEmpresa`, que sigue a la empresa activa de la barra superior). **Carga infinita** (`useListadoAcumulado` +
-  `CargaInfinita`, tandas de 25 con «Cargar más»; sin `TablePagination`): buscar o filtrar reinicia la lista y el total sigue
-  visible («Mostrando N de M órdenes»). Tras crear, recibir, anular o definir el proveedor se recarga desde la primera tanda.
+  `CargaInfinita`, tandas de 25 con «Cargar más»; sin `TablePagination`; sin buscador): cambiar la tienda o el estado reinicia
+  la lista, no se repite una orden aunque el orden cambie entre tandas, y el total sigue visible («Mostrando N de M órdenes»).
+  La RPC `listar_ordenes_compra` conserva el filtro `p_proveedor`, que la pantalla no expone. Tras crear, recibir, anular o definir el proveedor se recarga desde la primera tanda.
 - «Nueva orden de compra» (maqueta `design/pantallas/StockOrdenCompra.dc.html`): Empresa de la compra (la activa por omisión; con
   «Todas mis empresas» hay que elegirla), Proveedor (opcional, «Sin definir»), Fecha de la orden, Pedido por (arranca en quien
   crea; nombre y rol), buscador «Escribí el SKU o el nombre, y Enter» (Enter agrega el primero; agregar uno ya cargado suma una
@@ -88,7 +89,10 @@ aparte: cambiaría el contrato de `registrar_ingreso_mercaderia`.
   «Crear orden». Al crear: «Orden creada · pedida por <nombre>».
 - Detalle: «Orden N», cabecera (proveedor o «Sin definir», pedido por) y líneas; «Marcar como recibida» y «Anular» (con motivo)
   y, con la orden `emitida` sin proveedor, «Definir proveedor» + «Guardar proveedor»; todo solo con `edicion` en `stock`. El
-  diálogo abierto se cierra con aviso si cambia la empresa activa.
+  diálogo abierto (alta, detalle o anulación) se cierra con aviso si cambia la empresa activa.
+- Permisos de lectura: buscar productos y listar las personas de «Pedido por» exigen edición en Stock (alimentan el alta); las
+  sugerencias de «Sumar los que están por faltar» aceptan lectura. Si «Sumar los que están por faltar» llega al tope de 200
+  productos, avisa que puede haber más. «Pedido por» admite «Sin definir» (se envía sin persona) y lo explica si la lista no carga.
 
 ## Reversión
 
