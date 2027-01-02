@@ -386,8 +386,8 @@ as $$
       or (
         p_empresa in (select private.empresas_accesibles())
         and exists (
-        select 1 from private.empresas_accesibles_de_usuario(u.user_id) ea(id)
-         where ea.id = p_empresa
+          select 1 from private.empresas_accesibles_de_usuario(u.user_id) ea(id)
+           where ea.id = p_empresa
         )
       )
     )

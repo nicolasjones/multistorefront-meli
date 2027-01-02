@@ -186,7 +186,7 @@ describe('OrdenCompraFormDialog · orden rápida (F-PRV-10)', () => {
     expect(screen.getAllByText('Joystick Switch Pro Controller')).toHaveLength(1)
     expect(screen.getByRole('spinbutton', { name: 'Cantidad a pedir de Joystick Switch Pro Controller' })).toHaveValue(1)
     expect(screen.getByRole('spinbutton', { name: 'Cantidad a pedir de Transformador Nintendo Switch' })).toHaveValue(5)
-    expect(screen.getByText('Sumamos 1 producto que están por faltar.')).toBeInTheDocument()
+    expect(screen.getByText('Sumamos 1 producto que está por faltar.')).toBeInTheDocument()
   })
 
   it('si la lista viene completa (tope de 200) avisa que puede haber más y no dice que ya están todos', async () => {
@@ -207,12 +207,12 @@ describe('OrdenCompraFormDialog · orden rápida (F-PRV-10)', () => {
     expect(screen.queryByText('Los productos que están por faltar ya están en la orden.')).not.toBeInTheDocument()
   })
 
-  it('«Pedido por» ofrece «Sin definir» y envía null si la lista de personas falló', async () => {
+  it('«Pedido por» ofrece «Quien crea la orden» y envía null si la lista de personas falló', async () => {
     const { crear } = preparar()
     mocks.usePersonasOrdenCompra.mockReturnValue({ personas: [], cargando: false, hayError: true })
     abrir()
     const dialogo = await screen.findByRole('dialog')
-    expect(within(dialogo).getByText(/la orden se crea sin «Pedido por»/)).toBeInTheDocument()
+    expect(within(dialogo).getByText(/la orden queda pedida por quien la crea/)).toBeInTheDocument()
     expect(within(dialogo).getByRole('combobox', { name: 'Pedido por' })).toBeInTheDocument()
     escribirYEnter('5134a')
     await screen.findByText('5134a · disponible 12')
@@ -238,7 +238,7 @@ describe('OrdenCompraFormDialog · orden rápida (F-PRV-10)', () => {
     abrir()
     await screen.findByRole('dialog')
     fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Proveedor (opcional)' }))
-    expect(await screen.findByRole('option', { name: 'Sin definir' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'Quien crea la orden' })).toBeInTheDocument()
     expect(screen.queryByRole('option', { name: 'Proveedor Inactivo' })).not.toBeInTheDocument()
   })
 

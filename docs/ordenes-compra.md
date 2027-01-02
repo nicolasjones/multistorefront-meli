@@ -92,7 +92,7 @@ aparte: cambiaría el contrato de `registrar_ingreso_mercaderia`.
   diálogo abierto (alta, detalle o anulación) se cierra con aviso si cambia la empresa activa.
 - Permisos de lectura: buscar productos y listar las personas de «Pedido por» exigen edición en Stock (alimentan el alta); las
   sugerencias de «Sumar los que están por faltar» aceptan lectura. Si «Sumar los que están por faltar» llega al tope de 200
-  productos, avisa que puede haber más. «Pedido por» admite «Sin definir» (se envía sin persona) y lo explica si la lista no carga.
+  productos, avisa que puede haber más. «Pedido por» admite «Quien crea la orden» (se envía sin persona y el servidor asigna a quien crea) y lo explica si la lista no carga.
 
 ## Reversión
 

@@ -48,7 +48,7 @@ export function OrdenesCompra() {
     tamano: TAMANO_PAGINA_ORDENES,
   })
 
-  // Buscar o filtrar reinicia la lista desde la primera tanda; las tandas siguientes se suman a lo ya mostrado.
+  // Cambiar el filtro (empresa o estado) reinicia la lista desde la primera tanda; las tandas siguientes se suman a lo ya mostrado.
   const listado = useListadoAcumulado({
     items: filas ?? SIN_FILAS,
     pagina,

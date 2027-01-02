@@ -206,7 +206,7 @@ function Contenido({ onCerrar, onCreada, onCambioEmpresa }: Omit<Props, 'abierto
         setMensajeSugeridos({ texto: 'Los productos que están por faltar ya están en la orden.', severidad: 'info' })
       }
     } else {
-      let texto = `Sumamos ${sumado.agregados} ${sumado.agregados === 1 ? 'producto' : 'productos'} que están por faltar.`
+      let texto = `Sumamos ${sumado.agregados} ${sumado.agregados === 1 ? 'producto que está' : 'productos que están'} por faltar.`
       if (sumado.omitidosPorTope > 0) texto += ` Quedaron ${sumado.omitidosPorTope} afuera: una orden admite hasta 200 productos.`
       if (hayMasQueElTope) texto += ` ${avisoTope}`
       setMensajeSugeridos({ texto, severidad: hayMasQueElTope ? 'warning' : 'info' })
@@ -307,13 +307,13 @@ function Contenido({ onCerrar, onCreada, onCambioEmpresa }: Omit<Props, 'abierto
               onChange={(evento) => cambiar('pedido_por', evento.target.value)}
               helperText={!cargandoPersonas && personas.length === 0
                 ? (errorPersonas
-                  ? 'No pudimos cargar las personas: la orden se crea sin «Pedido por».'
-                  : 'No hay personas para elegir: la orden se crea sin «Pedido por».')
+                  ? 'No pudimos cargar las personas: la orden queda pedida por quien la crea.'
+                  : 'No hay personas para elegir: la orden queda pedida por quien la crea.')
                 : undefined}
               disabled={cargandoPersonas || enviando}
               slotProps={{ select: { displayEmpty: true } }}
             >
-              <MenuItem value="">Sin definir</MenuItem>
+              <MenuItem value="">Quien crea la orden</MenuItem>
               {personas.map((persona) => (
                 <MenuItem key={persona.user_id} value={persona.user_id}>{`${persona.nombre} · ${persona.rol}`}</MenuItem>
               ))}
