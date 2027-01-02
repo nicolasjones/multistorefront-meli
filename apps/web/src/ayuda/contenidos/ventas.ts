@@ -56,6 +56,7 @@ export const ayudaVentas: AyudaPorDestino = {
       'Filtrá por tienda para ver los transportes que usa cada una.',
       'Si sos Administrador, creá o editá un transporte desde la lista.',
       'En Motos, registrá el envío de una factura emitida; al rendirlo (solo Administrador) se cobra en la factura. Si la anulan, queda bloqueado.',
+      'En Motos también hay Cambio y Devolución: tocá la etiqueta de Mercadería para cerrar cada producto. Abajo, el resumen por mensajero.',
     ],
   },
   'ventas-pagos': {

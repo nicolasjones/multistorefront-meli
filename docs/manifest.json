@@ -444,9 +444,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "3ca10200b8646fe235020bb0015d7574bbf5712a24da4d46ca38317881c4bd20",
-      "sourceHash": "eed79e6ea3637c9f6dafcc82fb3943b5ae72963958d95fe557df1ebc7393d6c8",
-      "sourceAt": "f808a21f8",
+      "pageHash": "86763fd16d8f0d1420b47b0ff7e442e11a7ccb3a5e1cb392c9574c8fe75e9f6f",
+      "sourceHash": "2b058209f691d838ef26068569becd15cd8ef07cfa3a4500de1d5a54235751f3",
+      "sourceAt": "435ce6713",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -460,7 +460,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "f808a21f8"
+      "commit": "435ce6713"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -3057,9 +3057,9 @@
     },
     "docs/producto/ventas-motos.md": {
       "title": "Envíos en moto: registrar y rendir",
-      "pageHash": "f423067184a3630586636d32d319db430d09c4f17538468597fea057e4f86037",
-      "sourceHash": "f0e5f4250cfdd69912217427c942850dd811796c46c4c9a2946b751e9e81bca3",
-      "sourceAt": "97a5456d8",
+      "pageHash": "d2cb6b366f8de1014d08aefeff0ce1adbfcdd4e50a68434d0e0fd1f429897719",
+      "sourceHash": "da44a24b69fa52db3397dbc01cab5ed59f0496270c9fd67278b09bbb0e580db5",
+      "sourceAt": "b99908b62",
       "sources": [
         "apps/web/src/components/ventas/EnvioMotoDialog.tsx",
         "apps/web/src/components/ventas/MercaderiaEnvioMotoDialog.tsx",
@@ -3070,7 +3070,7 @@
         "apps/web/src/pages/ventas/transportes/TransportesMotos.tsx"
       ],
       "owner": "producto",
-      "commit": "97a5456d8"
+      "commit": "b99908b62"
     },
     "docs/producto/ventas-reportes.md": {
       "title": "Reportes de ventas",
@@ -3423,12 +3423,12 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "bb929e541746561cd013aff3aa2a7d7f940c8c0a513084b93e2e37c6e8e5bf8e",
+      "pageHash": "68c57e29e7591eac014920a84cb5f67f6b3344660fe6efc5be27413ebeb0c05e",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
       "owner": "producto",
-      "commit": "e493051d8"
+      "commit": "e3a50cfef"
     },
     "docs/seguridad-inicio-tablero.md": {
       "title": "Revisión de seguridad integral · Inicio, tablero completo (MSF-824)",
