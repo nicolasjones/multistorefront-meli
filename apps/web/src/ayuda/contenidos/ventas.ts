@@ -83,11 +83,12 @@ export const ayudaVentas: AyudaPorDestino = {
   'ventas-configuracion': {
     titulo: 'Configuración de ventas',
     resumen:
-      'Reúne los catálogos que se usan al cargar un comprobante, como las formas de pago y las formas de envío. Se configuran por empresa: elegí la empresa y trabajá en la pestaña que corresponda.',
+      'Reúne los catálogos que se usan al cargar un comprobante, como las formas de pago y las formas de envío, y los tramos del descuento por total de la compra. Se configuran por empresa: elegí la empresa y trabajá en la pestaña que corresponda.',
     pasos: [
       'Elegí la empresa que querés configurar.',
       'Abrí la pestaña del catálogo: formas de pago o formas de envío.',
       'Cargá o editá los datos; las opciones que no usás las desactivás con el interruptor «Activo».',
+      'En «Descuentos por monto» cargá los tramos («Compra desde» y «Descuento») y encendé el interruptor. Se guardan solos al salir de la fila; solo el Administrador los cambia. El descuento rige cuando el equipo técnico lo habilita en el sistema.',
     ],
   },
   'cuentas-cobro': {

@@ -61,6 +61,23 @@ En la misma pantalla, pestaña **Formas de envío**.
 - Mismas reglas de alta multiempresa, edición por empresa, nombre único y desactivación que las
   formas de pago.
 
+## Descuentos por monto (tramos por tienda)
+
+En la misma pantalla, pestaña **Descuentos por monto**. Cuanto más compra el cliente, menos paga: cada tienda
+tiene sus propios **tramos** («Compra desde» y «Descuento») y un interruptor **Activado / Apagado**.
+
+- Una tienda nueva arranca **Apagada** y sin tramos: no se aplica ningún descuento hasta cargarlos.
+- **+ Agregar tramo** suma una fila; al salir de ella, con los dos valores completos, se guarda sola (no hay
+  botón «Guardar»). **Quitar** borra el tramo al instante; el interruptor también guarda al instante y apagar
+  conserva los tramos.
+- Reglas: «Compra desde» mayor que 0, descuento mayor que 0 y menor que 100 (hasta 2 decimales), sin repetir
+  «Compra desde», hasta 20 tramos, y **un total más alto no puede tener menos descuento**.
+- **Solo el Administrador con edición en Ventas** en esa tienda los cambia; el resto ve los valores sin controles.
+- Si otra persona cambió los tramos mientras editabas, la pantalla avisa «Otra persona cambió los tramos.
+  Recargamos la lista.» y muestra lo vigente.
+- **Todavía no cambia precios:** el descuento se aplica en la venta desde una historia posterior, cuando el equipo
+  técnico lo habilita en el sistema.
+
 ## Cuentas de cobro
 
 Las cuentas bancarias y billeteras son de la **organización** y se habilitan por empresa en
