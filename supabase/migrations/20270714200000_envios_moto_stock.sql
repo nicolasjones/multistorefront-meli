@@ -24,14 +24,16 @@ alter table dominio.movimientos_stock
 alter table dominio.movimientos_stock
   drop constraint if exists movimientos_stock_origen_check,
   drop constraint if exists movimientos_stock_service_check,
+  drop constraint if exists movimientos_stock_origen_ref_check,
   drop constraint if exists movimientos_stock_envio_moto_fk;
 
 alter table dominio.movimientos_stock
   add constraint movimientos_stock_origen_check check (origen in ('service', 'envio_moto')),
-  add constraint movimientos_stock_service_check check (
+  -- Cada origen exige su propia referencia y ninguna de las otras (el nombre `…_service_check` se reemplaza por uno que dice lo que hace).
+  add constraint movimientos_stock_origen_ref_check check (
     origen is null
-    or (origen = 'service' and reparacion_id is not null and referencia is not null)
-    or (origen = 'envio_moto' and envio_moto_id is not null and referencia is not null)
+    or (origen = 'service' and reparacion_id is not null and envio_moto_id is null and referencia is not null)
+    or (origen = 'envio_moto' and envio_moto_id is not null and reparacion_id is null and referencia is not null)
   ),
   add constraint movimientos_stock_envio_moto_fk foreign key (envio_moto_id, organizacion_id)
     references dominio.envios_moto (id, organizacion_id);
@@ -173,6 +175,7 @@ declare
   v_it jsonb;
   v_r record;
   v_item uuid;
+  v_productos text;
 begin
   if v_org is null or v_actor is null then
     raise exception 'Necesitás una sesión con organización para registrar envíos en moto' using errcode = '42501';
@@ -283,6 +286,14 @@ begin
     if p_empresa is null then
       raise exception 'Elegí la tienda del envío' using errcode = '22023', hint = 'empresa';
     end if;
+
+    -- El permiso ANTES de mirar los productos: quien no puede registrar en la tienda no averigua nada de ellos.
+    -- Una empresa ajena, inexistente o sin permiso da el mismo `42501`.
+    if p_empresa not in (select private.empresas_accesibles())
+       or not (select private.puede_registrar_envio_moto_en_empresa(p_empresa)) then
+      raise exception 'Tu rol no puede registrar envíos en moto en esta tienda' using errcode = '42501';
+    end if;
+    v_empresa := p_empresa;
     if v_motivo = 'devolucion' and p_items is not null and jsonb_typeof(p_items) = 'array' and jsonb_array_length(p_items) > 0 then
       raise exception 'Una devolución no lleva productos' using errcode = '22023', hint = 'items';
     end if;
@@ -317,12 +328,6 @@ begin
       end if;
     end if;
 
-    -- El permiso por la empresa indicada; una empresa ajena, inexistente o sin permiso da el mismo `42501`.
-    if p_empresa not in (select private.empresas_accesibles())
-       or not (select private.puede_registrar_envio_moto_en_empresa(p_empresa)) then
-      raise exception 'Tu rol no puede registrar envíos en moto en esta tienda' using errcode = '42501';
-    end if;
-    v_empresa := p_empresa;
   end if;
 
   -- ── El envío: nunca escribe `rendido` ni `rendido_en` (quedan en sus defaults) ──
@@ -358,15 +363,28 @@ begin
       insert into dominio.envios_moto_items (organizacion_id, envio_id, sentido, producto_id, cantidad)
       values (v_org, v_e.id, 'lleva', v_r.producto_id, v_r.cantidad)
       returning id into v_item;
-      perform private.mover_stock_envio_moto(v_org, v_e.id, v_item, v_r.producto_id, v_r.cantidad, 'salida');
+      -- Sin el `detail` del libro («Hay N unidades…»): un Operador sin Stock no debe poder leer el saldo de cualquier producto.
+      begin
+        perform private.mover_stock_envio_moto(v_org, v_e.id, v_item, v_r.producto_id, v_r.cantidad, 'salida');
+      exception when sqlstate '23514' then
+        raise exception 'No hay stock suficiente' using errcode = '23514', hint = 'items';
+      end;
     end loop;
+  end if;
+
+  -- Los productos que salieron, para el rastro en Actividad (nombres de catálogo, no datos personales).
+  if v_motivo = 'cambio' then
+    select string_agg(p.nombre || ' ×' || i.cantidad, ', ' order by p.nombre) into v_productos
+      from dominio.envios_moto_items i
+      join dominio.productos p on p.id = i.producto_id and p.organizacion_id = i.organizacion_id
+     where i.envio_id = v_e.id and i.organizacion_id = v_org and i.sentido = 'lleva';
   end if;
 
   -- ── El evento (FR-006): misma transacción. El cliente libre NO se copia (dato personal) ──
   perform private.registrar_actividad(
     'envio_moto.registrado',
     left(format('Registró el envío en moto %s con el mensajero %s (guía %s, costo %s, abona %s, %s)',
-      case v_e.motivo when 'venta' then 'de la factura ' || v_c.numero when 'cambio' then 'por cambio' else 'por devolución' end,
+      case v_e.motivo when 'venta' then 'de la factura ' || v_c.numero when 'cambio' then 'por cambio (' || coalesce(v_productos, 'sin productos') || ')' else 'por devolución' end,
       v_e.mensajero, coalesce(v_e.guia, 'sin guía'), v_e.costo_envio, v_e.abono,
       case when v_e.enviado then 'enviado' else 'por enviar' end), 500),
     v_e.empresa_id

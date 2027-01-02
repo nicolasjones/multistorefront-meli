@@ -39,7 +39,8 @@ describe('productos de un Cambio', () => {
 
   it('un error de stock de la base se muestra como «No hay stock suficiente»', () => {
     vi.spyOn(console, 'error').mockImplementation(() => undefined)
-    expect(mensajeDeErrorEnvioMoto({ code: '23514', message: 'x' }, 'por defecto')).toMatch(/No hay stock suficiente/)
+    expect(mensajeDeErrorEnvioMoto({ code: '23514', message: 'No hay stock suficiente' }, 'por defecto')).toMatch(/No hay stock suficiente/)
+    expect(mensajeDeErrorEnvioMoto({ code: '23514', message: 'violates check constraint' }, 'por defecto')).toBe('por defecto')
   })
 })
 

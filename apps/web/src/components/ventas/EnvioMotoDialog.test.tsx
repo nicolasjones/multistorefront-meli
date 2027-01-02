@@ -13,6 +13,7 @@ vi.mock('./BuscadorMostrador', () => ({
     <div data-testid="buscador-productos" data-empresa={empresaId ?? ''}>
       <button type="button" onClick={() => onAgregar({ producto_id: 'p-1', nombre: 'Joystick' })}>Elegir Joystick</button>
       <button type="button" onClick={() => onAgregar({ producto_id: 'p-2', nombre: 'Cable HDMI' })}>Elegir Cable HDMI</button>
+      <button type="button" onClick={() => { for (let n = 1; n <= 21; n++) onAgregar({ producto_id: `lote-${n}`, nombre: `Lote ${n}` }) }}>Elegir 21 productos</button>
     </div>
   ),
 }))
@@ -350,9 +351,37 @@ describe('EnvioMotoDialog · robustez', () => {
         expect(await screen.findByRole('alert')).toHaveTextContent('No hay stock suficiente')
       })
 
-      it('no ofrece el buscador al editar un envío: los productos quedan de solo lectura', () => {
+      it('admite hasta 20 productos: el 21.º se ignora', () => {
+        abrirCambio()
+        fireEvent.click(screen.getByRole('button', { name: 'Elegir 21 productos' }))
+        expect(screen.getAllByLabelText(/^Cantidad de Lote/)).toHaveLength(20)
+        expect(screen.queryByLabelText('Cantidad de Lote 21')).not.toBeInTheDocument()
+      })
+
+      it('repetir un producto que ya está en 999 no pasa de 999', () => {
+        abrirCambio()
+        fireEvent.click(screen.getByRole('button', { name: 'Elegir Joystick' }))
+        fireEvent.change(screen.getByLabelText('Cantidad de Joystick'), { target: { value: '999' } })
+        fireEvent.click(screen.getByRole('button', { name: 'Elegir Joystick' }))
+        expect(screen.getByLabelText('Cantidad de Joystick')).toHaveValue(999)
+      })
+
+      it('otro error 23514 que no es de stock no se presenta como falta de stock', async () => {
+        mocks.rpc.mockImplementation(rpcPorDefecto({ registrar_envio_moto: { data: null, error: { code: '23514', message: 'new row violates check constraint' } } }))
+        abrirCambio()
+        fireEvent.click(screen.getByRole('button', { name: 'Elegir Joystick' }))
+        fireEvent.click(screen.getByRole('button', { name: 'Registrar envío' }))
+        expect(await screen.findByRole('alert')).toHaveTextContent('No pudimos registrar el envío. Intentá de nuevo.')
+      })
+
+      it('al editar un Cambio no ofrece el buscador y muestra sus productos de solo lectura', async () => {
+        mocks.rpc.mockImplementation(rpcPorDefecto({
+          listar_items_envio_moto: { data: [{ id: 'i-1', sentido: 'lleva', producto_id: 'p-1', producto: 'Joystick', sku: null, cantidad: 2, resultado: null, cerrado_en: null }], error: null },
+        }))
         abrirAlta({ envio: { ...envio, motivo: 'cambio', comprobante_id: null, comprobante_numero: null, cliente: 'Marta Gómez' } })
         expect(screen.queryByTestId('buscador-productos')).not.toBeInTheDocument()
+        expect(await screen.findByText('Joystick × 2')).toBeInTheDocument()
+        expect(screen.queryByLabelText('Cantidad de Joystick')).not.toBeInTheDocument()
       })
     })
 

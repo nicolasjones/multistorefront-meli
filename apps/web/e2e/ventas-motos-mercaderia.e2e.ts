@@ -6,7 +6,7 @@ import { altaUsuario, borrar, borrarUsuario, leer, rest, serviceKey, UPSERT_FUSI
 
 // Envíos en moto por devolución (MSF-1122, F-VTA-48): el Administrador registra una Devolución desde Ventas → Transportes →
 // Motos, la ve en la tabla con su etiqueta de motivo, el cliente escrito y la mercadería «A retirar», y comprueba que el
-// motivo Cambio todavía no se puede elegir. Requiere el stack local (`pnpm dev:supabase`) y la web servida; siembra con la API
+// motivo Cambio pide productos. Otro caso registra un Cambio y comprueba que el stock baja. Requiere el stack local (`pnpm dev:supabase`) y la web servida; siembra con la API
 // admin desde Node (la service-role key nunca llega al navegador) y el envío se carga por la pantalla (RPC
 // `registrar_envio_moto`). Sin SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY el archivo se omite: ver docs/e2e-app.md.
 
@@ -131,13 +131,7 @@ test.describe('Envíos en moto · motivo y mercadería', () => {
       await expect.poll(async () => (await leer<{ cantidad: number }>(`existencias?producto_id=eq.${producto.id}&select=cantidad`, 'dominio'))[0]?.cantidad).toBe(3)
     } finally {
       if (orgId) {
-        await borrar(`movimientos_stock?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`envios_moto_items?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`envios_moto?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`existencias_deposito?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`existencias?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`producto_empresa?organizacion_id=eq.${orgId}`, 'dominio')
-        await borrar(`productos?organizacion_id=eq.${orgId}`, 'dominio')
+        // El libro de stock es inmutable: se limpia solo con el borrado en cascada de la organización.
         await borrar(`usuario_empresa_activa?user_id=in.(${ids.join(',')})`)
         await borrar(`usuarios_organizacion?organizacion_id=eq.${orgId}`)
         await borrar(`organizaciones?id=eq.${orgId}`)

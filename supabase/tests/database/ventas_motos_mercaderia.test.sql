@@ -2,7 +2,7 @@
 --
 -- Cubre: las columnas nuevas de `dominio.envios_moto` y su `check`; la tabla `dominio.envios_moto_items` (RLS, sin escritura
 -- directa, `anon` sin privilegios, `service_role`); `registrar_envio_moto` con cada motivo (Devolución válida, Venta que copia los
--- renglones de la factura, Cambio rechazado hasta F-VTA-49, cada rechazo de FR-002, `42501` sin permiso y para `anon`);
+-- renglones de la factura, Cambio sin productos rechazado, cada rechazo de FR-002, `42501` sin permiso y para `anon`);
 -- `listar_envios_moto` (comprobante nulo, cliente escrito, etiqueta mínima «A retirar» / «Cerrado», aislamiento por empresa);
 -- `listar_items_envio_moto`; `actualizar_envio_moto`, `rendir_envios_moto` y `resumen_motos_sin_rendir` con un envío sin
 -- comprobante; y que el cliente escrito a mano NO llega al registro de actividad.

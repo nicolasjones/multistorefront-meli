@@ -1,7 +1,7 @@
 -- MSF-1122 · F-VTA-49 (MSF-1124): el Cambio descuenta stock al registrarse.
 --
--- Cubre: descuento exacto con el motivo «Envío en moto» y el id del movimiento en el renglón; un Operador sin permiso de Stock
--- registra el Cambio (S8); atomicidad con dos productos; stock insuficiente (`23514`, sin envío ni movimientos); tope de 20
+-- Cubre: descuento exacto con el motivo «Envío en moto» y el id del movimiento en el renglón; el código no comprueba el permiso
+-- de Stock (S8); atomicidad con dos productos; stock insuficiente (`23514`, sin envío ni movimientos); tope de 20
 -- renglones y 999 unidades, productos ajenos, inactivos o con variantes (`22023`); Venta y Devolución sin movimientos; editar
 -- un envío no toca el stock; y que la rutina de movimiento no la ejecuta ningún rol de la aplicación.
 begin;
@@ -59,6 +59,20 @@ insert into dominio.comprobantes_venta
   ('f1000000-0000-0000-0000-000000000006', '11111111-1111-1111-1111-111111111111', 'a1000000-0000-0000-0000-00000000000b', 'c1000000-0000-0000-0000-000000000001', 'factura', '0001-00000006', '2027-02-06', 'confirmada', 900, 900, now(), 'b1000000-0000-0000-0000-00000000000c');
 
 
+-- La factura F1 lleva 1 Joystick: la Venta copia ese renglón como mercadería, pero NO descuenta stock (ya salió con la factura).
+insert into dominio.comprobantes_venta_lineas
+  (id, organizacion_id, comprobante_id, orden, producto_id, descripcion, cantidad, precio_unitario, escala, deposito_id, subtotal_sin_iva, iva)
+values ('1a000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'f1000000-0000-0000-0000-000000000001', 1,
+        '90000000-0000-0000-0000-000000000001', 'Joystick', 1, 100, 'x1',
+        (select d.id from dominio.depositos d where d.organizacion_id = '11111111-1111-1111-1111-111111111111' and d.por_defecto), 100, 0);
+
+-- 20 productos con 1 unidad de stock cada uno (el borde del tope de renglones) y uno con 999 (el borde de la cantidad).
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista)
+select ('91000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, '11111111-1111-1111-1111-111111111111', 'Lote ' || n, 'LOT-' || n, 'ARS', 10
+  from generate_series(1, 20) n;
+insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista) values
+  ('92000000-0000-0000-0000-000000000001', '11111111-1111-1111-1111-111111111111', 'Mucho stock', 'MUCHO-1', 'ARS', 10);
+
 -- Un producto con variantes y otro inactivo (no se pueden enviar por cambio).
 insert into dominio.productos (id, organizacion_id, nombre, sku, moneda, precio_lista, activo) values
   ('90000000-0000-0000-0000-000000000003', '11111111-1111-1111-1111-111111111111', 'Remera', 'REM-1', 'ARS', 100, true),
@@ -76,6 +90,16 @@ begin
 end $$;
 
 
+create function pg_temp.detalle_error(p_sql text) returns text language plpgsql as $$
+declare v_detalle text;
+begin
+  execute p_sql;
+  return 'sin error';
+exception when others then
+  get stacked diagnostics v_detalle = pg_exception_detail;
+  return v_detalle;
+end $$;
+
 create temp table datos as
 select (select id from dominio.depositos where organizacion_id = '11111111-1111-1111-1111-111111111111' and por_defecto) as principal,
        (select id from dominio.motivos_movimiento where organizacion_id = '11111111-1111-1111-1111-111111111111' and nombre = 'Compra a proveedor') as motivo_compra;
@@ -85,6 +109,16 @@ grant select on datos to authenticated;
 select pg_temp.como('d1000000-0000-0000-0000-000000000001');
 select public.registrar_movimiento_stock('90000000-0000-0000-0000-000000000001', 'entrada', 10, (select motivo_compra from datos), null, (now() at time zone 'America/Argentina/Buenos_Aires')::date, (select principal from datos));
 select public.registrar_movimiento_stock('90000000-0000-0000-0000-000000000002', 'entrada', 1, (select motivo_compra from datos), null, (now() at time zone 'America/Argentina/Buenos_Aires')::date, (select principal from datos));
+
+do $$
+declare n integer;
+begin
+  for n in 1..20 loop
+    perform public.registrar_movimiento_stock(('91000000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid, 'entrada', 1,
+      (select motivo_compra from datos), null, (now() at time zone 'America/Argentina/Buenos_Aires')::date, (select principal from datos));
+  end loop;
+end $$;
+select public.registrar_movimiento_stock('92000000-0000-0000-0000-000000000001', 'entrada', 999, (select motivo_compra from datos), null, (now() at time zone 'America/Argentina/Buenos_Aires')::date, (select principal from datos));
 
 select pg_temp.como('d1000000-0000-0000-0000-000000000012');
 
@@ -96,7 +130,7 @@ select lives_ok(
   $$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'cambio', p_cliente => 'Marta',
       p_empresa => 'a1000000-0000-0000-0000-00000000000a',
       p_items => '[{"producto_id":"90000000-0000-0000-0000-000000000001","cantidad":2}]'::jsonb)$$,
-  'un Operador sin permiso de Stock registra un Cambio con stock suficiente'
+  'un Operador registra un Cambio con stock suficiente'
 );
 reset role;
 select is((select cantidad from dominio.existencias where producto_id = '90000000-0000-0000-0000-000000000001'), 8,
@@ -114,8 +148,12 @@ select is((select e.motivo || '|' || e.cliente_nombre from dominio.envios_moto e
   'el envío quedó como Cambio con su cliente');
 select is((select m.deposito_id from dominio.movimientos_stock m where m.origen = 'envio_moto'), (select principal from datos),
   'el movimiento sale del depósito por defecto');
-select is((select m.nota ~ 'Marta' from dominio.movimientos_stock m where m.origen = 'envio_moto'), false,
-  'la nota del movimiento no lleva el nombre del cliente');
+select matches((select m.nota from dominio.movimientos_stock m where m.origen = 'envio_moto'), '^Envío en moto [0-9a-f]{8}$',
+  'la nota del movimiento es solo la referencia del envío: no lleva el nombre del cliente');
+select is(
+  (select count(*)::int from pg_proc p where p.pronamespace in ('public'::regnamespace, 'private'::regnamespace)
+     and p.proname in ('registrar_envio_moto', 'mover_stock_envio_moto') and p.prosrc ~ 'nivel_seccion'),
+  0, 'S8: ni registrar_envio_moto ni la rutina de movimiento comprueban el permiso de Stock');
 
 -- ============================================================================
 -- Stock insuficiente y atomicidad
@@ -140,6 +178,10 @@ select is((select cantidad from dominio.existencias where producto_id = '9000000
 select is((select count(*)::int from dominio.movimientos_stock where origen = 'envio_moto'), 1, 'no quedó ningún movimiento extra');
 select is((select count(*)::int from dominio.envios_moto where motivo = 'cambio'), 1, 'no quedó ningún envío extra');
 select is((select count(*)::int from dominio.envios_moto_items), 1, 'no quedó ningún renglón extra');
+select matches(
+  (select detalle from public.registro_actividad where tipo = 'envio_moto.registrado' and detalle like '%por cambio%'),
+  'Joystick ×2', 'el evento del Cambio nombra los productos y cantidades que salieron del stock');
+
 
 -- ============================================================================
 -- Validaciones de los productos (22023)
@@ -220,6 +262,22 @@ select throws_ok(
       p_empresa => 'a1000000-0000-0000-0000-00000000000a',
       p_items => '[{"producto_id":"90000000-0000-0000-0000-000000000001","cantidad":1}]'::jsonb)$$,
   '42501', null, 'un Operador de otra tienda no registra un Cambio en esta');
+select throws_ok(
+  $$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'cambio', p_cliente => 'Marta',
+      p_empresa => 'a1000000-0000-0000-0000-00000000000a',
+      p_items => '[{"producto_id":"90000000-0000-0000-0000-0000000000aa","cantidad":1}]'::jsonb)$$,
+  '42501', null, 'sin permiso se responde 42501 aunque el producto no exista: no se sondean productos');
+select pg_temp.como('d1000000-0000-0000-0000-000000000012');
+select throws_ok(
+  $$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'cambio', p_cliente => 'Marta',
+      p_empresa => 'a1000000-0000-0000-0000-00000000000a',
+      p_items => '[{"producto_id":"90000000-0000-0000-0000-000000000001","cantidad":500}]'::jsonb)$$,
+  '23514', 'No hay stock suficiente', 'el error de stock no lleva el detalle del saldo');
+select is(
+  pg_temp.detalle_error($$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'cambio', p_cliente => 'Marta',
+      p_empresa => 'a1000000-0000-0000-0000-00000000000a',
+      p_items => '[{"producto_id":"90000000-0000-0000-0000-000000000001","cantidad":500}]'::jsonb)$$),
+  null, 'el error de stock no trae `detail` con las unidades disponibles');
 reset role;
 select is(
   (select array_agg(r order by r) from unnest(array['public', 'anon', 'authenticated']) r
@@ -238,6 +296,9 @@ select pg_temp.como('d1000000-0000-0000-0000-000000000012');
 select lives_ok(
   $$select public.registrar_envio_moto('f1000000-0000-0000-0000-000000000001', 'Ana', null, 10, 0, false)$$,
   'se registra una Venta');
+select is(
+  (select count(*)::int from dominio.envios_moto_items i join dominio.envios_moto e on e.id = i.envio_id where e.motivo = 'venta'),
+  1, 'la Venta copió su renglón como mercadería (y aun así no mueve stock)');
 select lives_ok(
   $$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'devolucion', p_cliente => 'Marta', p_empresa => 'a1000000-0000-0000-0000-00000000000a')$$,
   'se registra una Devolución');
@@ -262,11 +323,27 @@ select is(
 select is(
   private.mover_stock_envio_moto('11111111-1111-1111-1111-111111111111',
     (select id from dominio.envios_moto where motivo = 'cambio'),
-    (select id from dominio.envios_moto_items where sentido = 'lleva' limit 1),
+    (select i.id from dominio.envios_moto_items i join dominio.envios_moto e on e.id = i.envio_id where e.motivo = 'cambio' limit 1),
     '90000000-0000-0000-0000-000000000001', 2, 'salida'),
   false, 'repetir la salida del mismo renglón no mueve nada');
 select is((select cantidad from dominio.existencias where producto_id = '90000000-0000-0000-0000-000000000001'), 8,
   'el stock no se descontó dos veces');
+
+-- Los bordes que sí se aceptan: exactamente 20 renglones y exactamente 999 unidades en uno.
+select pg_temp.como('d1000000-0000-0000-0000-000000000012');
+select lives_ok(
+  format($$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'cambio', p_cliente => 'Marta',
+      p_empresa => 'a1000000-0000-0000-0000-00000000000a', p_items => %L::jsonb)$$,
+    (select jsonb_agg(jsonb_build_object('producto_id', ('91000000-0000-0000-0000-' || lpad(n::text, 12, '0')), 'cantidad', 1))::text from generate_series(1, 20) n)),
+  'exactamente 20 renglones se aceptan');
+select lives_ok(
+  $$select public.registrar_envio_moto(p_mensajero => 'Juan', p_motivo => 'cambio', p_cliente => 'Marta',
+      p_empresa => 'a1000000-0000-0000-0000-00000000000a',
+      p_items => '[{"producto_id":"92000000-0000-0000-0000-000000000001","cantidad":999}]'::jsonb)$$,
+  'exactamente 999 unidades en un renglón se aceptan');
+reset role;
+select is((select cantidad from dominio.existencias where producto_id = '92000000-0000-0000-0000-000000000001'), 0, 'salieron las 999 unidades');
+select is((select sum(cantidad)::int from dominio.existencias where producto_id::text like '91000000-%'), 0, 'salieron los 20 productos');
 
 select * from finish();
 rollback;

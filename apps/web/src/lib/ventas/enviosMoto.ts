@@ -111,7 +111,7 @@ export function mensajeDeErrorEnvioMoto(error: unknown, porDefecto: string): str
   }
   // El mensaje de la base distingue «ya rendido» de «factura anulada»; sin mensaje, el de solo lectura.
   if (esCodigoDeEstado(e?.code)) return e?.message || 'El envío ya está rendido: es de solo lectura y no se puede modificar.'
-  if (e?.code === '23514') return 'No hay stock suficiente para alguno de los productos: revisá las cantidades. No se registró nada.'
+  if (e?.code === '23514' && /stock/i.test(e.message ?? '')) return 'No hay stock suficiente para alguno de los productos: revisá las cantidades. No se registró nada.'
   if (e?.code === '23505') return 'Ese comprobante ya tiene un envío en moto registrado.'
   if (e?.code === 'P0002' || e?.code === 'PT404') return 'Ese envío no existe o no pertenece a tu organización.'
   if (e?.code === '22023' && e.message) return e.message
@@ -152,7 +152,7 @@ function errorDeImporte(texto: string, nombre: string): string | undefined {
 export function validarEnvioMoto(
   formulario: FormularioEnvioMoto,
   comprobante: { requerido: boolean; elegido: boolean },
-  // Solo en el alta: una Devolución (y, cuando se habilite, un Cambio) pide el cliente escrito en lugar de la factura.
+  // Solo en el alta: una Devolución o un Cambio pide el cliente escrito en lugar de la factura.
   cliente?: { requerido: boolean },
 ): ErroresEnvioMoto {
   const errores: ErroresEnvioMoto = {}

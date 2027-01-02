@@ -27,6 +27,7 @@ import {
   registrarEnvioMoto,
   validarEnvioMoto,
 } from '../../lib/ventas/enviosMoto'
+import { listarItemsEnvioMoto, type ItemEnvioMoto } from '../../lib/ventas/enviosMotoMercaderia'
 import { buscarProductoPorCodigoBarras } from '../../lib/ventasMostrador'
 import { TituloDialogo } from '../base/TituloDialogo'
 import { BuscadorMostrador } from './BuscadorMostrador'
@@ -77,6 +78,20 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
   // Productos que lleva el mensajero en un Cambio.
   const [items, setItems] = useState<ItemCambioEnvioMoto[]>([])
   const [errorItems, setErrorItems] = useState<string | null>(null)
+  // Al editar un Cambio, los productos que lleva se ven de solo lectura (FR-011): el stock ya salió y no se toca.
+  const [itemsEnvio, setItemsEnvio] = useState<ItemEnvioMoto[] | null>(null)
+  const editaCambio = edicion && envio?.motivo === 'cambio'
+  useEffect(() => {
+    if (!editaCambio || !envio) return
+    let vigente = true
+    listarItemsEnvioMoto(envio.id)
+      .then((lista) => { if (vigente) setItemsEnvio(lista.filter((i) => i.sentido === 'lleva')) })
+      .catch((falla) => {
+        console.error('No pudimos cargar los productos del envío.', codigoDeError(falla))
+        if (vigente) setItemsEnvio([])
+      })
+    return () => { vigente = false }
+  }, [editaCambio, envio])
 
   // Selector de facturas elegibles (solo alta), con espera al tipear.
   const [busqueda, setBusqueda] = useState('')
@@ -259,6 +274,15 @@ function Formulario({ envio = null, empresaId, empresas = [], onCerrar, onGuarda
           )}
           {errorOpciones && !edicion && motivo === 'venta' ? (
             <Button size="small" onClick={() => setReintento((n) => n + 1)} sx={{ alignSelf: 'flex-start' }}>Reintentar</Button>
+          ) : null}
+          {editaCambio && itemsEnvio && itemsEnvio.length > 0 ? (
+            <Stack spacing={0.5}>
+              <Typography variant="subtitle2" component="h3">Productos que lleva</Typography>
+              <Stack component="ul" spacing={0.5} sx={{ listStyle: 'none', p: 0, m: 0 }} aria-label="Productos que lleva">
+                {itemsEnvio.map((i) => <Typography component="li" key={i.id}>{i.producto} × {i.cantidad}</Typography>)}
+              </Stack>
+              <Typography variant="xs" color="text.secondary">Ya salieron del stock: editar el envío no los cambia.</Typography>
+            </Stack>
           ) : null}
           {!edicion && motivo === 'cambio' && empresaDestino ? (
             <Stack spacing={1}>
