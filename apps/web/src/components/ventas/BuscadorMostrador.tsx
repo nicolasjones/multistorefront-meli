@@ -5,6 +5,7 @@ import {
   MENSAJE_ERROR_BUSQUEDA, MINIMO_CARACTERES_BUSQUEDA, PLACEHOLDER_BUSCADOR_MOSTRADOR, ROTULO_BUSCADOR_MOSTRADOR,
   buscarProductosMostrador, esBusquedaPorLector, mensajeSinCoincidencias, type SugerenciaProducto,
 } from '../../lib/ventasMostrador'
+import { SOLO_LECTORES } from '../base/solo-lectores'
 import { MarcaStock } from './MarcaStock'
 
 export type Props = {
@@ -198,7 +199,7 @@ export function BuscadorMostrador({ empresaId, onEscanear, onAgregar, deshabilit
           />
         )}
       />
-      <Box role="status" aria-live="polite" sx={{ position: 'absolute', width: 1, height: 1, overflow: 'hidden', clip: 'rect(0 0 0 0)', whiteSpace: 'nowrap' }}>
+      <Box role="status" aria-live="polite" sx={SOLO_LECTORES}>
         {anuncio}
       </Box>
       <Button type="submit" variant="contained" disabled={deshabilitado || texto.trim() === ''} sx={{ alignSelf: { sm: 'flex-start' }, minHeight: 56 }}>
