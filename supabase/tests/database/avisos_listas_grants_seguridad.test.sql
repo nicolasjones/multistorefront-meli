@@ -29,7 +29,7 @@ select ok(
   'ni anon ni authenticated ejecutan ' || f
 )
 from unnest(array[
-  'private.emitir_aviso(text, uuid, jsonb, uuid, text)',
+  'private.emitir_aviso(text, uuid, jsonb, uuid, text, uuid)',
   'private.empresas_accesibles_de_usuario(uuid)',
   'private.nivel_seccion_de_usuario(uuid, text)',
   'private.reclamar_avisos_listos(integer)',
@@ -88,7 +88,7 @@ select ok(
   or (has_function_privilege('kestra_orquestacion', 'private.reclamar_avisos_listos(integer)', 'execute')
       and not has_table_privilege('kestra_orquestacion', 'public.avisos_pendientes', 'select')
       and not has_table_privilege('kestra_orquestacion', 'public.preferencias_aviso', 'select')
-      and not has_function_privilege('kestra_orquestacion', 'private.emitir_aviso(text, uuid, jsonb, uuid, text)', 'execute')),
+      and not has_function_privilege('kestra_orquestacion', 'private.emitir_aviso(text, uuid, jsonb, uuid, text, uuid)', 'execute')),
   'Kestra ejecuta solo el reclamo/resultado y no toca las tablas ni emite avisos'
 );
 

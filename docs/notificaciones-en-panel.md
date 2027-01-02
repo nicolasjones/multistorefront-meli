@@ -23,6 +23,9 @@ sources:
   - supabase/tests/database/notificaciones_resumenes.test.sql
   - supabase/tests/database/notificaciones_supresion_titular.test.sql
   - apps/web/src/higieneAvisos.test.ts
+  - supabase/migrations/20270716000000_aviso_llego_pedido.sql
+  - supabase/tests/database/aviso_llego_pedido.test.sql
+  - apps/web/e2e/aviso-llego-pedido.e2e.ts
 ---
 
 # Centro de notificaciones en el panel (MSF-378 · F-NOT-02)
@@ -57,10 +60,20 @@ para esa persona.
 ## Comportamiento
 
 - Punto rojo solo si hay avisos sin leer; el botón anuncia «Notificaciones, N sin leer».
-- **Tocar un aviso lleva a su contenido (MSF-1142 · F-NOT-03):** lo marca leído, navega al `destino` y cierra el desplegable. Un aviso sin destino propio usa el `destino_base` de su tipo (los avisos anteriores a esta función no se reescribieron); sin ninguno, o con un destino que el cliente no reconoce (`validarDestino`: formato, primer segmento de pantalla conocido y, en la query, solo `consulta`), solo se marca leído. Si marcar falla igual navega. Si el aviso lleva `empresa_id`, la persona accede a esa empresa y la activa es otra (no «Todas mis empresas»), se activa esa empresa con `useEmpresaActiva().cambiar` y recién después se navega; si no se puede activar, no se navega y se avisa. Con las empresas todavía sin cargar se leen en el momento. La apertura queda marcada unos segundos (`lib/aperturaDeAviso`) para que Consultas, que cierra su detalle al cambiar la empresa, no cierre el que se acaba de abrir. Un doble toque no repite nada.
+- **Tocar un aviso lleva a su contenido (MSF-1142 · F-NOT-03):** lo marca leído, navega al `destino` y cierra el desplegable. Un aviso sin destino propio usa el `destino_base` de su tipo (los avisos anteriores a esta función no se reescribieron); sin ninguno, o con un destino que el cliente no reconoce (`validarDestino`: formato, primer segmento de pantalla conocido y, en la query, solo `consulta` y `orden`), solo se marca leído. Si marcar falla igual navega. Si el aviso lleva `empresa_id`, la persona accede a esa empresa y la activa es otra (no «Todas mis empresas»), se activa esa empresa con `useEmpresaActiva().cambiar` y recién después se navega; si no se puede activar, no se navega y se avisa. Con las empresas todavía sin cargar se leen en el momento. La apertura queda marcada unos segundos (`lib/aperturaDeAviso`) para que Consultas, que cierra su detalle al cambiar la empresa, no cierre el que se acaba de abrir. Un doble toque no repite nada.
 - Abrir un aviso lo marca leído; «Marcar todas como leídas» se deshabilita sin pendientes. «Todas» es explícito: el panel envía `p_ids: null, p_todas: true`; llamar la función sin ids y sin `p_todas`, o con ambos, es un error de parámetros (no marca nada; códigos en `docs/errores-negocio-postgrest.md`). Un arreglo de ids vacío marca 0.
 - El conteo se refresca al abrir el panel, al volver a la pestaña y cada 60 s solo con la pestaña visible.
 - La lista carga por tandas (`IntersectionObserver` + «Cargar más» por teclado) con los estados compartidos.
+
+## «Llegó tu pedido» (MSF-1104 · F-PRV-12)
+
+Primer tipo de la regla de MSF-1141 que se suma después de las alertas: `orden_compra_recibida` («Llegó tu pedido»), sección `stock`,
+canal `cola_correo`, destino base `/stock/ordenes-compra`. Cuando una orden de compra pasa a `recibida` (por un ingreso o por «Marcar como
+recibida»), `private.recibir_orden_compra` emite el aviso **a una sola persona**, «Pedido por», con `private.emitir_aviso(…, p_user_id)`.
+Ese sexto parámetro solo reduce los destinatarios: la persona pasa por los mismos filtros de siempre (activa en la organización, con
+correo, con acceso a Stock y a la empresa de la orden, tipo encendido). El aviso lleva el destino `/stock/ordenes-compra?orden=<id>` (la
+clave `orden` se acepta en `validarDestino`), la empresa de la orden y un `datos` sin costos ni observaciones. Detalle en
+[`ordenes-compra.md`](ordenes-compra.md).
 
 ## Empresa activa
 

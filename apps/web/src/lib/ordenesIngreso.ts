@@ -64,6 +64,24 @@ export async function lineasOrdenParaIngreso(ordenId: string): Promise<OrdenConL
   return data as unknown as OrdenConLineas
 }
 
+// F-PRV-12: a quién se le avisó «Llegó tu pedido» de la orden recién recibida (`persona_avisada_orden_compra`). Null si no se
+// encoló el aviso (pidió quien recibe, falló, sin acceso, tipo apagado o sin correo) o si la consulta falla: el ingreso ya está
+// hecho y el mensaje, entonces, es solo «Orden N recibida».
+export async function personaAvisadaDeOrden(ordenId: string): Promise<string | null> {
+  try {
+    const { data, error } = await supabaseClient.rpc('persona_avisada_orden_compra', { p_orden: ordenId })
+    if (error || typeof data !== 'string' || data.trim() === '') return null
+    return data.trim()
+  } catch {
+    return null
+  }
+}
+
+// «Orden 14 recibida · le avisamos a Emilse que llegó su pedido»; sin persona avisada, solo «Orden 14 recibida».
+export function mensajeOrdenRecibida(numero: number, personaAvisada: string | null): string {
+  return personaAvisada ? `Orden ${numero} recibida · le avisamos a ${personaAvisada} que llegó su pedido` : `Orden ${numero} recibida`
+}
+
 // Texto de la persona para un fallo al traer la orden; el detalle crudo queda en consola.
 export function mensajeDeErrorTraerOrden(error: unknown): string {
   console.error('No pudimos traer la orden de compra.', error)

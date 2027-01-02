@@ -94,7 +94,7 @@ select set_config('request.jwt.claims', json_build_object('sub', 'a1000000-0000-
 
 select is(
   (select coalesce(array_agg(tipo order by tipo), '{}'::text[]) from public.listar_preferencias_aviso()),
-  array['presupuesto_tienda_nuevo']::text[],
+  array['orden_compra_recibida', 'presupuesto_tienda_nuevo']::text[],
   'el rol depósito ve exactamente los tipos de las secciones a las que accede'
 );
 select is(
@@ -146,8 +146,8 @@ select ok(
   'ni anon ni authenticated acceden a la cola de avisos'
 );
 select ok(
-  not has_function_privilege('authenticated', 'private.emitir_aviso(text, uuid, jsonb, uuid, text)', 'execute')
-  and not has_function_privilege('anon', 'private.emitir_aviso(text, uuid, jsonb, uuid, text)', 'execute'),
+  not has_function_privilege('authenticated', 'private.emitir_aviso(text, uuid, jsonb, uuid, text, uuid)', 'execute')
+  and not has_function_privilege('anon', 'private.emitir_aviso(text, uuid, jsonb, uuid, text, uuid)', 'execute'),
   'emitir_aviso no es ejecutable desde la app'
 );
 select ok(

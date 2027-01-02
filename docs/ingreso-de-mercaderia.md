@@ -103,8 +103,11 @@ pedida por Emilse»). Al elegir una se cargan sus productos y cantidades (se pue
 «Cargamos los productos de la orden N. Revisá las cantidades que llegaron.»; si la orden tiene proveedor, el del ingreso se precarga
 (se puede cambiar: el ingreso manda). **Registrar ingreso** con la orden cargada registra el ingreso por el camino de siempre y, en la
 **misma transacción**, deja la orden `recibida` con la fecha del ingreso y vincula `orden_compra_id`; la confirmación agrega
-«Orden N recibida». Quitar la orden (opción vacía) la desvincula y conserva las líneas; «Limpiar» vacía todo. El aviso «llegó tu pedido»
-a quien la pidió es F-PRV-12 (MSF-1104) y **todavía no existe**.
+«Orden N recibida». Quitar la orden (opción vacía) la desvincula y conserva las líneas; «Limpiar» vacía todo. **Aviso «Llegó tu pedido»
+(MSF-1104):** al recibirse la orden, `private.recibir_orden_compra` encola el aviso a «Pedido por» (ver `docs/ordenes-compra.md`); si se
+encoló, la confirmación agrega «· le avisamos a <nombre> que llegó su pedido». El formulario lo sabe llamando después del registro a
+`public.persona_avisada_orden_compra(p_orden)` (`lib/ordenesIngreso.ts`), que devuelve el nombre de la persona avisada o `null`: así
+no cambia el retorno de `registrar_ingreso_mercaderia`. Si la consulta falla, el mensaje queda en «Orden N recibida».
 
 **Datos.** `dominio.ingresos_mercaderia.orden_compra_id uuid` (nullable) con FK compuesta `(orden_compra_id, organizacion_id)` a
 `dominio.ordenes_compra` (`deferrable initially deferred`: la baja de una organización borra ambas en cascada) y un índice único
