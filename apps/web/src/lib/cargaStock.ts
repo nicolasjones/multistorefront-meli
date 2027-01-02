@@ -60,7 +60,7 @@ const normalizarEncabezado = (celda: Celda) => textoDeCelda(celda).toLowerCase()
 
 // Convierte la primera hoja (filas de celdas) en filas de planilla. Reglas de FR-004: se ignoran las filas en
 // blanco; se rechaza una hoja vacía, sin encabezado `sku` o `cantidad`, o con más filas que el tope técnico.
-export function normalizarHoja(hoja: readonly (readonly Celda[])[]): PlanillaLeida {
+export function normalizarHoja(hoja: readonly (readonly Celda[])[], maximoFilas = MAXIMO_FILAS_CARGA): PlanillaLeida {
   if (hoja.length === 0) throw new ErrorPlanilla('La planilla está vacía.')
   const encabezados = hoja[0].map(normalizarEncabezado)
   const columnaSku = encabezados.indexOf('sku')
@@ -80,8 +80,8 @@ export function normalizarHoja(hoja: readonly (readonly Celda[])[]): PlanillaLei
   })
 
   if (filas.length === 0) throw new ErrorPlanilla('La planilla no tiene filas con datos.')
-  if (filas.length > MAXIMO_FILAS_CARGA) {
-    throw new ErrorPlanilla(`La planilla tiene más de ${MAXIMO_FILAS_CARGA.toLocaleString('es-AR')} filas. Dividila en archivos más chicos.`)
+  if (filas.length > maximoFilas) {
+    throw new ErrorPlanilla(`La planilla tiene más de ${maximoFilas.toLocaleString('es-AR')} filas. Dividila en archivos más chicos.`)
   }
   return { filas }
 }
@@ -91,11 +91,21 @@ export const MAXIMO_BYTES_PLANILLA = 5 * 1024 * 1024
 
 // Lee el .xlsx en el navegador (primera hoja). La librería se descarga recién acá (import diferido):
 // no pesa en el recorrido principal.
-export async function leerPlanilla(archivo: File): Promise<PlanillaLeida> {
+// Otras planillas (p. ej. el ingreso por Excel) piden topes más chicos y, antes de descomprimir, una revisión propia
+// del contenido del archivo (`revisar`, que lanza `ErrorPlanilla`).
+export type OpcionesLectura = {
+  maximoBytes?: number
+  maximoFilas?: number
+  revisar?: (archivo: File) => Promise<void>
+}
+
+export async function leerPlanilla(archivo: File, opciones: OpcionesLectura = {}): Promise<PlanillaLeida> {
+  const { maximoBytes = MAXIMO_BYTES_PLANILLA, maximoFilas = MAXIMO_FILAS_CARGA, revisar } = opciones
   if (!/\.xlsx$/i.test(archivo.name)) throw new ErrorPlanilla('El archivo debe ser una planilla Excel (.xlsx).')
-  if (archivo.size > MAXIMO_BYTES_PLANILLA) {
-    throw new ErrorPlanilla(`El archivo pesa más de ${MAXIMO_BYTES_PLANILLA / (1024 * 1024)} MB. Dividilo en planillas más chicas.`)
+  if (archivo.size > maximoBytes) {
+    throw new ErrorPlanilla(`El archivo pesa más de ${maximoBytes / (1024 * 1024)} MB. Dividilo en planillas más chicas.`)
   }
+  if (revisar) await revisar(archivo)
   let hoja: Celda[][]
   try {
     const { readSheet } = await import('read-excel-file/browser')
@@ -104,7 +114,7 @@ export async function leerPlanilla(archivo: File): Promise<PlanillaLeida> {
     console.error('lectura del .xlsx falló', error)
     throw new ErrorPlanilla('No pudimos leer el archivo. Verificá que sea un .xlsx válido.')
   }
-  return normalizarHoja(hoja)
+  return normalizarHoja(hoja, maximoFilas)
 }
 
 export async function armarPlantilla(): Promise<Blob> {

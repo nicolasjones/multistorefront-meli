@@ -63,11 +63,11 @@ Las tareas van en tabla porque esta spec se mergea sin implementar y el merge re
 
 | Tarea | Historia | Descripción | Archivo |
 |---|---|---|---|
-| T027 | US4 | pgTAP primero: `resolver_skus_ingreso` (motivos, repetidos, tope 500 y tipo de `jsonb` en el servidor, cantidades, otra organización, permisos, `anon`) (CA-STK-22-1…3) | `supabase/tests/database/ingreso_excel.test.sql` |
+| T027 | US4 | pgTAP primero: `resolver_skus_ingreso` (motivos, repetidos, tope 500, tipo de `jsonb` y largo de `sku`/`cantidad` en el servidor, cantidades, otra organización, permisos, `anon`) (CA-STK-22-1…3) | `supabase/tests/database/ingreso_excel.test.sql` |
 | T028 | US4 | Migración de `resolver_skus_ingreso`; reversión en el encabezado | `supabase/migrations/…_ingreso_excel.sql` |
 | T029 | US4 | Vitest primero: `leerPlanillaIngreso` (tipo, tamaño, encabezados, SKU numérico como texto, filas en blanco, 500 filas) | `apps/web/src/lib/planillaIngreso.test.ts` |
 | T030 | US4 | `leerPlanillaIngreso` y plantilla `ingreso.xlsx` descargable | `apps/web/src/lib/planillaIngreso.ts` |
-| T031 | US4 | Formulario de ingreso: «Subir Excel», volcado de líneas, aviso de no reconocidas y exclusión con la orden; no registra hasta «Registrar ingreso» | `IngresoMercaderiaForm.tsx` |
+| T031 | US4 | Formulario de ingreso: «Subir Excel», volcado de líneas, aviso de no reconocidas y exclusión con la orden; no registra hasta «Registrar ingreso», tope de 100 líneas con aviso y aviso propio sin filas válidas (CA-STK-22-5, -6) | `IngresoMercaderiaForm.tsx` |
 | T032 | US4 | E2E: subir un Excel con una fila inválida y registrar (CA-STK-22-1, -4) | `apps/web/e2e/ingreso-excel.e2e.ts` |
 | T033 | US4 | Documentación (`docs/ingreso-de-mercaderia.md`, `docs/stock-carga-excel.md`, manual) y capturas | `docs/` |
 | T034 | US4 | `pnpm prototipo:check`, `pnpm estilos:check`, `pnpm ui:empresas:check` | — |
