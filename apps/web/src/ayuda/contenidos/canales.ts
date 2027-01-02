@@ -50,11 +50,12 @@ export const ayudaCanales: AyudaPorDestino = {
   opiniones: {
     titulo: 'Opiniones',
     resumen:
-      'Pantalla solo para administradores. Muestra las opiniones que los clientes dejan sobre tus productos, con sus estrellas y su texto. Una opinión nueva queda pendiente: solo las que aceptás se muestran en la tienda. Podés rechazarlas, con un motivo opcional.',
+      'Pantalla solo para administradores. Muestra las opiniones que los clientes dejan sobre tus productos, con sus estrellas y su texto. Una opinión nueva queda pendiente: solo las que aceptás se muestran en la tienda. Podés rechazarlas, con un motivo opcional, o eliminarlas junto con sus fotos. Cada opinión muestra sus fotos y los datos de compra del cliente, que solo ves vos.',
     pasos: [
       'Elegí la tienda con el filtro de empresas, o mirá todas.',
       'Filtrá por Pendientes, Aceptadas, Rechazadas o Todas.',
-      'Leé cada opinión y pulsá Aceptar o Rechazar.',
+      'Leé cada opinión, sus fotos y el recuadro del cliente (con lo que compró de ese producto) y pulsá Aceptar o Rechazar.',
+      'Eliminar borra la opinión y sus fotos y no se puede deshacer; pide confirmación.',
       'Si el sistema te avisa que las opiniones están desactivadas, solo podés rechazar.',
     ],
   },

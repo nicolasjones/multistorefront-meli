@@ -55,9 +55,9 @@
     },
     "docs/actividad.md": {
       "title": "Actividad e historial (F-AUD-01)",
-      "pageHash": "ed76349612c82b07f17187c32fe6009f21e3428cd22edafffcebdb24ee941e2d",
-      "sourceHash": "7ee9185202c6f046c5838598e30cb45ac1d9fb765d8b0733e38d064d85213067",
-      "sourceAt": "584b37240",
+      "pageHash": "00bea270cf43e1729f19144fbf8fd70df9ad4c3c549f48fe1d297788b726c583",
+      "sourceHash": "ab6fae4a4b751c053beef91d77b1d0a8ac8738446d4d4716c779a7d611974979",
+      "sourceAt": "d74398a1f",
       "sources": [
         "specs/20261016-120000-actividad-y-ambientes",
         "specs/20261102-100000-auditoria-avanzada-y-soporte",
@@ -80,7 +80,7 @@
         "supabase/migrations/20270507180300_clientes_id_externo_por_organizacion_y_aceptacion_correo.sql"
       ],
       "owner": "producto",
-      "commit": "584b37240"
+      "commit": "d74398a1f"
     },
     "docs/administracion-organizacion.md": {
       "title": "Administración de la organización: datos y configuración",
@@ -442,9 +442,9 @@
     },
     "docs/ayuda-en-panel.md": {
       "title": "Ayuda dentro del panel (MSF-385 · F-CFG-02)",
-      "pageHash": "476f03bdbc100529a8af6ae6db1ae8280207f640dca0f50fed4d0768b2ca66cd",
-      "sourceHash": "16b5329900a632ac6d6e446153c6ab89219373affff70259fa966968a9021200",
-      "sourceAt": "2a16fb50a",
+      "pageHash": "0a168810fcaad73223fbd1a7a52d3fcf5379ce452d8036d4839cc7972af8f03c",
+      "sourceHash": "08d073c8c4d79511d8630a170faa8e3fccc83ff1834f3ee47d6fb83fd1221ab8",
+      "sourceAt": "f3000fdde",
       "sources": [
         "infra/docs",
         "apps/web/Dockerfile",
@@ -458,7 +458,7 @@
         "apps/web/e2e/ayuda.e2e.ts"
       ],
       "owner": "producto",
-      "commit": "2a16fb50a"
+      "commit": "f3000fdde"
     },
     "docs/busqueda-global.md": {
       "title": "Búsqueda global de productos (F-INI-03, MSF-374)",
@@ -2028,15 +2028,15 @@
     },
     "docs/producto/actividad.md": {
       "title": "Consultar la actividad: quién hizo qué y cuándo",
-      "pageHash": "b003873e473e5fdd18bffe67eb4c918661e8441ae4df064f955d060fe46ff3e4",
-      "sourceHash": "0f7c389a19cdcada424a536a585cd16e1cf1ee57810d38900fd90f19403b3000",
-      "sourceAt": "e033071a3",
+      "pageHash": "53b624d623f638d9ee6329bfeb073cbea3e8d6cb4bbcb3d4059c7a83afeff2a1",
+      "sourceHash": "d37940196eb5023c6235a32ebbb1c0cd97819252062988970f3a79c134d1c7de",
+      "sourceAt": "d74398a1f",
       "sources": [
         "apps/web/src/pages/actividad/list.tsx",
         "apps/web/src/lib/actividad.ts"
       ],
       "owner": "producto",
-      "commit": "e033071a3"
+      "commit": "d74398a1f"
     },
     "docs/producto/api-y-avisos.md": {
       "title": "API y avisos para conectar otros sistemas",
@@ -2438,8 +2438,8 @@
     },
     "docs/producto/opiniones.md": {
       "title": "Opiniones: moderar lo que dicen los clientes",
-      "pageHash": "9695b98a213b69fa08cc751fdcc6d57aee73ec515ae86c52c65c43036afdcfe9",
-      "sourceHash": "cd010c2697f5f9b071197118726001160cdc68718704e3c0e38de4adeae1cf7e",
+      "pageHash": "bdc63c7164ca591f4bba2829e49d5529b99e34ac2e5dfb22b7c459ff3dea3850",
+      "sourceHash": "53d85dd26e3bd15bbce682bfac21249a57c3880b131bdb805c7163d6711e1c99",
       "sourceAt": "72ebfc2d1",
       "sources": [
         "apps/web/src/pages/opiniones"
@@ -3398,7 +3398,7 @@
     },
     "docs/roadmap-template.md": {
       "title": "Estrategia de producto técnico del template",
-      "pageHash": "af07335e0d1026b09d4c7d93d18555996d848c0333687c06a9d4978e1ea221c7",
+      "pageHash": "3652ba3c54cb5c7bff8ad5fd2f174fed1f04379f337a51bcb031af36e2993f9e",
       "sourceHash": "",
       "sourceAt": null,
       "sources": [],
@@ -3442,14 +3442,15 @@
     },
     "docs/seguridad-tienda-opiniones.md": {
       "title": "Revisión de seguridad · Opiniones de productos (MSF-467)",
-      "pageHash": "c943331e4b5027c2e6a952419a92a9ca20dff2f62703dccc2c53960939d6ce92",
-      "sourceHash": "a679388595daaa35c93b0674cdd342c20acc05a327c06b752ae3c25281686660",
-      "sourceAt": "46224b4ae",
+      "pageHash": "ec3472a139e165a853cb5fbe91b621fbefa2c152cd3b8147f1b613a2fa71b795",
+      "sourceHash": "78406b43bf5b42bc5f6fbc9a60384a8ec96ce266213710beca3831cddb4d3c9b",
+      "sourceAt": "ba7786cac",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
         "supabase/migrations/20270341000100_opiniones_validacion.sql",
         "supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql",
+        "supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql",
         "supabase/migrations/20270419000000_opiniones_cliente_rpc.sql",
         "supabase/migrations/20270419000100_opiniones_lectura_publica.sql",
         "supabase/migrations/20270419000200_opiniones_fusion_clientes.sql",
@@ -3461,7 +3462,7 @@
         "apps/web/src/lib/estadoOpinion.ts"
       ],
       "owner": "plataforma",
-      "commit": "46224b4ae"
+      "commit": "ba7786cac"
     },
     "docs/service-adjuntos.md": {
       "title": "Service técnico · Fotos y adjuntos del equipo (F-SVC-20)",
@@ -6791,15 +6792,16 @@
     },
     "docs/tienda-opiniones.md": {
       "title": "Opiniones de productos: moderación y tienda (MSF-467)",
-      "pageHash": "a82a64385027daa3a99b442789520f795f21b233b33690cd2807aa1caaf4a2ea",
-      "sourceHash": "5f12b1d2dc1ab415d5e9b973d376639065b294111ad7a018abcf5c83512fb17a",
-      "sourceAt": "e09af16e6",
+      "pageHash": "a4613f05a54cc8c81394bd6e60d65f18014f2e70af1fdef1a512148768585813",
+      "sourceHash": "25eb837de3af7ecaebd03a3c229e627eb6b97e3dd98ecb2748b6d7648b28e5b7",
+      "sourceAt": "ba7786cac",
       "sources": [
         "specs/20270328-100000-opiniones-de-productos",
         "supabase/migrations/20270341000000_opiniones_producto.sql",
         "supabase/migrations/20270341000100_opiniones_validacion.sql",
         "supabase/migrations/20270341000200_opiniones_moderacion_rpc.sql",
         "supabase/migrations/20270341000500_exportacion_total_opiniones.sql",
+        "supabase/migrations/20270710000000_opiniones_eliminar_y_compras.sql",
         "supabase/migrations/20270419000000_opiniones_cliente_rpc.sql",
         "supabase/migrations/20270419000100_opiniones_lectura_publica.sql",
         "supabase/migrations/20270419000200_opiniones_fusion_clientes.sql",
@@ -6814,7 +6816,7 @@
         "scripts/verificar-bundle-tienda-opiniones.mjs"
       ],
       "owner": "tecnico",
-      "commit": "e09af16e6"
+      "commit": "ba7786cac"
     },
     "docs/tiendas-online.md": {
       "title": "Tiendas online: dominio e identidad",
