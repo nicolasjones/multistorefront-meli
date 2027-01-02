@@ -32,7 +32,7 @@ Armar una orden de compra en segundos aunque no se sepa el proveedor, cargar el 
 | `dominio.proveedores` | existente | Proveedor opcional de la orden y del ingreso |
 | `dominio.productos` | existente | Productos de las líneas; los SKU del Excel se resuelven contra ella |
 | `dominio.empresas` | existente | Empresa de la compra |
-| `public.tipos_aviso` | existente | Fila nueva `orden_compra_recibida` (dato, no esquema) |
+| `public.tipos_aviso` | existente | Fila nueva `orden_compra_recibida` (dato, no esquema): sección `stock`, canal `cola_correo`, destino base `/stock/ordenes-compra` (regla MSF-1141) |
 | `public.avisos_pendientes` | existente | Recibe el aviso «llegó tu pedido» |
 | `public.organizaciones` | existente | Dueña de todo |
 
